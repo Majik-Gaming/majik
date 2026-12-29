@@ -125,10 +125,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => EarlierWriters;
 
-    // Older activation families keep their lines. A shared instruction needs an unambiguous citation
-    // when its wording also occurs in another paragraph's quoted or scoped ability (CR 113.1a).
+    // A land's "{mana}, {T}: Surveil N" and "{M}, {T}: Tap target creature." are older families' lines.
     private protected override bool Leaves(CardEntity card, string line) =>
-        PayAndTapToSurveilFamily.Claims(card, line) || PayAndTapTargetFamily.Claims(line)
-        || SharedCandidate(line) && card.OracleText?.Contains('\n') == true
-            && LineText.UnconditionalParagraph(card, line) is null;
+        PayAndTapToSurveilFamily.Claims(card, line) || PayAndTapTargetFamily.Claims(line);
 }

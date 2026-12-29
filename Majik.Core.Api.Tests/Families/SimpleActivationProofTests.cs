@@ -82,7 +82,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         foreach (var (card, line, reading) in hits)
         {
             Family.TryRender(reading!).Should().Be(line.RecordText, card.Name);
-            Family.Uncite(Family.Cite(reading!), card).Should().Be(reading, card.Name);
+            Family.Uncite(Family.Cite(reading!), card, line).Should().Be(reading, card.Name);
         }
 
         output.WriteLine($"{hits.Length} lines on {hits.Select(h => h.Card.Name).Distinct().Count()} cards; "
