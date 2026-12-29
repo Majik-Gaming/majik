@@ -444,18 +444,18 @@ public sealed class ActivationManaSpendInAGameTests
     }
 
     [Fact]
-    public async Task Reversal_Gap_ASourceSacrificedForManaIsNotRestored()
+    public async Task Reversal_RestoresTheSourceSacrificedForMana()
     {
         // Wild Cantor: "Sacrifice this creature: Add one mana of any color."
-        // Not reversed today (#3759): the Cantor stays in the graveyard and its
-        // mana stays in the pool. The seat names the Cantor: auto-pay never
-        // sacrifices it (#3683).
+        // The seat names the Cantor. Reversing restores the permanent and
+        // removes the mana it made (CR 734.1).
         var (t, offered, resolved, poolAfter) = await ActivateWhileReady(new[] { "Grizzly Bears", "Wild Cantor" }, "Wild Cantor", "{G}", nameSource: true);
 
         offered.Should().BeTrue();
         resolved.Should().BeFalse();
-        t.Alice.Zones.Graveyard.GetCards().Should().Contain(c => c.Name == "Wild Cantor");
-        poolAfter.Should().Be(1, "the Cantor's mana stays floating (#3759)");
+        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Wild Cantor");
+        t.Alice.Zones.Graveyard.GetCards().Should().NotContain(c => c.Name == "Wild Cantor");
+        poolAfter.Should().Be(0, "the mana made by the reversed sacrifice leaves the pool");
     }
 
     [Fact]

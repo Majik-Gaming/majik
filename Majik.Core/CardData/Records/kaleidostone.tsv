@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kaleidostone	hash	0844f299cd0cd257	
+Kaleidostone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Kaleidostone	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Kaleidostone	2	family:pay-and-tap-for-mana({5};WUBRG;tap;)	{5}, {T}, Sacrifice this artifact: Add {W}{U}{B}{R}{G}.

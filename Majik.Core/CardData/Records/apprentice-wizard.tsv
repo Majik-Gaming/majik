@@ -1,0 +1,4 @@
+card	line	proved by	text
+Apprentice Wizard	hash	9e712b584661ae6a	
+Apprentice Wizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Human Wizard 0/1
+Apprentice Wizard	1	family:pay-and-tap-for-mana({U};CCC;tap;)	{U}, {T}: Add {C}{C}{C}.

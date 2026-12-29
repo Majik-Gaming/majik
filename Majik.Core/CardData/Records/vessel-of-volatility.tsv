@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vessel of Volatility	hash	3fbb58039f81964e	
+Vessel of Volatility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Vessel of Volatility	1	family:pay-and-tap-for-mana({1}{R};RRRR;;)	{1}{R}, Sacrifice this enchantment: Add {R}{R}{R}{R}.

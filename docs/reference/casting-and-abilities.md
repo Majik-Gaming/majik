@@ -706,6 +706,8 @@ Casting it face down (CR 702.37c, 708.2-4; #5979) is `Costs/FaceDownCastCost`, o
 - a **non-mana activated or loyalty ability's** targets and X (and modes, should one be announced at activation), while `GameContext.ActivatingPlayer` is the player (set by `TurnDriver` through `GameContext.BeginActivation`, ended before the mana step), then its sacrifice-cost and mana prompts;
 - never at **resolution-time** prompts (an ability or spell choosing on resolution, X at resolution, an upkeep payment) or a **triggered** ability's targets (CR 603.3d).
 
+A printed fixed-mana ability that sacrifices its nontoken source records the game before paying that ability's costs. Reversing it restores the same permanent, including its controller, counters and attachments, returns its activation price, and withdraws its mana and waiting triggers (CR 400.7, 734.1). The journal takes activations back in reverse order. It leaves a sacrifice in place if restoring the checkpoint would also undo a library change or a later activation that must stay.
+
 Dispatchers that collect targets must not swallow `CastCancelledException` as an illegal action (it is an `InvalidOperationException`): rethrow it so `PriorityLoop` sees it. Bots (`IPlayerAgent`s that are not `RemoteAgent`) never send it.
 
 ## Reselecting who a creature attacks (CR 508.7)
