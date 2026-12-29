@@ -425,4 +425,15 @@ public sealed class EventCounterGames
     }
 
     private static int Count(Permanent creature) => creature.Counters.Count(CounterType.PlusOnePlusOne);
+
+    [Theory]
+    [InlineData(EachStepEventGame.Upkeep, "source-counters", "put a +1/+1 counter on this creature")]
+    [InlineData(EachStepEventGame.EachPlayersUpkeep, "controlled-creature-group-counters", "you may put two +1/+1 counters on this creature")]
+    public async Task EachUpkeepCanPutCountersOnTheSource(string head, string row, string words)
+    {
+        const string step = "each-step";
+        var product = new TriggerProductInAGameTests();
+        product.ThePairIsInTheProductAndClaimed(step, head, row, words);
+        await product.EachEventMakesTheInstructionHappenOnce(step, head, row, words);
+    }
 }
