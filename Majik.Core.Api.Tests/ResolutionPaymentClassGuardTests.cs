@@ -76,6 +76,7 @@ public sealed class ResolutionPaymentClassGuardTests
         ["Majik.Core/Payments/PaymentRequest.cs"] = (2, "the refusal check of an answer naming Phyrexian life pips (#3885): does the floating mana pay the rest; and whether a prompt asks only which floating mana pays (CR 601.2h; not a payment)"),
         ["Majik.Core/Abilities/ManaAbilityCost.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/CostPayment.cs"] = (1, "an activation's cost paid without a plan: from the mana floating after its mana step (CR 602.2b)"),
+        ["Majik.Core/Definitions/Frames/TapManaDef.cs"] = (1, "declares a mana ability's own price for the existing payment planner (CR 602.2b, 605.3a)"),
         ["Majik.Core/Keywords/WardEffect.cs"] = (1, "ward resolved on the synchronous path, which has no seat to ask"),
         ["Majik.Core/Game/CastPayment.cs"] = (1, CastCost),
         ["Majik.Core/Primitives/ResolutionPayment.cs"] = (1, "the helper's fallback when there is no seat to ask"),

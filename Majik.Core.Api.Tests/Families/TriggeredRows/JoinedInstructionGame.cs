@@ -68,6 +68,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override string Id => "joined";
 
+    internal bool UsesOnlyController(string words) => JoinedInstructionObservation.Read(words) is { ControllerOnly: true };
+
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (words is DrawThenPhase && at is PlayerDrawsEventGame && PlayerDrawsEventGame.DrawAgain(head) is { } again) return again;
@@ -79,7 +81,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             && (Wordings.TryGetValue(words, out var change) && change.Draws > 0
                 || Steps.TryGetValue(words, out var step) && step.Draws > 0
                 || SeatChanges.Contains(words) && words.Contains(" draw", StringComparison.Ordinal)))
-            return PlayerDrawsEventGame.DrawAgain(head);
+            return PlayerDrawsEventGame.DrawAgain(head, drawsForOtherPlayers: SeatChanges.Contains(words)
+                && JoinedInstructionObservation.Read(words) is { DrawsForOtherPlayers: true });
         return at is WatchedEntryEventGame && words.Contains(" creature token", StringComparison.Ordinal)
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
     }

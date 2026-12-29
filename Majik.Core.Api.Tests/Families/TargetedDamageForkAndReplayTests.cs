@@ -163,6 +163,9 @@ public sealed class TargetedDamageForkAndReplayTests
             await live.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         }
 
+        if (counted && !atTheReplacementQuestion)
+            prompt.Label.Should().Contain("where X is the number of Swamps you control");
+
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -174,6 +177,7 @@ public sealed class TargetedDamageForkAndReplayTests
         restored.PlayerId.Should().Be(atTheReplacementQuestion ? replay.Bob.Id : replay.Alice.Id);
         restored.PlayerId.Should().Be(prompt.PlayerId);
         restored.ExpectedKinds.Should().Equal(prompt.ExpectedKinds);
+        restored.Label.Should().Be(prompt.Label);
         restored.ModeOptions.Should().BeEquivalentTo(prompt.ModeOptions, options => options.WithStrictOrdering());
         (restored.Candidates ?? []).Select(c => c.InstanceId).Should().BeEquivalentTo((prompt.Candidates ?? []).Select(c => c.InstanceId));
         Wall(live).MarkedDamage.Should().Be(0, "nothing is dealt before the prompt is answered");

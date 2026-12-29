@@ -42,17 +42,28 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Then.SelfWords;
 
+        internal override DealDamage? CountedDamage()
+        {
+            if (AmountPlacement is null) return null;
+            if (Then is DealDamage { Amount: QuantityDef.X } damage) return damage;
+            return AmountPlacement == CountedSentence.Placement.DefinedX && Then is Instructions
+            {
+                Steps: [DealDamage { Amount: QuantityDef.X } hit, GainLife { Amount: QuantityDef.X }],
+                Joins: [StepJoin.And], Subjects.Count: 0,
+            } ? hit : null;
+        }
+
         public override RecipientChange? DescribeRecipientChange() =>
-            DamageRow.BoundDamage(this)?.DescribeRecipientChange();
+            CountedDamage()?.DescribeRecipientChange();
 
         internal override Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) =>
-            DamageRow.BoundDamage(this)?.MustDamage(targets);
+            CountedDamage()?.MustDamage(targets);
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             DamageRow.CountedQuestion(this, targets);
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            IsTurnChange || DamageRow.BoundDamage(this) is not null ? 0
+            IsTurnChange || CountedDamage() is not null ? 0
                 : Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
         public override bool TakesLife() => Then.TakesLife();

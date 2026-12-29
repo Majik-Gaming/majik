@@ -126,10 +126,11 @@ public sealed record SpellDef : IDefinitionData
             {
                 var spec = option.Targets[slot];
                 var prompt = CardText.Families.CountedTurnChangeFamily.TargetWords(option.Effect, spec);
-                requests.Add(TargetRequest.For(
+                requests.Add((TargetRequest.For(
                     spec with { Min = 0, Description = prompt ?? spec.Description }, option.Effect.Intent,
                     printedMinTargets: spec.Min, modeIndex: mode)
-                    with { Effect = PromptEffect(option.Effect) ?? DoubleCountersPolicy.At(option.Effect, slot) });
+                    with { Effect = PromptEffect(option.Effect) ?? DoubleCountersPolicy.At(option.Effect, slot) })
+                    .WithCountedDamagePrompt(spec));
             }
         }
         return new SpellDefinition(

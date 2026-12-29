@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.ValueObjects;
@@ -9,6 +10,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
 {
     internal const string Add = ": Add ";
     private static readonly string Limit = " " + ActivationRestrictionText.Print(TimingDef.OncePerTurn);
+    private static readonly Regex PriceSymbols = new(@"^(?:\{[1-9][0-9]*\})?(?:\{[WUBRGC]\})*\z", RegexOptions.CultureInvariant);
 
     internal static FixedManaActivation? Read(string text, CardEntity? card)
     {
@@ -39,7 +41,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         LineText.HasOneFace(card) && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery");
 
     internal static bool IsPrice(string price) =>
-        !price.Contains('/') && !price.Contains('S') && ManaCostFamily.IsFixedCost(price) && !ManaCost.Parse(price).IsZero;
+        price.Length > 0 && PriceSymbols.IsMatch(price) && ManaCostFamily.IsFixedCost(price);
 
     internal string? Print()
     {
@@ -64,11 +66,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
             + (mana.OnceEachTurn ? ", OnceEachTurn: true" : "") + "))";
     }
 
-    internal static string OutputOf(TapManaDef mana)
-    {
-        var options = mana.Outputs.Select(LineText.Letters).ToArray();
-        return options.SequenceEqual(TapForManaFamily.AnyColor) ? FixedManaOutputRow.AnyColor : string.Join(" or ", options);
-    }
+    internal static string OutputOf(TapManaDef mana) => FixedManaOutputRow.ParametersOf(mana.Outputs.Select(LineText.Letters).ToArray());
 
     internal static bool CanWrite(TapManaDef mana)
     {

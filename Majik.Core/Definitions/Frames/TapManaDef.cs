@@ -104,7 +104,10 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             return;
         }
 
-        foreach (var ability in FixedAbilities(context.Card, context.Owner, printed: true)) context.Add(ability);
+        var abilities = SacrificeSelf || !Tap || OnceEachTurn
+            ? FixedCostAbilities((Permanent)context.Card, context.Owner)
+            : OrdinaryFixedAbilities(context.Card, context.Owner);
+        foreach (var ability in abilities) context.Add(ability);
     }
 
     private ManaAbility BuildCounted(Permanent source, Player owner, CountedTapManaDef counted,
@@ -115,7 +118,12 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             RebuildFor = (copy, you) => BuildCounted(copy, you, counted, type, restriction, Rider?.Build(copy)),
         };
 
-    internal IEnumerable<ManaAbility> FixedAbilities(ICard source, Player controller, bool printed = false)
+    internal IEnumerable<ManaAbility> FixedAbilities(ICard source, Player controller) =>
+        OnceEachTurn || Price is not null && (!Tap || SacrificeSelf)
+            ? FixedCostAbilities((Permanent)source, controller)
+            : OrdinaryFixedAbilities(source, controller);
+
+    private IEnumerable<ManaAbility> OrdinaryFixedAbilities(ICard source, Player controller)
     {
         if (DoubleOutputIf is { } doubleOutput)
         {
@@ -142,15 +150,10 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         };
         var rider = Rider?.Build((Permanent)source);
         var restriction = SpendOnly is { } only ? SpendRestriction.For(only) : null;
-        var turnLimit = OnceEachTurn
-            ? SourceParagraph is { } paragraph ? $"{paragraph.Number}: {paragraph.Text}"
-                : $"{Price?.Cost};{Tap};{SacrificeSelf}: {string.Join(" or ", Outputs)}"
-            : null;
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);
-            var ability = !printed && SacrificeSelf && IsPlainMana ? Plain((Permanent)source, controller, mana, canActivate)
-                : SacrificeSelf || !Tap || OnceEachTurn ? WithFixedCost((Permanent)source, controller, mana, price, turnLimit)
+            var ability = SacrificeSelf ? Plain((Permanent)source, controller, mana, canActivate)
                 : price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price, canActivate)
                 : damage is not null ? new ManaAbility(source, controller, mana, canActivate, damage)
                 : HoldsSource ? new ManaAbility(source, controller, mana, canActivate, ManaAbilityCosts.HoldsItsSource())
@@ -160,18 +163,25 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             yield return ability;
         }
     }
-    private ManaAbility WithFixedCost(Permanent source, Player controller, ManaCost output, ManaCost? price, string? turnLimit)
+
+    private IEnumerable<ManaAbility> FixedCostAbilities(Permanent source, Player controller)
     {
+        var price = Price is null ? null : ManaCost.Parse(Price.Cost);
         Action<Player> pay = SacrificeSelf
             ? ManaAbilityCosts.PayManaAndSacrificeSource(price, source)
             : price is null ? _ => { } : ManaAbilityCosts.PayMana(price);
-        return new ManaAbility(source, controller, output,
-            ManaRead.Cost(() => source.IsPresentOnBattlefield && (!Tap || !source.IsTapped)), pay, tapsAsCost: Tap)
-        {
-            CostSacrificesOrDiscards = SacrificeSelf,
-            CostSacrificesOnlyItsSource = SacrificeSelf,
-            OnceEachTurnLine = turnLimit,
-        };
+        var canActivate = ManaRead.Cost(() => source.IsPresentOnBattlefield && (!Tap || !source.IsTapped));
+        var turnLimit = OnceEachTurn
+            ? SourceParagraph is { } paragraph ? $"{paragraph.Number}: {paragraph.Text}"
+                : $"{Price?.Cost};{Tap};{SacrificeSelf}: {string.Join(" or ", Outputs)}"
+            : null;
+        foreach (var output in Outputs)
+            yield return new ManaAbility(source, controller, ManaCost.Parse(output), canActivate, pay, tapsAsCost: Tap)
+            {
+                CostSacrificesOrDiscards = SacrificeSelf,
+                CostSacrificesOnlyItsSource = SacrificeSelf,
+                OnceEachTurnLine = turnLimit,
+            };
     }
 
 }

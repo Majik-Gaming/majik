@@ -16,7 +16,8 @@ internal sealed class WatchedEntersOrAttacksEventGame : TriggerEventGame
     internal override bool ItNamesSource => false;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is CounterThenRevealFirstLandInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame ? null
+        then is CounterThenRevealFirstLandInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
+            || then is JoinedInstructionGame joined && joined.UsesOnlyController(words) ? null
             : "CR 603.2c, 608.2c: these games prove the ordered counter and reveal, optional top-card reveal, and search.";
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
@@ -34,13 +35,14 @@ internal sealed class WatchedEntersOrAttacksEventGame : TriggerEventGame
         var foe = game.Players.Last(seat => seat != you);
         var otherCommander = Designated(game, foe, ZoneType.Hand);
         var noncommander = Creature(game, you, ZoneType.Hand);
-        var check = watch();
         using (game.Services.Zones.Simultaneously())
         {
             game.Services.Zones.MoveCard(otherCommander, ZoneType.Hand, ZoneType.Battlefield, foe);
             game.Services.Zones.MoveCard(noncommander, ZoneType.Hand, ZoneType.Battlefield, you);
             game.Services.Zones.MoveCard(commander, ZoneType.Hand, ZoneType.Battlefield, you);
         }
+        // Measure the instruction after the three cards have entered, before its trigger resolves (CR 603.3).
+        var check = watch();
         await game.ResolveAsync();
         check(1);
     }

@@ -35,14 +35,14 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         new(typeof(EffectDef.WhereX), InstructionHost.Spell | InstructionHost.Activation, [])
         { CountedCandidate = IsCountedDamageText };
 
-    internal override bool MatchesExposed(EffectDef effect) => BoundDamage(effect) is not null;
+    internal override bool MatchesExposed(EffectDef effect) => effect.CountedDamage() is not null;
 
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         host == InstructionHost.Spell
-            ? BoundDamage(effect)?.PrintedSource is not ("it" or "he" or "she")
+            ? effect.CountedDamage()?.PrintedSource is not ("it" or "he" or "she")
             : effect is EffectDef.WhereX { Domain: false, Then: EffectDef.DealDamage };
 
-    internal override int? TargetSlot(EffectDef effect) => (BoundDamage(effect)?.Recipient as Affected.Target)?.Slot;
+    internal override int? TargetSlot(EffectDef effect) => (effect.CountedDamage()?.Recipient as Affected.Target)?.Slot;
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
     {
@@ -53,7 +53,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override TriggerOffer Needs(EffectDef effect)
     {
-        var damage = BoundDamage(effect) ?? (EffectDef.DealDamage)effect;
+        var damage = effect.CountedDamage() ?? (EffectDef.DealDamage)effect;
         var needs = Named(damage.PrintedSource, TriggerOffer.Source) | effect.EventAmountNeeds;
         if (damage.PrintedSource is "he" or "she") needs |= TriggerOffer.It;
         if (damage.Recipient is Affected.TriggeringPlayer || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer)
@@ -64,9 +64,9 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         return needs;
     }
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.DealDamage || BoundDamage(effect) is not null;
+    internal override bool Records(EffectDef effect) => effect is EffectDef.DealDamage || effect.CountedDamage() is not null;
 
-    internal override bool Matches(EffectDef effect) => BoundDamage(effect) is not null || effect is EffectDef.DealDamage
+    internal override bool Matches(EffectDef effect) => effect.CountedDamage() is not null || effect is EffectDef.DealDamage
     {
         Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
     } damage
@@ -80,7 +80,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             or { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        (BoundDamage(effect) ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
+        (effect.CountedDamage() ?? (EffectDef.DealDamage)effect).Recipient is Affected.Target
             ? targets is [var target] && (effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower }
                 ? IsPowerTarget(target) : SourceDamagePhrase.IsDamageable(target, upToOne: true))
                 && (effect is not EffectDef.WhereX || target is { CountIsX: false, MaximumQuantity: null, Filter.ReadsAnnouncedX: false })
@@ -95,7 +95,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     // CR 603.5: the target was chosen as the ability was put on the stack.
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed }
-        || BoundDamage(effect) is { Recipient: Affected.Target } && effect is EffectDef.WhereX { Then: EffectDef.DealDamage };
+        || effect.CountedDamage() is { Recipient: Affected.Target } && effect is EffectDef.WhereX { Then: EffectDef.DealDamage };
 
     internal override string OptionalWords(string words) => OptionalDamageWords(words);
 
@@ -164,7 +164,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
-        if (BoundDamage(effect) is { } hit) return RenderCounted((EffectDef.WhereX)effect, hit, renderer);
+        if (effect is EffectDef.WhereX bound && bound.CountedDamage() is { } hit) return RenderCounted(bound, hit, renderer);
         if (effect is not EffectDef.DealDamage damage) return null;
         return RecipientWords(damage, renderer) is { } recipient
             ? SourceDamagePhrase.Print(damage.PrintedSource!, damage.Amount, recipient, sourcePower: true,

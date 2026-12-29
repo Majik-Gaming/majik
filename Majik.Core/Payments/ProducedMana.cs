@@ -50,7 +50,36 @@ internal sealed class ProducedMana
 
     /// <summary>Activate <paramref name="ability"/>, noting what it does. False
     /// when it is refused, with nothing done.</summary>
-    internal async Task<bool> ActivateAsync(IManaAbility ability, ManaPaymentResolver search,
+    internal Task<bool> ActivateAsync(IManaAbility ability, ManaPaymentResolver search,
+        Game.GameContext? view, CancellationToken ct) =>
+        ability.ExtraCost is { ReversibleSelfSacrifice: true } && ability.Source is Permanent { IsToken: false } source
+            && PaidCosts.RememberManaSacrifice(_payer!) is { } checkpoint
+            ? ActivateSacrificeAsync(ability, search, view, ct, source, checkpoint)
+            : ActivateOrdinaryAsync(ability, search, view, ct);
+
+    private async Task<bool> ActivateSacrificeAsync(IManaAbility ability, ManaPaymentResolver search,
+        Game.GameContext? view, CancellationToken ct, Permanent source, PaidCosts checkpoint)
+    {
+        var count = _activations.Count;
+        var before = source.Ref;
+        try
+        {
+            return await ActivateOrdinaryAsync(ability, search, view, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            checkpoint.Paid();
+            if (_activations.Count > count)
+                _activations[count] = new SacrificeActivation(_activations[count], checkpoint);
+            else if (source.Ref != before)
+            {
+                var activation = new Activation(ability, ManaCost.Zero, [], [], [], false, [], 0, 0, false);
+                _activations.Add(new SacrificeActivation(activation, checkpoint));
+            }
+        }
+    }
+
+    private async Task<bool> ActivateOrdinaryAsync(IManaAbility ability, ManaPaymentResolver search,
         Game.GameContext? view, CancellationToken ct)
     {
         var payer = _payer!;
@@ -63,10 +92,6 @@ internal sealed class ProducedMana
         var untapped = seats.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Where(p => !p.IsTapped).ToList();
         var libraries = LibrarySizes(payer);
-        var sacrifice = ability.ExtraCost is { ReversibleSelfSacrifice: true } && ability.Source is Permanent { IsToken: false }
-            ? PaidCosts.RememberManaSacrifice(payer) : null;
-        var source = ability.Source as Card;
-        var beforeSacrifice = sacrifice is null ? (ObjectRef?)null : source?.Ref;
         ManaCost? made = null;
         var retainRider = false;
         try
@@ -76,19 +101,14 @@ internal sealed class ProducedMana
         }
         finally
         {
-            sacrifice?.Paid();
             var added = before.Select(seat => (seat.Player, Units: (IReadOnlyList<ManaUnit>)NewUnits(seat))).ToList();
             var tapped = untapped.Where(p => p.IsTapped).ToList();
             var triggered = triggers?.QueuedSince(queued) ?? [];
             var damageCount = (turn?.DamageCount ?? 0) - damageStart;
-            if (made is not null || added.Any(a => a.Units.Count > 0) || tapped.Count > 0 || triggered.Count > 0 || retainRider || damageCount > 0
-                || (beforeSacrifice is { } prior && source?.Ref != prior))
-            {
-                var activation = new Activation(ability, made ?? ManaCost.Zero, added, tapped, triggered,
+            if (made is not null || added.Any(a => a.Units.Count > 0) || tapped.Count > 0 || triggered.Count > 0 || retainRider || damageCount > 0)
+                _activations.Add(new Activation(ability, made ?? ManaCost.Zero, added, tapped, triggered,
                     !libraries.SequenceEqual(LibrarySizes(payer)), before.Select(p => p.FinishDamage()).ToArray(),
-                    damageStart, damageCount, retainRider);
-                _activations.Add(sacrifice is null ? activation : new SacrificeActivation(activation, sacrifice));
-            }
+                    damageStart, damageCount, retainRider));
         }
     }
 
