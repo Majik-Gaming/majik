@@ -246,7 +246,7 @@ public sealed partial class CountDamageInAGameTests
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         // Also exercises the same printed definition before the handwritten registration is replaced.
-        var result = DefinitionGenerator.GenerateReplacing(card, typeof(CountDamageInAGameTests));
+        var result = DefinitionGenerator.GenerateReplacing(card);
         Assert.Empty(result.Refusals);
         return game.Place(game.Alice, Assert.IsAssignableFrom<Cards.Card>(
             DefinitionBuild.Build(Assert.IsType<GeneratedCard>(result.Card).Definition, game.Alice)), ZoneType.Hand);
