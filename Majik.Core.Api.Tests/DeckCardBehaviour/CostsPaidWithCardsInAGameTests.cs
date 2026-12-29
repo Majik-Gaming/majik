@@ -369,19 +369,22 @@ public sealed class CostsPaidWithCardsInAGameTests
     /// <summary>Metallic Rebuke: "Improvise" and "Counter target spell unless
     /// its controller pays {3}."</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Metallic Rebuke", 1)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Metallic Rebuke", 2)]
-    public async Task MetallicRebuke_Improvise_CountersUnlessTheControllerPays3(bool bobCanPay)
+    public async Task MetallicRebuke_Improvise_CountersUnlessTheControllerPays3(bool bobCanPay, int artifacts)
     {
+        var sources = artifacts == 1 ? new[] { "Island", "Island", "Ornithopter" } : new[] { "Island", "Ornithopter", "Memnite" };
         var t = LiveTable.Create(
-            new Seat(Hand: new[] { "Metallic Rebuke" }, Battlefield: new[] { "Island", "Ornithopter", "Memnite" }),
+            new Seat(Hand: new[] { "Metallic Rebuke" }, Battlefield: sources),
             new Seat(Hand: new[] { "Grizzly Bears" },
                 Battlefield: Enumerable.Repeat("Forest", bobCanPay ? 5 : 2).ToArray()));
         var rebuke = t.In(t.Alice, ZoneType.Hand, "Metallic Rebuke");
         var bears = t.In(t.Bob, ZoneType.Hand, "Grizzly Bears");
-        t.ChoiceTake = 2;
+        t.ChoiceTake = artifacts;
         bool bobCast = false, aliceCast = false;
 
         await t.RunAsync(
@@ -402,7 +405,8 @@ public sealed class CostsPaidWithCardsInAGameTests
         aliceCast.Should().BeTrue();
         Single(t, p => IsPartPayment(p, "Improvise"));
         t.Prompts.Where(p => p.PlayerId == t.Alice.Id).Select(p => p.ManaPayment).OfType<ManaPaymentViewDto>()
-            .Should().ContainSingle().Which.RemainingCost.Should().Be("{U}", "two artifacts pay for {2}");
+            .Should().ContainSingle().Which.RemainingCost.Should().Be(artifacts == 1 ? "{1}{U}" : "{U}",
+                "each tapped artifact pays for one generic mana (CR 702.126a)");
         rebuke.Zone.Should().Be(ZoneType.Graveyard);
         bears.Zone.Should().Be(bobCanPay ? ZoneType.Battlefield : ZoneType.Graveyard);
     }

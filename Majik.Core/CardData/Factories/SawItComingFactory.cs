@@ -19,11 +19,11 @@ namespace Majik.Core.CardData.Factories;
 ///    from your hand face down. Cast it on a later turn for its foretell cost.)"
 ///
 /// The counter body is the archetypal hard counter — byte-for-byte the
-/// <see cref="CounterspellFactory"/> shape (no type filter, any spell is a
+/// Counterspell shape (no type filter, any spell is a
 /// legal target). At resolution the target spell is removed from the stack via
 /// <see cref="OracleSpellBinder.RemoveFromStack"/> and its card moves to its
 /// owner's graveyard (CR 701.5, CR 608.2b). Differs from
-/// <see cref="NegateFactory"/> in that there is no noncreature restriction —
+/// Negate in that there is no noncreature restriction —
 /// creature spells are countered too.
 ///
 /// ## Foretell (CR 702.143) — not yet implemented
@@ -99,7 +99,7 @@ public static class SawItComingFactory
     /// Build the "counter target spell" SpellDefinition. Declares a single
     /// 1..1 "target spell" request (no type filter); on resolution removes the
     /// target from the stack and sends its card to the graveyard (CR 701.5).
-    /// Mirrors <see cref="CounterspellFactory.BuildSpellDefinition"/>.
+    /// Mirrors Counterspell.
     /// </summary>
     /// <param name="targetResolver">Target resolver from the caller's
     /// <see cref="GameContext"/> (chosen → live stack object).</param>
