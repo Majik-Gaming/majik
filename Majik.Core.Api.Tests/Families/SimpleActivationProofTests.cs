@@ -110,6 +110,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Token)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.NextCastCopy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.PhaseOut)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "regenerate")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -511,6 +514,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Token)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.PhaseOut)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "regenerate")]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -518,6 +524,24 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [Fact]
     public Task EveryCardShortOfEachCost() =>
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
+
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "regenerate")]
+    public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
+
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "regenerate")]
+    public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
+
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "regenerate")]
+    public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
 
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
 
@@ -544,7 +568,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         return copy;
     }
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        PlayCard(name, Family.LinesOf(name).Any(line => InstructionRows.Partitions(InstructionHost.Activation)
+            .Contains(Family.PartitionOf(line.Reading))) ? Variant.Plain : Variant.ThreeSeats));
 
     private static async Task PlayCard(string name, Variant variant)
     {
@@ -701,6 +727,12 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         }
     }
 
+    private static bool SourceMayBe(string noun, string name)
+    {
+        var types = EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine!.Split(' ');
+        return noun.Split(' ').Any(word => word is "permanent" or "token" || types.Contains(word, StringComparer.OrdinalIgnoreCase));
+    }
+
     private static async Task Short(string name, Variant variant)
     {
         foreach (var line in LinesOf(name))
@@ -726,9 +758,6 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing == "counters")
                 {
                     foreach (var (counter, held) in source.Counters.All.ToArray()) source.Counters.Remove(counter, held);
-                    // CR 704.5f. Keep a printed 0/0 alive while checking that it cannot pay with counters.
-                    if (source.IsEffectivelyCreature() && source.GetEffectiveToughness() <= 0)
-                        game.Place(table.You, "Glorious Anthem");
                 }
                 if (missing == "objects")
                 {
@@ -742,8 +771,15 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing is "mana" or "sacrifice")
                     foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
                         if (permanent != source && permanent != source.AttachedTo) game.Leave(permanent, ZoneType.Exile);
-                // The source itself may be what the noun names ("a Beast"): then nothing is short.
-                if (missing == "sacrifice" && !printed.Another && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
+                // CR 704.5f: keep a creature whose toughness used the removed resources alive.
+                // The Anthem supplies neither mana, a Forest nor a counter.
+                if (missing is "mana" or "sacrifice" or "counters"
+                    && source.IsEffectivelyCreature() && source.GetEffectiveToughness() <= 0)
+                    game.Place(table.You, "Glorious Anthem");
+                // The source itself may be what the noun names ("a Beast"): then nothing is short. Its printed types say so,
+                // so a price that wrongly takes the source is not excused.
+                if (missing == "sacrifice" && !printed.Another && SourceMayBe(printed.Noun!, name)
+                    && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
                     continue;
 
                 var mana = table.You.ManaPool.Total;

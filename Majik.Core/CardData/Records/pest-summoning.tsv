@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pest Summoning	hash	be819af38b61480c	
+Pest Summoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/G}{B/G} Sorcery — Lesson
+Pest Summoning	1	family:fixed-creature-token-spell(Create two 1/1 black and green Pest creature tokens with "When this token dies%2C you gain 1 life.".)	Create two 1/1 black and green Pest creature tokens with "When this token dies, you gain 1 life."

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Centaur Veteran	hash	b1a3afa5fc007a3c	
+Centaur Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Centaur 3/3
+Centaur Veteran	1	family:combat-keyword(trample)	Trample
+Centaur Veteran	2	family:simple-activation(regenerate;{G}%2C Discard a card: Regenerate this creature.)	{G}, Discard a card: Regenerate this creature.

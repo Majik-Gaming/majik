@@ -177,6 +177,19 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(UnexpectedText("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) "
             + "{ Abilities = Seq.Of(new Affected.ThisObject(\"This token\")) };"));
 
+    [Theory]
+    [InlineData("Redwing", true)]
+    [InlineData("Wrongwing", false)]
+    [InlineData("Another Bird", false)]
+    public void ANamedTokensOwnAbilityCanReferToItsPrintedName(string subject, bool valid)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Falcon, Winged Wonder");
+        var source = "new EffectDef.CreateCreatureTokens(count, 1, 1, color, subtypes, keywords) "
+            + $"{{ Named = \"Redwing\", Abilities = Seq.Of(new TriggerDef.AttacksSelf(\"{subject}\")) }};";
+        var problems = UnexpectedText(source, row);
+        Assert.Equal(valid, !problems.Any());
+    }
+
     // CR 201.5a: "this creature" inside the ability an attached permanent gives names the object it is attached to.
     private const string Granted = "ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.Abilities("
         + "AbilityChange.Add(new TriggeredAbilityDef(new TriggerDef.AttacksSelf(\"this creature\"), effect))));";

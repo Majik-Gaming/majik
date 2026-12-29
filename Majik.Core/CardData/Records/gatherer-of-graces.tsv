@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gatherer of Graces	hash	d9cc2d63459ea201	
+Gatherer of Graces	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 1/2
+Gatherer of Graces	1	family:self-count-bonus(+1/+1 Aura attached to it)	This creature gets +1/+1 for each Aura attached to it.
+Gatherer of Graces	2	family:simple-activation(regenerate;Sacrifice an Aura: Regenerate this creature.)	Sacrifice an Aura: Regenerate this creature.

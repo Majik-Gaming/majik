@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cackling Imp	hash	7f7502c1ba416fe9	
+Cackling Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Imp 2/2
+Cackling Imp	1	family:combat-keyword(flying)	Flying
+Cackling Imp	2	family:simple-activation(lose-life;{T}: Target player loses 1 life.)	{T}: Target player loses 1 life.

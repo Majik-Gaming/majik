@@ -6,10 +6,17 @@ namespace Majik.Core.CardText.Families;
 internal sealed class OpponentDamageRow : TriggerInstructionRow
 {
     internal override string Id => "opponent-damage";
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.DealDamage),
+        InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger, [], FixedOpponentDamage.Opponents);
     internal override TriggerOffer Needs(EffectDef effect) =>
         Named((effect as EffectDef.DealDamage)?.PrintedSource, TriggerOffer.Source);
     internal override bool Records(EffectDef effect) => effect is EffectDef.DealDamage;
     internal override bool Matches(EffectDef effect) => FixedOpponentDamage.HasShape(effect);
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => FixedOpponentDamage.Read(phrase);
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        FixedOpponentDamage.Read(phrase.Text.StartsWith("This ", StringComparison.Ordinal)
+                || phrase.Text.StartsWith("It ", StringComparison.Ordinal)
+            ? phrase with { Text = SliceInfo.Lower(phrase.Text) } : phrase);
+
     internal override string? Render(EffectDef effect, IRenderer renderer) => FixedOpponentDamage.Render(effect);
 }

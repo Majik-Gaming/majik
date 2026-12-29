@@ -117,6 +117,18 @@ public sealed class OrderedStepsTests
     }
 
     [Fact]
+    public void OpponentDamageRequiresAJoinedSpellProof()
+    {
+        const string damage = "Fixture deals 1 damage to each opponent";
+        const string joined = "Exile target creature. " + damage + " and you gain 1 life.";
+        var single = new CardEntity { Name = "Fixture", TypeLine = "Instant", OracleText = damage + "." };
+        var combined = new CardEntity { Name = "Fixture", TypeLine = "Instant", OracleText = joined };
+
+        new InstructionSpellFamily().Read(single, single.OracleText!).Should().NotBeNull();
+        new OrderedStepsSpellFamily().Read(combined, joined).Should().BeNull();
+    }
+
+    [Fact]
     public void SixJoins_AreRead() =>
         Read("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and gain 1 life")
             .Read!.Steps.Should().HaveCount(7);
@@ -137,7 +149,7 @@ public sealed class OrderedStepsTests
         (new OrderedStepsSpellFamily().Read(card, text) is not null).Should().Be(reads);
     }
 
-    // The frames of one instruction have no games for life loss yet, so they do not read it.
+    // The low-level grammar reads life loss as a step. The shared row admits it as a standalone instruction.
     [Theory]
     [InlineData("you lose 2 life")]
     [InlineData("each opponent loses 1 life")]

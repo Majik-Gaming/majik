@@ -90,7 +90,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
             || ReboundKeywordProofTests.ReadsRebound(card, line))
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
-            is EffectDef.CreateCreatureTokens { Fate: not null };
+            is EffectDef.CreateCreatureTokens { Fate: not null } or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>
         string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
@@ -136,6 +136,11 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         await game.ResolveAsync();
 
         var words = LineText.Bare(printed.Text);
+        if (QuotedTokenEvidence.Read(SliceInfo.Lower(words)) is { } quoted)
+        {
+            quoted.Check(game.Alice, Tokens(game), quoted.Token.Count);
+            return;
+        }
         var split = words.IndexOf(". ", StringComparison.Ordinal);
         var expected = PrintedTokens(split < 0 ? words : words[..(split + 1)]);
         var tokens = Tokens(game);

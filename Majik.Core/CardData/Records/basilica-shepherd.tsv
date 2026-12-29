@@ -1,0 +1,5 @@
+card	line	proved by	text
+Basilica Shepherd	hash	f0ce00deabbbf709	
+Basilica Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Phyrexian Angel 3/3
+Basilica Shepherd	1	family:combat-keyword(flying)	Flying
+Basilica Shepherd	2	family:triggered(watched-event;When ~ enters^ create two 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and "This token can't block.")	When this creature enters, create two 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and "This token can't block."

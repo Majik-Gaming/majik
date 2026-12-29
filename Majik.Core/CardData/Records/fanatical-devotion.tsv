@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fanatical Devotion	hash	904730b427a496db	
+Fanatical Devotion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Fanatical Devotion	1	family:simple-activation(regenerate;Sacrifice a creature: Regenerate target creature.)	Sacrifice a creature: Regenerate target creature.

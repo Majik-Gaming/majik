@@ -63,7 +63,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
     public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0 || Dealt is not null
-        || Discards > 0 || Mills > 0 || Looks.Count > 0;
+        || Discards > 0 || Mills > 0 || Looks.Count > 0 || Own is TargetLifeLossEffectGame;
 
     /// <summary>The cards the controller discards, or all they hold when fewer (CR 701.9, 609.3).</summary>
     public int Discards { get; init; }
@@ -263,7 +263,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\.""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\."")|(?<=\.'""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]

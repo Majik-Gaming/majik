@@ -1,0 +1,5 @@
+card	line	proved by	text
+Accursed Duneyard	hash	6486727bd16a6f2a	
+Accursed Duneyard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Accursed Duneyard	1	family:tap-for-mana(C)	{T}: Add {C}.
+Accursed Duneyard	2	family:simple-activation(regenerate;{2}%2C {T}: Regenerate target Shade%2C Skeleton%2C Specter%2C Spirit%2C Vampire%2C Wraith%2C or Zombie.)	{2}, {T}: Regenerate target Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie.

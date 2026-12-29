@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bhaal's Invoker	hash	c61b6de27f628455	
+Bhaal's Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dragon Shaman 4/2
+Bhaal's Invoker	1	family:simple-activation(opponent-damage;Scorching Ray — {8}: This creature deals 4 damage to each opponent.)	Scorching Ray — {8}: This creature deals 4 damage to each opponent.

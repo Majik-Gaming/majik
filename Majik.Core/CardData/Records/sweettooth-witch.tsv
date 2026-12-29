@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sweettooth Witch	hash	d01dfc78fc1b8a13	
+Sweettooth Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warlock 3/2
+Sweettooth Witch	1	family:food(you;1;this enters)	When this creature enters, create a Food token.
+Sweettooth Witch	2	family:simple-activation(lose-life;{2}%2C Sacrifice a Food: Target player loses 2 life.)	{2}, Sacrifice a Food: Target player loses 2 life.

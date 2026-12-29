@@ -140,6 +140,8 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Ann, the Tall", "it fights Annex and Joann, then Ann.", "it fights Annex and Joann, then #.")]
     [InlineData("Spare Dagger", "search for a card named Spare Dagger.", "search for a card named Spare Dagger.")]
     [InlineData("Dragon", "Creatures you control are Dragon creatures.", "Creatures you control are Dragon creatures.")]
+    [InlineData("Regenerate", "Regenerate target creature.", "Regenerate target creature.")]
+    [InlineData("Exile", "Exile target creature.\nExile deals 1 damage to you.", "Exile target creature.\n# deals 1 damage to you.")]
     public void OnlyTheNameIsMarked(string name, string quote, string marked)
     {
         var card = new CardEntity { Name = name, TypeLine = "Legendary Creature — Bird" };

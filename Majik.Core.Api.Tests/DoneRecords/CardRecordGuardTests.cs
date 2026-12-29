@@ -100,6 +100,24 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
             .Should().BeEmpty("the records embedded in Majik.Core are these files: build again");
     }
 
+    // A text-built card can lose its last claim when its record disappears. The release report
+    // cannot catch that loss when the definition generator does not support the card.
+    [Fact]
+    public void ACardStillInThePoolWithTheSameText_DoesNotLoseItsCompleteRecord()
+    {
+        if (Ratchet.Base is not { } main) return;
+        var lost = new List<string>();
+        foreach (var (status, path) in Ratchet.ChangesFromBase("Majik.Core/CardData/Records"))
+        {
+            if (status != "D" || !path.EndsWith(".tsv", StringComparison.Ordinal)) continue;
+            var record = CardRecords.Parse(main.Read(path) ?? throw new InvalidOperationException($"Cannot read {path} on main."));
+            if (EmbeddedCardRepository.Shared.GetByName(record.Card) is { } row && CardRecords.Judge(row, record) is null)
+                lost.Add(record.Card);
+        }
+
+        lost.Should().BeEmpty("a card proved on main must keep its record even when no test names it");
+    }
+
     [Fact]
     public void EveryProofARecordNames_IsARealGameTest()
     {

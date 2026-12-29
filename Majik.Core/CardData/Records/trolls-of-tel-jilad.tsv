@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trolls of Tel-Jilad	hash	12b9af52a321bb48	
+Trolls of Tel-Jilad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Troll Shaman 5/6
+Trolls of Tel-Jilad	1	family:simple-activation(regenerate;{1}{G}: Regenerate target green creature.)	{1}{G}: Regenerate target green creature.

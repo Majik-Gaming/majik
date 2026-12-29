@@ -1,0 +1,4 @@
+card	line	proved by	text
+Corrupted Harvester	hash	92601b6b24279e35	
+Corrupted Harvester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Phyrexian Horror 6/3
+Corrupted Harvester	1	family:simple-activation(regenerate;{B}%2C Sacrifice a creature: Regenerate this creature.)	{B}, Sacrifice a creature: Regenerate this creature.

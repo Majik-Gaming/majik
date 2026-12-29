@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skeletal Kathari	hash	505141359521cba2	
+Skeletal Kathari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Bird Skeleton 3/2
+Skeletal Kathari	1	family:combat-keyword(flying)	Flying
+Skeletal Kathari	2	family:simple-activation(regenerate;{B}%2C Sacrifice a creature: Regenerate this creature.)	{B}, Sacrifice a creature: Regenerate this creature.

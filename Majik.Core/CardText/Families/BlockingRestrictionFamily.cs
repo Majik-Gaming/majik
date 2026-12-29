@@ -60,6 +60,10 @@ public sealed class BlockingRestrictionFamily : WholeLineFamily
     protected override string? PrintLine(LineReading reading) =>
         ShapeOf(reading) is { } shape ? reading.Self + shape.Suffix : null;
 
+    internal static string? Print(Seq<AbilityDef> abilities, string subject) =>
+        Array.Find(Shapes, shape => shape.Markers.Select(marker => (AbilityDef)new AbilityDef.Keyword(marker))
+            .SequenceEqual(abilities)) is { } matching ? subject + matching.Suffix : null;
+
     protected override string SelfOf(CardEntity? card) => "This creature";
 
     // Card records separate citations with commas.

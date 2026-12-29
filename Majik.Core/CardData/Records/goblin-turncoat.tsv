@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Turncoat	hash	9c3e9080170731cf	
+Goblin Turncoat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Mercenary 2/1
+Goblin Turncoat	1	family:simple-activation(regenerate;Sacrifice a Goblin: Regenerate this creature.)	Sacrifice a Goblin: Regenerate this creature.

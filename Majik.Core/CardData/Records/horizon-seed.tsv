@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horizon Seed	hash	3aaeede7bb32e95a	
+Horizon Seed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 2/1
+Horizon Seed	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ regenerate target creature.)	Whenever you cast a Spirit or Arcane spell, regenerate target creature.

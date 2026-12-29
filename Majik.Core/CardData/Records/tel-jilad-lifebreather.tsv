@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tel-Jilad Lifebreather	hash	bdb86bcb2193b7e2	
+Tel-Jilad Lifebreather	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Troll Shaman 3/2
+Tel-Jilad Lifebreather	1	family:simple-activation(regenerate;{G}%2C {T}%2C Sacrifice a Forest: Regenerate target creature.)	{G}, {T}, Sacrifice a Forest: Regenerate target creature.

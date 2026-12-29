@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elephant Graveyard	hash	bdab531e4547065c	
+Elephant Graveyard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Elephant Graveyard	1	family:tap-for-mana(C)	{T}: Add {C}.
+Elephant Graveyard	2	family:simple-activation(regenerate;{T}: Regenerate target Elephant.)	{T}: Regenerate target Elephant.

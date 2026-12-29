@@ -1,0 +1,4 @@
+card	line	proved by	text
+Niall Silvain	hash	2ffac4d5dec24234	
+Niall Silvain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G} Creature — Ouphe 2/2
+Niall Silvain	1	family:simple-activation(regenerate;{G}{G}{G}{G}%2C {T}: Regenerate target creature.)	{G}{G}{G}{G}, {T}: Regenerate target creature.

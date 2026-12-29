@@ -80,7 +80,7 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             var definition = CardDefinition.Creature("Landfall witness", "", 0, 2);
             if (frame is not null) definition.WithAbility(frame);
             game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
-            return Verify(game, game.Alice, Expected.Of(printed.Parameters));
+            return VerifyPrinted(game, game.Alice, printed.Parameters);
         }
 
         internal override Task PlayCard(TestGame game, Table table, string card)
@@ -88,7 +88,22 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             table.Put(card);
             var line = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Split('\n')
                 .Single(l => l.StartsWith("Landfall", StringComparison.Ordinal));
-            return Verify(game, table.You, Expected.Of(line));
+            return VerifyPrinted(game, table.You, line);
+        }
+
+        private static async Task VerifyPrinted(TestGame game, Player you, string line)
+        {
+            var at = line.IndexOf("create ", StringComparison.Ordinal);
+            if (at < 0 || QuotedTokenEvidence.Read(line[at..].Replace('^', ',')) is not { } quoted
+                || quoted.Quote.Contains("dies, create ", StringComparison.Ordinal))
+            {
+                await Verify(game, you, Expected.Of(line));
+                return;
+            }
+            game.Enter(you, "Forest");
+            await game.ResolveAsync();
+            quoted.Check(you, you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray(),
+                quoted.Token.Count);
         }
 
         private static async Task Verify(TestGame game, Player you, Expected expected)
@@ -148,9 +163,12 @@ public sealed partial class LandfallCreatureTokenInAGameTests
                 yield break;
             }
 
-            yield return line.Contains(" with flying", StringComparison.Ordinal)
-                ? Once(line, " with flying", "")
-                : Regex.Replace(line, "creature (tokens?)", "creature $1 with flying");
+            if (line.Contains(" with flying", StringComparison.Ordinal))
+                yield return Once(line, " with flying", "");
+            else if (line.Contains(" with \"", StringComparison.Ordinal))
+                yield return Once(line, " with \"", " with flying and \"");
+            else
+                yield return Regex.Replace(line, "creature (tokens?)", "creature $1 with flying");
             yield return line.Contains("create a ", StringComparison.Ordinal)
                 ? Once(Once(line, "create a ", "create two "), "creature token", "creature tokens")
                 : Once(Once(line, "create two ", "create a "), "creature tokens", "creature token");

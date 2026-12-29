@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Chirurgeon	hash	348382d9095fd4eb	
+Goblin Chirurgeon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Shaman 0/2
+Goblin Chirurgeon	1	family:simple-activation(regenerate;Sacrifice a Goblin: Regenerate target creature.)	Sacrifice a Goblin: Regenerate target creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wanted Griffin	hash	e74615df28c1c78b	
+Wanted Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 3/2
+Wanted Griffin	1	family:combat-keyword(flying)	Flying
+Wanted Griffin	2	family:triggered(watched-event;When ~ dies^ create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.")	When this creature dies, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
