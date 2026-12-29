@@ -1,0 +1,22 @@
+# Spells and abilities can now give a creature protection from a color until end of turn, turn a land into a creature, or turn a permanent into an artifact.
+Alseid of Life's Bounty
+Avalanche Caller
+Balduvian Conjurer
+Benevolent Bodyguard
+Center Soul
+Clan Guildmage
+Emerge Unscathed
+Gods Willing
+Hydroform
+Kamahl, Fist of Krosa
+Midvast Protector
+Moonlit Strider
+Myr Landshaper
+Razor Barrier
+Shelter
+Skarrg Guildmage
+Soilshaper
+Stave Off
+Sygg, River Guide
+Thornscape Master
+Vivify

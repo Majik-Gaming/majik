@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moonlit Strider	hash	5c710ef95b76424f	
+Moonlit Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 1/4
+Moonlit Strider	1	family:simple-activation(chosen-protection;Sacrifice this creature: Target creature you control gains protection from the color of your choice until end of turn.)	Sacrifice this creature: Target creature you control gains protection from the color of your choice until end of turn.
+Moonlit Strider	2	family:soulshift(3)	Soulshift 3

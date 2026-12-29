@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kamahl, Fist of Krosa	hash	fb631ffc41439f7a	
+Kamahl, Fist of Krosa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Human Druid 4/3
+Kamahl, Fist of Krosa	1	family:simple-activation(animate-permanent;{G}: Target land becomes a 1/1 creature until end of turn. It's still a land.)	{G}: Target land becomes a 1/1 creature until end of turn. It's still a land.
+Kamahl, Fist of Krosa	2	family:pump-activation(group;{2}{G}{G}{G}: Creatures you control get +3/+3 and gain trample until end of turn.)	{2}{G}{G}{G}: Creatures you control get +3/+3 and gain trample until end of turn.
