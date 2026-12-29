@@ -60,7 +60,6 @@ public static class UnsupportedSpells
             "Cabal Therapy",
             "Call to the Netherworld",
             "Consult the Star Charts",
-            "Dead of Winter",
             "Decree of Pain",
             "Desperate Ritual",
             "Dig Through Time",

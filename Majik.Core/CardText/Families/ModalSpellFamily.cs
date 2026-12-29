@@ -56,6 +56,8 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         {
             if (WordsOf(mode) is not { } words
                 || OneLineSpell.ReadWithFamily(words, FaceOf(words, card.Name)) is not { } read) return null;
+            if (read.Spell.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
+                && card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) return null;
             if (read.Spell.Effect.ReadsAnnouncedX && TokenBatchCount.IsVariableCreation(read.Spell.Effect)
                 && card.ManaCost?.Contains("{X}", StringComparison.Ordinal) != true) return null;
             if (read.Reading.Self is { } named && self is not null && named != self) return null;
@@ -98,7 +100,7 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     {
         Name = name is not null && words.Contains(name, StringComparison.Ordinal) ? name : Fixture,
         TypeLine = "Instant",
-        ManaCost = "{X}",
+        ManaCost = words.Contains(CountedSentence.WhereX, StringComparison.Ordinal) ? "{0}" : "{X}",
     };
 
     // The words of a mode without its bullet and its last period, or null for a mode of any other shape.

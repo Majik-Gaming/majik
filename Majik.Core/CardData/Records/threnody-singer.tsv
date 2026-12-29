@@ -1,0 +1,6 @@
+card	line	proved by	text
+Threnody Singer	hash	d310d7e533366778	
+Threnody Singer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Siren 1/3
+Threnody Singer	1	family:flash(this)	Flash
+Threnody Singer	2	family:combat-keyword(flying)	Flying
+Threnody Singer	3	family:triggered(watched-event;When ~ enters^ target creature an opponent controls gets -X/-0 until end of turn^ where X is your devotion to blue.)	When this creature enters, target creature an opponent controls gets -X/-0 until end of turn, where X is your devotion to blue.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rubblebelt Rioters	hash	19820813bb41799e	
+Rubblebelt Rioters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Human Berserker 0/4
+Rubblebelt Rioters	1	family:combat-keyword(haste)	Haste
+Rubblebelt Rioters	2	family:triggered(watched-event;Whenever ~ attacks^ it gets +X/+0 until end of turn^ where X is the greatest power among creatures you control.)	Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest power among creatures you control.

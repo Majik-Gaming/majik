@@ -1,0 +1,4 @@
+card	line	proved by	text
+Timbermaw Larva	hash	1bcb443bca85c403	
+Timbermaw Larva	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 2/2
+Timbermaw Larva	1	family:triggered(watched-event;Whenever ~ attacks^ it gets +1/+1 until end of turn for each Forest you control.)	Whenever this creature attacks, it gets +1/+1 until end of turn for each Forest you control.

@@ -25,6 +25,9 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The number the card prints, "-0" included; null for one only known as the instruction resolves.</summary>
     internal virtual int? Printed => null;
 
+    /// <summary>The signed coefficient of X, or zero for a fixed zero axis.</summary>
+    internal virtual int? XMultiplier => Printed == 0 ? 0 : null;
+
     /// <summary>The printed multiplier when this quantity counts the resolving controller's opponents (CR 608.2h).</summary>
     internal virtual int? OpponentMultiplier => null;
 

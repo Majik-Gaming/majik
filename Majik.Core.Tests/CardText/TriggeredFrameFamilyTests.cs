@@ -581,6 +581,8 @@ public sealed class TriggeredFrameFamilyTests
 
     [Theory]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksSelf))]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control.",
+        nameof(TriggerDef.AttacksSelf))]
     [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksOrBlocksSelf))]
     [InlineData("When this creature enters, target creature gets +1/+1 until end of turn.", nameof(TriggerDef.EntersSelf))]
     [InlineData("When this creature dies, target creature gets -1/-1 until end of turn.", nameof(TriggerDef.DiesSelf))]
@@ -724,7 +726,7 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("Whenever this creature attacks, it gets +2/+0 until your next turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of combat.")]
-    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control with an odd mana value.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn and you gain 1 life.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. Activate only once each turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. This ability triggers only once each turn.")]

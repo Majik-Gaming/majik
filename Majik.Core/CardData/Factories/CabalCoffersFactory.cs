@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller's pool. The generator reads the controller's Swamps (CR 109.5, 605.3).
 ///
 /// ## Swamp count (CR 305.6)
-/// Delegates to <see cref="DefileFactory.CountSwamps"/>: counts permanents
+/// Counts permanents
 /// the controller controls that have the <see cref="CardSubtype.Swamp"/>
 /// subtype. Snow-covered Swamps count; Cabal Coffers itself does not (no
 /// Swamp subtype).
@@ -83,7 +83,7 @@ public static class CabalCoffersFactory
             source: land,
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards => CabalCoffersFactory.BuildBlackMana(
-                DefileFactory.CountSwampsOnBattlefield(cards))),
+                CountSwampsOnBattlefield(cards))),
             canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 
@@ -92,13 +92,22 @@ public static class CabalCoffersFactory
 
     /// <summary>
     /// Count how many Swamps <paramref name="controller"/> currently
-    /// controls. Delegates to <see cref="DefileFactory.CountSwamps"/>
+    /// controls.
     /// (CR 305.6 — Swamp subtype on a land the controller controls).
     /// Exposed as a public helper for tests and bot policies.
     /// Returns 0 for null input.
     /// </summary>
-    public static int CountSwamps(Player controller) =>
-        DefileFactory.CountSwamps(controller);
+    public static int CountSwamps(Player controller)
+    {
+        if (controller == null) return 0;
+        return CountSwampsOnBattlefield(controller.Zones.Battlefield.GetCards());
+    }
+
+    internal static int CountSwampsOnBattlefield(IEnumerable<ICard> cards)
+    {
+        return cards.OfType<Card>()
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Swamp));
+    }
 
     /// <summary>
     /// Build a <see cref="ManaCost"/> representing <paramref name="n"/>

@@ -12,9 +12,10 @@ internal sealed class TurnChangeGroupRow : TurnChangeInstructionRow
 
     // "Other" is measured from the source (CR 113.7a).
     internal override TriggerOffer Needs(EffectDef effect) =>
-        TurnChangeRows.Of(effect)!.Who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }
-        && LiveDefinition.ReadsTheSource(filter) ? TriggerOffer.Source : TriggerOffer.None;
+        base.Needs(effect) | (TurnChangeRows.Of(effect)!.Who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }
+        && LiveDefinition.ReadsTheSource(filter) ? TriggerOffer.Source : TriggerOffer.None);
 
     protected override bool Holds(TurnChange change) =>
-        change is { Who: Affected.Each { ManaValue: null }, Power: >= 0, Toughness: >= 0 };
+        change is { Who: Affected.Each { ManaValue: null } }
+        && (change.Amount is not null || change is { Power: >= 0, Toughness: >= 0 });
 }

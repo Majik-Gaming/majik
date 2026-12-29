@@ -83,6 +83,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Soulsurge Elemental"] = ((4, 1), (3, 1), (3, 1)),
             ["Spellheart Chimera"] = ((2, 3), (2, 3), (2, 3)),
             ["Soramaro, First to Dream"] = ((0, 0), (1, 1), (0, 0)),
+            ["Kagemaro, First to Suffer"] = ((0, 0), (1, 1), (0, 0)),
             ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),
             ["Tishana, Voice of Thunder"] = ((0, 0), (1, 1), (0, 0)),
             ["Psychosis Crawler"] = ((0, 0), (1, 1), (0, 0)),

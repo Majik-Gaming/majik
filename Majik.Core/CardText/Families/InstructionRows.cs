@@ -12,6 +12,8 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
     string? Suffix = null, ImmutableArray<Type> OtherRecords = default, string? RequiredText = null)
 {
+    internal bool TakesCountedTurnChange { get; init; }
+
     internal IEnumerable<Type> RecordTypes => OtherRecords.IsDefault ? [RecordType] : [RecordType, .. OtherRecords];
     internal ImmutableArray<string> AdditionalSuffixes { get; init; } = [];
     internal ImmutableArray<string> NumberedSuffixes { get; init; } = [];
@@ -57,6 +59,7 @@ internal static class InstructionRows
             if (Ends(row.Exposure!, instruction)) return true;
             if (host == InstructionHost.Activation && row.Exposure!.Suffix is { } suffix
                 && text.Contains(suffix, StringComparison.Ordinal)) return true;
+            if (row.Exposure!.TakesCountedTurnChange && CountedTurnChangeFamily.Candidate(text)) return true;
         }
         return false;
     }
@@ -72,7 +75,8 @@ internal static class InstructionRows
         foreach (var row in prefix)
             if (Starts(row, text) && TryRead(row)) return null;
         foreach (var row in Suffixes)
-            if ((!prefix.Contains(row) || !Starts(row, text)) && Ends(row.Exposure!, text) && TryRead(row))
+            if ((!prefix.Contains(row) || !Starts(row, text)) && (Ends(row.Exposure!, text)
+                || row.Exposure!.TakesCountedTurnChange && CountedTurnChangeFamily.Candidate(text)) && TryRead(row))
                 return null;
         if (foundTargets is not null)
             for (var i = start; i < foundTargets.Count; i++) grammar.DeclareTarget(foundTargets[i]);

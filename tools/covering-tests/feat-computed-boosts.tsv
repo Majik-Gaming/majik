@@ -1,0 +1,6 @@
+Majik.Core/CardText/Families/CountedSentence.Slots.cs	Majik.Core.Api.Tests	class	Families.AmountSlotGames	-	Project item 360574812: one observed value and printed duration placement
+Majik.Core/CardText/Families/CountedTurnChangeFamily.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Project item 360574812: counted spell instructions in games
+Majik.Core/CardText/Families/CountedTurnChangeFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project item 360574812: counted activation instructions in games
+Majik.Core/CardText/Families/CountedTurnChangeFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project item 360574812: counted triggered instructions in games
+Majik.Core/Players/Agents/AmountForecast.cs	Majik.Core.Api.Tests	class	Families.AmountSlotGames	-	Project item 360574812: public amount used by both bots
+Majik.Core/Definitions/Effects/WhereX.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaRoundTripTests	-	Project item 360574812: optional printed placement on bound amounts
