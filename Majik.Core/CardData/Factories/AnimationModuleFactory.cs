@@ -213,16 +213,9 @@ public static class AnimationModuleFactory
                     Toughness: ServoToughness,
                     Subtypes: new[] { CardSubtype.Servo },
                     Keywords: null,
-                    Colors: Array.Empty<ManaColor>());
+                    Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
-                var token = TokenFactory.CreateOnBattlefield(spec, triggerController, ResolvingGame.Zones(ctx, zones));
-
-                // CR 111.1 — Servo tokens are artifact creatures. The
-                // Artifact type is layered on AFTER mint so the token
-                // reports both types (TokenFactory creates a Creature
-                // shell; we additively stamp Artifact for the multi-type
-                // pattern shared with Esika's Chariot / Wurmcoil Engine).
-                token.AddCardType(CardType.Artifact);
+                TokenFactory.CreateOnBattlefield(spec, triggerController, ResolvingGame.Zones(ctx, zones));
             });
 
         trigger = new TriggeredAbility(

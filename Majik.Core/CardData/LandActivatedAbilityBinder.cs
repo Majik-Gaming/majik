@@ -805,23 +805,17 @@ public static class LandActivatedAbilityBinder
                      @"^Create\s+two\s+1/1\s+colorless\s+Spirit\s+creature\s+tokens",
                      RegexOptions.IgnoreCase))
         {
-            effect = Effect.WithContext(
+            effect = new Effect(
                 $"{land.Name} (Channel): create two 1/1 colorless Spirit creature tokens with haste",
                 resolution =>
                 {
-                    var ctrl = resolution.You(land);
-                    var zones = ZoneServiceRegistry.Get(ctrl);
-                    for (var i = 0; i < 2; i++)
-                    {
-                        TokenFactory.CreateOnBattlefield(
-                            new TokenFactory.TokenSpec(
-                                Power: 1,
-                                Toughness: 1,
-                                Subtypes: new[] { CardSubtype.Spirit },
-                                Keywords: new[] { "Haste" },
-                                Colors: Array.Empty<ManaColor>()),
-                            ctrl, zones);
-                    }
+                    var spirit = new TokenFactory.TokenSpec(
+                        Power: 1,
+                        Toughness: 1,
+                        Subtypes: new[] { CardSubtype.Spirit },
+                        Keywords: new[] { "Haste" },
+                        Colors: Array.Empty<ManaColor>());
+                    return TokenFactory.CreateOnBattlefieldAsync(spirit, resolution.You(land), 2, resolution);
                 });
         }
 
@@ -1570,14 +1564,8 @@ public static class LandActivatedAbilityBinder
             $"{land.Name}: create X Treasure tokens",
             ctx =>
             {
-                var ctrl = ctx.You(land);
-                var x = ctx.ChosenX ?? 0;
-                var zones = ZoneServiceRegistry.Get(ctrl);
-                for (var i = 0; i < x; i++)
-                {
-                    TokenFactory.CreateTreasure(ctrl, zones);
-                }
-                return ValueTask.CompletedTask;
+                return TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, ctx.You(land), ctx.ChosenX ?? 0, ctx,
+                    entersTapped: false);
             });
 
         land.AddAbility(new ActivatedAbility(
@@ -1607,32 +1595,10 @@ public static class LandActivatedAbilityBinder
         var cantBlock = m.Groups["cantblock"].Success
             && m.Groups["cantblock"].Value.Length > 0;
 
-        var effect = Effect.WithContext(
+        var spec = TokenFactory.MiteSpec(power, toughness, toxic, cantBlock);
+        var effect = new Effect(
             $"{land.Name}: create a {power}/{toughness} colorless Phyrexian Mite artifact creature token",
-            rc =>
-            {
-                var ctrl = rc.You(land);
-                var spec = new TokenFactory.TokenSpec(
-                    Power: power, Toughness: toughness,
-                    Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
-                    Keywords: null,
-                    Colors: Array.Empty<ManaColor>());
-
-                var tokens = TokenFactory.CreateOnBattlefield(
-                    spec, ctrl, count: 1,
-                    zones: ZoneServiceRegistry.Get(ctrl),
-                    replacements: null);
-
-                foreach (var token in tokens)
-                {
-                    // CR 111.1 — Artifact stamped additively (artifact creature).
-                    token.AddCardType(CardType.Artifact);
-                    if (toxic > 0)
-                        token.AddAbility(new KeywordAbility("toxic", token, ctrl, arg: toxic));
-                    if (cantBlock)
-                        token.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, token, ctrl));
-                }
-            });
+            rc => TokenFactory.CreateOnBattlefieldAsync(spec, rc.You(land), rc));
 
         land.AddAbility(new ActivatedAbility(
             source: land, controller: controller, costs: costs, effects: new IEffect[] { effect }));
@@ -1692,10 +1658,9 @@ public static class LandActivatedAbilityBinder
                         var c = ctx.You(land); // CR 109.5, 603.3a
                         var minted = attacking
                             ? await Majik.Core.Combat.EntersAttacking
-                                .CreateTokensAsync(ctx, c, spec, count)
+                                .CreateTokenEntrantsAsync(ctx, c, spec, count)
                                 .ConfigureAwait(false)
-                            : TokenFactory.CreateOnBattlefield(
-                                spec, c, count: count, zones: ZoneServiceRegistry.Get(c), replacements: null);
+                            : (await TokenFactory.CreateEntrantsAsync(spec, c, count, ctx).ConfigureAwait(false)).Entrants;
 
                         // CR 603.7 — exactly this batch (each attack mints and
                         // schedules its own).

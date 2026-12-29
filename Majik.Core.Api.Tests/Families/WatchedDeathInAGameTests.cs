@@ -237,7 +237,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var words = TriggeredWords.Of(line);
         // CR 603.4: the reading asks its words' condition and no looser or stricter one.
         if (doubled) words = words with { Doubler = you };
-        if (words.VariableTokenBatch is { Amount: null })
+        if (words.VariableTokenBatch is { Amount: null } || words.Together?.Creation.ReadsAnnouncedX == true)
             return VariableTokenBatchEffectGame.PlayEntryFixture(game, you, words, frame, sourceLeaves);
         if (words.If == TriggeredIfWitness.Kicked)
         {
@@ -416,7 +416,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                             castEntry: () => KickedConditionGame.Enter(game, caster,
                                 (Card)game.Place(caster, card, ZoneType.Hand), copied ? at.You : null));
                     }
-                    else if (words.VariableTokenBatch is { Amount: null } && at.Variant != Variant.Copy)
+                    else if ((words.VariableTokenBatch is { Amount: null } || words.Together?.Creation.ReadsAnnouncedX == true)
+                        && at.Variant != Variant.Copy)
                     {
                         const int x = VariableTokenBatchEffectGame.FixtureX;
                         var caster = at.You;

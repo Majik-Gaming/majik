@@ -35,6 +35,7 @@ public sealed partial class AttackingTokenBatchInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [SecondEffects.SecondEffectCase]
     public async Task ADeclarationMakesOneReplaceableBatchThatCanBeBlocked(int seats)
     {
         Assert.Empty(CardPlayability.RefusedIn([Rite], EmbeddedCardRepository.Shared, seats));

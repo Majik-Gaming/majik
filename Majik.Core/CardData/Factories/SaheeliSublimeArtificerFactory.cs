@@ -231,10 +231,9 @@ public static class SaheeliSublimeArtificerFactory
             Keywords: null,
             // CR 105 / CR 111.4 — printed "1/1 colorless Servo artifact creature
             // token". Empty colour set = colourless.
-            Colors: Array.Empty<ManaColor>());
+            Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
         var token = TokenFactory.CreateOnBattlefield(spec, controller, zones);
-        token.AddCardType(CardType.Artifact);
         return token;
     }
 }

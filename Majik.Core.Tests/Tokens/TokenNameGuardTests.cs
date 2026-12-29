@@ -40,7 +40,7 @@ public sealed class TokenNameGuardTests
         // token objects, whose names come from the spec or from UnstatedName.
         ("Majik.Core/Tokens/TokenFactory.cs", "Named: values.Name", "", ""),
         ("Majik.Core/Tokens/TokenFactory.cs", "Named = \"Token\"", "", ""),
-        ("Majik.Core/Tokens/TokenFactory.cs", "Named: token.StatedName", "", ""),
+        ("Majik.Core/Tokens/TokenFactory.cs", "Named: Kind.StatedName", "", ""),
         ("Majik.Core/Tokens/TokenFactory.cs", "IsToken = true", "", ""),
     ];
 
