@@ -118,6 +118,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
             if (condition is ConditionDef.GraveyardCount graveyard)
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
+            StaticSourceConditionGame.PrepareFalse(game, card, condition.AsFilter());
             var before = Read(original ?? card);
             // What this card's condition adds may also be counted by another of its lines (a Gate for "for each Gate").
             // Only there does a line that changes no size leave the size to the other line's game.

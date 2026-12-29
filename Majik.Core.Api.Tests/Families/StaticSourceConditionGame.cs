@@ -1,0 +1,67 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Change the facts that the static asks while keeping the same permanent in play (CR 611.3a).</summary>
+internal static class StaticSourceConditionGame
+{
+    internal static void PrepareFalse(TestGame game, Permanent source, ObjectFilter condition)
+    {
+        var controller = source.Controller!;
+        switch (condition)
+        {
+            case ObjectFilter.InYourTurn:
+                game.SetTurn(Other(game, controller));
+                break;
+            case ObjectFilter.InAnotherTurn:
+                game.SetTurn(controller);
+                break;
+            case ObjectFilter.Not(ObjectFilter.IsTappedNow):
+                source.Tap();
+                break;
+            case ObjectFilter.Not(ObjectFilter.Or(ObjectFilter.IsAttackingNow, ObjectFilter.Blocking)):
+                Attack(game, source);
+                break;
+        }
+    }
+
+    internal static Action? Satisfy(TestGame game, Permanent source, ObjectFilter condition)
+    {
+        var controller = source.Controller!;
+        var other = Other(game, controller);
+        switch (condition)
+        {
+            case ObjectFilter.InYourTurn:
+                game.SetTurn(controller);
+                return () => game.SetTurn(other);
+            case ObjectFilter.InAnotherTurn:
+                game.SetTurn(other);
+                return () => game.SetTurn(controller);
+            case ObjectFilter.Not(ObjectFilter.IsTappedNow):
+                source.Untap();
+                return () => source.Tap();
+            case ObjectFilter.IsAttackingNow:
+                Attack(game, source);
+                return () => LiveAttack.End(controller);
+            case ObjectFilter.Not(ObjectFilter.Or(ObjectFilter.IsAttackingNow, ObjectFilter.Blocking)):
+                LiveAttack.End(controller);
+                return () => Attack(game, source);
+            default:
+                return null;
+        }
+    }
+
+    private static Player Other(TestGame game, Player controller) =>
+        game.Players.First(player => player != controller && player.IsInGame);
+
+    private static void Attack(TestGame game, Permanent source)
+    {
+        var controller = source.Controller!;
+        game.SetTurn(controller, Core.StateMachine.StepStateType.DeclareAttackers);
+        source.ClearSummoningSickness();
+        LiveAttack.Declare(controller, Other(game, controller), source);
+    }
+}

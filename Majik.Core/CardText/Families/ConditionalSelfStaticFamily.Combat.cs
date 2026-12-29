@@ -25,14 +25,14 @@ public sealed partial class ConditionalSelfStaticFamily
         return changes.Length > 0 && changes.All(change => change is not null) ? changes : null;
     }
 
-    private static Parts? ReadGrants(string printed, string condition, bool first)
+    private static Parts? ReadGrants(StaticClause.Guard guard, string printed)
     {
         if (Grants(printed) is var (plain, keywords, quote, form))
-            return new(first, plain, keywords, condition, quote, form);
+            return new(guard, plain, keywords, quote, form);
         if (!printed.EndsWith('.') || printed.Contains('"')) return null;
         var body = printed[..^1];
         if (body.StartsWith(OverrideDefender, StringComparison.Ordinal) && CombatRules(body) is not null)
-            return new(first, null, [], condition, null, Combat: body);
+            return new(guard, null, [], null, Combat: body);
 
         var and = body.LastIndexOf(" and ", StringComparison.Ordinal);
         if (and < 0) return null;
@@ -43,7 +43,7 @@ public sealed partial class ConditionalSelfStaticFamily
         var additional = beginning.StartsWith(Gets + Additional, StringComparison.Ordinal);
         if (additional) beginning = Gets + beginning[(Gets.Length + Additional.Length)..];
         return Grants(beginning + ".") is var (change, words, _, _)
-            ? new(first, change, words, condition, null, Combat: tail, Additional: additional) : null;
+            ? new(guard, change, words, null, Combat: tail, Additional: additional) : null;
     }
 
     private static bool WritesCombat(RuleEffects.StaticCombatRule rule) =>

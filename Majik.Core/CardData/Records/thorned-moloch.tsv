@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thorned Moloch	hash	565a17ba9745d575	
+Thorned Moloch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard 2/2
+Thorned Moloch	1	family:prowess(prowess)	Prowess
+Thorned Moloch	2	family:conditional-self-static(last;;first strike;it's attacking;)	This creature has first strike as long as it's attacking.

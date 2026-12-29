@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ahn-Crop Invader	hash	0367b6360f1fb6de	
+Ahn-Crop Invader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Zombie Minotaur Warrior 2/2
+Ahn-Crop Invader	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Ahn-Crop Invader	2	family:pump-activation(self;{1}%2C Sacrifice another creature: This creature gets +2/+0 until end of turn.)	{1}, Sacrifice another creature: This creature gets +2/+0 until end of turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chaos Imps	hash	4ced02c86eb46434	
+Chaos Imps	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Imp 6/5
+Chaos Imps	1	family:combat-keyword(flying)	Flying
+Chaos Imps	2	family:unleash(this)	Unleash
+Chaos Imps	3	family:conditional-self-static(last;;trample;it has a +1/+1 counter on it;)	This creature has trample as long as it has a +1/+1 counter on it.

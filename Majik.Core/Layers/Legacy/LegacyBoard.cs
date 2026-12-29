@@ -95,10 +95,18 @@ internal static class LegacyBoard
     private static readonly ZoneType[] Zones =
         Enum.GetValues<ZoneType>().Where(z => z is not (ZoneType.None or ZoneType.Sideboard)).ToArray();
     private static readonly ZoneType[] BattlefieldOnly = [ZoneType.Battlefield];
+    private static readonly ZoneType[] CombatZones = [ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Command];
     private static readonly LayerPart StartsInTypeLayer = new LayerPart.Type(TypeChange.Add());
 
     /// <summary>Reads <paramref name="game"/> as it is now. Call inside the game's scope.</summary>
     public static LegacyCapture Capture(LiveGame game) => Capture(game, null);
+
+    /// <summary>Project the public board at a combat declaration. Hidden zones contribute counts only (CR 400.2).</summary>
+    internal static LegacyCapture CaptureForCombat(LiveGame game)
+    {
+        using var scope = game.EnterScope();
+        return Capture(game, null, forCombat: true);
+    }
 
     /// <summary>Read the battlefield during an ordered mana payment (CR 601.2g, 605.3a, 613).
     /// The projection changes board values only. Opaque effects leave their possible writes unknown.</summary>
@@ -251,7 +259,7 @@ internal static class LegacyBoard
     };
 
     private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null,
-        TypeOrigins? typeOrigins = null, ManaPaymentState? payment = null, Sublayer through = Sublayer.PtSwitch)
+        TypeOrigins? typeOrigins = null, ManaPaymentState? payment = null, Sublayer through = Sublayer.PtSwitch, bool forCombat = false)
     {
         ArgumentNullException.ThrowIfNull(game);
         var layers = game.Services.Effects;
@@ -261,6 +269,7 @@ internal static class LegacyBoard
         // A bounded type inquiry reads the battlefield. A payment adds data
         // used by its reachable layer parts.
         var (zones, readsCommanders, countedZones) = payment is not null ? ManaProjectionNeeds(layers.RegisteredEffects, payment, through)
+            : forCombat ? (CombatZones, false, (1 << (int)ZoneType.Hand) | (1 << (int)ZoneType.Library))
             : (typeOrigins is null ? Zones : BattlefieldOnly, false, 0);
         // CR 112.2 — a spell is controlled by who put it on the stack, which a
         // card another player casts does not say (#5127).
@@ -270,7 +279,7 @@ internal static class LegacyBoard
             foreach (var effect in layers.RegisteredEffects)
                 if (effect is DefinedEffect { Control.WithoutThisLayer: { } original, Anchor: { } target } && effect.IsLive())
                     (controlBases ??= []).TryAdd(target.Ref, original.Ref);
-        if (typeOrigins is null && (payment is null || readsCommanders || zones.Contains(ZoneType.Stack)))
+        if (!forCombat && typeOrigins is null && (payment is null || readsCommanders || zones.Contains(ZoneType.Stack)))
         {
             foreach (var cast in game.Services.Stack.BeingCast)
             {
@@ -310,7 +319,8 @@ internal static class LegacyBoard
                     var captured = zone == ZoneType.Stack && spells.TryGetValue(card.Ref, out var spell)
                         ? Captured.Of(card, zone, player, layers, spell.Caster, commanderManaValue: spell.CommanderManaValue)
                         : Captured.Of(card, zone, player, layers,
-                            zone == ZoneType.Battlefield && controlBases?.TryGetValue(card.Ref, out var initial) == true ? initial : null);
+                            zone == ZoneType.Battlefield && controlBases?.TryGetValue(card.Ref, out var initial) == true ? initial : null,
+                            forCombat: forCombat);
                     objects.Add(captured);
                     byRef.Add(card.Ref, captured);
                 }
@@ -353,7 +363,7 @@ internal static class LegacyBoard
         }
 
         // CR 607.2a: a projection that captures no exile zone still has the cards a permanent's abilities read.
-        for (var i = 0; i < objects.Count; i++)
+        for (var i = 0; !forCombat && i < objects.Count; i++)
             foreach (var linked in objects[i].ExiledWithIt)
             {
                 if (linked is not Card card || byRef.ContainsKey(card.Ref)) continue;
@@ -370,6 +380,10 @@ internal static class LegacyBoard
         foreach (var effect in layers.RegisteredEffects)
         {
             if (typeOrigins is not null && effect.Layer > Layer.Type) continue;
+            // Live callbacks are outside a public forecast. Its consumers keep the unchanged live values.
+            if (forCombat && (effect is not IDefinedEffect dataForCombat || !dataForCombat.Def.Affects.CanProjectMana
+                || effect is DefinedStaticEffect { HasOpaqueGrantCondition: true }
+                || dataForCombat.Def.Parts.Any(part => part is LayerPart.Opaque))) continue;
             if (payment is not null)
             {
                 if (!WritesThrough(effect, through)) continue;
@@ -496,7 +510,7 @@ internal static class LegacyBoard
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
             readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones),
-            prospectiveEntry: (entry?.Card as Card)?.Ref);
+            prospectiveEntry: (entry?.Card as Card)?.Ref, includeDepartedNames: !forCombat);
         return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
 
         void AddOmittedCommanderValue(PlayerRef owner, int value)
@@ -682,7 +696,7 @@ internal static class LegacyBoard
         IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null, ManaPaymentState? payment = null,
         bool hasUnprojectedCommanderMoves = false,
         IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? hiddenZoneCounts = null,
-        ObjectRef? prospectiveEntry = null) =>
+        ObjectRef? prospectiveEntry = null, bool includeDepartedNames = true) =>
         new(objects.Select(o => o.ToBoardObject(payment)),
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
@@ -695,7 +709,7 @@ internal static class LegacyBoard
             HasUnprojectedManaMoves = payment?.Unavailable.IsEmpty == false,
             HasUnprojectedCommanderMoves = hasUnprojectedCommanderMoves,
             CreatureTypes = EveryCreatureType.Value,
-            DepartedNames = game.Memory.DepartedNames(),
+            DepartedNames = includeDepartedNames ? game.Memory.DepartedNames() : null,
             OmittedCommanderManaValues = omittedCommanderManaValues,
             HiddenZoneCounts = hiddenZoneCounts,
             ProspectiveEntry = prospectiveEntry,
@@ -896,7 +910,7 @@ internal static class LegacyBoard
         }
 
         public static Captured Of(Card card, ZoneType zone, Player holder, ContinuousEffectsService layers, PlayerRef? caster,
-            ZoneMoveIntent? entry = null, int? commanderManaValue = null)
+            ZoneMoveIntent? entry = null, int? commanderManaValue = null, bool forCombat = false)
         {
             var owner = (card.Owner ?? holder).Ref;
             var controller = caster ?? (card.Controller ?? card.Owner ?? holder).Ref;
@@ -953,8 +967,10 @@ internal static class LegacyBoard
 
             // CR 708.2: a face-down permanent has none of its card's abilities.
             if (permanent.IsFaceDown || CharacteristicContext.For(permanent, layers) is null) return captured;
+            var defining = permanent.CharacteristicPowerToughness;
+            if (forCombat && defining is not ({ Formula: not null } or { SourceIndependentCount: not null })) defining = null;
             captured.Abilities.AddRange(OwnPowerToughness(
-                permanent.CharacteristicPowerToughness, permanent.PowerToughnessModifier, permanent, layers));
+                defining, forCombat ? null : permanent.PowerToughnessModifier, permanent, layers));
             return captured;
         }
 

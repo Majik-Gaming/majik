@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarfhold Champion	hash	750caa9c027258b6	
+Dwarfhold Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Warrior 3/1
+Dwarfhold Champion	1	family:conditional-self-static(first;+0/+2;;this creature is equipped;)	As long as this creature is equipped, it gets +0/+2.

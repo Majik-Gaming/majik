@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shuttle Ace	hash	77c863ed73eddb28	
+Shuttle Ace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Kelpien Pilot 4/4
+Shuttle Ace	1	family:conditional-self-static(during;;flying;during your turn;)	During your turn, this creature has flying.
+Shuttle Ace	2	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 2 life.)	Whenever this creature becomes tapped, you gain 2 life.

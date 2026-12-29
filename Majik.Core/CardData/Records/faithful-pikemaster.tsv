@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faithful Pikemaster	hash	70e726a9ddf1dcb4	
+Faithful Pikemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Rhino Monk Soldier 3/4
+Faithful Pikemaster	1	family:scry(you;2;this enters)	When this creature enters, scry 2.
+Faithful Pikemaster	2	family:conditional-self-static(first;;first strike;it's your turn;)	As long as it's your turn, this creature has first strike.

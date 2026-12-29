@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Scythemaster	hash	52120903c0e2f8b0	
+Kor Scythemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Soldier Ally 3/1
+Kor Scythemaster	1	family:conditional-self-static(last;;first strike;it's attacking;)	This creature has first strike as long as it's attacking.

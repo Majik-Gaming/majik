@@ -754,6 +754,14 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
+    internal sealed record InAnotherTurn : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.ActivePlayer is { } active && active != scope.You;
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
     internal sealed record NoSpellCastByYouThisTurn : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>

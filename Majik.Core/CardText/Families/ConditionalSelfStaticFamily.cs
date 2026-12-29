@@ -56,14 +56,9 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     private const string LosesTypes = " loses all other creature types.)";
     private const string First = "first";
     private const string Last = "last";
-    private const string AsLongAs = "As long as ";
-    private const string Between = " as long as ";
+    private const string During = "during";
     private const string Gets = "gets ";
     private const string Has = "has ";
-    private const string WordDash = " — ";
-
-    [GeneratedRegex(@"^(?<word>[A-Z][A-Za-z0-9' ]*) — ", RegexOptions.CultureInvariant)]
-    private static partial Regex AbilityWord();
 
     [GeneratedRegex(@"^gets (?<power>[+-]\d{1,3})/(?<toughness>[+-]\d{1,3})", RegexOptions.CultureInvariant)]
     private static partial Regex Change();
@@ -94,9 +89,13 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     }
 
     /// <summary>What a reading's parameters hold.</summary>
-    internal sealed record Parts(bool ConditionFirst, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
-        string Condition, string? Quote, (CardSubtype Type, int Power, int Toughness)? Becomes = null,
-        string Combat = "", bool Additional = false);
+    internal sealed record Parts(StaticClause.Guard Guard, StaticClause.Change? Size, ImmutableArray<string> Keywords,
+        string? Quote, (CardSubtype Type, int Power, int Toughness)? Becomes = null, string Combat = "", bool Additional = false)
+    {
+        internal string Condition => Guard.Words;
+        internal (int Power, int Toughness)? Change => Size?.Values;
+        internal string? PrintedSize => Size is { } size ? $"{(Additional ? ConditionalSelfStaticFamily.Additional : "")}{size}" : null;
+    }
 
     public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) switch
     {
@@ -115,65 +114,42 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !text.Contains(AsLongAs[3..], StringComparison.OrdinalIgnoreCase) || !CanRead(card)) return null;
+        if (card is null || !StaticClause.MayHaveGuard(text) || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
-        var word = AbilityWord().Match(bare) is { Success: true } labelled ? labelled.Groups["word"].Value : null;
+        var word = StaticClause.Label(bare);
         if (word is not null && TriggeredFrameFamily.IsRestrictingWord(word)) return null;
-        var line = word is null ? bare : bare[(word.Length + WordDash.Length)..];
-        var reading = line.StartsWith(AsLongAs, StringComparison.Ordinal) ? ReadConditionFirst(line, card) : ReadConditionLast(line, card);
-        if (reading is null) return null;
-        reading = reading with { Rest = word };
-        // "Is a Dragon" replaces the creature types (CR 205.1a); it is read only where the card says so.
-        if (Parse(reading.Parameters)?.Becomes is not null && !SaysItLosesOtherTypes(card, bare)) return null;
-        // The reading has to print as the line: a list or a quote the rules do not spell so is not read.
-        return PrintLine(reading) == bare && Frame(reading, card) is not null ? reading : null;
+        var line = word is null ? bare : bare[(word.Length + StaticClause.WordDash.Length)..];
+        LineReading? accepted = null;
+        foreach (var (guard, body) in StaticClause.SplitGuard(line))
+        {
+            // The older turn-hexproof partition keeps this exact reading.
+            if (guard is { Placement: StaticClause.Placement.During, Words: "during your turn" }
+                && body.EndsWith(" has hexproof.", StringComparison.Ordinal)) continue;
+            if (StaticClause.Subject(body, card, pronoun: guard.Placement == StaticClause.Placement.First) is not var (self, grants)
+                || ReadGrants(guard, grants) is not { } parts
+                || parts.Becomes is not null && (guard.Placement != StaticClause.Placement.First || !SaysItLosesOtherTypes(card, bare)))
+                continue;
+            var condition = ReadCondition(guard.Words, card);
+            if (condition is null || self == "it" && !condition.AsksTheSource
+                || guard.Placement != StaticClause.Placement.During && guard.Words.StartsWith("during ", StringComparison.Ordinal)) continue;
+            var reading = Reading(parts, self) with { Rest = word };
+            if (Print(parts, self, word) != bare || Frame(parts, card, condition) is null) continue;
+            if (accepted is not null) return null;
+            accepted = reading;
+        }
+        return accepted;
     }
 
     private static bool SaysItLosesOtherTypes(CardEntity card, string bare) =>
         card.OracleText?.Split('\n').Any(paragraph => LineText.Bare(paragraph) == bare
             && paragraph.TrimEnd().EndsWith(LosesTypes, StringComparison.Ordinal)) == true;
 
-    private LineReading? ReadConditionFirst(string line, CardEntity card)
-    {
-        // The condition may itself hold a comma, so each one is tried as the end of it.
-        for (var at = line.IndexOf(", ", StringComparison.Ordinal); at > 0; at = line.IndexOf(", ", at + 1, StringComparison.Ordinal))
-        {
-            var condition = line[AsLongAs.Length..at];
-            var body = line[(at + 2)..];
-            var subject = body.StartsWith("it has ", StringComparison.Ordinal) && NamedCounterCondition(condition, card) is not null
-                ? ("it", body[3..]) : Subject(body, card);
-            if (subject is not var (self, grants)) continue;
-            return ReadGrants(grants, condition, first: true) is { } parts ? Reading(parts, self) : null;
-        }
-        return null;
-    }
-
-    private LineReading? ReadConditionLast(string line, CardEntity card)
-    {
-        if (Subject(line, card) is not var (self, rest) || !rest.EndsWith('.')) return null;
-        var at = rest.LastIndexOf(Between, StringComparison.Ordinal);
-        if (at <= 0) return null;
-        var clause = rest[..at];
-        return ReadGrants(clause.EndsWith('"') ? clause : clause + ".", rest[(at + Between.Length)..^1], first: false)
-            is { Becomes: null } parts ? Reading(parts, self) : null;
-    }
-
-    // "<the card> gets …" or "<the card> has …": the printed subject and what follows it, verb included.
-    private static (string Self, string Grants)? Subject(string clause, CardEntity card)
-    {
-        var at = -1;
-        foreach (var verb in (ReadOnlySpan<string>)[Gets, Has, Is, "can attack "])
-            if (clause.IndexOf(" " + verb, StringComparison.Ordinal) is var found && found >= 0 && (at < 0 || found < at))
-                at = found;
-        return at > 0 && Normalised(clause[..at], card) == OwnName ? (clause[..at], clause[(at + 1)..]) : null;
-    }
-
     // "gets +N/+M.", "gets +N/+M and has …", "has …" or "is a … with base power and toughness N/M, …"; a list that ends
     // in a quote has no period of its own.
-    private static ((int Power, int Toughness)? Change, ImmutableArray<string> Keywords, string? Quote,
+    private static (StaticClause.Change? Size, ImmutableArray<string> Keywords, string? Quote,
         (CardSubtype Type, int Power, int Toughness)? Becomes)? Grants(string grants)
     {
-        (int, int)? change = null;
+        StaticClause.Change? change = null;
         (CardSubtype, int, int)? becomes = null;
         var list = grants;
         if (grants.StartsWith(Is, StringComparison.Ordinal))
@@ -190,8 +166,9 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         }
         else if (grants.StartsWith(Gets, StringComparison.Ordinal))
         {
-            if (Change().Match(grants) is not { Success: true } found) return null;
-            change = (StaticBonusFamily.Number(found.Groups["power"].Value), StaticBonusFamily.Number(found.Groups["toughness"].Value));
+            var found = Change().Match(grants);
+            if (StaticClause.ReadChange(found) is not { } pt) return null;
+            change = pt;
             list = grants[found.Length..];
             if (list == ".") return (change, [], null, null);
             if (!list.StartsWith(" and ", StringComparison.Ordinal)) return null;
@@ -222,9 +199,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             ? type : null;
 
     private LineReading Reading(Parts parts, string self) => new(Name, string.Join(';',
-        parts.ConditionFirst ? First : Last,
-        parts.Becomes is { } b ? FormattableString.Invariant($"{b.Type} {b.Power}/{b.Toughness}")
-            : parts.Change is { } c ? $"{(parts.Additional ? Additional : "")}{StaticBonusFamily.Signed(c.Power)}/{StaticBonusFamily.Signed(c.Toughness)}" : "",
+        parts.Guard.Placement switch { StaticClause.Placement.First => First, StaticClause.Placement.Last => Last, _ => During },
+        parts.Becomes is { } b ? FormattableString.Invariant($"{b.Type} {b.Power}/{b.Toughness}") : parts.PrintedSize ?? "",
         string.Join('|', parts.Keywords) + (parts.Combat.Length == 0 ? "" : "#" + parts.Combat),
         parts.Condition,
         parts.Quote ?? ""), Self: self);
@@ -233,7 +209,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     internal static Parts? Parse(string parameters)
     {
         var terms = parameters.Split(';', 5);
-        if (terms is not [var order, var change, var keywords, var condition, var quote] || order is not (First or Last)
+        if (terms is not [var order, var change, var keywords, var condition, var quote] || order is not (First or Last or During)
             || condition.Length == 0) return null;
         var hash = keywords.IndexOf('#');
         var combat = hash < 0 ? "" : keywords[(hash + 1)..];
@@ -241,7 +217,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (hash >= 0) keywords = keywords[..hash];
         var additional = change.StartsWith(Additional, StringComparison.Ordinal);
         if (additional) change = change[Additional.Length..];
-        (int, int)? pt = null;
+        StaticClause.Change? pt = null;
         (CardSubtype, int, int)? becomes = null;
         if (CitedForm().Match(change) is { Success: true } form)
         {
@@ -252,39 +228,34 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         else if (change.Length > 0)
         {
             var match = Change().Match(Gets + change);
-            if (!match.Success || match.Length != Gets.Length + change.Length) return null;
-            pt = (StaticBonusFamily.Number(match.Groups["power"].Value), StaticBonusFamily.Number(match.Groups["toughness"].Value));
+            if (match.Length != Gets.Length + change.Length || StaticClause.ReadChange(match) is not { } signed) return null;
+            pt = signed;
         }
-        ImmutableArray<string> words = keywords.Length == 0 ? [] : [.. keywords.Split('|')];
+        var words = StaticClause.Keywords(keywords);
         if (words.Any(w => !StaticBonusFamily.IsReadKeyword(w)) || words.Distinct(StringComparer.Ordinal).Count() != words.Length
             || pt is null && words.IsEmpty && quote.Length == 0 && combat.Length == 0) return null;
-        return new(order == First, pt, words, condition, quote.Length == 0 ? null : quote, becomes, combat, additional);
+        var placement = order switch { First => StaticClause.Placement.First, Last => StaticClause.Placement.Last, _ => StaticClause.Placement.During };
+        return new(new(placement, condition), pt, words, quote.Length == 0 ? null : quote, becomes, combat, additional);
     }
 
-    protected override string? PrintLine(LineReading reading)
+    protected override string? PrintLine(LineReading reading) =>
+        reading.Self is { Length: > 0 } self && Parse(reading.Parameters) is { } parts
+            ? Print(parts, self, reading.Rest) : null;
+
+    private static string Print(Parts parts, string self, string? label)
     {
-        if (reading.Self is not { Length: > 0 } self || Parse(reading.Parameters) is not { } parts) return null;
-        var items = parts.Keywords.ToList();
-        if (parts.Quote is { } quoted) items.Add($"\"{quoted}\"");
         if (parts.Becomes is { } b)
         {
             var article = "AEIOU".Contains(b.Type.ToString()[0]) ? "an" : "a";
-            items.Insert(0, FormattableString.Invariant($"base power and toughness {b.Power}/{b.Toughness}"));
-            var animated = $"{AsLongAs}{parts.Condition}, {self} {Is}{article} {b.Type} with {StaticBonusFamily.List([.. items])}";
-            return reading.Rest is { } said ? said + WordDash + animated : animated;
+            var items = parts.Keywords.Insert(0, FormattableString.Invariant($"base power and toughness {b.Power}/{b.Toughness}"))
+                .Add($"\"{parts.Quote}\"");
+            return StaticClause.WithLabel(parts.Guard.Print($"{self} is {article} {b.Type} with {StaticBonusFamily.List(items)}", ""), label);
         }
-        var has = items.Count == 0 ? null : Has + StaticBonusFamily.List([.. items]);
-        // Signs are taken from the citation, so "+0" and "-0" print as they are printed.
-        var gets = parts.Change is null ? null : Gets + reading.Parameters.Split(';')[1];
-        var grants = gets is null ? has : has is null ? gets : $"{gets} and {has}";
-        if (parts.Combat.StartsWith(", and ", StringComparison.Ordinal) && gets is not null && has is not null)
-            grants = $"{gets}, {has}";
-        grants += parts.Combat;
-        var stop = parts.Quote is null ? "." : "";
-        var line = parts.ConditionFirst
-            ? $"{AsLongAs}{parts.Condition}, {self} {grants}{stop}"
-            : $"{self} {grants}{Between}{parts.Condition}.";
-        return reading.Rest is { } word ? word + WordDash + line : line;
+        // "gets +2/+2, has flying, and attacks each combat if able": the combat rule is the last item of the list.
+        var grants = parts.Size is not null && !parts.Keywords.IsEmpty && parts.Combat.StartsWith(", and ", StringComparison.Ordinal)
+            ? $"{Gets}{parts.PrintedSize}, {StaticClause.PrintBonus(null, parts.Keywords)}"
+            : StaticClause.PrintBonus(parts.PrintedSize, parts.Keywords, parts.Quote);
+        return StaticClause.WithLabel(parts.Guard.Print($"{self} {grants}{parts.Combat}", parts.Quote is null ? "." : ""), label);
     }
 
     // A done record separates its proofs with commas, which a quoted ability holds.
@@ -313,8 +284,13 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     // The static ability of a reading, or null when its condition or its quote is not one the frame can carry.
     private static AbilityDef? Frame(LineReading reading, CardEntity? card)
     {
-        if (Parse(reading.Parameters) is not { } parts || ReadCondition(parts.Condition, card) is not { } condition
-            || FilterOf(condition) is not { } when) return null;
+        return Parse(reading.Parameters) is { } parts && ReadCondition(parts.Condition, card) is { } condition
+            ? Frame(parts, card, condition) : null;
+    }
+
+    private static AbilityDef? Frame(Parts parts, CardEntity? card, ConditionDef condition)
+    {
+        if (FilterOf(condition) is not { } when) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k)))];
         if (parts.Quote is { } quote)
         {
@@ -330,24 +306,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
             layers.Add(new LayerPart.Type(TypeChange.Add(subtypes: [b.Type])));
             layers.Add(new LayerPart.PtSet(PtFormula.Of(b.Power, b.Toughness)));
         }
-        if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
+        if (parts.Size is { } c) layers.Add(c.LayerPart());
         if (abilities.Count > 0) layers.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities])));
+        var affects = StaticClause.Affects(Selector.Source, when);
         if (parts.Combat.Length > 0 && CombatRules(parts.Combat) is { } rules)
-            return new RuleEffects.StaticCombatRule(Selector.SourceMatching(when), new(rules), new(layers));
-        return new AbilityDef.Static(ContinuousEffectDef.Of(Selector.SourceMatching(when), [.. layers]));
+            return new RuleEffects.StaticCombatRule(affects, new(rules), new(layers));
+        return new AbilityDef.Static(ContinuousEffectDef.Of(affects, [.. layers]));
     }
 
-    internal static ConditionDef? ReadCondition(string words, CardEntity? card) =>
-        ConditionPhrases.Condition(words, card) ?? NamedCounterCondition(words, card);
-
-    private static ConditionDef.SelfHasCounters? NamedCounterCondition(string words, CardEntity? card)
-    {
-        var verb = words.IndexOf(" has ", StringComparison.Ordinal);
-        if (verb <= 0) return null;
-        var subject = words[..verb];
-        return (subject == "this creature" || SelfReference.IsWholeReference(subject, card))
-            ? ConditionPhrases.Condition("it" + words[verb..], card) as ConditionDef.SelfHasCounters : null;
-    }
+    internal static ConditionDef? ReadCondition(string words, CardEntity? card) => StaticClause.ReadCondition(words, card);
 
     private static ObjectFilter? FilterOf(ConditionDef condition)
     {
@@ -399,8 +366,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         };
         if (selector is not SourceSelector { Filter: var when } || when is ObjectFilter.AnyObject || parts is null) return null;
 
-        var filter = when is ObjectFilter.EnteredThisTurn ? writer.Filter(when)
-            : ConditionalCombatRestrictionFamily.WriteFilter(when, writer);
+        var filter = ConditionalCombatRestrictionFamily.WriteFilter(when, writer) ?? writer.Filter(when);
         if (filter is null) return null;
         var rest = parts;
         var animates = rest.Any(part => part is LayerPart.Type);
