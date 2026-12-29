@@ -2,8 +2,10 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -166,16 +168,15 @@ public static class AtarkasCommandFactory
     // Mode 0 — Your opponents can't gain life this turn (CR 614 / CR 119.6)
     // -----------------------------------------------------------------------
 
+    private static readonly EffectDef NoLifeGain = new EffectDef.TurnProhibition(
+        ProhibitedAction.GainLife, ProhibitionScope.Opponents, DurationDef.UntilEndOfTurn);
+
     private static IEffect BuildNoLifeGainEffect(
         Player caster,
         IReadOnlyList<Player>? allPlayers) =>
         new Effect("Atarka's Command — your opponents can't gain life this turn", context =>
-        {
-            if (allPlayers is not null)
-                CantGainLife.RegisterThisTurn(ResolvingGame.PlayerFor(context, context.Controller ?? caster),
-                    opponentsOnly: true, context.SourceCard);
-            return ValueTask.CompletedTask;
-        });
+            allPlayers is null ? ValueTask.CompletedTask : NoLifeGain.Resolve(new EffectContext(
+                context.Controller is null ? context with { Controller = caster } : context, context.SourceCard)));
 
     // -----------------------------------------------------------------------
     // Mode 1 — Atarka's Command deals 3 damage to each opponent (CR 800.4)

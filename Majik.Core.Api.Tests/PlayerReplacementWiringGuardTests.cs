@@ -39,7 +39,7 @@ public sealed class PlayerReplacementWiringGuardTests
     };
 
     private static readonly Regex PlayerReplacement = new(
-        @"Register<(LifeGainIntent|PlayerCounterAddIntent)>|LambdaReplacement<(LifeGainIntent|PlayerCounterAddIntent)>|new\s+(CantGainLife|LifeGainReplacement)\(|CantGainLife\.(WhileOnBattlefield|RegisterThisTurn)|new\s+LifeGainLock\(|new\s+\w+PlayerCounterAddReplacement\(|new\s+\w+PlayerLockReplacement\(");
+        @"Register<(LifeGainIntent|PlayerCounterAddIntent)>|LambdaReplacement<(LifeGainIntent|PlayerCounterAddIntent)>|new\s+(CantGainLife|LifeGainReplacement)\(|CantGainLife\.WhileOnBattlefield|new\s+LifeGainLock\(|new\s+(\w+\.)?SkullcrackLifeGainBlocker\(|new\s+\w+PlayerCounterAddReplacement\(|new\s+\w+PlayerLockReplacement\(");
 
     private static readonly Regex LivePath = new(
         @"static\s+\w+\s+Create\(CardBuildContext\s|static\s+SpellDefinition\s+Definition\([\w.]*SpellBindContext\s|\.Replacements\s+is\s+\{\s*\}\s+\w+|\.Replacements\?\.Register");
