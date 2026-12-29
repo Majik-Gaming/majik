@@ -4,4 +4,4 @@ Specimen Freighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacte
 Specimen Freighter	1	family:triggered(watched-event;When ~ enters^ return up to two target non-Spacecraft creatures to their owners' hands.)	When this Spacecraft enters, return up to two target non-Spacecraft creatures to their owners' hands.
 Specimen Freighter	2	family:station()	Station
 Specimen Freighter	3	family:station-symbol(9|4/7|1|family:combat-keyword(flying))	9+ | Flying
-Specimen Freighter	4	family:station-symbol(9|-|0|family:triggered(watched-event;Whenever ~ attacks^ defending player mills four cards.))	Whenever this Spacecraft attacks, defending player mills four cards.
+Specimen Freighter	4	StationTriggerCardsInAGameTests.SpecimenFreighterAttacksAndMillsTheDefender, family:station-symbol(9|-|0|family:triggered(watched-event;Whenever ~ attacks^ defending player mills four cards.))	Whenever this Spacecraft attacks, defending player mills four cards.
