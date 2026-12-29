@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GavonyTrapper", "name": "Gavony Trapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target creature"}]
+    }]
+  }]}
+}

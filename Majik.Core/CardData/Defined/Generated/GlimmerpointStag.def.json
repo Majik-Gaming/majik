@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GlimmerpointStag", "name": "Glimmerpoint Stag",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Elk"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ViolentEruption", "name": "Violent Eruption",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{1}{R}{R}"}}],
+    "spell": {
+      "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 4},
+      "targets": [{"description": "any target", "min": 0, "max": 4}]
+    }
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SnappingVoidcraw", "name": "Snapping Voidcraw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Eldrazi", "Turtle"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{C}"}, "TapSelf"],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

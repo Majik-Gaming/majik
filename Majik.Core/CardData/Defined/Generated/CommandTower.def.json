@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "CommandTower", "name": "Command Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": [], "set": "CommanderIdentity"}]
+  }]}
+}

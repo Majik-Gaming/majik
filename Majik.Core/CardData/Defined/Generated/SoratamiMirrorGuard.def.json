@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SoratamiMirrorGuard", "name": "Soratami Mirror-Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Moonfolk", "Wizard"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "ReturnPermanents", "count": 1, "noun": "a land"}
+        ],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "target creature with power 2 or less",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "PowerCompared", "value": 2, "atLeast": false}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

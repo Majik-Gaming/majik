@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "PalladiaMors", "name": "Palladia-Mors",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}{G}{G}{W}{W}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{R}{G}{W}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "Palladia-Mors"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

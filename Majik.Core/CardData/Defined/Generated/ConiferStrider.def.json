@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ConiferStrider", "name": "Conifer Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 5, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

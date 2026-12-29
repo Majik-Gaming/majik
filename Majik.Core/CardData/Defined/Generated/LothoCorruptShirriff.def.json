@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LothoCorruptShirriff", "name": "Lotho, Corrupt Shirriff",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{B}", "types": ["Creature"], "subtypes": ["Halfling", "Rogue"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

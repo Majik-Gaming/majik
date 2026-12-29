@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Frazzle", "name": "Frazzle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target nonblue spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasColor",
+          "color": "Blue"
+        }}}
+      }]
+    }
+  }]}
+}

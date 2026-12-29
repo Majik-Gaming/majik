@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BootleggersStash", "name": "Bootleggers' Stash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Artifact"]},
+    "abilities": [{"$type": "StaticActivatedAbilityGrant",
+      "recipients": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        "ControlledByYou"
+      ]},
+      "activation": {
+        "costs": ["TapSelf"],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    }]
+  }]}
+}

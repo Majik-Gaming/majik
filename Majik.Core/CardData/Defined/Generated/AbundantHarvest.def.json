@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AbundantHarvest", "name": "Abundant Harvest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "RevealToMatch", "match": "ChosenKind", "hit": "Hand",
+      "remainder": "RandomBottom"
+    }}
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WitherbloomApprentice", "name": "Witherbloom Apprentice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      }},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "word": "Magecraft"
+    }]
+  }]}
+}

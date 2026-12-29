@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SimianGrunts", "name": "Simian Grunts",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Ape"], "power": 3, "toughness": 4},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}{G}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      }
+    ]
+  }]}
+}

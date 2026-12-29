@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ReturnThePast", "name": "Return the Past",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticFlashbackGrantDef", "duringYourTurn": true}]
+  }]}
+}

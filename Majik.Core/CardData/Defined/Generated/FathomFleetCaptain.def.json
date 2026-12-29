@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FathomFleetCaptain", "name": "Fathom Fleet Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Black"], "subtypes": ["Pirate"], "keywords": ["Menace"]
+          }
+        },
+        "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Pirate"},
+          {"$type": "Not", "a": "IsAToken"},
+          "NotTheSource"
+        ]}}
+      }
+    ]
+  }]}
+}

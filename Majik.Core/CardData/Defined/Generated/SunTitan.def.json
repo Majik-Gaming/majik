@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "SunTitan", "name": "Sun Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Giant"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target permanent card with mana value 3 or less from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]},
+                {"$type": "CardManaValue", "atMost": 3}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

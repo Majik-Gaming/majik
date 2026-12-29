@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpecterOfTheFens", "name": "Specter of the Fens",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Specter"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{B}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

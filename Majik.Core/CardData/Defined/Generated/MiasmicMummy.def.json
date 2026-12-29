@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MiasmicMummy", "name": "Miasmic Mummy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Jackal"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+    }]
+  }]}
+}

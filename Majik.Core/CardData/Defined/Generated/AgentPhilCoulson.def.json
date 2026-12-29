@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AgentPhilCoulson", "name": "Agent Phil Coulson",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Hero"},
+              "ControlledByYou", "NotTheSource"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

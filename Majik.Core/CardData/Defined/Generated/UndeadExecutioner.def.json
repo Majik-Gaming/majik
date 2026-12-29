@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "UndeadExecutioner", "name": "Undead Executioner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

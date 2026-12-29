@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "InfectiousHost", "name": "Infectious Host",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "Target", "amount": 2},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

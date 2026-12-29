@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Reparations", "name": "Reparations",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching",
+          "permanent": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]},
+          "player": "You", "cardinality": "Any", "source": null
+        }
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

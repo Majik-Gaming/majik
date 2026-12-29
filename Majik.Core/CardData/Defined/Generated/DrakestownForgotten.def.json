@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "DrakestownForgotten", "name": "Drakestown Forgotten",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "zone": "Graveyard"
+        }}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{B}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "+1/+1"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

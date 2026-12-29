@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DauthiJackal", "name": "Dauthi Jackal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Dauthi", "Jackal"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}{B}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target blocking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "Blocking",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

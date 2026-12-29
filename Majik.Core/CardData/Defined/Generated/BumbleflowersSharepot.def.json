@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "BumbleflowersSharepot", "name": "Bumbleflower's Sharepot",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{5}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target nonland permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject"
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

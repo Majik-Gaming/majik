@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ShamanOfSpring", "name": "Shaman of Spring",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

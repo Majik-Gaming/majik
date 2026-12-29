@@ -1,0 +1,53 @@
+{
+  "version": 1, "classKey": "UthrosResearchCraft", "name": "Uthros Research Craft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 3,
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "SpellCast", "who": "You",
+            "spell": {"$type": "Type", "value": "Artifact"},
+            "nth": null, "targetsAtCast": "None"
+          },
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Draw", "count": 1}},
+            {
+              "effect": {"$type": "PutCounters",
+                "who": {"$type": "ThisObject", "printedReference": "this Spacecraft"},
+                "counter": {"name": "Charge"},
+                "count": 1
+              },
+              "join": "Sentence"
+            }
+          ]}
+        }]
+      },
+      {"$type": "StationSymbolDef", "counters": 12,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "Static", "effect": {
+            "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+            "parts": [{"$type": "PtModify", "delta": {
+              "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+                "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou"]
+              }}},
+              "toughness": null
+            }}],
+            "duration": "WhileAbilityExistsDuration"
+          }}
+        ],
+        "creature": {"power": 0, "toughness": 8}
+      }
+    ]
+  }]}
+}

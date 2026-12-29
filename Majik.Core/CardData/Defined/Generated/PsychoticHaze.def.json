@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PsychoticHaze", "name": "Psychotic Haze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{1}{B}"}}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 1,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

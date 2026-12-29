@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "KoskunKeep", "name": "Koskun Keep",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}"], "price": {"cost": "{1}"}},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"], "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

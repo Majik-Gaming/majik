@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Borborygmos", "name": "Borborygmos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}{G}{G}", "types": ["Creature"], "subtypes": ["Cyclops"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Borborygmos"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

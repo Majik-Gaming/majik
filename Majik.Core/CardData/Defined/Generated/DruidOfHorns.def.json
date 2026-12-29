@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DruidOfHorns", "name": "Druid of Horns",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Subtype", "value": "Aura"},
+        "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+        "subtypes": ["Beast"], "keywords": []
+      }
+    }]
+  }]}
+}

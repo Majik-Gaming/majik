@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "ProfessorZeiAnthropologist", "name": "Professor Zei, Anthropologist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U/R}{U/R}", "types": ["Creature"], "subtypes": ["Human", "Advisor", "Ally"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "Professor Zei"}
+        ],
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target instant or sorcery card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "timing": {"window": "YourTurn", "limit": "None"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EbonyTreefolk", "name": "Ebony Treefolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

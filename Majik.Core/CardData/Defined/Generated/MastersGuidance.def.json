@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "MastersGuidance", "name": "Master's Guidance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks",
+          "with": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSupertype", "supertype": "Legendary"}
+          ]},
+          "atLeast": 2
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "up to two target attacking creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "min": 0, "max": 2
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 4, "atLeast": true}
+        ]}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DragoonsWyvern", "name": "Dragoon's Wyvern",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Hero"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

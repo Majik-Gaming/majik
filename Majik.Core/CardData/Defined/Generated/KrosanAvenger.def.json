@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KrosanAvenger", "name": "Krosan Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "GraveyardCount",
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 7
+          }
+        },
+        "flavorWord": "Threshold"
+      }
+    ]
+  }]}
+}

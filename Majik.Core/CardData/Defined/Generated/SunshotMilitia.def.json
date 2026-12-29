@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SunshotMilitia", "name": "Sunshot Militia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "artifacts and/or creatures", "count": 2}],
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "this creature"
+      },
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HinderingTouch", "name": "Hindering Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "otherwise": {"$type": "CounterSpell", "slot": 0},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

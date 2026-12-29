@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SphinxOfJwarIsle", "name": "Sphinx of Jwar Isle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Shroud"},
+      "LibraryTopLookDef"
+    ]
+  }]}
+}

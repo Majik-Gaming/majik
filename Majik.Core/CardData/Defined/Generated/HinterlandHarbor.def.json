@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HinterlandHarbor", "name": "Hinterland Harbor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 1,
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Forest"},
+          {"$type": "HasCardSubtype", "subtype": "Island"}
+        ]}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]}
+    ]
+  }]}
+}

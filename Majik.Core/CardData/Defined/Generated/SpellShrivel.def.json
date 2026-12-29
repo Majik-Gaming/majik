@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpellShrivel", "name": "Spell Shrivel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Devoid"}],
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{4}"},
+        "otherwise": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

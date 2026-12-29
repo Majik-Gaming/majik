@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "ReaperOfFlightMoonsilver", "name": "Reaper of Flight Moonsilver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        }],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "GraveyardCount",
+            "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 4
+          }
+        },
+        "flavorWord": "Delirium"
+      }
+    ]
+  }]}
+}

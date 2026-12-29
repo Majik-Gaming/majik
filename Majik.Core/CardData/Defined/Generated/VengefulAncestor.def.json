@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "VengefulAncestor", "name": "Vengeful Ancestor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Spirit", "Dragon"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Goad",
+          "who": {"$type": "Target", "slot": 0},
+          "duration": "UntilYourNextTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer", "goaded": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPermanentController",
+          "dealer": "TriggeringPermanent"
+        }
+      }
+    ]
+  }]}
+}

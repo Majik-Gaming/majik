@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DuelTactics", "name": "Duel Tactics",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{R}"}]}],
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}},
+        {"$type": "RestrictCombat", "who": {"$type": "Target", "slot": 0}, "restrictions": ["CannotBlock"]}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

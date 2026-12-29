@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "PhyrexianWarhorse", "name": "Phyrexian Warhorse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horse"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{W}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Phyrexian Warhorse"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature"
+          }
+        ],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

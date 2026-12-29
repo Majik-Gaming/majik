@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AlBhedSalvagers", "name": "Al Bhed Salvagers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Artificer", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"}
+        ]},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

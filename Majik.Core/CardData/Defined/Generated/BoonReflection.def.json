@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BoonReflection", "name": "Boon Reflection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "LifeGainReplacementDef", "whose": "You", "change": "Multiply", "number": 2}]
+  }]}
+}

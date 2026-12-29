@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ShortBow", "name": "Short Bow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Reach"},
+            {"$type": "Keyword", "name": "Vigilance"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

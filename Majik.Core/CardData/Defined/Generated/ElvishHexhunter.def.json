@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ElvishHexhunter", "name": "Elvish Hexhunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/W}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{G/W}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+      }]
+    }]
+  }]}
+}

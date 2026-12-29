@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ElvishArchers", "name": "Elvish Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Archer"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SpiderIslanders", "name": "Spider-Islanders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Spider", "Horror", "Citizen"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{1}{R}"}}]
+  }]}
+}

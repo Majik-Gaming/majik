@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LivingWall", "name": "Living Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "YawgmothsEdict", "name": "Yawgmoth's Edict",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Color", "value": "White"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

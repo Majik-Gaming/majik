@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "MysidianElder", "name": "Mysidian Elder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Wizard"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TriggeredAbilityDef",
+            "when": {"$type": "SpellCast", "who": "You",
+              "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+              "nth": null, "targetsAtCast": "None"
+            },
+            "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+              "printedSource": "this token"
+            }
+          }],
+          "join": "With"
+        }]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ColossalCloneMaster", "name": "Colossal Clone Master",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Giant"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Colossal Clone Master", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "except": {
+        "removeSupertypes": ["Legendary"],
+        "countedSize": {"$type": "DistinctOf",
+          "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}},
+          "measure": "Name"
+        }
+      }
+    }]
+  }]}
+}

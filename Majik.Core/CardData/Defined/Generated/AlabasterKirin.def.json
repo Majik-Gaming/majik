@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AlabasterKirin", "name": "Alabaster Kirin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Kirin"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

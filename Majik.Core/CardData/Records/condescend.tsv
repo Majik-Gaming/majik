@@ -1,0 +1,4 @@
+card	line	proved by	text
+Condescend	hash	0bd5a9cbe0e069bb	
+Condescend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Instant
+Condescend	1	family:ordered-steps-spell(counter target spell unless its controller pays {X}. Scry 2)	Counter target spell unless its controller pays {X}. Scry 2.

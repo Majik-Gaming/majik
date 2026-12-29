@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DrPulaskiCynicalClinician", "name": "Dr. Pulaski, Cynical Clinician",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Doctor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "GainLife", "amount": 4},
+      "word": "Seek out"
+    }]
+  }]}
+}

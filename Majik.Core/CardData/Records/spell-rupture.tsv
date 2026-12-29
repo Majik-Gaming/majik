@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spell Rupture	hash	634f3400f685829c	
+Spell Rupture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Spell Rupture	1	family:spell-instruction(counter;counter target spell unless its controller pays {X}%2C where X is the greatest power among creatures you control)	Counter target spell unless its controller pays {X}, where X is the greatest power among creatures you control.

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "RaisedByWolves", "name": "Raised by Wolves",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Wolf"}, "ControlledByYou"]
+          }}},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Wolf"}, "ControlledByYou"]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

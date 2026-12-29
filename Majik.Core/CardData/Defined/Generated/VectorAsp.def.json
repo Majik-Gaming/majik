@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VectorAsp", "name": "Vector Asp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Snake"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Infect"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

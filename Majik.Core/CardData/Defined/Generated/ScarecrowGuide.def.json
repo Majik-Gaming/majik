@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ScarecrowGuide", "name": "Scarecrow Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "price": {"cost": "{1}"},
+        "tap": false, "onceEachTurn": true
+      }
+    ]
+  }]}
+}

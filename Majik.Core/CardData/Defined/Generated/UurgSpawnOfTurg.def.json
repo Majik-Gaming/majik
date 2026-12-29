@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "UurgSpawnOfTurg", "name": "Uurg, Spawn of Turg",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}{G}", "types": ["Creature"], "subtypes": ["Frog", "Beast"],
+      "supertypes": ["Legendary"], "toughness": 5, "printedPower": "*", "printedToughness": "5"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "toughness": null
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}{G}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Land"},
+            "count": 1, "noun": "a land"
+          }
+        ],
+        "effect": {"$type": "GainLife", "amount": 2}
+      }
+    ]
+  }]}
+}

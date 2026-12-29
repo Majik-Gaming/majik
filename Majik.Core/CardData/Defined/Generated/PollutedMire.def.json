@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "PollutedMire", "name": "Polluted Mire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

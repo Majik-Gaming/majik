@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DesertOfTheGlorified", "name": "Desert of the Glorified",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{B}"}}
+    ]
+  }]}
+}

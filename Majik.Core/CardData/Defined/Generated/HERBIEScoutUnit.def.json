@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HERBIEScoutUnit", "name": "H.E.R.B.I.E. Scout Unit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Scout"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "MayPutFromHand",
+              "what": {"$type": "Type", "value": "Land"},
+              "entersTapped": true
+            },
+            "join": "CommaThen"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

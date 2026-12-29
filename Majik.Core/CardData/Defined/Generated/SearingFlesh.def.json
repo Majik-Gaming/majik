@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SearingFlesh", "name": "Searing Flesh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 7, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target opponent or planeswalker"}]
+    }
+  }]}
+}

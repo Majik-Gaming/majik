@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MerfolkMesmerist", "name": "Merfolk Mesmerist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

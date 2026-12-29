@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EnragedGiant", "name": "Enraged Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Improvise"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

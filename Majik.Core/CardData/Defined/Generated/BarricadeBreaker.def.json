@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BarricadeBreaker", "name": "Barricade Breaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Juggernaut"], "power": 7,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Improvise"},
+      {"$type": "Keyword", "name": "AttacksEachCombat"}
+    ]
+  }]}
+}

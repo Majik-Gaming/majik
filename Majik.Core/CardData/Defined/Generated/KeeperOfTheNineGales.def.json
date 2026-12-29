@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KeeperOfTheNineGales", "name": "Keeper of the Nine Gales",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Bird", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "TapPermanents", "noun": "Birds", "count": 2}],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

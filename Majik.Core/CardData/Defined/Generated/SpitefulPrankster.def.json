@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SpitefulPrankster", "name": "Spiteful Prankster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "First strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Catalog", "name": "Catalog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 2},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

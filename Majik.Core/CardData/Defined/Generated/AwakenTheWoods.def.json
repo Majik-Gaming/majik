@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AwakenTheWoods", "name": "Awaken the Woods",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Forest", "Dryad"], "keywords": [], "extraTypes": ["Land"]
+    }}
+  }]}
+}

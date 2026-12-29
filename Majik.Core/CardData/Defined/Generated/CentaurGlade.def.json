@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CentaurGlade", "name": "Centaur Glade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}{G}"}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+        "subtypes": ["Centaur"], "keywords": []
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "OrzhovSignet", "name": "Orzhov Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{B}"], "price": {"cost": "{1}"}}]
+  }]}
+}

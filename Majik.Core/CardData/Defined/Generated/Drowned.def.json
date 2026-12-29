@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Drowned", "name": "Drowned",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

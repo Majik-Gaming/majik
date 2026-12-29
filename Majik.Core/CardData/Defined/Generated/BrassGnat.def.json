@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BrassGnat", "name": "Brass Gnat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Insect"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "then": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }
+      }
+    ]
+  }]}
+}

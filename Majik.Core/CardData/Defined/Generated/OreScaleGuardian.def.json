@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "OreScaleGuardian", "name": "Ore-Scale Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "zone": "Graveyard"
+        }}}
+      },
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

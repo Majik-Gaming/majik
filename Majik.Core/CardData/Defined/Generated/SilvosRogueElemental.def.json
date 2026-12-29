@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilvosRogueElemental", "name": "Silvos, Rogue Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"],
+      "supertypes": ["Legendary"], "power": 8, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{G}"}],
+        "effect": {"$type": "Regenerate", "who": {"$type": "ThisObject", "printedReference": "Silvos"}}
+      }
+    ]
+  }]}
+}

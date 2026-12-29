@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TalrandsInvocation", "name": "Talrand's Invocation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+      "colors": ["Blue"], "subtypes": ["Drake"], "keywords": ["Flying"]
+    }}
+  }]}
+}

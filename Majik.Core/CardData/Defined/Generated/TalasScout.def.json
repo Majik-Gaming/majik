@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalasScout", "name": "Talas Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate", "Scout"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

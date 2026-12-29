@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ThoughtVessel", "name": "Thought Vessel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": ["NoMaximumHandSizeDef", {"$type": "TapManaDef", "outputs": ["{C}"]}]
+  }]}
+}

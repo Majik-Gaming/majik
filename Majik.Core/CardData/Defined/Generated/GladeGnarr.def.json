@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GladeGnarr", "name": "Glade Gnarr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Color", "value": "Blue"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

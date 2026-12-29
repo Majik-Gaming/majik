@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WardenOfEvosIsle", "name": "Warden of Evos Isle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Bird", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Both",
+          "left": {"$type": "Type", "value": "Creature"},
+          "right": {"$type": "Keyword", "required": {"keyword": "flying"}}
+        }
+      }
+    ]
+  }]}
+}

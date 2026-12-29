@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "StarscapeCleric", "name": "Starscape Cleric",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Bat", "Cleric"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{2}{B}"}},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

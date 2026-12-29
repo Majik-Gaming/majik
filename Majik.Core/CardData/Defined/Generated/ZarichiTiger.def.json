@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ZarichiTiger", "name": "Zarichi Tiger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 3},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}, "TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

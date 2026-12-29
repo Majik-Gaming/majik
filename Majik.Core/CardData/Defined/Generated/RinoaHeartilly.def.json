@@ -1,0 +1,48 @@
+{
+  "version": 1, "classKey": "RinoaHeartilly", "name": "Rinoa Heartilly",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Warlock"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Rinoa Heartilly"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Dog"], "keywords": [], "legendary": true,
+          "named": "Angelo"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Rinoa Heartilly"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}
+            }}},
+            "multiplier": 1
+          },
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "AfterInstruction"
+        },
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "word": "Angelo Cannon"
+      }
+    ]
+  }]}
+}

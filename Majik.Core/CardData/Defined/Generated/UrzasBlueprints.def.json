@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "UrzasBlueprints", "name": "Urza's Blueprints",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{6}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"], "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

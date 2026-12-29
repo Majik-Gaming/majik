@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ParalyzingGrasp", "name": "Paralyzing Grasp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

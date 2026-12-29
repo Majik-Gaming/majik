@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "YavimayaBarbarian", "name": "Yavimaya Barbarian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Barbarian"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Blue"}]
+  }]}
+}

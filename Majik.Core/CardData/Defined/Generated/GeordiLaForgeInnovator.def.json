@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GeordiLaForgeInnovator", "name": "Geordi La Forge, Innovator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardSubtype", "subtype": "Spacecraft"
+        }}},
+        "changes": ["CantBeBlocked"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Geordi La Forge"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

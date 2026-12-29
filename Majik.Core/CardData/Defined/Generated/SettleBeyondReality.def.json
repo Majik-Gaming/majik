@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "SettleBeyondReality", "name": "Settle Beyond Reality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Exile target creature you don't control.",
+          "targets": [{
+            "description": "target creature you don't control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": "ControlledByYou"}
+            ]}}
+          }],
+          "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Exile target creature you control, then return it to the battlefield under its owner's control.",
+          "targets": [{
+            "description": "target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          }],
+          "effect": {"$type": "ExileThenReturn",
+            "who": {"$type": "Target", "slot": 0},
+            "when": "Now", "under": "Owner"
+          }
+        }
+      ]
+    }}
+  }]}
+}

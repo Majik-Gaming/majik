@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "PanicSpellbomb", "name": "Panic Spellbomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBlock"]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{R}"},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      }
+    ]
+  }]}
+}

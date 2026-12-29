@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "CoerciveImpetus", "name": "Coercive Impetus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.GoadDesignation",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": "Goad"}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [1, 1]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+        ]}
+      }
+    ]
+  }]}
+}

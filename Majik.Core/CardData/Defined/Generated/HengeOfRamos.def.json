@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HengeOfRamos", "name": "Henge of Ramos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

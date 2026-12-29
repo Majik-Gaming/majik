@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GeyserGlider", "name": "Geyser Glider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Beast"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

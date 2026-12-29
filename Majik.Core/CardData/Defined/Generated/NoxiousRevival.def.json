@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "NoxiousRevival", "name": "Noxious Revival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G/P}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Top"}
+      },
+      "targets": [{
+        "description": "target card from a graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+      }]
+    }
+  }]}
+}

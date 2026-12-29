@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KyrenGlider", "name": "Kyren Glider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

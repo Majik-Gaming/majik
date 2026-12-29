@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PyreSpawn", "name": "Pyre Spawn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 6, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 3,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

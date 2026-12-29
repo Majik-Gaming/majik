@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StromkirkPatrol", "name": "Stromkirk Patrol",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

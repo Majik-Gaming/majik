@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AcceleratedEvolution", "name": "Accelerated Evolution",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "CreatureYouControl"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "keywords": [{"name": "Hexproof"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Ephemeron", "name": "Ephemeron",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }
+    ]
+  }]}
+}

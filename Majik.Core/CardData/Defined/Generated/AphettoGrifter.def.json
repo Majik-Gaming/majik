@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AphettoGrifter", "name": "Aphetto Grifter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Wizards", "count": 2}],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MarhaultElsdragon", "name": "Marhault Elsdragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Rampage", "value": 1}]
+  }]}
+}

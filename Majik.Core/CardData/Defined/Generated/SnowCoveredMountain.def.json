@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SnowCoveredMountain", "name": "Snow-Covered Mountain",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Mountain"], "supertypes": ["Basic", "Snow"]
+  }}]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WuLightCavalry", "name": "Wu Light Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

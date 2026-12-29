@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "Type03BorgVessel", "name": "Type-03 Borg Vessel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Type", "value": "Artifact"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 7,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+              "subtypes": ["Borg"], "keywords": [], "extraTypes": ["Artifact"]
+            }
+          }
+        ],
+        "creature": {"power": 5, "toughness": 5}
+      }
+    ]
+  }]}
+}

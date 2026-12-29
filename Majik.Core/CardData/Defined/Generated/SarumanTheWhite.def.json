@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SarumanTheWhite", "name": "Saruman the White",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Avatar", "Wizard"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Orc"}, "amount": 2}
+      }
+    ]
+  }]}
+}

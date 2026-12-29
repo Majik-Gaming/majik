@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "DaughterOfTheDeep", "name": "Daughter of the Deep",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Noble"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Merfolk"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "target Merfolk",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Merfolk"}}
+        }]
+      }
+    ]
+  }]}
+}

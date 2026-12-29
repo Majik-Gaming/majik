@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BlockadeRunner", "name": "Blockade Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "restrictions": ["CannotBeBlocked"]
+      }
+    }]
+  }]}
+}

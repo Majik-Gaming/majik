@@ -1,0 +1,4 @@
+{
+  "version": 1, "classKey": "Bayou", "name": "Bayou",
+  "definition": {"faces": [{"printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Forest"]}}]}
+}

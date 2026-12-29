@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "SnoopingPage", "name": "Snooping Page",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "HasCardType", "type": "Creature"},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "word": "Repartee"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+        ]}
+      }
+    ]
+  }]}
+}

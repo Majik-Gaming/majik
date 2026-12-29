@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Extinguish", "name": "Extinguish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target sorcery spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Sorcery"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MelokuTheCloudedMirror", "name": "Meloku the Clouded Mirror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Moonfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "ReturnPermanents", "count": 1, "noun": "a land"}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Illusion"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

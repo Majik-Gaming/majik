@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CultbrandCinder", "name": "Cultbrand Cinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B/R}", "types": ["Creature"], "subtypes": ["Elemental", "Shaman"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "-1/-1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

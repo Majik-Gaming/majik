@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "LavaFieldOverlord", "name": "Lava-Field Overlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Assist"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 4,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DreamscapeArtist", "name": "Dreamscape Artist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{U}"},
+        "TapSelf",
+        {"$type": "Discard", "count": 1},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Land"},
+          "count": 1, "noun": "a land"
+        }
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefield", "count": 2, "upTo": true
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HorizonChimera", "name": "Horizon Chimera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{U}", "types": ["Creature"], "subtypes": ["Chimera"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

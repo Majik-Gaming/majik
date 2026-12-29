@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DeadbridgeShaman", "name": "Deadbridge Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

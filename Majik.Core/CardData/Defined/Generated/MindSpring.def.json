@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MindSpring", "name": "Mind Spring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": "X"}}
+  }]}
+}

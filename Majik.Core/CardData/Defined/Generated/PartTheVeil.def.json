@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PartTheVeil", "name": "Part the Veil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+      "$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}
+    }}}}
+  }]}
+}

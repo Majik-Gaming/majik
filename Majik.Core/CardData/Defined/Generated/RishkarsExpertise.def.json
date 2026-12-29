@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RishkarsExpertise", "name": "Rishkar's Expertise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+        "$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}
+      }}}},
+      {"$type": "CastFromHandForFree", "maximum": 5}
+    ]}}
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "HighlyIllogical", "name": "Highly Illogical",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{U}"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell with mana value 2 or less",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": 2,
+          "atLeast": false
+        }}
+      }],
+      "kicked": {
+        "effect": {"$type": "CounterSpell", "slot": 0},
+        "targets": [{
+          "description": "target spell",
+          "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+        }]
+      },
+      "wording": "InsteadBefore"
+    }
+  }]}
+}

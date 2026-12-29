@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ArborealGrazer", "name": "Arboreal Grazer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Sloth", "Beast"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPutFromHand",
+          "what": {"$type": "Type", "value": "Land"},
+          "entersTapped": true
+        }
+      }
+    ]
+  }]}
+}

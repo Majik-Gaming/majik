@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SeaGodsScorn", "name": "Sea God's Scorn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to three target creatures and/or enchantments",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

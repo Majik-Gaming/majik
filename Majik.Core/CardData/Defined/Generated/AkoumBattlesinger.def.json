@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AkoumBattlesinger", "name": "Akoum Battlesinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker", "Ally"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardSubtype", "subtype": "Ally"},
+              "ControlledByYou"
+            ]
+          }}},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

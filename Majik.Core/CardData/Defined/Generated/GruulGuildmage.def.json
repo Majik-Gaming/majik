@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "GruulGuildmage", "name": "Gruul Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R/G}{R/G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Land"},
+            "count": 1, "noun": "a land"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

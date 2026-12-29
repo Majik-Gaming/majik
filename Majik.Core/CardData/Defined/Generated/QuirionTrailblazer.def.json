@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "QuirionTrailblazer", "name": "Quirion Trailblazer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped", "saysCard": true
+      },
+      "optional": true
+    }]
+  }]}
+}

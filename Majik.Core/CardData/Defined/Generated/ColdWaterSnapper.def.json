@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ColdWaterSnapper", "name": "Cold-Water Snapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

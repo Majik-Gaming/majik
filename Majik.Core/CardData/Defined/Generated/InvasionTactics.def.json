@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "InvasionTactics", "name": "Invasion Tactics",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeGroupHitsAPlayer", "subtype": "Ally"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

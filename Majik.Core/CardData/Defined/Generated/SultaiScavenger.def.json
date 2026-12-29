@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SultaiScavenger", "name": "Sultai Scavenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Bird", "Warrior"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Delve"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

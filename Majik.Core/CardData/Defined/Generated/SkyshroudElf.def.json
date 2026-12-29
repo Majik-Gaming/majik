@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SkyshroudElf", "name": "Skyshroud Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"], "price": {"cost": "{1}"}, "tap": false}
+    ]
+  }]}
+}

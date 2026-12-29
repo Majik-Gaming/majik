@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AdaptiveOmnitool", "name": "Adaptive Omnitool",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou"]
+          }}},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou"]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "LookAndTakeToHand", "count": 6, "what": {"$type": "Type", "value": "Artifact"}}
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ViashinoGrappler", "name": "Viashino Grappler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Trample"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

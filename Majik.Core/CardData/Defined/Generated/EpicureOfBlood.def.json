@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "EpicureOfBlood", "name": "Epicure of Blood",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+    }]
+  }]}
+}

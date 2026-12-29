@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PygmyRazorback", "name": "Pygmy Razorback",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Boar"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

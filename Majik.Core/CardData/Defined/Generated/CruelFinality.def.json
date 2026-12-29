@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CruelFinality", "name": "Cruel Finality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

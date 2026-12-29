@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SkirkOutrider", "name": "Skirk Outrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+        "$type": "HasCardSubtype", "subtype": "Beast"
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

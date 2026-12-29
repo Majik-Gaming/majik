@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ElderfangDisciple", "name": "Elderfang Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elf", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1}
+    }]
+  }]}
+}

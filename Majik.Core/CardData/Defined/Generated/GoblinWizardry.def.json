@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GoblinWizardry", "name": "Goblin Wizardry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Goblin", "Wizard"], "keywords": ["Prowess"]
+    }}
+  }]}
+}

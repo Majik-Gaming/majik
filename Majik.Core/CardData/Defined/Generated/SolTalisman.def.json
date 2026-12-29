@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SolTalisman", "name": "Sol Talisman",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "SuspendDef", "timeCounters": 3, "mana": "{1}"},
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"]}
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BanefulOmen", "name": "Baneful Omen",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "RevealTopIf", "filter": "AnyObject",
+        "then": {"$type": "LoseLife", "who": "EachOpponent", "amount": "RevealedTopMaxManaValue"}
+      }
+    }]
+  }]}
+}

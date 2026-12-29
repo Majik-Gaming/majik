@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TheSquadronSinister", "name": "The Squadron Sinister",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Villain"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Villain"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Flying"},
+            {"$type": "Keyword", "name": "Haste"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{3}{U}{R}"}}
+    ]
+  }]}
+}

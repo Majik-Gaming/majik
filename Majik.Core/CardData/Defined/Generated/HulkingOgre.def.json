@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HulkingOgre", "name": "Hulking Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

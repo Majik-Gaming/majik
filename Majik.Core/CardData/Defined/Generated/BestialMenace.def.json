@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BestialMenace", "name": "Bestial Menace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateTokensTogether",
+      "parts": [
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+          "subtypes": ["Snake"], "keywords": []
+        },
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Green"],
+          "subtypes": ["Wolf"], "keywords": []
+        },
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+          "subtypes": ["Elephant"], "keywords": []
+        }
+      ],
+      "joins": ["Comma", "CommaAnd"]
+    }}
+  }]}
+}

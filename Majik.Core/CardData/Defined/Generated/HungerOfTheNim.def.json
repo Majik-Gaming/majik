@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "HungerOfTheNim", "name": "Hunger of the Nim",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BarkhideMauler", "name": "Barkhide Mauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

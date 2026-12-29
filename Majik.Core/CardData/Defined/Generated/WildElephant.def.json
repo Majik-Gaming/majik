@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WildElephant", "name": "Wild Elephant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

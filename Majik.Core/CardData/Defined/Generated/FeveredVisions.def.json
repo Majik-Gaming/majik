@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FeveredVisions", "name": "Fevered Visions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "PlayerCount", "who": "TheOpposingPlayer", "measure": "Hand",
+              "comparison": "AtLeast", "count": 4
+            },
+            "then": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+              "printedSource": "this enchantment"
+            }
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

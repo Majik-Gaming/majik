@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SlyRequisitioner", "name": "Sly Requisitioner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Improvise"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "to": "PutIntoGraveyard"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Servo"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

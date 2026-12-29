@@ -275,7 +275,8 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
-        var sacrificesOnDecline = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.Any(ability =>
+        var face = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0];
+        var sacrificesOnDecline = face?.Abilities.Any(ability =>
             ability is TriggeredAbilityDef
             {
                 When: TriggerDef.EntersSelf, If: null,
@@ -284,8 +285,9 @@ public sealed partial class CharacteristicsInAGameTests
                     Form: EffectDef.PaymentForm.Unless, Price: CostDef.Sacrifice, Otherwise: EffectDef.SacrificeSource,
                 },
             }) == true;
-        // CR 603.5, 118.12a: decline an optional exile or an entry sacrifice price for this characteristics proof.
-        if (sacrificesOnDecline || MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? ""))
+        // CR 603.5, 118.5, 118.12a: decline the optional exile, entry sacrifice price, or counter payment.
+        if (sacrificesOnDecline || CounterSpellGame.OffersCounterPayment(face?.Spell?.Effect)
+            || MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? ""))
             t.YesNoAnswer = false;
 
         CardSnapshotDto? asEntered = null;

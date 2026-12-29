@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RenegadeTroops", "name": "Renegade Troops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

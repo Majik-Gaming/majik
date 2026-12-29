@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "BishopOfRebirth", "name": "Bishop of Rebirth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target creature card with mana value 3 or less from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "CardManaValue", "atMost": 3}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

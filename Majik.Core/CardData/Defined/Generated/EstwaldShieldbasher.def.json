@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EstwaldShieldbasher", "name": "Estwald Shieldbasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    }]
+  }]}
+}

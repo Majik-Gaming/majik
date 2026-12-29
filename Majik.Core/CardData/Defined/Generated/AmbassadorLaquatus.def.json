@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AmbassadorLaquatus", "name": "Ambassador Laquatus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

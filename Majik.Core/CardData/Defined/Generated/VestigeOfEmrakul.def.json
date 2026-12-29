@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VestigeOfEmrakul", "name": "Vestige of Emrakul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Devoid"}, {"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

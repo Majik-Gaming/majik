@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HornOfRamos", "name": "Horn of Ramos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}"], "sacrificeSelf": true, "tap": false}
+    ]
+  }]}
+}

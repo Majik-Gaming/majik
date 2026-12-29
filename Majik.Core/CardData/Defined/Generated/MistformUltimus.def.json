@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MistformUltimus", "name": "Mistform Ultimus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}]
+  }]}
+}

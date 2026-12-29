@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VerixBladewing", "name": "Verix Bladewing",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Verix Bladewing"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"], "legendary": true, "named": "Karox Bladewing"
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Verix Bladewing"}
+      }
+    ]
+  }]}
+}

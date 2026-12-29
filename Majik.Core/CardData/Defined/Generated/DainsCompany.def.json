@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "DainsCompany", "name": "Dáin's Company",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Dwarf"}, "NotTheSource"]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Lifelink"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 4,
+          "what": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Dwarf"},
+            "right": {"$type": "Subtype", "value": "Equipment"},
+            "usesAnd": false
+          }
+        }
+      }
+    ]
+  }]}
+}

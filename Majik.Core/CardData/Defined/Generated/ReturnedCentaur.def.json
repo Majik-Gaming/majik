@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ReturnedCentaur", "name": "Returned Centaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Centaur"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

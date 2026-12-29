@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "UnfathomableTruths", "name": "Unfathomable Truths",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Devoid"}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}},
+      {
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": [],
+          "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+            "join": "With", "reference": "Token"
+          }]
+        },
+        "join": "And"
+      }
+    ]}}
+  }]}
+}

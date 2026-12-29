@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "UndergrowthStadium", "name": "Undergrowth Stadium",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "OpponentsAtLeast", "count": 2}},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]}
+    ]
+  }]}
+}

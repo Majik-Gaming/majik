@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HomaridExplorer", "name": "Homarid Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Homarid", "Scout"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

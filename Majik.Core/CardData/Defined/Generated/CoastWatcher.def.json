@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CoastWatcher", "name": "Coast Watcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Green"}]
+  }]}
+}

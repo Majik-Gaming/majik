@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "UndergroundRiver", "name": "Underground River",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"], "damageToController": 1}
+    ]
+  }]}
+}

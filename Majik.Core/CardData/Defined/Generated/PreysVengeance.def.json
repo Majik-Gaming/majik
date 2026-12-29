@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PreysVengeance", "name": "Prey's Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

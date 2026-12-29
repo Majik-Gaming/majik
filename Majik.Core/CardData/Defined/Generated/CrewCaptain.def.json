@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CrewCaptain", "name": "Crew Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "EnteredThisTurn"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Indestructible"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ShivanDevastator", "name": "Shivan Devastator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Hydra"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"}
+    ]
+  }]}
+}

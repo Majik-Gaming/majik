@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MoxSapphire", "name": "Mox Sapphire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}"]}]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "EPFPointSquad", "name": "EPF Point Squad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/W}{R/W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Alliance"
+    }]
+  }]}
+}

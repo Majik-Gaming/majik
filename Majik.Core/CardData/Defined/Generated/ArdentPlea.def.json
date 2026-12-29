@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ArdentPlea", "name": "Ardent Plea",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Keyword", "name": "Exalted"}, {"$type": "Keyword", "name": "Cascade"}]
+  }]}
+}

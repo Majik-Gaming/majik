@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oppressive Will	hash	77e61480a5566166	
+Oppressive Will	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Oppressive Will	1	family:spell-instruction(counter;counter target spell unless its controller pays {1} for each card in your hand)	Counter target spell unless its controller pays {1} for each card in your hand.

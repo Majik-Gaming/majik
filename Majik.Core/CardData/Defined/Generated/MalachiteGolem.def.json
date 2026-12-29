@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MalachiteGolem", "name": "Malachite Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 5, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Trample"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

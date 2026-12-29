@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Scabland", "name": "Scabland",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"], "damageToController": 1}
+    ]
+  }]}
+}

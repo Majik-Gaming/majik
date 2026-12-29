@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "MomentsPeace", "name": "Moment's Peace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{G}"}]}],
+    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+  }]}
+}

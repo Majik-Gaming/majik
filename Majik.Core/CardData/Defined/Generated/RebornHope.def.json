@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RebornHope", "name": "Reborn Hope",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target multicolored card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "ColorsCounted", "several": true}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "StimulusPackage", "name": "Stimulus Package",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Treasure"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Treasure"},
+          "count": 1, "noun": "a Treasure"
+        }],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Citizen"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

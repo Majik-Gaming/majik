@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "VenomousChangeling", "name": "Venomous Changeling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}, {"$type": "Keyword", "name": "Deathtouch"}]
+  }]}
+}

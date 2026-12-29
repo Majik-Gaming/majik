@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Reverence", "name": "Reverence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.StaticAttackRule", "definition": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 2, "atLeast": false}
+      ]}},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Player",
+        "when": "AnyObject", "protects": "You"
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

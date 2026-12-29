@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RaucousCarnival", "name": "Raucous Carnival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "APlayerHasLifeAtMost", "life": 13}},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"]}
+    ]
+  }]}
+}

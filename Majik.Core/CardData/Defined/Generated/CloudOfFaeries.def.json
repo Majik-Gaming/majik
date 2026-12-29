@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CloudOfFaeries", "name": "Cloud of Faeries",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "UntapChosen",
+          "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}},
+          "count": 2
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

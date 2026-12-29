@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MangaraTheDiplomat", "name": "Mangara, the Diplomat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "byOpponent": true},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "DeclaredAttackersAgainstYou", "minimum": 2}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

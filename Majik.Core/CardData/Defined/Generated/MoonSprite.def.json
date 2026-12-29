@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MoonSprite", "name": "Moon Sprite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

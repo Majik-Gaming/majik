@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MoggJailer", "name": "Mogg Jailer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "RuleEffects.StaticAttackRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+        "when": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "YouControlOne", "matching": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "IsTappedNow"},
+            {"$type": "PowerCompared", "value": 2, "atLeast": false}
+          ]}}
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

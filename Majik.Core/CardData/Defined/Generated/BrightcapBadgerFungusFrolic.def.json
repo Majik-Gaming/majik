@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "BrightcapBadgerFungusFrolic", "name": "Brightcap Badger // Fungus Frolic",
+  "definition": {
+    "faces": [
+      {
+        "printed": {
+          "name": "Brightcap Badger", "manaCost": "{3}{G}", "types": ["Creature"],
+          "subtypes": ["Badger", "Druid"], "power": 3, "toughness": 4
+        },
+        "abilities": [
+          {"$type": "StaticTapManaGrant",
+            "affected": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardSubtype", "subtype": "Fungus"},
+                {"$type": "HasCardSubtype", "subtype": "Saproling"}
+              ]},
+              "ControlledByYou"
+            ]},
+            "granted": {"outputs": ["{G}"]}
+          },
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "YourStep", "step": "End"},
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+            }
+          }
+        ]
+      },
+      {
+        "printed": {
+          "name": "Fungus Frolic", "manaCost": "{2}{G}", "types": ["Instant"], "subtypes": ["Adventure"]
+        },
+        "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        }}
+      }
+    ],
+    "layout": "Adventure"
+  }
+}

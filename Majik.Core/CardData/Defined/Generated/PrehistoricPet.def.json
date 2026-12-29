@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "PrehistoricPet", "name": "Prehistoric Pet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Dinosaur", "Ninja"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "HigherPowerThanSource"
+          ]}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}, "TapSelf"],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "YourTurn", "limit": "None"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "BitterbloomBearer", "name": "Bitterbloom Bearer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Faerie", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["Blue", "Black"], "subtypes": ["Faerie"], "keywords": ["Flying"]
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

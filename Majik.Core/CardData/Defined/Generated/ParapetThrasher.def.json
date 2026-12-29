@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "ParapetThrasher", "name": "Parapet Thrasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeGroupHitsAPlayer", "subtype": "Dragon", "to": "AnOpponent"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Destroy target artifact that opponent controls.",
+              "targets": [{
+                "description": "target artifact that opponent controls",
+                "filter": {"$type": "TriggeringPlayerPermanentSelector", "type": "Artifact"}
+              }],
+              "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+            },
+            {
+              "text": "This creature deals 4 damage to each other opponent.", "targets": [],
+              "effect": {"$type": "DealDamage", "amount": 4, "players": "OpponentsExceptTriggeringPlayer",
+                "printedSource": "this creature"
+              }
+            },
+            {
+              "text": "Exile the top card of your library. You may play it this turn.", "targets": [],
+              "effect": {"$type": "ExileTopForPlay", "count": 1,
+                "words": {"pronoun": true, "durationElsewhere": false}
+              }
+            }
+          ]
+        },
+        "eachModeOncePerTurn": true
+      }
+    ]
+  }]}
+}

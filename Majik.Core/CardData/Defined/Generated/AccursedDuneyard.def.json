@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AccursedDuneyard", "name": "Accursed Duneyard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Shade"},
+            {"$type": "HasCardSubtype", "subtype": "Skeleton"},
+            {"$type": "HasCardSubtype", "subtype": "Specter"},
+            {"$type": "HasCardSubtype", "subtype": "Spirit"},
+            {"$type": "HasCardSubtype", "subtype": "Vampire"},
+            {"$type": "HasCardSubtype", "subtype": "Wraith"},
+            {"$type": "HasCardSubtype", "subtype": "Zombie"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

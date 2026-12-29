@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "BagelAndSchmear", "name": "Bagel and Schmear",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Food"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+        ]},
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"},
+        "flavorWord": "Share"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 3}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]},
+        "flavorWord": "Nosh"
+      }
+    ]
+  }]}
+}

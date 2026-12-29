@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Oraxid", "name": "Oraxid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Crab", "Beast"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ConsultTheNecrosages", "name": "Consult the Necrosages",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target player draws two cards.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2}
+        },
+        {
+          "text": "Target player discards two cards.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}
+        }
+      ]
+    }}
+  }]}
+}

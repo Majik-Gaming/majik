@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CirithUngolPatrol", "name": "Cirith Ungol Patrol",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Orc", "Soldier"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        }
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

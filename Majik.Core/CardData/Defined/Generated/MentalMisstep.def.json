@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MentalMisstep", "name": "Mental Misstep",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U/P}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell with mana value 1",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": 1, "atLeast": null
+        }}
+      }]
+    }
+  }]}
+}

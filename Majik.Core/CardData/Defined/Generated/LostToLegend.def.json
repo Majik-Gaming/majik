@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LostToLegend", "name": "Lost to Legend",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Ordinal", "depth": 4}
+      },
+      "targets": [{
+        "description": "target nonland historic permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "IsHistoricObject", "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

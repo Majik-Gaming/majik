@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CollectorsVault", "name": "Collector's Vault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}, "join": "Sentence"}
+      ]}
+    }]
+  }]}
+}

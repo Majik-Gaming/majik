@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DjinnOfTheLamp", "name": "Djinn of the Lamp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 5, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

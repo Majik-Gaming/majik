@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BastionInventor", "name": "Bastion Inventor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Artificer"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}, {"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

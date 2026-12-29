@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "IrenicussVileDuplication", "name": "Irenicus's Vile Duplication",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies",
+        "of": {"$type": "Target", "slot": 0},
+        "count": 1,
+        "except": {"removeSupertypes": ["Legendary"], "addKeywords": ["Flying"]}
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ZiatorasProvingGround", "name": "Ziatora's Proving Ground",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Mountain", "Forest"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

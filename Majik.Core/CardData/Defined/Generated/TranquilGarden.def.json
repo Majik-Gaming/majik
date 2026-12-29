@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TranquilGarden", "name": "Tranquil Garden",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"], "holdsSource": true}
+    ]
+  }]}
+}

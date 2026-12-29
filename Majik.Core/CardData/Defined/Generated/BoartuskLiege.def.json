@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BoartuskLiege", "name": "Boartusk Liege",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/G}{R/G}{R/G}", "types": ["Creature"], "subtypes": ["Goblin", "Knight"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "Red"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "Green"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GoblinWarStrike", "name": "Goblin War Strike",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Goblin"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Goblin War Strike"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

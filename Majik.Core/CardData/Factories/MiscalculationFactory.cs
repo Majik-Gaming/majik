@@ -23,10 +23,10 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why a named factory (no template covers it)
 /// Miscalculation is the exact "soft counter + cycling" shape of
-/// <see cref="CensorFactory"/> — only the costs differ ({1}{U} vs {U},
+/// Censor — only the costs differ ({1}{U} vs {U},
 /// counter-unless-{2} vs -{1}, cycling {2} vs {1}). It pairs the
-/// "counter unless pay" rider (<see cref="QuenchFactory"/> /
-/// <see cref="ManaLeakFactory"/>) with the shared Cycling primitive; no
+/// "counter unless pay" rider (Quench /
+/// Mana Leak) with the shared Cycling primitive; no
 /// single spell template binds the two together, so it gets a named factory.
 ///
 /// ## Implemented (v1)
@@ -35,8 +35,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/>.
 /// - <b>Counter target spell unless its controller pays {2}</b> — same
-///   "auto-pay-if-able" posture as <see cref="CensorFactory"/> /
-///   <see cref="ManaLeakFactory"/> / <see cref="QuenchFactory"/>: at
+///   "auto-pay-if-able" posture as Censor /
+///   Mana Leak / Quench: at
 ///   resolution the engine checks whether the target spell's controller
 ///   has {2} available; if yes, it is spent automatically and the counter
 ///   no-ops (CR 118.4 — "unless" cost). If no, the spell is countered via
@@ -102,8 +102,8 @@ public static class MiscalculationFactory
     /// <summary>
     /// Build the resolve-time <see cref="SpellDefinition"/> for
     /// Miscalculation's "counter target spell unless its controller pays {2}"
-    /// effect. Mirrors <see cref="CensorFactory.BuildSpellDefinition"/> /
-    /// <see cref="ManaLeakFactory.BuildDefinition"/>.
+    /// effect. Mirrors Censor /
+    /// Mana Leak.
     /// </summary>
     /// <param name="targetResolver">Resolves the raw target token to a live engine object.</param>
     /// <param name="stack">Active stack; required to remove the countered spell.</param>

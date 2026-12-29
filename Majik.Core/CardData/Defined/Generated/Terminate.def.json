@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Terminate", "name": "Terminate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}, "cantBeRegenerated": true},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

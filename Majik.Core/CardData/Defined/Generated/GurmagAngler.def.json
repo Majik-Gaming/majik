@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GurmagAngler", "name": "Gurmag Angler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Fish"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Delve"}]
+  }]}
+}

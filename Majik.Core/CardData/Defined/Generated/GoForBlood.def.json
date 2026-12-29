@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GoForBlood", "name": "Go for Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}"}}],
+    "spell": {
+      "effect": {"$type": "Fight", "first": 0, "second": 1},
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "target creature you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }
+      ]
+    }
+  }]}
+}

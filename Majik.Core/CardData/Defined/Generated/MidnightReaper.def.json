@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MidnightReaper", "name": "Midnight Reaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Knight"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "to": "Dies"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "this creature"}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And", "subject": "Named"}
+      ]}
+    }]
+  }]}
+}

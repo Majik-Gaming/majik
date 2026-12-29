@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KnightOfInfamy", "name": "Knight of Infamy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "White"}, {"$type": "Keyword", "name": "Exalted"}]
+  }]}
+}

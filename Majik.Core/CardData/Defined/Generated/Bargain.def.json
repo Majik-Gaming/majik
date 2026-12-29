@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Bargain", "name": "Bargain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1}},
+        {"effect": {"$type": "GainLife", "amount": 7}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

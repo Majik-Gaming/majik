@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GiantCrab", "name": "Giant Crab",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Shroud"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

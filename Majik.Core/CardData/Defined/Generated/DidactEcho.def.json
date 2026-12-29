@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "DidactEcho", "name": "Didact Echo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Battle"},
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"},
+                {"$type": "HasCardType", "type": "Land"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

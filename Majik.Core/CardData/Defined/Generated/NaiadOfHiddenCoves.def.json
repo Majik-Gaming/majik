@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NaiadOfHiddenCoves", "name": "Naiad of Hidden Coves",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Enchantment"], "subtypes": ["Nymph"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "requirement": {"$type": "StaticStatus", "status": "OtherTurn"}
+    }]
+  }]}
+}

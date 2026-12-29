@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WallOfSwords", "name": "Wall of Swords",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Wall"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

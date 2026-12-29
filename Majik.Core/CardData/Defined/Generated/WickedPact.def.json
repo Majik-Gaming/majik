@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WickedPact", "name": "Wicked Pact",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 5}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "two target nonblack creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

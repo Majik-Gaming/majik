@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SchoolOfPiranha", "name": "School of Piranha",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Fish"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{U}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

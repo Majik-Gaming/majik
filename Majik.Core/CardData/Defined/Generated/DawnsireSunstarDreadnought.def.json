@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "DawnsireSunstarDreadnought", "name": "Dawnsire, Sunstar Dreadnought",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 10,
+        "abilities": [{"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+          "effect": {"$type": "DealDamage", "amount": 100,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Dawnsire"
+          },
+          "targets": [{
+            "description": "up to one target creature or planeswalker",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}},
+            "min": 0
+          }]
+        }]
+      },
+      {"$type": "StationSymbolDef", "counters": 20,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 20, "toughness": 20}
+      }
+    ]
+  }]}
+}

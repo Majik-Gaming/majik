@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PhyrexianArena", "name": "Phyrexian Arena",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+      ]}
+    }]
+  }]}
+}

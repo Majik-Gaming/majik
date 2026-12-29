@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PenumbraBobcat", "name": "Penumbra Bobcat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Cat"], "keywords": []
+      }
+    }]
+  }]}
+}

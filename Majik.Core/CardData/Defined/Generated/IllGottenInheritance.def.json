@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "IllGottenInheritance", "name": "Ill-Gotten Inheritance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+            "printedSource": "this enchantment"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{5}{B}"},
+          {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 4,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 4}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

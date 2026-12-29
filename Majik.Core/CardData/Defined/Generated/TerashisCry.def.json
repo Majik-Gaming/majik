@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TerashisCry", "name": "Terashi's Cry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to three target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

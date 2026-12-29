@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HazeriderDrake", "name": "Hazerider Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

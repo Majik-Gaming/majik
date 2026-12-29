@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CrimsonFleetCommodore", "name": "Crimson Fleet Commodore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Pirate"], "power": 5, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": "BecomeMonarch"
+      }
+    ]
+  }]}
+}

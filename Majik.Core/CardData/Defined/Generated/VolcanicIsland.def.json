@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "VolcanicIsland", "name": "Volcanic Island",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Island", "Mountain"]
+  }}]}
+}

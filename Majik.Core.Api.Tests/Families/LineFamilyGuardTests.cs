@@ -377,12 +377,15 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Counterspell", "Counter target red or green spell.")]
     [InlineData("Counterspell", "Counter target spell with mana value 2 or less.")]
     [InlineData("Counterspell", "Counter target artifact, creature, or planeswalker spell.")]
+    [InlineData("Counterspell", "Counter target spell unless its controller pays {3}.")]
     public void TheCounterRow_TakesAWholeLine(string card, string line) =>
         InstructionSpellInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line)
             .Should().Be($"counter;c{line[1..^1]}");
 
     [Theory]
-    [InlineData("Counterspell", "Counter target spell unless its controller pays {3}.")]
+    [InlineData("Counterspell", "Counter target spell unless its controller pays {3}. If they do, surveil 2.")]
+    [InlineData("Counterspell", "Counter target spell unless its controller pays twice {X}.")]
+    [InlineData("Counterspell", "Counter target spell or ability unless its controller pays {3}.")]
     [InlineData("Counterspell", "Counter target activated ability from an artifact source.")]
     [InlineData("Counterspell", "Counter target Spirit or Arcane spell.")]
     [InlineData("Counterspell", "Counter target spell that targets a creature.")]

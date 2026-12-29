@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DunesOfTheDead", "name": "Dunes of the Dead",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this land", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

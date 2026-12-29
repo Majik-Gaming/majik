@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "IcatianTown", "name": "Icatian Town",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Citizen"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "SpiritOfTheAldergard", "name": "Spirit of the Aldergard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Bear", "Spirit"], "supertypes": ["Snow"],
+      "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Snow"},
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              "AnyObject",
+              {"$type": "HasCardSupertype", "supertype": "Snow"},
+              "ControlledByYou", "NotTheSource"
+            ]
+          }}},
+          "toughness": null
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

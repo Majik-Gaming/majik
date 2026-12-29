@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CoilingWoodworm", "name": "Coiling Woodworm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect", "Worm"], "toughness": 1,
+      "printedPower": "*", "printedToughness": "1"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardSubtype", "subtype": "Forest"
+      }}},
+      "toughness": null
+    }]
+  }]}
+}

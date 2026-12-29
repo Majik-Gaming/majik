@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AudaciousThief", "name": "Audacious Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

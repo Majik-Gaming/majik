@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ChargingMonstrosaur", "name": "Charging Monstrosaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}, {"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

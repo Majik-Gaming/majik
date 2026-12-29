@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FirefiendElemental", "name": "Firefiend Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Renown", "value": 1}]
+  }]}
+}

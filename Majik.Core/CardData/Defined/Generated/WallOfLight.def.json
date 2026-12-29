@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WallOfLight", "name": "Wall of Light",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Wall"], "power": 1, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}, {"$type": "ColorProtectionDef", "color": "Black"}]
+  }]}
+}

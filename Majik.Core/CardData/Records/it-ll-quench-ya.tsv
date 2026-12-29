@@ -1,0 +1,4 @@
+card	line	proved by	text
+It'll Quench Ya!	hash	0a39558785fb697b	
+It'll Quench Ya!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant — Lesson
+It'll Quench Ya!	1	family:spell-instruction(counter;counter target spell unless its controller pays {2})	Counter target spell unless its controller pays {2}.

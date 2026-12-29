@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SymbioticElf", "name": "Symbiotic Elf",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Insect"], "keywords": []
+      }
+    }]
+  }]}
+}

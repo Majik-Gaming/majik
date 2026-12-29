@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "OtherworldlyJourney", "name": "Otherworldly Journey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "NextEndStep", "under": "Owner", "noun": "ThatCard", "timeFirst": true,
+        "with": [{"name": "+1/+1"}, 1]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

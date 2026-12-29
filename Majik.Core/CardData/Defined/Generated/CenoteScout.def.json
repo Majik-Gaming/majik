@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CenoteScout", "name": "Cenote Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+        "printedReference": "it"
+      }}
+    }]
+  }]}
+}

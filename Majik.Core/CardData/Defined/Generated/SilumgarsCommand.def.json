@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "SilumgarsCommand", "name": "Silumgar's Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 2, "max": 2,
+      "modes": [
+        {
+          "text": "Counter target noncreature spell.",
+          "targets": [{
+            "description": "target noncreature spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+              "type": "Creature"
+            }}}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Return target permanent to its owner's hand.",
+          "targets": [{
+            "description": "target permanent",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Target creature gets -3/-3 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Destroy target planeswalker.",
+          "targets": [{
+            "description": "target planeswalker",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Planeswalker"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

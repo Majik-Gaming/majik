@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ChromaticStar", "name": "Chromatic Star",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "price": {"cost": "{1}"},
+        "sacrificeSelf": true
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

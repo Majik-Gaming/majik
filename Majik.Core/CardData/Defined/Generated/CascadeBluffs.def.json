@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CascadeBluffs", "name": "Cascade Bluffs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}{U}", "{U}{R}", "{R}{R}"], "price": {"cost": "{U/R}"}}
+    ]
+  }]}
+}

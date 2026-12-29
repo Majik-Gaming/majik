@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Stratadon", "name": "Stratadon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{10}", "types": ["Creature", "Artifact"], "subtypes": ["Beast"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

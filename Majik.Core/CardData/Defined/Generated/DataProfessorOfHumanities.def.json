@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DataProfessorOfHumanities", "name": "Data, Professor of Humanities",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Android", "Scientist"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Blue"],
+        "subtypes": ["Faerie"], "keywords": ["Flying"]
+      },
+      "word": "Seek out"
+    }]
+  }]}
+}

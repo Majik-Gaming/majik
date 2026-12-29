@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "YokedOx", "name": "Yoked Ox",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Ox"], "power": 0, "toughness": 4
+  }}]}
+}

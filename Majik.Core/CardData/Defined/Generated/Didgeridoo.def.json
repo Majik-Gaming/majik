@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Didgeridoo", "name": "Didgeridoo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+        "left": {"$type": "Subtype", "value": "Minotaur"},
+        "right": "PermanentCard"
+      }}
+    }]
+  }]}
+}

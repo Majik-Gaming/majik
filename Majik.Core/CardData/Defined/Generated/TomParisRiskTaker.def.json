@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TomParisRiskTaker", "name": "Tom Paris, Risk-Taker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Pilot"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "Flying"}, {"name": "Double strike"}, {"name": "Vigilance"}, {"name": "Haste"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Seek out"
+    }]
+  }]}
+}

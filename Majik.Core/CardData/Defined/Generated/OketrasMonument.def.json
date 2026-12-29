@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "OketrasMonument", "name": "Oketra's Monument",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Both",
+          "left": {"$type": "Color", "value": "White"},
+          "right": {"$type": "Type", "value": "Creature"}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Warrior"], "keywords": ["Vigilance"]
+        }
+      }
+    ]
+  }]}
+}

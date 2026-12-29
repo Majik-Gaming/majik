@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "MonasteryMessenger", "name": "Monastery Messenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2/U}{2/R}{2/W}", "types": ["Creature"], "subtypes": ["Bird", "Scout"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Top"},
+          "saysYourLibrary": true
+        },
+        "targets": [{
+          "description": "up to one target noncreature, nonland card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

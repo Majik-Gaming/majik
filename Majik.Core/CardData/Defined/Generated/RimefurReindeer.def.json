@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RimefurReindeer", "name": "Rimefur Reindeer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elk"], "power": 3, "toughness": 4},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"}
+      },
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

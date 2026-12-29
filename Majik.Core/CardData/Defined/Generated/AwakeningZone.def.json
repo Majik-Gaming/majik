@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AwakeningZone", "name": "Awakening Zone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": [],
+        "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+          "join": "ItHas", "reference": "Token"
+        }]
+      },
+      "optional": true
+    }]
+  }]}
+}

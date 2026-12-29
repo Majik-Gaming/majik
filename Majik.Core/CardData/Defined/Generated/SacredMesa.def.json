@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SacredMesa", "name": "Sacred Mesa",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Pegasus"},
+            "count": 1, "noun": "a Pegasus"
+          },
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this enchantment"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Pegasus"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

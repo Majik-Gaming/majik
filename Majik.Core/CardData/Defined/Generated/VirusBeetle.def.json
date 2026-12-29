@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VirusBeetle", "name": "Virus Beetle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Insect"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1}
+    }]
+  }]}
+}

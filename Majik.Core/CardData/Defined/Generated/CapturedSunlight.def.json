@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "CapturedSunlight", "name": "Captured Sunlight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}],
+    "spell": {"effect": {"$type": "GainLife", "amount": 4}}
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ZodiacRabbit", "name": "Zodiac Rabbit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Rabbit"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

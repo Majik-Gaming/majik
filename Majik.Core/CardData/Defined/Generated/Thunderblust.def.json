@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Thunderblust", "name": "Thunderblust",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 7, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters", "kind": {
+          "name": "-1/-1"
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

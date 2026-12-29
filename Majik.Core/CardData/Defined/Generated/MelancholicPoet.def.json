@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "MelancholicPoet", "name": "Melancholic Poet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elf", "Bard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "nth": null,
+        "targetsAtCast": {"$type": "Matching",
+          "permanent": {"$type": "HasCardType", "type": "Creature"},
+          "player": null, "cardinality": "Any", "source": null
+        }
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "word": "Repartee"
+    }]
+  }]}
+}

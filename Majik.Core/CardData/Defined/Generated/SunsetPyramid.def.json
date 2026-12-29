@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SunsetPyramid", "name": "Sunset Pyramid",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Brick"}, "amount": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Brick"},
+            "count": 1, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

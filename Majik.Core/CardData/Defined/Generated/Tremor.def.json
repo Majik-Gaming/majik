@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Tremor", "name": "Tremor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 1,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

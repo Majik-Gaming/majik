@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ThundermaneDragon", "name": "Thundermane Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      "LibraryTopLookDef",
+      {"$type": "LibraryTopCreatureHasteDef", "minimumPower": 4}
+    ]
+  }]}
+}

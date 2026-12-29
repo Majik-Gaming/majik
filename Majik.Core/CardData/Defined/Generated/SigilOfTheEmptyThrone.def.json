@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SigilOfTheEmptyThrone", "name": "Sigil of the Empty Throne",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Enchantment"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["White"],
+        "subtypes": ["Angel"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

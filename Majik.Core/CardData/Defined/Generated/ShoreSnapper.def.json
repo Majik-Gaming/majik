@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ShoreSnapper", "name": "Shore Snapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Islandwalk"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

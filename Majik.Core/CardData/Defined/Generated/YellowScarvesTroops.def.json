@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "YellowScarvesTroops", "name": "Yellow Scarves Troops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

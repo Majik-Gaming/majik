@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Instant shape, mana cost {U}, blue.
 /// - <b>Counter target instant or sorcery spell unless its controller pays
 ///   {1}</b> — mirrors the "unless pay" pattern from
-///   <see cref="SpellPierceFactory"/> (N=2, noncreature) / <see cref="ManaLeakFactory"/>
+///   Spell Pierce (N=2, noncreature) / Mana Leak
 ///   (N=3, any spell), specialized here to N=1 with an instant-OR-sorcery
 ///   type filter (the <see cref="NegateFactory"/> defensive-resolve-time-filter
 ///   posture). At resolution (<see cref="BuildDefinition"/>):

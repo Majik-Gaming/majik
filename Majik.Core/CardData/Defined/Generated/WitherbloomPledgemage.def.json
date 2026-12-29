@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WitherbloomPledgemage", "name": "Witherbloom Pledgemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B/G}{B/G}", "types": ["Creature"], "subtypes": ["Treefolk", "Warlock"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      }},
+      "effect": {"$type": "GainLife", "amount": 1},
+      "word": "Magecraft"
+    }]
+  }]}
+}

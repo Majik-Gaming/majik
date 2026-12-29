@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "CapitalGuard", "name": "Capital Guard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 2
+  }}]}
+}

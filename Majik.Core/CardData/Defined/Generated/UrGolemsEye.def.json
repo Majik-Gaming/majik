@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "UrGolemsEye", "name": "Ur-Golem's Eye",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"]}]
+  }]}
+}

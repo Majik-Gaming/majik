@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Bramblecrush", "name": "Bramblecrush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target noncreature permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

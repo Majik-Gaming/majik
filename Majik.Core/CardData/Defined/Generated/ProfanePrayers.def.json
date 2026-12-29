@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ProfanePrayers", "name": "Profane Prayers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Cleric"}
+        }}},
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Profane Prayers"
+          }},
+          {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+        ]},
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

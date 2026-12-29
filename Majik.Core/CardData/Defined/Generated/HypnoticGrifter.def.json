@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HypnoticGrifter", "name": "Hypnotic Grifter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "KeywordAction", "action": "Connive",
+        "subject": {"$type": "ThisObject", "printedReference": "this creature"}
+      }
+    }]
+  }]}
+}

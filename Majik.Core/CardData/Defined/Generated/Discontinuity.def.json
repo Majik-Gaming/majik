@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Discontinuity", "name": "Discontinuity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "pips": {"blue": 2},
+      "requirement": "YourTurn"
+    }],
+    "spell": {"effect": {"$type": "EndThePeriod", "period": "Turn"}}
+  }]}
+}

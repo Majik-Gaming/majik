@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BelbesPercher", "name": "Belbe's Percher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "CanBlockOnlyFlying"}]
+  }]}
+}

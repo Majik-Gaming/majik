@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GiantSpider", "name": "Giant Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HeraldsHorn", "name": "Herald's Horn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "CreatureType"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1, "filter": "CreatureOfChosenType"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": "LookAtTopForChosenCreatureType"
+      }
+    ]
+  }]}
+}

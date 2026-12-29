@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BlackPoplarShaman", "name": "Black Poplar Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Treefolk", "Shaman"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+      "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Treefolk",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Treefolk"}}
+      }]
+    }]
+  }]}
+}

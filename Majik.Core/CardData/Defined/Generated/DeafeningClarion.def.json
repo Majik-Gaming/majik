@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "DeafeningClarion", "name": "Deafening Clarion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Deafening Clarion deals 3 damage to each creature.", "targets": [],
+          "effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            }
+          }
+        },
+        {
+          "text": "Creatures you control gain lifelink until end of turn.", "targets": [],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Lifelink"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

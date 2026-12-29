@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RedRoomRecruit", "name": "Red Room Recruit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Villain"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Connive",
+        "subject": {"$type": "ThisObject", "printedReference": "it"}
+      }
+    }]
+  }]}
+}

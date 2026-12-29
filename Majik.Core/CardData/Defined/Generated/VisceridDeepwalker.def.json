@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VisceridDeepwalker", "name": "Viscerid Deepwalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Homarid", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "SuspendDef", "timeCounters": 4, "mana": "{U}"}
+    ]
+  }]}
+}

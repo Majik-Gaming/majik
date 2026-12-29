@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VoiceOfTheWoods", "name": "Voice of the Woods",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Elves", "count": 5}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 7, "toughness": 7, "colors": ["Green"],
+        "subtypes": ["Elemental"], "keywords": ["Trample"]
+      }
+    }]
+  }]}
+}

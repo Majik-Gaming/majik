@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PaleRiderOfTrostad", "name": "Pale Rider of Trostad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Skulk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": "You", "count": 1}
+      }
+    ]
+  }]}
+}

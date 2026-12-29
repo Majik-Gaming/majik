@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SharedAnimosity", "name": "Shared Animosity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent",
+        "power": "OtherAttackingCreaturesSharingType", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

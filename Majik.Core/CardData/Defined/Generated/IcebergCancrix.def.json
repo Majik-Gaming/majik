@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "IcebergCancrix", "name": "Iceberg Cancrix",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Crab"], "supertypes": ["Snow"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasCardSupertype", "supertype": "Snow"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}],
+      "optional": true
+    }]
+  }]}
+}

@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -25,13 +26,14 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
     internal override string Words => "counter target creature spell";
     internal override IEnumerable<string> OtherWords =>
     [
-        "counter target spell unless its controller pays {1}", "counter target activated ability from an artifact source",
+        "counter target spell unless its controller pays {1}. If they do, populate",
+        "counter target activated ability from an artifact source",
         "counter target Spirit or Arcane spell",
     ];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var noun = words["counter target ".Length..].Split('.', 2)[0];
+        var noun = words["counter target ".Length..].Split('.', 2)[0].Split(" unless ", 2)[0];
         var exiles = words.Contains("exile it instead", StringComparison.Ordinal);
         if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, casters[0], foe, noun);
         var first = SorcerySpeed.FirstOrDefault(card => Is(card.Name, noun), SorcerySpeed[0]);
@@ -46,6 +48,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
 
         var legal = spells.Where(spell => Is(spell.Card.Name, noun)).ToList();
         legal.Should().NotBeEmpty($"no sample spell is one that \"{words}\" names");
+        if (words.Contains(" unless ", StringComparison.Ordinal)) game.Script(foe).QueueYesNo(false);
         var countered = game.Record<SpellCounteredEvent>();
         return new(() => string.Join(", ", countered.Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal)
             .Select(e => Label((Spell)e.CounteredSpell, exiles))), exiles ? $"{legal[0].Card.Name}: Exile" : legal[0].Card.Name)
@@ -69,6 +72,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         game.SetTurn(you);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
+        KeepStormTargets(game.Script(you), row);
         var face = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => family.Read(row, line) == reading));
         var spell = game.Place(you, name, ZoneType.Hand);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);
@@ -100,8 +104,8 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         var match = Countering().Match(printed ?? "");
         if (!match.Success) return null;
         var noun = match.Groups["noun"].Value;
-        var (name, mana) = Instants.Concat(SorcerySpeed).FirstOrDefault(card => Is(card.Name, noun));
-        name.Should().NotBeNull($"no sample spell is one that \"{noun}\" names");
+        var (name, mana) = WitnessFor(noun)
+            ?? throw new InvalidOperationException($"No sample spell is one that \"{noun}\" names.");
         var sorcery = SorcerySpeed.Any(card => card.Name == name);
         if (sorcery) game.SetTurn(foe);
         var card = game.Place(foe, name, ZoneType.Hand);
@@ -110,6 +114,24 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         if (sorcery) game.SetTurn(caster);
         return spell;
     }
+
+    internal static string? WitnessForPrinted(string printed) => Countering().Match(printed) is { Success: true } match
+        ? WitnessFor(match.Groups["noun"].Value)?.Name : null;
+
+    private static (string Name, string Mana)? WitnessFor(string noun)
+    {
+        foreach (var card in Instants.Concat(SorcerySpeed))
+            if (Is(card.Name, noun)) return card;
+        return null;
+    }
+
+    internal static bool OffersCounterPayment(EffectDef? effect) => effect switch
+    {
+        EffectDef.MayPay { Who: Affected.StackTargetController, Otherwise: EffectDef.CounterSpell } => true,
+        EffectDef.Modal modal => modal.Modes.Any(mode => OffersCounterPayment(mode.Effect)),
+        EffectDef.Sequence sequence => sequence.Steps.Any(OffersCounterPayment),
+        _ => false,
+    };
 
     // Whether the printed card is of the words' kind, from its type line, mana cost and colours (CR 105.2, 202.3, 205.2a).
     internal static bool Is(string name, string noun)

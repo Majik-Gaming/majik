@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LensFlare", "name": "Lens Flare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Type", "value": "Artifact"}
+      },
+      "printedKeyword": "Affinity"
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target attacking or blocking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": ["IsAttackingNow", "Blocking"]},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

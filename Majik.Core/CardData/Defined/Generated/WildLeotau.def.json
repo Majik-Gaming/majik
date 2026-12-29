@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WildLeotau", "name": "Wild Leotau",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{G}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

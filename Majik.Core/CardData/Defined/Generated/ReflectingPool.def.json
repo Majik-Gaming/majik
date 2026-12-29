@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ReflectingPool", "name": "Reflecting Pool",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "set": {"$type": "CouldProduce", "lands": "YouControl", "colorsOnly": false}
+    }]
+  }]}
+}

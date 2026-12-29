@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FellwarStone", "name": "Fellwar Stone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "set": {"$type": "CouldProduce", "lands": "OpponentControls", "colorsOnly": true}
+    }]
+  }]}
+}

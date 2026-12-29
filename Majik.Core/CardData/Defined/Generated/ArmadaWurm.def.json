@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ArmadaWurm", "name": "Armada Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}{W}{W}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+          "colors": ["Green"], "subtypes": ["Wurm"], "keywords": ["Trample"]
+        }
+      }
+    ]
+  }]}
+}

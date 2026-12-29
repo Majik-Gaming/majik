@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RiotPiker", "name": "Riot Piker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Berserker"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "AttacksEachCombat"}
+    ]
+  }]}
+}

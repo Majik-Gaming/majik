@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "TishanaVoiceOfThunder", "name": "Tishana, Voice of Thunder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Shaman"],
+      "supertypes": ["Legendary"], "printedPower": "*", "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+          "zone": "Hand"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Hand"
+        }}
+      },
+      "NoMaximumHandSizeDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Tishana"},
+        "effect": {"$type": "Draw", "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        }}
+      }
+    ]
+  }]}
+}

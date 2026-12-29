@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Despark", "name": "Despark",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent with mana value 4 or greater",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "PermanentManaValue", "value": 4, "atLeast": true}
+        ]}}
+      }]
+    }
+  }]}
+}

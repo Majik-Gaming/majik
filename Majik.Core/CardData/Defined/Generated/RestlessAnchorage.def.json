@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RestlessAnchorage", "name": "Restless Anchorage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}{U}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 3, "subtypes": ["Bird"],
+          "colors": ["White", "Blue"], "keywords": ["Flying"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this land"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Map"}
+      }
+    ]
+  }]}
+}

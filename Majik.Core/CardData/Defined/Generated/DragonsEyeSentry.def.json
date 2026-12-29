@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DragonsEyeSentry", "name": "Dragon's Eye Sentry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}, {"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

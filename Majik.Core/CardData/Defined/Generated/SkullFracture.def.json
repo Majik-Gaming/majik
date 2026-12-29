@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SkullFracture", "name": "Skull Fracture",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{B}"}]}],
+    "spell": {
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

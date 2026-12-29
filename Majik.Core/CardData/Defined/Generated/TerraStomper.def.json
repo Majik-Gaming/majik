@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TerraStomper", "name": "Terra Stomper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}, {"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

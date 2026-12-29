@@ -12,6 +12,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.Core.Payments;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -67,7 +68,7 @@ public class SpellStutterFactoryTests
 
     private async Task CastStutterAt(Majik.Core.Spells.Spell target)
     {
-        var stutter = SpellStutterFactory.Create(_alice);
+        var stutter = (Instant)NamedCardFactory.Create("Spell Stutter", _alice);
         stutter.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(stutter);
 
@@ -77,7 +78,7 @@ public class SpellStutterFactoryTests
 
         await _flow.CastAsync(
             _alice, stutter,
-            SpellStutterFactory.BuildSpellDefinition(_alice, o => o, _stack),
+            PrintedCounterspell.Of("Spell Stutter"),
             agent, Ctx(),
             alternativeCost: null);
     }
@@ -95,7 +96,7 @@ public class SpellStutterFactoryTests
     [Fact]
     public void Create_HasInstantShape_Blue_AtOneU()
     {
-        var stutter = SpellStutterFactory.Create(_alice);
+        var stutter = (Instant)NamedCardFactory.Create("Spell Stutter", _alice);
 
         stutter.Name.Should().Be("Spell Stutter");
         stutter.HasType(CardType.Instant).Should().BeTrue();
@@ -112,7 +113,7 @@ public class SpellStutterFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresSingleTargetSpellRequest()
     {
-        var def = SpellStutterFactory.BuildSpellDefinition(_alice, o => o, null);
+        var def = PrintedCounterspell.Of("Spell Stutter");
 
         def.Modes.Should().BeEmpty();
         def.HasVariableX.Should().BeFalse();
@@ -130,7 +131,7 @@ public class SpellStutterFactoryTests
         var spell = PushBobBolt(out var bolt);
         // Bob has no mana — can't pay {2}.
         await CastStutterAt(spell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bolt.Zone.Should().Be(ZoneType.Graveyard,
             "no Faeries → unless-cost is {2}; Bob couldn't pay → countered (CR 701.5)");
@@ -144,7 +145,7 @@ public class SpellStutterFactoryTests
         _bob.AddManaToPool(ManaCost.Zero.AddGenericCost(2));
 
         await CastStutterAt(spell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bolt.Zone.Should().NotBe(ZoneType.Graveyard,
             "no Faeries → unless-cost is {2}; Bob paid {2} → counter no-ops (CR 118.4)");
@@ -163,7 +164,7 @@ public class SpellStutterFactoryTests
         _bob.AddManaToPool(ManaCost.Zero.AddGenericCost(3));
 
         await CastStutterAt(spell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bolt.Zone.Should().Be(ZoneType.Graveyard,
             "2 Faeries → unless-cost {2}+{2}={4}; Bob's {3} is short → countered");
@@ -180,7 +181,7 @@ public class SpellStutterFactoryTests
         _bob.AddManaToPool(ManaCost.Zero.AddGenericCost(4));
 
         await CastStutterAt(spell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bolt.Zone.Should().NotBe(ZoneType.Graveyard,
             "2 Faeries → unless-cost {4}; Bob paid {4} → counter no-ops (CR 118.4)");

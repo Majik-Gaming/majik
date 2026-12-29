@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FlamekinHerald", "name": "Flamekin Herald",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Wizard"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "StaticSpellKeywordGrantDef", "filter": "Commander", "from": "Any",
+      "granted": "Cascade"
+    }]
+  }]}
+}

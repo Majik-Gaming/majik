@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UthrosPsionicist", "name": "Uthros Psionicist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Jellyfish", "Scientist"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "amount": {"$type": "SpellsCast", "history": "Any", "exactly": 1}
+    }]
+  }]}
+}

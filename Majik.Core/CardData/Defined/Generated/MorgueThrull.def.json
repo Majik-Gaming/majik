@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MorgueThrull", "name": "Morgue Thrull",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Thrull"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "Mill", "who": "You", "count": 3}
+    }]
+  }]}
+}

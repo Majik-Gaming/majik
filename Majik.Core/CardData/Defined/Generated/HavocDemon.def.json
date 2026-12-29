@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HavocDemon", "name": "Havoc Demon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Creature"
+          }}},
+          "power": -5, "toughness": -5, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

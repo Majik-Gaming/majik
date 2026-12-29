@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TerohsFaithful", "name": "Teroh's Faithful",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "GainLife", "amount": 4}
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GysahlGreens", "name": "Gysahl Greens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{6}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+      "colors": ["Green"], "subtypes": ["Bird"], "keywords": [],
+      "abilities": [{"$type": "QuotedAbilityDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this token"},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          }
+        }],
+        "join": "With"
+      }]
+    }}
+  }]}
+}

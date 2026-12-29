@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ShivanMeteor", "name": "Shivan Meteor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 2, "mana": "{1}{R}{R}"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 13, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

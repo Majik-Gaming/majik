@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "JarvisEarthsMightiestButler", "name": "Jarvis, Earth's Mightiest Butler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Subtype", "value": "Hero"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

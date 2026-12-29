@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "DubiousDelicacy", "name": "Dubious Delicacy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Artifact"], "subtypes": ["Food"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 3},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

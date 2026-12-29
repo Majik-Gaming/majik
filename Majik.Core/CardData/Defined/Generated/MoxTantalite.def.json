@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MoxTantalite", "name": "Mox Tantalite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "SuspendDef", "timeCounters": 3, "mana": "{0}"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

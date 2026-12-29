@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "MetallicSliver", "name": "Metallic Sliver",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Sliver"], "power": 1, "toughness": 1
+  }}]}
+}

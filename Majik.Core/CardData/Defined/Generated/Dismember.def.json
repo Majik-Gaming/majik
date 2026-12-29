@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Dismember", "name": "Dismember",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B/P}{B/P}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -5, "toughness": -5, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

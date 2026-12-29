@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "ReverseEngineer", "name": "Reverse Engineer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

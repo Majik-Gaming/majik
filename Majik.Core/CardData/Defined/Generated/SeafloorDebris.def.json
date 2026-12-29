@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SeafloorDebris", "name": "Seafloor Debris",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

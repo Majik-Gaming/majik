@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SunastianFalconer", "name": "Sunastian Falconer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"]}]
+  }]}
+}

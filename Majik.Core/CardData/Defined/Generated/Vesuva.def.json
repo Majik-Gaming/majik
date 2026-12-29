@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Vesuva", "name": "Vesuva",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Vesuva", "zone": "Battlefield", "from": "Anyone",
+      "anyOf": [{"type": "Land"}],
+      "entersTapped": true
+    }]
+  }]}
+}

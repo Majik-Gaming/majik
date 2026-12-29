@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ForgottenCave", "name": "Forgotten Cave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{R}"}}
+    ]
+  }]}
+}

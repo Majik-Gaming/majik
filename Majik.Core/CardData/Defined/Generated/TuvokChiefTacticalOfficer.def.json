@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TuvokChiefTacticalOfficer", "name": "Tuvok, Chief Tactical Officer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Officer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelfDuringStep", "step": "DeclareAttackers", "printedReference": "Tuvok"},
+        "effect": {"$type": "ReselectAttack", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "up to two target attacking creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "min": 0, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

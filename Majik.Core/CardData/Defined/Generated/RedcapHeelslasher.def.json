@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RedcapHeelslasher", "name": "Redcap Heelslasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Backup", "value": 1},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 1,
+          "abilities": [{"$type": "Keyword", "name": "First strike"}]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "First strike"}
+    ]
+  }]}
+}

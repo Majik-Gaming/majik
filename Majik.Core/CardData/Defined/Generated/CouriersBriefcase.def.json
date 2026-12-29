@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CouriersBriefcase", "name": "Courier's Briefcase",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Artifact"], "subtypes": ["Treasure"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Citizen"], "keywords": []
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "sacrificeSelf": true},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}{U}{B}{R}{G}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 3}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VampireNighthawk", "name": "Vampire Nighthawk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Shaman"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Lifelink"}
+    ]
+  }]}
+}

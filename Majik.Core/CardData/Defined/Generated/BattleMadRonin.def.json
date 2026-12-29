@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BattleMadRonin", "name": "Battle-Mad Ronin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bushido", "value": 2},
+      {"$type": "Keyword", "name": "AttacksEachCombat"}
+    ]
+  }]}
+}

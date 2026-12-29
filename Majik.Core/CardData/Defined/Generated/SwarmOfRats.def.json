@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SwarmOfRats", "name": "Swarm of Rats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Rat"], "toughness": 1, "printedPower": "*",
+      "printedToughness": "1"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardSubtype", "subtype": "Rat"}, "ControlledByYou"]
+      }}},
+      "toughness": null
+    }]
+  }]}
+}

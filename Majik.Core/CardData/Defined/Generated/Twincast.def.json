@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Twincast", "name": "Twincast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CopySpell", "subject": {"$type": "Target", "slot": 0}, "policy": "MayChooseNew"},
+      "targets": [{
+        "description": "target instant or sorcery spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]}}
+      }]
+    }
+  }]}
+}

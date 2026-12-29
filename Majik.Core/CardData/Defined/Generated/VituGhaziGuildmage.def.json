@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VituGhaziGuildmage", "name": "Vitu-Ghazi Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Dryad", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{G}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["Green"], "subtypes": ["Centaur"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{G}{W}"}],
+        "effect": {"$type": "KeywordAction", "action": "Populate"}
+      }
+    ]
+  }]}
+}

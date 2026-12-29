@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KingSuleiman", "name": "King Suleiman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Noble"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Djinn or Efreet",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Djinn"},
+          {"$type": "HasCardSubtype", "subtype": "Efreet"}
+        ]}}
+      }]
+    }]
+  }]}
+}

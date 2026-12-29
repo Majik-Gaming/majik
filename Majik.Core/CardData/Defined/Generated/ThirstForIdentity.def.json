@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThirstForIdentity", "name": "Thirst for Identity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 2, "unlessKind": {"$type": "HasCardType", "type": "Creature"}}
+    ]}}
+  }]}
+}

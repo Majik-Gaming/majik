@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SerumVisionary", "name": "Serum Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

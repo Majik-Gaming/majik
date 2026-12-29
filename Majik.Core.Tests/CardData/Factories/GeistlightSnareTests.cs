@@ -13,6 +13,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.Core.Payments;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -55,7 +56,7 @@ public class GeistlightSnareTests
     [Fact]
     public void Create_HasInstantShape_Blue_TwoU()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
 
         snare.Name.Should().Be("Geistlight Snare");
         snare.HasType(CardType.Instant).Should().BeTrue();
@@ -71,7 +72,7 @@ public class GeistlightSnareTests
     [Fact]
     public void EffectiveCost_PrintedTwoU_WhenControllingNoSpiritOrEnchantment()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
 
         var effective = CostReduction.GetEffectiveCost(snare, _alice);
 
@@ -82,7 +83,7 @@ public class GeistlightSnareTests
     [Fact]
     public void EffectiveCost_DroppedByOne_WhenControllingOnlyASpirit()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
 
         // A Spirit creature, no enchantment.
         var ghost = new Creature("Spectral Sailor", "{U}", 1, 1,
@@ -100,7 +101,7 @@ public class GeistlightSnareTests
     [Fact]
     public void EffectiveCost_DroppedByOne_WhenControllingOnlyAnEnchantment()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
 
         // An enchantment that is not a Spirit.
         var aura = new Enchantment("Wedding Announcement", "{2}{W}");
@@ -117,7 +118,7 @@ public class GeistlightSnareTests
     [Fact]
     public void EffectiveCost_DroppedByTwo_WhenControllingBothSpiritAndEnchantment()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
 
         var ghost = new Creature("Spectral Sailor", "{U}", 1, 1,
             subtypes: new[] { CardSubtype.Spirit });
@@ -142,7 +143,7 @@ public class GeistlightSnareTests
     [Fact]
     public async Task Counters_TargetSpell_WhenControllerCannotPayThree()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
         snare.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(snare);
 
@@ -158,11 +159,11 @@ public class GeistlightSnareTests
 
         await _flow.CastAsync(
             _alice, snare,
-            GeistlightSnareFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Geistlight Snare"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob couldn't pay {3} so Geistlight Snare counters his spell");
@@ -171,7 +172,7 @@ public class GeistlightSnareTests
     [Fact]
     public async Task DoesNotCounter_WhenControllerPaysThree()
     {
-        var snare = GeistlightSnareFactory.Create(_alice);
+        var snare = (Instant)NamedCardFactory.Create("Geistlight Snare", _alice);
         snare.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(snare);
 
@@ -189,11 +190,11 @@ public class GeistlightSnareTests
 
         await _flow.CastAsync(
             _alice, snare,
-            GeistlightSnareFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Geistlight Snare"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob paid {3} so Geistlight Snare is countered into a no-op");

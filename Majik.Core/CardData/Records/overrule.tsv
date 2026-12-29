@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overrule	hash	3865c59a31d512a1	
+Overrule	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{U} Instant
+Overrule	1	family:ordered-steps-spell(counter target spell unless its controller pays {X}. You gain X life)	Counter target spell unless its controller pays {X}. You gain X life.

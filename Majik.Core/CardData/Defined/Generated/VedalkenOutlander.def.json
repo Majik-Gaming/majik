@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VedalkenOutlander", "name": "Vedalken Outlander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Vedalken", "Scout"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

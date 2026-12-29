@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ParallelLives", "name": "Parallel Lives",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TokenCreationReplacementDef", "wording": "EffectUnderYourControl",
+      "multiplier": 2
+    }]
+  }]}
+}

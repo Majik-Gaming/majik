@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ElementalMasterpiece", "name": "Elemental Masterpiece",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U/R}{U/R}"}, "DiscardSelf"],
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+      "activatedFrom": "Hand"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 4, "toughness": 4,
+      "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": []
+    }}
+  }]}
+}

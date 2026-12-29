@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "LecturingScornmage", "name": "Lecturing Scornmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Warlock"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "nth": null,
+        "targetsAtCast": {"$type": "Matching",
+          "permanent": {"$type": "HasCardType", "type": "Creature"},
+          "player": null, "cardinality": "Any", "source": null
+        }
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Repartee"
+    }]
+  }]}
+}

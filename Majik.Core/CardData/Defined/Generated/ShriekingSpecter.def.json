@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShriekingSpecter", "name": "Shrieking Specter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Specter"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": "DefendingPlayer", "count": 1}
+      }
+    ]
+  }]}
+}

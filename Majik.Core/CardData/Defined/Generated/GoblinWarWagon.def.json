@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GoblinWarWagon", "name": "Goblin War Wagon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Juggernaut"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "then": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }
+      }
+    ]
+  }]}
+}

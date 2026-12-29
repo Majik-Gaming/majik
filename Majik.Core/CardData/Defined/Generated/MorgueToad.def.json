@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MorgueToad", "name": "Morgue Toad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Frog"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}{R}"], "sacrificeSelf": true, "tap": false}]
+  }]}
+}

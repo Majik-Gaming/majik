@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "IcatianCrier", "name": "Icatian Crier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Citizen"], "keywords": []
+      }
+    }]
+  }]}
+}

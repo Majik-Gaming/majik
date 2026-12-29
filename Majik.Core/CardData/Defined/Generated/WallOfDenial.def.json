@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WallOfDenial", "name": "Wall of Denial",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Shroud"}
+    ]
+  }]}
+}

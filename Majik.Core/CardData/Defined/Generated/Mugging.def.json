@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Mugging", "name": "Mugging",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+        {"$type": "RestrictCombat", "who": {"$type": "Target", "slot": 0}, "restrictions": ["CannotBlock"]}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CarnageWurm", "name": "Carnage Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 3},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

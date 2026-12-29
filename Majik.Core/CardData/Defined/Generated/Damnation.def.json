@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Damnation", "name": "Damnation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "cantBeRegenerated": true
+    }}
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ScarwoodGoblins", "name": "Scarwood Goblins",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+  }}]}
+}

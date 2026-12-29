@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "FreshVolunteers", "name": "Fresh Volunteers",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel"], "power": 2, "toughness": 2
+  }}]}
+}

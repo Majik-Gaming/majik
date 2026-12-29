@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CaptainKathrynJaneway", "name": "Captain Kathryn Janeway",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      "StaticAdditionalLandPlayDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true, "orSelf": true, "printedReference": "Captain Janeway"
+        },
+        "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "TriggeringPermanent",
+          "printedReference": "that creature"
+        }}
+      }
+    ]
+  }]}
+}

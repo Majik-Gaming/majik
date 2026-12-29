@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LedevGuardian", "name": "Ledev Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}]
+  }]}
+}

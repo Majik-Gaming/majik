@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "CrypticCommand", "name": "Cryptic Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 2, "max": 2,
+      "modes": [
+        {
+          "text": "Counter target spell.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Return target permanent to its owner's hand.",
+          "targets": [{
+            "description": "target permanent",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Tap all creatures your opponents control.", "targets": [],
+          "effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+            "$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByAnOpponent"]
+          }}}}
+        },
+        {"text": "Draw a card.", "targets": [], "effect": {"$type": "Draw", "count": 1}}
+      ]
+    }}
+  }]}
+}

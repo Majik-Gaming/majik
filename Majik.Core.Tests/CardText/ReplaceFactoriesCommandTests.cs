@@ -3,6 +3,7 @@ using Majik.Console.Commands;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions.Storage;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -92,10 +93,10 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
         written.Should().ContainSingle().Which.Should().Be("Balduvian Bears");
         File.Exists(card.File).Should().BeFalse();
         Directory.GetFiles(_root, "balduvian-bears.json", SearchOption.AllDirectories).Should().BeEmpty();
-        var generated = Path.Combine(_root, "Majik.Core", "CardData", "Defined", "Generated", "BalduvianBears.cs");
-        File.ReadAllBytes(generated).Should().Equal(Majik.Core.CardText.DefinitionSource.WriteBytes(
-            Majik.Core.CardText.DefinitionGenerator.GenerateReplacing(
-                EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!, typeof(ReplaceFactoriesCommandTests)).Card!));
+        var generated = Path.Combine(_root, DefinitionOutput.DirectoryPath, GeneratedDefinitionTestFiles.FileName("BalduvianBears"));
+        var fresh = DefinitionGenerator.GenerateReplacing(
+            EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!, typeof(ReplaceFactoriesCommandTests)).Card!;
+        File.ReadAllBytes(generated).Should().Equal(DefinitionOutput.Bytes(fresh, DefinitionOutput.ActiveForm));
         ReplaceFactoriesCommand.Apply(_root, Assess([card], claims: [])).Should().BeEmpty();
     }
 
@@ -147,7 +148,7 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
 
         File.Exists(card.File).Should().BeTrue();
         File.Exists(json).Should().BeTrue();
-        Directory.GetFiles(_root, "BalduvianBears.cs", SearchOption.AllDirectories).Should().BeEmpty();
+        Directory.GetFiles(_root, GeneratedDefinitionTestFiles.FileName("BalduvianBears"), SearchOption.AllDirectories).Should().BeEmpty();
     }
 
     [Fact]
@@ -219,7 +220,7 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
 
         cohort.Select(c => c.Card).Should().Equal("Balduvian Bears", "Grizzled Outrider");
         ReplaceFactoriesCommand.Apply(_root, cohort).Should().Equal("Balduvian Bears", "Grizzled Outrider");
-        Directory.GetFiles(_root, "GrizzledOutrider.cs", SearchOption.AllDirectories).Should().ContainSingle();
+        Directory.GetFiles(_root, GeneratedDefinitionTestFiles.FileName("GrizzledOutrider"), SearchOption.AllDirectories).Should().ContainSingle();
     }
 
     [Fact]

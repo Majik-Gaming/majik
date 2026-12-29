@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WoollyThoctar", "name": "Woolly Thoctar",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}{G}{W}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 4
+  }}]}
+}

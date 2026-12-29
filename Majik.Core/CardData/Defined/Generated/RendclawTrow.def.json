@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RendclawTrow", "name": "Rendclaw Trow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/G}", "types": ["Creature"], "subtypes": ["Troll"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Wither"}, {"$type": "Keyword", "name": "Persist"}]
+  }]}
+}

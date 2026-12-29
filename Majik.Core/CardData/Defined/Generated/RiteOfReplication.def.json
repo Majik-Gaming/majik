@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RiteOfReplication", "name": "Rite of Replication",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{5}"}],
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 5},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

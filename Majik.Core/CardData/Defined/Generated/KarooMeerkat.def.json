@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KarooMeerkat", "name": "Karoo Meerkat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Mongoose"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Blue"}]
+  }]}
+}

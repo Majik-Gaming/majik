@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RocOfKherRidges", "name": "Roc of Kher Ridges",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Bird"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}
