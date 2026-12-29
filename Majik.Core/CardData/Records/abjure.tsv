@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abjure	hash	e6723eb8bbbea2b5	
+Abjure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Abjure	1	family:printed-sacrifice-cost(a blue permanent)	As an additional cost to cast this spell, sacrifice a blue permanent.
+Abjure	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

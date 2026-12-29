@@ -170,6 +170,8 @@ public sealed class GroupDamageLinesInAGameTests
         // Another paragraph's "up to one target": none is chosen, so the damage is all the spell does.
         if (row.OracleText!.Contains("up to one target", StringComparison.Ordinal)) game.Script(game.Alice).QueueTargets([]);
         (await game.CastAsync(game.Alice, card)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
+        var named = board.Where(e => e.Permanent.IsPresentOnBattlefield && printed.Takes(e, e.Seat != game.Alice))
+            .Select(e => (object)e.Permanent).ToList();
         await game.ResolveAsync();
 
         var amount = printed switch
@@ -178,7 +180,6 @@ public sealed class GroupDamageLinesInAGameTests
             { Amount: 0 } => X,
             _ => printed.Amount,
         };
-        var named = board.Where(e => printed.Takes(e, e.Seat != game.Alice)).Select(e => (object)e.Permanent).ToList();
         if (printed.Players) named.AddRange(game.Players);
         named.Should().NotBeEmpty($"the board has something {name} names");
         var dealt = hits.Select(h => (object?)h.TargetPlayer ?? h.TargetCard!).ToList();

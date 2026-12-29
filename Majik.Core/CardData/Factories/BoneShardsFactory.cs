@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///    Destroy target creature or planeswalker."
 ///
 /// ## Why it gets its own factory
-/// Bone Shards is the close cousin of <see cref="BoneSplintersFactory"/>
+/// Bone Shards is the close cousin of <c>Bone Splinters</c>
 /// (same printed cost {B}, same destroy clause's structural shape) with
 /// two upgrades that make it Modern-staple-good and that the engine
 /// already has primitives for: (1) the additional cost is a disjunction
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cast flow's pre-check (<see cref="SpellCastFlow"/>) rejects the
 ///   cast when NEITHER mode is payable (CR 601.2g — additional cost
 ///   that can't be paid → cast is illegal). Same posture as
-///   <see cref="BoneSplintersFactory"/>.
+///   <c>Bone Splinters</c>.
 /// - <b>Destroy target creature or planeswalker</b> —
 ///   <see cref="BuildSpellDefinition"/> declares a single 1..1 "target
 ///   creature or planeswalker" <see cref="TargetRequest"/> (Intent:

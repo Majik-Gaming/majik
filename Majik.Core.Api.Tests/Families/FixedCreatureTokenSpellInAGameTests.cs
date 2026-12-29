@@ -93,6 +93,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
             || ReboundKeywordProofTests.ReadsRebound(card, line))
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
             is EffectDef.CreateCreatureTokens { Fate: not null } or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { } front && CastWayDef.RequiredOf(front) is not null
         || CreatesTokensWithFlashbackOrProwess(card)
         || card.Layout == "adventure" && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is
             [_, { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } }];
@@ -141,6 +142,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
         using var game = Table.New();
         var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+        ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         game.AddMana(game.Alice, Costs.GetValueOrDefault(name) ?? FaceCast.PoolMana(face.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(spell))).Should().BeTrue();
         Tokens(game).Should().BeEmpty();

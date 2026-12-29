@@ -217,6 +217,12 @@ public static class SacrificeGain
 
     internal static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder, out object? aim)
     {
+        if (DefinedCastValue(card, self, players, fodder) is { } defined)
+        {
+            aim = null;
+            return defined;
+        }
+
         var text = string.Join(" ", SacrificeSituation.OracleOf(card)
             .Split('\n', '.')
             .Where(s => !s.Contains("additional cost", StringComparison.OrdinalIgnoreCase)
@@ -224,6 +230,37 @@ public static class SacrificeGain
                 && !s.Contains("Flashback", StringComparison.OrdinalIgnoreCase))
             .Select(s => s.Trim() + "."));
         return Read(text, card, self, players, new Payment([fodder], 1, 1), out aim);
+    }
+
+    private static int? DefinedCastValue(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder)
+    {
+        if (card is not Card { Definition: { } definition } printed) return null;
+        var face = definition.AnnouncedFace(printed) ?? definition.Faces[0];
+        if (CastWayDef.RequiredOf(face) is null) return null;
+        if (face.Spell is not { } spell)
+            return card is Permanent permanent ? SacrificeTradePolicy.Value(permanent) : null;
+
+        var change = spell.Effect.DescribeRecipientChange();
+        if (change is { Helps: false, Who: Affected.Each group, Damage: > 0 } sweep)
+        {
+            int Loss(Permanent subject) => ReferenceEquals(subject, fodder) || SacrificeSituation.IsDoomed(subject)
+                || !group.Includes(subject, self) || CombatAbilities.HasIndestructible(subject)
+                || subject.GetEffectiveToughness() - subject.MarkedDamage > sweep.Damage!.Value
+                    ? 0 : SacrificeTradePolicy.GiveUpValue(subject);
+
+            return players.Where(player => !player.HasLost).Sum(player =>
+                (player == self ? -1 : 1) * player.Zones.Battlefield.CardsView.OfType<Permanent>().Sum(Loss));
+        }
+        if (change is not { Helps: false, Who: Affected.Target target, Shrink: > 0 } shrink
+            || (uint)target.Slot >= spell.Targets.Count || spell.Targets[target.Slot] is not { Min: > 1 } spec
+            || self.Game is not { } game) return null;
+
+        var table = new GameContext(self, players, self, turnNumber: 0, currentPhase: null, game.Services.Stack);
+        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+        return TargetEvaluator.Candidates(spec, table, chooser).OfType<Permanent>()
+            .Where(subject => subject.Controller is { } opponent && game.AreOpponents(self.Id, opponent.Id)
+                && !SacrificeSituation.IsDoomed(subject) && ShrinksToDeath(subject, shrink.Shrink))
+            .Select(SacrificeTradePolicy.GiveUpValue).OrderDescending().Take(spec.Min).Sum();
     }
 
     // CR 602.1a — the effect of the printed "[Cost]: [Effect]" line whose cost sacrifices what this one does.

@@ -21,6 +21,15 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Counter;
 
+        internal override int? CastPaymentValue(Game.GameContext game, ICard card, Game.SpellDefinition spell)
+        {
+            if ((uint)Slot >= spell.TargetRequests.Count) return 0;
+            var chooser = new Targeting.TargetChooser(game.Self, card, SourceIsSpell: true);
+            return Targeting.TargetEvaluator.Candidates(spell.TargetRequests[Slot].Spec, game, chooser)
+                .OfType<ISpell>().Where(target => target.Controller != game.Self && target.Card is not null)
+                .Select(target => Players.Agents.SacrificeTradePolicy.CardValue(target.Card) + 2).DefaultIfEmpty().Max();
+        }
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.Counter(Slot);
 
         internal override async ValueTask Resolve(EffectContext context)

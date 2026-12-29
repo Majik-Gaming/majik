@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shared Discovery	hash	0f4c63182e593330	
+Shared Discovery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Shared Discovery	1	family:printed-sacrifice-cost(tap four untapped creatures you control)	As an additional cost to cast this spell, tap four untapped creatures you control.
+Shared Discovery	2	family:draw-cards(3)	Draw three cards.

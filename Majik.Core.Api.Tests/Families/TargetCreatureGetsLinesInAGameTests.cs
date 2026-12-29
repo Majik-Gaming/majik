@@ -74,6 +74,7 @@ public sealed class TargetCreatureGetsLinesInAGameTests
             foreach (var land in KeywordLines.LandsFor(row.ManaCost)) game.Place(game.Alice, land);
             var wurm = (Permanent)game.Place(game.Alice, Big);
             var beside = (Permanent)game.Place(game.Alice, Big);
+            ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
             var script = game.Script(game.Alice);
             script.QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));
             script.QueueTargets([wurm]);
@@ -115,7 +116,7 @@ public sealed class TargetCreatureGetsLinesInAGameTests
         // At an opponent's 1/1: any creature is a target; toughness 0 or less is the graveyard (CR 704.5f).
         using (var game = new TestGame())
         {
-            var card = Castable(game, row);
+            var card = Castable(game, row, out _);
             var memnite = (Permanent)game.Place(game.Bob, Small);
             var damage = game.Record<DamageDealtEvent>();
             (await game.CastAsync(game.Alice, card, memnite)).Should().BeTrue($"{name} is cast at an opponent's creature");
@@ -136,7 +137,7 @@ public sealed class TargetCreatureGetsLinesInAGameTests
         if (6 + toughness <= 0 && Huge.Toughness + toughness > 0)
         {
             using var game = new TestGame();
-            var card = Castable(game, row);
+            var card = Castable(game, row, out _);
             var huge = (Permanent)game.Place(game.Bob, Huge.Name);
             (await game.CastAsync(game.Alice, card, huge)).Should().BeTrue($"{name} is cast at {Huge.Name}");
             await game.ResolveAsync();
@@ -151,21 +152,23 @@ public sealed class TargetCreatureGetsLinesInAGameTests
         // else; no player and no land (CR 115.1).
         using (var game = new TestGame())
         {
-            var card = Castable(game, row);
+            var card = Castable(game, row, out var payment);
             var wurm = game.Place(game.Alice, Big);
             var memnite = game.Place(game.Bob, Small);
             game.Place(game.Alice, "Forest");
             game.Place(game.Bob, "Forest");
             var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, card, wurm));
-            offered.Should().HaveCount(2, $"the creatures are the only targets for {name} (CR 115.1)")
-                .And.Contain(wurm).And.Contain(memnite);
+            var creatures = new List<object> { wurm, memnite };
+            if (payment is Permanent { } paid && paid.IsEffectivelyCreature()) creatures.Add(paid);
+            offered.Should().BeEquivalentTo(creatures, $"the creatures are the only targets for {name} (CR 115.1)");
         }
     }
 
     /// <summary>The card in Alice's hand with the mana of its printed cost in her pool.</summary>
-    private static Card Castable(TestGame game, CardEntity row)
+    private static Card Castable(TestGame game, CardEntity row, out Card? payment)
     {
         var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+        payment = ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost));
         return card;
     }

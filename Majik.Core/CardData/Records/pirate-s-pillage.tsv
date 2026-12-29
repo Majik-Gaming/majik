@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pirate's Pillage	hash	b14340ed7dd0338a	
+Pirate's Pillage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Pirate's Pillage	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.
+Pirate's Pillage	2	family:ordered-steps-spell(draw two cards and create two Treasure tokens)	Draw two cards and create two Treasure tokens.

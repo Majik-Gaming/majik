@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="VillageRitesFactory"/> — Instant {B}.
+/// Tests for <c>Village Rites</c> — Instant {B}.
 ///
 /// "As an additional cost to cast this spell, sacrifice a creature.
 ///  Draw two cards."
@@ -47,7 +46,7 @@ public class VillageRitesTests
     [Fact]
     public void Identity_NameTypeAndManaCost()
     {
-        var card = VillageRitesFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Village Rites", _alice);
 
         card.Name.Should().Be("Village Rites");
         card.ManaCost.Should().Be("{B}");
@@ -59,7 +58,7 @@ public class VillageRitesTests
     [Fact]
     public void VillageRites_IsBlack()
     {
-        var card = VillageRitesFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Village Rites", _alice);
 
         var colors = CardColors.GetColors(card);
         colors.Should().Contain(Majik.Core.ValueObjects.ManaColor.Black,
@@ -86,10 +85,10 @@ public class VillageRitesTests
     [Fact]
     public void SpellDefinition_DeclaresSacCreatureCost_NoTargets()
     {
-        var def = VillageRitesFactory.BuildSpellDefinition(_alice);
+        var def = RequiredCastDefinitionTest.Build("Village Rites", _alice);
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeACreatureAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Village Rites prints 'As an additional cost to cast this spell, sacrifice a creature.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -107,7 +106,7 @@ public class VillageRitesTests
         var top2 = SeedLibraryCard(_alice, "Top2");
         SeedLibraryCard(_alice, "Top3");
 
-        foreach (var e in VillageRitesFactory.BuildResolveEffect(_alice)) e.Execute();
+        RequiredCastDefinitionTest.Resolve("Village Rites", _alice);
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(2)
             .And.Contain(new[] { top1, top2 });
@@ -123,7 +122,7 @@ public class VillageRitesTests
     {
         var only = SeedLibraryCard(_alice, "Only");
 
-        foreach (var e in VillageRitesFactory.BuildResolveEffect(_alice)) e.Execute();
+        RequiredCastDefinitionTest.Resolve("Village Rites", _alice);
 
         _alice.Zones.Hand.GetCards().Should().ContainSingle()
             .Which.Should().BeSameAs(only);

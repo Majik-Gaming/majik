@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fear of Exposure	hash	639a3bab37aada29	
+Fear of Exposure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment Creature — Nightmare 5/4
+Fear of Exposure	1	family:printed-sacrifice-cost(tap two untapped creatures and/or lands you control)	As an additional cost to cast this spell, tap two untapped creatures and/or lands you control.
+Fear of Exposure	2	family:combat-keyword(trample)	Trample

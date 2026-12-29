@@ -100,8 +100,11 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
         var played = Family.PlayedCards();
         output.WriteLine($"{played.Count} cards: {string.Join(", ", played)}");
         var composed = SpellParagraphsInAGameTests.Composed.Where(c => Family.Reads(EmbeddedCardRepository.Shared.GetByName(c)!, "Draw a card.")).ToList();
-        played.Should().Contain(Unlocked.Concat(Standalone).Concat(IndependentlyProved).Concat(composed), "each frame has its cards");
-        played.Should().HaveCount(Unlocked.Length + Standalone.Length + IndependentlyProved.Length + composed.Count);
+        var paid = FamilyCards.PoolLines()
+            .Where(row => NamedCardFactory.DeclaredDefinitionOf(row.Card.Name)?.Faces[0].Abilities.OfType<CastWayDef>().Any() == true
+                && row.Lines.Any(line => Family.Read(row.Card, line) is not null))
+            .Select(row => row.Card.Name);
+        played.Should().BeEquivalentTo(Unlocked.Concat(Standalone).Concat(IndependentlyProved).Concat(composed).Union(paid));
         foreach (var partition in new[] { One, More })
             Proof().CardsIn(partition).Should().NotBeEmpty(partition);
         CardPlayability.RefusedIn(played, EmbeddedCardRepository.Shared).Should().BeEmpty();

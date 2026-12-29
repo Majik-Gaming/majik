@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Tribute	hash	a30652d6545a81c1	
+Phyrexian Tribute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Phyrexian Tribute	1	family:printed-sacrifice-cost(two creatures)	As an additional cost to cast this spell, sacrifice two creatures.
+Phyrexian Tribute	2	family:destroy-target(artifact)	Destroy target artifact.

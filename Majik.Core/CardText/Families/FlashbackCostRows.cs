@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
@@ -19,12 +18,10 @@ internal static partial class FlashbackCostRows
     internal static readonly IReadOnlyList<FlashbackCostRow> All =
     [
         new("life",
-            static (part, _) => Life().Match(part) is { Success: true } m
-                ? new CostDef.Life(int.Parse(m.Groups["amount"].Value, CultureInfo.InvariantCulture))
-                : null,
-            static cost => cost is CostDef.Life { Amount: > 0 } life
-                ? $"Pay {DefinitionLiterals.Number(life.Amount)} life"
-                : null),
+            static (part, _) => Life().Match(part) is { Success: true } _
+                ? CastCostRows.ReadPart("pay" + part[3..]) : null,
+            static cost => cost is CostDef.Life && CastCostRows.Print(cost) is { } words
+                ? CastCostRows.UpperFirst(words) : null),
         new("sacrifice",
             static (part, card) => ReadSacrifice(part, card),
             static cost => cost is CostDef.Sacrifice { Group: null } sacrifice ? "Sacrifice " + sacrifice.Noun : null),
@@ -35,7 +32,7 @@ internal static partial class FlashbackCostRows
                 : null,
             static cost => cost is CostDef.TapPermanents { ExcludeSource: false } tap ? "Tap " + tap.Object : null),
         new("discard",
-            static (part, _) => part == "Discard a card" ? new CostDef.Discard(1) : null,
+            static (part, _) => part == "Discard a card" ? CastCostRows.ReadPart("discard" + part[7..]) : null,
             static cost => cost is CostDef.Discard { Count: 1, Filter: null, Group: null } ? "Discard a card" : null),
     ];
 

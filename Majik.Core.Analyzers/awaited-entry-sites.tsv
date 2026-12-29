@@ -206,7 +206,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 7091BAB17DDE5E6AD52EC8602B817E808C8BD730969188D0C3D2464E5BDA72AF.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/DemolitionFieldFactory.cs)
 716828A7C98BE438F763C01D1357B85797D1893B4127EC4B64D91C75AC160609.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/SagaBinder.cs)
 7218057A39BC8E92678423F01C6FF58B6A61BABC6D1847B00C2F644320E345C1.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/GlintNestCraneFactory.cs)
-726AF9E6A54781A47973D4EEC48112280993C88B7441C627020673E27CBC4AEB.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/TrashForTreasureFactory.cs)
 72819BF912FED1BB4D948BD381AFBC230412C968B37C7D53CCF3622363D74C21.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/NikoLightOfHopeFactory.cs)
 72B496957037445CBEEC45275279E0C566E96DA6AEE17F881BB789F3532A4B0E.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Primitives/Fx.cs)
 744B0121103D0AFC0ADAC319759FDA170101150810D28D911DCC42C589FFB0C2.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/VengevineFactory.cs)

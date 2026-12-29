@@ -1,6 +1,6 @@
 using System.Linq;
 using FluentAssertions;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -12,22 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="FearOfIsolationFactory"/>.
-///
-/// Fear of Isolation — {1}{U} Enchantment Creature — Nightmare 2/3:
-///   "As an additional cost to cast this spell, return a permanent you control
-///    to its owner's hand.
-///    Flying"
-///
-/// Same Nightmare enchantment-creature flyer shape as
-/// <see cref="FearOfTheDarkFactory"/>; the additional-cost self-bounce reuses
-/// the "return a permanent you control" payment shape of
-/// <see cref="KorSkyfisherFactory"/>, modelled at resolve (documented deviation,
-/// same posture as <see cref="ThrillOfPossibilityFactory"/>).
-///
-/// Covers only the card's UNIQUE behaviour (the additional-cost return + Flying)
-/// plus a single identity assert. Dispatch + well-formedness are covered for
-/// every implemented card by CardFactoryContractTests.
+/// Fear of Isolation is a flying Nightmare whose cast requires returning a permanent (CR 118.8).
 /// </summary>
 [Trait("Color", "U")]
 public class FearOfIsolationFactoryTests
@@ -37,7 +22,7 @@ public class FearOfIsolationFactoryTests
     [Fact]
     public void FearOfIsolation_IsBlueNightmareEnchantmentCreatureFlyer_2_3()
     {
-        var card = FearOfIsolationFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fear of Isolation", _alice);
 
         card.Should().BeOfType<Creature>();
         card.Name.Should().Be("Fear of Isolation");
@@ -61,10 +46,9 @@ public class FearOfIsolationFactoryTests
 
         // Fear of Isolation is being cast — pay the additional cost. It isn't a
         // permanent yet, so it can't be the returned permanent (CR 601.2g).
-        var self = FearOfIsolationFactory.Create(_alice);
+        var self = (Creature)NamedCardFactory.Create("Fear of Isolation", _alice);
 
-        var effects = FearOfIsolationFactory.BuildAdditionalCostPayment(_alice, self);
-        foreach (var e in effects) e.Execute();
+        RequiredCastDefinitionTest.Build(self, _alice).AdditionalCostsOrEmpty.Single().Pay(_alice).Should().BeTrue();
 
         // CR 701.10 — the controlled permanent went to its owner's hand.
         _alice.Zones.Battlefield.GetCards().Should().NotContain(land);
@@ -74,14 +58,12 @@ public class FearOfIsolationFactoryTests
     }
 
     [Fact]
-    public void AdditionalCost_NoEligiblePermanent_IsNoOp()
+    public void AdditionalCost_NoEligiblePermanent_CannotPay()
     {
-        // Caster controls nothing else — printed text forbids the cast; v1's
-        // resolve-side payment is a documented no-op (deviation).
-        var self = FearOfIsolationFactory.Create(_alice);
+        // CR 601.2h: the caster controls no permanent that can pay this cost.
+        var self = (Creature)NamedCardFactory.Create("Fear of Isolation", _alice);
 
-        var effects = FearOfIsolationFactory.BuildAdditionalCostPayment(_alice, self);
-        foreach (var e in effects) e.Execute();
+        RequiredCastDefinitionTest.Build(self, _alice).AdditionalCostsOrEmpty.Single().CanPay(_alice).Should().BeFalse();
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
         _alice.Zones.Battlefield.GetCards().Should().BeEmpty();

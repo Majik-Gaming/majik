@@ -122,21 +122,22 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
 
-    private static void CheckTargets(ScriptedAgent agent, Board board, string words)
+    private static void CheckTargets(ScriptedAgent agent, Board board, string words, Card? payment = null)
     {
         if (board.Slots is { } slots)
         {
             agent.TargetRequestsSeen.Should().HaveCount(slots.Count);
             for (var i = 0; i < slots.Count; i++)
                 if (slots[i].Named is { } candidates)
-                    CheckTargets(agent.TargetRequestsSeen[i].LegalCandidates, candidates, words);
+                    CheckTargets(agent.TargetRequestsSeen[i].LegalCandidates, candidates, words, payment);
         }
         else if (board.Named is { } named)
-            CheckTargets(agent.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates, named, words);
+            CheckTargets(agent.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates, named, words, payment);
     }
 
-    private static void CheckTargets(IReadOnlyList<object> offered, IReadOnlyList<object> named, string words)
+    private static void CheckTargets(IReadOnlyList<object> offered, IReadOnlyList<object> named, string words, Card? payment)
     {
+        if (payment is not null) offered = offered.Where(candidate => candidate != payment).ToArray();
         // Compare object identity without traversing the referenced permanents.
         offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
         named.Should().OnlyContain(choice => offered.Any(candidate => Majik.Core.Stack.StackEntry.SameTarget(candidate, choice)),
@@ -244,6 +245,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             + (cost?.Contains("{X}", StringComparison.Ordinal) == true
                 ? new string('C', X * Majik.Core.ValueObjects.ManaCost.Parse(cost).XSymbols) : "");
         game.Script(caster).QueueX(X);
+        var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
 
         if (variant == Variant.Copy)
         {
@@ -278,7 +280,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.AddMana(caster, mana);
             board.QueueTargets(game.Script(caster));
             (await Cast(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
-            CheckTargets(game.Script(caster), board, words);
+            CheckTargets(game.Script(caster), board, words, payment);
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
@@ -288,6 +290,7 @@ internal abstract class BoardSpellGame : SpellRowGame
                 {
                     using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
                     game.AddMana(caster, mana);
+                    ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
                     game.Script(caster).QueueX(X);
                     board.QueueTargets(game.Script(caster));
                     (await Cast(caster, spell)).Should().BeTrue($"{name} is cast again");

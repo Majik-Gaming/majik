@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skaab Goliath	hash	887a54e066dd3ee3	
+Skaab Goliath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Zombie Giant 6/9
+Skaab Goliath	1	family:printed-sacrifice-cost(exile two creature cards from your graveyard)	As an additional cost to cast this spell, exile two creature cards from your graveyard.
+Skaab Goliath	2	family:combat-keyword(trample)	Trample

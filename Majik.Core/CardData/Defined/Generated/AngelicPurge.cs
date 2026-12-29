@@ -12,7 +12,7 @@ public static partial class AngelicPurge
     public const string CardName = "Angelic Purge";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{2}{W}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice(ObjectFilter.Any, 1, "a permanent")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice(ObjectFilter.Any, 1, "a permanent"))))
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment))), 1, 1, new TargetRules()))),
             new EffectDef.Exile(new Affected.Target(0)));
 }

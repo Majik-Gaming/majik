@@ -71,6 +71,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
         var face = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => family.Read(row, line) == reading));
         var spell = game.Place(you, name, ZoneType.Hand);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.Script(you).QueueX(X);
         var mana = face.Half is null ? SpellLines.Mana(face.ManaCost) : FaceCast.PoolMana(face.ManaCost);
         game.AddMana(you, mana.Replace("X", new string('C', X), StringComparison.Ordinal));

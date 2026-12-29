@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -19,7 +18,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="BoneSplintersFactory"/> — Sorcery {B} (Worldwake).
+/// Tests for <c>Bone Splinters</c> — Sorcery {B} (Worldwake).
 ///
 /// "As an additional cost to cast this spell, sacrifice a creature.
 ///  Destroy target creature."
@@ -72,10 +71,10 @@ public class BoneSplintersTests
     [Fact]
     public void SpellDefinition_DeclaresSacrificeAdditionalCost_AndOneCreatureTarget()
     {
-        var def = BoneSplintersFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Bone Splinters");
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeACreatureAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Bone Splinters prints 'As an additional cost to cast this spell, sacrifice a creature.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -149,7 +148,7 @@ public class BoneSplintersTests
         var ctx = new GameContext(
             alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
 
-        var def = BoneSplintersFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Bone Splinters");
 
         var act = async () => await flow.CastAsync(alice, card, def, agent, ctx);
 
@@ -167,7 +166,7 @@ public class BoneSplintersTests
 
     private static void Resolve(Creature target)
     {
-        var def = BoneSplintersFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Bone Splinters");
         var chosen = new ChosenSpellParams(
             ModeIndex: null,
             X: null,

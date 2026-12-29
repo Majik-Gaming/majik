@@ -1,0 +1,5 @@
+card	line	proved by	text
+Familiar's Ruse	hash	08d896cf6e0dcd7b	
+Familiar's Ruse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Familiar's Ruse	1	family:printed-sacrifice-cost(return a creature you control to its owner's hand)	As an additional cost to cast this spell, return a creature you control to its owner's hand.
+Familiar's Ruse	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

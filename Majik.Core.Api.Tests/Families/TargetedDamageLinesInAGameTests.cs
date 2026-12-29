@@ -56,7 +56,8 @@ public sealed class TargetedDamageLinesInAGameTests
                 || CascadeKeywordProofTests.ReadsCascade(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null
-                || OwnSpellCostInAGameTests.PlaysCost(card, sibling)));
+                || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
+                || FamilyRegistry.Reader<PrintedSacrificeCostFamily>().Read(card, sibling) is not null));
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
@@ -174,6 +175,17 @@ public sealed class TargetedDamageLinesInAGameTests
         hits.Should().BeEmpty();
     }
 
+    public static TheoryData<string> WithRequiredPayment()
+    {
+        var data = new TheoryData<string>();
+        var costs = FamilyRegistry.Reader<PrintedSacrificeCostFamily>();
+        foreach (var (card, lines) in FamilyCards.PoolLines())
+            if (lines.Any(line => Family.Read(card, line) is not null
+                && SiblingOfDefinedCard(card, line) is { } sibling && costs.Read(card, sibling) is not null))
+                data.Add(card.Name);
+        return data;
+    }
+
     [Fact]
     public void TheClaimedCardsAreExactlyThoseWithGames() =>
         Family.PlayedCards().Should().BeEquivalentTo(WithoutCycling().Select(row => (string)row[0])
@@ -183,7 +195,8 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)SplitSpells()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithCascade()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
-            .Concat(WithSelfCycleTrigger().Select(row => (string)row[0])));
+            .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0])));
 
     public static TheoryData<string> WithCascade() => [.. Family.PlayedCards()
         .Where(name => CascadeKeywordProofTests.ReadsCascade(EmbeddedCardRepository.Shared.GetByName(name)!))];
@@ -327,6 +340,7 @@ public sealed class TargetedDamageLinesInAGameTests
             var cycles = game.Record<CardCycledEvent>();
             var shuffles = game.Record<LibraryShuffledEvent>();
             var cycling = card.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition is CyclingDef { Quality.Count: > 0 });
+            var payment = ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
             game.AddMana(game.Alice, SpellLines.Mana(cost));
 
             if (!instant)
@@ -355,7 +369,8 @@ public sealed class TargetedDamageLinesInAGameTests
             var request = game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Subject;
             (request.Description, request.MinTargets, request.MaxTargets).Should().Be((expectedTarget.Description, 1, 1),
                 "one permanent of a printed kind is chosen at casting (CR 601.2c)");
-            object[] candidates = planeswalker is null ? [creature, bystander] : [creature, bystander, planeswalker];
+            List<object> candidates = planeswalker is null ? [creature, bystander] : [creature, bystander, planeswalker];
+            if (payment is Permanent { } paid && paid.HasType(CardType.Creature)) candidates.Add(paid);
             request.LegalCandidates.Should().BeEquivalentTo(candidates);
             var hit = hits.Should().ContainSingle().Subject;
             (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((card, target, amount, DamageType.Spell));

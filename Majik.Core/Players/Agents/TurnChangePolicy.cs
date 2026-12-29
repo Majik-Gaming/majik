@@ -180,7 +180,8 @@ public static class TurnChangePolicy
             && CombatDeclarationRules.AttackerReason(permanent, game.Self, game.Self.Game?.Services.Effects) is null;
 
     private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>
-        permanent.Controller == self
+        // What only takes power or toughness helps no creature of the bot's own, at sorcery speed or in a fight.
+        permanent.Controller == self && !Shrinks(change) && !Weakens(change)
         && (change.Keywords.Any(IsProtective)
                 && (ThreatenedOnTheStack(permanent, change, self, game)
                     || Saves(permanent, change, self, game))

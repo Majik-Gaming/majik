@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -15,6 +16,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Discover casting routes exercise payment, face choices and restrictions while an ability resolves.")]
 [Trait("NotAGuard", "Discover lifecycle games before printed-line proof")]
 public sealed partial class DiscoverInAGameTests
 {

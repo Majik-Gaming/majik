@@ -328,16 +328,5 @@ public sealed class DamageToAnyTargetLinesInAGameTests
     }
 
     // The card in hand with its mana, and what its additional cost takes (CR 601.2b, 601.2h).
-    private static Card Held(TestGame game, CardEntity row)
-    {
-        var fodder = row.Name switch
-        {
-            "Goblin Grenade" => "Goblin Piker",
-            "Shard Volley" => "Mountain",
-            "Shrapnel Blast" => "Ornithopter",
-            _ => null,
-        };
-        if (fodder is not null) game.Place(game.Alice, fodder);
-        return SpellLines.InHandWithItsMana(game, row);
-    }
+    private static Card Held(TestGame game, CardEntity row) => SpellLines.InHandWithItsMana(game, row);
 }

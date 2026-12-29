@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raze	hash	3b7db9ee8c99a260	
+Raze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Raze	1	family:printed-sacrifice-cost(a land)	As an additional cost to cast this spell, sacrifice a land.
+Raze	2	family:destroy-target(land)	Destroy target land.

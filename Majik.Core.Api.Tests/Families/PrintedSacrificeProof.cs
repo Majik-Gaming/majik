@@ -22,11 +22,11 @@ public sealed class PrintedSacrificeProof : WholeLineProof<PrintedSacrificeCostF
         OracleText = Family.TryRender(node),
     };
 
-    internal static string Fodder(string noun) => noun == "a permanent" ? "Forest" : "Memnite";
+    internal static string Fodder(string noun) => RequiredCastPaymentFixture.BattlefieldCard(noun);
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        scene.Facts["payment"] = scene.Game.Place(scene.You, Fodder(node.Parameters));
+        scene.Facts["payment"] = RequiredCastPaymentFixture.Supply(scene.Game, scene.You, PrintedSacrificeCostFamily.CostsOf(node.Parameters));
         scene.Game.AddMana(scene.You, "{U}");
     }
 
@@ -49,8 +49,7 @@ public sealed class PrintedSacrificeProof : WholeLineProof<PrintedSacrificeCostF
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        var payment = Assert.IsAssignableFrom<Permanent>(scene.Facts["payment"]);
-        Assert.Equal(ZoneType.Graveyard, payment.Zone);
+        Assert.IsType<RequiredCastPaymentFixture>(scene.Facts["payment"]).Check();
         Assert.Equal(before[0].Library - 1, after[0].Library);
         Assert.True(scene.You.ManaPool.IsEmpty);
     }
@@ -58,7 +57,7 @@ public sealed class PrintedSacrificeProof : WholeLineProof<PrintedSacrificeCostF
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         yield return node with { Parameters = node.Parameters + " or pay {2}" };
-        yield return node with { Parameters = "two creatures" };
+        yield return node with { Parameters = "any number of creatures" };
         yield return node with { Parameters = "any number of permanents" };
     }
 }
@@ -88,7 +87,7 @@ public sealed class PrintedSacrificeProofTests
     {
         if (!FamilyCards.ReleaseUses(Family)) return;
         var proof = ProofRunner.For(Proof);
-        Assert.Equal(3, proof.PoolReadings.Count);
+        Assert.True(proof.PoolReadings.Count > 12);
         foreach (var reading in proof.PoolReadings)
         {
             await proof.Baseline(reading);
@@ -100,7 +99,7 @@ public sealed class PrintedSacrificeProofTests
     [Fact, ProvesFamily(Id, Scenario.ControlChange), ProvesFamily(Id, Scenario.ThreeSeats)]
     public async Task PaymentUsesControlAndReturnsToOwner()
     {
-        foreach (var reading in Proof.PoolReadings)
+        foreach (var reading in Proof.PoolReadings.Where(reading => PrintedSacrificeCostFamily.CostsOf(reading.Parameters) is [CostDef.Sacrifice { Count: 1 }]))
         {
             using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
             var card = PrintedSacrificeProof.MakeSpell(game, reading);
@@ -115,7 +114,7 @@ public sealed class PrintedSacrificeProofTests
     [Fact, ProvesFamily(Id, Scenario.Replacement)]
     public async Task SacrificeStillPaysWhenItIsExiled()
     {
-        foreach (var reading in Proof.PoolReadings)
+        foreach (var reading in Proof.PoolReadings.Where(reading => PrintedSacrificeCostFamily.CostsOf(reading.Parameters) is [CostDef.Sacrifice { Count: 1 }]))
         {
             using var game = Table.New(Variant.Plain, ScenarioKit.Library);
             var card = PrintedSacrificeProof.MakeSpell(game, reading);
@@ -131,7 +130,7 @@ public sealed class PrintedSacrificeProofTests
     [Fact, ProvesFamily(Id, Scenario.Copy)]
     public async Task CopyPaysNothing()
     {
-        foreach (var reading in Proof.PoolReadings)
+        foreach (var reading in Proof.PoolReadings.Where(reading => PrintedSacrificeCostFamily.CostsOf(reading.Parameters) is [CostDef.Sacrifice { Count: 1 }]))
         {
             using var game = Table.New(Variant.Plain, ScenarioKit.Library);
             var card = PrintedSacrificeProof.MakeSpell(game, reading);
@@ -150,7 +149,7 @@ public sealed class PrintedSacrificeProofTests
     [Fact, ProvesFamily(Id, Scenario.LastKnownInformation)]
     public async Task PaidSacrificeStaysPaidWhenSpellIsCountered()
     {
-        foreach (var reading in Proof.PoolReadings)
+        foreach (var reading in Proof.PoolReadings.Where(reading => PrintedSacrificeCostFamily.CostsOf(reading.Parameters) is [CostDef.Sacrifice { Count: 1 }]))
         {
             using var game = Table.New(Variant.Plain, ScenarioKit.Library);
             var card = PrintedSacrificeProof.MakeSpell(game, reading);
@@ -165,7 +164,6 @@ public sealed class PrintedSacrificeProofTests
     }
 
     [Theory]
-    [InlineData("two creatures")]
     [InlineData("a permanent or pay {2}")]
     [InlineData("any number of creatures")]
     public void ACostWithOtherPaymentRulesRemainsUnread(string noun)
@@ -182,8 +180,8 @@ public sealed class PrintedSacrificeProofTests
     public void ADeclarationWithTheWrongFilterOrCountIsRejected()
     {
         var cost = PrintedSacrificeCostFamily.CostOf("a nonland permanent")!;
-        Assert.Throws<ArgumentException>(() => new PrintedSacrificeDef(new(cost.Filter, 2, cost.Noun)));
-        Assert.Throws<ArgumentException>(() => new PrintedSacrificeDef(new(Targeting.ObjectFilter.Any, 1, cost.Noun)));
+        Assert.Throws<ArgumentException>(() => new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice(cost.Filter, 2, cost.Noun))));
+        Assert.Throws<ArgumentException>(() => new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice(Targeting.ObjectFilter.Any, 1, cost.Noun))));
     }
 
     internal static async Task PlayByName(string name)
@@ -193,13 +191,23 @@ public sealed class PrintedSacrificeProofTests
         var reading = Assert.Single(PrintedLines.Of(row).Select(line => family.Read(row, line)).OfType<LineReading>());
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var card = game.Place(game.Alice, name, ZoneType.Hand);
+        var costs = PrintedSacrificeCostFamily.CostsOf(reading.Parameters);
+        var payment = RequiredCastPaymentFixture.Supply(game, game.Alice, costs);
         var target = game.Place(game.Bob, "Grizzly Bears");
-        var fodder = game.Place(game.Alice, PrintedSacrificeProof.Fodder(reading.Parameters));
-        game.AddMana(game.Alice, row.ManaCost!);
+        var spell = card.Definition?.Faces[0].Spell;
+        if (spell?.Targets.Any(spec => spec.Filter is Targeting.SpellSelector) == true)
+            game.PushSpell(game.Bob, game.Place(game.Bob, "Hill Giant", ZoneType.Hand));
+        if (spell?.Targets.Any(spec => spec.Filter is Targeting.ZoneSelector { Zone: ZoneType.Graveyard }) == true)
+            game.Place(game.Alice, "Memnite", ZoneType.Graveyard);
+        game.Place(game.Bob, "Memnite");
+        game.Place(game.Bob, "Forest");
+        var variableMana = row.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true;
+        if (variableMana) game.Script(game.Alice).QueueX(1);
+        game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost?.Replace("{X}", "{1}", StringComparison.Ordinal)));
         game.Script(game.Alice).OtherTargets = request => request.LegalCandidates
             .OrderByDescending(candidate => ReferenceEquals(candidate, target)).Take(request.MinTargets).ToArray();
         Assert.True(await game.CastAsync(game.Alice, card));
-        Assert.Equal(ZoneType.Graveyard, fodder.Zone);
+        payment.Check();
         await game.ResolveAsync();
         Assert.NotEqual(ZoneType.Stack, card.Zone);
     }

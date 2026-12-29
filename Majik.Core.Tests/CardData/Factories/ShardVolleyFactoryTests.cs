@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -18,7 +17,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="ShardVolleyFactory"/> (Time Spiral, {R}).
+/// Unit tests for <c>Shard Volley</c> (Time Spiral, {R}).
 ///
 /// Shard Volley — Instant.
 /// Oracle text (verified against Scryfall):
@@ -48,7 +47,7 @@ public class ShardVolleyFactoryTests
     public void Identity_InstantAtR()
     {
         var owner = new Player("Alice", 20);
-        var card = ShardVolleyFactory.Create(owner);
+        var card = (Instant)NamedCardFactory.Create("Shard Volley", owner);
 
         card.Name.Should().Be("Shard Volley");
         card.ManaCost.ToString().Should().Be("{R}");
@@ -61,10 +60,10 @@ public class ShardVolleyFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresSacLandCost_AndAnyTarget()
     {
-        var def = ShardVolleyFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Shard Volley");
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeALandAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Shard Volley prints 'As an additional cost to cast this spell, sacrifice a land.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -72,7 +71,7 @@ public class ShardVolleyFactoryTests
         def.TargetRequests[0].MinTargets.Should().Be(1);
         def.TargetRequests[0].MaxTargets.Should().Be(1);
         def.TargetRequests[0].Description.Should().Be("any target");
-        def.TargetRequests[0].Intent.Should().Be(BotIntent.Removal);
+        def.TargetRequests[0].Intent.Should().Be(BotIntent.Burn);
     }
 
     // ── Resolve — 3 damage routing ───────────────────────────────────────────
@@ -199,7 +198,7 @@ public class ShardVolleyFactoryTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var card = ShardVolleyFactory.Create(alice);
+        var card = (Instant)NamedCardFactory.Create("Shard Volley", alice);
         alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 
@@ -210,7 +209,7 @@ public class ShardVolleyFactoryTests
         var ctx = new GameContext(
             alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
 
-        var def = ShardVolleyFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Shard Volley");
 
         var act = async () => await flow.CastAsync(alice, card, def, agent, ctx);
 
@@ -225,7 +224,7 @@ public class ShardVolleyFactoryTests
 
     private static void Resolve(object target)
     {
-        var def = ShardVolleyFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Shard Volley");
         var chosen = new ChosenSpellParams(
             ModeIndex: null,
             X: null,
