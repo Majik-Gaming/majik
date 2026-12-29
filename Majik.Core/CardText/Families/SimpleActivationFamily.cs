@@ -75,8 +75,9 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)
     {
         if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
-        if (InstructionRows.Read(phrase, grammar, InstructionHost.Activation,
-                TriggerOffer.Source | TriggerOffer.SourcePermanent) is { } exposed) return exposed;
+        // The costs are not in the phrase: the finished frame says whether they make "it" the source (Exposed).
+        if (InstructionRows.Read(phrase with { Referent = Referent.Source }, grammar, InstructionHost.Activation,
+                TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is { } exposed) return exposed;
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
@@ -115,8 +116,12 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).
         var offers = TriggerOffer.Source;
         if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) offers |= TriggerOffer.SourcePermanent;
+        if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
         return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
     }
+
+    private protected override bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>
+        words.Equals("it", StringComparison.OrdinalIgnoreCase) ? ItIsTheSource(frame) : base.NamesTheSource(words, frame, card);
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => EarlierWriters;
 

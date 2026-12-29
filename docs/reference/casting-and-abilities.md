@@ -195,6 +195,29 @@ activation proof for each exposed host. Add a game when the frame changes what t
 that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves
 (CR 113.7a, 400.7, 608.2b, 608.2h). The games exercise the same record independently at two and four seats.
 
+"It" is read as the source. An event says whether it is; in an activation the costs do (`ActivatedLineFamily.ItIsTheSource`,
+CR 201.5): one names the source and none names another object.
+
+To add an instruction, for example "mill N cards":
+
+1. Find who reads the words in each host today: `SimpleInstructionRows` for an activation, `SpellInstructionRow` and the
+   other `SpellLineFamily` classes for a spell, `TriggerProduct.Instructions` for a trigger. An earlier owner answers first
+   and keeps its citations, so expose only the hosts that nobody reads.
+2. `CardText/Families/TriggeredRows/<Name>Row.cs` is the only reader file. Set `Id`, `Exposure`, `Records` and `Matches`.
+   Override `ReadExposed` when the grammar reads the words: `session.Read<EffectDef.Mill>(NodeKind.Effect, phrase with
+   { AsStep = true, Text = SliceInfo.Lower(phrase.Text) })`. The inherited one calls `Read`, which answers null for such a
+   row. A target also needs `Takes` and `TargetSlot`. An instruction that changes or names an object needs `Needs`.
+3. `Majik.Core.Api.Tests/Families/InstructionGames.cs`: accept the printed words in `InstructionGame.Read` and observe the
+   outcome in `Watch`, for every seat, from the words alone.
+4. One game for each exposed host. Trigger: `Families/TriggeredRows/<Name>InstructionGame.cs`. Spell: a `BoardSpellGame`
+   and its six cells in `InstructionRowProofTests`. Activation: its six cells in `SimpleActivationProofTests` and
+   `SharedInstructionInAGameTests`, and a changed number or recipient in `SimpleActivationProof.ParameterMutations`.
+   Until they exist `FamilyProofGuardTests` names the host, the row and the missing scenario.
+5. Bots: `HasInstructionValue` with `InstructionValue` or `InstructionTargetValue` on the effect record, worked out in
+   `Players/Agents/<Name>Worth.cs`. Without them the activation is judged by its costs and printed words as before.
+6. Compare the claims of the whole pool with `main`: none lost, none changed. Then
+   [release the cards that are whole](card-data.md#releasable-cards).
+
 An instant or sorcery that reads differently when kicked holds that reading as a second whole spell, `SpellDef.Kicked`, with its own targets and effect. `SpellDefinition.AsAnnounced` chooses between the two from the announced costs, before modes and targets, and is the only place that does (CR 601.2b, 601.2c, 702.33g): the cast, its dry run, a bound `SpellProgram` (a copy, a fork, a saved game) and the bot's offer ask it, and nothing asks again as the spell resolves. Another choice made at announcement that rewrites the spell (a second kicker, bargain, a promised gift, cleave, overload) extends that one method and replaces `Kicked` with a list of spells keyed by the choice; it does not add a second field beside it. A choice that only counts (multikicker) is a quantity of the effect, and a permanent's kick is a condition on the object it becomes.
 
 A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).

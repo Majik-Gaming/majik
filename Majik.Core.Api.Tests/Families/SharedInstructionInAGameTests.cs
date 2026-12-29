@@ -188,6 +188,11 @@ public sealed partial class SharedInstructionInAGameTests
 
     [Theory]
     [InlineData("Sacrifice this creature: Regenerate this creature.")]
+    [InlineData("Sacrifice this creature: Regenerate it.")]
+    [InlineData("{T}: Regenerate it.")]
+    [InlineData("Remove a +1/+1 counter from this creature, Sacrifice a creature: Regenerate it.")]
+    [InlineData("{T}: It deals 2 damage to each opponent.")]
+    [InlineData("Sacrifice a creature: It deals 2 damage to each opponent.")]
     [InlineData("{T}: Regenerate enchanted creature.")]
     [InlineData("{T}: Target opponent loses 2 life. Draw a card.")]
     [InlineData("{T}: This creature deals X damage to each opponent.")]
@@ -196,5 +201,18 @@ public sealed partial class SharedInstructionInAGameTests
     {
         var row = new CardEntity { Name = "Fresh Fixture", TypeLine = "Creature", OracleText = line };
         Assert.Null(new SimpleActivationFamily().Read(row, line));
+    }
+
+    /// <summary>CR 201.5 — "it" is the source when the cost names it and no other object.</summary>
+    [Theory]
+    [InlineData("Remove two +1/+1 counters from this creature: Regenerate it.")]
+    [InlineData("{T}, Remove an oil counter from this creature: It deals 1 damage to each opponent.")]
+    [InlineData("Sacrifice this creature: It deals 1 damage to each opponent.")]
+    public void ACostThatNamesTheSourceMakesItTheSource(string line)
+    {
+        var row = new CardEntity { Name = "Fresh Fixture", TypeLine = "Creature", OracleText = line };
+        var family = new SimpleActivationFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(row, line));
+        Assert.Equal(line, family.TryRender(reading));
     }
 }

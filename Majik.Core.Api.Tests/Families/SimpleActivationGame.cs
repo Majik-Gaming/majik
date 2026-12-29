@@ -513,7 +513,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is not null)
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
-                    TriggerOffer.Source | TriggerOffer.SourcePermanent) is not null
+                    TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.It) is not null
                 && Render(frame) == _line);
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill

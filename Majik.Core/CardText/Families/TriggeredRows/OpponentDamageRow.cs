@@ -15,6 +15,7 @@ internal sealed class OpponentDamageRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => FixedOpponentDamage.Read(phrase);
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         FixedOpponentDamage.Read(phrase.Text.StartsWith("This ", StringComparison.Ordinal)
+                || phrase.Text.StartsWith("It ", StringComparison.Ordinal)
             ? phrase with { Text = SliceInfo.Lower(phrase.Text) } : phrase);
 
     internal override string? Render(EffectDef effect, IRenderer renderer) => FixedOpponentDamage.Render(effect);

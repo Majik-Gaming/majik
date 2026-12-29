@@ -727,6 +727,12 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         }
     }
 
+    private static bool SourceMayBe(string noun, string name)
+    {
+        var types = EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine!.Split(' ');
+        return noun.Split(' ').Any(word => word is "permanent" or "token" || types.Contains(word, StringComparer.OrdinalIgnoreCase));
+    }
+
     private static async Task Short(string name, Variant variant)
     {
         foreach (var line in LinesOf(name))
@@ -770,8 +776,10 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing is "mana" or "sacrifice" or "counters"
                     && source.IsEffectivelyCreature() && source.GetEffectiveToughness() <= 0)
                     game.Place(table.You, "Glorious Anthem");
-                // The source itself may be what the noun names ("a Beast"): then nothing is short.
-                if (missing == "sacrifice" && !printed.Another && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
+                // The source itself may be what the noun names ("a Beast"): then nothing is short. Its printed types say so,
+                // so a price that wrongly takes the source is not excused.
+                if (missing == "sacrifice" && !printed.Another && SourceMayBe(printed.Noun!, name)
+                    && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
                     continue;
 
                 var mana = table.You.ManaPool.Total;
