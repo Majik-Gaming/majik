@@ -62,7 +62,7 @@ public sealed class CombatDamageByToughnessFamily : WholeLineFamily, IAbilitySou
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not RuleEffects.StaticCombatRule { Changes.Count: 1 } rule
+        if (ability is not RuleEffects.StaticCombatRule { Changes.Count: 1, Characteristics.Count: 0 } rule
             || rule.Changes[0] is not RuleChange.AssignsByToughness
             || rule.Affects is not ZoneSelector zone || Key(zone) is null
             || TargetSpecSource.WriteFilter(zone.Filter) is not { } filter) return null;

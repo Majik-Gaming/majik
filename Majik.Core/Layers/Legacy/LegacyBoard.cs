@@ -622,6 +622,9 @@ internal static class LegacyBoard
                 case ObjectFilter.Not(var inner):
                     FilterQuantities(inner);
                     break;
+                case ObjectFilter.ReadAs(_, var condition):
+                    FilterQuantities(condition);
+                    break;
             }
         }
 

@@ -44,7 +44,7 @@ public sealed class PowerGatedMaxBlockersFamily : WholeLineFamily, IAbilitySourc
     {
         if (ability is not RuleEffects.StaticCombatRule
             {
-                Changes: [RuleChange.MaxBlockers { Count: 1 }], Affects: ZoneSelector
+                Characteristics.Count: 0, Changes: [RuleChange.MaxBlockers { Count: 1 }], Affects: ZoneSelector
                 {
                     Zone: ZoneType.Battlefield,
                     Filter: ObjectFilter.And

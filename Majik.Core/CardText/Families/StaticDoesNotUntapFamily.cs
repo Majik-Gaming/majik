@@ -71,7 +71,7 @@ public sealed class StaticDoesNotUntapFamily : WholeLineFamily, IAbilitySourceWr
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not RuleEffects.StaticCombatRule { Changes.Count: 1 } frame
+        if (ability is not RuleEffects.StaticCombatRule { Changes.Count: 1, Characteristics.Count: 0 } frame
             || frame.Changes[0] is not RuleChange.CantUntapDuringStep rule) return null;
         var selector = frame.Affects == Selector.Source ? "Selector.Source" : StaticRuleSubject.Write(frame.Affects, modifiers: true);
         if (selector is null) return null;

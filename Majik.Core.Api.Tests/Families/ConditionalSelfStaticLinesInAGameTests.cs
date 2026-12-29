@@ -123,6 +123,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             // Only there does a line that changes no size leave the size to the other line's game.
             var readsSize = parts.Becomes is not null || parts.Change is not null || !PrintedLines.Of(row).Any(other =>
                 other.Text != line.Text && other.Text.Contains(" for each ", StringComparison.Ordinal));
+            ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: false);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
                 Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
@@ -156,8 +157,10 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             }
             var undo = ConditionArrangement.Satisfy(game, table.You, card, condition.AsFilter());
             Expect(card, has, readsSize, $"{name}: {parts.Condition} is true");
+            ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: true);
             undo();
             Expect(card, alone, readsSize, $"{name}: the added permanent is gone");
+            ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: false);
             game.Leave(card, ZoneType.Graveyard);
         }
     }

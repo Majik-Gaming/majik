@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expedition Lookout	hash	93ca729839c18fad	
+Expedition Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 2/3
+Expedition Lookout	1	family:combat-keyword(defender)	Defender
+Expedition Lookout	2	family:conditional-self-static(first;;#can attack as though it didn't have defender and it can't be blocked;an opponent has eight or more cards in their graveyard;)	As long as an opponent has eight or more cards in their graveyard, this creature can attack as though it didn't have defender and it can't be blocked.

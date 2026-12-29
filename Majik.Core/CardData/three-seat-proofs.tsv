@@ -238,6 +238,7 @@ Exclusion Mage	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMay
 Exhaustion	1	target opponent	ThreeSeatTargetOpponentTests.Exhaustion_HoldsOnlyTheChosenOpponent	Creatures and lands target opponent controls don't untap during their next untap step.
 Exhume	1	each player	-	Each player puts a creature card from their graveyard onto the battlefield.
 Exotic Orchard	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
+Expedition Lookout	2	an opponent	OpponentGraveyardThreeSeatTests.TheLookoutCanAttackUnblockedForEitherOpponentsEighthCard	As long as an opponent has eight or more cards in their graveyard, this creature can attack as though it didn't have defender and it can't be blocked.
 Exquisite Blood	1	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentLosesLife_YouGainThatMuch	Whenever an opponent loses life, you gain that much life.
 Exsanguinate	1	each opponent	ThreeSeatEachOpponentTests.Exsanguinate_EachOpponentLosesX_AndYouGainAllOfIt	Each opponent loses X life. You gain life equal to the life lost this way.
 Eyeblight Assassin	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-1 until end of turn.
@@ -381,6 +382,7 @@ Ishai, Ojutai Dragonspeaker	2	an opponent	OtherCasterThreeSeatTests.EachOpponent
 Ishi-Ishi, Akki Crackshot	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.
 Isolation Zone	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or enchantment an opponent controls until this enchantment leaves the battlefield.
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
+Jace's Phantasm	2	an opponent	OpponentGraveyardThreeSeatTests.ThePhantasmGrowsForEitherOpponentsTenthCard	This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.
 Jagged Barrens	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Jeskai Charm	1	target opponent	-	Choose one — • Put target creature on top of its owner's library. • Jeskai Charm deals 4 damage to target opponent or planeswalker. • Creatures you control get +1/+1 and gain lifelink until end of turn.
 Journey to Oblivion	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -508,6 +510,7 @@ Nezumi Informant	1	each opponent	ThreeSeatPlayerDiscardTests.EnteringDiscardsFro
 Niblis of Frost	3	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Night Market Lookout	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever this creature becomes tapped, each opponent loses 1 life and you gain 1 life.
 Nighthawk Scavenger	2	an opponent	ThreeSeatAnOpponentControlsTests.NighthawkScavenger_CountsTheGraveyardsOfBothOpponents	Nighthawk Scavenger's power is equal to 1 plus the number of card types among cards in your opponents' graveyards.
+Nimana Skitter-Sneak	1	an opponent	OpponentGraveyardThreeSeatTests.TheSkitterSneakGainsPowerAndMenaceForEitherOpponentsEighthCard	As long as an opponent has eight or more cards in their graveyard, this creature gets +1/+0 and has menace.
 Nocturnal Feeder	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
 Northern Air Temple	1	each opponent	WhereXThreeSeatTests.NorthernAirTempleEntering_DrainsEachOpponentForTheShrines	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
 Northern Air Temple	2	each opponent	WhereXThreeSeatTests.AnotherShrineEntering_DrainsEachOpponentForOne	Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.

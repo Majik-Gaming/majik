@@ -1,0 +1,4 @@
+card	line	proved by	text
+Solitary Camel	hash	276045870772beb7	
+Solitary Camel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Camel 3/2
+Solitary Camel	1	family:conditional-self-static(last;;lifelink;you control a Desert or there is a Desert card in your graveyard;)	This creature has lifelink as long as you control a Desert or there is a Desert card in your graveyard.

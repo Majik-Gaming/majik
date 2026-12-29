@@ -166,7 +166,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Look at the top card of your library.")]
     [InlineData("{T}, Sacrifice a creature: You gain 1 life and draw a card.")]
     // Restrictions this frame leaves to others, and words before a dash (CR 207.2c, 207.2d).
-    [InlineData("{T}, Sacrifice a creature: Draw a card. Activate only if you control a Forest.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card. Activate only if you own a card in exile.")]
     [InlineData("{T}, Sacrifice a creature: Draw a card. This ability costs {1} less to activate.")]
     [InlineData("{T}, Sacrifice a creature: Draw a card. Any player may activate this ability.")]
     [InlineData("Boast — {1}: Draw a card.")]

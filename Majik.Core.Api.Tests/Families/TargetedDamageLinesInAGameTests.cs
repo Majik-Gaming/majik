@@ -54,6 +54,7 @@ public sealed class TargetedDamageLinesInAGameTests
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
                 || CascadeKeywordProofTests.ReadsCascade(card, sibling)
+                || InstructionSpellInAGameTests.ReplacesFirstParagraph(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null
                 || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
@@ -109,6 +110,7 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Engulfing Eruption", 5, "{2}{R}{R}", false },
         { "Explosive Shot", 4, "{1}{R}", false },
         { "Fiery Finish", 7, "{4}{R}{R}", false },
+        { "Fiery Impulse", 2, "{R}", true },
         { "Flame Slash", 4, "{R}", false },
         { "Inspired Fire", 4, "{3}{R}", true },
         { "Ragefire", 3, "{1}{R}", false },
@@ -118,6 +120,7 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Shivan Meteor", 13, "{3}{R}{R}", false },
         { "Spit Flame", 4, "{2}{R}", true },
         { "Squash", 6, "{4}{R}", true },
+        { "Thermal Blast", 3, "{4}{R}", true },
         { "Witchstalker Frenzy", 5, "{3}{R}", true },
         { "Wrath of the Bloodmane", 4, "{2}{R}", true },
     };
@@ -127,7 +130,7 @@ public sealed class TargetedDamageLinesInAGameTests
     [
         "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast",
         "Sarkhan's Catharsis", "Scorching Missile", "Sear",
-        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Volcanic Geyser",
+        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Unholy Heat", "Volcanic Geyser",
     ];
 
     /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>
@@ -333,7 +336,8 @@ public sealed class TargetedDamageLinesInAGameTests
             card.Definition.Should().NotBeNull("the deck builds this spell from its generated definition");
             var face = card.Definition!.Faces.Should().ContainSingle().Subject;
             face.Spell!.Targets.Should().Equal(expectedTarget);
-            face.Spell.Effect.Should().Be(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount)));
+            var damage = face.Spell.Effect is EffectDef.InsteadIf choice ? choice.Usually : face.Spell.Effect;
+            damage.Should().Be(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount)));
             game.Place(game.Alice, card, ZoneType.Hand);
             game.SetTurn(opponent);
             var hits = game.Record<DamageDealtEvent>();

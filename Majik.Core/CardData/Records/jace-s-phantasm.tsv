@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jace's Phantasm	hash	df92a855c47c038d	
+Jace's Phantasm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Illusion 1/1
+Jace's Phantasm	1	family:combat-keyword(flying)	Flying
+Jace's Phantasm	2	family:conditional-self-static(last;+4/+4;;an opponent has ten or more cards in their graveyard;)	This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.

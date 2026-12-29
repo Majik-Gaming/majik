@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sidewinder Naga	hash	497a109957d5c9c5	
+Sidewinder Naga	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Snake Warrior 3/2
+Sidewinder Naga	1	family:conditional-self-static(first;+1/+0;trample;you control a Desert or there is a Desert card in your graveyard;)	As long as you control a Desert or there is a Desert card in your graveyard, this creature gets +1/+0 and has trample.

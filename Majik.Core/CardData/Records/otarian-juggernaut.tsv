@@ -1,0 +1,5 @@
+card	line	proved by	text
+Otarian Juggernaut	hash	d9f3ee4657e5fa05	
+Otarian Juggernaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Juggernaut 2/3
+Otarian Juggernaut	1	family:blocking-pair(by;Walls)	This creature can't be blocked by Walls.
+Otarian Juggernaut	2	family:conditional-self-static(first;+3/+0;# and attacks each combat if able;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +3/+0 and attacks each combat if able.

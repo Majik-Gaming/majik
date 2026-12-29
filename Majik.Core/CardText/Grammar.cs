@@ -161,22 +161,31 @@ public sealed class Grammar
         {
             var found = new List<(string Family, TNode Node, List<TargetSpec> Declared)>();
             var mark = _targets.Count;
+            Entry? join = null;
             for (var i = 0; i < _grammar._entries.Count; i++)
             {
                 var entry = _grammar._entries[i];
                 if (entry.Family.Kind != kind || !typeof(TNode).IsAssignableFrom(entry.Family.NodeType)) continue;
-                var node = entry.Read(phrase, this);
-                // A trial declares no target for good: what the family that read declared is kept and declared again below.
-                if (node is TNode read) found.Add((entry.Family.Id, read, _targets.GetRange(mark, _targets.Count - mark)));
-                _targets.RemoveRange(mark, _targets.Count - mark);
+                if (entry.Family.NodeType == typeof(ConditionDef.Joined)) join = entry;
+                else Ask(entry);
             }
 
+            // Prefer an established whole condition to joining two of its clauses, such as the combined evolve comparison.
+            if (found.Count == 0 && join is not null) Ask(join);
             if (found.Count == 0) return default;
             if (found.Count > 1 && found.Select(f => f.Node).Distinct().Count() > 1)
                 throw new ConflictException(phrase.Text, [.. found.Select(f => f.Family)]);
             // The winner is not read a second time: its node and the targets it declared are the reading.
             _targets.AddRange(found[0].Declared);
             return found[0].Node;
+
+            void Ask(Entry entry)
+            {
+                var node = entry.Read(phrase, this);
+                // A trial declares no targets for good. The winning targets are retained above.
+                if (node is TNode read) found.Add((entry.Family.Id, read, _targets.GetRange(mark, _targets.Count - mark)));
+                _targets.RemoveRange(mark, _targets.Count - mark);
+            }
         }
 
         public int DeclareTarget(TargetSpec spec)

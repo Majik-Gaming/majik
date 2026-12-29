@@ -23,10 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Whenever another creature dies, this creature deals 1 damage to target
 ///    player or planeswalker."
 ///
-/// The conditional first-strike static mirrors
-/// <see cref="GhituLavarunnerFactory"/>'s Layer-6 conditional Haste grant —
-/// only the gate (active player == controller) and the granted keyword
-/// (First strike) differ. The dies trigger mirrors
+/// The first-strike grant checks whether the active player is its controller. The dies trigger mirrors
 /// <see cref="FalkenrathNobleFactory"/>'s "another creature dies" trigger but
 /// deals 1 damage to a chosen player/planeswalker (via
 /// <see cref="ViashinoPyromancerFactory"/>'s target-request + Fx.DealDamageAny

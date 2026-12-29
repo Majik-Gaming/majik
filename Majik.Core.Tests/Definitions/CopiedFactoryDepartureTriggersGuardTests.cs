@@ -113,6 +113,7 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
                 // Give the printed control the same token characteristics as the copy.
                 // Check both against the scenario's expectation, including zero.
                 donor.IsToken = true;
+                if (expectation.GraveyardCard is { } card) game.Place(game.Alice, card, ZoneType.Graveyard);
                 game.Place(game.Alice, donor);
                 var (departure, printed) = await ReadDeparture(game, donor, destination, sacrifice);
                 var copy = CopyFromDeparture(game, donor, departure);
