@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -8,7 +9,7 @@ public enum GrantedSpellKeyword { Cascade }
 
 /// <summary>Where the spell was cast from, for a grant that names it (CR 601.2, 400.1): "from your hand".
 /// <see cref="Any"/> is a grant that names no zone.</summary>
-public enum SpellOrigin { Hand, Any }
+public enum SpellOrigin { Hand, Any, Exile }
 
 /// <summary>Which of the caster's matching casts in a turn a grant is given to.</summary>
 public enum SpellGrantOrdinal
@@ -19,6 +20,9 @@ public enum SpellGrantOrdinal
     /// <summary>"The first spell you cast each turn that mana from a Treasure was spent to cast": a cast that spent such
     /// mana, when the caster has cast no other spell this turn that did (CR 601.2h-i).</summary>
     FirstPaidWithTreasureManaEachTurn,
+
+    /// <summary>The first cast this turn from the origin the grant names.</summary>
+    FirstEachTurn,
 }
 
 /// <summary>
@@ -43,7 +47,8 @@ public enum SpellGrantOrdinal
 /// <param name="Ordinal">Which of the caster's matching casts this turn.</param>
 public sealed record StaticSpellKeywordGrantDef(
     CostSpellFilter Filter, SpellOrigin From, GrantedSpellKeyword Granted, int Instances = 1,
-    SpellGrantOrdinal Ordinal = SpellGrantOrdinal.Every) : FrameDef
+    SpellGrantOrdinal Ordinal = SpellGrantOrdinal.Every, int? MinimumManaValue = null,
+    QuantityDef? MaximumManaValue = null, bool DuringYourTurn = false) : FrameDef
 {
     /// <summary>The runtime ability. It holds only the record: no game, no player, no source.</summary>
     internal sealed class Grant(StaticSpellKeywordGrantDef definition) : FrameBuildContext.StaticAbility
@@ -57,12 +62,18 @@ public sealed record StaticSpellKeywordGrantDef(
         ArgumentOutOfRangeException.ThrowIfLessThan(Instances, 1);
         if (!ReadsTheSpellAlone(Filter))
             throw new NotSupportedException($"A spell keyword grant reads the spell alone: {Filter}");
-        context.Add(new Grant(this));
+        context.WhileOnBattlefield(this, new Grant(this), (source, ability) => () =>
+        {
+            var layers = source.ActiveEffects ?? source.Controller?.Game?.Services.Effects;
+            return layers is null ? static () => { } : layers.RegisterSpellKeywordGrant(source, (Grant)ability);
+        });
     }
 
     internal static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
     {
-        CostSpellFilter.Any or CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color => true,
+        CostSpellFilter.Any or CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color
+            or CostSpellFilter.Commander or CostSpellFilter.Historic or CostSpellFilter.PermanentCard
+            or CostSpellFilter.Monocolored or CostSpellFilter.Multicolored => true,
         CostSpellFilter.Except except => ReadsTheSpellAlone(except.Filter),
         CostSpellFilter.Both both => ReadsTheSpellAlone(both.Left) && ReadsTheSpellAlone(both.Right),
         CostSpellFilter.Either either => ReadsTheSpellAlone(either.Left) && ReadsTheSpellAlone(either.Right),
@@ -70,13 +81,23 @@ public sealed record StaticSpellKeywordGrantDef(
     };
 
     /// <summary>Whether this grant gives <paramref name="spell"/>, cast from <paramref name="castFrom"/>, its keyword.</summary>
-    /// <param name="firstPaidWithTreasureMana">Whether this cast spent mana from a Treasure and is the caster's first
-    /// this turn that did.</param>
-    internal bool Gives(ICard spell, ZoneType castFrom, bool firstPaidWithTreasureMana)
+    internal bool Gives(Spells.ISpell spell, ZoneType castFrom, Player caster, Game.GameContext view)
     {
-        if (Ordinal == SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn && !firstPaidWithTreasureMana) return false;
-        if (From == SpellOrigin.Hand && castFrom != ZoneType.Hand) return false;
+        if (From == SpellOrigin.Hand && castFrom != ZoneType.Hand
+            || From == SpellOrigin.Exile && castFrom != ZoneType.Exile
+            || DuringYourTurn && !ReferenceEquals(view.ActivePlayer, caster)) return false;
+
+        var turn = view.TurnState;
+        if (Ordinal == SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn
+            && (spell is not Spells.Spell { ManaSpent.Treasure: > 0 } || turn?.HasCastWithTreasureMana(caster) == true))
+            return false;
+        if (Ordinal == SpellGrantOrdinal.FirstEachTurn && (From == SpellOrigin.Exile
+            ? turn?.HasCastFromExile(caster) == true : caster.SpellsCastThisTurn > 0)) return false;
+
+        if (MinimumManaValue is { } min && Rules.SpellManaValue.Of(spell) < min
+            || MaximumManaValue is { } max && Rules.SpellManaValue.Of(spell) > max.For(caster)) return false;
+
         IReadOnlySet<ValueObjects.ManaColor>? colors = null;
-        return Filter.Matches(spell, ref colors);
+        return Filter.Matches(spell.Card, ref colors);
     }
 }

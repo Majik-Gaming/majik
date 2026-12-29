@@ -636,7 +636,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // the firing record can describe damage or life changes, and zero is a cast value.
     internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
 
-    private bool CapturesSpellManaValue => Program?.FiringFrame is
+    private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.CascadeHelper.Keyword }
+        || Program?.FiringFrame is
         {
             When: Definitions.TriggerDef.SpellCast { TargetsAtCast: not Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
                 or Definitions.TriggerDef.SpellCastFromHand,

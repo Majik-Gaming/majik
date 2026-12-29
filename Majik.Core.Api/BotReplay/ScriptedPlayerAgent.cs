@@ -207,6 +207,8 @@ public sealed class ScriptedPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 
     public void NotifyActionReversed(string reason) { }
 
+    public void NotifyCastUnavailable(string reason) { }
+
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
         BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
 

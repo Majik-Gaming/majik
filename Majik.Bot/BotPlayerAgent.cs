@@ -572,6 +572,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
 
     public void NotifyActionReversed(string reason) { }
 
+    public void NotifyCastUnavailable(string reason) { }
+
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
         intent.HasAny(BotIntent.BenefitsTarget | BotIntent.Removal)
             ? Task.FromResult(OpponentThreat.PickPlayer(ctx?.Self ?? _self, candidates, intent))

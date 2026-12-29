@@ -1,0 +1,5 @@
+card	line	proved by	text
+Annoyed Altisaur	hash	e926822abba9623d	
+Annoyed Altisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Dinosaur 6/5
+Annoyed Altisaur	1	family:combat-keyword(reach;trample)	Reach, trample
+Annoyed Altisaur	2	family:cascade(1)	Cascade

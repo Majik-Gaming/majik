@@ -1,4 +1,4 @@
 card	line	proved by	text
 Shardless Agent	hash	99191a2320746a5e	
-Shardless Agent	0	-	{1}{G}{U} Artifact Creature — Human Rogue 2/2
-Shardless Agent	1	-	Cascade
+Shardless Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Artifact Creature — Human Rogue 2/2
+Shardless Agent	1	family:cascade(1)	Cascade

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maelstrom Nexus	hash	cf33c0865cfdc91c	
+Maelstrom Nexus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B}{R}{G} Enchantment
+Maelstrom Nexus	1	family:spell-cascade-grant(The first spell you cast each turn has cascade.)	The first spell you cast each turn has cascade.

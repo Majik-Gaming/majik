@@ -565,7 +565,6 @@ public sealed partial class RainOfRichesInAGameTests
     }
 
     [Theory]
-    [InlineData("The first spell you cast each turn has cascade.")]
     [InlineData("Spells you cast that mana from a Treasure was spent to cast have cascade.")]
     [InlineData("The first spell you cast each turn that mana from a Treasure was spent to cast has storm.")]
     [InlineData("The first spell you cast from your hand each turn that mana from a Treasure was spent to cast has cascade.")]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vestige of Emrakul	hash	9544d96fa880b917	
+Vestige of Emrakul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Eldrazi Drone 3/4
+Vestige of Emrakul	1	family:devoid(devoid)	Devoid
+Vestige of Emrakul	2	family:combat-keyword(trample)	Trample

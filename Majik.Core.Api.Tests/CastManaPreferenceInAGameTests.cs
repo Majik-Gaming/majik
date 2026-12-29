@@ -107,6 +107,30 @@ public sealed class CastManaPreferenceInAGameTests
         game.Alice.LifeTotal.Should().Be(20 - draws);
     }
 
+    // CR 601.2f-h, 702.85a: cascade casts the spell without its mana cost, and the mana of the two taxes is spent on it.
+    [Fact]
+    public async Task ASpellCastByCascadeCountsTheColorsOfItsTaxes()
+    {
+        foreach (var seat in Enum.GetValues<Payer>())
+        {
+            using var game = StartGame(seat, "Swamp,Swamp,Forest");
+            foreach (var player in game.Players) game.Place(player, "Thalia, Guardian of Thraben");
+            var truths = game.Place(game.Alice, "Painful Truths", ZoneType.Library);
+            game.Alice.Zones.Library.RemoveCard(truths);
+            game.Alice.Zones.Library.InsertCardAt(0, truths);
+            var elf = game.Place(game.Alice, "Bloodbraid Elf", ZoneType.Hand);
+            game.AddMana(game.Alice, "2RG");
+            if (seat == Payer.Automatic) game.Script(game.Alice).QueueYesNo(true);
+
+            (await game.CastAsync(game.Alice, elf)).Should().BeTrue();
+            await game.ResolveAsync();
+
+            truths.Zone.Should().Be(ZoneType.Graveyard, "{0} casts it", seat);
+            game.Alice.Zones.Battlefield.GetCards().Count(card => card is Permanent { IsTapped: true }).Should().Be(2);
+            game.Alice.LifeTotal.Should().Be(18, "{0} pays the taxes with two colors", seat);
+        }
+    }
+
     [Theory]
     [InlineData("Ardenvale Paladin", "Island,Island,Plains,Plains,Plains", 1)]
     [InlineData("Henge Walker", "Forest,Island,Swamp,Swamp,Swamp", 1)]

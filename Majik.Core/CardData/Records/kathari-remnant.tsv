@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kathari Remnant	hash	67a4cc238994cf76	
+Kathari Remnant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Creature — Bird Skeleton 0/1
+Kathari Remnant	1	family:combat-keyword(flying)	Flying
+Kathari Remnant	2	family:regenerate-self({B})	{B}: Regenerate this creature.
+Kathari Remnant	3	family:cascade(1)	Cascade

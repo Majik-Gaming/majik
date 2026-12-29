@@ -1,4 +1,5 @@
 card	line	wording	proved by	text
+Abaddon the Despoiler	2	an opponent	CascadeGrantThreeSeatTests.AbaddonCountsLifeLostByBothOtherSeatsBeforeItArrived	Mark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.
 Abhorrent Oculus	3	each opponent	ThreeSeatEachOpponentTests.AbhorrentOculus_ManifestsDreadAtEachOpponentsUpkeep	At the beginning of each opponent's upkeep, manifest dread.
 Aboleth Spawn	3	an opponent	-	Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
 Abominable Treefolk	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
@@ -50,8 +51,8 @@ Bandit's Talent	1	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_EachOpp
 Bandit's Talent	3	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelTwo_AtEachOpponentsUpkeep_ThatPlayerLosesTwoWithOneOrFewerCards	At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life.
 Bandit's Talent	5	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelThree_DrawsACardForEachOpponentWithOneOrFewerCards	At the beginning of your draw step, draw an additional card for each opponent who has one or fewer cards in hand.
 Bane of Bala Ged	1	defending player	ThreeSeatDefendingPlayerTests.BaneOfBalaGed_ExilesTwoOfTheAttackedPlayersPermanents	Whenever this creature attacks, defending player exiles two permanents they control.
-Banisher Priest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Baneful Omen	1	each opponent	OptionalTopRevealThreeSeatTests.AThirdSeatsRevealCostsBothOtherSeatsTheRevealedManaValue	At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.
+Banisher Priest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Banishing Light	1	an opponent	ThreeSeatOpponentTests.BanishingLight_MayExileTheThirdSeatsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Bargain	1	target opponent	ThreeSeatDrawSpellTests.Bargain_TheThirdSeatMayBeTheOpponent	Target opponent draws a card.
 Bastion of Remembrance	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.

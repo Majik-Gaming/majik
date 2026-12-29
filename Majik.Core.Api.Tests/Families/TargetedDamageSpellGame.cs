@@ -73,7 +73,7 @@ internal static class TargetedDamageSpellGame
         var combat = TargetedDamageProof.IsCombat(ReadingOf(name));
         var sorcery = LineText.IsA(row, "Sorcery");
 
-        using var game = Table.New(variant, ScenarioKit.Library);
+        using var game = Table.New(variant, CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library);
         var table = Table.Of(game);
         var (caster, copier) = Roles(table);
         var seats = game.Players.ToList();
@@ -174,7 +174,7 @@ internal static class TargetedDamageSpellGame
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var amount = AmountOf(name);
         var combat = TargetedDamageProof.IsCombat(ReadingOf(name));
-        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        using var game = Table.New(Variant.Plain, CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var wall = (Permanent)game.Place(foe, "Wall of Stone");

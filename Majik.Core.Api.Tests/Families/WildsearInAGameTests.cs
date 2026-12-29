@@ -523,10 +523,7 @@ public sealed partial class WildsearInAGameTests
     }
 
     [Theory]
-    [InlineData("Enchantment spells you cast have cascade.")]
     [InlineData("Enchantment spells you cast from your hand have cascade, if you control a creature.")]
-    [InlineData("Creature spells you cast from your hand have cascade.")]
-    [InlineData("Instant and sorcery spells you cast from your hand have cascade.")]
     [InlineData("Enchantment spells you cast from your graveyard have cascade.")]
     [InlineData("Enchantment spells your opponents cast from their hands have cascade.")]
     [InlineData("Enchantment spells you cast from your hand have cascade and haste.")]

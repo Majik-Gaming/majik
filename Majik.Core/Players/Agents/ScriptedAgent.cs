@@ -21,6 +21,10 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <inheritdoc/>
     public void NotifyActionReversed(string reason) => ActionsReversed.Add(reason);
 
+    public List<string> UnavailableCasts { get; } = new();
+
+    public void NotifyCastUnavailable(string reason) => UnavailableCasts.Add(reason);
+
     /// <summary>
     /// What an unscripted question of the turn's routine gets instead of a
     /// throw: pass priority, no attackers, no blockers, mana paid

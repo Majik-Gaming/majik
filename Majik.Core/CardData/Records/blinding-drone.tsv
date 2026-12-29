@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blinding Drone	hash	71ec2f6b560127df	
+Blinding Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Eldrazi Drone 1/3
+Blinding Drone	1	family:devoid(devoid)	Devoid
+Blinding Drone	2	family:pay-and-tap-target({C};tap;creature)	{C}, {T}: Tap target creature.

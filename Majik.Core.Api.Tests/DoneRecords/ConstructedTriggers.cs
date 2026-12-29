@@ -16,6 +16,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using ManaCost = Majik.Core.ValueObjects.ManaCost;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
@@ -50,7 +51,8 @@ internal static class ConstructedTriggers
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", Demonstrate.Keyword, "Undying", "Persist", "Living weapon",
+        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", CascadeHelper.Keyword, Demonstrate.Keyword,
+        "Undying", "Persist", "Living weapon",
         "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword, Evolve.Keyword,
     };
 
@@ -379,12 +381,39 @@ internal static class ConstructedTriggers
                     else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
+                    else if (name == CardColors.DevoidKeyword) Devoid();
                     // CR 702.124a: partner changes deck construction only, so its marker is all a game holds of it.
                     // "Partner with [name]" and "Partner—[text]" read as the same keyword name but are other abilities.
                     else if (name == "Partner" && pieces is ["Partner"]) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
+                }
+            }
+
+            // CR 702.114a and 604.3: Devoid sets the card's color in every zone.
+            void Devoid()
+            {
+                if (!Marker(CardColors.DevoidKeyword, null)) return;
+                if (CurrentCharacteristics.Colors(card).Count != 0)
+                    Report($"Devoid did not make the named deck card colorless in {card.Zone}");
+
+                using var game = new TestGame(playersGame: true);
+                var spell = game.Place(game.Alice, row.Name, ZoneType.Hand);
+                CheckColor(game.PushSpell(game.Alice, spell).Card, ZoneType.Stack);
+                foreach (var zone in Enum.GetValues<ZoneType>())
+                {
+                    if (zone is ZoneType.None or ZoneType.Stack || zone == ZoneType.Battlefield && card is not Permanent)
+                        continue;
+                    CheckColor(game.Place(game.Alice, row.Name, zone), zone);
+                }
+
+                void CheckColor(ICard installed, ZoneType zone)
+                {
+                    if (installed.Zone != zone)
+                        Report($"the Devoid comparison could not put the card in {zone}");
+                    else if (CurrentCharacteristics.Colors(installed).Count != 0)
+                        Report($"Devoid did not make the card colorless in {zone}");
                 }
             }
 

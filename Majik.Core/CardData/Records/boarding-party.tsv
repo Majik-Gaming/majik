@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boarding Party	hash	32a6c30d389c3fd6	
+Boarding Party	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Human Pirate 6/3
+Boarding Party	1	family:combat-keyword(haste)	Haste
+Boarding Party	2	family:cascade(1)	Cascade

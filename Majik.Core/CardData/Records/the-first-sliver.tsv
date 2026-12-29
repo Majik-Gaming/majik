@@ -1,0 +1,5 @@
+card	line	proved by	text
+The First Sliver	hash	23ab7a9f5f34d204	
+The First Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B}{R}{G} Legendary Creature — Sliver 7/7
+The First Sliver	1	family:cascade(1)	Cascade
+The First Sliver	2	family:spell-cascade-grant(Sliver spells you cast have cascade.)	Sliver spells you cast have cascade.
