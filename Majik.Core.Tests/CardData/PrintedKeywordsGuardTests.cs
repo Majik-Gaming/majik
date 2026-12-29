@@ -67,9 +67,16 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
                 .Where(t => t.KeywordName != null)
                 .GroupBy(t => t.KeywordName!, StringComparer.OrdinalIgnoreCase)
                 .Where(g => !string.Equals(g.Key, "Prowess", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(g.Key, CascadeHelper.Keyword, StringComparison.OrdinalIgnoreCase)
                     && !KeywordTriggers.RequiresValue(g.Key)
                     && (g.Key == SuspendAbility.Keyword ? g.Count() != 2 : g.Count() > 1))
                 .Select(g => $"{g.Key} trigger x{g.Count()}"));
+            // CR 702.85c: each printed instance is its own cast trigger.
+            var cascade = printed.Count(k => k.Name == CascadeHelper.Keyword);
+            var cascadeMarkers = card.Abilities.OfType<KeywordAbility>().Count(k => k.Keyword == CascadeHelper.Keyword);
+            var cascadeTriggers = triggers.Count(t => t.KeywordName == CascadeHelper.Keyword);
+            if (cascadeMarkers != cascade || cascadeTriggers != cascade)
+                problems.Add($"Cascade prints {cascade} but builds {cascadeMarkers} markers and {cascadeTriggers} triggers");
             if (card is Creature)
             {
                 problems.AddRange(ProwessProblems(triggers, printed.Count(k => k.Name == "Prowess"), s.Effects));
@@ -87,6 +94,19 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         mismatches.Keys.Except(KnownMismatches.Keys).Should().BeEmpty(
             "every card has the keyword abilities it prints (CR 702)");
         KnownMismatches.Keys.Except(mismatches.Keys).Should().BeEmpty("a fixed card must leave the known list");
+    }
+
+    [Fact]
+    public void PrintedCascadeUsesEachOccurrenceFromOracleText()
+    {
+        var row = new CardEntity
+        {
+            Keywords = "[\"Cascade\"]",
+            OracleText = "Cascade, cascade\nCascade\nCascade",
+        };
+
+        KeywordBinder.PrintedKeywords(row).Select(k => k.Name)
+            .Should().Equal(Enumerable.Repeat(CascadeHelper.Keyword, 4));
     }
 
     internal static bool NumberedInstancesMatch(IEnumerable<PrintedKeyword> printed, IEnumerable<IAbility> abilities)
