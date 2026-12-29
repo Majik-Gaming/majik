@@ -15,9 +15,9 @@ internal sealed class WatchedEntersOrDiesEventGame : TriggerEventGame
     internal override int Halves => 2;
     internal override string? CopyEntersAgain(string head) => WatchedEntryEventGame.TokenEntersAgain(head);
 
+    // Whatever row makes the token, joined and paid ones included.
     internal override string? Excludes(TriggerInstructionGame instruction, string head, string words) =>
-        instruction is CreatureTokensInstructionGame or EachPlayerCreatureTokensInstructionGame or JoinedInstructionGame
-        && words.Contains(" creature token", StringComparison.Ordinal) ? CopyEntersAgain(head) : null;
+        words.Contains(" creature token", StringComparison.Ordinal) ? CopyEntersAgain(head) : null;
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
         new WatchedEntryEventGame().Cause(game, you, source, head, watch);
