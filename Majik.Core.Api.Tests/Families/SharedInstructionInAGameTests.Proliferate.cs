@@ -204,6 +204,7 @@ public sealed partial class SharedInstructionInAGameTests
     {
         using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
         var source = (Permanent)game.Place(game.Alice, name);
+        game.Place(game.Alice, name == "Throne of Geth" ? "Mind Stone" : "Grizzly Bears");
         source.ClearSummoningSickness();
         game.Alice.GainEnergy(1);
         game.Script(game.Alice).QueueChoice(options =>

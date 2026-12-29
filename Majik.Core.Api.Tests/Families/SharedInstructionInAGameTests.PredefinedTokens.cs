@@ -9,6 +9,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -71,9 +72,10 @@ public sealed partial class SharedInstructionInAGameTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task ASpellCanInvestigateAfterItsFirstInstruction(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ASpellCanInvestigateAfterItsFirstInstruction(int seats, bool replaceClue)
     {
         const string name = "Press for Answers";
         using var table = TestGame.AtLeastSeats(seats);
@@ -83,6 +85,10 @@ public sealed partial class SharedInstructionInAGameTests
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "1U");
         var actions = game.Record<KeywordActionEvent>();
+        if (replaceClue)
+            game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+                (intent, _) => intent.Controller == game.Alice,
+                (intent, _) => intent with { Spec = TokenFactory.PredefinedSpec(PredefinedToken.Food) }, oneShot: true));
 
         Assert.True(await game.CastAsync(game.Alice, spell, target));
         Assert.False(target.IsTapped);
@@ -90,8 +96,12 @@ public sealed partial class SharedInstructionInAGameTests
 
         await game.ResolveAsync();
         Assert.True(target.IsTapped);
-        Assert.Equal(KeywordActionFamilies.Investigate, Assert.Single(actions).Action);
-        Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == "Clue Token");
+        var investigation = Assert.Single(actions);
+        Assert.Equal(KeywordActionFamilies.Investigate, investigation.Action);
+        Assert.Equal(replaceClue ? 0 : 1, investigation.Objects.Count);
+        var created = Assert.Single(game.Alice.Zones.Battlefield.CardsView);
+        Assert.Equal(replaceClue ? "Food Token" : "Clue Token", created.Name);
+        Assert.Same(game.Alice, created.Owner);
     }
 
     [Theory]

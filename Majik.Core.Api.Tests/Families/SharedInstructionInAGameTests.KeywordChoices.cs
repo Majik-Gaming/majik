@@ -35,7 +35,7 @@ public sealed partial class SharedInstructionInAGameTests
         if (copyToBob)
         {
             game.Bob.GainEnergy(1);
-            var entry = Assert.Single(game.Services.Stack.TargetableEntries());
+            var entry = Assert.IsType<StackEntry>(Assert.Single(game.Services.Stack.TargetableEntries()));
             OntoTheStack.CopyTriggeredMode(game.Services.Stack, entry, game.Bob, game.Services.EventBus);
             game.Script(game.Bob).QueueChoice(_ => [game.Bob]);
         }
