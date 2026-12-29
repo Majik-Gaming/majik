@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DauntlessVeteran", "name": "Dauntless Veteran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FinalVengeance", "name": "Final Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Enchantment"}
+      ]},
+      "count": 1, "noun": "a creature or enchantment"
+    }]}],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CelestialMessenger", "name": "Celestial Messenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Bird", "Spirit"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Planeswalker"},
+            {"$type": "HasCardSubtype", "subtype": "Yanling"}
+          ]
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

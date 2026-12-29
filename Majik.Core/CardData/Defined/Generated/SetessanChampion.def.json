@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SetessanChampion", "name": "Setessan Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"}
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+      ]},
+      "word": "Constellation"
+    }]
+  }]}
+}

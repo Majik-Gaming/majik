@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LearnFromThePast", "name": "Learn from the Past",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ShuffleRedraw",
+          "who": {"$type": "Target", "slot": 0},
+          "from": "Graveyard", "count": 0
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

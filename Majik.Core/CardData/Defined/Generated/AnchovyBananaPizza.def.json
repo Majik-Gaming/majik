@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AnchovyBananaPizza", "name": "Anchovy & Banana Pizza",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Artifact"], "subtypes": ["Food"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      }
+    ]
+  }]}
+}

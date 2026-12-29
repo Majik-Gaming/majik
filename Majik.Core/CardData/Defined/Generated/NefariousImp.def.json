@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "NefariousImp", "name": "Nefarious Imp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You", "what": "AnyObject", "to": "Leaves",
+          "oneOrMore": true
+        },
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

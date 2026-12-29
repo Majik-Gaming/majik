@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RustsporeRam", "name": "Rustspore Ram",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Sheep"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Equipment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Equipment"}}
+      }]
+    }]
+  }]}
+}

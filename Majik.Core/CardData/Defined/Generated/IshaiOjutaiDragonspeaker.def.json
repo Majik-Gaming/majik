@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IshaiOjutaiDragonspeaker", "name": "Ishai, Ojutai Dragonspeaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}", "types": ["Creature"], "subtypes": ["Bird", "Monk"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Ishai"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

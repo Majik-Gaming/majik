@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MalametWarScribe", "name": "Malamet War Scribe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

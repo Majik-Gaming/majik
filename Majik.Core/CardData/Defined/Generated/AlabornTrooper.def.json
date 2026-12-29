@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "AlabornTrooper", "name": "Alaborn Trooper",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 3
+  }}]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FaerieConclave", "name": "Faerie Conclave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 1, "subtypes": ["Faerie"],
+          "colors": ["Blue"], "keywords": ["Flying"], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true
+        }
+      }
+    ]
+  }]}
+}

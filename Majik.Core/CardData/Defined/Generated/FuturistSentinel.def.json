@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FuturistSentinel", "name": "Futurist Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapTotalPower", "power": 3, "crews": true}],
+      "effect": "BecomeCrewed"
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ElvenCache", "name": "Elven Cache",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WuWarship", "name": "Wu Warship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticAttackRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+        "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+          "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype", "subtype": "Island"
+          }}
+        }}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CollectiveRestraint", "name": "Collective Restraint",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "AttackTaxDef", "attackers": null, "planeswalkers": false,
+      "generic": {"$type": "BasicLandTypesOf", "selector": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+      }}}
+    }]
+  }]}
+}

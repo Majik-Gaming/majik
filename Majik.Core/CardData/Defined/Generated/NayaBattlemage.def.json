@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "NayaBattlemage", "name": "Naya Battlemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target creature"}]
+      }
+    ]
+  }]}
+}

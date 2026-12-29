@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LavaSpike", "name": "Lava Spike",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

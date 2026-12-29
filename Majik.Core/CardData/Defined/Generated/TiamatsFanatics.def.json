@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TiamatsFanatics", "name": "Tiamat's Fanatics",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Myriad"}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FledglingGriffin", "name": "Fledgling Griffin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

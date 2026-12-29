@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SlagFiend", "name": "Slag Fiend",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Construct"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardType", "type": "Artifact"},
+        "zone": "Graveyard"
+      }},
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardType", "type": "Artifact"},
+        "zone": "Graveyard"
+      }}
+    }]
+  }]}
+}

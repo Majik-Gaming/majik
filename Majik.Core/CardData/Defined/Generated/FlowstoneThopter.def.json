@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FlowstoneThopter", "name": "Flowstone Thopter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Thopter"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]}
+    }]
+  }]}
+}

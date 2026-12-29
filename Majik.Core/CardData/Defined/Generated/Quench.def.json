@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Quench", "name": "Quench",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "otherwise": {"$type": "CounterSpell", "slot": 0},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

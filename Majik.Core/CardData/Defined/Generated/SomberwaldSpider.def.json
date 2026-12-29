@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SomberwaldSpider", "name": "Somberwald Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 2,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}

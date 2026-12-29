@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SisaysRing", "name": "Sisay's Ring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"]}]
+  }]}
+}

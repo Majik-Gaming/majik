@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Seeker", "name": "Seeker",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "Not", "a": {"$type": "Or", "operands": [
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasColor", "color": "White"}
+            ]}
+          ]}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

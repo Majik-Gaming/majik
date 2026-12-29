@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "AmazingAcrobatics", "name": "Amazing Acrobatics",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Counter target spell.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Tap one or two target creatures.",
+          "targets": [{
+            "description": "one or two target creatures",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "max": 2
+          }],
+          "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}}
+        }
+      ]
+    }}
+  }]}
+}

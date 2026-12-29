@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ScourgeOfTheUndercity", "name": "Scourge of the Undercity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Gorgon", "Vampire"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

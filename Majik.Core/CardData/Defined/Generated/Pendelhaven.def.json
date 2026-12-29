@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Pendelhaven", "name": "Pendelhaven",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target 1/1 creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "ExactPt", "power": 1, "toughness": 1},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

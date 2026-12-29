@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "BloodcrazedSocialite", "name": "Bloodcrazed Socialite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "IsAToken",
+              {"$type": "HasCardSubtype", "subtype": "Blood"}
+            ]},
+            "count": 1, "noun": "a Blood token"
+          },
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RiverHeraldGuide", "name": "River Herald Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+          "printedReference": "it"
+        }}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RathiTrapper", "name": "Rathi Trapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Rogue"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target creature"}]
+    }]
+  }]}
+}

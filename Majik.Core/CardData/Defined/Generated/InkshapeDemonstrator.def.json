@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "InkshapeDemonstrator", "name": "Inkshape Demonstrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Cleric"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "HasCardType", "type": "Creature"},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Lifelink"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]},
+        "word": "Repartee"
+      }
+    ]
+  }]}
+}

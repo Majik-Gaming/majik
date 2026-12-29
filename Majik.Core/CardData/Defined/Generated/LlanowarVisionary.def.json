@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LlanowarVisionary", "name": "Llanowar Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "TapManaDef", "outputs": ["{G}"]}
+    ]
+  }]}
+}

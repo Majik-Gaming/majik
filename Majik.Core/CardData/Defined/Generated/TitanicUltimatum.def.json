@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TitanicUltimatum", "name": "Titanic Ultimatum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{R}{G}{G}{G}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 5, "toughness": 5, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+      },
+      {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "First strike"}, {"name": "Trample"}, {"name": "Lifelink"}],
+        "duration": "UntilEndOfTurnDuration", "durationFirst": true
+      }
+    ]}}
+  }]}
+}

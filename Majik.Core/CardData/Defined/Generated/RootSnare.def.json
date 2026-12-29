@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RootSnare", "name": "Root Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FiendHunter", "name": "Fiend Hunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}, "forLinked": true},
+        "targets": [{
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToBattlefield"}
+    ]
+  }]}
+}

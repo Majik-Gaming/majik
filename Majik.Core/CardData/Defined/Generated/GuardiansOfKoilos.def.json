@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GuardiansOfKoilos", "name": "Guardians of Koilos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "another target historic permanent you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsHistoricObject", "AnyObject", "ControlledByYou"
+        ]}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

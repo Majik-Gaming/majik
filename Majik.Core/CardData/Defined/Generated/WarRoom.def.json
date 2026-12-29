@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WarRoom", "name": "War Room",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf", "LifeForCommanderIdentity"],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

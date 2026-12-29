@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "PrimalBoost", "name": "Primal Boost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}{G}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

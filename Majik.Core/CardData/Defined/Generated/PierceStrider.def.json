@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PierceStrider", "name": "Pierce Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Construct"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "Target", "amount": 3},
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

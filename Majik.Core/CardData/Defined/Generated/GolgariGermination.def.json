@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GolgariGermination", "name": "Golgari Germination",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "to": "Dies"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      }
+    }]
+  }]}
+}

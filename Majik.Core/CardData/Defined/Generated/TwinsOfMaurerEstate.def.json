@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TwinsOfMaurerEstate", "name": "Twins of Maurer Estate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{2}{B}"}}]
+  }]}
+}

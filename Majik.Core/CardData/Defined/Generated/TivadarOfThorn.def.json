@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TivadarOfThorn", "name": "Tivadar of Thorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Tivadar"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Goblin",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"}}
+        }]
+      }
+    ]
+  }]}
+}

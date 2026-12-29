@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Badlands", "name": "Badlands",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Mountain"]
+  }}]}
+}

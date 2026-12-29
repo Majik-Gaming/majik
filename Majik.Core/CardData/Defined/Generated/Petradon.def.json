@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "Petradon", "name": "Petradon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}{R}", "types": ["Creature"], "subtypes": ["Nightmare", "Beast"], "power": 5,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "forLinked": true
+        },
+        "targets": [{
+          "description": "two target lands",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+          "min": 2, "max": 2
+        }]
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToBattlefield"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

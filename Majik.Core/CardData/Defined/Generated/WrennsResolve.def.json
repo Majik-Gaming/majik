@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WrennsResolve", "name": "Wrenn's Resolve",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ExileTopForPlay", "count": 2, "expiry": "EndOfYourNextTurn"}}
+  }]}
+}

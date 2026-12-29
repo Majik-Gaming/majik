@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "QuarrelsEnd", "name": "Quarrel's End",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1}]}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+        },
+        "join": "And"
+      }
+    ]}}
+  }]}
+}

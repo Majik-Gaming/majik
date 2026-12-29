@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "NornsWellspring", "name": "Norn's Wellspring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "this artifact"},
+              "counter": {"name": "Oil"},
+              "count": 1
+            },
+            "join": "And"
+          }
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Oil"},
+            "count": 2, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ChainReaction", "name": "Chain Reaction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage",
+      "amount": {"$type": "CountOf", "group": {"filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Creature"
+      }}}},
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

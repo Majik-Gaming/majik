@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ZealousLorecaster", "name": "Zealous Lorecaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Giant", "Sorcerer"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target instant or sorcery card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

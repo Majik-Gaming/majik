@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EssenceExtraction", "name": "Essence Extraction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

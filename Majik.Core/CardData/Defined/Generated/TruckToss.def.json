@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TruckToss", "name": "Truck Toss",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Vehicle"}}
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

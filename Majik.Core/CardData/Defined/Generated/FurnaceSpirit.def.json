@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FurnaceSpirit", "name": "Furnace Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

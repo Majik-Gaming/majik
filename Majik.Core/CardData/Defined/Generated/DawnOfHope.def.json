@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DawnOfHope", "name": "Dawn of Hope",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}"},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": ["Lifelink"]
+        }
+      }
+    ]
+  }]}
+}

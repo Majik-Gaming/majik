@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WorldgorgerDragon", "name": "Worldgorger Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Nightmare", "Dragon"], "power": 7,
+      "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": ["AnyObject", "ControlledByYou", "NotTheSource"]
+          }}},
+          "forLinked": true
+        }
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToBattlefield"}
+    ]
+  }]}
+}

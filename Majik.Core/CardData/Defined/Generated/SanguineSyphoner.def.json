@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SanguineSyphoner", "name": "Sanguine Syphoner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warlock"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

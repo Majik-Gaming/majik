@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SkyshroudRanger", "name": "Skyshroud Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Ranger"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}},
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

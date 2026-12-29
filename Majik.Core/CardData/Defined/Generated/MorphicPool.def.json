@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MorphicPool", "name": "Morphic Pool",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "OpponentsAtLeast", "count": 2}},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}
+    ]
+  }]}
+}

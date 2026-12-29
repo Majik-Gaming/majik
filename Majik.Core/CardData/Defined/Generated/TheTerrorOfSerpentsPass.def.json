@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TheTerrorOfSerpentsPass", "name": "The Terror of Serpent's Pass",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "supertypes": ["Legendary"],
+      "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

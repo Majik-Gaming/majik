@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "RutherfordUpgradedEnsign", "name": "Rutherford, Upgraded Ensign",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Rutherford"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 6, "what": {"$type": "Type", "value": "Artifact"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Subtype", "value": "Spacecraft"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

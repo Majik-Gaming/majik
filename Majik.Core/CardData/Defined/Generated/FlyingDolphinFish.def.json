@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FlyingDolphinFish", "name": "Flying Dolphin-Fish",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Whale", "Fish"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

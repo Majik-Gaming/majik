@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "StarfleetCrew", "name": "Starfleet Crew",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Officer"], "power": 2, "toughness": 3
+  }}]}
+}

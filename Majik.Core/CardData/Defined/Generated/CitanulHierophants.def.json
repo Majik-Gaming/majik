@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CitanulHierophants", "name": "Citanul Hierophants",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "StaticTapManaGrant",
+      "affected": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]},
+      "granted": {"outputs": ["{G}"]}
+    }]
+  }]}
+}

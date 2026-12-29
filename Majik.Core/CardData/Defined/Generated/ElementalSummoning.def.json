@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ElementalSummoning", "name": "Elemental Summoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U/R}{U/R}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+      "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": []
+    }}
+  }]}
+}

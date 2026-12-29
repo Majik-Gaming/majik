@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TemperedSteel", "name": "Tempered Steel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Artifact"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

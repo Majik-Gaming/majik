@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TheirNameIsDeath", "name": "Their Name Is Death",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Artifact"}}
+      ]}
+    }}}}
+  }]}
+}

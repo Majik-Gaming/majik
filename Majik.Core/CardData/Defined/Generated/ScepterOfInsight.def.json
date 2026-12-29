@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ScepterOfInsight", "name": "Scepter of Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{U}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

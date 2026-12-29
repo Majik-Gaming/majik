@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WitherbloomCampus", "name": "Witherbloom Campus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SageOfMysteries", "name": "Sage of Mysteries",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"}
+      },
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}],
+      "word": "Constellation"
+    }]
+  }]}
+}

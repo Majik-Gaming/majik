@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SixthSense", "name": "Sixth Sense",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+          "effect": {"$type": "Draw", "count": 1},
+          "optional": true
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

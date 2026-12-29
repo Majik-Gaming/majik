@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AtsushiTheBlazingSky", "name": "Atsushi, the Blazing Sky",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Spirit"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Atsushi"},
+        "effect": {"$type": "Modal", "min": 1, "max": 1,
+          "modes": [
+            {
+              "text": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+              "targets": [],
+              "effect": {"$type": "ExileTopForPlay", "count": 2, "expiry": "EndOfYourNextTurn"}
+            },
+            {
+              "text": "Create three Treasure tokens.", "targets": [],
+              "effect": {"$type": "CreatePredefinedTokens", "count": 3, "token": "Treasure"}
+            }
+          ]
+        }
+      }
+    ]
+  }]}
+}

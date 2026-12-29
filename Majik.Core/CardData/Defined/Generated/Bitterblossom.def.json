@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Bitterblossom", "name": "Bitterblossom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment", "Kindred"], "subtypes": ["Faerie"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Black"], "subtypes": ["Faerie", "Rogue"], "keywords": ["Flying"]
+          },
+          "join": "And"
+        }
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SmitingHelix", "name": "Smiting Helix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{R}{W}"}]}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

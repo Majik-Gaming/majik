@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "D7BattleCruiser", "name": "D-7 Battle Cruiser",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 3,
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+            "colors": ["Red"], "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"],
+            "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "It"}
+          }
+        }]
+      },
+      {"$type": "StationSymbolDef", "counters": 8,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 3, "toughness": 3}
+      }
+    ]
+  }]}
+}

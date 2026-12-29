@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SirShandlarOfEberyn", "name": "Sir Shandlar of Eberyn",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+    "supertypes": ["Legendary"], "power": 4, "toughness": 7
+  }}]}
+}

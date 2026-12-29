@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "Flamewright", "name": "Flamewright",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Construct"], "keywords": ["Defender"], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "defender"}
+            ]},
+            "count": 1, "noun": "a creature with defender"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

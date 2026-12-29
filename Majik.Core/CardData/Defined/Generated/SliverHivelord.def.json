@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SliverHivelord", "name": "Sliver Hivelord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Sliver"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Indestructible"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

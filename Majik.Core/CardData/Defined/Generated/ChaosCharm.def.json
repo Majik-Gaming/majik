@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "ChaosCharm", "name": "Chaos Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target Wall.",
+          "targets": [{
+            "description": "target Wall",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Chaos Charm deals 1 damage to target creature.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Target creature gains haste until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

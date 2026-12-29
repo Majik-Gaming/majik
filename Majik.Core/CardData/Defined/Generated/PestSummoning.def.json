@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PestSummoning", "name": "Pest Summoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B/G}{B/G}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["Black", "Green"], "subtypes": ["Pest"], "keywords": [],
+      "abilities": [{"$type": "QuotedAbilityDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this token"},
+          "effect": {"$type": "GainLife", "amount": 1}
+        }],
+        "join": "With"
+      }]
+    }}
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ArmedAssailant", "name": "Armed Assailant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Villain"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+          "$type": "HasCardSubtype", "subtype": "Equipment"
+        }}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Menace"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

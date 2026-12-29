@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "JolraelsCentaur", "name": "Jolrael's Centaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Archer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Shroud"}, {"$type": "Keyword", "name": "Flanking"}]
+  }]}
+}

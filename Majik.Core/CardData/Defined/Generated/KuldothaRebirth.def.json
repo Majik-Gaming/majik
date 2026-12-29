@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KuldothaRebirth", "name": "Kuldotha Rebirth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Artifact"},
+      "count": 1, "noun": "an artifact"
+    }]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Goblin"], "keywords": []
+    }}
+  }]}
+}

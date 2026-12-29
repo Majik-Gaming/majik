@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoblinBanneret", "name": "Goblin Banneret",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Mentor"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

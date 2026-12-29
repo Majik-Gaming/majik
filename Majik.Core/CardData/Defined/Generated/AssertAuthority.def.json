@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AssertAuthority", "name": "Assert Authority",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Type", "value": "Artifact"}
+      },
+      "printedKeyword": "Affinity"
+    }],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

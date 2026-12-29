@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HagraConstrictor", "name": "Hagra Constrictor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Snake"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 2},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou",
+          {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Menace"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

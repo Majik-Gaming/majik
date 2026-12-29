@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SnoopingNewsie", "name": "Snooping Newsie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "ManaValuesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 5
+        }}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Lifelink"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

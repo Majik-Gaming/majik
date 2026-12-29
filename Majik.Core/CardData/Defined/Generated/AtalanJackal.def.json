@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AtalanJackal", "name": "Atalan Jackal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Tyranid", "Scout"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        },
+        "optional": true, "word": "Skilled Outrider"
+      }
+    ]
+  }]}
+}

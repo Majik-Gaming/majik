@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "NessianCourser", "name": "Nessian Courser",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"], "power": 3,
+    "toughness": 3
+  }}]}
+}

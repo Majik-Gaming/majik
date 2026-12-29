@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "RightOfVengeance", "name": "Right of Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "RepeatThisTurn",
+      "trigger": {
+        "when": {"$type": "ObjectHitsAPlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "You"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent",
+            "printedReference": "that creature"
+          }}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+              "colors": ["Red"], "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"]
+            },
+            "join": "And"
+          }
+        ]}
+      },
+      "untilEndOfTurn": true
+    }}
+  }]}
+}

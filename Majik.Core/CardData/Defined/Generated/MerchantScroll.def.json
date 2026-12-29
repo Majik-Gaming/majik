@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MerchantScroll", "name": "Merchant Scroll",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasColor", "color": "Blue"},
+        {"$type": "HasCardType", "type": "Instant"}
+      ]},
+      "to": "IntoYourHand", "saysCard": true
+    }}
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VortexRunner", "name": "Vortex Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 8,
+        "matching": {"$type": "HasCardType", "type": "Land"}
+      }},
+      "changes": ["CantBeBlocked"],
+      "characteristics": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}]
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SharedDiscovery", "name": "Shared Discovery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 4
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "RhysTheExiled", "name": "Rhys the Exiled",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Rhys"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Elf"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        }}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Elf"},
+            "count": 1, "noun": "an Elf"
+          }
+        ],
+        "effect": {"$type": "Regenerate", "who": {"$type": "ThisObject", "printedReference": "Rhys"}}
+      }
+    ]
+  }]}
+}

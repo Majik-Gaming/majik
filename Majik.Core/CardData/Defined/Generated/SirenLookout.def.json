@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SirenLookout", "name": "Siren Lookout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Siren", "Pirate"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+          "printedReference": "it"
+        }}
+      }
+    ]
+  }]}
+}

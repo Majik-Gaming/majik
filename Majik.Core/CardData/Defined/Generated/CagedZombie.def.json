@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CagedZombie", "name": "Caged Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{B}"}, "TapSelf"],
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        }
+      }
+    }]
+  }]}
+}

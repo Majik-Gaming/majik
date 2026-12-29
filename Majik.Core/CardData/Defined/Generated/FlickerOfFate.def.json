@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FlickerOfFate", "name": "Flicker of Fate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "Now", "under": "Owner"
+      },
+      "targets": [{
+        "description": "target creature or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

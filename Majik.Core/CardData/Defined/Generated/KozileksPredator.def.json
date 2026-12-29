@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KozileksPredator", "name": "Kozilek's Predator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 0, "toughness": 1, "colors": [],
+        "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+          "join": "TheyHave", "reference": "Token"
+        }]
+      }
+    }]
+  }]}
+}

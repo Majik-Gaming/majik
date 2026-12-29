@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MarchesasInfiltrator", "name": "Marchesa's Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Dethrone"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

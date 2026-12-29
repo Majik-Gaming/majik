@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "MerfolkWindrobber", "name": "Merfolk Windrobber",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "TriggeringPlayer", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "Draw", "count": 1},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "GraveyardCount",
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 8, "wording": "AnOpponentHas"
+          }
+        }
+      }
+    ]
+  }]}
+}

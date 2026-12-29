@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MacetailHystrodon", "name": "Macetail Hystrodon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}
+    ]
+  }]}
+}

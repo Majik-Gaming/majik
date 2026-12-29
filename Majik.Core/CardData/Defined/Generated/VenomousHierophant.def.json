@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VenomousHierophant", "name": "Venomous Hierophant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Gorgon", "Cleric"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 3}
+      }
+    ]
+  }]}
+}

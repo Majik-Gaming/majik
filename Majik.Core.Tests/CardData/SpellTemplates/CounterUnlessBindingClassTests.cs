@@ -64,7 +64,7 @@ public sealed class CounterUnlessBindingClassTests(ITestOutputHelper output)
         foreach (var card in spells)
         {
             // A game binds the card's own definition first (#3776).
-            if (NamedSpellDefinitions.TryGet(card.Name, out _)) continue;
+            if (NamedSpellDefinitions.TryGet(card.Name, out _) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null) continue;
             foreach (var template in OracleSpellBinder.Registry.OrderedTemplates)
             {
                 if (template.TryExtractParams(card.OracleText!) is null) continue;
@@ -88,8 +88,8 @@ public sealed class CounterUnlessBindingClassTests(ITestOutputHelper output)
         }
 
         foreach (var (name, template) in violations) output.WriteLine($"BOUND IN PART: {name} by {template}");
-        heldOutright.Should().BeEquivalentTo(new[] { "Perplex", "Spell Rupture" },
-            "only the spells held by #4123 are countered outright by a plain counter template (shrink-only)");
+        heldOutright.Should().BeEquivalentTo(new[] { "Perplex" },
+            "only the spell held by #4123 is countered outright by a plain counter template (shrink-only)");
         violations.Keys.Except(BoundInPart).Should().BeEmpty(
             "a counter-unless spell binds through its own definition, or a template that reads its whole text");
         BoundInPart.Except(violations.Keys).Should().BeEmpty("the list is shrink-only");

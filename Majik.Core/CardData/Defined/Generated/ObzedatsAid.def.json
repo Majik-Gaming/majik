@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ObzedatsAid", "name": "Obzedat's Aid",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target permanent card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Battle"},
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

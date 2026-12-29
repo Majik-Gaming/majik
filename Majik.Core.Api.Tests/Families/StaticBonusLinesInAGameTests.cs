@@ -190,7 +190,7 @@ public sealed class StaticBonusLinesInAGameTests
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
             IEnumerable<AbilityDef> abilities = Family.Define(new LineReading(Family.Name, line.Parameters))!;
             var defined = (AbilityDef.Static)abilities.Single();
-            return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
+            return new StaticBonusGroupWorld.Line(parts.Group ?? (ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords, parts.GroupCondition);
         })]);
         world.Expect(false, "the source has yet to enter");
 
@@ -199,7 +199,17 @@ public sealed class StaticBonusLinesInAGameTests
             ? CreatureAuraEnchantGame.PlaceSource(game, table, name)
             : table.Arrive(name);
         source.Controller.Should().BeSameAs(table.You);
+        world.Source = source;
+        foreach (var guard in world.Conditions)
+            StaticSourceConditionGame.PrepareFalse(game, source, guard);
         world.Expect(true, $"{name} gives each group exactly what its lines say");
+        foreach (var guard in world.Conditions)
+        {
+            var undo = StaticGroupConditionGame.Satisfy(game, source, guard);
+            world.Expect(true, "the source now meets the condition");
+            undo();
+            world.Expect(true, "the source returns to its previous state");
+        }
         world.Later("a permanent that comes later has it too");
         world.ExpectSource(source);
 

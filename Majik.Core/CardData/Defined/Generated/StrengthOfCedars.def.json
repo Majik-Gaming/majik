@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "StrengthOfCedars", "name": "Strength of Cedars",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

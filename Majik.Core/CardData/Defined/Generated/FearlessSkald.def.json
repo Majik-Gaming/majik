@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FearlessSkald", "name": "Fearless Skald",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Berserker"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Backup", "value": 1},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 1,
+          "abilities": [{"$type": "Keyword", "name": "Double strike"}]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Double strike"}
+    ]
+  }]}
+}

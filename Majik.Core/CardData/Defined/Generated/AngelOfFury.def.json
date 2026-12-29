@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AngelOfFury", "name": "Angel of Fury",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "where": {"position": "Shuffled"},
+          "departedSource": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

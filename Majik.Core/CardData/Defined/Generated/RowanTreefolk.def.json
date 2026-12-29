@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "RowanTreefolk", "name": "Rowan Treefolk",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 3, "toughness": 4
+  }}]}
+}

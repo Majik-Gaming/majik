@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WanderbrinePreacher", "name": "Wanderbrine Preacher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Merfolk", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

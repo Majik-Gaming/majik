@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KamahlPitFighter", "name": "Kamahl, Pit Fighter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 3,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Kamahl"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

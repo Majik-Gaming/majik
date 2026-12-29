@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PileOn", "name": "Pile On",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

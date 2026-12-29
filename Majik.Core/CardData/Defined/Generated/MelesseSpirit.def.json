@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MelesseSpirit", "name": "Melesse Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Black"}]
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "OrderOfTheEbonHand", "name": "Order of the Ebon Hand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Cleric", "Knight"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}{B}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

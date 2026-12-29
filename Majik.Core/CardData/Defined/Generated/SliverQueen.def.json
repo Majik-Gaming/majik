@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SliverQueen", "name": "Sliver Queen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Sliver"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Sliver"], "keywords": []
+      }
+    }]
+  }]}
+}

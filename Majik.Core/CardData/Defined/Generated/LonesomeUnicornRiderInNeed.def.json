@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LonesomeUnicornRiderInNeed", "name": "Lonesome Unicorn // Rider in Need",
+  "definition": {
+    "faces": [
+      {
+        "printed": {
+          "name": "Lonesome Unicorn", "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Unicorn"],
+          "power": 3, "toughness": 3
+        },
+        "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+      },
+      {
+        "printed": {
+          "name": "Rider in Need", "manaCost": "{2}{W}", "types": ["Sorcery"], "subtypes": ["Adventure"]
+        },
+        "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+        }}
+      }
+    ],
+    "layout": "Adventure"
+  }
+}

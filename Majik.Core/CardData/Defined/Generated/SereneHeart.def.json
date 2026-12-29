@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SereneHeart", "name": "Serene Heart",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardSubtype", "subtype": "Aura"}
+    }}}}
+  }]}
+}

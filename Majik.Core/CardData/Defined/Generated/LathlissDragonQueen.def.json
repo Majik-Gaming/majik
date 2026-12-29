@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "LathlissDragonQueen", "name": "Lathliss, Dragon Queen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Dragon"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "another": true
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Dragon"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HitTheMotherLode", "name": "Hit the Mother Lode",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Discover", "amount": 10,
+      "then": {"$type": "CreatePredefinedTokens",
+        "count": {"$type": "DiscoveredManaValueShortfall", "bound": 10},
+        "token": "Treasure", "tapped": true
+      }
+    }}
+  }]}
+}

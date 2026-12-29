@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BoostedSloop", "name": "Boosted Sloop",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Fogwalker", "name": "Fogwalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Skulk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DoesNotUntapNextStep", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

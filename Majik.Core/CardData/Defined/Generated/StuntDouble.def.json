@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "StuntDouble", "name": "Stunt Double",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EntersAsCopyDef", "origin": "Stunt Double", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}]
+      }
+    ]
+  }]}
+}

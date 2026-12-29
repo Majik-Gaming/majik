@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FrontlineSage", "name": "Frontline Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Exalted"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "Discard", "count": 1}
+        ]}
+      }
+    ]
+  }]}
+}

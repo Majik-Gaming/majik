@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "KazuulWarlord", "name": "Kazuul Warlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior", "Ally"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Ally"},
+            "ControlledByYou"
+          ]}},
+          "distributive": true
+        },
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "optional": true
+    }]
+  }]}
+}

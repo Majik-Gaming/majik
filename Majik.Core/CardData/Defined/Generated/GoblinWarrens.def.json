@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GoblinWarrens", "name": "Goblin Warrens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{R}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Goblin"}
+          ]},
+          "count": 2, "noun": "two Goblins"
+        }
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Goblin"], "keywords": []
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "PrayerOfBinding", "name": "Prayer of Binding",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Exile",
+            "who": {"$type": "Target", "slot": 0},
+            "untilSourceLeaves": "this enchantment"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+        ]},
+        "targets": [{
+          "description": "up to one target nonland permanent an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByAnOpponent"
+          ]}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

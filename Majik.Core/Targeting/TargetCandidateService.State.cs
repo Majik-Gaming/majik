@@ -8,11 +8,6 @@ namespace Majik.Core.Targeting;
 
 public static partial class TargetCandidateService
 {
-    private static readonly CardSubtype[] OutlawSubtypes =
-    {
-        CardSubtype.Assassin, CardSubtype.Mercenary, CardSubtype.Pirate, CardSubtype.Rogue, CardSubtype.Warlock,
-    };
-
     private static readonly System.Text.RegularExpressions.Regex DifferentManaValues = new(
         @"\b(?:with|each\s+(?:have|has|with)\s+a)\s+different\s+mana\s+values?\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -55,9 +50,9 @@ public static partial class TargetCandidateService
 
         if (words.Contains("historic") && !HistoricCharacteristics.Matches(c))
             return false;
-        if (words.Contains("outlaw") && !OutlawSubtypes.Any(st => CurrentCharacteristics.HasSubtype(c, st))) return false;
+        if (words.Contains("outlaw") && !SubtypeClasses.Outlaws.Any(st => CurrentCharacteristics.HasSubtype(c, st))) return false;
         if ((words.Contains("non-outlaw") || words.Contains("nonoutlaw"))
-            && OutlawSubtypes.Any(st => CurrentCharacteristics.HasSubtype(c, st)))
+            && SubtypeClasses.Outlaws.Any(st => CurrentCharacteristics.HasSubtype(c, st)))
             return false;
 
         var d = (description ?? string.Empty).ToLowerInvariant();

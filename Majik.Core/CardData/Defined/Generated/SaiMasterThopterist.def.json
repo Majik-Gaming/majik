@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "SaiMasterThopterist", "name": "Sai, Master Thopterist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Artifact"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{U}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "count": 2, "noun": "two artifacts"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

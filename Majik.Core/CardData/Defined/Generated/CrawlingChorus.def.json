@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CrawlingChorus", "name": "Crawling Chorus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Toxic", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Phyrexian", "Mite"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "Keyword", "name": "CantBlock"}],
+            "join": "And", "reference": "Token"
+          }],
+          "extraTypes": ["Artifact"],
+          "numberedKeyword": {"name": "Toxic", "value": 1}
+        }
+      }
+    ]
+  }]}
+}

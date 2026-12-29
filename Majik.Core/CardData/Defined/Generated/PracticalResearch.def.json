@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PracticalResearch", "name": "Practical Research",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 4},
+      {"$type": "Discard", "count": 2,
+        "unlessKind": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]}
+      }
+    ]}}
+  }]}
+}

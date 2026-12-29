@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "IronLance", "name": "Iron Lance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0},
+        "keywords": [{"name": "First strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CastleRaptors", "name": "Castle Raptors",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": "IsTappedNow"}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

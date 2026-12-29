@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CleverImpersonator", "name": "Clever Impersonator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Clever Impersonator", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"nonland": true}]
+    }]
+  }]}
+}

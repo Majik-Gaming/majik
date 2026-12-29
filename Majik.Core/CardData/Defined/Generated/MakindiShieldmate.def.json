@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "MakindiShieldmate", "name": "Makindi Shieldmate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kor", "Soldier", "Ally"], "power": 0,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

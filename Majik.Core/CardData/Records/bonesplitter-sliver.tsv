@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bonesplitter Sliver	hash	6a1f440ffa1d0e08	
+Bonesplitter Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Sliver 2/2
+Bonesplitter Sliver	1	family:static-bonus(group-clause All Sliver creatures get +2/+0.)	All Sliver creatures get +2/+0.

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ThrissNantukoPrimus", "name": "Thriss, Nantuko Primus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Insect", "Druid"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf"],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 5, "toughness": 5, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

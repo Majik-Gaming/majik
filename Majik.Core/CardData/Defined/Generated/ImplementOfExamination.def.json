@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ImplementOfExamination", "name": "Implement of Examination",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{U}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

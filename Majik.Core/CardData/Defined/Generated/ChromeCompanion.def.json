@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ChromeCompanion", "name": "Chrome Companion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Dog"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Bottom"}
+        },
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      }
+    ]
+  }]}
+}

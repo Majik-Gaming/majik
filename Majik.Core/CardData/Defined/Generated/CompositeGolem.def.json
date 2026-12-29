@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CompositeGolem", "name": "Composite Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{U}{B}{R}{G}"], "sacrificeSelf": true, "tap": false
+    }]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Bonehoard", "name": "Bonehoard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "zone": "Graveyard"
+          }},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "zone": "Graveyard"
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

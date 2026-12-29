@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BehemothSledge", "name": "Behemoth Sledge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Trample"},
+            {"$type": "Keyword", "name": "Lifelink"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

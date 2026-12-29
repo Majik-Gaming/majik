@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MireTriton", "name": "Mire Triton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Merfolk"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Mill", "who": "You", "count": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

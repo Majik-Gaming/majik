@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DarkwaterCatacombs", "name": "Darkwater Catacombs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}{B}"], "price": {"cost": "{1}"}}]
+  }]}
+}

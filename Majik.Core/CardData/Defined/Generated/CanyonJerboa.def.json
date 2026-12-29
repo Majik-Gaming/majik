@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CanyonJerboa", "name": "Canyon Jerboa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Mouse"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ShadowAlleyDenizen", "name": "Shadow Alley Denizen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "Black"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0},
+        "keywords": [{"name": "Intimidate"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

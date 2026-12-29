@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "TraitorousInstinct", "name": "Traitorous Instinct",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl", "targetSlot": 0, "duration": "UntilEndOfTurnDuration"}},
+        {
+          "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+          "join": "Sentence", "subject": "Named"
+        },
+        {
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+            },
+            {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Haste"}],
+              "duration": "UntilEndOfTurnDuration", "durationFirst": true
+            }
+          ]},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

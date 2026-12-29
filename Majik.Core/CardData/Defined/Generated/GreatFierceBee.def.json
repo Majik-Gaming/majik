@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GreatFierceBee", "name": "Great Fierce Bee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true, "oneOrMore": true
+        },
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

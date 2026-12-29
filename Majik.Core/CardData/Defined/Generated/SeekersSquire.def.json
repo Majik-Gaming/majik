@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SeekersSquire", "name": "Seekers' Squire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+        "printedReference": "it"
+      }}
+    }]
+  }]}
+}

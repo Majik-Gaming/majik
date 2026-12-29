@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CunningSparkmage", "name": "Cunning Sparkmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

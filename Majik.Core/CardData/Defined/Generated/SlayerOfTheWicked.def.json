@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SlayerOfTheWicked", "name": "Slayer of the Wicked",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Vampire, Werewolf, or Zombie",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Vampire"},
+          {"$type": "HasCardSubtype", "subtype": "Werewolf"},
+          {"$type": "HasCardSubtype", "subtype": "Zombie"}
+        ]}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

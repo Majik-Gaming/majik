@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Lifetap", "name": "Lifetap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped",
+        "what": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "whose": "AnOpponent"
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

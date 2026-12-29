@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DawnglareInvoker", "name": "Dawnglare Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kor", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{8}"}],
+        "effect": {"$type": "Tap", "who": {"$type": "ControlledByTarget",
+          "group": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}},
+          "slot": 0
+        }},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

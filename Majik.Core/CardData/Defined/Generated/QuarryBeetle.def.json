@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "QuarryBeetle", "name": "Quarry Beetle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target land card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }],
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BlazingRootwalla", "name": "Blazing Rootwalla",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+      },
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{0}"}}
+    ]
+  }]}
+}

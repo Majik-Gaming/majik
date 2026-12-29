@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SistersOfTheFlame", "name": "Sisters of the Flame",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}"]}]
+  }]}
+}

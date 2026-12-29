@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "IntegrityIntervention", "name": "Integrity // Intervention",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Integrity", "manaCost": "{R/W}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }
+      },
+      {
+        "printed": {"name": "Intervention", "manaCost": "{2}{R}{W}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+            {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+          ]},
+          "targets": [{"description": "any target"}]
+        }
+      }
+    ],
+    "layout": "Split"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KorSkyfisher", "name": "Kor Skyfisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kor", "Soldier"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByYou"]}
+        }}}
+      }
+    ]
+  }]}
+}

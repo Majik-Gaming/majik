@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DOT7RepairSquad", "name": "DOT-7 Repair Squad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Robot"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "OnceEachTurn"}
+      }
+    ]
+  }]}
+}

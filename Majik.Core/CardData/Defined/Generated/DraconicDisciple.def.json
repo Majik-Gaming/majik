@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DraconicDisciple", "name": "Draconic Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{7}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

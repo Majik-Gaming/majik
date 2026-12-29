@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DuneDiviner", "name": "Dune Diviner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Snake", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "TapPermanents", "noun": "Desert", "count": 1}],
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

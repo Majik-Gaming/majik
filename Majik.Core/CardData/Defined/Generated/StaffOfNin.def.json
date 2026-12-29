@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StaffOfNin", "name": "Staff of Nin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this artifact"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

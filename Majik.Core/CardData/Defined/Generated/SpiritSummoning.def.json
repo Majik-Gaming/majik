@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SpiritSummoning", "name": "Spirit Summoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R/W}{R/W}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 2,
+      "colors": ["Red", "White"], "subtypes": ["Spirit"], "keywords": []
+    }}
+  }]}
+}

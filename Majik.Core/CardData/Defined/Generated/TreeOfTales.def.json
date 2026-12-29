@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TreeOfTales", "name": "Tree of Tales",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"]}]
+  }]}
+}

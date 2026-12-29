@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TheLadyOfTheMountain", "name": "The Lady of the Mountain",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{R}{G}", "types": ["Creature"], "subtypes": ["Giant"], "supertypes": ["Legendary"],
+    "power": 5, "toughness": 5
+  }}]}
+}

@@ -21,5 +21,8 @@ public abstract partial record CostDef
         internal override ICost Bind(CostContext context) => Primitives.Costs.Mana(Cost);
 
         internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (true, ManaCost.Parse(Cost));
+
+        internal override string? ResolutionManaWords(int targetSlot) =>
+            CardText.Families.ManaCostFamily.IsFixedCost(Cost) ? Cost : null;
     }
 }

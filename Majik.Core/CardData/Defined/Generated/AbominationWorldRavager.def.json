@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AbominationWorldRavager", "name": "Abomination, World Ravager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{R}", "types": ["Creature"], "subtypes": ["Gamma", "Berserker", "Villain"],
+      "supertypes": ["Legendary"], "power": 10, "toughness": 10
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{4}{R}"}}
+    ]
+  }]}
+}

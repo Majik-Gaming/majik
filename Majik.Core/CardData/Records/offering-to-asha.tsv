@@ -1,0 +1,4 @@
+card	line	proved by	text
+Offering to Asha	hash	9c2446de2ed48626	
+Offering to Asha	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Instant
+Offering to Asha	1	family:ordered-steps-spell(counter target spell unless its controller pays {4}. You gain 4 life)	Counter target spell unless its controller pays {4}. You gain 4 life.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WindgraceAcolyte", "name": "Windgrace Acolyte",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Mill", "who": "You", "count": 3}},
+          {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

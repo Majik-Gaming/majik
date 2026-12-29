@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NimblewrightSchematic", "name": "Nimblewright Schematic",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Construct"], "keywords": [], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TrenoDarkCity", "name": "Treno, Dark City",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}]
+  }]}
+}

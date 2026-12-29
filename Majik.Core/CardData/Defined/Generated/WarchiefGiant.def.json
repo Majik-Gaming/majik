@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WarchiefGiant", "name": "Warchief Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Myriad"}]
+  }]}
+}

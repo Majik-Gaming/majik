@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "NiambiFaithfulHealer", "name": "Niambi, Faithful Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "Niambi"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Teferi, Timebender"},
+        "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+      },
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "OpulentPalace", "name": "Opulent Palace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{B}", "{G}", "{U}"]}]
+  }]}
+}

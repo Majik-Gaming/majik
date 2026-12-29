@@ -724,8 +724,9 @@ internal static partial class TriggeredLineGames
     private static CardSubtype Subtype(string word)
     {
         var singular = word switch { "Elves" or "Elve" => "Elf", "Wolves" => "Wolf", "Dwarves" => "Dwarf", _ => word };
-        if (Enum.TryParse<CardSubtype>(singular, out var type)
-            || singular.EndsWith('s') && Enum.TryParse(singular[..^1], out type)) return type;
+        if (Enum.TryParse<CardSubtype>(singular, out var type)) return type;
+        if (AffectedGroupFamily.SubtypeByPlural(word) is { } plural) return plural;
+        if (singular.EndsWith('s') && Enum.TryParse(singular[..^1], out type)) return type;
         throw new NotSupportedException($"The games do not know the word '{word}'.");
     }
 

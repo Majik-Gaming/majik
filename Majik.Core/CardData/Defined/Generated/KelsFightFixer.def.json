@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "KelsFightFixer", "name": "Kels, Fight Fixer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Azra", "Warlock"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{U/B}"},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "Kels"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

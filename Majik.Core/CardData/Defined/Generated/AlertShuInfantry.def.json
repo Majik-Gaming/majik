@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AlertShuInfantry", "name": "Alert Shu Infantry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

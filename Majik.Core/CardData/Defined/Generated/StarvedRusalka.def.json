@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "StarvedRusalka", "name": "Starved Rusalka",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{G}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

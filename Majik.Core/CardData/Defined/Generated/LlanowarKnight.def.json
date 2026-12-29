@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LlanowarKnight", "name": "Llanowar Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Black"}]
+  }]}
+}

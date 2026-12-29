@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/AffectedGroupFamily.Declarations.cs	Majik.Core.Api.Tests	class	Families.StaticGroupClausesInAGameTests	-	Live group membership and clause round trips
+Majik.Core/CardText/Families/StaticClause.Groups.cs	Majik.Core.Api.Tests	class	Families.StaticGroupClausesInAGameTests	-	Condition and recipient changes
+Majik.Core/Targeting/Selector.cs	Majik.Core.Api.Tests	class	Families.StaticGroupCostTests	-	Source condition work and recipient visits
+Majik.Core/Players/Agents/StaticGroupPolicy.cs	Majik.Core.Api.Tests	class	Families.StaticGroupBotGameTests	-	Both bots use the public group bonuses

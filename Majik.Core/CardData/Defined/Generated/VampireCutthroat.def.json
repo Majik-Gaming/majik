@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "VampireCutthroat", "name": "Vampire Cutthroat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Skulk"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

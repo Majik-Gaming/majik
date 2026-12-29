@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GoblinBoarders", "name": "Goblin Boarders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Pirate"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 1,
+      "condition": {"$type": "YouAttackedWithAtLeast", "creatures": 1}
+    }]
+  }]}
+}

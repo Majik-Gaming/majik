@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "WhirlwingStormbroodDynamicSoar", "name": "Whirlwing Stormbrood // Dynamic Soar",
+  "definition": {
+    "faces": [
+      {
+        "printed": {
+          "name": "Whirlwing Stormbrood", "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Dragon"],
+          "power": 4, "toughness": 3
+        },
+        "abilities": [
+          {"$type": "Keyword", "name": "Flash"},
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Sorcery"},
+            "right": {"$type": "Subtype", "value": "Dragon"},
+            "usesAnd": true
+          }}
+        ]
+      },
+      {
+        "printed": {"name": "Dynamic Soar", "manaCost": "{2}{G}", "types": ["Sorcery"], "subtypes": ["Omen"]},
+        "spell": {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "+1/+1"},
+            "count": 3
+          },
+          "targets": [{
+            "description": "target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          }]
+        }
+      }
+    ],
+    "layout": "Adventure"
+  }
+}

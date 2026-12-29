@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BarkformHarvester", "name": "Barkform Harvester",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Shapeshifter"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Changeling"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "LibraryBottom"
+        },
+        "targets": [{
+          "description": "target card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

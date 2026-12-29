@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StensiaBloodhall", "name": "Stensia Bloodhall",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{B}{R}"}, "TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this land"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      }
+    ]
+  }]}
+}

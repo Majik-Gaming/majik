@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "MastersRebuke", "name": "Master's Rebuke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage",
+        "amount": {"$type": "TargetPower", "slot": 0},
+        "recipient": {"$type": "Target", "slot": 1},
+        "dealer": {"$type": "Target", "slot": 0}
+      },
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "target creature or planeswalker you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]},
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }
+      ]
+    }
+  }]}
+}

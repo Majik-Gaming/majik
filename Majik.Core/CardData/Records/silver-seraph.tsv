@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silver Seraph	hash	34b827d1dba73654	
+Silver Seraph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W}{W} Creature — Angel 6/6
+Silver Seraph	1	family:combat-keyword(flying)	Flying
+Silver Seraph	2	family:static-bonus(group-clause Threshold — Other creatures you control get +2/+2 as long as there are seven or more cards in your graveyard.)	Threshold — Other creatures you control get +2/+2 as long as there are seven or more cards in your graveyard.

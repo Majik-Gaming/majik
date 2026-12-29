@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DuskFeaster", "name": "Dusk Feaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "requirement": {"$type": "GraveyardCount",
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        }
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Edgewalker", "name": "Edgewalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 0,
+      "filter": {"$type": "Subtype", "value": "Cleric"},
+      "coloredOnly": true,
+      "pips": {"white": 1, "black": 1}
+    }]
+  }]}
+}

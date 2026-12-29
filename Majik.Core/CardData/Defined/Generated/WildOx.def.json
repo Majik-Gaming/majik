@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WildOx", "name": "Wild Ox",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Ox"], "power": 3, "toughness": 3},
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

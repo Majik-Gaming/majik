@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TidalTerror", "name": "Tidal Terror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Octopus"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "TapPermanents", "noun": "creatures", "count": 2, "excludeSource": true},
+          "then": {"$type": "RestrictCombat",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "restrictions": ["CannotBeBlocked"]
+          }
+        }
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Island"}]
+      }
+    ]
+  }]}
+}

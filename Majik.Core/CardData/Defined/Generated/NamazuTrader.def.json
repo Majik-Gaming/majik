@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "NamazuTrader", "name": "Namazu Trader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Fish", "Citizen"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}},
+          {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}, "join": "And"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Artifact"}
+              ]},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature or artifact"
+          },
+          "then": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+        }
+      }
+    ]
+  }]}
+}

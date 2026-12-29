@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HeadOfSecurity", "name": "Head of Security",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Andorian", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

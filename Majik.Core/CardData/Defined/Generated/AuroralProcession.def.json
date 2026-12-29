@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AuroralProcession", "name": "Auroral Procession",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

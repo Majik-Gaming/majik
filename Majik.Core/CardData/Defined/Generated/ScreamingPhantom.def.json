@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ScreamingPhantom", "name": "Screaming Phantom",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 1}
+      }
+    ]
+  }]}
+}

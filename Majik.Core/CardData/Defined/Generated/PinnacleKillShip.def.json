@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "PinnacleKillShip", "name": "Pinnacle Kill-Ship",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Spacecraft"},
+        "effect": {"$type": "DealDamage", "amount": 10,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 7,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 7, "toughness": 7}
+      }
+    ]
+  }]}
+}

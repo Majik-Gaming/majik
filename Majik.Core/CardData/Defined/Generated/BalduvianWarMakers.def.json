@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BalduvianWarMakers", "name": "Balduvian War-Makers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Rampage", "value": 1}]
+  }]}
+}

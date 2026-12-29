@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DreamsOfLaguna", "name": "Dreams of Laguna",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{U}"}]}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

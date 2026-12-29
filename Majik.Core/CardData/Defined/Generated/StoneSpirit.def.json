@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StoneSpirit", "name": "Stone Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Spirit"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

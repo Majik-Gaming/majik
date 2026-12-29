@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SigiledSentinel", "name": "Sigiled Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Backup", "value": 1},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 1, "abilities": [{"$type": "Keyword", "name": "Vigilance"}]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Vigilance"}
+    ]
+  }]}
+}

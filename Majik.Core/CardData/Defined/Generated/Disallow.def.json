@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Disallow", "name": "Disallow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell, activated ability, or triggered ability",
+        "filter": {"$type": "StackObjectSelector", "kinds": "Any"}
+      }]
+    }
+  }]}
+}

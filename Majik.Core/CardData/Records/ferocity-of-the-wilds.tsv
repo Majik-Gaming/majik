@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ferocity of the Wilds	hash	b08be5ce8558e9dd	
+Ferocity of the Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Ferocity of the Wilds	1	family:static-bonus(group-clause Attacking non-Human creatures you control get +1/+0 and have trample.)	Attacking non-Human creatures you control get +1/+0 and have trample.

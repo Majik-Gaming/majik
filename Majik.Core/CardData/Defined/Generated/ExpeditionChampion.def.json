@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ExpeditionChampion", "name": "Expedition Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [{"$type": "HasCardSubtype", "subtype": "Warrior"}, "NotTheSource"]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

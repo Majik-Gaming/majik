@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FalconWingedWonder", "name": "Falcon, Winged Wonder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Falcon"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Bird", "Scout"], "keywords": ["Flying"],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TriggeredAbilityDef",
+              "when": {"$type": "AttacksSelf", "printedReference": "Redwing"},
+              "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+            }],
+            "join": "And"
+          }],
+          "legendary": true, "named": "Redwing"
+        },
+        "word": "Avian Telepathy"
+      }
+    ]
+  }]}
+}

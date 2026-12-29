@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DragonMoose", "name": "Dragon Moose",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Elk"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

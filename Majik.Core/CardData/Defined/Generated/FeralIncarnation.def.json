@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FeralIncarnation", "name": "Feral Incarnation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hindering Touch	hash	93b40558a44857c8	
+Hindering Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Hindering Touch	1	family:spell-instruction(counter;counter target spell unless its controller pays {2})	Counter target spell unless its controller pays {2}.
+Hindering Touch	2	family:storm(1)	Storm

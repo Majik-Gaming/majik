@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AnabaAncestor", "name": "Anaba Ancestor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Spirit"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "another target Minotaur creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Minotaur"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

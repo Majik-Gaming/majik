@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MishrasSelfReplicator", "name": "Mishra's Self-Replicator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["AssemblyWorker"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": "Historic", "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this creature"},
+          "count": 1
+        }
+      }
+    }]
+  }]}
+}

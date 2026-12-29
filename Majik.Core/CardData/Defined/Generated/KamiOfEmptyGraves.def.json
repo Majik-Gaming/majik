@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KamiOfEmptyGraves", "name": "Kami of Empty Graves",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Soulshift", "value": 3}]
+  }]}
+}

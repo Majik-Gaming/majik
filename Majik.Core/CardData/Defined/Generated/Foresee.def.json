@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Foresee", "name": "Foresee",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 4}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

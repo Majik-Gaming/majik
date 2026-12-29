@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Earthblighter", "name": "Earthblighter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{B}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "count": 1, "noun": "a Goblin"
+        }
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RakshaGoldenCub", "name": "Raksha Golden Cub",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "SourceMatches", "condition": {"$type": "WithAttached", "attachment": {
+            "$type": "HasCardSubtype", "subtype": "Equipment"
+          }}},
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Cat"},
+            "ControlledByYou"
+          ]}
+        ]}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Double strike"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

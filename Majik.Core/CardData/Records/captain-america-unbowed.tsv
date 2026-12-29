@@ -1,0 +1,5 @@
+card	line	proved by	text
+Captain America, Unbowed	hash	8e083de6258ff8ff	
+Captain America, Unbowed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Soldier Hero 3/4
+Captain America, Unbowed	1	family:flash(this)	Flash
+Captain America, Unbowed	2	family:triggered(enters;When ~ enters^ Soldiers and Heroes you control gain indestructible until end of turn.)	When Captain America enters, Soldiers and Heroes you control gain indestructible until end of turn.

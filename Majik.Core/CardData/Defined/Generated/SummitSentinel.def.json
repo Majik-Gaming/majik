@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SummitSentinel", "name": "Summit Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Elemental", "Soldier"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

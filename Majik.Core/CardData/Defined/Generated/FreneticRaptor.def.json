@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FreneticRaptor", "name": "Frenetic Raptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Dinosaur", "Beast"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Beast"}},
+      "changes": ["CantBlock"]
+    }]
+  }]}
+}

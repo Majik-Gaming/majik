@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "CalderaPyremaw", "name": "Caldera Pyremaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {
+            "effect": {"$type": "DealDamage",
+              "amount": {"$type": "SourcePower", "printedReference": "its"},
+              "recipient": {"$type": "Target", "slot": 0},
+              "printedSource": "this creature"
+            },
+            "join": "SentenceThen"
+          }
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

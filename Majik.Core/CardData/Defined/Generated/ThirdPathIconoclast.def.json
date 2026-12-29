@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThirdPathIconoclast", "name": "Third Path Iconoclast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Soldier"], "keywords": [], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

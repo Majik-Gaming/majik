@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "HeroesRemembered", "name": "Heroes Remembered",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{W}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 10, "mana": "{W}"}],
+    "spell": {"effect": {"$type": "GainLife", "amount": 20}}
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CrowOfDarkTidings", "name": "Crow of Dark Tidings",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Bird"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2}
+      }
+    ]
+  }]}
+}

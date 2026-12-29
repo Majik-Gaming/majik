@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "YavimayaAncients", "name": "Yavimaya Ancients",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 2, "toughness": 7
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 1, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

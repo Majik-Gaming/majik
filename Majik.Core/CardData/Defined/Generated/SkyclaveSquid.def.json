@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SkyclaveSquid", "name": "Skyclave Squid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Squid"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "AttackAsThoughNoDefender", "who": {"$type": "ThisObject",
+          "printedReference": "this creature"
+        }},
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

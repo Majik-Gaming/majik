@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "OtterPenguin", "name": "Otter-Penguin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Otter", "Bird"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      ]}
+    }]
+  }]}
+}

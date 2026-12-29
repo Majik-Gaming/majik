@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RainOfBlades", "name": "Rain of Blades",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 1,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow"
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

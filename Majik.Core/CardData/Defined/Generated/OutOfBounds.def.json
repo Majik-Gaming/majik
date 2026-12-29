@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "OutOfBounds", "name": "Out of Bounds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Assist"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

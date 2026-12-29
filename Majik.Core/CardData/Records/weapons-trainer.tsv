@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weapons Trainer	hash	5cda607f9809069e	
+Weapons Trainer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Soldier Ally 3/2
+Weapons Trainer	1	family:static-bonus(group-clause Other creatures you control get +1/+0 as long as you control an Equipment.)	Other creatures you control get +1/+0 as long as you control an Equipment.

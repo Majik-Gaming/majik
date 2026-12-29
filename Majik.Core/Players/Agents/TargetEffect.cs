@@ -104,7 +104,7 @@ public readonly record struct TargetEffect(
     }
 
     // A card of several faces says nothing until one of them is announced (CR 709.3a).
-    private static EffectDef? PrintedEffect(ICard card) => card is Card { Definition: { } printed } defined
+    internal static EffectDef? PrintedEffect(ICard card) => card is Card { Definition: { } printed } defined
         ? (printed.Faces is [var only] ? only : printed.AnnouncedFace(defined))?.Spell?.Effect : null;
 
     /// <summary>The instruction a target request belongs to and its slot there: a mode's targets are the mode's own (CR 700.2c),
@@ -139,6 +139,8 @@ public readonly record struct TargetEffect(
         // CR 701.6a: countering is harm, and does nothing to a spell that can't be countered.
         if (effect is EffectDef.CounterSpell counter)
             return counter.Slot == slot ? new TargetEffect(TargetPolarity.Harmful, Counters: true) : null;
+        if (effect is EffectDef.MayPay { Then: null, Otherwise: EffectDef.CounterSpell unpaid })
+            return OfSlot(unpaid, slot);
         if (effect is EffectDef.CounterThenCast then) return OfSlot(then.Counter, slot);
         if (effect is EffectDef.DivideDamage divided)
             return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WhiteAuracite", "name": "White Auracite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this artifact"
+        },
+        "targets": [{
+          "description": "target nonland permanent an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByAnOpponent"
+          ]}}
+        }]
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}"]}
+    ]
+  }]}
+}

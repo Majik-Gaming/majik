@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "PhyrexianWalker", "name": "Phyrexian Walker",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{0}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Construct"], "power": 0,
+    "toughness": 3
+  }}]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VodalianHypnotist", "name": "Vodalian Hypnotist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}, "TapSelf"],
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

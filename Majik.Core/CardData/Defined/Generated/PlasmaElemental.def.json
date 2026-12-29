@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PlasmaElemental", "name": "Plasma Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

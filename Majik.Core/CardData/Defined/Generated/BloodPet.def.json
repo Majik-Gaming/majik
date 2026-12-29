@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BloodPet", "name": "Blood Pet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Thrull"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}"], "sacrificeSelf": true, "tap": false}]
+  }]}
+}

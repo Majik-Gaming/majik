@@ -36,17 +36,21 @@ public sealed class ZoneCostModifierTests(ITestOutputHelper output)
         card.Abilities.Should().NotContain(ability => ability is CostReductionAbility);
         var modifiers = card.Abilities.OfType<CostModifierAbility>().ToArray();
         var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Single(line => line.Number == paragraph);
-        var expected = OwnSpellCostFamily.Parse(printed.Text)?.Count ?? 1;
-        Assert.Equal(expected, modifiers.Length);
+        var clauses = OwnSpellCostFamily.Parse(printed.Text);
+        Assert.Equal(clauses?.Count ?? 1, modifiers.Length);
+        var declared = NamedCardFactory.DeclaredDefinitionOf(name) is not null;
+        // A generated definition holds one modifier for each sentence of the paragraph.
+        if (declared && clauses is { Count: > 1 } several) Assert.Equal(several, modifiers.Select(modifier => modifier.Definition));
         Assert.All(modifiers, modifier =>
         {
-            if (NamedCardFactory.DeclaredDefinitionOf(name) is null)
+            if (!declared)
             {
                 var source = modifier.Definition.SourceParagraph!.Value;
                 source.Number.Should().Be(paragraph);
                 source.Text.Should().Be(printed.Text);
             }
-            new CostModifierFamily().Render(modifier.Definition, null!).Should().Be(printed.Text);
+            if (!declared || modifiers.Length == 1)
+                new CostModifierFamily().Render(modifier.Definition, null!).Should().Be(printed.Text);
             modifier.Definition.Lifetime.Should().Be(ModifierLifetime.ThisSpell);
         });
     }

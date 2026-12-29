@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OboroPalaceInTheClouds", "name": "Oboro, Palace in the Clouds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "Oboro"}
+      }
+    ]
+  }]}
+}

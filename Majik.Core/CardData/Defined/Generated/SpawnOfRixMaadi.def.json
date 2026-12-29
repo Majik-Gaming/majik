@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SpawnOfRixMaadi", "name": "Spawn of Rix Maadi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{R}", "types": ["Creature"], "subtypes": ["Horror"], "power": 5, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unleash"}]
+  }]}
+}

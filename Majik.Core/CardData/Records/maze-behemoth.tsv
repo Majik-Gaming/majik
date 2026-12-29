@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maze Behemoth	hash	70cd2a28f8980f36	
+Maze Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Elemental 5/4
+Maze Behemoth	1	family:combat-keyword(trample)	Trample
+Maze Behemoth	2	family:static-bonus(group-clause Multicolored creatures you control have trample.)	Multicolored creatures you control have trample.

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CostlyPlunder", "name": "Costly Plunder",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "count": 1, "noun": "an artifact or creature"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

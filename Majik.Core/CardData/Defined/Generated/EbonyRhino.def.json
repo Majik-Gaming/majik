@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "EbonyRhino", "name": "Ebony Rhino",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Rhino"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MineshaftSpider", "name": "Mineshaft Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2},
+        "optional": true
+      }
+    ]
+  }]}
+}

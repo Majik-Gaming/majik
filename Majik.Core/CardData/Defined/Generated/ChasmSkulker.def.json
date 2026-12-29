@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ChasmSkulker", "name": "Chasm Skulker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Squid", "Horror"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "SourceCounters",
+            "counter": {"name": "+1/+1"},
+            "printedReference": "this creature", "xWording": true
+          },
+          "power": 1, "toughness": 1, "colors": ["Blue"], "subtypes": ["Squid"], "keywords": ["Islandwalk"]
+        }
+      }
+    ]
+  }]}
+}

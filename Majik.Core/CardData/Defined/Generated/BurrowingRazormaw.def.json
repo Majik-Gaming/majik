@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BurrowingRazormaw", "name": "Burrowing Razormaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 4}
+    }]
+  }]}
+}

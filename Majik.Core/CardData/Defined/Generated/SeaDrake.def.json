@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SeaDrake", "name": "Sea Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnToOwnersHand",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "oneOwner": true
+        },
+        "targets": [{
+          "description": "two target lands you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}},
+          "min": 2, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

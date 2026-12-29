@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Malfunction", "name": "Malfunction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted",
+          "anyPermanent": true
+        }}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

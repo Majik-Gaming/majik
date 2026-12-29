@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "FoulOrchard", "name": "Foul Orchard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]}]
+  }]}
+}

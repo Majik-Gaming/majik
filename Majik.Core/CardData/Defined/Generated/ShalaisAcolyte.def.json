@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShalaisAcolyte", "name": "Shalai's Acolyte",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{G}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Shalai's Acolyte"
+      }
+    ]
+  }]}
+}

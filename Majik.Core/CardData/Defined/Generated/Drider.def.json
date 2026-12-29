@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Drider", "name": "Drider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Elf", "Spider"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Spider"], "keywords": ["Reach", "Menace"]
+        }
+      }
+    ]
+  }]}
+}

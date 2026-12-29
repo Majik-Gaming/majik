@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RowansStalwarts", "name": "Rowan's Stalwarts",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 5, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Rowan, Fearless Sparkmage"},
+        "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+      },
+      "optional": true
+    }]
+  }]}
+}

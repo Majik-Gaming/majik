@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HungrySpriggan", "name": "Hungry Spriggan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Delete", "name": "Delete",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Artifact"}}
+        ]}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

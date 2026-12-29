@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BaronAirshipKingdom", "name": "Baron, Airship Kingdom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}", "{R}"]}]
+  }]}
+}

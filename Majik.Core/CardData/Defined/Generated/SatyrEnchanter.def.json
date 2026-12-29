@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SatyrEnchanter", "name": "Satyr Enchanter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Satyr", "Druid"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Enchantment"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

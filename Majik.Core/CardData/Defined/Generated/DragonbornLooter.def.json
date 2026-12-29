@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DragonbornLooter", "name": "Dragonborn Looter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Dragon", "Rogue"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 1},
+        {"$type": "Discard", "count": 1}
+      ]}
+    }]
+  }]}
+}

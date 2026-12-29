@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DeployToTheFront", "name": "Deploy to the Front",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardType", "type": "Creature"}
+      }}},
+      "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+    }}
+  }]}
+}

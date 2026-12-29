@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CrookedCustodian", "name": "Crooked Custodian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Rogue"], "power": 3, "toughness": 2
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

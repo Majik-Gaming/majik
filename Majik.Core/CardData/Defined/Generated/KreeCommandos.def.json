@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "KreeCommandos", "name": "Kree Commandos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kree", "Soldier", "Villain"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Prowess"}
+    ]
+  }]}
+}

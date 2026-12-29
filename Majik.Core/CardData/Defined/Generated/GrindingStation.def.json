@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GrindingStation", "name": "Grinding Station",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Artifact"},
+            "count": 1, "noun": "an artifact"
+          }
+        ],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Artifact"}
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this artifact"}},
+        "optional": true
+      }
+    ]
+  }]}
+}

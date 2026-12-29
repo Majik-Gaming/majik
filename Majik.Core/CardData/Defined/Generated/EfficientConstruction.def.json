@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EfficientConstruction", "name": "Efficient Construction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Artifact"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WallOfWonder", "name": "Wall of Wonder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Wall"], "power": 1, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}{U}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "power": 4, "toughness": -4, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "AttackAsThoughNoDefender", "who": {"$type": "ThisObject",
+            "printedReference": "This creature"
+          }}
+        ]}
+      }
+    ]
+  }]}
+}

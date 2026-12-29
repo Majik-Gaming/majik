@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TattermungeManiac", "name": "Tattermunge Maniac",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R/G}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

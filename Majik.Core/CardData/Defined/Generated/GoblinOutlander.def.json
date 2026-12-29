@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GoblinOutlander", "name": "Goblin Outlander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "White"}]
+  }]}
+}

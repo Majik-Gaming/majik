@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PantherRobot", "name": "Panther Robot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{10}", "types": ["Creature", "Artifact"], "subtypes": ["Cat", "Robot"], "power": 8,
+      "toughness": 8
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Type", "value": "Artifact"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

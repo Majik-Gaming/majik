@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RodOfRuin", "name": "Rod of Ruin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this artifact"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

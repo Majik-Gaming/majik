@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -23,6 +24,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// through <see cref="GameFacade"/>, deck-built cards, scripted seats.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("Exercises how announced X carries through the client cast prompt, mana payment, and spell effects.")]
 public sealed class XCostsInAGameTests
 {
     /// <summary>The Yawgmoth deck's name for Walking Ballista.</summary>
@@ -397,24 +399,21 @@ public sealed class XCostsInAGameTests
         bears.Zone.Should().Be(countered ? ZoneType.Graveyard : ZoneType.Battlefield,
             countered ? $"Alice cannot pay {{{x}}}" : "Alice pays {0} (CR 118.5)");
     }
-    // "Counter target spell unless its controller pays {X}." binds whole
-    // through the counter-unless template (#4011, #3538): Syncopate exiles
-    // what it counters, Clash of Wills does not. Neither has its own
-    // definition, so the template's {X} is what is asked and paid; Alice
-    // tapped out for Grizzly Bears cannot pay X = 1, and pays {0} at X = 0.
+    // Syncopate exiles what it counters and Clash of Wills uses the graveyard.
+    // Alice taps out for Grizzly Bears, so she cannot pay X = 1 and can pay {0} at X = 0.
     [Theory]
     [InlineData("Syncopate", 1, ZoneType.Exile)]
     [InlineData("Syncopate", 0, ZoneType.Battlefield)]
     [InlineData("Clash of Wills", 1, ZoneType.Graveyard)]
-    public async Task CounterUnlessPaysX_BoundByTheTemplate_UsesTheChosenX(string counter, int x, ZoneType bearsEnd) =>
-        await CounterUnlessTemplate(counter, x, bearsEnd, tapped: x + 1);
+    public async Task CounterUnlessPaysX_UsesTheChosenXAndPrintedDestination(string counter, int x, ZoneType bearsEnd) =>
+        await CastCounterAgainstBears(counter, x, bearsEnd, tapped: x + 1);
 
     // A listed spell type (CR 205.2a): Scatter Ray counters an artifact or
     // creature spell unless its controller pays {4}; Alice tapped out for
     // Grizzly Bears cannot.
     [Fact]
     public async Task CounterUnlessPays_ATypeListedSpell_IsCountered() =>
-        await CounterUnlessTemplate("Scatter Ray", 0, ZoneType.Graveyard, tapped: 2);
+        await CastCounterAgainstBears("Scatter Ray", 0, ZoneType.Graveyard, tapped: 2);
 
     // Thassa's Rebuff: X is Bob's devotion to blue as it resolves (CR 700.5).
     // With Delver of Secrets ({U}) it is 1 and tapped-out Alice cannot pay;
@@ -423,14 +422,14 @@ public sealed class XCostsInAGameTests
     [InlineData(true, ZoneType.Graveyard)]
     [InlineData(false, ZoneType.Battlefield)]
     public async Task ThassasRebuff_AsksBobsDevotionToBlue(bool delver, ZoneType bearsEnd) =>
-        await CounterUnlessTemplate("Thassa's Rebuff", 0, bearsEnd, tapped: 2, bobAlso: delver ? ["Delver of Secrets"] : []);
+        await CastCounterAgainstBears("Thassa's Rebuff", 0, bearsEnd, tapped: 2, bobAlso: delver ? ["Delver of Secrets"] : []);
 
     // "nonartifact spell" (Revolutionary Rebuff): Grizzly Bears is one.
     [Fact]
     public async Task RevolutionaryRebuff_CountersANonartifactSpell() =>
-        await CounterUnlessTemplate("Revolutionary Rebuff", 0, ZoneType.Graveyard, tapped: 2);
+        await CastCounterAgainstBears("Revolutionary Rebuff", 0, ZoneType.Graveyard, tapped: 2);
 
-    private async Task CounterUnlessTemplate(string counter, int x, ZoneType bearsEnd, int tapped, string[]? bobAlso = null)
+    private async Task CastCounterAgainstBears(string counter, int x, ZoneType bearsEnd, int tapped, string[]? bobAlso = null)
     {
         var t = LiveTable.Create(
             new Seat(Hand: ["Grizzly Bears"], Battlefield: Lands("Forest", 2)),

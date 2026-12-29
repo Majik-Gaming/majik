@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalismanOfHierarchy", "name": "Talisman of Hierarchy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"], "damageToController": 1}
+    ]
+  }]}
+}

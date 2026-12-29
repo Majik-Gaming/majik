@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BankruptInBlood", "name": "Bankrupt in Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 2, "noun": "two creatures"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

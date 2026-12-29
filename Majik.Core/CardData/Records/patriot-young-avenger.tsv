@@ -1,0 +1,5 @@
+card	line	proved by	text
+Patriot, Young Avenger	hash	73391ee2e6a2f575	
+Patriot, Young Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/W} Legendary Creature — Human Hero 3/2
+Patriot, Young Avenger	1	family:prowess(prowess)	Prowess
+Patriot, Young Avenger	2	family:static-bonus(group-clause As long as ~ is equipped%2C other creatures you control get +1/+0.)	As long as Patriot is equipped, other creatures you control get +1/+0.

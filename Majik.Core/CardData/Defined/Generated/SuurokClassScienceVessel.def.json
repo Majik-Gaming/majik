@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SuurokClassScienceVessel", "name": "Suurok-Class Science Vessel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 5,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 3, "toughness": 2}
+      }
+    ]
+  }]}
+}

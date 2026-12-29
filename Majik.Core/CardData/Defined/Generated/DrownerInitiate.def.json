@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DrownerInitiate", "name": "Drowner Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Color", "value": "Blue"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2}
+      },
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

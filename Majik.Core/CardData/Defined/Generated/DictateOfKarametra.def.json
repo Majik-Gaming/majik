@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DictateOfKarametra", "name": "Dictate of Karametra",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TappedForManaDef", "wording": "APlayerTaps",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "forColorless": false, "adds": null, "additional": false
+      }
+    ]
+  }]}
+}

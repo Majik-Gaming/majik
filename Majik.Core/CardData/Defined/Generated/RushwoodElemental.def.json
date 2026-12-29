@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RushwoodElemental", "name": "Rushwood Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

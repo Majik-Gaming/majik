@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FearOfIsolation", "name": "Fear of Isolation",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Enchantment"], "subtypes": ["Nightmare"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "ReturnPermanents", "count": 1, "noun": "a permanent"}]},
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

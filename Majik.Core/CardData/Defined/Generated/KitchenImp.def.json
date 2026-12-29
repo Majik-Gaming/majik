@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "KitchenImp", "name": "Kitchen Imp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{B}"}}
+    ]
+  }]}
+}

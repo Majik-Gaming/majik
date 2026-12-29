@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "KyoshiWarriorGuard", "name": "Kyoshi Warrior Guard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Ally"], "power": 2,
+    "toughness": 3
+  }}]}
+}

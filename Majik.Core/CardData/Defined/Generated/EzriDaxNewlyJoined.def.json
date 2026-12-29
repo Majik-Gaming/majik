@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EzriDaxNewlyJoined", "name": "Ezri Dax, Newly Joined",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Trill", "Advisor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EntersAsCopyDef", "origin": "Ezri Dax, Newly Joined", "zone": "Graveyard", "from": "You",
+        "anyOf": [{"type": "Creature"}],
+        "except": {
+          "name": "Ezri Dax, Newly Joined", "addSubtypes": ["Trill"], "addSupertypes": ["Legendary"]
+        },
+        "filter": {"$type": "GraveyardArrival", "origin": "Battlefield"}
+      }
+    ]
+  }]}
+}

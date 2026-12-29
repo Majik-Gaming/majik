@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CosmicEpiphany", "name": "Cosmic Epiphany",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": {"$type": "InView", "expression": {"$type": "CountOf",
+      "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Instant"},
+            {"$type": "HasCardType", "type": "Sorcery"}
+          ]}
+        ]},
+        "zone": "Graveyard"
+      }
+    }}}}
+  }]}
+}

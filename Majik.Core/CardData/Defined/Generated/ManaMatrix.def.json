@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ManaMatrix", "name": "Mana Matrix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Enchantment"},
+        "usesAnd": true
+      }
+    }]
+  }]}
+}

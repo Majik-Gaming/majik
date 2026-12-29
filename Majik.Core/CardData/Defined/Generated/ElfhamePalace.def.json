@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ElfhamePalace", "name": "Elfhame Palace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}]
+  }]}
+}

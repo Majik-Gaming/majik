@@ -32,7 +32,12 @@ internal sealed class StaticBonusGroupWorld
     private static int _hosts;
 
     /// <summary>One printed line of the source: its group and what it gives.</summary>
-    internal sealed record Line(ZoneSelector Group, (int Power, int Toughness)? Change, IReadOnlyList<string> Keywords);
+    internal sealed record Line(ZoneSelector Group, (int Power, int Toughness)? Change, IReadOnlyList<string> Keywords,
+        ObjectFilter? Condition = null);
+
+    internal Permanent? Source { get; set; }
+
+    internal IReadOnlyList<ObjectFilter> Conditions => [.. _lines.Select(line => line.Condition).OfType<ObjectFilter>().Distinct()];
 
     private sealed record Member(Permanent Permanent, Dictionary<ObjectFilter, bool> Terms,
         (int Power, int Toughness) Stats, string[] Keywords);
@@ -50,12 +55,16 @@ internal sealed class StaticBonusGroupWorld
     internal bool ReadsEntryHistory => _lines.Any(line => line.Group.Filter.ReadsEntryHistory);
 
     // What a member of those terms gets from the source's lines together.
-    private ((int Power, int Toughness) Change, string[] Keywords) Given(Dictionary<ObjectFilter, bool> terms)
+    private ((int Power, int Toughness) Change, string[] Keywords) Given(
+        Dictionary<ObjectFilter, bool> terms, IEnumerable<Line> activeLines)
     {
-        var held = _lines.Where(l => Eval(l.Group.Filter, terms)).ToList();
+        var held = activeLines.Where(l => Eval(l.Group.Filter, terms)).ToList();
         return ((held.Sum(l => l.Change?.Power ?? 0), held.Sum(l => l.Change?.Toughness ?? 0)),
             [.. held.SelectMany(l => l.Keywords).Select(k => k.ToLowerInvariant()).Distinct()]);
     }
+
+    private Line[] ActiveLines() => [.. _lines.Where(line => line.Condition is null || Source is null
+        || StaticGroupConditionGame.Holds(_game, Source, line.Condition))];
 
     private void Collect(ObjectFilter filter)
     {
@@ -77,7 +86,15 @@ internal sealed class StaticBonusGroupWorld
                 .ToDictionary(x => x.t, x => x.on))
             : Enumerable.Range(-1, _terms.Count + 1).Select(off => _terms.Select((t, i) => (t, on: i != off))
                 .ToDictionary(x => x.t, x => x.on));
-        return all.Where(Buildable);
+        return all.Concat(IndividualSubtypes()).Where(Buildable);
+    }
+
+    // In a long subtype list, exercise each arm on its own as well as the overlap.
+    private IEnumerable<Dictionary<ObjectFilter, bool>> IndividualSubtypes()
+    {
+        if (_terms.Count <= 5) yield break;
+        foreach (var subtype in _terms.OfType<ObjectFilter.HasCardSubtype>())
+            yield return _terms.ToDictionary(term => term, term => term is not ObjectFilter.HasCardSubtype || term.Equals(subtype));
     }
 
     // This fixture uses the source's controller and an opponent. Their controller terms are complementary.
@@ -104,7 +121,9 @@ internal sealed class StaticBonusGroupWorld
         var controller = belongsToOpponent ? _foe : _you;
         var effects = _game.Services.Effects;
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
-        var host = CardDefinition.Creature($"Fixture Host {++_hosts}", "{4}{W}", 3, 5);
+        var mana = terms.Keys.OfType<ObjectFilter.PermanentManaValue>().SingleOrDefault();
+        var cost = mana is null ? 5 : terms[mana] ? mana.Value : Math.Max(0, mana.Value + (mana.AtLeast == true ? -1 : 1));
+        var host = CardDefinition.Creature($"Fixture Host {++_hosts}", $"{{{cost}}}", 3, 5);
         var permanent = _game.Place(controller, (Permanent)DefinitionBuild.Build(host.Build(), controller));
         if (terms.Any(term => term is { Key: ObjectFilter.EnteredThisTurn, Value: true }))
         {
@@ -119,7 +138,9 @@ internal sealed class StaticBonusGroupWorld
         }
 
         var colours = terms.Where(t => t.Value).Select(t => t.Key).OfType<ObjectFilter.HasColor>().Select(c => c.Color).ToList();
-        if (terms.Keys.OfType<ObjectFilter.HasColor>().Any())
+        if (terms.TryGetValue(ObjectFilter.Multicolored, out var multicolored) && multicolored)
+            colours.AddRange([ManaColor.White, ManaColor.Blue]);
+        if (terms.Keys.OfType<ObjectFilter.HasColor>().Any() || terms.ContainsKey(ObjectFilter.Multicolored))
         {
             if (colours.Count == 0)
                 colours.Add(new[] { ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green }
@@ -143,7 +164,11 @@ internal sealed class StaticBonusGroupWorld
             switch (term)
             {
                 case ObjectFilter.HasCardType t: effects.Register(TypeEffects.AddType(permanent, t.Type)); break;
-                case ObjectFilter.HasCardSubtype s: effects.Register(TypeEffects.AddSubtype(permanent, s.Subtype)); break;
+                case ObjectFilter.HasCardSubtype s:
+                    if (SubtypeClasses.PermanentType(s.Subtype) is { } type && type != CardType.Creature)
+                        effects.Register(TypeEffects.AddType(permanent, type));
+                    effects.Register(TypeEffects.AddSubtype(permanent, s.Subtype));
+                    break;
                 case ObjectFilter.IsHistoricObject: effects.Register(TypeEffects.AddType(permanent, CardType.Artifact)); break;
                 case ObjectFilter.HasCardSupertype s: effects.Register(TypeEffects.AddSupertype(permanent, s.Supertype)); break;
                 case ObjectFilter.WithKeyword k:
@@ -176,12 +201,13 @@ internal sealed class StaticBonusGroupWorld
     /// <summary>Each permanent has exactly the change and the keywords of the lines whose group holds it.</summary>
     internal void Expect(bool there, string because)
     {
+        var active = there ? ActiveLines() : [];
         foreach (var member in _members)
         {
             var attacks = member.Terms.TryGetValue(ObjectFilter.Attacking, out var attacking) && attacking;
             var attacker = member.Permanent.Controller!;
             if (attacks) LiveAttack.Announce(LiveAttack.Declare(attacker, attacker == _you ? _foe : _you, member.Permanent));
-            var (change, keywords) = there ? Given(member.Terms) : ((0, 0), []);
+            var (change, keywords) = Given(member.Terms, active);
             var why = $"{because}: {string.Join(", ", member.Terms.Select(t => $"{(t.Value ? "" : "not ")}{t.Key}"))}";
             if (member.Permanent.IsEffectivelyCreature())
                 StaticBonusProof.Stats(member.Permanent).Should().Be(
@@ -195,7 +221,8 @@ internal sealed class StaticBonusGroupWorld
     /// <summary>A creature of the world whose groups give it <paramref name="keyword"/> and which did not have it before the
     /// source, the source's controller's where there is one; null when no group of the lines gives it to one.</summary>
     internal Permanent? Holder(string keyword) => _members
-        .Where(m => m.Permanent.IsEffectivelyCreature() && !m.Keywords.Contains(keyword) && Given(m.Terms).Keywords.Contains(keyword))
+        .Where(m => (keyword is "hexproof" or "shroud" || m.Permanent.IsEffectivelyCreature())
+            && !m.Keywords.Contains(keyword) && Given(m.Terms, _lines).Keywords.Contains(keyword))
         .OrderBy(m => m.Permanent.Controller == _you ? 0 : 1)
         .Select(m => m.Permanent).FirstOrDefault();
 
@@ -205,7 +232,7 @@ internal sealed class StaticBonusGroupWorld
         var terms = Assignments().First();
         var member = Build(terms);
         // It was measured with the source already there, so it may hold the bonus in what was measured: it did not attack.
-        var (change, keywords) = Given(terms.ToDictionary(t => t.Key, t => t.Value && t.Key is not ObjectFilter.IsAttackingNow));
+        var (change, keywords) = Given(terms.ToDictionary(t => t.Key, t => t.Value && t.Key is not ObjectFilter.IsAttackingNow), ActiveLines());
         _members.Add(member with
         {
             Stats = (member.Stats.Power - change.Power, member.Stats.Toughness - change.Toughness),

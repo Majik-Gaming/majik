@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "CurzonDaxBoundByBlood", "name": "Curzon Dax, Bound by Blood",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Trill", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Klingon"},
+            {"$type": "HasCardSubtype", "subtype": "Warrior"}
+          ]},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "Curzon Dax"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Curzon Dax"},
+        "effect": {"$type": "MayPutFromHand",
+          "what": {"$type": "Type", "value": "Creature"},
+          "maximumManaValue": 3
+        }
+      }
+    ]
+  }]}
+}

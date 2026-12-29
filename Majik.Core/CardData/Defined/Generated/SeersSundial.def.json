@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SeersSundial", "name": "Seer's Sundial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "Draw", "count": 1}
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

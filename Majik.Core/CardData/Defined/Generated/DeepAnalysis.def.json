@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DeepAnalysis", "name": "Deep Analysis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [
+      {"$type": "Mana", "cost": "{1}{U}"},
+      {"$type": "Life", "amount": 3}
+    ]}],
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

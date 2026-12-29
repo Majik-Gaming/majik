@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LoyalDrake", "name": "Loyal Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": "YouControlYourCommander", "word": "Lieutenant"
+      }
+    ]
+  }]}
+}

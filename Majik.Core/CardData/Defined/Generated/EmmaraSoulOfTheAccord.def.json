@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EmmaraSoulOfTheAccord", "name": "Emmara, Soul of the Accord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Cleric"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "Emmara"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Soldier"], "keywords": ["Lifelink"]
+      }
+    }]
+  }]}
+}

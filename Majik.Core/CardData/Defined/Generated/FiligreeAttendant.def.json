@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FiligreeAttendant", "name": "Filigree Attendant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Homunculus"], "toughness": 3,
+      "printedPower": "*", "printedToughness": "3"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou"]
+        }}},
+        "toughness": null
+      }
+    ]
+  }]}
+}

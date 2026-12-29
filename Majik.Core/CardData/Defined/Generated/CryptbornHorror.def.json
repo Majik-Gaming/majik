@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CryptbornHorror", "name": "Cryptborn Horror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/R}{B/R}", "types": ["Creature"], "subtypes": ["Horror"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "TurnCount", "fact": "OpponentLifeLost"}
+      }
+    ]
+  }]}
+}

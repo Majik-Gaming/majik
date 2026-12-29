@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StompAndHowl", "name": "Stomp and Howl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "TargetGroup", "slots": [0, 1]}},
+      "targets": [
+        {
+          "description": "target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+        },
+        {
+          "description": "target enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+        }
+      ]
+    }
+  }]}
+}

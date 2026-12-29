@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SlaveringNulls", "name": "Slavering Nulls",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Zombie"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1},
+      "if": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Swamp"}},
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DuskLegionZealot", "name": "Dusk Legion Zealot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

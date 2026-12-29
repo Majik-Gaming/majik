@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AlignedHedronNetwork", "name": "Aligned Hedron Network",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+      "effect": {"$type": "Exile",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 5, "atLeast": true}
+        ]}}},
+        "untilSourceLeaves": "this artifact"
+      }
+    }]
+  }]}
+}

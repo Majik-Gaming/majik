@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "GuardianOfFaith", "name": "Guardian of Faith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Knight"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PhaseOut", "who": {"$type": "Target", "slot": 0, "distributive": true,
+          "noEach": true
+        }},
+        "targets": [{
+          "description": "any number of other target creatures you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "min": 0, "max": 2147483647,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

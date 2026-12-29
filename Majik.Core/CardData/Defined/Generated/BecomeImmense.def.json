@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BecomeImmense", "name": "Become Immense",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 6, "toughness": 6, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

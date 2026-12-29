@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SwaggeringCorsair", "name": "Swaggering Corsair",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 1,
+      "condition": {"$type": "YouAttackedWithAtLeast", "creatures": 1}
+    }]
+  }]}
+}

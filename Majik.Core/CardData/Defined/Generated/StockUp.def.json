@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "StockUp", "name": "Stock Up",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 5, "destinations": ["Hand", "Hand"],
+      "remainder": "ChosenBottom"
+    }}
+  }]}
+}

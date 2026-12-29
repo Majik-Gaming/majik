@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ElephantAmbush", "name": "Elephant Ambush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{6}{G}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Elephant"], "keywords": []
+    }}
+  }]}
+}

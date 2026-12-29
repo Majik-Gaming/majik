@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Abundance", "name": "Abundance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "DrawReplacementDef", "whose": "You",
+      "instead": {"$type": "RevealToMatch", "match": "ChosenKind", "hit": "Hand", "remainder": "ChosenBottom"
+      },
+      "may": "Draw a card or reveal until a card of the chosen kind?"
+    }]
+  }]}
+}

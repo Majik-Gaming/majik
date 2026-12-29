@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GazeOfJustice", "name": "Gaze of Justice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "TapPermanents", "noun": "white creatures", "count": 3}]},
+      {"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{W}"}]}
+    ],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

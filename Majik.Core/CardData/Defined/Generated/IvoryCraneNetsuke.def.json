@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "IvoryCraneNetsuke", "name": "Ivory Crane Netsuke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "GainLife", "amount": 4},
+      "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "AtLeast", "count": 7}
+    }]
+  }]}
+}

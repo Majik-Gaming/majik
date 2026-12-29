@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Archivist", "name": "Archivist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

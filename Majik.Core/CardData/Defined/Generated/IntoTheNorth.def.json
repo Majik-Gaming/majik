@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "IntoTheNorth", "name": "Into the North",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardSupertype", "supertype": "Snow"},
+        {"$type": "HasCardType", "type": "Land"}
+      ]},
+      "to": "OntoTheBattlefieldTapped"
+    }}
+  }]}
+}

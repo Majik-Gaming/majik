@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HardyVeteran", "name": "Hardy Veteran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

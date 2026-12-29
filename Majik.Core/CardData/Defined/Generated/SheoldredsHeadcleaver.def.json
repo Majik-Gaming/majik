@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SheoldredsHeadcleaver", "name": "Sheoldred's Headcleaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Warrior"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}, {"$type": "Keyword", "name": "Toxic", "value": 2}]
+  }]}
+}

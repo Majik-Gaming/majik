@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Xenobotanist", "name": "Xenobotanist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Vulcan", "Scientist"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}]
+  }]}
+}

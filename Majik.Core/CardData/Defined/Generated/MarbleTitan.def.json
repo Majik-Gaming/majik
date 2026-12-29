@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MarbleTitan", "name": "Marble Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 3, "atLeast": true}
+      ]}},
+      "changes": ["CantUntapDuringStep"]
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OreadOfMountainsBlaze", "name": "Oread of Mountain's Blaze",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature", "Enchantment"], "subtypes": ["Nymph"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{R}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

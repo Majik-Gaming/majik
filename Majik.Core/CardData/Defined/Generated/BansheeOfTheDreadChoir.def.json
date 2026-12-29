@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BansheeOfTheDreadChoir", "name": "Banshee of the Dread Choir",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Myriad"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+      }
+    ]
+  }]}
+}

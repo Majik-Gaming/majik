@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Vizzerdrix", "name": "Vizzerdrix",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{6}{U}", "types": ["Creature"], "subtypes": ["Rabbit", "Beast"], "power": 6, "toughness": 6
+  }}]}
+}

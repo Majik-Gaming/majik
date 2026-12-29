@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "JunkbladeBruiser", "name": "Junkblade Bruiser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R/G}{R/G}", "types": ["Creature"], "subtypes": ["Raccoon", "Berserker"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Expend", "threshold": 4},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

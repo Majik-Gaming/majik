@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TillingTreefolk", "name": "Tilling Treefolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Druid"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "to": "Hand"
+      },
+      "targets": [{
+        "description": "up to two target land cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 2
+      }],
+      "optional": true
+    }]
+  }]}
+}

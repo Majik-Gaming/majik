@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BarbarianGeneral", "name": "Barbarian General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

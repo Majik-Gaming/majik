@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TemporalSpring", "name": "Temporal Spring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Top"}
+      },
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "TPringNeverParted", "name": "T'Pring, Never Parted",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Citizen"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "T'Pring"},
+      "effect": {"$type": "Fight", "first": 0, "second": 1,
+        "deathWatch": {"instruction": {"$type": "Draw", "count": 1}},
+        "mayFight": true
+      },
+      "targets": [
+        {
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }
+      ],
+      "word": "Kal-if-fee"
+    }]
+  }]}
+}

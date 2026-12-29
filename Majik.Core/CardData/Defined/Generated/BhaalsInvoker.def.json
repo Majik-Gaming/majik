@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BhaalsInvoker", "name": "Bhaal's Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Shaman"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}],
+      "effect": {"$type": "DealDamage", "amount": 4, "players": "Opponents", "printedSource": "this creature"
+      },
+      "flavorWord": "Scorching Ray"
+    }]
+  }]}
+}

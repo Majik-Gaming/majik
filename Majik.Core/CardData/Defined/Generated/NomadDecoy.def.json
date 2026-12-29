@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "NomadDecoy", "name": "Nomad Decoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Nomad"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target creature"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}{W}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "two target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 2, "max": 2
+        }],
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "GraveyardCount",
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 7
+          }
+        },
+        "flavorWord": "Threshold"
+      }
+    ]
+  }]}
+}

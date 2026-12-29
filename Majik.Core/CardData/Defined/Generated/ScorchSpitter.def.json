@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ScorchSpitter", "name": "Scorch Spitter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Elemental", "Lizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": "AttackedByIt", "printedSource": "it"}
+    }]
+  }]}
+}

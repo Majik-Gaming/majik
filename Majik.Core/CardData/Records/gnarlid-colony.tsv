@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gnarlid Colony	hash	a8005ebf7cb9d4fa	
+Gnarlid Colony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Beast 2/2
+Gnarlid Colony	1	family:kicker-keyword({2}{G})	Kicker {2}{G}
+Gnarlid Colony	2	family:kicked-entry-counters(2)	If this creature was kicked, it enters with two +1/+1 counters on it.
+Gnarlid Colony	3	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.

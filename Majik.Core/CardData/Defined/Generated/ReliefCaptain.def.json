@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ReliefCaptain", "name": "Relief Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Kor", "Knight", "Ally"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1, "isSupport": true
+      },
+      "targets": [{
+        "description": "up to three other target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3,
+        "rules": {"notItsSource": true}
+      }]
+    }]
+  }]}
+}

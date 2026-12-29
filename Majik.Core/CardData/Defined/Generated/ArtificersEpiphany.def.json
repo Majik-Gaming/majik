@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ArtificersEpiphany", "name": "Artificer's Epiphany",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {
+        "effect": {"$type": "Conditional",
+          "condition": {"$type": "YouControlNone", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+          "then": {"$type": "Discard", "count": 1}
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

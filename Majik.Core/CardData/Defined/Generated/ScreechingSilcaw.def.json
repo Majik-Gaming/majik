@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScreechingSilcaw", "name": "Screeching Silcaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "TriggeringPlayer", "count": 4},
+        "if": {"$type": "YouControlAtLeast", "count": 3,
+          "filter": {"$type": "HasCardType", "type": "Artifact"}
+        },
+        "word": "Metalcraft"
+      }
+    ]
+  }]}
+}

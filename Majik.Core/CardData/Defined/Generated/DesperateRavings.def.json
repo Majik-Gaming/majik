@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DesperateRavings", "name": "Desperate Ravings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{U}"}]}],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 2},
+      {"$type": "PlayersDiscard", "who": "You", "count": 1, "atRandom": true}
+    ]}}
+  }]}
+}

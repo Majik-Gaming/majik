@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DisplacementWave", "name": "Displacement Wave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+      ]}},
+      "manaValue": {"value": "X", "atLeast": false}
+    }}}
+  }]}
+}

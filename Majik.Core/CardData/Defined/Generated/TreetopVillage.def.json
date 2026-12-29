@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TreetopVillage", "name": "Treetop Village",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "AnimateSelf", "power": 3, "toughness": 3, "subtypes": ["Ape"],
+          "colors": ["Green"], "keywords": ["Trample"], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true
+        }
+      }
+    ]
+  }]}
+}

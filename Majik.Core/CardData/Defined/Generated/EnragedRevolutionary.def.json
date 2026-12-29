@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EnragedRevolutionary", "name": "Enraged Revolutionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Dethrone"}]
+  }]}
+}

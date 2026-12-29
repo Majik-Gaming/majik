@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "NagaVitalist", "name": "Naga Vitalist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Snake", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "set": {"$type": "CouldProduce", "lands": "YouControl", "colorsOnly": false}
+    }]
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "TemptingWitch", "name": "Tempting Witch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Warlock"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+            "count": 1, "noun": "a Food"
+          }
+        ],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 3},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

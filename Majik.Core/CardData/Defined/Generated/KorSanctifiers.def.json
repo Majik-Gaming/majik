@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "KorSanctifiers", "name": "Kor Sanctifiers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kor", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{W}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Kor Sanctifiers"}
+      }
+    ]
+  }]}
+}

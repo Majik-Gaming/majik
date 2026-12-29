@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SouthernElephant", "name": "Southern Elephant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 4
+  }}]}
+}

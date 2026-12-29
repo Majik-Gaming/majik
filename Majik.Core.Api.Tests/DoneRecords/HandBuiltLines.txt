@@ -45,7 +45,6 @@ Cursed Totem: line 1
 Cynical Loner: line 2
 Dauntless Bodyguard: line 1
 Dauntless Bodyguard: line 2
-Daze: line 2
 Death Wish: line 1
 Defense Grid: line 1
 Delighted Halfling: line 2

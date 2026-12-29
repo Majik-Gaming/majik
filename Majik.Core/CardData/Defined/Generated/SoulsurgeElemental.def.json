@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SoulsurgeElemental", "name": "Soulsurge Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "toughness": 1,
+      "printedPower": "*", "printedToughness": "1"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+        }}},
+        "toughness": null
+      }
+    ]
+  }]}
+}

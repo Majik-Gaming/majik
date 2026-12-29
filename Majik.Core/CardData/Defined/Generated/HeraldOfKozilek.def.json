@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HeraldOfKozilek", "name": "Herald of Kozilek",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Color", "value": "Colorless"}
+      }
+    ]
+  }]}
+}

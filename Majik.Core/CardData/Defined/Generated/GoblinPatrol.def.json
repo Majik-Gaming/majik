@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GoblinPatrol", "name": "Goblin Patrol",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{R}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Echo"
+      },
+      "if": "EchoAcquisition"
+    }]
+  }]}
+}

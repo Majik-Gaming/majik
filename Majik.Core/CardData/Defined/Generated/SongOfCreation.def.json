@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SongOfCreation", "name": "Song of Creation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{U}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      "StaticAdditionalLandPlayDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+        "effect": {"$type": "Draw", "count": 2}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "PlayersDiscard", "who": "You", "count": 1, "amount": "Hand"}
+      }
+    ]
+  }]}
+}

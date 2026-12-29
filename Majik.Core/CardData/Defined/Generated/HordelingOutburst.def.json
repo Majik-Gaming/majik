@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HordelingOutburst", "name": "Hordeling Outburst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Goblin"], "keywords": []
+    }}
+  }]}
+}

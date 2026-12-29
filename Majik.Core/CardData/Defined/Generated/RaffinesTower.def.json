@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RaffinesTower", "name": "Raffine's Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Island", "Swamp"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

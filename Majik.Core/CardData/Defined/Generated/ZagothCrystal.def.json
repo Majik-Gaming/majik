@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ZagothCrystal", "name": "Zagoth Crystal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}", "{U}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

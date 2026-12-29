@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// </list>
 ///
 /// Same controller-board conditional-cost-reduction shape as
-/// <see cref="GeistlightSnareFactory"/> (a single {1}-less rider keyed off the
+/// Geistlight Snare (a single {1}-less rider keyed off the
 /// caster's board), with the trivial "Draw two cards" body modelled on
 /// <see cref="ThoughtcastFactory.BuildResolveEffect"/>.
 ///

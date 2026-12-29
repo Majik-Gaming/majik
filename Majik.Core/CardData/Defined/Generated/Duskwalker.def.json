@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Duskwalker", "name": "Duskwalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Minion"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}{B}"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": "Fear", "linkedCardName": "Duskwalker"
+      }
+    ]
+  }]}
+}

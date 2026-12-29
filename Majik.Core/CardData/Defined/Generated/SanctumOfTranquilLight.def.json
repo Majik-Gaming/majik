@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SanctumOfTranquilLight", "name": "Sanctum of Tranquil Light",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Shrine"], "supertypes": ["Legendary"]
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{W}"}],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "costsLess": {
+        "genericEach": 1,
+        "count": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Shrine"}, "ControlledByYou"]
+        }}}
+      }
+    }]
+  }]}
+}

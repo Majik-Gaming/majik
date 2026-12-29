@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DisappearingAct", "name": "Disappearing Act",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ReturnPermanents", "count": 1,
+      "noun": "a permanent"
+    }]}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TheRegalia", "name": "The Regalia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Vehicle"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "The Regalia"},
+        "effect": "RevealFirstLandTapped"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

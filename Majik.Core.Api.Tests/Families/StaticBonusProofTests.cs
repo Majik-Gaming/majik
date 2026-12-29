@@ -358,7 +358,10 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         if (parts.Group is not null && !parts.Keywords.IsEmpty && parts.Change is not null)
         {
             var more = parts.Keywords.Contains("flying") ? "reach" : "flying";
-            return new StaticBonusFamily().Define(node with { Parameters = $"{node.Parameters}|{more}" })!;
+            var changed = current.Effect.Parts.Select(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
+                ? new LayerPart.Abilities(AbilityChange.Add(grant.Added.Append(new AbilityDef.Keyword(more)).ToArray()))
+                : part).ToArray();
+            return [new AbilityDef.Static(ContinuousEffectDef.Of(current.Effect.Affects, changed))];
         }
         if (parts.GroupSubtype is not null || parts.Change is not null)
             return [new AbilityDef.Static(ContinuousEffectDef.Of(current.Effect.Affects,

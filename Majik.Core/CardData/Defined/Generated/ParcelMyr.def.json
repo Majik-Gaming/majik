@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ParcelMyr", "name": "Parcel Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Clue", "Myr"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

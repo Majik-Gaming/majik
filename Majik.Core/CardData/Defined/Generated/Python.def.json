@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Python", "name": "Python",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Snake"], "power": 3, "toughness": 2
+  }}]}
+}

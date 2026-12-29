@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScrawlingCrawler", "name": "Scrawling Crawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Construct"],
+      "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "AnOpponent"},
+        "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 1}
+      }
+    ]
+  }]}
+}

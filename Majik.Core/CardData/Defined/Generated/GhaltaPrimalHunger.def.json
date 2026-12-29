@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GhaltaPrimalHunger", "name": "Ghalta, Primal Hunger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{10}{G}{G}", "types": ["Creature"], "subtypes": ["Elder", "Dinosaur"],
+      "supertypes": ["Legendary"], "power": 12, "toughness": 12
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Power",
+          "filter": {"$type": "Type", "value": "Creature"}
+        }
+      },
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

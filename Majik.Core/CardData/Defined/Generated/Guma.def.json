@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Guma", "name": "Guma",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Blue"}]
+  }]}
+}

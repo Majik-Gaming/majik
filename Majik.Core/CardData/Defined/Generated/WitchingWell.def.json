@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WitchingWell", "name": "Witching Well",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{U}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 2}
+      }
+    ]
+  }]}
+}

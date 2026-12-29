@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HorrorOfTheDim", "name": "Horror of the Dim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Hexproof"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

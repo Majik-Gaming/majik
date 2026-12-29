@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CallerOfThePack", "name": "Caller of the Pack",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 8, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}, {"$type": "Keyword", "name": "Myriad"}]
+  }]}
+}

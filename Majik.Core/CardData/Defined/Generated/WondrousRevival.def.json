@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "WondrousRevival", "name": "Wondrous Revival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "to": "Battlefield"
+      },
+      "targets": [{
+        "description": "up to three target Hero creature cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Hero"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

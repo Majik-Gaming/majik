@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ReleaseTheGremlins", "name": "Release the Gremlins",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{X}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 2, "toughness": 2,
+            "colors": ["Red"], "subtypes": ["Gremlin"], "keywords": []
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "X target artifacts",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

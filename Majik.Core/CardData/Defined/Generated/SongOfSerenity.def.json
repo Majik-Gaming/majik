@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SongOfSerenity", "name": "Song of Serenity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+      ]}},
+      "changes": ["CantAttack", "CantBlock"]
+    }]
+  }]}
+}

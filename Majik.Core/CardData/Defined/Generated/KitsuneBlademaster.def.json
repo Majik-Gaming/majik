@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KitsuneBlademaster", "name": "Kitsune Blademaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Fox", "Samurai"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Bushido", "value": 1}
+    ]
+  }]}
+}

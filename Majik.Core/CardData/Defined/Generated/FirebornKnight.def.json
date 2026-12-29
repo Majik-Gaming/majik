@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FirebornKnight", "name": "Fireborn Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R/W}{R/W}{R/W}{R/W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R/W}{R/W}{R/W}{R/W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

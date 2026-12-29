@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoblinTrenches", "name": "Goblin Trenches",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Land"},
+          "count": 1, "noun": "a land"
+        }
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+        "colors": ["Red", "White"], "subtypes": ["Goblin", "Soldier"], "keywords": []
+      }
+    }]
+  }]}
+}

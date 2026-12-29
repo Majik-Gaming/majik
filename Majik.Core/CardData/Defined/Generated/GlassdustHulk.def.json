@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "GlassdustHulk", "name": "Glassdust Hulk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "another": true
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "RestrictCombat",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "restrictions": ["CannotBeBlocked"]
+          }
+        ]}
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{W/U}"}}
+    ]
+  }]}
+}

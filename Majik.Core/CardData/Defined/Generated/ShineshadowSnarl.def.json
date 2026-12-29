@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ShineshadowSnarl", "name": "Shineshadow Snarl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Plains", "Swamp"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"]}
+    ]
+  }]}
+}

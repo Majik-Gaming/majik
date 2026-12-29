@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SolRing", "name": "Sol Ring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"]}]
+  }]}
+}

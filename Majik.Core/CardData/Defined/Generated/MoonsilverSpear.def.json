@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "MoonsilverSpear", "name": "Moonsilver Spear",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "First strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+          "colors": ["White"], "subtypes": ["Angel"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "EquipDef", "cost": "{4}"}
+    ]
+  }]}
+}

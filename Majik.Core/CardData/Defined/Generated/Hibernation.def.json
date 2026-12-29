@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Hibernation", "name": "Hibernation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+      "$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasColor", "color": "Green"}]}
+    }}}}
+  }]}
+}

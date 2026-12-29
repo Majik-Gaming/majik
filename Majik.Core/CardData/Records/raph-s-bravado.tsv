@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raph's Bravado	hash	47ce0a75d49c1e90	
+Raph's Bravado	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Raph's Bravado	1	family:static-bonus(group-clause During your turn%2C attacking creatures get +1/+0.)	During your turn, attacking creatures get +1/+0.

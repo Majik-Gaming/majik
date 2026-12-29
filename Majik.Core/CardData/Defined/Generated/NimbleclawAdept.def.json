@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "NimbleclawAdept", "name": "Nimbleclaw Adept",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Dragon", "Wizard"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "two other target permanents",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+        "min": 2, "max": 2,
+        "rules": {"notItsSource": true}
+      }],
+      "timing": {"window": "Sorcery", "limit": "OnceEachTurn"},
+      "flavorWord": "Bigby's Hand"
+    }]
+  }]}
+}

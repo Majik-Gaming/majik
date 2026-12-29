@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StormscapeFamiliar", "name": "Stormscape Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Color", "value": "White"},
+          "right": {"$type": "Color", "value": "Black"},
+          "usesAnd": true
+        }
+      }
+    ]
+  }]}
+}

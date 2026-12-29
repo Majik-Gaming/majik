@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VoqTorchbearer", "name": "Voq, Torchbearer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Klingon", "Spy"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "EntersAsCopyDef", "origin": "Voq, Torchbearer", "zone": "Graveyard", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addSubtypes": ["Klingon", "Spy"], "addKeywords": ["Menace"]}
+      }
+    ]
+  }]}
+}

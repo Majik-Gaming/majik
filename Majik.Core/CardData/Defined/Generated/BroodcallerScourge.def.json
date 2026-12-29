@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BroodcallerScourge", "name": "Broodcaller Scourge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeGroupHitsAPlayer", "subtype": "Dragon"},
+        "effect": {"$type": "MayPutFromHand", "what": "PermanentCard",
+          "maximumManaValue": "TriggeringCombatDamage"
+        }
+      }
+    ]
+  }]}
+}

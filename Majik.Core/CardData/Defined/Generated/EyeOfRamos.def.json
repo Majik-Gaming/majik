@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EyeOfRamos", "name": "Eye of Ramos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}"], "sacrificeSelf": true, "tap": false}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MosswortBridge", "name": "Mosswort Bridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Hideaway", "value": 4},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf"],
+        "effect": {"$type": "PlayExiledCard", "if": {"$type": "CreaturesYouControlTotalPower", "atLeast": 10}}
+      }
+    ]
+  }]}
+}

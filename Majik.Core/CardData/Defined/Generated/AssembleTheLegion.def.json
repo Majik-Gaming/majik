@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "AssembleTheLegion", "name": "Assemble the Legion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this enchantment"},
+          "counter": {"name": "Muster"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "CreateCreatureTokens",
+            "count": {"$type": "SourceCounters",
+              "counter": {"name": "Muster"},
+              "printedReference": "this enchantment"
+            },
+            "power": 1, "toughness": 1, "colors": ["Red", "White"], "subtypes": ["Soldier"],
+            "keywords": ["Haste"]
+          },
+          "join": "SentenceThen"
+        }
+      ]}
+    }]
+  }]}
+}

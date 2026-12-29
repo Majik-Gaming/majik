@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CacklingImp", "name": "Cackling Imp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

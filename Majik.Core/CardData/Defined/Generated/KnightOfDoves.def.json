@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KnightOfDoves", "name": "Knight of Doves",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"},
+        "to": "PutIntoGraveyard"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Bird"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

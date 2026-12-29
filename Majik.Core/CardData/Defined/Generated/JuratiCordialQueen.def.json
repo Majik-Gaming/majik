@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "JuratiCordialQueen", "name": "Jurati, Cordial Queen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Borg", "Scientist"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourCreaturesHitAPlayer", "creatures": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Artifact"}
+      ]}},
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target artifact token you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "IsAToken", "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

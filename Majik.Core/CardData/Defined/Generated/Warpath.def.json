@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Warpath", "name": "Warpath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "Blocking"]},
+          {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsBlockedNow"]}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GoliathBeetle", "name": "Goliath Beetle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

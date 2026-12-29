@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LifeFindsAWay", "name": "Life Finds a Way",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsAToken"},
+          {"$type": "PowerCompared", "value": 4, "atLeast": true}
+        ]}
+      },
+      "effect": {"$type": "KeywordAction", "action": "Populate"}
+    }]
+  }]}
+}

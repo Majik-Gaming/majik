@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lumbering Satyr	hash	2d6a90a122b7d1f3	
+Lumbering Satyr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Satyr Beast 5/4
+Lumbering Satyr	1	family:static-bonus(group-clause All creatures have forestwalk.)	All creatures have forestwalk.
