@@ -90,10 +90,13 @@ internal sealed partial record LibraryMoveObserver(string Words, string Subject,
         return times =>
         {
             var arriving = cards.Take(times).ToArray();
-            Assert.Equal(arriving.Length, moves.Count(move => move.ToZone == ZoneType.Library && arriving.Contains(move.Card)));
+            var placed = moves.Where(move => move.ToZone == ZoneType.Library && arriving.Contains(move.Card))
+                .Select(move => move.Card).ToArray();
+            Assert.Equal(arriving.Select(card => card.InstanceId).Order(), placed.Select(card => card.InstanceId).Order());
             foreach (var (owner, expected) in libraries)
             {
-                var owned = arriving.Where(card => card.Owner == owner).ToArray();
+                // Separate abilities can choose their targets in one order and resolve in the opposite order (CR 608.1).
+                var owned = placed.Where(card => card.Owner == owner).ToArray();
                 foreach (var card in owned.Where(card => card is not Permanent { IsToken: true }))
                     expected.Insert(Math.Min(Index, expected.Count), card);
                 var actual = owner.Zones.Library.GetCards();

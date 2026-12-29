@@ -36,6 +36,27 @@ public sealed partial class PutIntoLibraryInAGameTests
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TwoPlacementsFollowResolutionOrder(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard("Griptide");
+        var owner = game.Players.Last();
+        var first = game.Place(owner, "Grizzly Bears");
+        var second = game.Place(owner, "Hill Giant");
+        var next = game.Place(owner, "Forest", ZoneType.Library);
+        var watch = LibraryMoveObserver.Read(PutIntoLibrarySpellGame.Example)!.Watch(game, [first, second]);
+        game.SetTurn(game.Alice);
+        await ScenarioKit.Cast(game, game.Alice, "Griptide", "3U", first);
+        await ScenarioKit.Cast(game, game.Alice, "Griptide", "3U", second);
+        await game.ResolveAsync();
+
+        watch(2);
+        Assert.Equal(new ICard[] { first, second, next }, owner.Zones.Library.GetCards());
+    }
+
+    [Theory]
     [InlineData(2, false)]
     [InlineData(4, true)]
     public async Task TheOwnerCanSendACommanderToTheCommandZone(int seats, bool sendToCommand)
