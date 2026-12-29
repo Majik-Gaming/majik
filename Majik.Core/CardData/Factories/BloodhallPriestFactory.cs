@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   resolution targets fail silently (CR 608.2b).
 ///
 /// ## Madness {1}{B}{R} (CR 702.35) — intrinsic, no factory wiring
-/// Madness is handled engine-wide via <c>MadnessCatalog</c> (name → cost) +
+/// Madness is handled engine-wide via the printed madness line +
 /// the central discard funnel <c>Fx.DiscardCard</c>: a discarded catalogued
 /// card is routed to exile and offered for its madness cost automatically.
 /// "Bloodhall Priest" is catalogued, so the Madness line needs no factory code.

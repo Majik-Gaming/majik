@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raging Goblinoids	hash	4b1159a60a84d2cb	
+Raging Goblinoids	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Goblin Berserker Villain 5/4
+Raging Goblinoids	1	family:combat-keyword(haste)	Haste
+Raging Goblinoids	2	family:discard-cast(Mayhem {2}{R})	Mayhem {2}{R}

@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Cycling {2} (CR 702.29) and Madness {3}{B} (CR 702.35) — intrinsic
 /// Cycling is handled by the engine's keyword-cycling surface (the discard-draw
 /// activated ability bound from the printed "Cycling {2}" line); Madness {3}{B}
-/// is catalogued in <see cref="Majik.Core.Keywords.MadnessCatalog"/> ("Ichor
+/// is catalogued in the printed madness cost ("Ichor
 /// Slick" = {3}{B}) and fires via the central discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> — including on the cycling
 /// discard (CR 702.35a: a card with both madness and cycling discarded to its

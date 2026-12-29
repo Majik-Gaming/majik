@@ -51,6 +51,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
+                || DiscardCastLineGames.IsIndependentPrice(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
@@ -198,9 +199,26 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)SplitSpells()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithCascade()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)WithDiscardCast()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
             .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0])));
+
+    public static TheoryData<string> WithDiscardCast() => [.. Family.PlayedCards().Where(name =>
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        return PrintedLines.Of(card).Any(line => DiscardCastLineGames.IsIndependentPrice(card, line));
+    })];
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(WithDiscardCast))]
+    public async Task TheSpellDealsItsPrintedCreatureDamageBesideItsDiscardPrice(string name)
+    {
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+        using var floor = Table.SeatAtLeast(4);
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+    }
 
     public static TheoryData<string> WithCascade() => [.. Family.PlayedCards()
         .Where(name => CascadeKeywordProofTests.ReadsCascade(EmbeddedCardRepository.Shared.GetByName(name)!))];

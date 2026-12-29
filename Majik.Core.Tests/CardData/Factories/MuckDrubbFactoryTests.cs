@@ -86,8 +86,7 @@ public class MuckDrubbFactoryTests
     {
         var m = MuckDrubbFactory.Create(_alice);
 
-        MadnessCatalog.HasMadness(m).Should().BeTrue();
-        MadnessCatalog.CostFor(m).Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{2}{B}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(m.Name)?.OracleText).Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{2}{B}"));
     }
 
     [Fact]

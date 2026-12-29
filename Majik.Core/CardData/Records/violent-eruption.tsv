@@ -1,0 +1,5 @@
+card	line	proved by	text
+Violent Eruption	hash	d10be67f76e46815	
+Violent Eruption	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R}{R} Instant
+Violent Eruption	1	family:spell-instruction(fixed-divided-damage;Violent Eruption deals 4 damage divided as you choose among any number of targets)	Violent Eruption deals 4 damage divided as you choose among any number of targets.
+Violent Eruption	2	family:discard-cast(Madness {1}{R}{R})	Madness {1}{R}{R}

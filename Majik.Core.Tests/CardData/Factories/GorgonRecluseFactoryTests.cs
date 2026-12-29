@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// {3}{B}{B} 2/4 whose printed ability is:
 ///   "Whenever this creature blocks or becomes blocked by a nonblack creature,
 ///    destroy that creature at end of combat."
-/// (Madness {B}{B} is intrinsic via MadnessCatalog + the Fx.DiscardCard funnel;
+/// (Madness {B}{B} is intrinsic via the printed madness line + the Fx.DiscardCard funnel;
 /// not exercised here.)
 ///
 /// Covers:

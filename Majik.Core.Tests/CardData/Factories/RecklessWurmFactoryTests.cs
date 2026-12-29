@@ -52,8 +52,6 @@ public class RecklessWurmFactoryTests
     {
         var card = RecklessWurmFactory.Create(_alice);
 
-        MadnessCatalog.HasMadness(card).Should().BeTrue(
-            "madness {2}{R} is intrinsic via MadnessCatalog (CR 702.35)");
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{2}{R}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{2}{R}"));
     }
 }

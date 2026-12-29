@@ -402,6 +402,17 @@ internal static class ConstructedTriggers
                     // CR 702.124a: partner changes deck construction only, so its marker is all a game holds of it.
                     // "Partner with [name]" and "Partner—[text]" read as the same keyword name but are other abilities.
                     else if (name == "Partner" && pieces is ["Partner"]) Marker(name, value);
+                    else if (name is "Madness" or "Mayhem")
+                    {
+                        var parameter = PrintedKeywordLines.Parse(line.Text).SingleOrDefault(k => k.Name == name)?.Parameter;
+                        var actual = card is Card discardCast ? name == "Madness" ? discardCast.PrintedMadnessCost
+                            : discardCast.PrintedMayhem?.AlternativeManaCost : null;
+                        if (parameter is not null && ReadFixedMana(parameter, out var price, out _) && price == actual)
+                            Count(found.Compared, $"keyword: {name}");
+                        else if (name == "Madness" && LaterKeywords.TryGetValue(name, out var later))
+                            NotCompared($"Keyword, {name} ({later})");
+                        else Report($"the printed {name} price is missing");
+                    }
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");

@@ -59,7 +59,6 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Augury Raven", "Foretell", 4859)]
     [InlineData("Brotherhood Ambushers", "Freerunning", 4859)]
     [InlineData("Radical Idea", "Jump-start", 4859)]
-    [InlineData("Raging Goblinoids", "Mayhem", 4859)]
     [InlineData("Aerie Bowmasters", "Megamorph", 4859)]
     [InlineData("Abzan Guide", "Morph", 4859)]
     [InlineData("Cavern Whisperer", "Mutate", 4859)]
@@ -221,6 +220,25 @@ public class MissingCastWaysAreRefusedTests
         "^(?<keyword>" + string.Join("|", UnimplementedCards.NeverOfferedKeywords.Select(k => k.Key)) + @")(?:$| (?:\d+|X)\b| ?—| (?:from \w+ |onto [^{—
 ]+?)?[{—])",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
+
+    [Theory]
+    [InlineData("Carnage, Crimson Chaos", 2, 0)]
+    [InlineData("Green Goblin, Back for More", 2, 0)]
+    [InlineData("Oscorp Industries", 2, 4)]
+    [InlineData("Prison Break", 1, 0)]
+    [InlineData("Rocket-Powered Goblin Glider", 1, 0)]
+    [InlineData("Sandman's Quicksand", 2, 0)]
+    [InlineData("Scarlet Spider, Kaine", 2, 0)]
+    public void TheRemainingMayhemCardsAreRefusedForTheirUnreadLines(string name, int unread, int other)
+    {
+        var card = Repo.GetByName(name)!;
+        Assert.Null(PrintedCastWays.Of(card));
+        Assert.NotNull(CardImplementation.RefusalOf(name));
+        var generated = Majik.Core.CardText.DefinitionGenerator.Generate(card);
+        Assert.Null(generated.Card);
+        var lines = other == 0 ? new[] { unread } : new[] { unread, other };
+        Assert.Equal(lines.Select(line => $"line {line} is not read whole by any family"), generated.Refusals);
+    }
 
     private static readonly System.Text.RegularExpressions.Regex ReminderText = new(@"[ ]*\([^()]*\)");
 

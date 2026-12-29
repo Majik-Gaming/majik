@@ -399,7 +399,7 @@ internal static class CastOptions
         var face = way.BackFace == true ? CastFaces.BackFace(card, self) : CastFaces.For(card, way.Alternative);
         IAlternativeCost price;
         using (face is not null && card is Card concrete ? concrete.ReadAsFace(face) : null)
-            price = permitted.PriceNow!();
+            price = permitted.PriceNow?.Invoke() ?? permitted.Cost!;
         var cost = ForSpell(way.Alternative, price);
 
         // The card's own spell, or the face of a split card, inset or back face.
@@ -412,6 +412,7 @@ internal static class CastOptions
                 $"Cast {name} from the top of your library: {LowerFirst(price.Description)}"),
             ZoneType.Graveyard => (FromGraveyardKind,
                 $"Cast {name} from the graveyard for {Braces(mana)}"
+                + (price is MayhemAlternativeCost ? " (Mayhem)" : "")
                 + (price is GraveyardCastAlternativeCost { LifeCost: > 0 and var life } ? $" and pay {life} life" : "")
                 // CR 118.8 — the card's own "by … in addition to".
                 + (price is GraveyardCastAlternativeCost { AdditionalCost: { } added }

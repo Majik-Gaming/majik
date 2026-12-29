@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   fires on EVERY player's upkeep and makes THAT player discard.
 /// - NamedCardFactory dispatch.
 ///
-/// Madness {1}{B}{B} is intrinsic (CR 702.35 — MadnessCatalog + the discard
+/// Madness {1}{B}{B} is intrinsic (CR 702.35 — the printed madness line + the discard
 /// funnel cover it) so it is intentionally not tested here.
 /// </summary>
 [Trait("Color", "B")]

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Twins of Maurer Estate	hash	26bc55c0a80ee0c7	
-Twins of Maurer Estate	0	-	{4}{B} Creature — Vampire 3/5
-Twins of Maurer Estate	1	-	Madness {2}{B}
+Twins of Maurer Estate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire 3/5
+Twins of Maurer Estate	1	family:discard-cast(Madness {2}{B})	Madness {2}{B}

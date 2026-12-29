@@ -415,6 +415,9 @@ public static partial class Payment
             ? new Dictionary<int, ObjectPayment.Nomination>(existing) : [];
         var spend = cost.Spend with { ObjectNominations = nominations };
         cost = cost.WithSpend(spend);
+        // The mana is in the pool by now, but this price has the first claim on it.
+        if (!cost.ManaToPay.IsZero && entries.Any(entry => entry.Part?.Intent == BotIntent.DiscardCost))
+            game = game.Owing(cost.ManaToPay);
         bool Unavailable(ICard card) => spend.Taken?.Contains(card) == true;
         bool UnavailableToTap(ICard card) => spend.Tapped?.Contains(card) == true;
         // An any-number discard can use every free card once the required slots are filled.

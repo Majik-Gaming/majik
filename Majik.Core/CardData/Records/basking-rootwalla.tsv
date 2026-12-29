@@ -1,0 +1,5 @@
+card	line	proved by	text
+Basking Rootwalla	hash	2291c5620e67f280	
+Basking Rootwalla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Lizard 1/1
+Basking Rootwalla	1	family:pump-until-end-of-turn(limited-self;2;2;{1}{G})	{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.
+Basking Rootwalla	2	family:discard-cast(Madness {0})	Madness {0}

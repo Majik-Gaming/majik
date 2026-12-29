@@ -15,7 +15,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Madness {2}{B}
 ///
 /// ## Madness is intrinsic — NOT wired here
-/// Madness {2}{B} is handled engine-wide by <c>MadnessCatalog</c> (name→cost)
+/// Madness {2}{B} is handled engine-wide by the printed madness line (name→cost)
 /// consulted by the central discard funnel <c>Fx.DiscardCard</c> (CR 702.35):
 /// a discarded madness card is routed to exile and offered for its madness cost
 /// automatically. The printed "Madness {2}{B}" line therefore needs NO factory

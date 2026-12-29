@@ -14,7 +14,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Oracle text: "Create two 2/2 black Zombie creature tokens. Madness {2}{B}"
 /// ({2}{B}{B} Sorcery)
 ///
-/// Madness (CR 702.35) is intrinsic — handled by MadnessCatalog + the
+/// Madness (CR 702.35) is intrinsic — handled by the printed madness line + the
 /// Fx.DiscardCard funnel — so it is NOT exercised here. These tests cover only
 /// the unique non-madness body: identity + the token-creating spell effect.
 ///
