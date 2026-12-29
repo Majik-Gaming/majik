@@ -107,7 +107,7 @@ public sealed class StaticBonusLinesInAGameTests
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (ReanimationAuraCardGames.Selects(card))
         {
-            await ReanimationAuraCardGames.Play(name, variant == Variant.ThreeSeats ? 3 : 2);
+            await ReanimationAuraCardGames.PlayStaticLine(name, seats: variant == Variant.ThreeSeats ? 3 : 2);
             return;
         }
         if (ControllerAuraCardsInAGameTests.Selects(card))

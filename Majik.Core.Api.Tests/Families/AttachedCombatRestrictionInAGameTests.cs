@@ -36,7 +36,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (AttackedPlayerRewardsInAGameTests.Selects(row)) return AttackedPlayerRewardsInAGameTests.PlayEnchantLine(name);
         if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
-        if (ReanimationAuraCardGames.Selects(row)) return ReanimationAuraCardGames.Play(name, 2);
+        if (ReanimationAuraCardGames.Selects(row)) return ReanimationAuraCardGames.PlayEnchantLine(name);
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
         if (PhasingAurasInAGameTests.Selects(row)) return PhasingAurasInAGameTests.Play(name, 2);
         if (GroupAttackRequirementCase.Enchants(row)) return GroupAttackRequirementCase.CastAura(row);

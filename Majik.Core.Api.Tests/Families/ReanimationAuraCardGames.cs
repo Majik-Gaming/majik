@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -11,6 +13,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -26,7 +29,12 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class ReanimationAuraCardGames
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2));
+    public static IPlaysLine LineGame => new CardLineGame((name, lines) => lines[0].Reading.Family switch
+    {
+        EnchantedPtAndUntapRestrictionFamily.FamilyName => PlayStaticLine(name, skipUntap: true),
+        EnchantedUpkeepUntapFamily.FamilyName => PlayPaymentLine(name),
+        _ => Play(name, 2, whole: false),
+    });
 
     internal static bool Selects(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.Any(
@@ -37,18 +45,73 @@ public sealed class ReanimationAuraCardGames
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
+    [SecondEffectCase]
     public async Task EveryLinePlaysAtTwoAndFourSeats(string card)
     {
         await Play(card, 2);
         await Play(card, 4);
     }
 
-    internal static async Task Play(string card, int seats)
+    private static TestGame TableFor(int seats)
+    {
+        string[] commander = ["Lathliss, Dragon Queen"];
+        return Table.New(deck: ["Mountain", "Mountain"], atLeast: seats,
+            commanders: [commander, commander, commander, commander]);
+    }
+
+    internal static async Task PlayEnchantLine(string card)
+    {
+        using var game = TableFor(2);
+        var you = game.Alice;
+        var aura = (Permanent)game.Place(you, card, ZoneType.Hand);
+        var host = game.Place(game.Players[^1], "Grizzly Bears", ZoneType.Graveyard);
+        aura.Abilities.OfType<KeywordAbility>().Should().Contain(ability =>
+            ability.Keyword == "Enchant creature card in a graveyard");
+        game.AddMana(you, "BB");
+        (await game.CastAsync(you, aura, host)).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.Enchanted.Should().BeSameAs(host);
+    }
+
+    private static Creature AttachToBattlefieldHost(TestGame game, string card)
+    {
+        // Arrange the attachment that the entry instruction would establish, so this line's proof stands on its own.
+        var host = (Creature)game.Place(game.Players[^1], "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, card);
+        aura.LiveState.EnchantOnly = TrackedObject.Of(host);
+        aura.AttachAura(host);
+        host.Tap();
+        return host;
+    }
+
+    internal static async Task PlayStaticLine(string card, bool skipUntap = false, int seats = 2)
+    {
+        using var game = TableFor(seats);
+        var host = AttachToBattlefieldHost(game, card);
+        host.Power.Should().Be(skipUntap ? 3 : 1);
+        host.Toughness.Should().Be(skipUntap ? 3 : 2);
+        if (!skipUntap) return;
+        game.Script(host.Controller!).QueueYesNo(false);
+        await game.RunTurnAsync(host.Controller!);
+        host.IsTapped.Should().BeTrue();
+    }
+
+    private static async Task PlayPaymentLine(string card)
+    {
+        using var game = TableFor(2);
+        var host = AttachToBattlefieldHost(game, card);
+        var payer = host.Controller!;
+        game.Script(payer).QueueYesNo(true);
+        game.SetTurn(payer);
+        game.Script(payer).QueuePriorityAt(StepStateType.Upkeep, _ => { game.AddMana(payer, "BB"); return PriorityAction.Pass; });
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        host.IsTapped.Should().BeFalse();
+    }
+
+    internal static async Task Play(string card, int seats, bool whole = true)
     {
         var dance = card == "Dance of the Dead";
-        string[] commander = ["Lathliss, Dragon Queen"];
-        using var game = Table.New(deck: ["Mountain", "Mountain"], atLeast: seats,
-            commanders: [commander, commander, commander, commander]);
+        using var game = TableFor(seats);
         CardPlayability.RefusedIn([card], EmbeddedCardRepository.Shared, game.Players.Count).Should().BeEmpty();
         var you = game.Alice;
         var other = game.Players[^1];
@@ -63,11 +126,14 @@ public sealed class ReanimationAuraCardGames
         creature.Controller.Should().BeSameAs(you);
         creature.IsTapped.Should().Be(dance);
         aura.Enchanted.Should().BeSameAs(creature);
-        creature.Power.Should().Be(dance ? 4 : 2);
-        creature.Toughness.Should().Be(dance ? 4 : 3);
+        if (whole)
+        {
+            creature.Power.Should().Be(dance ? 4 : 2);
+            creature.Toughness.Should().Be(dance ? 4 : 3);
+        }
         creature.ChangeController(other);
 
-        if (dance)
+        if (whole && dance)
         {
             var asked = 0;
             game.Script(other).OtherDeclarativeYesNoAnswer = _ => ++asked == 2;
@@ -144,9 +210,13 @@ public sealed class ReanimationAuraCardGames
         var reading = Assert.Single(PrintedLines.Of(row).Select(line => family.Read(row, line)).OfType<LineReading>());
         var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
         using var game = new TestGame();
+        var ownCreature = game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
         var creature = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(game.Bob, "Swamp", ZoneType.Graveyard);
         var definition = CardDefinition.Enchantment("Targeted reanimation fixture", "{2}{B}").WithAbility(frame).Build();
         var source = (Enchantment)DefinitionBuild.Build(definition, game.Alice);
+        TargetEvaluator.Candidates(frame.Targets[0], game.Context(game.Alice), new TargetChooser(game.Alice, source))
+            .Should().BeEquivalentTo(new[] { ownCreature, creature });
         game.Enter(game.Alice, source);
         source.IsAura.Should().BeFalse();
         game.Script(game.Alice).QueueTargets([creature]);

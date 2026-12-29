@@ -59,7 +59,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 \-]+(?:\|[A-Za-z0-9 \-]+)*))?$",
         RegexOptions.CultureInvariant);
 
-    public StaticBonusFamily() : base("static-bonus", "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
+    internal const string FamilyName = "static-bonus";
+
+    public StaticBonusFamily() : base(FamilyName, "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
     {
         Info = Info with
         {

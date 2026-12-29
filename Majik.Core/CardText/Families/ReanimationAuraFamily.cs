@@ -57,7 +57,8 @@ public sealed class ReanimationAuraFamily : WholeLineFamily, IAbilitySourceWrite
     internal static TriggeredAbilityDef Frame(bool tapped, bool targeted) => new(
         new TriggerDef.EntersSelf(targeted ? "this enchantment" : "this Aura"),
         new EffectDef.ReanimateAndAttach(tapped, targeted ? 0 : null),
-        targeted ? Seq.Of(TargetSpec.Target(ReturnTarget)) : default)
+        targeted ? Seq.Of(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Is(CardType.Creature)),
+            1, 1, TargetRules.None) { Description = ReturnTarget }) : default)
         { If = new ConditionDef.SourceInZone(ZoneType.Battlefield) };
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => Form(ability) is { } form ? Paragraph(form) : null;

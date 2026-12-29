@@ -1,6 +1,5 @@
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
@@ -13,7 +12,6 @@ public sealed class EnchantedPtAndUntapRestrictionFamily : WholeLineFamily
     public const string FamilyName = "enchanted-pt-and-untap-restriction";
     private const string Head = "Enchanted creature gets ";
     private const string Tail = " and doesn't untap during its controller's untap step.";
-    private static readonly StaticBonusFamily Bonus = new();
 
     protected override IReadOnlyList<string> RequiredWords { get; } = [Head, Tail];
 
@@ -25,13 +23,14 @@ public sealed class EnchantedPtAndUntapRestrictionFamily : WholeLineFamily
         return PrintLine(reading) == text ? reading : null;
     }
 
-    private static LineReading Pt(LineReading reading) => new(Bonus.Name, "enchanted " + reading.Parameters);
+    private static LineReading Pt(LineReading reading) => new(StaticBonusFamily.FamilyName, "enchanted " + reading.Parameters);
 
     protected override string? PrintLine(LineReading reading) => reading is { Self: null, Rest: null }
-        && Bonus.TryRender(Pt(reading)) == Head + reading.Parameters + "." ? Head + reading.Parameters + Tail : null;
+        && new StaticBonusFamily().TryRender(Pt(reading)) == Head + reading.Parameters + "." ? Head + reading.Parameters + Tail : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) => TryRender(reading) is not null
-        && Bonus.Define(Pt(reading)) is { } bonus
-            ? Seq.Of<AbilityDef>(bonus.Single(), RuleEffects.StaticDoesNotUntap(StaticRuleSubject.Host("Enchanted creature")!))
+        && new StaticBonusFamily().Define(Pt(reading)) is { } bonus
+        && new StaticDoesNotUntapFamily().Define(new(StaticDoesNotUntapFamily.FamilyName, "Enchanted creature")) is { } untap
+            ? Seq.Of<AbilityDef>(bonus.Single(), untap.Single())
             : null;
 }

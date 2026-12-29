@@ -61,7 +61,8 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
             [typeof(string), typeof(Variant)]);
 
         var failed = new List<string>();
-        using var table = TestGame.AtLeastSeats(seats);
+        using var table = Table.SeatAtLeast(seats);
+        using var minimum = TestGame.AtLeastSeats(seats);
         foreach (var card in Cards.Value.Where(card => FamilyRegistry.LineFamily(family).LinesOf(card).Count > 0))
         {
             var rows = generated[card].ToList();
