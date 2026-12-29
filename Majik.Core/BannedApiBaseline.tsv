@@ -511,7 +511,6 @@ non-static card lambda	CardData/Factories/DistressFactory.cs	2
 non-static card lambda	CardData/Factories/DisturbingMirthFactory.cs	3
 non-static card lambda	CardData/Factories/DivestFactory.cs	2
 non-static card lambda	CardData/Factories/DivinationFactory.cs	2
-non-static card lambda	CardData/Factories/DominatorDroneFactory.cs	2
 non-static card lambda	CardData/Factories/DoomedDissenterFactory.cs	1
 non-static card lambda	CardData/Factories/DoomedTravelerFactory.cs	1
 non-static card lambda	CardData/Factories/DoomskarFactory.cs	1

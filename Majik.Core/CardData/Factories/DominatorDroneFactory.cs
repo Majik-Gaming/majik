@@ -1,85 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
-using Majik.Core.Primitives;
-using Majik.Core.Services;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>
-/// Named-card factory for Dominator Drone (Battle for Zendikar, {2}{B}).
-///
-/// Creature — Eldrazi Drone 3/2 (colorless — Devoid). Oracle text (verified
-/// against Scryfall 2026-06-02):
-///   "Devoid (This card has no color.)
-///    Ingest (Whenever this creature deals combat damage to a player, that
-///    player exiles the top card of their library.)
-///    When this creature enters, if you control another colorless creature,
-///    each opponent loses 2 life."
-///
-/// The card's base shape (name, Creature, Eldrazi + Drone subtypes, {2}{B},
-/// 3/2) is materialised from the embedded JSON definition
-/// (<c>dominator-drone.json</c>) via
-/// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-/// <see cref="CardDefinitionFactory.Build"/>. Devoid, the Ingest combat
-/// trigger, and the ETB intervening-if drain are layered on here — the JSON
-/// <c>AbilityDefinition</c> schema doesn't yet express Devoid, combat-damage
-/// triggers, or intervening-if ETB drains (same posture as
-/// <see cref="RuinationGuideFactory"/> / <see cref="NettleDroneFactory"/>).
-///
-/// ## Implemented (v1)
-/// - <b>Devoid (CR 702.114)</b> — stamped via <see cref="Card.SetDevoid"/> so
-///   <see cref="CardColors.GetColors"/> returns empty regardless of the {B}
-///   pip, plus a <see cref="KeywordAbility"/> marker for ability-scan
-///   discoverability. Same shape as <see cref="RuinationGuideFactory"/>.
-/// - <b>Ingest (CR 702.115a)</b> — the keyword's one trigger,
-///   <see cref="Ingest"/>, built through <see cref="KeywordTriggers"/>.
-/// - <b>ETB intervening-if drain (CR 603.1 / CR 603.4 / CR 119.3)</b> — "When
-///   this creature enters, if you control another colorless creature, each
-///   opponent loses 2 life." A <see cref="TriggeredAbility"/> keyed on
-///   <see cref="Triggers.OnEnterBattlefieldSelf"/>; the
-///   <c>interveningIf</c> gate (CR 603.4 — re-checked both as the ability would
-///   trigger and again on resolution) asks whether the controller controls
-///   ANOTHER colorless creature: any creature on the controller's battlefield,
-///   other than Dominator Drone itself, whose
-///   <see cref="CardColors.GetColors"/> is empty (CR 105.2c — a colorless
-///   object has no color). The "each opponent loses 2 life" body (no targets —
-///   global, CR 109.5) reads from the optional <c>opponentResolver</c> closure
-///   (same resolver-injection pattern as
-///   Marauding Blight-Priest / <see cref="NettleDroneFactory"/>
-///   — the Player aggregate exposes no opponents list at v1, so the caller
-///   threads "each opponent" through). Each opponent loses 2 via
-///   <see cref="Player.LoseLife"/>.
-///
-/// ## Single-arg dispatcher path
-/// The <see cref="Create(Player)"/> overload attaches Devoid + the Ingest
-/// trigger + the ETB drain trigger structurally (correct card shape for
-/// factory-shape / dispatch tests). The triggers are NOT registered with a
-/// <see cref="TriggerManager"/> and the drain has no opponent resolver, so it
-/// silently no-ops. Production callers use the full overload.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Live "each opponent" enumeration without a resolver</b> — same gap as
-///   Marauding Blight-Priest / <see cref="NettleDroneFactory"/>;
-///   <c>Player</c> doesn't expose an opponent list, so the factory leans on a
-///   caller-supplied resolver.
-/// - <b>Ingest as a first-class keyword</b> — modelled here as the plain
-///   combat-damage trigger its reminder text spells out, not a reusable
-///   <c>Ingest</c> primitive (the engine has no Ingest registry). The
-///   <see cref="KeywordAbility"/> marker is still attached for discoverability.
-///   Same posture as <see cref="RuinationGuideFactory"/>.
-/// - <b>Colorless-detection via Layer-5 colour changers</b> — the
-///   intervening-if gate reads <see cref="CardColors.GetColors"/> (printed /
-///   Devoid-aware colour), not <c>GetEffectiveColors()</c>, so a creature
-///   turned a colour (or made colorless) by another continuous effect is not
-///   reflected. Same caveat as <see cref="RuinationGuideFactory"/>'s colorless
-///   anthem gate.
-/// </summary>
+/// <summary>Devoid (CR 702.114), ingest (CR 702.115), and the shared intervening-if entry trigger (CR 603.4).</summary>
 [CardName("Dominator Drone")]
 public static class DominatorDroneFactory
 {
@@ -87,35 +15,19 @@ public static class DominatorDroneFactory
     public const string Slug = "dominator-drone";
     public const int Power = 3;
     public const int Toughness = 2;
-    public const int LifeLossPerOpponent = 2;
 
     /// <summary>CR 702.114 — Devoid keyword marker string.</summary>
     public const string DevoidKeyword = "Devoid";
 
-    /// <summary>CR 701.34 — Ingest keyword marker string.</summary>
+    /// <summary>CR 702.115 — Ingest keyword marker string.</summary>
     public const string IngestKeyword = "Ingest";
 
-    /// <summary>
-    /// Construct Dominator Drone with no live wiring. Devoid + the Ingest
-    /// combat-damage trigger + the ETB intervening-if drain are attached
-    /// structurally; the triggers are NOT registered with a
-    /// <see cref="TriggerManager"/> and the drain no-ops (no opponent
-    /// resolver). This is the overload <see cref="NamedCardFactory"/>
-    /// dispatches to.
-    /// </summary>
+    private static readonly Lazy<TriggeredAbilityDef> Entry = TriggeredLineFamily.PrintedFrame(CardName, 3);
+
     public static Creature Create(Player owner)
         => Create(owner, triggers: null);
 
-    /// <summary>
-    /// Construct a fully-wired Dominator Drone. The ETB drain reads "each
-    /// opponent" from the live resolution context at resolution
-    /// (<see cref="ContextOpponents"/>), so it is correct on the production
-    /// routed build (which dispatches the single-arg overload and auto-binds
-    /// the triggers via <see cref="TriggerManager.BindCard"/>).
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="triggers">Trigger manager for registration. May be null —
-    /// the triggers attach structurally but aren't enrolled.</param>
+    /// <summary>Builds the card and registers its triggers when a trigger manager is supplied.</summary>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers)
@@ -127,7 +39,6 @@ public static class DominatorDroneFactory
         // abilities — Devoid / Ingest / the ETB drain are layered on below.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
 
         // CR 702.114 — Devoid. Stamp IsDevoid so CardColors.GetColors returns
         // empty regardless of the {B} pip; attach the KeywordAbility marker
@@ -144,56 +55,7 @@ public static class DominatorDroneFactory
         card.AddAbility(ingestTrigger);
         triggers?.RegisterTriggeredAbility(ingestTrigger);
 
-        // ----------------------------------------------------------------
-        // ETB intervening-if drain — "When this creature enters, if you
-        // control another colorless creature, each opponent loses 2 life."
-        // CR 603.1 (ETB trigger) / CR 603.4 (intervening-if, re-checked as
-        // the ability would trigger AND again on resolution) / CR 119.3
-        // (life loss) / CR 109.5 ("each opponent" is global, no targets).
-        //
-        // Intervening-if gate: does the controller control ANOTHER colorless
-        // creature? Scan the controller's battlefield for a creature, other
-        // than Dominator Drone itself, whose CardColors.GetColors is empty
-        // (CR 105.2c — a colorless object has no color). Use GetColors
-        // (printed / Devoid-aware) rather than GetEffectiveColors() — see the
-        // class xmldoc gap note re: Layer-5 colour changers.
-        // ----------------------------------------------------------------
-        bool ControlsAnotherColorlessCreature(TriggeredAbility fired)
-        {
-            var controller = fired.Controller; // CR 603.4
-            return controller.Zones.Battlefield.GetCards().Any(c =>
-                !ReferenceEquals(c, abilitySource)                          // "another"
-                && CurrentCharacteristics.HasType(c, CardType.Creature)                    // colorless CREATURE
-                && CardColors.GetColors(c).Count == 0);            // colorless (CR 105.2c)
-        }
-
-        // "Each opponent" is read from the LIVE resolution context — NOT a
-        // captured resolver, which was null on the routed prod build and made
-        // the drain INERT in real games (resolver-null bug class; mirrors
-        // Stormbreath #2540 / Grist #2549).
-        var drainEffect = new Effect(
-            $"{CardName}: each opponent loses {LifeLossPerOpponent} life",
-            ctx =>
-            {
-                var controller = ctx.You(abilitySource);
-                using (Fx.ChangeTogether(ctx))
-                {
-                    foreach (var opp in ContextOpponents.Of(ctx, controller))
-                    {
-                        Fx.LoseLife(opp, LifeLossPerOpponent);
-                    }
-                }
-                return ValueTask.CompletedTask;
-            });
-
-        var etbTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
-            effects: new IEffect[] { drainEffect },
-            interveningIfFor: ControlsAnotherColorlessCreature,
-            activeZones: new[] { ZoneType.Battlefield });
-
+        var etbTrigger = Entry.Value.Build(card, owner);
         card.AddAbility(etbTrigger);
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
