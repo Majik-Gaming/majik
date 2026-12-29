@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RecruitTheWorthy", "name": "Recruit the Worthy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{3}"}]
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+    }}
+  }]}
+}

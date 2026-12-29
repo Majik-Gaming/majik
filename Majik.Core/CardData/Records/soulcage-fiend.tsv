@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soulcage Fiend	hash	c4d307672dfa37c7	
+Soulcage Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Demon 3/2
+Soulcage Fiend	1	family:triggered(watched-event;When ~ dies^ each player loses 3 life.)	When this creature dies, each player loses 3 life.

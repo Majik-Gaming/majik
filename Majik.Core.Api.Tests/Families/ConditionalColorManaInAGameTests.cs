@@ -493,15 +493,23 @@ public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(20)]
-    [InlineData(30)]
-    public async Task ARecordedFilterSpendsTheGuaranteedUnitAndLeavesAnySurplus(int life)
+    [InlineData(20, false)]
+    [InlineData(30, false)]
+    [InlineData(30, true)]
+    public async Task ARecordedFilterSpendsTheGuaranteedUnitAndLeavesAnySurplus(int life, bool projected)
     {
         using var game = Position(2);
         var payer = game.Alice;
         payer.SetLifeTotal(life);
         var source = PutSource(game, payer);
-        game.Place(payer, "Serra Ascendant");
+        if (projected)
+            game.Place(payer, "Serra Ascendant");
+        else
+        {
+            var opaque = game.Place(payer, new Creature("Opaque life threshold", "{W}", 1, 1));
+            opaque.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static context => context.You.LifeTotal >= 30 ? 5 : 0)
+                with { PaymentRead = PaymentCharacteristicRead.Life });
+        }
         var forest = game.Place(payer, "Forest");
         var signet = game.Place(payer, "Izzet Signet");
         var request = TestPayments.Request(payer, "URG");
@@ -520,9 +528,21 @@ public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
         var context = request.Context with { Decisions = game.Services.Decisions };
         var receipt = await Payment.ExecuteAsync(request.Cost, replay.Plan, context, game.Context());
         receipt.Paid.Should().BeTrue();
-        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo([signet.Ref, signet.Ref, forest.Ref]);
-        if (life == 30) payer.ManaPool.Units.Should().Equal(funding);
-        else payer.ManaPool.IsEmpty.Should().BeTrue();
+        receipt.Spent.Should().BeEquivalentTo(replay.Plan.Assignments.Select(assignment => assignment.Unit));
+        if (projected)
+        {
+            // CR 601.2h. The declared threshold makes both red units available to the plan.
+            var spentRed = Assert.Single(receipt.Spent, unit => unit.Color == ManaColor.Red);
+            var surplus = Assert.Single(payer.ManaPool.Units);
+            surplus.Color.Should().Be(ManaColor.Red);
+            new[] { spentRed.Source, surplus.Source }.Should().BeEquivalentTo([source.Ref, signet.Ref]);
+        }
+        else
+        {
+            receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo([signet.Ref, signet.Ref, forest.Ref]);
+            if (life == 30) payer.ManaPool.Units.Should().Equal(funding);
+            else payer.ManaPool.IsEmpty.Should().BeTrue();
+        }
     }
 
     [Theory]

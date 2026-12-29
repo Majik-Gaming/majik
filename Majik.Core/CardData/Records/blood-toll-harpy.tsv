@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blood-Toll Harpy	hash	b153ba0c0874a51a	
+Blood-Toll Harpy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Harpy 2/1
+Blood-Toll Harpy	1	family:combat-keyword(flying)	Flying
+Blood-Toll Harpy	2	family:triggered(watched-event;When ~ enters^ each player loses 1 life.)	When this creature enters, each player loses 1 life.

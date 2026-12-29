@@ -12,6 +12,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -322,6 +323,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private ObjectRef _sourceBeforePayment;
     private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
@@ -607,6 +609,23 @@ internal sealed partial class SimpleActivationGame
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
     }
 
+    internal async Task CheckSharedTapCostAsync()
+    {
+        if (_source.Abilities.OfType<ManaAbility>()
+                .FirstOrDefault(mana => mana.TapsAsCost && mana.ExtraCost is null) is not { } tapForMana
+            || ConditionArrangement.PrintedCondition(_line, _source) is not { } condition
+            || Ability() is not { } ability) return;
+
+        if (!condition.Holds(_source, _you))
+            ConditionArrangement.Satisfy(_game, _you, _source, condition.AsFilter());
+        // CR 602.2b, 605.3a: paying the mana ability with this permanent's tap leaves it unavailable for the other cost.
+        bool Offered() => PriorityLegalActions.Build(_game.Context(_you), _game.Services.Effects)
+            .ActivatableAbilities.Any(item => item.AbilityId == ability.Id);
+        Offered().Should().BeTrue(_line);
+        (await _game.ActAsync(_you, new PriorityAction.ActivateManaAbility(_source, tapForMana))).Should().BeTrue();
+        Offered().Should().BeFalse(_line);
+    }
+
     // CR 602.5b, 602.5d. Both riders exclude another player's turn. Only
     // sorcery timing excludes the controller's own upkeep.
     private async Task CheckTimingAsync(ActivatedAbility ability)
@@ -633,20 +652,38 @@ internal sealed partial class SimpleActivationGame
 
     // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
     // graveyard, so that a look that did not happen shows.
-    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null)
+    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null, bool checkOffer = false)
     {
         if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
         {
             var filter = condition.AsFilter();
             var restore = condition.Holds(_source, _you) ? ConditionArrangement.Deny(_game, _you, _source, filter) : null;
-            condition.Holds(_source, _you).Should().BeFalse(_line);
-            QueueAnswers();
-            if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
-            await ConditionArrangement.RefusesActivation(_game, _you, _source, ability, _line);
-            _game.Script(_you).DiscardQueuedAnswers();
+            await CheckRejectedCondition();
             restore?.Invoke();
+            if (condition is ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You,
+                Measure: ConditionDef.CountMeasure.Hand, Comparison: ConditionDef.CountComparison.Exactly } hand)
+            {
+                // CR 602.5b: a hand one card short or one card over does not pay for the activation.
+                foreach (var count in new[] { hand.Count - 1, hand.Count + 1 }.Where(count => count >= 0))
+                {
+                    var resetHand = ConditionArrangement.SetHand(_game, _you, count);
+                    await CheckRejectedCondition();
+                    resetHand();
+                }
+            }
+
+            async Task CheckRejectedCondition()
+            {
+                condition.Holds(_source, _you).Should().BeFalse(_line);
+                if (checkOffer) IsOffered().Should().BeFalse(_line);
+                QueueAnswers();
+                if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
+                await ConditionArrangement.RefusesActivation(_game, _you, _source, ability, _line);
+                _game.Script(_you).DiscardQueuedAnswers();
+            }
             if (!condition.Holds(_source, _you)) ConditionArrangement.Satisfy(_game, _you, _source, filter);
             condition.Holds(_source, _you).Should().BeTrue(_line);
+            if (checkOffer) IsOffered().Should().BeTrue(_line);
         }
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
@@ -661,6 +698,7 @@ internal sealed partial class SimpleActivationGame
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget);
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
+        _sourceBeforePayment = _source.Ref;
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
@@ -706,6 +744,9 @@ internal sealed partial class SimpleActivationGame
         }
 
         return _activated;
+
+        bool IsOffered() => OfferedPriorityActions.For(_game.Context(_you), _game.Services.Effects)
+            .OfType<PriorityAction.ActivateAbility>().Any(action => ReferenceEquals(action.Ability, ability));
     }
 
     /// <summary>Costs are paid and nothing has happened yet (CR 601.2h, 602.2b).</summary>
@@ -749,7 +790,8 @@ internal sealed partial class SimpleActivationGame
         CheckChosen();
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
-        if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
+        if (_printed.SacrificesSource)
+            _source.Ref.Should().NotBe(_sourceBeforePayment, "the sacrificed object is gone, even if another incarnation returns (CR 400.7)");
         else if (!_sourceLeaves && _source.IsPresentOnBattlefield && _printed.SharedInstruction?.UntapsSource != true)
             _source.IsTapped.Should().Be(_printed.TapsSource);
         CheckGroup(redirected);
@@ -935,7 +977,11 @@ internal sealed partial class SimpleActivationGame
         if (_observeInstruction is null)
             foreach (var seat in _game.Players)
                 seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained : 0), $"the life of {seat.Name}");
-        else _observeInstruction(1);
+        else
+        {
+            var sourceNoLongerExists = sourceLeft && _printed.SharedInstruction?.LibraryMove is { HasTarget: false };
+            _observeInstruction(sourceNoLongerExists ? 0 : 1);
+        }
         CheckLibraries(_printed.Draws);
         // A source moved by the test itself is not the words' doing.
         _sourceLeaves = false;

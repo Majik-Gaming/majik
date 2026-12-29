@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "GranPulseOchu", "name": "Gran Pulse Ochu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Plant", "Beast"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{8}"}],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }}},
+            "multiplier": 1
+          },
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "duration": "UntilEndOfTurnDuration", "durationFirst": true
+          },
+          "amountPlacement": "AfterInstruction"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Safeguard	hash	ba6cd46dba808e51	
+Centaur Safeguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G/W} Creature — Centaur Warrior 3/1
+Centaur Safeguard	1	family:triggered(watched-event;When ~ dies^ you may gain 3 life.)	When this creature dies, you may gain 3 life.

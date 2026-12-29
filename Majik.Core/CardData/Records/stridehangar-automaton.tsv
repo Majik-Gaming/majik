@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stridehangar Automaton	hash	0c6d21ac218fba0c	
+Stridehangar Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 1/4
+Stridehangar Automaton	1	family:static-bonus(of Thopters_you_control +1/+1)	Thopters you control get +1/+1.
+Stridehangar Automaton	2	family:token-creation-replacement(If one or more artifact tokens would be created under your control%2C those tokens plus an additional 1/1 colorless Thopter artifact creature token with flying are created instead.)	If one or more artifact tokens would be created under your control, those tokens plus an additional 1/1 colorless Thopter artifact creature token with flying are created instead.

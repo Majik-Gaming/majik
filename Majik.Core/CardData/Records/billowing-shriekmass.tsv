@@ -1,0 +1,6 @@
+card	line	proved by	text
+Billowing Shriekmass	hash	f0766d1e0438c179	
+Billowing Shriekmass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 2/3
+Billowing Shriekmass	1	family:combat-keyword(flying)	Flying
+Billowing Shriekmass	2	family:mill(you;3;this enters)	When this creature enters, mill three cards.
+Billowing Shriekmass	3	family:conditional-self-static(last;+2/+1;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +2/+1 as long as there are seven or more cards in your graveyard.

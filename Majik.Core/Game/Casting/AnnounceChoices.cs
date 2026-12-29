@@ -256,8 +256,17 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 
     /// <summary>The costs the spell prints and the ones announced for this cast.</summary>
     private static List<IAdditionalCost> EveryAdditionalCost(
-        SpellDefinition definition, IReadOnlyList<IAdditionalCost> offered) =>
-        [.. definition.AdditionalCostsOrEmpty, .. offered];
+        SpellDefinition definition, IReadOnlyList<IAdditionalCost> offered)
+    {
+        if (definition.OptionalPrice is null) return [.. definition.AdditionalCostsOrEmpty, .. offered];
+        List<IAdditionalCost> additional = [.. definition.AdditionalCostsOrEmpty];
+        foreach (var cost in offered)
+        {
+            additional.Add(cost);
+            if (cost is OptionalCastPayment payment) payment.AddParts(additional);
+        }
+        return additional;
+    }
 
     /// <summary>CR 601.2b / 601.2h — why one of the additional costs cannot be
     /// paid, or null. Pays nothing: every cost is paid in <see cref="PayCosts"/>.
@@ -328,6 +337,9 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         {
             throw new InvalidOperationException(modeless);
         }
+        // CR 702.42a, 702.120a: a price that buys every mode leaves nothing to choose.
+        if (definition.Modes.Count > 1 && definition.MinModes == definition.Modes.Count)
+            return [.. Enumerable.Range(0, definition.Modes.Count)];
         var (min, max) = definition.IsMultiMode ? (definition.MinModes, definition.MaxModes) : (1, 1);
         // CR 601.2b — the condition on the extra modes is judged here, as they are announced, and never again.
         if (definition.ModeLimit is { } limit && !limit.Condition.HoldsFor(caster, (Card)card))

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skirsdag High Priest	hash	152a698d4782be27	
+Skirsdag High Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 1/2
+Skirsdag High Priest	1	family:simple-activation(creature-token;Morbid — {T}%2C Tap two untapped creatures you control: Create a 5/5 black Demon creature token with flying. Activate only if a creature died this turn.)	Morbid — {T}, Tap two untapped creatures you control: Create a 5/5 black Demon creature token with flying. Activate only if a creature died this turn.

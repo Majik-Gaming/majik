@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SlitheringShade", "name": "Slithering Shade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Shade"], "power": 0, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "You", "measure": "Hand", "comparison": "None", "count": 0
+        }}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

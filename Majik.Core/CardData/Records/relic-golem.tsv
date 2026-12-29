@@ -1,0 +1,5 @@
+card	line	proved by	text
+Relic Golem	hash	435c312e78f2ed32	
+Relic Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 6/6
+Relic Golem	1	family:conditional-combat-restriction(attack-block-unless;an opponent has eight or more cards in their graveyard)	This creature can't attack or block unless an opponent has eight or more cards in their graveyard.
+Relic Golem	2	family:simple-activation(players-mill;{2}%2C {T}: Target player mills two cards.)	{2}, {T}: Target player mills two cards.

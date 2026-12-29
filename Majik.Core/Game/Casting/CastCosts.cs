@@ -39,6 +39,9 @@ internal static class CastCosts
         announced = proposal.Offered;
         if (proposal.Alternative is FaceDownCastCost && proposal.Offered.Count != 0)
             return "A face-down spell has no printed additional costs to announce (CR 708.2).";
+        if (announced.Count > 0 && (proposal.BeforeCast ?? (proposal.Card as Card)?.Ref) is { } before
+            && announced.Any(cost => cost is OptionalCastPayment payment && payment.Source != before))
+            return "The paid option names a previous object (CR 400.7).";
         if (!proposal.WithPriority && !proposal.WhileResolving) return null;
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
 
@@ -94,7 +97,7 @@ internal static class CastCosts
             var proposed = optional[i];
             var own = proposed is SpliceOntoArcaneCost splice
                 ? SpliceOf(splice, card, caster)
-                : IsOptionalCostOf(proposed, card, caster, alternative) ? proposed : null;
+                : IsOptionalCostOf(proposed, card, caster, alternative, proposal.Definition) ? proposed : null;
             if (own is null || (own is OffspringAdditionalCost offspring
                 ? !(offspringTaken ??= []).Add(offspring.Payment)
                 : !taken.Add(own is SpliceOntoArcaneCost s ? s.SplicedCard : own.GetType())))
@@ -241,8 +244,13 @@ internal static class CastCosts
     }
 
     // CR 118.8 — the optional additional costs a player may announce.
-    private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster, IAlternativeCost? alternative) => cost switch
+    private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster, IAlternativeCost? alternative,
+        SpellDefinition definition) => cost switch
     {
+        OptionalCastPayment payment => card is Card source && payment.Source.CardId == source.Ref.CardId
+            && payment.Price == definition.OptionalPrice && payment.Times > 0
+            && (payment.Price.Kind == Definitions.OptionalPriceKind.Escalate
+                ? payment.Times < definition.MaxModes : payment.Times == 1),
         // CR 702.33a / 702.33c
         KickerAdditionalCost kicker => ReferenceEquals(kicker.Card, card)
             && kicker.KickerCost.Equals(PrintedCastCosts.Kicker(card)?.KickerCost),

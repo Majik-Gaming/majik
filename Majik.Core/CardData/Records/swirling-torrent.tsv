@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swirling Torrent	hash	951d45bd918d91f2	
+Swirling Torrent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Sorcery
+Swirling Torrent	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Put target creature on top of its owner's library|spell-instruction~Return target creature to its owner's hand)	Choose one or both — • Put target creature on top of its owner's library. • Return target creature to its owner's hand.

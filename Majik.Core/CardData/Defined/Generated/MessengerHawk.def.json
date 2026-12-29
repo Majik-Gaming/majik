@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MessengerHawk", "name": "Messenger Hawk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U/B}", "types": ["Creature"], "subtypes": ["Bird", "Scout"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue"}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+          "count": {"fact": "CardsDrawn"},
+          "minimum": 2
+        }},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

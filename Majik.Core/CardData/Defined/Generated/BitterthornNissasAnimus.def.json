@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "BitterthornNissasAnimus", "name": "Bitterthorn, Nissa's Animus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        },
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

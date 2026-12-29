@@ -144,16 +144,8 @@ public static class DiscardChoice
         {
             // CR 701.9b — nobody chooses. The players in the order given: the
             // caller gives APNAP order (EachPlayer.Of).
-            foreach (var (player, hand) in discarding.Select(p => (p, Eligible(p, rule))))
-            {
-                var random = Majik.Core.Random.GameRandomRegistry.ForChoice(player);
-                for (var i = 0; i < rule.Count && hand.Count > 0; i++)
-                {
-                    var pick = hand[random.Next(hand.Count)];
-                    hand.Remove(pick);
-                    chosen.Add(new Answered<ICard>(player, pick));
-                }
-            }
+            foreach (var player in discarding)
+                PickAtRandom(player, Eligible(player, rule), rule.Count, chosen);
             return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
         }
 
@@ -222,6 +214,25 @@ public static class DiscardChoice
         }
         return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost,
             receipt: (rule as DiscardRule.WithReceipt)?.Receipt);
+    }
+
+    /// <summary>CR 701.9b, 601.2h. Pay the random part of a cast from the hand after other payments.</summary>
+    internal static void AtRandomAsCost(Player player, List<ICard> eligible, int count, ICard? source)
+    {
+        List<Answered<ICard>> chosen = [];
+        PickAtRandom(player, eligible, count, chosen);
+        Carry(chosen, player.Bus, asCost: true, source);
+    }
+
+    private static void PickAtRandom(Player player, List<ICard> hand, int count, List<Answered<ICard>> chosen)
+    {
+        var random = Majik.Core.Random.GameRandomRegistry.ForChoice(player);
+        for (var i = 0; i < count && hand.Count > 0; i++)
+        {
+            var index = random.Next(hand.Count);
+            chosen.Add(new Answered<ICard>(player, hand[index]));
+            hand.RemoveAt(index);
+        }
     }
 
     /// <summary>

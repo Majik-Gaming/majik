@@ -247,6 +247,7 @@ public static partial class BotDecisionCodec
             CastSpellPayload { FaceSelection: { } face } cs => OfferedPriorityActions.For(ctx)
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
                     && FaceSelectionOf(c) == face && !c.PricedPermission
+                    && c.AdditionalCosts?.Any(cost => cost is OptionalCastPayment) != true
                     && (cs.LibraryHaste is { } haste ? c.LibraryHaste == haste : c.LibraryHaste != true))
                 with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload cs => new PriorityAction.CastSpell(

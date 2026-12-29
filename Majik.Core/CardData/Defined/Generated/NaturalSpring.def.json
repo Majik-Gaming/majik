@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NaturalSpring", "name": "Natural Spring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GainLife", "amount": 8, "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

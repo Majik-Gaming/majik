@@ -1,0 +1,4 @@
+card	line	proved by	text
+Natural Spring	hash	fc11b476611b9dbd	
+Natural Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Natural Spring	1	family:spell-instruction(gain-life;target player gains 8 life)	Target player gains 8 life.

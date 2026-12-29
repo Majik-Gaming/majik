@@ -1,0 +1,7 @@
+card	line	proved by	text
+Sweet-Gum Recluse	hash	8b2aaa14da7e47ed	
+Sweet-Gum Recluse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Spider 0/3
+Sweet-Gum Recluse	1	family:flash(this)	Flash
+Sweet-Gum Recluse	2	family:cascade(1)	Cascade
+Sweet-Gum Recluse	3	family:combat-keyword(reach)	Reach
+Sweet-Gum Recluse	4	family:put-counters-on-target(enters-filtered;+1/+1;3;any number of target creatures that entered this turn)	When this creature enters, put three +1/+1 counters on each of any number of target creatures that entered this turn.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SkirsdagHighPriest", "name": "Skirsdag High Priest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "TapPermanents", "noun": "creatures", "count": 2}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Black"],
+        "subtypes": ["Demon"], "keywords": ["Flying"]
+      },
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        }
+      },
+      "flavorWord": "Morbid"
+    }]
+  }]}
+}

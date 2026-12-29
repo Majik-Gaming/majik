@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Targeting;
 
@@ -56,6 +57,16 @@ public abstract partial record CostDef
             "an artifact or creature" => new SacrificeAnArtifactOrCreatureAdditionalCost(bus),
             _ => AsAdditionalCost(),
         };
+
+        // A land beyond the sixth is spare; one of the first four is never given up for an optional price.
+        internal override int? OptionalPaymentPoints(Players.Player payer, int times) =>
+            (payer.Zones.Battlefield.CardsView.Count(card => card.IsPresentOnBattlefield
+                && CurrentCharacteristics.HasType(card, Cards.Types.CardType.Land)) - Count * times) switch
+            {
+                >= 6 => Count * times,
+                >= 4 => Count * times * 3,
+                _ => null,
+            };
 
         internal override IAdditionalCost AsAdditionalCost() =>
             Group is null ? new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}") : base.AsAdditionalCost();

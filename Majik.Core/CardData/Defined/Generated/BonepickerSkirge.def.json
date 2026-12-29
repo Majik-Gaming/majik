@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BonepickerSkirge", "name": "Bonepicker Skirge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Imp"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "AnOpponent", "measure": "Poison", "comparison": "AtLeast", "count": 3
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Deathtouch"},
+          {"$type": "Keyword", "name": "Lifelink"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

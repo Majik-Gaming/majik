@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starfleet Spanner Jockey	hash	10762d9256274af9	
+Starfleet Spanner Jockey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Artificer 3/3
+Starfleet Spanner Jockey	1	family:combat-keyword(defender)	Defender
+Starfleet Spanner Jockey	2	family:conditional-self-static(first;;#can attack as though it didn't have defender;you've cast a noncreature spell this turn;)	As long as you've cast a noncreature spell this turn, this creature can attack as though it didn't have defender.

@@ -1,0 +1,51 @@
+{
+  "version": 1, "classKey": "SophiaDoggedDetective", "name": "Sophia, Dogged Detective",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Detective"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Sophia"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Dog", "Detective"], "keywords": ["Trample"], "legendary": true,
+          "named": "Tiny"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "IsAToken",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "count": 1, "noun": "an artifact token"
+          }
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Dog"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeHitsAPlayer", "subtype": "Dog"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}},
+          {
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+            "join": "CommaThen"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

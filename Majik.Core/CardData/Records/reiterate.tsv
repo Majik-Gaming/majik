@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reiterate	hash	05d20d6a50e3c10a	
+Reiterate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Instant
+Reiterate	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Reiterate	2	family:spell-instruction(copy-target-spell;copy target instant or sorcery spell. You may choose new targets for the copy)	Copy target instant or sorcery spell. You may choose new targets for the copy.

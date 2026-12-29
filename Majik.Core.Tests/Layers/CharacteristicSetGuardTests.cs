@@ -243,6 +243,9 @@ public sealed class CharacteristicSetGuardTests
         { "during turns other than yours", new ObjectFilter.InAnotherTurn(), (int)CharacteristicSet.None },
         { "you own", ObjectFilter.OwnedByYou, (int)(CharacteristicSet.None) },
         { "you have cast no spell this turn", ObjectFilter.YouHaveCastNoSpellThisTurn, (int)(CharacteristicSet.None) },
+        { "you have drawn two cards this turn", new ObjectFilter.TurnCountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.CardsDrawn), 2), (int)CharacteristicSet.None },
+        { "you have at most one card in hand", new ObjectFilter.PlayerCount(new ConditionDef.PlayerCount(
+            ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Hand, ConditionDef.CountComparison.AtMost, 1)), (int)CharacteristicSet.None },
         { "counters on the source", ObjectFilter.SourceHasCounters(CounterType.Level, 2, 4), (int)(CharacteristicSet.None) },
         { "blocking", new ObjectFilter.Blocking(), (int)CharacteristicSet.None },
         { "nonland permanents entered", ObjectFilter.YouHadNonlandEntries(2), (int)CharacteristicSet.None },

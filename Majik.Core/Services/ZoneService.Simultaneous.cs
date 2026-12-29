@@ -1554,7 +1554,7 @@ public partial class ZoneService
                 moved.LeavesBattlefield ? moved.LkiController : null,
                 moved.LeavesBattlefield && moved.LkiCardTypes?.Contains(CardType.Creature) == true)
             {
-                Rebounded = entry.Move.Intent is Keywords.Rebound.Move { Rebounded: true },
+                Rebounded = entry.Move.Intent is Spells.SpellResolutionMove { Rebounded: true },
             });
         }
     }

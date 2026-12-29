@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "MalametVeteran", "name": "Malamet Veteran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Battle"},
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"},
+                {"$type": "HasCardType", "type": "Land"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        },
+        "word": "Descend 4"
+      }
+    ]
+  }]}
+}

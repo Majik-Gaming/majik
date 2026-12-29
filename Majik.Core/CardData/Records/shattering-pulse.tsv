@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shattering Pulse	hash	c54aac7396784f3b	
+Shattering Pulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Shattering Pulse	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Shattering Pulse	2	family:destroy-target(artifact)	Destroy target artifact.

@@ -81,7 +81,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         }
     }
 
-    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
         scene.Facts[Played] = node;
@@ -105,8 +105,19 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         else if (parts.Subject == StaticBonusFamily.TurnHexproof) game.SetTurn(scene.You);
         else if (parts.GroupSubtype is null && parts.Group is null) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
         scene.Facts[Bearer] = card;
+        if (parts.AttachmentCondition is { } filter)
+        {
+            await StaticPlayerConditionGame.PrepareFalse(game, scene.You, filter);
+            StaticBonusLinesInAGameTests.Expect(creature, parts, false, "the Aura's controller has not met the condition");
+            await StaticPlayerConditionGame.Enable(game, scene.You, card, filter);
+        }
+        if (parts.GroupCondition is { } groupCondition)
+        {
+            var world = (StaticBonusGroupWorld)scene.Facts[World]!;
+            world.Source = card;
+            await StaticGroupConditionGame.Verify(game, card, groupCondition, reason => world.Expect(true, reason));
+        }
         game.CheckStateBasedActions();
-        return Task.CompletedTask;
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
@@ -142,7 +153,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         if (parts.Group is not null)
         {
             CheckAnyGroup(parts, scene, card);
-            ScenarioKit.Unchanged(before, after, 1);
+            // Player-fact arrangements can change an opponent's hand or the source's controller.
+            // The group world separately checks the exact bonus on every recipient across those changes.
+            if (parts.GroupCondition is ObjectFilter.GraveyardQuantity { Condition.ReadsAnOpponent: true })
+                (after[1] with { Exile = before[1].Exile }).Should().BeEquivalentTo(before[1],
+                    "only the graveyard setup cards move to the opponent's exile (CR 611.3a)");
+            else if (parts.GroupCondition is not { } guard || !StaticPlayerConditionGame.Handles(guard))
+                ScenarioKit.Unchanged(before, after, 1);
             return;
         }
         if (parts.IsGroup)
@@ -183,7 +200,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             "the card has the ability the line prints and no other");
         var effect = game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == card)
             .Should().ContainSingle("the line is one static effect").Subject;
-        effect.Def.Affects.Should().Be(Majik.Core.Targeting.Selector.AttachedTo);
+        effect.Def.Affects.Should().Be(StaticClause.Affects(Selector.AttachedTo, parts.AttachmentCondition));
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
@@ -192,25 +209,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             expected.Add($"protection {string.Join(",", parts.Protections.Select(p => p.Text))}");
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
 
-        ScenarioKit.Unchanged(before, after, 1);
+        if (parts.AttachmentCondition is null) ScenarioKit.Unchanged(before, after, 1);
     }
 
     private static void CheckAnyGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
     {
         var world = (StaticBonusGroupWorld)scene.Facts[World]!;
         world.Source = source;
-        if (parts.GroupCondition is { } condition)
-        {
-            StaticSourceConditionGame.PrepareFalse(scene.Game, source, condition);
-            world.Expect(true, "the group checks the source's starting state");
-            if (!StaticGroupConditionGame.Holds(scene.Game, source, condition))
-            {
-                var undo = StaticGroupConditionGame.Satisfy(scene.Game, source, condition);
-                StaticGroupConditionGame.Holds(scene.Game, source, condition).Should().BeTrue();
-                world.Expect(true, "the source meets the printed condition");
-                undo();
-            }
-        }
         world.Expect(true, "the group holds exactly what its words say");
         world.Later("a permanent that comes later has it too");
         world.ExpectSource(source);

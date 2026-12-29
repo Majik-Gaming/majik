@@ -42,8 +42,9 @@ internal static class SimpleInstructionRows
         // CR 119.3, 608.2h: a number counted as the ability resolves. The pool prints no counted draw or loss here.
         Untargeted(CountedGainLife, ": You gain ", static effect => effect is EffectDef.GainLife gain
             && CountQuantityFamily.IsCounted(gain.Amount)),
-        // CR 119.3.
-        Untargeted(GainLife, ": You gain ", static effect => effect is EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: >= 1 } }),
+        // Preserve the activation forms already proved with this partition (CR 119.3).
+        Untargeted(GainLife, ": You gain ", static effect => effect is EffectDef.GainLife
+            { Who: null or Drawers.You, Amount: QuantityDef.Fixed { Value: >= 1 } }),
         // CR 701.22, 701.25: the controller's own library. No "scry X".
         Untargeted(Scry, ": Scry ", static effect => effect is EffectDef.LibraryLook
             { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed { Value: >= 1 } }),

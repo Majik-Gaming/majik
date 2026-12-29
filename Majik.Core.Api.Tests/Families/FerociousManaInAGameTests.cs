@@ -650,11 +650,19 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.Equal(3, witness.GetEffectivePower());
     }
 
-    [Fact]
-    public void OpposingPowerIsStillRelevantWhenAnEffectReadsIt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OpposingPowerIsStillRelevantWhenAnEffectReadsIt(bool projected)
     {
         using var game = new TestGame();
-        game.Place(game.Bob, "Serra Ascendant");
+        if (projected)
+            game.Place(game.Bob, "Serra Ascendant");
+        else
+        {
+            var opaque = game.Place(game.Bob, new Creature("Opaque opposing power", "{1}", 1, 1));
+            opaque.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static _ => 5));
+        }
         var witness = (Permanent)game.Place(game.Alice, "Hill Giant");
         var inputs = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
         var reads = CharacteristicSet.Types | PaymentCharacteristicStability.PowerAndToughness;
@@ -663,7 +671,15 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         game.Services.Effects.Register(new DefinedStaticEffect(
             ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtModify(new PtFormula(greatest, null))),
             Layer.PT_Modify, witness));
-        Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs, payerPowerOnly: true));
+        // The declared life threshold is stable across taps and mana changes (CR 613.8).
+        Assert.Equal(projected, PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs, payerPowerOnly: true));
+        if (projected)
+        {
+            Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs | PaymentReadInputs.Life, payerPowerOnly: true));
+            Assert.Equal(4, witness.GetEffectivePower());
+            game.Bob.SetLifeTotal(30);
+            Assert.Equal(9, witness.GetEffectivePower());
+        }
     }
 
     [Theory]

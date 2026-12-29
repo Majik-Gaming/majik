@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "WailOfTheNim", "name": "Wail of the Nim",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Entwine",
+      "costs": [{"$type": "Mana", "cost": "{B}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Regenerate each creature you control.", "targets": [],
+          "effect": {"$type": "Regenerate", "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          }}
+        },
+        {
+          "text": "Wail of the Nim deals 1 damage to each creature and each player.", "targets": [],
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            },
+            "players": "Each"
+          }
+        }
+      ]
+    }}
+  }]}
+}

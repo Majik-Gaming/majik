@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FungalSprouting", "name": "Fungal Sprouting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens",
+      "count": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+        "$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}
+      }}},
+      "power": 1, "toughness": 1, "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+    }}
+  }]}
+}

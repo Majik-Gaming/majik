@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GolemsHeart", "name": "Golem's Heart",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Type", "value": "Artifact"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "GainLife", "amount": 1},
+      "optional": true
+    }]
+  }]}
+}

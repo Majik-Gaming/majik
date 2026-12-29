@@ -1,0 +1,5 @@
+card	line	proved by	text
+Twinblade Paladin	hash	a677152991a6add0	
+Twinblade Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/3
+Twinblade Paladin	1	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.
+Twinblade Paladin	2	family:conditional-self-static(first;;double strike;you have 25 or more life;)	As long as you have 25 or more life, this creature has double strike.

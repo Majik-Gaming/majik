@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MagusOfTheLibrary", "name": "Magus of the Library",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Draw", "count": 1},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "Exactly", "count": 7}
+        }
+      }
+    ]
+  }]}
+}

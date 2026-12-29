@@ -10,6 +10,7 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
 {
     private const string You = "you lose ";
     private const string EachOpponent = "each opponent loses ";
+    private const string EachPlayer = "each player loses ";
     private const string Suffix = " life";
     private const string Loses = " loses ";
     private const string ThatPlayer = "that player loses ";
@@ -40,6 +41,9 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
             return Amount(phrase, grammar, body[You.Length..]) is { } yours ? new(LifeLosers.You, yours) : null;
         if (body.StartsWith(EachOpponent, StringComparison.Ordinal))
             return Amount(phrase, grammar, body[EachOpponent.Length..]) is { } theirs ? new(LifeLosers.EachOpponent, theirs) : null;
+        if (body.StartsWith(EachPlayer, StringComparison.Ordinal))
+            return Amount(phrase, grammar, body[EachPlayer.Length..]) is QuantityDef.Fixed all
+                ? new(LifeLosers.EachPlayer, all) : null;
         var at = body.IndexOf(Loses, StringComparison.Ordinal);
         if (at < 0 || !body.StartsWith("target ", StringComparison.Ordinal)) return null;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = body[..at] }) is not { } target
@@ -86,6 +90,7 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         var amount = renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
         return node.Who switch
         {
+            LifeLosers.EachPlayer => EachPlayer + amount,
             LifeLosers.ThatPlayer => (node.They ? They : ThatPlayer) + amount,
             LifeLosers.You => You + amount,
             LifeLosers.EachOpponent => EachOpponent + amount,

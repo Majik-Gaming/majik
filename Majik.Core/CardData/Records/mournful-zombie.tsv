@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mournful Zombie	hash	092b54ccdf0715e7	
+Mournful Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/1
+Mournful Zombie	1	family:simple-activation(gain-life;{W}%2C {T}: Target player gains 1 life.)	{W}, {T}: Target player gains 1 life.

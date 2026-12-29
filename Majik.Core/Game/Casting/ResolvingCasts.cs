@@ -61,13 +61,18 @@ internal static class ResolvingCasts
                 : CastOptions.WhileResolving(card, caster, ctx, free);
         foreach (var way in listed)
         {
-            var why = WhyOutsideRestriction(way, caster, effect)
-                ?? dry.WhyNotCast(card, way.Alternative, way.Additional, way.BackFace == true, effect);
-            if (why is null) ways.Add(way);
-            else refused ??= why;
+            Examine(way);
+            foreach (var paid in CastOptions.ExtraVariants(way)) Examine(paid);
         }
         whyNot = ways.Count > 0 ? null : refused ?? $"Cannot cast {card.Name}: there is no way to cast it.";
         return ways;
+
+        void Examine(CastOption way)
+        {
+            var why = WhyOutsideRestriction(way, caster, effect);
+            if (why is null && dry.Offer(way, effect, out why) is { } available) ways.Add(available);
+            else refused ??= why;
+        }
     }
 
     /// <summary>
@@ -81,6 +86,7 @@ internal static class ResolvingCasts
         IReadOnlyList<CastOption> ways, Player caster, EffectCast effect, GameContext ctx, IPlayerAgent agent, CancellationToken ct)
     {
         var plain = ways.Any(w => w.Kind is not (CastOptions.OffspringKind or CastOptions.KickedKind)
+            && !w.HasOptionalPrice
             && (w.Alternative is null or CastFromExileAlternativeCost or (IFaceCastCost and not FaceDownCastCost)));
         if (plain && ways.Count == 1) return ways[0];
         var labels = ways.Select(w => w.Label).ToList();

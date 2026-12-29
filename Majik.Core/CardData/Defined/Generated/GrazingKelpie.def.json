@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GrazingKelpie", "name": "Grazing Kelpie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G/U}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{G/U}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Bottom"}
+        },
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

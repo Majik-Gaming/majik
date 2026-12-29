@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SpellBurst", "name": "Spell Burst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{3}"}]
+    }],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell with mana value X",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": null,
+          "atLeast": null
+        }}
+      }]
+    }
+  }]}
+}

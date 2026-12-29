@@ -5,8 +5,6 @@ attached-layer-transformation	number	3/3	template
 attacker-count-tokens-and-prevention	color	green	token
 attacker-count-tokens-and-prevention	creature type	Spider	token
 attacker-count-tokens-and-prevention	number	1/2	token
-blessed-subtype-bonus	creature type	Saproling	template
-blessed-subtype-bonus	number	+2/+2	template
 class-section	number	two	section
 commander-identity-life-draw	number	3	cost
 commander-identity-mana	number	one	amount

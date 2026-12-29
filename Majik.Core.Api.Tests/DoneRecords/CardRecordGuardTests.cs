@@ -360,13 +360,13 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
     }
 
     /// <summary>#4937 — a card with no definition and no record, built from
-    /// its text alone: a spell a template binds and a creature with no text. Refused in a
+    /// its text alone: a spell a template binds. Refused in a
     /// player's game, playable where it gets proved.</summary>
-    [Theory]
-    [InlineData("Natural Spring", "3GG")]
-    [InlineData("Healing Hands", "2W")]
-    public async Task InAPlayersGame_ACardWithNoDefinitionAndNoRecordIsNotCast(string name, string mana)
+    [Fact]
+    public async Task InAPlayersGame_ACardWithNoDefinitionAndNoRecordIsNotCast()
     {
+        const string name = "Cruel Edict";
+        const string mana = "1B";
         CardRecords.CardsWithADefinition().Select(r => r.Name).Should().NotContain(name);
         var refusal = new CardRefusal($"{name} is not proved in a game yet: it has no record of proofs.", CardRecords.NotProvedSummary);
 

@@ -12,6 +12,7 @@ public sealed partial class PlayerCountConditionFamily : INodeFamily<PlayerCount
     private const string InHand = " in hand";
     private const string InYourHand = " in your hand";
     private const string Life = " life";
+    private const string Poison = " poison counters";
     private const string Cards = " cards";
     private const string SingleCard = " card";
 
@@ -30,6 +31,7 @@ public sealed partial class PlayerCountConditionFamily : INodeFamily<PlayerCount
 
     public PlayerCount? Read(Phrase phrase, IGrammar grammar)
     {
+        if (phrase.Text == "An opponent is poisoned") return new(CountSubject.AnOpponent, CountMeasure.Poison, CountComparison.AtLeast, 1);
         if (Words().Match(phrase.Text) is not { Success: true } match) return null;
         var who = match.Groups["who"].Value switch
         {
@@ -57,6 +59,13 @@ public sealed partial class PlayerCountConditionFamily : INodeFamily<PlayerCount
             return count is { } cards ? new(who, CountMeasure.Hand, comparison, cards, yourHand) : null;
         }
 
+        if (who == CountSubject.AnOpponent && text.EndsWith(Poison, StringComparison.Ordinal))
+        {
+            var amount = text[..^Poison.Length];
+            var count = amount.EndsWith(" or more", StringComparison.Ordinal)
+                ? CardCount.Read(amount[..^8] + Cards, extended: true) : null;
+            return count is { } poison ? new(who, CountMeasure.Poison, CountComparison.AtLeast, poison) : null;
+        }
         if (!text.EndsWith(Life, StringComparison.Ordinal)) return null;
         var life = text[..^Life.Length];
         if (life == "no") return new(who, CountMeasure.Life, CountComparison.None, 0);
@@ -73,6 +82,9 @@ public sealed partial class PlayerCountConditionFamily : INodeFamily<PlayerCount
 
     public string Render(PlayerCount node, IRenderer renderer)
     {
+        if (node.Measure == CountMeasure.Poison)
+            return node.Count == 1 ? "An opponent is poisoned"
+                : $"An opponent has {CardCount.Words(node.Count, extended: true)![..^Cards.Length]} or more{Poison}";
         var who = node.Who switch
         {
             CountSubject.You => "You have ",

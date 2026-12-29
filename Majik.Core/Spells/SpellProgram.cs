@@ -45,13 +45,26 @@ internal sealed record SpellProgram(
         {
             var paid = ImmutableArray.CreateBuilder<PaidChoice>(proposal.Additional.Count);
             var printed = proposal.Definition.AdditionalCostsOrEmpty;
+            var optionalParts = 0;
+            var nextOptionalPart = 0;
+            var optionalWidth = 0;
             for (var index = 0; index < proposal.Additional.Count; index++)
             {
                 var cost = proposal.Additional[index];
-                var choice = PaidChoice.Capture(cost, index < printed.Count && ReferenceEquals(cost, printed[index])
-                    ? index : null);
+                if (optionalParts > 0)
+                {
+                    paid.Add(new PaidChoice(cost.GetType(), null, null, null, 0, OptionalPart: nextOptionalPart++ % optionalWidth));
+                    optionalParts--;
+                    continue;
+                }
+                var choice = PaidChoice.Capture(cost, index < printed.Count && ReferenceEquals(cost, printed[index]) ? index : null);
                 if (choice is null) return null;
                 paid.Add(choice.Value);
+                if (cost is OptionalCastPayment marker && marker.Price.Costs is not [CostDef.Mana])
+                {
+                    optionalWidth = marker.Price.Costs.Count;
+                    optionalParts = optionalWidth * marker.Times;
+                }
             }
             additional = paid.MoveToImmutable();
         }
@@ -153,18 +166,20 @@ internal sealed record SpellProgram(
             DamageDivision: owner.ChosenDamageDivision, Caster: owner.Controller)
         { PaidObjects = owner.PaidObjects, IsCopy = owner.IsCopy };
         var effects = ApplySpliceRiders(definition.EffectFactory(chosen), additional, owner.Controller);
-        return owner.IsCopy ? effects : AppendCleanupEffects(effects, owner.Card, owner.Controller, alternative, additional);
+        return owner.IsCopy ? effects : AppendCleanupEffects(effects, owner, alternative);
     }
 
     internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times,
-        OffspringPayment? Offspring = null, SquadPayment? Squad = null)
+        OffspringPayment? Offspring = null, SquadPayment? Squad = null, int? OptionalPart = null)
     {
         internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
         {
             var option = (cost as IChooseCostOption)?.ChosenOption;
             return cost switch
             {
-                BuybackAdditionalCost or SpliceOntoArcaneCost => null,
+                SpliceOntoArcaneCost => null,
+                BuybackAdditionalCost buyback => new(cost.GetType(), null, option, buyback.Cost, 1),
+                OptionalCastPayment paid => new(cost.GetType(), null, option, null, paid.Times),
                 KickerAdditionalCost kicker => new(cost.GetType(), null, option, kicker.KickerCost, 1),
                 MultikickerAdditionalCost multi => new(cost.GetType(), null, option, multi.PerKickCost, multi.Times),
                 SquadAdditionalCost squad => new(cost.GetType(), null, option, null, 0, Squad: squad.Payment),
@@ -190,12 +205,19 @@ internal sealed record SpellProgram(
                 cost = new SquadAdditionalCost(squad);
             else if (Offspring is { } offspring)
                 cost = new OffspringAdditionalCost(spell.Card, offspring);
+            else if (Kind == typeof(BuybackAdditionalCost))
+                cost = new BuybackAdditionalCost(spell.Card, Mana!);
+            else if (Kind == typeof(OptionalCastPayment) && definition.OptionalPrice is { } price && spell.Card is Card source)
+                cost = new OptionalCastPayment(source.Ref, price, Times);
             else if (Kind == typeof(EscalateManaAdditionalCost))
                 cost = new EscalateManaAdditionalCost(Mana!);
             else if (Kind == typeof(EscalateDiscardAdditionalCost))
                 cost = new EscalateDiscardAdditionalCost(spell.Card);
             else if (Kind == typeof(HarmonizeTapCost))
                 cost = new HarmonizeTapCost(spell.Card, creature: null);
+            else if (OptionalPart is { } part)
+                cost = definition.OptionalPrice is { } optional && part < optional.Costs.Count
+                    ? optional.Costs[part].AsAdditionalCost() : null;
             else if (Kind == typeof(PayLifeAdditionalCost) && PrintedIndex is null)
                 cost = new PayLifeAdditionalCost(Times);
             else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)
@@ -300,39 +322,13 @@ internal sealed record SpellProgram(
         return combined;
     }
 
-    /// <summary>CR 702.34a / 702.27a — append what a resolving spell does for the
-    /// costs paid: the alternative cost's OnResolved and buyback's return. What
-    /// was paid is not cleared here: it is gone when the card changes zones
-    /// (CR 400.7, <see cref="ObjectState.CarryOver"/>).</summary>
+    // CR 608.2n: buyback and competing stack exits are handled by the zone move.
     private static IReadOnlyList<IEffect> AppendCleanupEffects(
-        IReadOnlyList<IEffect> effects,
-        ICard card,
-        Player caster,
-        IAlternativeCost? alternativeCost,
-        IReadOnlyList<IAdditionalCost> mergedAdditional)
+        IReadOnlyList<IEffect> effects, Spell spell, IAlternativeCost? alternative)
     {
-        IReadOnlyList<IEffect> finalEffects = effects;
-        if (alternativeCost != null)
-        {
-            finalEffects = finalEffects.Append(Effect.WithContext(
-                $"{alternativeCost.Description} cleanup",
-                rc => alternativeCost.OnResolved(card, rc.YouOf(caster)))).ToList();
-        }
-
-        // CR 702.27a — Buyback. If the optional buyback additional cost was
-        // paid, the spell returns to its owner's hand instead of the graveyard
-        // as it resolves. Appended as the LAST printed-body effect so the
-        // spell's own body resolves first, then the return-to-hand fires before
-        // the engine's default stack → graveyard disposition.
-        var buyback = mergedAdditional.OfType<BuybackAdditionalCost>().FirstOrDefault();
-        if (buyback != null)
-        {
-            finalEffects = finalEffects.Append(Effect.WithContext(
-                "Buyback — return spell to hand on resolve (CR 702.27a)",
-                rc => buyback.ReturnOnResolve(rc.YouOf(caster)))).ToList();
-        }
-
-        return finalEffects;
+        if (alternative is null || spell.ReturnToHandOnResolution
+            && alternative.PermissionCost is FlashbackAlternativeCost or HarmonizeAlternativeCost) return effects;
+        return [.. effects, Effect.WithContext($"{alternative.Description} cleanup",
+            rc => alternative.OnResolved(spell.Card, rc.YouOf(spell.Controller)))];
     }
-
 }

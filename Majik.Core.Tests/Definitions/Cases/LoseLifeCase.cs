@@ -10,6 +10,7 @@ internal sealed class LoseLifeCase : RecordCase<EffectDef.LoseLife>
     [
         new EffectDef.LoseLife(LifeLosers.You, QuantityDef.Of(2)),
         new EffectDef.LoseLife(LifeLosers.EachOpponent, QuantityDef.Of(2)),
+        new EffectDef.LoseLife(LifeLosers.EachPlayer, QuantityDef.Of(2)),
         new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(3)),
         new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(2), 1),
     ];

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cutthroat il-Dal	hash	2839b9cc7858f026	
+Cutthroat il-Dal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Rogue 4/1
+Cutthroat il-Dal	1	family:conditional-self-static(last;;shadow;you have no cards in hand;)	Hellbent — This creature has shadow as long as you have no cards in hand.

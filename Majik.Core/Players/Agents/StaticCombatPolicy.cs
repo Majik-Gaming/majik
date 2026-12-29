@@ -15,7 +15,7 @@ namespace Majik.Core.Players.Agents;
 internal sealed class StaticCombatPolicy
 {
     [Flags]
-    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, Group = 8 }
+    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, Group = 8, PlayerDamage = 16 }
 
     private readonly LegacyCapture _capture;
     private readonly Player _active;
@@ -23,10 +23,13 @@ internal sealed class StaticCombatPolicy
     private readonly bool _readsBlocking;
     private readonly bool _readsDeclarations;
     private readonly bool _separate;
+    private readonly bool _readsPlayerDamage;
+    private readonly bool _readsTurnHistory;
     private CharacteristicsView? _before;
     private CharacteristicsView? _idle;
     private CharacteristicsView? _attacking;
     private CharacteristicsView? _engaged;
+    private BoardPlayer[]? _nextTurnPlayers;
     private bool? _countsPermanents;
     private Dictionary<HashSet<ObjectRef>, CharacteristicsView>? _departures;
     private readonly Dictionary<Permanent, IReadOnlySet<string>> _liveKeywords = new(ReferenceEqualityComparer.Instance);
@@ -35,6 +38,8 @@ internal sealed class StaticCombatPolicy
     {
         (_capture, _active, _turnChanges, _separate) = (capture, active, turnChanges, separate);
         _readsBlocking = (facts & Facts.Blocks) != 0;
+        _readsPlayerDamage = (facts & Facts.PlayerDamage) != 0;
+        _readsTurnHistory = (active.Game!.Services.Effects.PlayerFactReads & (GrantMutation.Draws | GrantMutation.SpellsCast)) != 0;
         _readsDeclarations = (facts & (Facts.Declared | Facts.Blocks)) != 0;
     }
 
@@ -62,7 +67,10 @@ internal sealed class StaticCombatPolicy
         ObjectFilter.SourceMatches(var a) => FactsOf(a),
         ObjectFilter.Blocking or ObjectFilter.IsBlockedNow => Facts.Blocks,
         ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.IsAttackingAlone => Facts.Declared,
-        ObjectFilter.InYourTurn or ObjectFilter.InAnotherTurn => Facts.Turn,
+        ObjectFilter.InYourTurn or ObjectFilter.InAnotherTurn or ObjectFilter.NoSpellCastByYouThisTurn
+            or ObjectFilter.TurnCountAtLeast { CanProject: true } => Facts.Turn,
+        ObjectFilter.PlayerCount { Condition.Measure: Definitions.ConditionDef.CountMeasure.Life or Definitions.ConditionDef.CountMeasure.Poison }
+            or ObjectFilter.YouHavePoison => Facts.PlayerDamage,
         _ => Facts.None,
     };
 
@@ -78,7 +86,9 @@ internal sealed class StaticCombatPolicy
         var facts = Facts.None;
         foreach (var effect in effects.RegisteredEffects) facts |= FactsOf(effect);
         var needsDeclaration = (facts & (Facts.Declared | Facts.Blocks)) != 0 || turnChanges && (facts & Facts.Turn) != 0;
-        if (!needsDeclaration && ((facts & Facts.Group) == 0
+        var needsPlayerDamage = (facts & Facts.PlayerDamage) != 0
+            && StaticGroupPolicy.HasEarlyDamage(game.Players, active, turnChanges);
+        if (!needsDeclaration && !needsPlayerDamage && ((facts & Facts.Group) == 0
             || !StaticGroupPolicy.NeedsDepartureForecast(effects.RegisteredEffects, game.Players, active, turnChanges))) return null;
         var capture = LegacyBoard.CaptureForCombat(game);
         return new(capture, active, turnChanges, facts,
@@ -153,13 +163,21 @@ internal sealed class StaticCombatPolicy
             {
                 Attacking = row.Attacking || attacks,
                 AttackingAlone = row.Attacking ? row.AttackingAlone : attacks && attacksAlone,
-                Tapped = attacks && !row.Attacking ? !CombatAbilities.HasVigilance(attacker!) : row.Tapped,
+                Tapped = attacks && !row.Attacking ? !VigilanceBeforeDeclaration(attacker!) : row.Tapped,
                 Blocking = row.Blocking || blocksNow,
                 Blocked = row.Blocked || blockedNow,
                 BlockedAttackers = blocksNow ? [.. blocking![row.Ref]] : row.BlockedAttackers,
             });
         }
         return rows;
+    }
+
+    private bool VigilanceBeforeDeclaration(Permanent attacker)
+    {
+        if (_turnChanges && Idle.TryGet(attacker.Ref, out var now) && Before.TryGet(attacker.Ref, out var was)
+            && now.HasKeyword("Vigilance") != was.HasKeyword("Vigilance"))
+            return now.HasKeyword("Vigilance");
+        return CombatAbilities.HasVigilance(attacker);
     }
 
     // No characteristic asks who attacks or blocks: only who has left tells two of these boards apart.
@@ -172,10 +190,13 @@ internal sealed class StaticCombatPolicy
         return left;
     }
 
-    private CharacteristicsView Pass(IEnumerable<BoardObject> objects, bool turn = true)
+    private CharacteristicsView Pass(IEnumerable<BoardObject> objects, bool turn = true, IEnumerable<BoardPlayer>? players = null)
     {
         Passes++;
-        return LayerEngine.Compute(new BoardState(objects, _capture.Board.Players)
+        players ??= turn && _turnChanges && _readsTurnHistory
+            ? _nextTurnPlayers ??= [.. _capture.Board.Players.Select(StaticPlayerPolicy.StartTurn)]
+            : _capture.Board.Players;
+        return LayerEngine.Compute(new BoardState(objects, players)
         {
             ActivePlayer = turn ? _active.Ref : _capture.Board.ActivePlayer,
             CreatureTypes = _capture.Board.CreatureTypes,
@@ -194,6 +215,16 @@ internal sealed class StaticCombatPolicy
         internal Projection WithBlocks(BlockPlan plan) => policy._readsBlocking && plan.Blockers.Count != 0
             ? policy.After(attackers, plan) : this;
 
+        internal StaticPlayerPolicy.DamageFacts? TrackPlayerDamage() =>
+            policy._readsPlayerDamage ? new() : null;
+
+        internal Projection AfterDamage(StaticPlayerPolicy.DamageFacts? damage)
+        {
+            if (damage is not { Changed: true }) return this;
+            var view = own ?? (policy._readsDeclarations ? policy.PassOf(attackers, blocks) : policy.Idle);
+            return new(policy, attackers, blocks, policy.Pass(view.Board.Objects, players: view.Board.Players.Select(damage.Apply)));
+        }
+
         // CR 510.4, 704.5g, 611.3b. An effect can end before the regular damage step.
         internal Projection Without(IReadOnlySet<Permanent> departed)
         {
@@ -210,7 +241,7 @@ internal sealed class StaticCombatPolicy
             // The last attacker left is attacking alone from here on (CR 506.5).
             var last = left.FindIndex(row => row.Attacking);
             if (last >= 0 && left.FindIndex(last + 1, row => row.Attacking) < 0) left[last] = left[last] with { AttackingAlone = true };
-            return new(policy, attackers, blocks, policy.Pass(left));
+            return new(policy, attackers, blocks, policy.Pass(left, players: own is null ? null : own.Board.Players));
         }
 
         private CharacteristicsView After(Permanent permanent)
@@ -261,17 +292,28 @@ internal sealed class StaticCombatPolicy
             var flanking = BlockKeywordForecast.FlankingLoss(attacker, blocker);
             var blockDamage = Math.Max(0, blocking.Damage(blocker) - flanking);
             var blockToughness = blocker.GetEffectiveToughness() + blocking.SizeDelta(blocker).Toughness - flanking;
-            var attackFirst = Has(attacker, "First strike") || Has(attacker, "Double strike");
-            var blockFirst = Has(blocker, "First strike") || Has(blocker, "Double strike");
+            var attackFirst = blocking.Has(attacker, "First strike") || blocking.Has(attacker, "Double strike");
+            var blockFirst = blocking.Has(blocker, "First strike") || blocking.Has(blocker, "Double strike");
             var firstIn = blockFirst ? blockDamage : 0;
             var firstOut = attackFirst ? attackDamage : 0;
-            var attackerDies = Kills(blocker, attacker, firstIn, attackToughness);
-            var blockerDies = Kills(attacker, blocker, firstOut, blockToughness);
+            var next = blocking;
+            if ((firstIn > 0 || firstOut > 0) && blocking.TrackPlayerDamage() is { } facts)
+            {
+                facts.Add(blocker.Controller, null, firstIn, blocking.Has(blocker, "Lifelink"), infect: false);
+                facts.Add(attacker.Controller, null, firstOut, blocking.Has(attacker, "Lifelink"), infect: false);
+                next = blocking.AfterDamage(facts);
+                attackToughness += next.SizeDelta(attacker).Toughness - blocking.SizeDelta(attacker).Toughness;
+                blockToughness += next.SizeDelta(blocker).Toughness - blocking.SizeDelta(blocker).Toughness;
+            }
+            var attackerDies = next.Kills(blocker, attacker, firstIn, attackToughness);
+            var blockerDies = next.Kills(attacker, blocker, firstOut, blockToughness);
             if (attackerDies || blockerDies) return attackerDies && !blockerDies;
-            var regularIn = !blockFirst || Has(blocker, "Double strike") ? blockDamage : 0;
-            var regularOut = !attackFirst || Has(attacker, "Double strike") ? attackDamage : 0;
-            return Kills(blocker, attacker, firstIn + regularIn, attackToughness)
-                && !Kills(attacker, blocker, firstOut + regularOut, blockToughness);
+            var regularIn = !blockFirst || next.Has(blocker, "Double strike")
+                ? Math.Max(0, blockDamage + next.Damage(blocker) - blocking.Damage(blocker)) : 0;
+            var regularOut = !attackFirst || next.Has(attacker, "Double strike")
+                ? Math.Max(0, attackDamage + next.Damage(attacker) - blocking.Damage(attacker)) : 0;
+            return next.Kills(blocker, attacker, firstIn + regularIn, attackToughness)
+                && !next.Kills(attacker, blocker, firstOut + regularOut, blockToughness);
         }
 
         private bool Kills(Permanent by, Permanent target, int damage, int toughness) =>

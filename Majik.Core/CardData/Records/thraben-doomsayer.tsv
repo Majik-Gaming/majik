@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thraben Doomsayer	hash	227437603fe967fd	
+Thraben Doomsayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Cleric 2/2
+Thraben Doomsayer	1	family:simple-activation(creature-token;{T}: Create a 1/1 white Human creature token.)	{T}: Create a 1/1 white Human creature token.
+Thraben Doomsayer	2	family:static-bonus(group-clause Fateful hour — As long as you have 5 or less life%2C other creatures you control get +2/+2.)	Fateful hour — As long as you have 5 or less life, other creatures you control get +2/+2.

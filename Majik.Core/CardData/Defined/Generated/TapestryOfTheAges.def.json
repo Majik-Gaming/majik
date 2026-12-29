@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TapestryOfTheAges", "name": "Tapestry of the Ages",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "NoncreatureSpellsCast"},
+          "minimum": 1
+        }
+      }
+    }]
+  }]}
+}

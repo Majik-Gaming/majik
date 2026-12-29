@@ -13,7 +13,7 @@ internal sealed class LoseLifeInstructionGame : TriggerInstructionGame
             ? at.NoNamedPlayer(head) : null;
 
     internal override IReadOnlyList<string> Words => ["each opponent loses 1 life", "you lose 2 life", "that player loses 1 life",
-        "they lose 2 life", "target player loses 2 life", "target opponent loses 3 life"];
+        "they lose 2 life", "target player loses 2 life", "target opponent loses 3 life", "each player loses 3 life"];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

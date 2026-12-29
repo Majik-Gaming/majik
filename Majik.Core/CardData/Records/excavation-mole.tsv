@@ -1,5 +1,5 @@
 card	line	proved by	text
 Excavation Mole	hash	df2904bb5328265d	
-Excavation Mole	0	-	{2}{G} Creature — Mole 3/3
+Excavation Mole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Mole 3/3
 Excavation Mole	1	family:combat-keyword(trample)	Trample
-Excavation Mole	2	-	When this creature enters, mill three cards.
+Excavation Mole	2	family:mill(you;3;this enters)	When this creature enters, mill three cards.

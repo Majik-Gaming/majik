@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caustic Hound	hash	6e71da217078d6e1	
+Caustic Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Phyrexian Dog 4/4
+Caustic Hound	1	family:triggered(watched-event;When ~ dies^ each player loses 4 life.)	When this creature dies, each player loses 4 life.

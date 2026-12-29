@@ -251,11 +251,24 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
     [Fact, ThreeSeatProof("Shrieking Specter", 2, OpponentWordings.DefendingPlayer)]
     public async Task OnlyTheAttackedOpponentDiscards()
     {
-        var specter = (Permanent)_game.Place(_game.Alice, "Shrieking Specter");
-        specter.ClearSummoningSickness();
-        _game.Place(_game.Alice, "Island", ZoneType.Library);
-        _game.Script(_game.Alice).QueueAttackers(new CombatPlan([new(specter, _game.Carol)]));
-        await _game.RunTurnAsync(_game.Alice);
+        await HitCarol("Shrieking Specter");
         Discarded(0, 0, 1);
+    }
+
+    [Fact, ThreeSeatProof("Neheb, the Worthy", 4, Each)]
+    [Trait("ReleaseCohort", "check")]
+    public async Task NehebsCombatHitMakesAllThreeSeatsDiscard()
+    {
+        await HitCarol("Neheb, the Worthy");
+        Discarded(1, 1, 1);
+    }
+
+    private async Task HitCarol(string name)
+    {
+        var attacker = (Permanent)_game.Place(_game.Alice, name);
+        attacker.ClearSummoningSickness();
+        _game.Place(_game.Alice, "Island", ZoneType.Library);
+        _game.Script(_game.Alice).QueueAttackers(new CombatPlan([new(attacker, _game.Carol)]));
+        await _game.RunTurnAsync(_game.Alice);
     }
 }

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "HallOfOracles", "name": "Hall of Oracles",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {
+          "window": "Sorcery", "limit": "None",
+          "if": {"$type": "CountAtLeast",
+            "count": {"$type": "TurnCount", "fact": "InstantOrSorcerySpellsCast"},
+            "minimum": 1
+          }
+        }
+      }
+    ]
+  }]}
+}

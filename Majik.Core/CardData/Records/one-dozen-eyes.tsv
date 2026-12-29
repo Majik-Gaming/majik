@@ -1,0 +1,5 @@
+card	line	proved by	text
+One Dozen Eyes	hash	ead883e1a03e5b9d	
+One Dozen Eyes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Sorcery
+One Dozen Eyes	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create a 5/5 green Beast creature token|fixed-creature-token-spell~Create five 1/1 green Insect creature tokens)	Choose one — • Create a 5/5 green Beast creature token. • Create five 1/1 green Insect creature tokens.
+One Dozen Eyes	2	family:optional-cast-price(Entwine {G}{G}{G})	Entwine {G}{G}{G}

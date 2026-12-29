@@ -47,6 +47,7 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         CostDef.TapPermanents tap => new(tap.Count, BattlefieldCard(tap.Noun), ZoneType.Battlefield, Tap: true),
         CostDef.PutCounters => new(1, "Grizzly Bears", ZoneType.Battlefield, Counter: true),
         CostDef.ExileGraveyardCards exile => new(exile.Count, "Grizzly Bears", ZoneType.Graveyard, ZoneType.Exile),
+        CostDef.RandomDiscard random => new(random.Count, "Forest", ZoneType.Hand, ZoneType.Graveyard),
         CostDef.Life => null,
         _ => throw new InvalidOperationException($"No game arrangement for {CastCostRows.Print(cost)}."),
     };
@@ -75,8 +76,9 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
 
     internal void PreferReturnsAndSacrifices()
     {
-        var candidates = objects.Where(item => item.Destination == ZoneType.Hand).Select(item => item.Card).ToList();
-        if (FirstSacrifice is { } sacrifice) candidates.Add(sacrifice);
+        var candidates = objects.Where(item => item.Destination == ZoneType.Hand
+            || item.Destination == ZoneType.Graveyard && item.Card.IsPresentOnBattlefield)
+            .Select(item => item.Card).ToList();
         if (candidates.Count == 0) return;
         var script = game.Script(payer);
         var prior = script.OtherDeclarativeChoice;
@@ -91,6 +93,9 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
             return prior?.Invoke(request);
         };
     }
+
+    internal IEnumerable<(Card Card, ZoneType To)> Moves => objects.Where(item => item.Destination is not null)
+        .Select(item => (item.Card, item.Destination!.Value));
 
     internal void Check()
     {

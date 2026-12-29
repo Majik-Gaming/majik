@@ -1,0 +1,5 @@
+card	line	proved by	text
+Constant Mists	hash	14ef9ea0d6eed794	
+Constant Mists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Constant Mists	1	family:optional-cast-price(Buyback—Sacrifice a land.)	Buyback—Sacrifice a land.
+Constant Mists	2	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt this turn)	Prevent all combat damage that would be dealt this turn.

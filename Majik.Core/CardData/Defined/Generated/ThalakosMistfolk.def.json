@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ThalakosMistfolk", "name": "Thalakos Mistfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Thalakos", "Illusion"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "where": {"position": "Top"}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Icetill Explorer	hash	a54707d94b1c5b07	
+Icetill Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Insect Scout 2/4
+Icetill Explorer	1	family:additional-land-play-each-turn(1)	You may play an additional land on each of your turns.
+Icetill Explorer	2	family:standing-zone-play(graveyard-land)	You may play lands from your graveyard.
+Icetill Explorer	3	family:triggered(watched-event;Landfall — Whenever a land you control enters^ mill a card.)	Landfall — Whenever a land you control enters, mill a card.

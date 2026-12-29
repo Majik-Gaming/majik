@@ -1,0 +1,5 @@
+card	line	proved by	text
+Library of Alexandria	hash	38d26da9d9c54e4f	
+Library of Alexandria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Library of Alexandria	1	family:tap-for-mana(C)	{T}: Add {C}.
+Library of Alexandria	2	family:simple-activation(draw;{T}: Draw a card. Activate only if you have exactly seven cards in hand.)	{T}: Draw a card. Activate only if you have exactly seven cards in hand.

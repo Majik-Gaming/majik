@@ -4,6 +4,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Costs;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -119,8 +121,13 @@ public sealed class SacrificeChoiceEffectGuardTests
         if (GeneratedCardInventory.Contains(name))
         {
             var definition = NamedCardFactory.RequireDefinition(name);
-            MissingChoice(definition).Should().BeNull(
-                $"{name}: '{Instruction(Repo.GetByName(name)!.OracleText)}' requires a shared sacrifice choice (CR 701.21a)");
+            var row = Repo.GetByName(name)!;
+            var instruction = Instruction(row.OracleText)!;
+            var family = new OptionalCastPriceFamily();
+            var problem = family.Read(row, instruction) is { } reading
+                && family.Define(reading) is [OptionalCastPriceDef printed]
+                ? MissingCastPriceChoice(definition, printed) : MissingChoice(definition);
+            problem.Should().BeNull($"{name}: '{instruction}' requires a shared sacrifice choice (CR 701.21a)");
             NotThroughTheChoice.Should().NotContainKey(name);
             return;
         }
@@ -182,6 +189,14 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static bool HasSharedChoiceFrame(ICard card) =>
         card.Abilities.OfType<TriggeredAbility>().Any(ability =>
             ability.Program is TriggerProgram.FrameProgram { Frame: var frame } && MissingChoice(frame) is null);
+
+    private static string? MissingCastPriceChoice(IDefinitionData definition, OptionalCastPriceDef printed)
+    {
+        var price = StoredDefinitionRecords.OfType<OptionalCastPriceDef>(definition).SingleOrDefault();
+        return price is not null && price == printed && price.Costs.OfType<CostDef.Sacrifice>()
+            .Any(cost => cost.AsAdditionalCost() is ISacrificeChoiceCost)
+            ? null : "the optional cast price has no matching cost on the shared sacrifice choice path";
+    }
 
     private static string? MissingChoice(IDefinitionData definition)
     {

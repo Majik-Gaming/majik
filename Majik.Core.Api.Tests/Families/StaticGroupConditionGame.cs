@@ -1,4 +1,6 @@
+using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Targeting;
@@ -11,11 +13,37 @@ internal static class StaticGroupConditionGame
 {
     internal static bool Holds(TestGame game, Permanent source, ObjectFilter filter)
     {
+        if (filter.ReadsOnlyPlayerFacts)
+            return LiveDefinition.Matches(filter, new LiveScope(source, source.Controller, game.Services.Effects), source);
         var view = LegacyBoard.CaptureForCombat(game.Game).Compute();
         var scope = new EffectScope(view, source.Ref, source.Controller!.Ref);
         return view.Board.Find(source.Ref) is { } row && filter.Matches(scope, row, view[source.Ref]);
     }
 
-    internal static Action Satisfy(TestGame game, Permanent source, ObjectFilter filter) =>
-        ConditionArrangement.Satisfy(game, source.Controller!, source, filter);
+    internal static async Task Verify(TestGame game, Permanent source, ObjectFilter filter, Action<string> check)
+    {
+        var playerFact = StaticPlayerConditionGame.Handles(filter);
+        if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, source.Controller!, filter);
+        else StaticSourceConditionGame.PrepareFalse(game, source, filter);
+        check("the group checks the source's starting state");
+        if (Holds(game, source, filter)) return;
+        var undo = await Satisfy(game, source, filter);
+        Holds(game, source, filter).Should().BeTrue();
+        check("the source meets the printed condition");
+        await undo();
+        if (playerFact) Holds(game, source, filter).Should().BeFalse();
+        check("the source returns to its previous state");
+    }
+
+    internal static async Task<Func<Task>> Satisfy(TestGame game, Permanent source, ObjectFilter filter)
+    {
+        if (StaticPlayerConditionGame.Handles(filter))
+            return await StaticPlayerConditionGame.Enable(game, source.Controller!, source, filter);
+        var undo = ConditionArrangement.Satisfy(game, source.Controller!, source, filter);
+        return () =>
+        {
+            undo();
+            return Task.CompletedTask;
+        };
+    }
 }

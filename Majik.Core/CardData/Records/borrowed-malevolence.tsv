@@ -1,0 +1,5 @@
+card	line	proved by	text
+Borrowed Malevolence	hash	e35e4f4206cc2ddb	
+Borrowed Malevolence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Borrowed Malevolence	1	family:optional-cast-price(Escalate {2})	Escalate {2}
+Borrowed Malevolence	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;target-creature-gets~Target creature gets +1/+1 until end of turn|target-creature-gets~Target creature gets -1/-1 until end of turn)	Choose one or both — • Target creature gets +1/+1 until end of turn. • Target creature gets -1/-1 until end of turn.

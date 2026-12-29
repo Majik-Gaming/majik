@@ -1,0 +1,5 @@
+card	line	proved by	text
+Descend upon the Sinful	hash	d5a5fdb15f592b3f	
+Descend upon the Sinful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Descend upon the Sinful	1	family:group-removal(exile;all creatures)	Exile all creatures.
+Descend upon the Sinful	2	family:spell-instruction(conditioned;delirium — Create a 4/4 white Angel creature token with flying if there are four or more card types among cards in your graveyard)	Delirium — Create a 4/4 white Angel creature token with flying if there are four or more card types among cards in your graveyard.
