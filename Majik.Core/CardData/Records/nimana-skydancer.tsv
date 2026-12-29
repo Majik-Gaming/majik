@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nimana Skydancer	hash	fe5cfd0bc8be2114	
+Nimana Skydancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Rogue 2/1
+Nimana Skydancer	1	family:flash(this)	Flash
+Nimana Skydancer	2	family:combat-keyword(flying)	Flying
+Nimana Skydancer	3	family:triggered(watched-event;When ~ enters^ target opponent mills two cards.)	When this creature enters, target opponent mills two cards.

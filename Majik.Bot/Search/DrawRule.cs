@@ -197,6 +197,20 @@ internal static partial class DrawRule
         foreach (var waiting in ctx.Stack.GetAll())
         {
             if (asking is not null && waiting is Majik.Core.Spells.Spell cast && ReferenceEquals(cast.Card, asking)) continue;
+            if (waiting is TriggeredAbility { DefinedEffect: EffectDef.Mill mill, Source: ICard millSource } milling)
+            {
+                if (milling.OptionalPrompt is null)
+                {
+                    var probe = new LibraryTakeProbe(milling.Controller, millSource, 0, ctx,
+                        [.. milling.ChosenTargets.SelectMany(slot => slot).OfType<Player>()])
+                    {
+                        TriggeringAmount = milling.TriggeringAmount, TriggeringPlayer = milling.TriggeringPlayer,
+                        TriggeringCastManaSpent = milling.TriggeringCastManaSpent,
+                    };
+                    taken += mill.CardsTakenFromLibrary(probe, self, milling.DefendingPlayer);
+                }
+                continue;
+            }
             var (action, targets, x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell => (

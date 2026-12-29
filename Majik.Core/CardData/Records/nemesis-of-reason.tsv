@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nemesis of Reason	hash	6a95fff296301c9f	
+Nemesis of Reason	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Creature — Leviathan Horror 3/7
+Nemesis of Reason	1	family:triggered(watched-event;Whenever ~ attacks^ defending player mills ten cards.)	Whenever this creature attacks, defending player mills ten cards.

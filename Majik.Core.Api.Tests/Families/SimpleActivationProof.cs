@@ -147,6 +147,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
                 : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
         }
+        else if (partition == MillInstructionRow.Partition)
+        {
+            yield return With(costs + Milled().Replace(effect, m => m.Groups["verb"].Value
+                + (m.Groups["n"].Value == "a card" ? " two cards" : " a card")));
+            if (effect.Contains("Target player", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Target player", "Target opponent", StringComparison.Ordinal));
+        }
         else if (partition == SimpleInstructionRows.PutOwnedCommander)
         {
             yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)
@@ -241,6 +248,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 match => $"{int.Parse(match.Groups[1].Value) + 1} {match.Groups[2].Value}");
             yield return With(costs + changed);
             if (effect.Contains("Target player", StringComparison.Ordinal))
+                if (effect.Contains("Target player", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target player", "Target opponent", StringComparison.Ordinal));
             if (effect.Contains("Target opponent", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target opponent", "Target player", StringComparison.Ordinal));

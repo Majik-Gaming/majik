@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shard of Broken Glass	hash	a5061289c37b0394	
+Shard of Broken Glass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Shard of Broken Glass	1	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Shard of Broken Glass	2	family:triggered(watched-event;Whenever equipped creature attacks^ you may mill two cards.)	Whenever equipped creature attacks, you may mill two cards.
+Shard of Broken Glass	3	family:equip({1})	Equip {1}

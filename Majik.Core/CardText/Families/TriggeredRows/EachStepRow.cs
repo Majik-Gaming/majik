@@ -14,5 +14,6 @@ internal sealed class EachStepRow : TriggerEventRow
         or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
         or EffectDef.PlayersDraw { Who: Drawers.TriggeringPlayer }
         or EffectDef.PlayersDiscard { Who: Drawers.TriggeringPlayer, UnlessKind: null }
+        or EffectDef.Mill { Who: Drawers.TriggeringPlayer }
         or EffectDef.PutCountedCounters { Count: QuantityDef.ControlledByNamedPlayer { Who: QuantityDef.CountedPlayer.TurnPlayer } };
 }

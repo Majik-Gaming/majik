@@ -11,6 +11,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
@@ -208,7 +209,12 @@ public sealed class EntersTriggerLookBackInventoryTests
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
-        var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options);
+        // CR 603.2, 603.6a. The ongoing draw trigger can fire only in the game where this source stayed.
+        // Measure the entry itself before that separate mill trigger is put on the stack.
+        var separateMill = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities
+            .OfType<TriggeredAbilityDef>().Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill }) == true;
+        var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options)
+            || separateMill && Regex.IsMatch(oracle, EntersSelf + @", draw a card, then discard a card\.", EntersSelf.Options);
         var returnsColoredCreature = Regex.IsMatch(oracle,
             EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
@@ -272,6 +278,18 @@ public sealed class EntersTriggerLookBackInventoryTests
         var exileBefore = new HashSet<Guid>();
         IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
+        void TakeAfter()
+        {
+            after = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+            newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
+        }
+        if (separateMill)
+            t.Facade.EventBus.Subscribe<StackObjectResolvedEvent>(e =>
+            {
+                if (e.StackObject is TriggeredAbility { Source: var source, Definition.When: TriggerDef.EntersSelf }
+                    && ReferenceEquals(source, card))
+                    TakeAfter();
+            });
         var moved = false;
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
@@ -296,8 +314,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             },
             () =>
             {
-                after = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
-                newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
+                if (!separateMill) TakeAfter();
                 return null;
             });
         GameCommand? Alice(PromptDto p)
