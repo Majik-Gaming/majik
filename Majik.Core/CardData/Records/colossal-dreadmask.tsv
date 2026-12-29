@@ -1,0 +1,6 @@
+card	line	proved by	text
+Colossal Dreadmask	hash	f60a91228911d348	
+Colossal Dreadmask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Artifact — Equipment
+Colossal Dreadmask	1	family:living-weapon(germ)	Living weapon
+Colossal Dreadmask	2	family:static-bonus(equipped +6/+6 trample)	Equipped creature gets +6/+6 and has trample.
+Colossal Dreadmask	3	family:equip({3}{G}{G})	Equip {3}{G}{G}

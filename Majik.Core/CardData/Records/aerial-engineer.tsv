@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aerial Engineer	hash	cb794976ed03e873	
+Aerial Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Human Artificer 2/4
+Aerial Engineer	1	family:conditional-self-static(first;+2/+0;flying;you control an artifact;)	As long as you control an artifact, this creature gets +2/+0 and has flying.

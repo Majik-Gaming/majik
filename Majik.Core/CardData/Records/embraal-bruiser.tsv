@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embraal Bruiser	hash	78c6880201157cd9	
+Embraal Bruiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warrior 3/1
+Embraal Bruiser	1	family:enters-tapped(this)	This creature enters tapped.
+Embraal Bruiser	2	family:conditional-self-static(last;;menace;you control an artifact;)	This creature has menace as long as you control an artifact.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Strandwalker	hash	6382efa2770ddff2	
+Strandwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Equipment
+Strandwalker	1	family:living-weapon(germ)	Living weapon
+Strandwalker	2	family:static-bonus(equipped +2/+4 reach)	Equipped creature gets +2/+4 and has reach.
+Strandwalker	3	family:equip({4})	Equip {4}

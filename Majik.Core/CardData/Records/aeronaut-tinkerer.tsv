@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aeronaut Tinkerer	hash	7e8334a9769ff7eb	
+Aeronaut Tinkerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Artificer 2/3
+Aeronaut Tinkerer	1	family:conditional-self-static(last;;flying;you control an artifact;)	This creature has flying as long as you control an artifact.

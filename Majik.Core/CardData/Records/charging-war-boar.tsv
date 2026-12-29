@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charging War Boar	hash	46eedac1ba3432b3	
+Charging War Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Boar 3/1
+Charging War Boar	1	family:combat-keyword(haste)	Haste
+Charging War Boar	2	family:conditional-self-static(first;+1/+1;trample;you control a Domri planeswalker;)	As long as you control a Domri planeswalker, this creature gets +1/+1 and has trample.

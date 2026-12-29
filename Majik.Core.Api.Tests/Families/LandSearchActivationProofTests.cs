@@ -153,10 +153,14 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
 
     private static async Task PlayCard(string name, Variant variant, bool leave = false, string? replacement = null)
     {
-        var printed = Family.LinesOf(name).Should().ContainSingle().Which;
-        using var game = Table.New(variant, ScenarioKit.Library);
-        var table = Table.Of(game);
-        if (replacement is not null) await ScenarioKit.PutReplacement(game, table.Foe, replacement);
-        await LandSearchActivationProof.Play(game, table.You, () => table.Put(name), printed.Reading, printed.Text, leave);
+        var lines = Family.LinesOf(name);
+        lines.Should().NotBeEmpty();
+        foreach (var printed in lines)
+        {
+            using var game = Table.New(variant, ScenarioKit.Library);
+            var table = Table.Of(game);
+            if (replacement is not null) await ScenarioKit.PutReplacement(game, table.Foe, replacement);
+            await LandSearchActivationProof.Play(game, table.You, () => table.Put(name), printed.Reading, printed.Text, leave);
+        }
     }
 }

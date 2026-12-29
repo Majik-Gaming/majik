@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stampeding Horncrest	hash	e8d4fbd702494a4f	
+Stampeding Horncrest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dinosaur 4/4
+Stampeding Horncrest	1	family:conditional-self-static(last;;haste;you control another Dinosaur;)	This creature has haste as long as you control another Dinosaur.

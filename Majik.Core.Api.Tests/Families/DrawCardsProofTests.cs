@@ -115,7 +115,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Charge Through")]
+    [InlineData("Aang's Defense")]
     [InlineData("Shelter")]
     public void AReadableDrawDoesNotProveAnUnsupportedSibling(string name)
     {

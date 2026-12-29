@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghalma's Warden	hash	43cbd41721d94ae5	
+Ghalma's Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elephant Soldier 2/4
+Ghalma's Warden	1	family:conditional-self-static(last;+2/+2;;you control three or more artifacts;)	Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.

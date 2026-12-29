@@ -1,11 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -250,6 +252,8 @@ public sealed class EquipmentEntryInAGameTests
     internal static async Task CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(string name, ManaCost cost, int? size)
     {
         using var faults = EngineDiagnostics.Collect();
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        string[] countedLand = LivingWeaponInAGameTests.BasicLandBonus(row) is { } bonus ? [bonus.Land] : [];
         var table = LiveTable.Create(new Seat(Hand: [name],
             Battlefield:
             [
@@ -259,13 +263,9 @@ public sealed class EquipmentEntryInAGameTests
                 .. Enumerable.Repeat("Swamp", cost.Black),
                 .. Enumerable.Repeat("Mountain", cost.Red),
                 .. Enumerable.Repeat("Forest", cost.Green),
+                .. countedLand,
             ]), new Seat());
         var equipment = (Permanent)table.In(table.Alice, ZoneType.Hand, name);
-        if (name == "Flayer Husk")
-        {
-            var lord = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Wastes");
-            table.Facade.Game.Services.Effects.Register(PtEffects.Lord(lord, (CardSubtype?)null));
-        }
 
         var moves = new List<CardMovedEvent>();
         table.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
@@ -320,8 +320,6 @@ public sealed class EquipmentEntryInAGameTests
     public async Task NoncastEntry_StacksTheSameTrigger(string name, int size)
     {
         using var game = new TestGame();
-        if (name == "Flayer Husk")
-            game.Services.Effects.Register(PtEffects.Lord((Permanent)game.Place(game.Alice, "Wastes"), (CardSubtype?)null));
         var moves = game.Record<CardMovedEvent>();
         var equipment = (Permanent)await game.EnterAsync(game.Alice, name);
         Assert.Equal(1, game.Services.Triggers.PendingCount);
@@ -336,11 +334,14 @@ public sealed class EquipmentEntryInAGameTests
     }
 
     [Fact]
-    public async Task UnboostedFlayerHusk_StillCreatesAGermThatDies()
+    public async Task LivingWeaponWithoutAToughnessBonus_StillCreatesAGermThatDies()
     {
         using var game = new TestGame();
         var moves = game.Record<CardMovedEvent>();
-        var equipment = (Permanent)await game.EnterAsync(game.Alice, "Flayer Husk");
+        var definition = CardDefinition.Artifact("Unboosted equipment", "{1}")
+            .WithSubtypes(CardSubtype.Equipment).WithKeyword("Living weapon").Build();
+        var equipment = (Permanent)DefinitionBuild.Build(definition, game.Alice);
+        await game.EnterAsync(game.Alice, equipment);
 
         await game.ResolveAsync();
 

@@ -114,6 +114,7 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Profound Journey")]
     [InlineData("Flicker")]
     [InlineData("Flicker of Fate")]
+    [InlineData("Scrollshift")]
     [InlineData("Temporal Tribulation")]
     [InlineData("Felidar Guardian")]
     [InlineData("Flickerwisp")]
@@ -142,6 +143,7 @@ public sealed class ReadAheadEntryInAGameTests
             "Obzedat's Aid" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Swamp", .. Mountains], Graveyard: [War])),
             "Profound Journey" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Plains", .. Mountains], Graveyard: [War])),
             "Flicker" or "Flicker of Fate" => Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains"])),
+            "Scrollshift" => Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains", "Plains"])),
             "Temporal Tribulation" => Table(new Seat(Hand: [route], Battlefield: [War, "Mind Stone", "Island", "Island", "Island"])),
             "Felidar Guardian" or "Flickerwisp" or "Glimmerpoint Stag" or "Ghost of Illyria" =>
                 Table(new Seat(Hand: [route], Battlefield: [War, "Plains", "Plains", "Plains", "Plains"])),
@@ -211,7 +213,7 @@ public sealed class ReadAheadEntryInAGameTests
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, War).InstanceId);
                 await table.RunAsync(table.InMain(() => Cast(table, route)));
                 break;
-            case "Flicker" or "Flicker of Fate" or "Temporal Tribulation":
+            case "Flicker" or "Flicker of Fate" or "Scrollshift" or "Temporal Tribulation":
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, War).InstanceId);
                 if (route == "Temporal Tribulation")
                     table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, "Mind Stone").InstanceId);

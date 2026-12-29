@@ -1,0 +1,4 @@
+card	line	proved by	text
+Antagonist Incorporator	hash	167efc6860642cc5	
+Antagonist Incorporator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Borg 2/3
+Antagonist Incorporator	1	family:static-grant(Artifact creatures you control;;;Whenever this creature deals combat damage to a player%2C you may pay {1}. If you do%2C create a 1/1 colorless Borg artifact creature token.)	Artifact creatures you control have "Whenever this creature deals combat damage to a player, you may pay {1}. If you do, create a 1/1 colorless Borg artifact creature token."

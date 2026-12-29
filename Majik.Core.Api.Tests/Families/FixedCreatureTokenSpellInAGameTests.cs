@@ -8,7 +8,9 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -90,7 +92,16 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
             || ReboundKeywordProofTests.ReadsRebound(card, line))
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
-            is EffectDef.CreateCreatureTokens { Fate: not null } or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
+            is EffectDef.CreateCreatureTokens { Fate: not null } or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
+        || CreatesTokensWithFlashbackOrProwess(card)
+        || card.Layout == "adventure" && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is
+            [_, { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } }];
+
+    private static bool CreatesTokensWithFlashbackOrProwess(CardEntity card) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is
+            { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens } face
+        && (face.Abilities.Any(ability => ability is FlashbackDef)
+            || tokens.Keywords.Contains("Prowess", StringComparer.OrdinalIgnoreCase));
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>
         string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
@@ -130,7 +141,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
         using var game = Table.New();
         var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);
-        game.AddMana(game.Alice, Costs.GetValueOrDefault(name) ?? SpellLines.Mana(row.ManaCost));
+        game.AddMana(game.Alice, Costs.GetValueOrDefault(name) ?? FaceCast.PoolMana(face.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(spell))).Should().BeTrue();
         Tokens(game).Should().BeEmpty();
         await game.ResolveAsync();
@@ -165,6 +176,39 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         }
         // CR 716.3d: a resolved Adventure is exiled.
         spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ReboundKeywordProofTests.HandCastDestination(row));
+        if (FlashbackOracleParser.TryParse(row.OracleText) is { UnsupportedCost: null } flashback)
+        {
+            await FlashbackCreatesTheSameTokens(row, flashback, expected, countered: false);
+            await FlashbackCreatesTheSameTokens(row, flashback, expected, countered: true);
+        }
+    }
+
+    // CR 302.6, 702.34a: tapping creatures as part of a cast is not activating
+    // their own tap abilities. Flashback exiles the card even if countered.
+    private static async Task FlashbackCreatesTheSameTokens(CardEntity row, FlashbackDescriptor flashback,
+        PrintedCohort expected, bool countered)
+    {
+        using var game = Table.New();
+        var you = game.Alice;
+        var card = (Card)game.Place(you, row.Name, ZoneType.Graveyard);
+        var fodder = FlashbackProof.Provide(game, you, flashback.Parts);
+        foreach (var creature in fodder) creature.HasSummoningSickness = true;
+        if (fodder.Count > 0) game.Script(you).QueueChoice(_ => [.. fodder]);
+        var mana = KeywordLines.Mana(flashback.ManaCost.ToBraceString());
+        KeywordLines.Give(game, you, mana);
+        var cast = new PriorityAction.CastSpell(card, [], AlternativeCost: new FlashbackAlternativeCost(flashback.ManaCost));
+
+        (await game.ActAsync(you, cast)).Should().BeTrue();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        if (flashback.Parts.OfType<CostDef.TapPermanents>().Any())
+            fodder.Should().OnlyContain(creature => creature.IsTapped && creature.HasSummoningSickness);
+        Tokens(game).Should().BeEmpty("the token instruction has not resolved");
+
+        if (countered) await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
+        await game.ResolveAsync();
+        expected.Compare(you, Tokens(game), countered ? 0 : expected.Count);
+        card.Zone.Should().Be(ZoneType.Exile);
+        (await game.ActAsync(you, cast)).Should().BeFalse("the exiled card cannot be flashed back again");
     }
 
     [Theory]

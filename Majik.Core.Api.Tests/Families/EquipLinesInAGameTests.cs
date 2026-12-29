@@ -145,7 +145,8 @@ public sealed class EquipLinesInAGameTests
         // One mana short (CR 602.2b).
         if (KeywordLines.OneShort(mana) is { } less)
         {
-            using var game = new TestGame();
+            var canPayLife = KeywordLines.Symbols(line.Parameters).Any(symbol => symbol.EndsWith("/P", StringComparison.Ordinal));
+            using var game = new TestGame(alice: canPayLife ? new(Life: 1) : null);
             var (card, first, _, _) = Arrange(game, name);
             KeywordLines.Give(game, game.Alice, less);
             (await game.ActivateAsync(game.Alice, Equip(card, line.Parameters), first)).Should().BeFalse($"{name}'s equip cost is one mana short");
@@ -211,7 +212,7 @@ public sealed class EquipLinesInAGameTests
     private static EquipActivatedAbility Equip(Permanent card, string cost)
     {
         var equip = card.Abilities.OfType<EquipActivatedAbility>().Should().ContainSingle($"{card.Name} has one equip ability").Subject;
-        equip.EquipCost.Should().Be(ManaCost.Parse(KeywordLines.Mana(cost)), $"{card.Name} prints Equip {cost}");
+        equip.EquipCost.Should().Be(ManaCost.Parse(cost), $"{card.Name} prints Equip {cost}");
         return equip;
     }
 }

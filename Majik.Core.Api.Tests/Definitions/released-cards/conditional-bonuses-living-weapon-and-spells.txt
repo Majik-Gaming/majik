@@ -1,0 +1,94 @@
+# Creatures with conditional bonuses, living weapon Equipment, and spells that draw cards or make tokens.
+Accelerate
+Aerial Engineer
+Aeronaut Tinkerer
+Aesi, Tyrant of Gyre Strait
+Agate Instigator
+Angel of Invention
+Angrath's Ambusher
+Antagonist Incorporator
+Armory Guard
+Artifist Acumen
+Auriok Sunchaser
+Batterbone
+Bio-Asset Allocator
+Bladebrand
+Blight Grenade
+Boggart Sprite-Chaser
+Briarbridge Tracker
+Burning Oil
+Call of the Herd
+Captain's Defense
+Carapace Forger
+Celestial Messenger
+Charge Through
+Charging War Boar
+Cloak of Feathers
+Colossal Dreadmask
+Corrosive Mentor
+Court Cleric
+Dhund Operative
+Dovin's Automaton
+Dragonloft Idol
+Ember Weaver
+Embraal Bruiser
+Expedite
+Ezuri's Brigade
+Faerie Guidemother // Gift of the Fae
+Faerie Noble
+Flayer Husk
+Gallantry
+Garrison Sergeant
+Gatebreaker Ram
+Gearsmith Prodigy
+Ghalma's Warden
+Goblin Wizardry
+Group Project
+Guardian of the Great Conduit
+Hedge Troll
+Hydrolash
+Imperial Lancer
+Impolite Entrance
+Join the Dance
+Jorubai Murk Lurker
+Kithkin Greatheart
+Lace with Moonglove
+Lashwrithe
+Leap
+Lonesome Unicorn // Rider in Need
+Maja, Bretagard Protector
+Mandibular Kite
+Moan of the Unhallowed
+Necropouncer
+Oathsworn Giant
+Ohran Frostfang
+Poison the Blade
+Prized Elephant
+Psychotic Fury
+Pterodon Knight
+Ramroller
+Reap the Seagraf
+Renegade Firebrand
+Rowan's Battleguard
+Scrollshift
+Scryb Ranger
+Sejiri Merfolk
+Shadowbeast Sighting
+Sickleslicer
+Skinwing
+Skyrider Trainee
+Spiraling Duelist
+Stampeding Horncrest
+Steampath Charger
+Steelburr Champion
+Strandwalker
+Sunblade Elf
+Sylvan Anthem
+Teferi's Sentinel
+Tezzeret's Strider
+Thorncaster Sliver
+Tolsimir Wolfblood
+Toxic Iguanar
+Tuinvale Treefolk // Oaken Boon
+Vivien's Crocodile
+World Map

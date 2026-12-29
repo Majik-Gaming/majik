@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oathsworn Giant	hash	64cd692d4a293bd4	
+Oathsworn Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Giant Soldier 3/4
+Oathsworn Giant	1	family:combat-keyword(vigilance)	Vigilance
+Oathsworn Giant	2	family:static-bonus(of other_creatures_you_control +0/+2 vigilance)	Other creatures you control get +0/+2 and have vigilance.

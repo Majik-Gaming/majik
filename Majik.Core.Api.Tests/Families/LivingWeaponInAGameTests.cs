@@ -1,4 +1,7 @@
 using FluentAssertions;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -7,6 +10,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -19,7 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [PlaysFamily("living-weapon")]
-public sealed class LivingWeaponInAGameTests
+public sealed partial class LivingWeaponInAGameTests
 {
     private static readonly EquippedCreatureGetsFamily Bonus = new();
     private static readonly StaticBonusFamily BonusWithKeywords = new();
@@ -28,7 +32,8 @@ public sealed class LivingWeaponInAGameTests
 
     public static bool Plays(CardEntity card, PrintedLine line) => line.Number == 1
         && (card.Name == TangleweaveArmorInAGameTests.Armor || CountedGerms.ContainsKey(card.Name)
-            || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null && EquippedStats(card) is not null);
+            || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+            && (EquippedStats(card) is not null || BasicLandBonus(card) is not null));
 
     // A Germ with a counted bonus lives only if something is counted: what the board holds, and its size with that.
     internal static readonly IReadOnlyDictionary<string, (string[] Cards, ZoneType Zone, int Power, int Toughness)> CountedGerms =
@@ -74,9 +79,12 @@ public sealed class LivingWeaponInAGameTests
         (germ.GetEffectivePower(), germ.GetEffectiveToughness()).Should().Be((power, toughness));
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public static async Task ACastLivingWeaponIsOnItsGerm(string name)
+    public Task EveryFixedLivingWeaponIsOnItsGerm(string name) => ACastLivingWeaponIsOnItsGerm(name);
+
+    private static async Task ACastLivingWeaponIsOnItsGerm(string name)
     {
         using var game = Table.New();
         var you = Table.Of(game).You;
@@ -84,6 +92,13 @@ public sealed class LivingWeaponInAGameTests
         var weapon = (Permanent)game.Place(you, name, ZoneType.Hand);
         var moves = game.Record<CardMovedEvent>();
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var counted = BasicLandBonus(row);
+        Permanent[] lands = [];
+        if (counted is { } land)
+        {
+            lands = [.. Enumerable.Range(0, 2).Select(_ => (Permanent)game.Place(you, land.Land))];
+            game.Place(Table.Of(game).Foe, land.Land);
+        }
         game.AddMana(you, row.ManaCost!);
 
         (await game.CastAsync(you, weapon)).Should().BeTrue();
@@ -92,8 +107,42 @@ public sealed class LivingWeaponInAGameTests
         var germ = moves.Where(move => move.ToZone == ZoneType.Battlefield).Select(move => move.Card).OfType<Creature>()
             .Single(card => card.IsToken);
         germ.HasSubtype(CardSubtype.Germ).Should().BeTrue();
+        germ.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue();
         weapon.AttachedTo.Should().BeSameAs(germ);
-        (germ.GetEffectivePower(), germ.GetEffectiveToughness()).Should().Be(EquippedStats(row)!.Value);
+        if (counted is { } bonus)
+        {
+            (germ.GetEffectivePower(), germ.GetEffectiveToughness()).Should().Be((2 * bonus.Power, 2 * bonus.Toughness));
+            game.Leave(lands[0], ZoneType.Graveyard);
+            (germ.GetEffectivePower(), germ.GetEffectiveToughness()).Should().Be((bonus.Power, bonus.Toughness));
+            Fx.Tap(lands[1], you);
+        }
+        else (germ.GetEffectivePower(), germ.GetEffectiveToughness()).Should().Be(EquippedStats(row)!.Value);
+
+        // CR 301.5c, 704.5f: the Equipment moves, and the Germ immediately loses its toughness bonus.
+        var next = (Permanent)game.Place(you, "Hill Giant");
+        var equip = Assert.Single(weapon.Abilities.OfType<EquipActivatedAbility>());
+        var printedCost = EquipLinesInAGameTests.Family.LinesOf(name).Single().Parameters;
+        var life = you.LifeTotal;
+        var pips = KeywordLines.Symbols(printedCost);
+        var allPhyrexian = pips.Count > 0 && pips.All(pip => pip.EndsWith("/P", StringComparison.Ordinal));
+        if (!allPhyrexian) KeywordLines.Give(game, you, KeywordLines.Mana(printedCost));
+        (await game.ActivateAsync(you, equip, next)).Should().BeTrue();
+        you.LifeTotal.Should().Be(life - (allPhyrexian ? 2 * pips.Count : 0), "CR 107.4f: two life for each Phyrexian symbol");
+        await game.ResolveAsync();
+        weapon.AttachedTo.Should().BeSameAs(next);
+        moves.Should().Contain(move => move.Card == germ && move.ToZone == ZoneType.Graveyard);
+    }
+
+    [GeneratedRegex(@"^Equipped creature gets \+(\d+)/\+([1-9]\d*) for each (Plains|Island|Swamp|Mountain|Forest) you control\.$")]
+    private static partial Regex CountsBasicLands();
+
+    internal static (string Land, int Power, int Toughness)? BasicLandBonus(CardEntity card)
+    {
+        foreach (var printed in PrintedLines.Of(card))
+            if (CountsBasicLands().Match(printed.Text) is { Success: true } match)
+                return (match.Groups[3].Value, int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+                    int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
+        return null;
     }
 
     private static (int Power, int Toughness)? EquippedStats(CardEntity card)

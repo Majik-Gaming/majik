@@ -204,10 +204,13 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.Script(caster).OtherDeclarativeYesNoAnswer = prompt =>
                 prompt.StartsWith(Majik.Core.Keywords.Demonstrate.Keyword, StringComparison.Ordinal) ? false : null;
         var castsAgain = countered && !allLines.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
+        var destroysThenShrinks = SpellParagraphsInAGameTests.DestroysThenShrinks(name);
         // The first cast and Counterspell are both in the recast's turn history (CR 702.40).
         var stormCopies = castsAgain ? 2 * allLines.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;
         var copies = countered ? game.Record<SpellCopiedEvent>() : null;
-        IReadOnlyList<Player> casters = variant == Variant.Copy ? [owner, you] : [caster];
+        // CR 608.2b, 707.10c: the copy destroys the shared target, so only the copy's shrink resolves.
+        IReadOnlyList<Player> casters = [caster];
+        if (variant == Variant.Copy) casters = destroysThenShrinks ? [you] : [owner, you];
         if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
         if (lines.Any(line => line.Game.TargetsAnOpponent))
@@ -221,7 +224,17 @@ internal abstract class BoardSpellGame : SpellRowGame
             foe = owner;
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
-        var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
+        var boards = lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words)).ToList();
+        if (destroysThenShrinks)
+        {
+            var victim = (Permanent)Put(game, foe, "Rumbling Baloth");
+            // The victim survives -3/-3 alone and is outside the shrink board's observations.
+            boards.Insert(0, new Board(() => victim.IsPresentOnBattlefield ? "target survived" : "target removed", "target removed")
+            {
+                Slots = [new TargetSlot([victim], null)]
+            });
+        }
+        var board = Together(boards);
         if (allLines.Any(line => CascadeKeywordProofTests.ReadsCascade(row, line)))
             CascadeKeywordProofTests.DeclineOffers(game.Script(caster));
         var cost = face.Half is not null ? face.ManaCost : row.ManaCost;

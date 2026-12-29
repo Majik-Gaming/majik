@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skinwing	hash	a42e054bf83a9c31	
+Skinwing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Skinwing	1	family:living-weapon(germ)	Living weapon
+Skinwing	2	family:static-bonus(equipped +2/+2 flying)	Equipped creature gets +2/+2 and has flying.
+Skinwing	3	family:equip({6})	Equip {6}

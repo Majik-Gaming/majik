@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gallantry	hash	1ed896640885435c	
+Gallantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Gallantry	1	family:spell-instruction(turn-change;target blocking creature gets +4/+4 until end of turn)	Target blocking creature gets +4/+4 until end of turn.
+Gallantry	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Imperial Lancer	hash	43b3da658e647b27	
+Imperial Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Knight 1/1
+Imperial Lancer	1	family:conditional-self-static(last;;double strike;you control a Dinosaur;)	This creature has double strike as long as you control a Dinosaur.

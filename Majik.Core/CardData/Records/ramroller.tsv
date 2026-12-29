@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ramroller	hash	edb904c4e5fd12b9	
+Ramroller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Juggernaut 2/3
+Ramroller	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Ramroller	2	family:conditional-self-static(last;+2/+0;;you control another artifact;)	This creature gets +2/+0 as long as you control another artifact.

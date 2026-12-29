@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vivien's Crocodile	hash	30256c9d743dda60	
+Vivien's Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Crocodile Spirit 3/3
+Vivien's Crocodile	1	family:conditional-self-static(last;+1/+1;;you control a Vivien planeswalker;)	This creature gets +1/+1 as long as you control a Vivien planeswalker.

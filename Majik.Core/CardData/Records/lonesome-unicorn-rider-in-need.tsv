@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lonesome Unicorn // Rider in Need	hash	be8a295d628c7f4c	
+Lonesome Unicorn // Rider in Need	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} // {2}{W} Creature — Unicorn // Sorcery — Adventure 3/3
+Lonesome Unicorn // Rider in Need	1	family:combat-keyword(vigilance)	Lonesome Unicorn: Vigilance
+Lonesome Unicorn // Rider in Need	2	family:fixed-creature-token-spell(Create a 2/2 white Knight creature token with vigilance.)	Rider in Need: Create a 2/2 white Knight creature token with vigilance.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Celestial Messenger	hash	235ac154379ab4d9	
+Celestial Messenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Bird Spirit 3/2
+Celestial Messenger	1	family:flash(this)	Flash
+Celestial Messenger	2	family:combat-keyword(flying)	Flying
+Celestial Messenger	3	family:conditional-self-static(last;+1/+1;;you control a Yanling planeswalker;)	This creature gets +1/+1 as long as you control a Yanling planeswalker.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prized Elephant	hash	987f6102f0fb8463	
+Prized Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elephant 3/3
+Prized Elephant	1	family:conditional-self-static(last;+1/+1;;you control a Forest;)	This creature gets +1/+1 as long as you control a Forest.
+Prized Elephant	2	family:self-keyword-grant({G};Trample)	{G}: This creature gains trample until end of turn.

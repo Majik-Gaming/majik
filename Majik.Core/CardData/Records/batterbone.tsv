@@ -1,0 +1,6 @@
+card	line	proved by	text
+Batterbone	hash	e594e9e61cb3a8c8	
+Batterbone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Batterbone	1	family:living-weapon(germ)	Living weapon
+Batterbone	2	family:static-bonus(equipped +1/+1 vigilance|lifelink)	Equipped creature gets +1/+1 and has vigilance and lifelink.
+Batterbone	3	family:equip({5})	Equip {5}

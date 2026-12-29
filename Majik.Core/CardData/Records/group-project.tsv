@@ -1,0 +1,5 @@
+card	line	proved by	text
+Group Project	hash	0a2114888479cc4a	
+Group Project	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Group Project	1	family:fixed-creature-token-spell(Create a 2/2 red and white Spirit creature token.)	Create a 2/2 red and white Spirit creature token.
+Group Project	2	family:flashback-keyword(Tap three untapped creatures you control)	Flashback—Tap three untapped creatures you control.

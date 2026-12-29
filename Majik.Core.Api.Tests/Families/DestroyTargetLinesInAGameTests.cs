@@ -130,7 +130,7 @@ public sealed class DestroyTargetLinesInAGameTests
         // Darksteel Citadel is a land too, so a "nonland permanent" spell may not target it.
         var lasting = kinds.Contains("land") || kinds.Contains("artifact") && !line.Text.Contains("nonland", StringComparison.Ordinal)
             ? "Darksteel Citadel"
-            : kinds.Contains("creature") ? "Darksteel Myr" : null;
+            : kinds.Contains("creature") ? "Darksteel Colossus" : null;
         if (lasting is not null)
         {
             using var game = new TestGame(alice: new(Deck: CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library));

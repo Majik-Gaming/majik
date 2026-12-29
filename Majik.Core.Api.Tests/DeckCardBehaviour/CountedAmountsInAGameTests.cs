@@ -56,6 +56,7 @@ public sealed class CountedAmountsInAGameTests
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
         ["Crusader of Odric"] = (8, 8),          // seven creatures and itself
         ["Earth Servant"] = (4, 5),              // Stomping Ground is the Mountain
+        ["Gatebreaker Ram"] = (2, 2),            // no Gate
         ["Gatherer of Graces"] = (1, 2),        // no Aura
         ["Graceblade Artisan"] = (2, 3),         // no Aura
         ["Grim Strider"] = (3, 3),               // three cards in hand

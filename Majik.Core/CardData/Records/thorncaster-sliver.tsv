@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thorncaster Sliver	hash	e4526bab25162370	
+Thorncaster Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Sliver 2/2
+Thorncaster Sliver	1	family:static-grant(Sliver creatures you control;;;Whenever this creature attacks%2C it deals 1 damage to any target.)	Sliver creatures you control have "Whenever this creature attacks, it deals 1 damage to any target."
