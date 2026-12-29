@@ -26,7 +26,8 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         if (noun.Contains("legendary", StringComparison.Ordinal)) return "Isamaru, Hound of Konda";
         if (noun.Contains("artifact", StringComparison.Ordinal) || noun.Contains("nonland", StringComparison.Ordinal)) return "Memnite";
         if (noun.Contains("creature", StringComparison.Ordinal)) return "Grizzly Bears";
-        return "Forest";
+        // The permanent for the additional cost supplies no mana to the spell.
+        return noun.Contains("land", StringComparison.Ordinal) ? "Eye of Ugin" : "Memnite";
     }
 
     internal sealed record Material(int Count, string Name, ZoneType Origin, ZoneType? Destination = null,
