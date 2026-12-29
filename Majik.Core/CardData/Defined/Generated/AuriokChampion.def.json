@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AuriokChampion", "name": "Auriok Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Black"},
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "GainLife", "amount": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

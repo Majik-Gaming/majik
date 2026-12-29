@@ -69,12 +69,12 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
         var at = text.IndexOf(ForEach, StringComparison.Ordinal);
-        return at > 0 && Printing(text[..at]) is { } each && Counted(text[(at + ForEach.Length)..], plural: false) is { } counted
+        return at > 0 && Printing(text.AsSpan(0, at)) is { } each && Counted(text[(at + ForEach.Length)..], plural: false) is { } counted
             ? new QuantityDef.Scaled(counted, each.Value)
             : null;
     }
 
-    private static QuantityDef.Fixed? Printing(string text) =>
+    internal static QuantityDef.Fixed? Printing(ReadOnlySpan<char> text) =>
         Printed().IsMatch(text) ? new QuantityDef.Fixed(int.Parse(text, CultureInfo.InvariantCulture)) : null;
 
     internal static QuantityDef? Counted(string noun, bool plural)

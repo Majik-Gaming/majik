@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Peacemaker	hash	de8e2e7652f143a8	
+Centaur Peacemaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Centaur Cleric 3/3
+Centaur Peacemaker	1	family:triggered(watched-event;When ~ enters^ each player gains 4 life.)	When this creature enters, each player gains 4 life.

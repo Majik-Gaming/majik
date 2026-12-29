@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CentaurSafeguard", "name": "Centaur Safeguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G/W}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 3},
+      "optional": true
+    }]
+  }]}
+}

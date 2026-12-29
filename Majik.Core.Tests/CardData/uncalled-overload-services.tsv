@@ -36,7 +36,6 @@ Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
 Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
-Auriok Champion	TriggerManager	Factory:owner/name/args	-	-
 Badgermole Cub	TriggerManager	Factory:owner/name/args	Yawg	-
 Ball Lightning	TriggerManager	Factory:effects	-	-
 Ball Lightning	ZoneService	Factory:effects	-	-
@@ -143,7 +142,6 @@ Disciple of the Vault	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
 Dominator Drone	TriggerManager	Factory:owner/name/args	-	-
-Dragon's Claw	TriggerManager	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
 Dryad Militant	ReplacementBus	Factory:owner/name/args	-	-
@@ -567,7 +565,6 @@ Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Soaring Thought-Thief	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Solemn Simulacrum	TriggerManager	Factory:owner/name/args	-	-
-Soul's Attendant	TriggerManager	Factory:owner/name/args	-	-
 Soul-Guide Lantern	TriggerManager	Factory:owner/name/args	Affinity | EldraziTron	-
 Soulherder	ReplacementBus	Factory:owner/name/args	-	-
 Soulherder	TriggerManager	Factory:owner/name/args	-	-

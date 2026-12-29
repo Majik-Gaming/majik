@@ -13,7 +13,7 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
     internal override bool MatchesJoined(EffectDef effect) => MatchesExposed(effect);
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.LoseLife),
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger,
-        ["you lose ", "each opponent loses ", "target player loses ", "target opponent loses ", "that player loses ", "they lose "]);
+        ["you lose ", "each opponent loses ", "each player loses ", "target player loses ", "target opponent loses ", "that player loses ", "they lose "]);
 
     internal override bool MatchesExposed(EffectDef effect) => Matches(effect)
         || effect is EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.Fixed { Value: > 0 } };
@@ -30,7 +30,7 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
         session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true, Text = SliceInfo.Lower(phrase.Text) });
     internal override bool Records(EffectDef effect) => effect is EffectDef.LoseLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.LoseLife
-        { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.ThatPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
+        { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.EachPlayer or LifeLosers.ThatPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect is EffectDef.LoseLife { Who: LifeLosers.ThatPlayer } ? TriggerOffer.Player : TriggerOffer.None;
@@ -42,6 +42,7 @@ internal sealed class LoseLifeRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.StartsWith("you lose ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("each opponent loses ", StringComparison.Ordinal)
+            || phrase.Text.StartsWith("each player loses ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("that player loses ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("they lose ", StringComparison.Ordinal)
             ? session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true })

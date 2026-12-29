@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soldevi Steam Beast	hash	31f3e910fd68c52b	
+Soldevi Steam Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Beast 4/2
+Soldevi Steam Beast	1	family:triggered(watched-event;Whenever ~ becomes tapped^ target opponent gains 2 life.)	Whenever this creature becomes tapped, target opponent gains 2 life.
+Soldevi Steam Beast	2	family:regenerate-self({2})	{2}: Regenerate this creature.

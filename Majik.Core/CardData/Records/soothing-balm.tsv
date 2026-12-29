@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soothing Balm	hash	42deb884510eea13	
+Soothing Balm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Soothing Balm	1	family:spell-instruction(gain-life;target player gains 5 life)	Target player gains 5 life.

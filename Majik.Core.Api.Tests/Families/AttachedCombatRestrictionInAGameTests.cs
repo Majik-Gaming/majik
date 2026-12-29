@@ -209,6 +209,9 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var defendingLife = table.Foe.LifeTotal;
         game.Script(table.You).QueueAttackers(new CombatPlan([new(attacker, table.Foe)]));
         game.Script(table.Foe).QueueBlockers(plan);
+        if (!omitLine && aura.Abilities.OfType<TriggeredAbility>().Any(ability => ability.Definition is
+            { Optional: true, When: TriggerDef.YourStep { Step: StepStateType.Upkeep }, Effect: EffectDef.GainLife }))
+            game.Script(table.You).QueueYesNo(false);
         await game.RunTurnAsync(table.You);
         Assert.Equal(defendingLife - (allowed.Length == 0 ? 3 : 0), table.Foe.LifeTotal);
     }

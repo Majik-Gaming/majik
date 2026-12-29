@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SpiteflameWitch", "name": "Spiteflame Witch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/R}", "types": ["Creature"], "subtypes": ["Elemental", "Shaman"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}{R}"}],
+      "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 1}
+    }]
+  }]}
+}

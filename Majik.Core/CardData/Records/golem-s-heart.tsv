@@ -1,0 +1,4 @@
+card	line	proved by	text
+Golem's Heart	hash	9b1c02f1c85f8b4f	
+Golem's Heart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Golem's Heart	1	family:triggered(watched-event;Whenever a player casts an artifact spell^ you may gain 1 life.)	Whenever a player casts an artifact spell, you may gain 1 life.

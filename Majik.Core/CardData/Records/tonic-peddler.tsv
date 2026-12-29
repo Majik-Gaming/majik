@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tonic Peddler	hash	8f512a6c0ae33052	
+Tonic Peddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Spellshaper 1/1
+Tonic Peddler	1	family:simple-activation(gain-life;{W}%2C {T}%2C Discard a card: Target player gains 3 life.)	{W}, {T}, Discard a card: Target player gains 3 life.

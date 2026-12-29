@@ -37,6 +37,7 @@ internal sealed partial class PrintedModeOutcome
         ["Swab Goblin"] = new(["creature", "Goblin", "Pirate"], "red", 2, 2, 2),
         ["Ornithopter"] = new(["artifact", "creature", "Thopter"], "", 0, 2, 0, Flying: true),
         ["Glorious Anthem"] = new(["enchantment"], "white", 0, 0, 3),
+        ["Pacifism"] = new(["enchantment", "Aura"], "white", 0, 0, 2),
         ["Jace Beleren"] = new(["planeswalker", "Jace"], "blue", 0, 0, 3),
         ["Sky Skiff"] = new(["artifact", "Vehicle"], "", 2, 3, 2, Flying: true),
         ["Soul Warden"] = new(["creature", "Human", "Cleric"], "white", 1, 1, 1),
@@ -199,9 +200,9 @@ internal sealed partial class PrintedModeOutcome
     {
         var countedBoost = CountedBoostWords.Of(words);
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
+        if (FollowLibraryInstruction(words, picks, offered, ref slot)) return;
         if (FollowOpponentSacrifice(words)) return;
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
-        if (FollowLibraryInstruction(words, picks, offered, ref slot)) return;
         if (words == "It can't be regenerated") return;
         // The permission to play them shows nothing on the table.
         if (words is "You may play those cards until your next end step"
@@ -523,7 +524,7 @@ internal sealed partial class PrintedModeOutcome
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
         "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"
-            or "planeswalkers" or "instant" or "sorcery" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "Cleric" or "land" or "Equipment" => false,
+            or "planeswalkers" or "instant" or "sorcery" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "Cleric" or "land" or "Equipment" or "Aura" => false,
         var unknown => throw new InvalidOperationException($"This check does not know the word \"{unknown}\". Teach it that."),
     });
 
@@ -597,7 +598,7 @@ internal sealed partial class PrintedModeOutcome
         foreach (var (card, original) in _blinked)
             card.Ref.Should().NotBe(original, $"{context}: the exiled permanent is a new object");
         CheckDiscards(spell, context);
-        CheckLibraryTops(context);
+        CheckLibraryInstructions(context);
 
         // CR 704.5d: a token that left the battlefield is nowhere.
         _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);

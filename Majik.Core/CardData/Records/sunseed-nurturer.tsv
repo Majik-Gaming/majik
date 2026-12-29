@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunseed Nurturer	hash	fa9505b39ebf1d8f	
+Sunseed Nurturer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Druid Wizard 1/1
+Sunseed Nurturer	1	family:triggered(watched-event;At the beginning of your end step^ if you control a creature with power 5 or greater^ you may gain 2 life.)	At the beginning of your end step, if you control a creature with power 5 or greater, you may gain 2 life.
+Sunseed Nurturer	2	family:tap-for-mana(C)	{T}: Add {C}.

@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "ConciliatorsDuelist", "name": "Conciliator's Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}{B}{B}", "types": ["Creature"], "subtypes": ["Kor", "Warlock"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 1}, "join": "Sentence"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "HasCardType", "type": "Creature"},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }],
+        "word": "Repartee"
+      }
+    ]
+  }]}
+}

@@ -13,6 +13,9 @@ public abstract partial record EffectDef
     /// left out, a loss that might is counted. Gain instructions include their standing life replacements.</summary>
     public virtual int LifeChange(LibraryTakeProbe probe, Player player) => 0;
 
+    /// <summary>Whether this instruction only offers a life gain that has no value to the deciding player.</summary>
+    internal virtual bool OnlyGainsInVain(Player self, EffectContext? resolving) => false;
+
     /// <summary><paramref name="amount"/> as <see cref="LifeChange"/> reads it: a printed number needs no context.</summary>
     private static int LifeAmount(LibraryTakeProbe probe, QuantityDef amount) =>
         Math.Max(0, amount is QuantityDef.Fixed printed ? printed.Value : amount.Evaluate(probe.Context()));

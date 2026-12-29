@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SoldeviSteamBeast", "name": "Soldevi Steam Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Beast"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 2, "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Elder	hash	a16c4bd968f8f375	
+Leonin Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Cat Cleric 1/1
+Leonin Elder	1	family:triggered(watched-event;Whenever an artifact enters^ you may gain 1 life.)	Whenever an artifact enters, you may gain 1 life.

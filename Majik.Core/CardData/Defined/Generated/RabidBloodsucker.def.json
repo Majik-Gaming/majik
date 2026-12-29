@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RabidBloodsucker", "name": "Rabid Bloodsucker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 2}
+      }
+    ]
+  }]}
+}

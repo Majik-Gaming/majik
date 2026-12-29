@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GrazingGladehart", "name": "Grazing Gladehart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Antelope"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "GainLife", "amount": 2},
+      "optional": true, "word": "Landfall"
+    }]
+  }]}
+}

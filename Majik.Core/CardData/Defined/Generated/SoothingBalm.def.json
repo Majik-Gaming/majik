@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SoothingBalm", "name": "Soothing Balm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainLife", "amount": 5, "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

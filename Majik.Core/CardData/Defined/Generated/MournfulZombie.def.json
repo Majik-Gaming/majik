@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MournfulZombie", "name": "Mournful Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 1, "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}
