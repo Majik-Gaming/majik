@@ -15,7 +15,7 @@
   },
   "other": {
     "revision": "04be983aaae546be5a97d7258f92d4daa46fce70",
-    "measured": "2026-12-29T23:14Z",
+    "measured": "2026-12-29T23:44Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
   "missingCards": 1150,
-  "beingChecked": {"revision":"04be983aaae546be5a97d7258f92d4daa46fce70","measured":"2026-12-29T23:14Z","count":57,"names":["Afterlife","Angelic Ascension","Assassin's Trophy","Bovine Intervention","Brainstone","Brainsurge","Buy Your Silence","Cave-In","Cleansing Wildfire","Coiling Oracle","Conch Horn","Consign to the Pit","Crib Swap","Cryoclasm","Dark Triumph","Death Bomb","Delraich","Demon of Death's Gate","Despoil","Destructive Revelry","Downhill Charge","Emergency Eject","Ensnare","Erode","Excavation Technique","Fieldmist Borderpost","Firewild Borderpost","Fury of the Horde","Generous Gift","Geomancer's Gambit","Glissa's Scorn","Harsh Annotation","Hideous End","Last Breath","Launch Party","Melt Terrain","Mistvein Borderpost","Neurok Familiar","Peak Eruption","Poison the Well","Price of Freedom","Pulverize","Reduce to Memory","Resculpt","Riverwise Augur","Rouse","Secure the Scene","Sip of Hemlock","Spreading Rot","Stroke of Midnight","Structural Distortion","Thwart","Veinfire Borderpost","Victorious Destruction","Vine Dryad","Wildfield Borderpost","Zuko's Exile"],"currentDeckCount":0}
+  "beingChecked": {"revision":"04be983aaae546be5a97d7258f92d4daa46fce70","measured":"2026-12-29T23:44Z","count":57,"names":["Afterlife","Angelic Ascension","Assassin's Trophy","Bovine Intervention","Brainstone","Brainsurge","Buy Your Silence","Cave-In","Cleansing Wildfire","Coiling Oracle","Conch Horn","Consign to the Pit","Crib Swap","Cryoclasm","Dark Triumph","Death Bomb","Delraich","Demon of Death's Gate","Despoil","Destructive Revelry","Downhill Charge","Emergency Eject","Ensnare","Erode","Excavation Technique","Fieldmist Borderpost","Firewild Borderpost","Fury of the Horde","Generous Gift","Geomancer's Gambit","Glissa's Scorn","Harsh Annotation","Hideous End","Last Breath","Launch Party","Melt Terrain","Mistvein Borderpost","Neurok Familiar","Peak Eruption","Poison the Well","Price of Freedom","Pulverize","Reduce to Memory","Resculpt","Riverwise Augur","Rouse","Secure the Scene","Sip of Hemlock","Spreading Rot","Stroke of Midnight","Structural Distortion","Thwart","Veinfire Borderpost","Victorious Destruction","Vine Dryad","Wildfield Borderpost","Zuko's Exile"],"currentDeckCount":0}
 }
