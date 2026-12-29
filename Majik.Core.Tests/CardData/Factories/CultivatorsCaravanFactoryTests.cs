@@ -123,12 +123,12 @@ public class CultivatorsCaravanFactoryTests
     }
 
     [Fact]
-    public void CultivatorsCaravan_HasNoActivatedOrTriggeredAbilities()
+    public void CultivatorsCaravan_HasOnlyCrewBesideItsManaAbilities()
     {
         var c = (Artifact)NamedCardFactory.Create("Cultivator's Caravan", _alice);
 
-        c.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
-            "the only printed activated ability is the mana ability");
+        c.Abilities.OfType<ActivatedAbility>().Should().ContainSingle("crew is its other activated ability (CR 702.122a)")
+            .Which.Costs.Should().ContainSingle().Which.Should().BeOfType<Majik.Core.Costs.TapCreaturesWithTotalPowerCost>();
         c.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
     }
 }

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DemonsJester", "name": "Demon's Jester",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "You", "measure": "Hand", "comparison": "None", "count": 0
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Demon's Horn	hash	c4ec48ed21485d7d	
+Demon's Horn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Demon's Horn	1	family:triggered(watched-event;Whenever a player casts a black spell^ you may gain 1 life.)	Whenever a player casts a black spell, you may gain 1 life.

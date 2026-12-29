@@ -1,0 +1,5 @@
+card	line	proved by	text
+Healing Hands	hash	68e6984cae3f46a2	
+Healing Hands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Healing Hands	1	family:spell-instruction(gain-life;target player gains 4 life)	Target player gains 4 life.
+Healing Hands	2	family:draw-cards(1)	Draw a card.

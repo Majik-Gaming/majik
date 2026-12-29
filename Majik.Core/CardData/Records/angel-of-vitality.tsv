@@ -1,0 +1,6 @@
+card	line	proved by	text
+Angel of Vitality	hash	768dd2e53d1cd49d	
+Angel of Vitality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Angel 2/2
+Angel of Vitality	1	family:combat-keyword(flying)	Flying
+Angel of Vitality	2	family:life-gain-replacement(add;1)	If you would gain life, you gain that much life plus 1 instead.
+Angel of Vitality	3	family:conditional-self-static(last;+2/+2;;you have 25 or more life;)	This creature gets +2/+2 as long as you have 25 or more life.

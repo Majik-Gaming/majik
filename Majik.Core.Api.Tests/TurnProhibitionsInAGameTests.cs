@@ -4,9 +4,11 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Rules;
@@ -172,5 +174,100 @@ public sealed class TurnProhibitionsInAGameTests
         game.SetTurn(victim, turn: 4);
         game.AddMana(victim, "R");
         KeywordLines.Offer(game, victim).CastableCardIds.Should().Contain(bolt.InstanceId);
+    }
+
+    // CR 601.2c, 602.2b, 800.4a: a player may leave while the target is being chosen. The choice is asked again over
+    // the players who are left; with nobody left to name, or nobody to name them, the activation is reversed.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ASeatThatConcedesAtTheTargetPromptReversesOnlyAnActivationItWasPartOf(int leaver)
+    {
+        using var game = FourSeats();
+        var (hope, victim) = await HopeHasHit(game);
+        var asked = 0;
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            if (asked++ == 0) _ = game.Game.ConcedeWhenNextChecked(game.Players[leaver]);
+            return request.LegalCandidates.Contains(victim) && !victim.HasLost ? [victim] : [];
+        };
+        var bystander = leaver is 1 or 3;
+
+        (await game.ActivateAsync(game.Alice, hope.Abilities.OfType<ActivatedAbility>().Single())).Should().Be(bystander);
+        await game.ResolveAsync();
+
+        game.Players[leaver].HasLost.Should().BeTrue();
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        hope.IsPresentOnBattlefield.Should().Be(leaver == 2, "the cost is paid only by an activation that went through");
+        game.Players.Where(player => !player.HasLost && Restricted(game, player))
+            .Should().Equal(bystander ? [victim] : []);
+    }
+
+    // CR 608.2b, 800.4a: the ability on the stack goes with its controller and does nothing without its target.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task ASeatThatLeavesWhileTheAbilityWaitsStopsItOnlyAsItsControllerOrTarget(int leaver, bool restricted)
+    {
+        using var game = FourSeats();
+        var (hope, victim) = await HopeHasHit(game);
+        (await game.ActivateAsync(game.Alice, hope.Abilities.OfType<ActivatedAbility>().Single(), victim)).Should().BeTrue();
+        using (game.Game.EnterScope()) game.Game.Leave(game.Players[leaver], LeaveReason.Conceded);
+
+        await game.ResolveAsync();
+
+        Restricted(game, victim).Should().Be(restricted);
+    }
+
+    // CR 611.2a, 800.4m: another seat's extra turn is not "your next turn"; the turn the activator would have begun is.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheRestrictionEndsAsTheActivatorsNextTurnBeginsOrWouldHaveBegun(bool activatorLeaves)
+    {
+        using var game = FourSeats();
+        var (hope, victim) = await HopeHasHit(game);
+        (await game.ActivateAsync(game.Alice, hope.Abilities.OfType<ActivatedAbility>().Single(), victim)).Should().BeTrue();
+        await game.ResolveAsync();
+        List<(Player Active, bool Restricted)> turns = [];
+        game.Services.EventBus.Subscribe<TurnStartedEvent>(turn =>
+            turns.Add((turn.Player, CastingRestrictions.CannotCastNoncreatureSpell(victim))));
+        using (game.Game.EnterScope())
+        {
+            if (activatorLeaves) game.Game.Leave(game.Alice, LeaveReason.Conceded);
+            game.Services.ExtraTurns.EnqueueExtraTurn(game.Bob);
+        }
+
+        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 7);
+
+        // Bob's own turn 2 is under way as the game goes on: his extra turn starts first.
+        turns.TakeWhile(turn => turn.Restricted).Select(turn => turn.Active).Should().Equal(game.Bob, victim, game.Players[3]);
+        turns.Skip(3).Should().NotBeEmpty().And.OnlyContain(turn => !turn.Restricted);
+        turns[3].Active.Should().BeSameAs(activatorLeaves ? game.Bob : game.Alice);
+    }
+
+    private static TestGame FourSeats()
+    {
+        var seat = new TestSeat(Deck: ["Forest", "Forest", "Forest", "Forest", "Forest", "Forest"]);
+        return new TestGame(seat, seat, seat, dave: seat);
+    }
+
+    private static async Task<(Permanent Hope, Player Victim)> HopeHasHit(TestGame game)
+    {
+        var hope = (Permanent)game.Place(game.Alice, "Hope of Ghirapur");
+        var victim = game.Players[2];
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(hope, victim)]));
+        await game.RunTurnAsync(game.Alice, 1);
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        return (hope, victim);
+    }
+
+    private static bool Restricted(TestGame game, Player player)
+    {
+        using var scope = game.Game.EnterScope();
+        return CastingRestrictions.CannotCastNoncreatureSpell(player);
     }
 }

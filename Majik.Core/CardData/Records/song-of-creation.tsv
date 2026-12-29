@@ -1,0 +1,6 @@
+card	line	proved by	text
+Song of Creation	hash	d268a70261492775	
+Song of Creation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U}{R} Enchantment
+Song of Creation	1	family:additional-land-play-each-turn(1)	You may play an additional land on each of your turns.
+Song of Creation	2	family:triggered(watched-event;Whenever you cast a spell^ draw two cards.)	Whenever you cast a spell, draw two cards.
+Song of Creation	3	family:triggered(watched-event;At the beginning of your end step^ discard your hand.)	At the beginning of your end step, discard your hand.

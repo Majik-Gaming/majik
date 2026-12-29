@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   agent-less callers default to YES when the hand is non-empty (looting
 ///   away one card for a fresh draw is strictly card-neutral and usually an
 ///   upside). Discard pick uses the same agent-or-fallback policy as
-///   <see cref="FaithlessLootingFactory"/> / <see cref="TormentingVoiceFactory"/>:
+///   <see cref="FaithlessLootingFactory"/> / Tormenting Voice:
 ///   <see cref="IPlayerAgent.ChooseFromHandAsync"/> with
 ///   <see cref="BotIntent.Discard"/>, last-card-in-hand fallback. The draw
 ///   happens IFF a card was actually discarded ("If you do" — CR 117.x); an

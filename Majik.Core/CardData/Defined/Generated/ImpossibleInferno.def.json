@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "ImpossibleInferno", "name": "Impossible Inferno",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 6, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "GraveyardCount",
+              "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+                "filter": "OwnedByTheController", "zone": "Graveyard"
+              }},
+              "comparison": "AtLeast", "count": 4
+            },
+            "then": {"$type": "ExileTopForPlay", "count": 1, "expiry": "EndOfYourNextTurn",
+              "words": {"pronoun": true, "durationElsewhere": true}
+            }
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

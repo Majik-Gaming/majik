@@ -7,6 +7,7 @@ using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents.BotPolicies;
+using Majik.Core.Mana;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -303,11 +304,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             new PriorityAction.CastSpell(card, [], AlternativeCost: alt), view => Holds(view, card, alt)));
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
-        return new PriorityAction.CastSpell(
-            best.Card,
-            Array.Empty<object>(),
-            AlternativeCost: best.Alt,
-            AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
+        return CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, best.Card, best.Alt, ctx)
+            ?? new PriorityAction.CastSpell(best.Card, [], AlternativeCost: best.Alt,
+                AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,
@@ -679,7 +678,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         if ((p.Controller ?? p.Owner) is not { } payer) return [];
         return new Majik.Core.Payments.ManaAvailability(Majik.Core.Payments.PaymentContext.For(payer))
-            .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction) && !ManaAbility.TapsForNothing(a));
+            .ImmediateAbilities(p).Where(a => spend.Permits(SpendRestriction.ForAbilityOutput(a)) && !ManaAbility.TapsForNothing(a));
     }
 
     internal static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();

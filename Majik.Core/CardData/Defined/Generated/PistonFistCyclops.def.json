@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PistonFistCyclops", "name": "Piston-Fist Cyclops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U/R}{U/R}", "types": ["Creature"], "subtypes": ["Cyclops"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+          "count": {"fact": "InstantOrSorcerySpellsCast"},
+          "minimum": 1
+        }},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

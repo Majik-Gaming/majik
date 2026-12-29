@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TempleGarden", "name": "Temple Garden",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Plains"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

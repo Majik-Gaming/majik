@@ -1,0 +1,5 @@
+card	line	proved by	text
+Potioner's Trove	hash	2abaf6c8d462ba5d	
+Potioner's Trove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Potioner's Trove	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Potioner's Trove	2	family:simple-activation(gain-life;{T}: You gain 2 life. Activate only if you've cast an instant or sorcery spell this turn.)	{T}: You gain 2 life. Activate only if you've cast an instant or sorcery spell this turn.

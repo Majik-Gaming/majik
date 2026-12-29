@@ -1,0 +1,6 @@
+card	line	proved by	text
+Inventors' Fair	hash	7713060a12f04c36	
+Inventors' Fair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Inventors' Fair	1	family:triggered(watched-event;At the beginning of your upkeep^ if you control three or more artifacts^ you gain 1 life.)	At the beginning of your upkeep, if you control three or more artifacts, you gain 1 life.
+Inventors' Fair	2	family:tap-for-mana(C)	{T}: Add {C}.
+Inventors' Fair	3	family:simple-activation(search-library;{4}%2C {T}%2C Sacrifice Inventors' Fair: Search your library for an artifact card%2C reveal it%2C put it into your hand%2C then shuffle. Activate only if you control three or more artifacts.)	{4}, {T}, Sacrifice Inventors' Fair: Search your library for an artifact card, reveal it, put it into your hand, then shuffle. Activate only if you control three or more artifacts.

@@ -69,6 +69,9 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// <summary>The zone the card is cast from.</summary>
     public ZoneType From { get; init; }
 
+    /// <summary>The source of the offer while it still refers to the card before the cast (CR 400.7, 601.2a).</summary>
+    internal ObjectRef? BeforeCast { get; init; }
+
     /// <summary>CR 601.2a — the permission chosen before the card leaves its source zone.</summary>
     internal Rules.PermittedCast? Permission { get; init; }
 

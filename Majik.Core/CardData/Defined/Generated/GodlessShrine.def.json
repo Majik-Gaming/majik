@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GodlessShrine", "name": "Godless Shrine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Swamp"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

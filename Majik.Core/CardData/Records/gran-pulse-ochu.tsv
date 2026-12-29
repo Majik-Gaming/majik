@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gran Pulse Ochu	hash	dd8aaaf63ba2ec7e	
+Gran Pulse Ochu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Plant Beast 1/1
+Gran Pulse Ochu	1	family:combat-keyword(deathtouch)	Deathtouch
+Gran Pulse Ochu	2	family:simple-activation(turn-change;{8}: Until end of turn%2C this creature gets +1/+1 for each permanent card in your graveyard.)	{8}: Until end of turn, this creature gets +1/+1 for each permanent card in your graveyard.

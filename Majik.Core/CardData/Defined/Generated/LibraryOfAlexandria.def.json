@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LibraryOfAlexandria", "name": "Library of Alexandria",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Draw", "count": 1},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "Exactly", "count": 7}
+        }
+      }
+    ]
+  }]}
+}

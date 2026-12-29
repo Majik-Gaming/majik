@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LabRats", "name": "Lab Rats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{4}"}]
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["Black"], "subtypes": ["Rat"], "keywords": []
+    }}
+  }]}
+}

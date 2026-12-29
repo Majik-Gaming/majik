@@ -2,4 +2,4 @@ card	line	proved by	text
 Distemper of the Blood	hash	c16a2cf9ab1b9812	
 Distemper of the Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
 Distemper of the Blood	1	family:pump-until-end-of-turn(spell-trample;2;2;Trample)	Target creature gets +2/+2 and gains trample until end of turn.
-Distemper of the Blood	2	PumpUntilEndOfTurnProofTests.MadnessCastsDistemperForOneRed	Madness {R}
+Distemper of the Blood	2	PumpUntilEndOfTurnProofTests.MadnessCastsDistemperForOneRed, family:discard-cast(Madness {R})	Madness {R}

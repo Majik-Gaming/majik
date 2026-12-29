@@ -110,7 +110,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
         "Rayblade Trooper", "Roalesk, Apex Hybrid",
-        "Silver Sable, Mercenary Leader", "Soulstinger", "Sweet-Gum Recluse", "The Reaper, King No More", "Towashi Guide-Bot",
+        "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer",
     ];
 
@@ -396,6 +396,28 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Equal(source);
         Count(source).Should().Be(1);
         (source.Power, source.Toughness).Should().Be((1, 2));
+    }
+
+    [Trait("ReleaseCohort", "check")]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SweetGumRecluseCanChooseItselfAsACreatureThatEnteredThisTurn(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var older = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var source = (Creature)game.Place(game.Alice, "Sweet-Gum Recluse", ZoneType.Hand);
+        game.Script(game.Alice).QueueTargets([source]);
+        CascadeKeywordProofTests.DeclineOffers(game.Script(game.Alice));
+
+        game.AddMana(game.Alice, "4GG");
+        (await game.CastAsync(game.Alice, source)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates
+            .Should().Contain(source).And.NotContain(older);
+        Count(source).Should().Be(3);
+        Count(older).Should().Be(0);
     }
 
     // Plan test 6 (CR 702.11, 115.2): an opponent's hexproof creature is not offered; the ordinary one is, and so is the source.
@@ -882,6 +904,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             }
             else if (variant == Variant.Plain)
             {
+                if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(table.You));
                 game.AddMana(table.You, KeywordLines.Mana(row.ManaCost));
                 (await game.CastAsync(table.You, source)).Should().BeTrue();
             }

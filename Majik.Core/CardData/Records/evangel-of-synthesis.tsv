@@ -1,0 +1,5 @@
+card	line	proved by	text
+Evangel of Synthesis	hash	586e150029564816	
+Evangel of Synthesis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Phyrexian Human Cleric 2/3
+Evangel of Synthesis	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this creature enters, draw a card, then discard a card.
+Evangel of Synthesis	2	family:conditional-self-static(first;+1/+0;menace;you've drawn two or more cards this turn;)	As long as you've drawn two or more cards this turn, this creature gets +1/+0 and has menace.

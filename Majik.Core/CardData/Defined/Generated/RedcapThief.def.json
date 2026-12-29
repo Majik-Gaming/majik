@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RedcapThief", "name": "Redcap Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

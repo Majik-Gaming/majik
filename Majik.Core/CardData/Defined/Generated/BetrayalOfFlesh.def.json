@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "BetrayalOfFlesh", "name": "Betrayal of Flesh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Entwine",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Land"},
+        "count": 3, "noun": "three lands"
+      }]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target creature.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Return target creature card from your graveyard to the battlefield.",
+          "targets": [{
+            "description": "target creature card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "Target", "slot": 0},
+            "to": "Battlefield"
+          }
+        }
+      ]
+    }}
+  }]}
+}

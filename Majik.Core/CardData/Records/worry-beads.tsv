@@ -1,0 +1,4 @@
+card	line	proved by	text
+Worry Beads	hash	332f9d73abdb28dc	
+Worry Beads	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Worry Beads	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player mills a card.)	At the beginning of each player's upkeep, that player mills a card.

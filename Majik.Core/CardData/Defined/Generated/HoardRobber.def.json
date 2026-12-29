@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HoardRobber", "name": "Hoard Robber",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Tiefling", "Rogue"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

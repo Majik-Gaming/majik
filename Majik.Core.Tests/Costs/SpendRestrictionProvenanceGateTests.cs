@@ -258,12 +258,9 @@ public class SpendRestrictionProvenanceGateTests
     }
 
     [Fact]
-    public void Cavern_NoChosenType_ManaSpentOnAnyCreature_FlagsCardUncounterable()
+    public void Cavern_NoChosenType_CannotPayForOrMarkACreatureSpell()
     {
-        // With no ETB type resolved the restriction stays "creature spell"; the
-        // uncounterable rider still applies to ANY creature spell the mana pays
-        // (the rider keys off the chosen-type-creature spend the same predicate
-        // gates — here the broader "creature spell" stand-in).
+        // Without an entry choice, no spell matches the chosen type.
         var cavern = CavernOfSoulsFactory.Create(_alice);
         _game.Place(_alice, cavern);
         var resolver = new ManaPaymentResolver();
@@ -275,9 +272,8 @@ public class SpendRestrictionProvenanceGateTests
             new ICard[] { cavern },
             spentOn: bear, out _, out _);
 
-        success.Should().BeTrue();
-        bear.PendingCastUncounterable.Should().BeTrue(
-            "Cavern mana spent on a creature spell marks it uncounterable");
+        success.Should().BeFalse();
+        bear.PendingCastUncounterable.Should().BeFalse();
     }
 
     [Fact]

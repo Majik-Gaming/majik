@@ -1,15 +1,17 @@
-using Majik.Core.CardData;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>CR 614.6, 704.5a. A visible, legal target may give its controller a lethal loss
-/// through a gain rider. Apply the same forecast at the cast and target decisions.</summary>
+/// <summary>CR 614.6, 704.5a. Judge the recipient of a life gain using the standing replacements.
+/// Apply the same forecast at cast, activation, target and resolution decisions.</summary>
 internal static class LifeGainRiderPolicy
 {
     internal static bool JudgesProhibition(IActivatedAbility ability) =>
@@ -22,22 +24,64 @@ internal static class LifeGainRiderPolicy
         };
 
     // CR 117.4, 119.7. An activation resolves before the pending gain; only a public, mandatory
-    // fixed gain for an opponent is worth stopping. Respect existing prohibitions and replacements.
+    // fixed gain by opponents is worth stopping, whoever controls it. Respect existing prohibitions and replacements.
     internal static int? GainPreventedBy(IActivatedAbility ability, GameContext game)
     {
         if (!JudgesProhibition(ability)) return null;
 
         return game.Stack.Top switch
         {
-            TriggeredAbility { Definition: { Optional: false, If: null, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed gain } }, Controller: var player } =>
-                Prevented(player, gain.Value),
-            Majik.Core.Spells.Spell { Program.Origin.Face.Spell.Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed gain }, Controller: var player } =>
-                Prevented(player, gain.Value),
+            TriggeredAbility { Definition: { Optional: false, If: null, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed } gain }, Source: ICard source } trigger =>
+                Prevented(gain, new LibraryTakeProbe(trigger.Controller, source, X: 0, game,
+                    [.. trigger.ChosenTargets.SelectMany(slot => slot).OfType<Player>()]) { TriggeringPlayer = trigger.TriggeringPlayer }),
+            Majik.Core.Spells.Spell { Program.Origin.Face.Spell.Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed } gain } spell =>
+                Prevented(gain, new LibraryTakeProbe(spell.Controller, spell.Card, X: 0, game, [.. spell.ChosenTargets.OfType<Player>()])),
             _ => 0,
         };
 
-        int Prevented(Player player, int amount) =>
-            ContextOpponents.AreOpposed(game.Self, player) ? Math.Max(0, player.PreviewLifeGain(amount)) : 0;
+        int Prevented(EffectDef.GainLife gain, LibraryTakeProbe probe) => game.AllPlayers
+            .Where(player => ContextOpponents.AreOpposed(game.Self, player))
+            .Sum(player => Math.Max(0, gain.LifeChange(probe, player)));
+    }
+
+    internal static OptionalTriggerPrompt? Offer(EffectDef.GainLife gain, EffectContext context, OptionalTriggerPrompt prompt)
+    {
+        var amount = Math.Max(0, gain.Amount.Evaluate(context));
+        var recipient = context.Controller;
+        if (!LifePayment.CanGain(recipient, amount)) return null;
+        return recipient.PreviewLifeGain(amount) < 0 ? prompt with { Intent = BotIntent.BenefitsOpponent } : prompt;
+    }
+
+    internal static bool Includes(Drawers.Each group, Player controller, Player player) =>
+        group.Group == DamagedPlayers.Each || ContextOpponents.AreOpposed(controller, player);
+
+    internal static int Worth(Player self, Player recipient, int amount)
+    {
+        var change = recipient.PreviewLifeGain(amount);
+        if (change < 0) return LifeLossWorth.For(self, recipient, -change);
+        return ContextOpponents.AreOpposed(self, recipient) ? -change : change;
+    }
+
+    internal static int GroupWorth(GameContext game, Player self, Drawers.Each group, int amount)
+    {
+        var worth = 0;
+        foreach (var player in game.AllPlayers)
+            if (Includes(group, self, player)) worth += Worth(self, player, amount);
+        return worth;
+    }
+
+    internal static int ManaPrice(EffectDef effect, IActivatedAbility ability, Player self) =>
+        effect is EffectDef.GainLife { Who: Drawers.Target or Drawers.Each } && !LifeLossRule.IsLow(self)
+            ? ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(self).CheapestTotal)
+            : 0;
+
+    internal static EffectDef.GainLife? InstructionFor(EffectDef? effect, int slot)
+    {
+        if (effect is EffectDef.GainLife { Who: Drawers.Target target } gain && target.Slot == slot) return gain;
+        if (effect is EffectDef.Sequence sequence)
+            foreach (var step in sequence.Steps)
+                if (InstructionFor(step, slot) is { } found) return found;
+        return null;
     }
 
     internal static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
@@ -55,7 +99,7 @@ internal static class LifeGainRiderPolicy
         && WinningTarget(game.Self, TargetEvaluator.Candidates(spec, game, chooser), amount) is not null;
 
     private static int? FixedGain(EffectDef? effect, int slot) =>
-        effect is EffectDef.ThenForTargetController { Rider: EffectDef.GainLife { Amount: QuantityDef.Fixed amount } } rider
+        effect is EffectDef.ThenForTargetController { Rider: EffectDef.GainLife { Who: null or Drawers.You, Amount: QuantityDef.Fixed amount } } rider
         && rider.Slot == slot ? amount.Value : null;
 
     private static Permanent? WinningTarget(Player self, IEnumerable<object> candidates, int amount)

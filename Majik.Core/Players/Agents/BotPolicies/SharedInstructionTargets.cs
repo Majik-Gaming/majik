@@ -8,11 +8,18 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
+        if (request.MaxTargets != 1) return null;
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
         if (request.Effect is EffectDef.Instructions { HasInstructionValue: true } joined) effect = joined;
-        if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
+        else if (request.LegalCandidates is [Player, ..] && effect is null or EffectDef.Sequence)
+        {
+            var (printed, slot) = TargetEffect.PlayerInstruction(game, request);
+            effect = LifeGainRiderPolicy.InstructionFor(printed, slot) ?? effect;
+        }
+        if (effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
                 or EffectDef.Mill { Who: Drawers.Target }
+                or EffectDef.GainLife { Who: Drawers.Target }
                 or EffectDef.RestrictCombat { HasInstructionValue: true } or EffectDef.PutIntoLibrary
                 or EffectDef.Instructions { HasInstructionValue: true }))
             return null;

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sophia, Dogged Detective	hash	6ee3504e340fe37c	
+Sophia, Dogged Detective	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W}{U} Legendary Creature — Human Detective 3/4
+Sophia, Dogged Detective	1	family:triggered(self-trigger-creature-token;When ~ enters^ create Tiny^ a legendary 2/2 green Dog Detective creature token with trample.)	When Sophia enters, create Tiny, a legendary 2/2 green Dog Detective creature token with trample.
+Sophia, Dogged Detective	2	family:put-counters-activation({1}%2C Sacrifice an artifact token;1;each Dog you control)	{1}, Sacrifice an artifact token: Put a +1/+1 counter on each Dog you control.
+Sophia, Dogged Detective	3	family:triggered(watched-event;Whenever a Dog you control deals combat damage to a player^ create a Food token^ then investigate.)	Whenever a Dog you control deals combat damage to a player, create a Food token, then investigate.

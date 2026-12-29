@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -47,22 +48,40 @@ public sealed partial class TendershootDryadInAGameTests
     public static TheoryData<string> BlessedBonuses() => FamilyRegistry.LineFamily(BlessedSubtypeBonusFamily.FamilyName).Cards();
     public static TheoryData<LineReading> UpkeepReadings() => TriggeredPartitionGame.Readings(Upkeep);
 
+    public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
+    {
+        if (lines[0].Reading.Family == BlessedSubtypeBonusFamily.FamilyName)
+            new TendershootDryadInAGameTests().EachBonusUsesTheCurrentControllerAndEffectiveSubtype(name);
+        else
+        {
+            using var game = Table.New();
+            await BlessingOnEntry(game, name, game.Alice, game.Players[^1]);
+        }
+    });
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(AscendantCards))]
     public async Task EveryAuthoredAscendGivesItsControllerTheBlessingOnEntry(string card)
     {
         using var game = new TestGame(carol: new());
+        await BlessingOnEntry(game, card, game.Bob, game.Carol);
+    }
+
+    private static async Task BlessingOnEntry(TestGame game, string name, Player owner, Player arrivingFor)
+    {
         var events = game.Record<GainedCitysBlessingEvent>();
-        Fill(game, game.Carol, 9);
-        var source = (Permanent)game.Place(game.Bob, card, ZoneType.Hand);
-        Assert.False(game.Carol.HasCitysBlessing);
+        Fill(game, arrivingFor, 9);
+        var source = (Permanent)game.Place(owner, name, ZoneType.Hand);
+        Assert.False(arrivingFor.HasCitysBlessing);
         await game.Services.Zones.MoveCardAsync(source, ZoneType.Hand, ZoneType.Battlefield,
-            new ResolutionContext(game.Carol, null, game.Context(game.Carol), []), game.Carol);
-        Assert.True(game.Carol.HasCitysBlessing);
-        Assert.False(game.Bob.HasCitysBlessing);
-        Assert.Same(game.Carol, Assert.Single(events).Player);
+            new ResolutionContext(arrivingFor, null, game.Context(arrivingFor), []), arrivingFor);
+        Assert.True(arrivingFor.HasCitysBlessing);
+        Assert.False(owner.HasCitysBlessing);
+        Assert.Same(arrivingFor, Assert.Single(events).Player);
         Assert.True(game.Services.Stack.IsEmpty);
+        game.Leave(source, ZoneType.Exile);
+        Assert.True(arrivingFor.HasCitysBlessing);
     }
 
     // CR 611.3a, 613.1f, 702.131d. The gain sees the complete battlefield.

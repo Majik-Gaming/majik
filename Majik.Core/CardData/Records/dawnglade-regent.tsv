@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnglade Regent	hash	e9a63e3ad3ee3500	
+Dawnglade Regent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Elk 8/8
+Dawnglade Regent	1	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.
+Dawnglade Regent	2	family:static-bonus(group-clause As long as you're the monarch%2C permanents you control have hexproof.)	As long as you're the monarch, permanents you control have hexproof.

@@ -219,7 +219,7 @@ public class FlareOfDenialFactoryTests
     [Fact]
     public void BotProbe_WrongCard_YieldsNothing()
     {
-        var counterspell = CounterspellFactory.Create(_alice);
+        var counterspell = (Instant)NamedCardFactory.Create("Counterspell", _alice);
         counterspell.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(counterspell);
 

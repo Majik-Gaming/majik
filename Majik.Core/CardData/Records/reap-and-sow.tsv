@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reap and Sow	hash	dce0dbcb902a46be	
+Reap and Sow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Reap and Sow	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target land|land-search-spell~Search your library for a land card%2C put that card onto the battlefield%2C then shuffle)	Choose one — • Destroy target land. • Search your library for a land card, put that card onto the battlefield, then shuffle.
+Reap and Sow	2	family:optional-cast-price(Entwine {1}{G})	Entwine {1}{G}

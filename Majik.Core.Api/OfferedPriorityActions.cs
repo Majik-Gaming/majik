@@ -76,7 +76,8 @@ public static class OfferedPriorityActions
                 ZonePermissionId = option.ZonePermissionId,
                 PermissionLife = option.PermissionLife,
                 PricedPermission = option.PricedPermission,
-                PermissionOfferId = option.ZonePermissionId is not null && option.Alternative is not FaceDownCastCost
+                PermissionOfferId = option.HasOptionalPrice
+                    || option.ZonePermissionId is not null && option.Alternative is not FaceDownCastCost
                     ? option.Id : null,
             });
         }

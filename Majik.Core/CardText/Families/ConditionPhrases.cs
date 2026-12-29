@@ -17,14 +17,16 @@ internal static class ConditionPhrases
     /// <param name="withEventObject">A condition about a trigger's event object is allowed.</param>
     /// <param name="intervening">Conditions tied to the trigger's firing are allowed.</param>
     /// <param name="asStep">A condition on an instruction reached during resolution.</param>
+    /// <param name="asStaticBonus">A condition in a static bonus or cost clause.</param>
     internal static ConditionDef? Condition(string words, CardEntity? card, bool onAttack = false,
-        bool withEventObject = false, bool intervening = false, bool asStep = false)
+        bool withEventObject = false, bool intervening = false, bool asStep = false, bool asStaticBonus = false)
     {
         if (words.Length == 0 || !char.IsLower(words[0]) && !words.Contains(" entered ", StringComparison.Ordinal)) return null;
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
         var session = Grammar.Engine.Start(card);
         return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card) { AsStep = asStep }) is { } condition
             && (intervening || !NeedsIntervening(condition))
+            && (asStaticBonus || !NeedsStaticBonus(condition))
             && (onAttack || !condition.AsksTheAttack)
             && (withEventObject || !condition.AsksTheEventObject)
             && session.Render(NodeKind.Condition, condition) == sentence
@@ -39,6 +41,14 @@ internal static class ConditionPhrases
         // CR 603.4. This wording has a game as an intervening condition on a trigger.
         ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.OpponentLifeLost } } => true,
         ConditionDef.Joined joined => NeedsIntervening(joined.Left) || NeedsIntervening(joined.Right),
+        _ => false,
+    };
+
+    // These new conditions have proof in static bonuses. Each other frame needs its own games (CR 602.5b, 603.4, 611.3a).
+    private static bool NeedsStaticBonus(ConditionDef condition) => condition switch
+    {
+        ConditionDef.CitysBlessing or ConditionDef.PlayerCount { Measure: ConditionDef.CountMeasure.Poison } => true,
+        ConditionDef.Joined(var left, var right, _, _) => NeedsStaticBonus(left) || NeedsStaticBonus(right),
         _ => false,
     };
 }

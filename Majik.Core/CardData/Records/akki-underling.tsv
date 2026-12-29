@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Underling	hash	e47e1358e9976e15	
+Akki Underling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/1
+Akki Underling	1	family:conditional-self-static(first;+2/+1;first strike;you have seven or more cards in hand;)	As long as you have seven or more cards in hand, this creature gets +2/+1 and has first strike.

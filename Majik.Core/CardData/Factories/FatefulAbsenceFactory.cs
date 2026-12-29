@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// destroyed permanent's controller investigates (banks a Clue). It fuses
 /// the <see cref="DreadboreFactory"/> / <see cref="HerosDownfallFactory"/>
 /// "destroy target creature or planeswalker" resolve (CR 701.7) with the
-/// shared Clue primitive used by <see cref="ThrabenInspectorFactory"/> /
+/// shared Clue primitive used by Thraben Inspector /
 /// Bygone Bishop / Tireless Tracker (CR 701.39, Investigate).
 ///
 /// ## Implemented (v1)

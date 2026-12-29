@@ -248,6 +248,12 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         var (you, lines) = (table.You, Family.LinesOf(name));
         FillGraveyard(game, you, name);
         var card = table.Put(name);
+        // Tapping to regenerate can also fire a targeted life gain (CR 701.19a, 603.2).
+        var tapsForLife = card.Abilities.OfType<TriggeredAbility>().Select(ability => ability.Definition)
+            .SingleOrDefault(frame => frame is { When: TriggerDef.BecomesTapped,
+                Effect: EffectDef.GainLife { Who: Drawers.Target, Amount: QuantityDef.Fixed } });
+        var foe = table.Foe;
+        var foeLife = foe.LifeTotal;
         var before = Snapshot.Of(game);
         card.Controller.Should().BeSameAs(you);
 
@@ -261,14 +267,21 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         }
 
         card.RegenerationShieldCount.Should().Be(lines.Count);
+        if (tapsForLife is not null) game.Script(you).QueueTargets([foe]);
         RegenerateSelfLineProof.Destroy(game, you, card);
         await game.ResolveAsync();
 
         card.Zone.Should().Be(ZoneType.Battlefield, $"{name} is regenerated (CR 701.19a)");
         card.IsTapped.Should().BeTrue();
         card.RegenerationShieldCount.Should().Be(lines.Count - 1);
-        // Design 4.6, CR 102.3: at three seats you sit third, and nothing of the other seats changes.
-        if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
+        var gain = tapsForLife?.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed amount } ? amount.Value : 0;
+        if (tapsForLife is not null) foe.LifeTotal.Should().Be(foeLife + gain);
+        // Design 4.6, CR 102.3: at three seats you sit third and only the named opponent can gain.
+        if (variant == Variant.ThreeSeats)
+        {
+            var expected = before with { Seats = [before[0] with { Life = before[0].Life + gain }, before[1], before[2]] };
+            ScenarioKit.Unchanged(expected, Snapshot.Of(game), 0, 1);
+        }
     }
 
     /// <summary>CR 400.7, 113.7a: the card is exiled and returned with its ability on the stack. The ability resolves and the

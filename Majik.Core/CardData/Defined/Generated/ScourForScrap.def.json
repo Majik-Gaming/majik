@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ScourForScrap", "name": "Scour for Scrap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle.",
+          "targets": [],
+          "effect": {"$type": "SearchForLands",
+            "finds": {"$type": "HasCardType", "type": "Artifact"},
+            "to": "IntoYourHand"
+          }
+        },
+        {
+          "text": "Return target artifact card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target artifact card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Artifact"}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        }
+      ]
+    }}
+  }]}
+}

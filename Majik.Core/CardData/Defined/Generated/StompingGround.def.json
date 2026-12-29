@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "StompingGround", "name": "Stomping Ground",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Forest"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

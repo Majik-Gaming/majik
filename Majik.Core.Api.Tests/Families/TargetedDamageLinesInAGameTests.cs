@@ -40,7 +40,10 @@ public sealed class TargetedDamageLinesInAGameTests
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName);
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => TargetedDamageSpellGame.Plays(name, Variant.Plain));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(name)
+            ? new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, 2)
+            : TargetedDamageSpellGame.Plays(name, Variant.Plain));
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true }
@@ -49,9 +52,11 @@ public sealed class TargetedDamageLinesInAGameTests
             || SiblingCycling(card, line) is not null
             || SelfCyclesEventGame.HasTypedFrame(card)
             || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
+            || SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || DiscardCastLineGames.IsIndependentPrice(card, sibling)
+                || OptionalCastPriceInAGameTests.PlaysPrice(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
@@ -134,7 +139,14 @@ public sealed class TargetedDamageLinesInAGameTests
         "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Magmatic Sinkhole", "Pierce the Sky", "Rending Volley", "Roast",
         "Sarkhan's Catharsis", "Scorching Missile", "Sear",
         "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Unholy Heat", "Volcanic Geyser",
-    }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage)));
+    }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage))
+        .Concat(WithOptionalPrice()));
+
+    internal static IEnumerable<string> WithOptionalPrice() => FamilyCards.PoolLines()
+        .Where(row => row.Lines.Any(line => Family.Read(row.Card, line) is { } reading
+            && RecipientDamageSpellGame.IsX(reading)
+            && SiblingOfDefinedCard(row.Card, line) is { } sibling && OptionalCastPriceInAGameTests.PlaysPrice(row.Card, sibling)))
+        .Select(row => row.Card.Name);
 
     /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>
     public static TheoryData<string> WithCycling() => ["Flame Jet", "Inferno Jet"];
@@ -203,7 +215,9 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)WithDiscardCast()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
             .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
-            .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0])));
+            .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0]))
+            // Played paragraph by paragraph in SpellParagraphsInAGameTests, as LineGame says.
+            .Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium)));
 
     public static TheoryData<string> WithDiscardCast() => [.. Family.PlayedCards().Where(name =>
     {

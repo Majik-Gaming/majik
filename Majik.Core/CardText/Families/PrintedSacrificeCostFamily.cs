@@ -64,7 +64,7 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
             : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)})))", [.. namespaces]);
     }
 
-    private static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
+    internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
     {
         if (cost is CostDef.ExileGraveyardCards exile)
         {

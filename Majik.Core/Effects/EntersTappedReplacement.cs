@@ -12,7 +12,7 @@ namespace Majik.Core.Effects;
 /// Use this for cards whose oracle text is a plain "[Card] enters tapped."
 /// (Spymaster's Vault, Underground Mortuary, Bloomburrow tap lands, etc).
 /// Conditional ETB-tapped clauses ("unless you control…", "may pay 2 life…")
-/// need their own binder/replacement — see <see cref="ShockLandReplacement"/>
+/// need their own binder/replacement — see <see cref="PayLifeOrEntersTappedReplacement"/>
 /// for the shock-land variant.
 /// </summary>
 public sealed class EntersTappedReplacement : IReplacementEffect<ZoneMoveIntent>, IReplacementSource

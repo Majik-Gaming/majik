@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heroes' Reunion	hash	23a8a4ebea238bbe	
+Heroes' Reunion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Instant
+Heroes' Reunion	1	family:spell-instruction(gain-life;target player gains 7 life)	Target player gains 7 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primal Command	hash	84f70974eff0b3a8	
+Primal Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Primal Command	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(two;spell-instruction~Target player gains 7 life|spell-instruction~Put target noncreature permanent on top of its owner's library|spell-instruction~Target player shuffles their graveyard into their library|spell-instruction~Search your library for a creature card%2C reveal it%2C put it into your hand%2C then shuffle)	Choose two — • Target player gains 7 life. • Put target noncreature permanent on top of its owner's library. • Target player shuffles their graveyard into their library. • Search your library for a creature card, reveal it, put it into your hand, then shuffle.

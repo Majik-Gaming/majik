@@ -1,0 +1,5 @@
+card	line	proved by	text
+Divinity of Pride	hash	36c684c4b5cad292	
+Divinity of Pride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B}{W/B}{W/B}{W/B}{W/B} Creature — Spirit Avatar 4/4
+Divinity of Pride	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Divinity of Pride	2	family:conditional-self-static(last;+4/+4;;you have 25 or more life;)	This creature gets +4/+4 as long as you have 25 or more life.

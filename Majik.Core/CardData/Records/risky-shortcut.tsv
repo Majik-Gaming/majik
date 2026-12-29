@@ -1,0 +1,4 @@
+card	line	proved by	text
+Risky Shortcut	hash	d4a42f3e99e0f025	
+Risky Shortcut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Risky Shortcut	1	family:ordered-steps-spell(draw two cards. Each player loses 2 life)	Draw two cards. Each player loses 2 life.

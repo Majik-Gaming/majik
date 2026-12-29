@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GuulDrazSpecter", "name": "Guul Draz Specter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Specter"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "AnOpponent", "measure": "Hand", "comparison": "None", "count": 0
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+      }
+    ]
+  }]}
+}

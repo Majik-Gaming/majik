@@ -323,7 +323,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         // through the whole layer pass, so asking it of the object being computed re-enters the pass.
         const CharacteristicSet unread = CharacteristicSet.Power | CharacteristicSet.Toughness | CharacteristicSet.Abilities
             | CharacteristicSet.Supertypes;
-        return LiveDefinition.Supports(filter) && (filter.Reads & unread) == 0 ? filter : null;
+        return LiveDefinition.SupportsStatic(filter) && (filter.Reads & unread) == 0 ? filter : null;
     }
 
     private static TriggeredAbilityDef? Quoted(string quote, CardEntity card) =>

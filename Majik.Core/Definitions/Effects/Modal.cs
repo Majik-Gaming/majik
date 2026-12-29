@@ -201,7 +201,8 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var offsets = ModalTargetLayout.Offsets(Modes.Select(mode => mode.Targets.Count).ToArray(), out _);
-            foreach (var mode in ChosenModes.InPrintedOrder(context.ChosenModes, Modes.Count, Max))
+            // CR 702.42a: the announced choices can exceed the printed limit.
+            foreach (var mode in ChosenModes.InPrintedOrder(context.ChosenModes, Modes.Count, Modes.Count))
             {
                 var own = context.ForMode(mode, offsets[mode], Math.Max(1, Modes[mode].Targets.Count));
                 await Modes[mode].Effect.Resolve(own).ConfigureAwait(false);

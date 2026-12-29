@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   1 damage was dealt to a legal creature), the spell's controller
 ///   investigates — one Clue token via <see cref="Fx.Investigate"/> /
 ///   <see cref="TokenFactory.CreateClue"/>, the same Clue primitive used by
-///   <see cref="NoviceInspectorFactory"/> / Thraben Inspector.
+///   Novice Inspector / Thraben Inspector.
 ///
 /// ## Deferred / not-applicable (v1)
 ///
@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BonfireOfTheDamnedFactory"/> for the
 ///   <see cref="SpellDefinition.HasVariableX"/> idiom + single-creature
 ///   target gatherer.
-/// - Investigate / Clue rider: <see cref="NoviceInspectorFactory"/> for the
+/// - Investigate / Clue rider: Novice Inspector for the
 ///   shared Clue primitive (<see cref="Fx.Investigate"/>).
 /// </summary>
 [CardName("Torch the Witness")]

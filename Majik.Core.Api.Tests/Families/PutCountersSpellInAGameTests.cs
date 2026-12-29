@@ -61,7 +61,7 @@ public sealed class PutCountersSpellInAGameTests
     [MemberData(nameof(Cards))]
     public Task EveryCard_PutsItsCountersOnTheChosenPermanents(string name) => PutsCounters(name, seats: 3);
 
-    private static async Task PutsCounters(string name, int seats)
+    internal static async Task PutsCounters(string name, int seats)
     {
         var shape = ShapeOf(name);
         await Play(shape.Targets);

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -56,5 +57,34 @@ public sealed class FlashbackCostsAreJudgedTests
         game.SetTurn(game.Alice);
 
         Casts(game, card).Should().Be(casts);
+    }
+
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(1, true)]
+    public async Task TheClientsBotFlashesLavaDartBackForTheLastDamageOnly(int life, bool casts)
+    {
+        using var game = new TestGame(bob: new(Life: life));
+        var card = game.Place(game.Alice, "Lava Dart", ZoneType.Graveyard);
+        var mountain = game.Place(game.Alice, "Mountain");
+        game.SetTurn(game.Alice);
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 89));
+        game.SetAgent(game.Alice, bot);
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        if (!casts)
+        {
+            Assert.False(action is PriorityAction.CastSpell);
+            return;
+        }
+        var cast = Assert.IsType<PriorityAction.CastSpell>(action);
+        Assert.Same(card, cast.Card);
+        Assert.IsType<FlashbackAlternativeCost>(cast.AlternativeCost);
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+        Assert.Equal(0, game.Bob.LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, mountain.Zone);
+        Assert.Equal(ZoneType.Exile, card.Zone);
     }
 }

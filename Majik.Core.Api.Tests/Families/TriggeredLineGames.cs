@@ -147,7 +147,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't |(?:it|~) deals ))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
-    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three|four|five) cards?"
+    [GeneratedRegex(@"^(?<who>each opponent |each player (?=loses )|you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three|four|five) cards?"
         + @"|(?<life>gains?|loses?) (?<n>\d+) life|(?<look>scry|surveil) (?<n>\d+))$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
 
@@ -209,7 +209,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 continue;
             }
             if (Part().Match(part) is not { Success: true } m) return TriggeredEffectGame.Reading(trigger, effect);
-            var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
+            var who = m.Groups["who"].Value.ToLowerInvariant();
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
                 var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
@@ -219,7 +219,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             else if (m.Groups["look"].Success)
                 words = words with { Looks = [.. words.Looks, $"{m.Groups["look"].Value.ToLowerInvariant()} {n}"] };
             else if (m.Groups["life"].Value.StartsWith("gain", StringComparison.OrdinalIgnoreCase)) words = words with { Gains = words.Gains + n };
-            else if (theirs) words = words with { Loses = words.Loses + n };
+            else if (who == "each opponent ") words = words with { Loses = words.Loses + n };
+            else if (who == "each player ") words = words with { Loses = words.Loses + n, YouLose = words.YouLose + n };
             else words = words with { YouLose = words.YouLose + n };
         }
 
@@ -285,7 +286,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
-    [GeneratedRegex(@"^you gain (?<n>\d+) life$")]
+    [GeneratedRegex(@"^you (?<may>may )?gain (?<n>\d+) life$")]
     private static partial Regex Gain();
 
     [GeneratedRegex(@"^(?<subject>.+?) (?<what>can't attack or block|can't be blocked|can't block) this turn$")]
@@ -448,7 +449,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = n == "a" ? 1 : LineText.NumberOf(n) };
         }
         if (Gain().Match(effect) is { Success: true } gain)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) };
+            return new(trigger, "", 0, 0, [], null, 0, []) {
+                Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture),
+                Optional = gain.Groups["may"].Success,
+            };
         if (Lose().Match(effect) is { Success: true } lose)
             return new(trigger, "", 0, 0, [], null, 0, [])
             {

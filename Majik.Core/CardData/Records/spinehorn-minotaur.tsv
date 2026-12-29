@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spinehorn Minotaur	hash	57309a87489a507a	
+Spinehorn Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Minotaur Berserker 2/3
+Spinehorn Minotaur	1	family:conditional-self-static(first;;double strike;you've drawn two or more cards this turn;)	As long as you've drawn two or more cards this turn, this creature has double strike.

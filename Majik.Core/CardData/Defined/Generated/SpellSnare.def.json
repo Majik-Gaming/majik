@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SpellSnare", "name": "Spell Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell with mana value 2",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": 2, "atLeast": null
+        }}
+      }]
+    }
+  }]}
+}

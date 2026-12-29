@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ReapingTheRewards", "name": "Reaping the Rewards",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Land"},
+        "count": 1, "noun": "a land"
+      }]
+    }],
+    "spell": {"effect": {"$type": "GainLife", "amount": 2}}
+  }]}
+}

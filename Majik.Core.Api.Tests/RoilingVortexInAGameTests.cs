@@ -161,6 +161,33 @@ public sealed class RoilingVortexInAGameTests
         gainer.LifeTotal.Should().Be(ally ? 24 : 20);
     }
 
+    // CR 109.5, 119.7. The gain belongs to the player the spell names, not to its controller.
+    [Theory]
+    [InlineData(2, 3, true)]
+    [InlineData(2, 1, false)]
+    [InlineData(1, 2, true)]
+    [InlineData(1, 1, false)]
+    public async Task ABotStopsAGainByTheSeatTheSpellNames(int caster, int named, bool activates)
+    {
+        var teams = ImmutableDictionary<int, int>.Empty.Add(0, 0).Add(1, 0).Add(2, 1).Add(3, 1);
+        using var game = new TestGame(carol: new(), dave: new(), seatTeams: teams);
+        game.Place(game.Alice, "Roiling Vortex");
+        game.Place(game.Alice, "Mountain");
+        var (controller, recipient) = (game.Players[caster], game.Players[named]);
+        game.SetTurn(controller);
+        var balm = game.Place(controller, "Soothing Balm", ZoneType.Hand);
+        game.AddMana(controller, "1W");
+        (await game.CastAsync(controller, balm, recipient)).Should().BeTrue();
+
+        using var scope = game.Game.EnterScope();
+        var choice = await new HeuristicBotAgent().ChoosePriorityActionAsync(game.Context(game.Alice));
+        (choice is PriorityAction.ActivateAbility).Should().Be(activates);
+        if (activates) (await game.ActAsync(game.Alice, choice)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        recipient.LifeTotal.Should().Be(activates ? 20 : 25);
+    }
+
     // CR 119.7, 701.10c, 702.26b. A resolved prohibition survives phasing and a second one can cover the other team.
     [Fact]
     public async Task OverlappingProhibitionsStopALifeExchangeUntilCleanup()

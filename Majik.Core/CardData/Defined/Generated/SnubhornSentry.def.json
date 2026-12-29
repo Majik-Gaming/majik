@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SnubhornSentry", "name": "Snubhorn Sentry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Ascend"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "YouHoldTheBlessing"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

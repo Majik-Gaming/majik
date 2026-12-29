@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HeroesReunion", "name": "Heroes' Reunion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainLife", "amount": 7, "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -397,6 +397,8 @@ internal static class ConstructedTriggers
                     else if (name == OffspringAbility.Keyword) OffspringMana();
                     else if (name == PrintedSquadDef.NameOfKeyword) SquadMana(PrintedKeywordLines.Parse(line.Text).SingleOrDefault(k => k.Name == name)?.Parameter);
                     else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
+                    else if (name is "Buyback" or "Entwine" || name == "Escalate" && definitions.Any(node => node is OptionalCastPriceDef))
+                        OptionalPrice(name);
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (name == CardColors.DevoidKeyword) Devoid();
@@ -582,6 +584,18 @@ internal static class ConstructedTriggers
                     && payment.Instance == expected.Instance && LiveBinding.SameMana(cost, payment.Cost);
             }
 
+            void OptionalPrice(string name)
+            {
+                var family = new OptionalCastPriceFamily();
+                if (family.Read(row, line.Text) is { } expected
+                    && family.Define(expected) is [OptionalCastPriceDef price]
+                    && card.Owner is { Game.Services: { } services } owner
+                    && SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
+                        (card, owner, services.Stack)?.OptionalPrice == price)
+                    Count(found.Compared, $"keyword: {name}");
+                else Report($"the printed {name} price is missing");
+            }
+
             // CR 702.120a: the casting definition supplies the additional cost per extra mode.
             void EscalateMana(string? printed, ManaCost? readCost)
             {
@@ -597,9 +611,11 @@ internal static class ConstructedTriggers
                     return;
                 }
 
-                var installed = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
-                    (card, owner, services.Stack)?.Escalate?.BuildPerModeCost(card);
-                var actual = (installed as EscalateManaAdditionalCost)?.EscalateCost;
+                var spell = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
+                    (card, owner, services.Stack);
+                var installed = spell?.Escalate?.BuildPerModeCost(card);
+                var actual = spell?.OptionalPrice is { Kind: OptionalPriceKind.Escalate, Costs: [CostDef.Mana mana] }
+                    ? ManaCost.Parse(mana.Cost) : (installed as EscalateManaAdditionalCost)?.EscalateCost;
                 if (readCost is null ? actual?.Equals(ManaCost.Parse(printed)) == true : LiveBinding.SameMana(readCost, actual))
                 {
                     claimLine?.Invoke(line.Number);

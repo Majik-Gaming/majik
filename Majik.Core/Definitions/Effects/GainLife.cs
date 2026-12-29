@@ -1,5 +1,7 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
@@ -8,8 +10,10 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 109.5, 119.3 and 603.3a. The ability's controller gains the evaluated amount.</summary>
-    public sealed record GainLife(QuantityDef Amount) : EffectDef
+    /// <summary>CR 109.5, 119.3 and 603.3a. The named players gain the evaluated amount.
+    /// An omitted recipient is the controller. A group changes together: each player applies their own replacements
+    /// before any total is written, and the changes are announced after all of them (CR 614.1, 616.1).</summary>
+    public sealed record GainLife(QuantityDef Amount, Drawers? Who = null) : EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
@@ -17,38 +21,76 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Heal;
 
-        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.GainedLife;
+        internal override double ModeWorth(ModeJudge.View view) => Who is null or Drawers.You
+            ? view.GainedLife : view.NamedGain(this);
 
-        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => Forecast(context);
+        internal override bool HasInstructionValue => (Who is Drawers.Target or Drawers.Each) && Amount is QuantityDef.Fixed;
+
+        internal override int? InstructionTargetValue(GameContext game, object candidate) =>
+            Who is Drawers.Target && Amount is QuantityDef.Fixed fixedAmount && candidate is Player player
+                ? LifeGainRiderPolicy.Worth(game.Self, player, fixedAmount.Value) : null;
+
+        internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Who is Drawers.Each group && Amount is QuantityDef.Fixed fixedAmount
+                ? LifeGainRiderPolicy.GroupWorth(game, game.Self, group, fixedAmount.Value) : 0;
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
+            Forecast(context, context.Controller, Amount.Evaluate(context));
 
         internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Amount is QuantityDef.Fixed amount ? $"gain {DefinitionLiterals.Number(amount.Value)} life" : "gain life";
 
-        internal int Forecast(EffectContext context) => context.Controller.PreviewLifeGain(Amount.Evaluate(context));
+        // Asked before an optional price is paid. A counted amount can depend on that payment (CR 608.2c), and no standing
+        // rule reads the amount to tell a gain from a loss, so 1 answers for it.
+        internal override bool OnlyGainsInVain(Player self, EffectContext? resolving) => resolving is not null
+            ? Forecast(resolving, self, Amount is QuantityDef.Fixed known ? known.Value : 1) <= 0
+            : Who is null or Drawers.You && self.PreviewLifeGain(1) <= 0;
 
-        internal override QuantityDef? PlayerAmount => Amount;
+        private int Forecast(EffectContext context, Player self, int amount)
+        {
+            if (Who is null or Drawers.You)
+                return ReferenceEquals(self, context.Controller) ? self.PreviewLifeGain(amount)
+                    : LifeGainRiderPolicy.Worth(self, context.Controller, amount);
+            return Who.Resolve(context).Sum(player => LifeGainRiderPolicy.Worth(self, player, amount));
+        }
+
+        internal override QuantityDef? PlayerAmount => Who is null or Drawers.You ? Amount : null;
 
         // CR 119.10: a counted gain of nothing is no gain.
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
             Amount.AsCounted is null ? null : Amount.AboveZero;
 
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Amount.SourceIn(writer) is { } amount ? $"new EffectDef.GainLife({amount})" : null;
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Amount.SourceIn(writer) is not { } amount) return null;
+            if (Who is null) return $"new EffectDef.GainLife({amount})";
+            return Who.SourceIn(writer) is { } who ? $"new EffectDef.GainLife({amount}, {who})" : null;
+        }
 
         // CR 119.7, 614.6: include the resulting gain or loss in the forecast.
         public override bool TakesLife() => true;
 
         public override int LifeChange(LibraryTakeProbe probe, Player player)
         {
-            if (!ReferenceEquals(player, probe.Controller)) return 0;
-            var amount = LifeAmount(probe, Amount);
-            return player.PreviewLifeGain(amount);
+            var named = Who switch
+            {
+                null or Drawers.You => ReferenceEquals(player, probe.Controller),
+                Drawers.Each group => LifeGainRiderPolicy.Includes(group, probe.Controller, player),
+                Drawers.Target => probe.Targeted.Contains(player),
+                Drawers.TriggeringPlayer => ReferenceEquals(probe.TriggeringPlayer, player),
+                _ => false,
+            };
+            return named ? player.PreviewLifeGain(LifeAmount(probe, Amount)) : 0;
         }
 
         internal override ValueTask Resolve(EffectContext context)
         {
             var amount = Amount.Evaluate(context);
-            if (amount > 0) Fx.GainLife(context.Controller, amount);
+            if (amount <= 0) return ValueTask.CompletedTask;
+            if (Who is null or Drawers.You)
+                Fx.GainLife(context.Controller, amount);
+            else
+                Fx.ChangeLifeTogether(context.Controller, Who.Resolve(context), amount);
             return ValueTask.CompletedTask;
         }
     }

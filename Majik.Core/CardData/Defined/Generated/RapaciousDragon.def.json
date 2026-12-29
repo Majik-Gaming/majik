@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RapaciousDragon", "name": "Rapacious Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

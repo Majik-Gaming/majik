@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.CardData;
 ///   two cards. Plot {1}{R}.
 ///
 /// Same discard-then-draw looter family as
-/// <see cref="TormentingVoiceFactory"/> / <see cref="ThrillOfPossibilityFactory"/>,
+/// Tormenting Voice / Thrill of Possibility,
 /// but the cost is an OPTIONAL choice between discarding a card OR sacrificing
 /// a land, and the draw is conditional ("If you do" — CR 608.2j).
 ///

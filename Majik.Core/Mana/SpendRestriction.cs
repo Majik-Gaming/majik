@@ -1,3 +1,6 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Spells;
@@ -27,7 +30,7 @@ namespace Majik.Core.Mana;
 /// shared static factories below (e.g. predicate captured in a static
 /// readonly field) rather than allocating new closures per call.</para>
 /// </summary>
-public sealed class SpendRestriction : IEquatable<SpendRestriction>
+public class SpendRestriction : IEquatable<SpendRestriction>
 {
     /// <summary>
     /// Human-readable description of the restriction (e.g. "creature
@@ -61,6 +64,54 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
     /// two such sources groups together in a payment search.</summary>
     private SpendOnlyDef? Data { get; init; }
     internal CostSpellFilter? SpellFilter => Data is { AbilitiesOf: null } ? Data.Spells : null;
+
+    private sealed record ChosenTypeRule(
+        Func<ISpell, CardSubtype?, bool> Spell,
+        Func<ManaSpendContext, CardSubtype?, bool>? Ability);
+
+    private sealed class ChosenTypeRestriction(
+        string description, ChosenTypeRule rule, ICard? source, CardSubtype? type)
+        : SpendRestriction(description,
+            spell => rule.Spell(spell, ReadType(source, type)),
+            rule.Ability is null ? null : spend => rule.Ability(spend, ReadType(source, type)))
+    {
+        internal ChosenTypeRule Rule { get; } = rule;
+        internal ICard? Source { get; } = source;
+        internal CardSubtype? Type { get; } = type;
+
+        // Raw ability restrictions can still be inspected before the ability is projected.
+        // The restriction on a unit has no source to inspect.
+        private static CardSubtype? ReadType(ICard? source, CardSubtype? type) =>
+            source is Card card ? CreatureTypes.WrittenOn(card) : type;
+    }
+
+    internal static SpendRestriction ForChosenType(string description, ICard source,
+        Func<ISpell, CardSubtype?, bool> spell, Func<ManaSpendContext, CardSubtype?, bool>? ability) =>
+        new ChosenTypeRestriction(description, new ChosenTypeRule(spell, ability), source, type: null);
+
+    internal static SpendRestriction? ForAbilityOutput(IManaAbility ability)
+    {
+        var restriction = ability.SpendRestriction;
+        return restriction is ChosenTypeRestriction { Source: not null }
+            ? restriction.ForProduction(ManaUnit.SourceOf(ability), ability.Source, ability.Controller.Game)
+            : restriction;
+    }
+
+    /// <summary>CR 106.6, 400.7, 608.2h — bind the type from the producing object, as it is or
+    /// last existed. The resulting restriction carries no reference to that object or its game.</summary>
+    internal SpendRestriction ForProduction(ObjectRef source, object? producer, Game.Game? game)
+    {
+        if (this is not ChosenTypeRestriction { Source: { } template } chosen) return this;
+        var card = producer as Card ?? (game is null ? template as Card : null);
+        var name = card switch
+        {
+            null => game?.CurrentOrLastKnown(source)?.Choices.CreatureType,
+            _ when card.Ref == source => card.ChoicesMade?.CreatureType,
+            _ => ((IObjectView?)card.Memory?.Of(source) ?? game?.LastKnown(source))?.Choices.CreatureType,
+        };
+        var type = name is null ? null : CreatureTypes.ToSubtype(name);
+        return new ChosenTypeRestriction(Description, chosen.Rule, source: null, type);
+    }
 
     internal static SpendRestriction For(SpendOnlyDef only)
     {
@@ -155,6 +206,9 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
         if (other is null) return false;
         if (ReferenceEquals(this, other)) return true;
         if (Data is not null || other.Data is not null) return Data == other.Data;
+        if (this is ChosenTypeRestriction { Source: null } bound)
+            return other is ChosenTypeRestriction { Source: null } that && bound.Rule == that.Rule && bound.Type == that.Type;
+        if (other is ChosenTypeRestriction { Source: null }) return false;
         return Description == other.Description
                && Predicate == other.Predicate
                && AbilityPredicate == other.AbilityPredicate
@@ -164,7 +218,9 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
     public override bool Equals(object? obj) => Equals(obj as SpendRestriction);
 
     public override int GetHashCode() =>
-        Data?.GetHashCode() ?? HashCode.Combine(Description, Predicate, AbilityPredicate, ResolutionPredicate);
+        Data?.GetHashCode() ?? (this is ChosenTypeRestriction { Source: null } bound
+            ? HashCode.Combine(bound.Rule, bound.Type)
+            : HashCode.Combine(Description, Predicate, AbilityPredicate, ResolutionPredicate));
 
     public override string ToString() => $"SpendRestriction(\"{Description}\")";
 }

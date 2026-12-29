@@ -375,6 +375,12 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefGainLifeCase : RecordCase<EffectDef.GainLife>
     {
         protected override EffectDef.GainLife Make() => new EffectDef.GainLife(QuantityDef.Of(2));
+
+        internal override IEnumerable<object> Different() =>
+        [
+            Make() with { Who = new Drawers.Target(0) },
+            Make() with { Who = new Drawers.Each(DamagedPlayers.Each) },
+        ];
     }
 
     internal sealed class EffectDefCreateCreatureTokensCase : RecordCase<EffectDef.CreateCreatureTokens>

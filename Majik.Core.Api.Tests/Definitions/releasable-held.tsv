@@ -1,19 +1,8 @@
 # Cards that `tools/catalog.sh --releasable --check` lets wait: the generator would write their definition, and there is a
 # stated reason not to. A row is deleted when its card is released. One card per line, tab separated, sorted; merged row by row.
 # card, the reason
-Artificer's Epiphany	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Banshee of the Dread Choir	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
+Black Widow, Daring Operative	It waited for the definitions to become data (its C# form tripped the damage scan) and goes with the next release. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Call In a Professional	Generation succeeds. CR 122.1c and 615.12 require unpreventable damage to remove a shield counter. Release after the shield counter mechanic and whole-card games. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348938695.
-Celestial Enforcer	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Companion of the Trials	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Descend upon the Sinful	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Fool's Tome	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-From Beyond	Next release slice. Generation succeeds. The upkeep Scion that pays for mana and the sacrificed-enchantment Eldrazi search still need whole-card games. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Fungal Sprouting	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Goblin Bird-Grabber	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
 Implements of Sacrifice	Next release slice. The fixed output has a reader. The generated definition and two- and four-seat whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360545442.
-Kelpie Guide	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Subway Train	Next release slice. Generation succeeds. The optional green-mana payment on entry, the basic land search and crew 2 still need whole-card games. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Tapestry of the Ages	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Tendrils of Despair	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
-Tezzeret's Ambition	Next release slice. Every line has a claim. The generated definition and the whole-card games remain to be verified. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360835400.
+Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
+Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.

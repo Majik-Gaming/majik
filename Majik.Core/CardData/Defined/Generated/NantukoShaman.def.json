@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "NantukoShaman", "name": "Nantuko Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect", "Shaman"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "if": {"$type": "YouControlNone", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          "IsTappedNow"
+        ]}}
+      },
+      {"$type": "SuspendDef", "timeCounters": 1, "mana": "{2}{G}{G}"}
+    ]
+  }]}
+}

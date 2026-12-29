@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snubhorn Sentry	hash	5bc89d26b0354a0c	
+Snubhorn Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Dinosaur 0/3
+Snubhorn Sentry	1	family:permanent-ascend(this)	Ascend
+Snubhorn Sentry	2	family:conditional-self-static(last;+3/+0;;you have the city's blessing;)	This creature gets +3/+0 as long as you have the city's blessing.

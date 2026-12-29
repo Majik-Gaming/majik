@@ -77,14 +77,14 @@ public class SpuriousCastPromptTests
     public void RealTargetedInstant_StillBindsWithTargets_NoRegression()
     {
         // Guard: the permanent skip must NOT break a legitimately-targeted
-        // instant. Dovin's Veto's printed text IS its resolution effect.
+        // instant. Flusterstorm's printed text IS its resolution effect.
         var alice = new Player("Alice", 20);
 
-        var def = ProdResolve("Dovin's Veto", alice);
+        var def = ProdResolve("Flusterstorm", alice);
 
         def.Should().NotBeNull("an instant's oracle text is its resolution effect");
         def!.TargetRequests.Should().ContainSingle(
-            "Dovin's Veto counters one target");
+            "Flusterstorm counters one target");
     }
 
     // -----------------------------------------------------------------------

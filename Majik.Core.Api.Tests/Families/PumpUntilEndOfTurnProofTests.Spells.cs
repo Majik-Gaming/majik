@@ -112,7 +112,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
             // CR 716.3a, 721.3 — the permission offers the face that prints the line at that face's cost.
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
             var way = CastOptions.Candidates(you, game.Context(you))
-                .Single(o => o.Card == spell && face.Matches(o)).Alternative;
+                .Single(o => o.Card == spell && face.Matches(o) && !o.HasOptionalPrice).Alternative;
             game.Script(you).QueueTargets(targets);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue(name);
         }

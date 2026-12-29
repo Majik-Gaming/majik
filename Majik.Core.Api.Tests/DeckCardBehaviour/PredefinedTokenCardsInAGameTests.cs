@@ -10,6 +10,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -301,6 +302,47 @@ public sealed class PredefinedTokenCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         offered.Should().BeFalse("its additional cost cannot be paid (CR 601.2h)");
+    }
+
+    [Theory]
+    [InlineData("Big Score", "2RR", 2)]
+    [InlineData("Seize the Spoils", "2R", 1)]
+    [InlineData("Unexpected Windfall", "2RR", 2)]
+    public async Task DrawAndTreasureSpell_CreatesItsTreasuresBeforeTheEmptyLibraryLoss(string name, string mana, int treasures)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Island"]));
+        var only = game.Alice.Zones.Library.GetCards().Single();
+        var discarded = game.Place(game.Alice, "Plains", ZoneType.Hand);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        var drawn = game.Record<CardDrawnEvent>();
+        var moved = game.Record<CardMovedEvent>();
+        game.AddMana(game.Alice, mana);
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        discarded.Zone.Should().Be(ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        drawn.Should().ContainSingle(e => e.Player == game.Alice && ReferenceEquals(e.Card, only));
+        moved.Count(e => e.ToZone == ZoneType.Battlefield && e.Card is Permanent { IsToken: true, Name: "Treasure Token" })
+            .Should().Be(treasures, "the spell finishes resolving before state-based actions (CR 608.2c, 704.3)");
+        game.Alice.HasLost.Should().BeTrue("the second draw found an empty library (CR 704.5b)");
+    }
+
+    [Fact]
+    public async Task BakeIntoAPieDoesNotMakeFoodWhenItsOnlyTargetLeaves()
+    {
+        using var game = new TestGame();
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Bake into a Pie", ZoneType.Hand);
+        game.AddMana(game.Alice, "2BB");
+        (await game.CastAsync(game.Alice, spell, target)).Should().BeTrue();
+        game.Leave(target, ZoneType.Exile);
+
+        await game.ResolveAsync();
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(card => card.Name == "Food Token",
+            "none of the spell resolves when its only target is illegal (CR 608.2b)");
     }
 
     // ── Deadly Dispute ──────────────────────────────────────────────────

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "NaturalOrder", "name": "Natural Order",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasColor", "color": "Green"}
+      ]},
+      "count": 1, "noun": "a green creature"
+    }]}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasColor", "color": "Green"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "to": "OntoTheBattlefield"
+    }}
+  }]}
+}

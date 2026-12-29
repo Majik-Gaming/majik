@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Counter target spell. Its controller can't cast spells this turn."
 ///
 /// ## Why it gets its own factory
-/// Render Silent is a hard counter (<see cref="CounterspellFactory"/>'s
+/// Render Silent is a hard counter (Counterspell's
 /// "counter target spell" body — no filter, no escape clause) plus a
 /// turn-scoped cast-lockout rider against the countered spell's controller.
 /// Both halves already ship as engine primitives — no new mechanic is

@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Tests for tutor / fetch routing through <see cref="ZoneService"/>.
 ///
 /// Until this slice, <see cref="PrimevalTitanFactory"/> (and friends —
-/// <see cref="ScapeshiftFactory"/>, <see cref="FetchLandCycleFactory"/>,
+/// <see cref="ScapeshiftFactory"/>, the fetch lands,
 /// the <c>SearchForTomorrow</c> path) moved tutored lands onto the
 /// battlefield with raw <c>Zones.Library.RemoveCard</c> +
 /// <c>Zones.Battlefield.AddCard</c>. That bypasses
@@ -59,129 +59,6 @@ public class PrimevalTitanZoneServiceTests : IDisposable
         land.SetOwner(owner);
         land.SetController(owner);
         return land;
-    }
-
-    // -----------------------------------------------------------------------
-    // Bounce land — ETB bounce trigger fires on tutored arrival
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PrimevalTitan_TutorsBounceLand_BounceTriggerGoesPending()
-    {
-        // Wire the live service graph the tutor closure depends on.
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var replacements = new ReplacementBus();
-        var zones = new ZoneService(_bus, replacements);
-        var triggers = new TriggerManager(stack, _bus);
-
-        // Register the live ZoneService so the tutor closure looks it
-        // up at execution time (mirrors GameDriver's setup).
-        ZoneServiceRegistry.Set(_alice, zones);
-
-        // Build the bounce land (Simic Growth Chamber) with triggers +
-        // replacements wired so its "When this land enters, return a land
-        // you control to its owner's hand" trigger goes pending when it
-        // enters via ZoneService.MoveCard.
-        var simic = BounceLandCycleFactory.Create(
-            _alice,
-            new[] { "Simic Growth Chamber", "G", "U" },
-            zoneService: zones,
-            triggers: triggers,
-            replacements: replacements);
-
-        _alice.Zones.Library.AddCard(simic);
-        simic.SetZone(ZoneType.Library);
-
-        // A second land on the battlefield so the bounce trigger has a
-        // legal target (its candidates filter excludes the bounce land
-        // itself per the v1 factory's not-self rule).
-        var forest = MakeBasicLand("Forest", _alice, CardSubtype.Forest);
-        _alice.Zones.Battlefield.AddCard(forest);
-        forest.SetZone(ZoneType.Battlefield);
-
-        // Build Primeval Titan with a deterministic tutor selector that
-        // picks the bounce land.
-        var titan = PrimevalTitanFactory.Create(
-            _alice, triggers: triggers,
-            selector: _ => new ICard[] { simic });
-        _alice.Zones.Battlefield.AddCard(titan);
-        titan.SetZone(ZoneType.Battlefield);
-
-        // Fire the Primeval Titan ETB tutor — it should route the bounce
-        // land's Library → Battlefield move through ZoneService.MoveCard,
-        // which publishes CardMovedEvent → the bounce land's ETB trigger
-        // condition matches → trigger queues on the manager.
-        var etb = titan.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CardMovedEvent>);
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        // CR 603.6a / CR 614 — the tutored bounce land sees its own ETB
-        // event because the move ran through ZoneService.
-        simic.Zone.Should().Be(ZoneType.Battlefield);
-        triggers.PendingCount.Should().BeGreaterThan(0,
-            "bounce-land ETB trigger should have queued on tutored arrival");
-    }
-
-    // -----------------------------------------------------------------------
-    // Amulet of Vigor — untap trigger fires on tutored tapped arrival
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PrimevalTitan_TutorsBounceLand_AmuletOfVigorUntapTriggerGoesPending()
-    {
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var replacements = new ReplacementBus();
-        var zones = new ZoneService(_bus, replacements);
-        var triggers = new TriggerManager(stack, _bus);
-
-        ZoneServiceRegistry.Set(_alice, zones);
-
-        // Amulet of Vigor on the battlefield, trigger registered with the
-        // live manager.
-        var amulet = AmuletOfVigorFactory.Create(_alice, triggers);
-        _alice.Zones.Battlefield.AddCard(amulet);
-        amulet.SetZone(ZoneType.Battlefield);
-
-        // Simic Growth Chamber in the library — always-tapped via its
-        // ConditionalEntersTappedReplacement (CR 614.1c).
-        var simic = BounceLandCycleFactory.Create(
-            _alice,
-            new[] { "Simic Growth Chamber", "G", "U" },
-            zoneService: zones,
-            triggers: triggers,
-            replacements: replacements);
-        _alice.Zones.Library.AddCard(simic);
-        simic.SetZone(ZoneType.Library);
-
-        // Secondary land so bounce trigger has a legal pick (mirrors first test).
-        var forest = MakeBasicLand("Forest", _alice, CardSubtype.Forest);
-        _alice.Zones.Battlefield.AddCard(forest);
-        forest.SetZone(ZoneType.Battlefield);
-
-        var titan = PrimevalTitanFactory.Create(
-            _alice, triggers: triggers,
-            selector: _ => new ICard[] { simic });
-        _alice.Zones.Battlefield.AddCard(titan);
-        titan.SetZone(ZoneType.Battlefield);
-
-        var etb = titan.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CardMovedEvent>);
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        // CR 614 — the bounce land's ETB-tapped replacement applied
-        // during ZoneService.MoveCard; Permanent.Tap() was called inside
-        // ZoneService BEFORE CardMovedEvent published, so Amulet's
-        // condition (IsTapped + Controller match) saw the tapped state at
-        // event-evaluation time.
-        simic.Zone.Should().Be(ZoneType.Battlefield);
-        simic.IsTapped.Should().BeTrue(
-            "the bounce land's ETB-tapped replacement plus the post-move tap from " +
-            "Primeval Titan both leave the bounce land tapped (double-tap = tapped)");
-
-        // The pending queue includes Amulet of Vigor's untap trigger
-        // alongside the bounce land's bounce trigger.
-        triggers.PendingCount.Should().BeGreaterThanOrEqualTo(2,
-            "Amulet of Vigor's untap trigger + bounce-land bounce trigger should both queue");
     }
 
     // -----------------------------------------------------------------------

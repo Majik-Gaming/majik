@@ -400,7 +400,7 @@ public sealed class FrameBuildContext
             ZoneSelector { Zone: ZoneType.Battlefield } permanents => permanents.Filter,
             _ => null,
         };
-        if (filter is null || !LiveDefinition.Supports(filter))
+        if (filter is null || !LiveDefinition.SupportsStatic(filter))
             throw new NotSupportedException($"{_card.Name}: unsupported static ability selector for the battlefield.");
         const CharacteristicSet pt = CharacteristicSet.Power | CharacteristicSet.Toughness;
         if ((filter.Reads & pt) != 0 || parts.Any(part => (part.Reads & pt) != 0))

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selkie Hedge-Mage	hash	5691d1e1c9dcaae8	
+Selkie Hedge-Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G/U} Creature — Merfolk Wizard 2/2
+Selkie Hedge-Mage	1	family:triggered(watched-event;When ~ enters^ if you control two or more Forests^ you may gain 3 life.)	When this creature enters, if you control two or more Forests, you may gain 3 life.
+Selkie Hedge-Mage	2	family:triggered(watched-event;When ~ enters^ if you control two or more Islands^ you may return target tapped creature to its owner's hand.)	When this creature enters, if you control two or more Islands, you may return target tapped creature to its owner's hand.

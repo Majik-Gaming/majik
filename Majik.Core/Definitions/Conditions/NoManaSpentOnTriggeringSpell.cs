@@ -18,7 +18,7 @@ public abstract partial record ConditionDef
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => static firing =>
             firing.EventForTriggerCheck is SpellCastEvent occurrence
-                ? occurrence.Spell is Spell { IsCopy: false, ManaSpent.IsEmpty: true }
+                ? occurrence.Spell is Spell { WasFreeCast: true }
                 : firing.TriggeringCastManaSpent == 0;
     }
 }

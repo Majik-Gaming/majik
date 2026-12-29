@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using Majik.Core.Layers;
@@ -13,7 +14,21 @@ internal static partial class StaticClause
         @"^(?<subject>.+?) (?<also>also )?(?:gets? (?<additional>an additional )?(?<power>[+-][0-9]+)/(?<toughness>[+-][0-9]+)(?: and ha(?:ve|s) (?<gets>[a-z ,]+))?|ha(?:ve|s) (?<has>[a-z ,]+))\.$",
         RegexOptions.CultureInvariant);
 
-    internal static Match MatchGroupBonus(string text) => GroupBonusShape.Match(text);
+    internal static Match MatchGroupBonus(string text) => MayBeGroupBonus(text) ? GroupBonusShape.Match(text) : Match.Empty;
+
+    // Every family is asked every line, so what the shape needs at its end is tested first: a number after "get", or a
+    // verb of having with nothing but small letters, spaces and commas behind it.
+    private static bool MayBeGroupBonus(string text)
+    {
+        if (text.Length < 2 || text[^1] != '.') return false;
+        var words = text.AsSpan(0, text.Length - 1);
+        if (char.IsAsciiDigit(words[^1]))
+            return words.Contains(" get ", StringComparison.Ordinal) || words.Contains(" gets ", StringComparison.Ordinal);
+        var list = words[(words.LastIndexOfAnyExcept(KeywordListCharacters) + 1)..];
+        return list.Contains(" has ", StringComparison.Ordinal) || list.Contains(" have ", StringComparison.Ordinal);
+    }
+
+    private static readonly SearchValues<char> KeywordListCharacters = SearchValues.Create("abcdefghijklmnopqrstuvwxyz ,");
 
     internal static (Change? Size, ImmutableArray<string> Keywords)? ReadGroupParts(Match match)
     {
@@ -27,15 +42,11 @@ internal static partial class StaticClause
     internal sealed record GroupBonus(ZoneSelector Members, ObjectFilter? Condition, Change? Size,
         ImmutableArray<string> Keywords, string Printed);
 
-    // Add a condition adapter here when a new group clause has a different actor or needs a new live read.
-    private static readonly Func<string, ConditionDef?>[] GroupConditions = [ReadSourceGroupCondition];
-
-    private static ConditionDef? ReadSourceGroupCondition(string words) => ReadCondition(words, null) switch
-    {
-        (ConditionDef.YourTurn or ConditionDef.StaticStatus or ConditionDef.SourceTapState or ConditionDef.HasAttached
-            or ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.GraveyardCount) and var condition => condition,
-        _ => null,
-    };
+    // Add a condition here when a new group clause has a different actor or needs a new live read.
+    private static bool IsGroupCondition(ConditionDef condition) =>
+        condition is ConditionDef.YourTurn or ConditionDef.StaticStatus or ConditionDef.SourceTapState or ConditionDef.HasAttached
+            or ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.GraveyardCount
+        || AsksOnlyPlayerFacts(condition);
 
     internal static GroupBonus? ReadGroupBonus(string line)
     {
@@ -76,14 +87,10 @@ internal static partial class StaticClause
 
     private static ObjectFilter? ReadGroupCondition(string words)
     {
-        foreach (var read in GroupConditions)
-        {
-            if (read(words) is not { } condition) continue;
-            var filter = condition.AsFilter();
-            const CharacteristicSet later = CharacteristicSet.Power | CharacteristicSet.Toughness
-                | CharacteristicSet.Abilities | CharacteristicSet.Supertypes;
-            if (LiveDefinition.Supports(filter) && (filter.Reads & later) == 0) return filter;
-        }
-        return null;
+        if (ReadCondition(words, null) is not { } condition || !IsGroupCondition(condition)) return null;
+        var filter = condition.AsFilter();
+        const CharacteristicSet later = CharacteristicSet.Power | CharacteristicSet.Toughness
+            | CharacteristicSet.Abilities | CharacteristicSet.Supertypes;
+        return LiveDefinition.SupportsStatic(filter) && (filter.Reads & later) == 0 ? filter : null;
     }
 }

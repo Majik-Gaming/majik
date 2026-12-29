@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VenomizedCat", "name": "Venomized Cat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Symbiote", "Cat", "Villain"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2}
+      }
+    ]
+  }]}
+}

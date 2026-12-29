@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FangrenMarauder", "name": "Fangren Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "PutIntoGraveyard"
+      },
+      "effect": {"$type": "GainLife", "amount": 5},
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gwaihir the Windlord	hash	ba19dda2a7ba7734	
+Gwaihir the Windlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{U} Legendary Creature — Bird Noble 4/4
+Gwaihir the Windlord	1	family:own-spell-cost(This spell costs {2} less to cast as long as you've drawn two or more cards this turn.)	This spell costs {2} less to cast as long as you've drawn two or more cards this turn.
+Gwaihir the Windlord	2	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Gwaihir the Windlord	3	family:static-bonus(of other_Birds_you_control vigilance)	Other Birds you control have vigilance.

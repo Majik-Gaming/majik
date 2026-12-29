@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "JudgeOfCurrents", "name": "Judge of Currents",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped",
+        "what": {"$type": "HasCardSubtype", "subtype": "Merfolk"},
+        "whose": "You"
+      },
+      "effect": {"$type": "GainLife", "amount": 1},
+      "optional": true
+    }]
+  }]}
+}

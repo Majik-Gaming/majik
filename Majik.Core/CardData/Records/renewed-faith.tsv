@@ -1,0 +1,6 @@
+card	line	proved by	text
+Renewed Faith	hash	16a0c3ff7557d0a4	
+Renewed Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Renewed Faith	1	family:spell-instruction(gain-life;you gain 6 life)	You gain 6 life.
+Renewed Faith	2	family:cycling({1}{W})	Cycling {1}{W}
+Renewed Faith	3	family:triggered(watched-event;When you cycle this card^ you may gain 2 life.)	When you cycle this card, you may gain 2 life.

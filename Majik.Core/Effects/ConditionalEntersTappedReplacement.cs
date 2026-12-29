@@ -24,7 +24,7 @@ namespace Majik.Core.Effects;
 /// and never blocks a thread. A move that cannot ask (the synchronous
 /// <see cref="Majik.Core.Services.ZoneService.MoveCard"/>) takes the "if you
 /// don't" branch — it enters tapped, nothing is paid or revealed — and reports
-/// the skipped choice (#4142), as <see cref="ShockLandReplacement"/> and the
+/// the skipped choice (#4142), as <see cref="PayLifeOrEntersTappedReplacement"/> and the
 /// "as it enters, choose" replacements do.
 /// </para>
 /// </summary>

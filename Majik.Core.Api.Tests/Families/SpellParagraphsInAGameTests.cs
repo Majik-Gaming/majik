@@ -153,6 +153,7 @@ public sealed partial class SpellParagraphsInAGameTests
             await DamageThenLandfallToken(name, seats, landfall, leaves: false);
             await DamageThenLandfallToken(name, seats, landfall, leaves: true);
         }
+        else if (ResolvesWithGraveyardCount(name, seats, lines) is { } graveyardGame) await graveyardGame;
         else if (Spells[name].Effect is EffectDef.InsteadIf
             or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);

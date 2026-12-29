@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WailingGhoul", "name": "Wailing Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 2}
+    }]
+  }]}
+}
