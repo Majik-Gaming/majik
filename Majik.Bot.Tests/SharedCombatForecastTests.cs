@@ -113,19 +113,18 @@ public sealed class SharedCombatForecastTests
     [Fact]
     public void AnAttackSearchBesideAnOlderAttackBonusPaysForAFewPassesOnly()
     {
-        long Bytes(string? source)
+        AllocationMeasurement.Samples Measure(string? source)
         {
             using var game = Board(source is null ? [] : [source], 8);
             using var scope = game.Game.EnterScope();
             var attackers = game.Alice.Zones.Battlefield.CardsView.Creatures().ToArray();
-            return AllocationMeasurement.MinimumBytes(() => CombatSearch.FindBestAttackPlan(game.Alice, game.Bob, attackers,
+            return AllocationMeasurement.MeasureBytes(() => CombatSearch.FindBestAttackPlan(game.Alice, game.Bob, attackers,
                 ArchetypeWeights.Burn, CombatSearch.DefaultWorkBudget));
         }
 
-        var without = Bytes(null);
-        var with = Bytes("Orcish Oriflamme");
+        var without = Measure(null).ForGrowthBaseline();
         // Measured: 1.7 MB more, against 33 MB with a pass for each of the 255 attacks.
-        Assert.True(with < without + 4_000_000, $"{with:N0} bytes with the bonus, {without:N0} without.");
+        Measure("Orcish Oriflamme").AtMost(without + 4_000_000);
     }
 
     [Fact]
