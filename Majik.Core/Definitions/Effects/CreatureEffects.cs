@@ -172,6 +172,7 @@ public abstract partial record EffectDef
             if (NumberedKeyword is { } keyword)
             {
                 if (keyword is not { Value: { } value, Name: ToxicFamily.Keyword }) return null;
+                writer.Namespaces.Add("Majik.Core.Layers");
                 properties.Add(writer.Using("Majik.Core.CardText",
                     $"NumberedKeyword = new AbilityDef.Keyword(ToxicFamily.Keyword) {{ Value = {DefinitionLiterals.Number(value)} }}"));
             }
