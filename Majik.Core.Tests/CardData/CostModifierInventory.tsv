@@ -36,7 +36,7 @@ Astral Confrontation	reduction	no	-
 Aura of Silence	increase	yes	yes
 Avatar of Fury	reduction	yes	yes
 Avatar of Growth	reduction	no	-
-Avatar of Hope	reduction	no	-
+Avatar of Hope	reduction	yes	yes
 Avatar of Might	reduction	no	-
 Avatar of Will	reduction	yes	yes
 Avatar of Woe	reduction	yes	yes
@@ -70,7 +70,7 @@ Boreal Elemental	increase	no	-
 Borg Cube	reduction	no	-
 Bosk Banneret	reduction	yes	yes
 Bouncer's Beatdown	reduction	no	-
-Brighthearth Banneret	reduction	no	-
+Brighthearth Banneret	reduction	yes	yes
 Brine Giant	reduction	yes	yes
 Broodstar	reduction	yes	yes
 Brush Off	reduction	no	-
