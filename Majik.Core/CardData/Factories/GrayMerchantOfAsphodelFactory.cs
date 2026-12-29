@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The ETB devotion-drain trigger is
 /// layered on here — the JSON <c>AbilityDefinition</c> schema doesn't express a
 /// devotion-scaled "each opponent loses X / you gain that much" ETB trigger
-/// (same posture as <see cref="DominatorDroneFactory"/>'s ETB drain, of which
+/// (same posture as Dominator Drone's ETB drain, of which
 /// this is the devotion-scaled, lifegain-paired sibling).
 ///
 /// ## Implemented (v1)
@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///       (CR 603.3 / 700.5).</item>
 ///     <item>Each opponent (supplied by <c>opponentResolver</c>) loses X life
 ///       via <see cref="Player.LoseLife"/> (CR 119.3). Same resolver-injection
-///       pattern as <see cref="DominatorDroneFactory"/> — the <c>Player</c>
+///       pattern as Dominator Drone — the <c>Player</c>
 ///       aggregate exposes no opponents list at v1.</item>
 ///     <item>The controller gains life equal to the total life lost this way
 ///       (CR 119.3 — a separate life-change event from the loss). v1 totals
@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live "each opponent" enumeration without a resolver</b> — same gap as
-///   <see cref="DominatorDroneFactory"/>; <c>Player</c> doesn't expose an
+///   Dominator Drone; <c>Player</c> doesn't expose an
 ///   opponent list, so the factory leans on a caller-supplied resolver.
 /// - <b>Actual-life-lost accounting</b>: CR 119.3 / 118.9 — "life lost this
 ///   way" is the life ACTUALLY lost. v1 computes the lifegain as

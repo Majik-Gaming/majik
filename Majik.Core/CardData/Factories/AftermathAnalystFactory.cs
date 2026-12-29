@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// below — the JSON ability schema does not yet express a mill-on-ETB trigger
 /// nor a "return all land cards from your graveyard to the battlefield tapped"
 /// effect, so they are hand-rolled here (same posture as the suggested
-/// analogues <see cref="StitchersSupplierFactory"/> for the ETB mill and
+/// analogues Stitcher's Supplier for the ETB mill and
 /// <see cref="LumraBellowOfTheWoodsFactory"/> for the return-all-lands half).
 ///
 /// ## Implemented (v1)
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> attaches the ETB trigger + the activated
 ///   ability to the card shape but does NOT register the trigger with a
 ///   <see cref="TriggerManager"/>. Suitable for dispatcher / shape tests —
-///   mirrors <see cref="StitchersSupplierFactory"/>'s two-arg pattern. The
+///   mirrors Stitcher's Supplier's two-arg pattern. The
 ///   activated ability resolves through the controller's registered
 ///   <see cref="ZoneServiceRegistry"/> entry when present, raw-zone fallback
 ///   otherwise.

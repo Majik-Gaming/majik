@@ -1,9 +1,0 @@
-{
-  "name": "Thraben Inspector",
-  "types": ["Creature"],
-  "subtypes": ["Human", "Soldier"],
-  "manaCost": "{W}",
-  "power": 1,
-  "toughness": 2,
-  "abilities": []
-}
