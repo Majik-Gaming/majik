@@ -13,7 +13,7 @@ using Xunit;
 using Majik.TestSupport;
 
 /// <summary>
-/// Tests for CR 701.59 — Earthbend N keyword action + the animate-land
+/// Tests for CR 701.66 — Earthbend N keyword action + the animate-land
 /// continuous effect it drives.
 /// </summary>
 public class EarthbendActionTests
@@ -35,12 +35,12 @@ public class EarthbendActionTests
     }
 
     // -----------------------------------------------------------------------
-    // Animate-land continuous effect (CR 701.59a/b — surfaces through Compute)
+    // Animate-land continuous effect (CR 701.66a — surfaces through Compute)
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// CR 701.59a — target land becomes a 0/0 Elemental creature with haste
-    /// that's still a land. CR 701.59b — N=1 +1/+1 counter → a 1/1. All of
+    /// CR 701.66a — target land becomes a 0/0 creature with haste
+    /// that's still a land. CR 701.66a — N=1 +1/+1 counter → a 1/1. All of
     /// it surfaces through the layer system's creature-row upgrade.
     /// </summary>
     [Fact]
@@ -117,19 +117,19 @@ public class EarthbendActionTests
     }
 
     /// <summary>
-    /// A TriggeredAbility representing the return-tapped trigger must be
-    /// attached to the land after Apply.
+    /// CR 603.7a. Earthbend creates a delayed trigger that watches the land.
     /// </summary>
     [Fact]
-    public void Apply_AttachesReturnTriggerToLand()
+    public void Apply_RegistersAReturnTriggerWatchingTheLand()
     {
         var svc = _game.Services.Effects;
         var forest = MakeForest(svc);
 
         EarthbendAction.Apply(_alice, 2, svc);
 
-        forest.Abilities.OfType<TriggeredAbility>()
-              .Should().HaveCount(1, "exactly one return-tapped triggered ability must be attached");
+        var delayed = _game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>()
+            .Should().ContainSingle().Which;
+        delayed.About.Names(forest).Should().BeTrue();
     }
 
     // -----------------------------------------------------------------------
@@ -152,7 +152,7 @@ public class EarthbendActionTests
 
         var result = EarthbendAction.Apply(_alice, 0, svc);
 
-        result.Should().BeNull("n <= 0 is a no-op per CR 701.59 — no valid Earthbend value");
+        result.Should().BeNull("n <= 0 is a no-op per CR 701.66 — no valid Earthbend value");
         svc.Compute(forest).Types.Should().NotContain(CardType.Creature,
             "land must not be mutated when n = 0");
     }
@@ -170,7 +170,7 @@ public class EarthbendActionTests
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// CR 701.59c — when the earthbended land moves to the graveyard (dies),
+    /// CR 701.66a — when the earthbended land moves to the graveyard (dies),
     /// the delayed trigger fires and returns it to the battlefield tapped.
     /// </summary>
     [Fact]
@@ -192,10 +192,10 @@ public class EarthbendActionTests
         stack.Pop()!.Resolve();
 
         forest.Zone.Should().Be(ZoneType.Battlefield,
-            "the land returns to the battlefield (CR 701.59c)");
+            "the land returns to the battlefield (CR 701.66a)");
         _alice.Zones.Battlefield.GetCards().Should().Contain(forest);
         _alice.Zones.Graveyard.GetCards().Should().NotContain(forest);
-        forest.IsTapped.Should().BeTrue("the land returns tapped (CR 701.59c)");
+        forest.IsTapped.Should().BeTrue("the land returns tapped (CR 701.66a)");
     }
 
     /// <summary>
@@ -220,10 +220,6 @@ public class EarthbendActionTests
         triggers.PutPendingTriggersOnStack(_alice);
         stack.Pop()!.Resolve();
         forest.Zone.Should().Be(ZoneType.Battlefield);
-
-        // The one-shot must be gone from the land's ability list.
-        forest.Abilities.OfType<TriggeredAbility>()
-              .Should().BeEmpty("the one-shot return trigger detaches after firing");
 
         // Second death → must NOT queue another return.
         zones.MoveCardTo(forest, ZoneType.Graveyard);

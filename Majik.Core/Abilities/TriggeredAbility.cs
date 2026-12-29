@@ -170,7 +170,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         && (program switch
         {
             Simulation.TriggerProgram.RepeatingProgram => this is RepeatingDelayedTriggeredAbility,
-            Simulation.TriggerProgram.DelayedObjectProgram => GetType() == typeof(DelayedTriggeredAbility),
+            Simulation.TriggerProgram.DelayedProgram => GetType() == typeof(DelayedTriggeredAbility),
             _ => GetType() == typeof(TriggeredAbility),
         })
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)

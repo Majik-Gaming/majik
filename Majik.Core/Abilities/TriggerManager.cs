@@ -1043,26 +1043,33 @@ public class TriggerManager
 
     // CR 603.7b. Retain exactly the chosen occurrence, including the values its
     // predicate read. Repeating delayed abilities still fire for every occurrence.
-    internal void ChooseDelayedOccurrences(CardMovedEvent first)
+    internal void ChooseDelayedOccurrences(IReadOnlyList<ZoneService.Announcement> announcements)
     {
-        if (first.Simultaneous is not { } batch)
+        var first = announcements[0];
+        if (first.Moved.Simultaneous is null)
         {
-            if (first.Matches is { } matches)
-                foreach (var match in matches)
-                    if (match.Ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility)
-                        RemoveAbility(match.Ability);
+            if (first.Moved.Matches is { } matches)
+                for (var i = 0; i < matches.Count; i++)
+                    if (matches[i].Ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility)
+                    {
+                        KeepCommittedArrival(matches, i, first);
+                        RemoveAbility(matches[i].Ability);
+                    }
             return;
         }
         Dictionary<DelayedTriggeredAbility, List<(CardMovedEvent Move, TriggerMatch Match)>>? choices = null;
-        foreach (var move in batch.Moves)
+        foreach (var announcement in announcements)
         {
-            if (move.Matches is null) continue;
-            foreach (var match in move.Matches)
+            var move = announcement.Moved;
+            if (move.Matches is not { } matches) continue;
+            for (var i = 0; i < matches.Count; i++)
             {
-                if (match.Ability is not DelayedTriggeredAbility delayed || delayed is RepeatingDelayedTriggeredAbility) continue;
+                if (matches[i].Ability is not DelayedTriggeredAbility delayed || delayed is RepeatingDelayedTriggeredAbility)
+                    continue;
+                KeepCommittedArrival(matches, i, announcement);
                 choices ??= [];
                 if (!choices.TryGetValue(delayed, out var occurrences)) choices.Add(delayed, occurrences = []);
-                occurrences.Add((move, match));
+                occurrences.Add((move, matches[i]));
             }
         }
         if (choices is null) return;
@@ -1076,6 +1083,15 @@ public class TriggerManager
             for (int i = 0; i < occurrences.Count; i++)
                 if (i != chosen) occurrences[i].Move.Matches!.Remove(occurrences[i].Match);
         }
+    }
+
+    // CR 400.7e. Read the result of this commit, even if the card has moved again since.
+    private static void KeepCommittedArrival(List<TriggerMatch> matches, int index, ZoneService.Announcement announcement)
+    {
+        var match = matches[index];
+        if (match.Ability.Condition is INamesCommittedArrival && announcement.Result is { } arrived
+            && announcement.Moved.ArrivedCard is Card card)
+            matches[index] = match with { Values = match.Values with { Object = new TriggeringObject(card, arrived) } };
     }
 
     // CR 603.3b — registered abilities whose trigger condition is another

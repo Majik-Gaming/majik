@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   land then routes to <see cref="EarthbendAction.Apply(Permanent, Player, int, ContinuousEffectsService?)"/>.
 ///
 /// ## Rules notes
-/// - Earthbend's animate has no duration (CR 701.59) — it persists while the
+/// - Earthbend's animate has no duration (CR 701.66) — it persists while the
 ///   land is on the battlefield (the continuous effect self-prunes on leave).
 /// - The "enters tapped unless you control a basic land" rider is a
 ///   <see cref="ConditionalEntersTappedBinder"/> replacement off oracle text in
@@ -74,7 +74,7 @@ public static class BaSingSeFactory
     public const string CardName = "Ba Sing Se";
     public const string Slug = "ba-sing-se";
 
-    /// <summary>CR 701.59 — Earthbend <b>2</b>.</summary>
+    /// <summary>CR 701.66 — Earthbend <b>2</b>.</summary>
     public const int EarthbendAmount = 2;
 
     private static readonly CardDefinition Definition =
@@ -116,7 +116,7 @@ public static class BaSingSeFactory
                 if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (!ReferenceEquals(target.Controller, you)) return;
-                EarthbendAction.Apply(target, you, EarthbendAmount, ResolvingGame.Effects(rc, effects));
+                EarthbendAction.Apply(target, you, EarthbendAmount, ResolvingGame.Effects(rc, effects), rc, abilitySource);
             });
 
         ability = new ActivatedAbility(
