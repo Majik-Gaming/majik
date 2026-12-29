@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphinx of Magosi	hash	08b26b478f616c35	
+Sphinx of Magosi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U}{U} Creature — Sphinx 6/6
+Sphinx of Magosi	1	family:combat-keyword(flying)	Flying
+Sphinx of Magosi	2	family:joined-activation(;{2}{U}: Draw a card%2C then put a +1/+1 counter on this creature.)	{2}{U}: Draw a card, then put a +1/+1 counter on this creature.

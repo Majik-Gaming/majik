@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hapless Researcher	hash	a9b9a73550fd8794	
+Hapless Researcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Wizard 1/1
+Hapless Researcher	1	family:joined-activation(;Sacrifice this creature: Draw a card%2C then discard a card.)	Sacrifice this creature: Draw a card, then discard a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Nation Archers	hash	b8bdd5eef36358b1	
+Fire Nation Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Archer 3/4
+Fire Nation Archers	1	family:combat-keyword(reach)	Reach
+Fire Nation Archers	2	family:joined-activation(;{5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.)	{5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.

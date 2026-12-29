@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gibbering Barricade	hash	993edc1a3efafd2e	
+Gibbering Barricade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Nightmare Wall 2/4
+Gibbering Barricade	1	family:combat-keyword(defender)	Defender
+Gibbering Barricade	2	family:joined-activation(;{2}{B}%2C Sacrifice a creature: You gain 1 life and draw a card.)	{2}{B}, Sacrifice a creature: You gain 1 life and draw a card.

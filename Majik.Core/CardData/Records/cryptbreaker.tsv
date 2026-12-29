@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cryptbreaker	hash	3c891ac5f84dfeaf	
+Cryptbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Cryptbreaker	1	family:simple-activation(creature-token;{1}{B}%2C {T}%2C Discard a card: Create a 2/2 black Zombie creature token.)	{1}{B}, {T}, Discard a card: Create a 2/2 black Zombie creature token.
+Cryptbreaker	2	family:joined-activation(;Tap three untapped Zombies you control: You draw a card and lose 1 life.)	Tap three untapped Zombies you control: You draw a card and lose 1 life.

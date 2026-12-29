@@ -1,0 +1,88 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[PlaysFamily(JoinedActivationFamily.FamilyName)]
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+public sealed class JoinedActivationLineGames
+{
+    private static readonly JoinedActivationFamily Reader = new();
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces
+        .SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
+        .Any(ability => ((IAbilitySourceWriter)Reader).TryPrintAbility(ability) is not null) == true;
+
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        Reader.Read(card, line) is not null && JoinedInstructionObservation.Read(Words(line.Text)) is not null;
+
+    public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
+    {
+        foreach (var line in lines) await Play(name, line.Reading);
+    });
+
+    public static TheoryData<string> Cards() => Reader.Cards();
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(Cards))]
+    public async Task EveryPrintedActivationResolvesInOrder(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var lines = PrintedLines.Of(card).Select(line => Reader.Read(card, line)).OfType<LineReading>().ToArray();
+        Assert.NotEmpty(lines);
+        foreach (var line in lines)
+        {
+            await Play(name, line);
+            using var floor = Table.SeatAtLeast(4);
+            await Play(name, line);
+        }
+    }
+
+    private static string Words(string line)
+    {
+        var words = line[(line.IndexOf(": ", StringComparison.Ordinal) + 2)..];
+        var timing = words.IndexOf(". Activate ", StringComparison.Ordinal);
+        return timing < 0 ? words : words[..timing];
+    }
+
+    private static async Task Play(string name, LineReading reading)
+    {
+        var line = Reader.TryRender(reading)!;
+        var printed = Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line)));
+        var frame = Reader.From(reading);
+        using var game = Table.New();
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, name);
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition == frame);
+        game.Services.Triggers.AddAbilitySuppression(source, trigger => ReferenceEquals(trigger.Source, source));
+        var costOnly = line[..(line.IndexOf(": ", StringComparison.Ordinal) + 2)] + "You gain 1 life."
+            + (line.Contains("Activate only as a sorcery.", StringComparison.Ordinal) ? " Activate only as a sorcery." : "");
+        var payment = new SimpleActivationGame(game, you, source, costOnly);
+        game.SetTurn(you, turn: 2);
+        payment.Arrange();
+        var foe = InstructionGame.Opponent(game, you);
+        if (printed.TargetsPlayer) game.Place(foe, "Island", ZoneType.Library);
+        object? target = printed.TargetsPlayer ? foe
+            : printed.TargetsCreature ? game.Place(you, "Grizzly Bears")
+            : printed.TargetsLand ? game.Place(foe, "Mountain") : null;
+        Assert.True(await payment.ActivateAsync(ability, target));
+        payment.CheckPaid();
+        if (target is not null)
+            Assert.Contains(target, Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates);
+        var watch = printed.Watch(game, you, source, target);
+        await game.ResolveAsync();
+        watch();
+    }
+}

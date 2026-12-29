@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cirith Ungol Patrol	hash	78440d6eb9251848	
+Cirith Ungol Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Orc Soldier 4/5
+Cirith Ungol Patrol	1	family:joined-activation(;{1}%2C {T}%2C Sacrifice another creature: Draw a card%2C then create a Food token.)	{1}, {T}, Sacrifice another creature: Draw a card, then create a Food token.

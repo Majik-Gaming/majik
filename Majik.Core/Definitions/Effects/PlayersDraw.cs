@@ -20,6 +20,8 @@ public abstract partial record EffectDef
     /// separate from the turn's draw (CR 504.1–2).</para></summary>
     public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false, bool Additional = false) : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;

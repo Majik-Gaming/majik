@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampire Opportunist	hash	a0c247aad5a2408c	
+Vampire Opportunist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire 2/1
+Vampire Opportunist	1	family:joined-activation(;{6}{B}: Each opponent loses 2 life and you gain 2 life.)	{6}{B}: Each opponent loses 2 life and you gain 2 life.
