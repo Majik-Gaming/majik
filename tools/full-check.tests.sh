@@ -330,6 +330,7 @@ guard_run() { # <filter clause that fails, or no-match> (optional)
 
 tables='FullyQualifiedName=Majik.Core.Api.Tests.WholeCards.WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads'
 traits='FullyQualifiedName=Majik.Core.Api.Tests.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait'
+payment='FullyQualifiedName=Majik.Core.Api.Tests.PaymentPreferenceGuardTests.EveryDefinedReaderOfPaymentCompositionReachesThePlanner'
 sagas='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.SagaEntryRouteGuardTests.EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved'
 stars='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CharacteristicDefiningPowerToughnessInAGameTests.TheTable_IsEveryImplementedCardWithAStarInItsPrintedSize'
 counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmountsInAGameTests.TheGamesPlayEveryCardTheFamiliesClaim'
@@ -365,7 +366,17 @@ echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
 check "a new Api test can fail the guard trait check" 1 "$(guard_run "$traits")"
 check "the Api test checks per-card tables and guard traits in one run" "$tables|$traits" "$(cat "$work/guard-calls")"
 check "the guards reuse the changed Api test project's graph output" 1 "$(grep -c . "$work/guard-builds")"
+check "an unrelated Api test leaves out the payment preference guard" 0 "$(guard_run "$payment")"
 rm Majik.Core.Api.Tests/NewGuardTests.cs
+
+# Run the inventory for edits to the reader, its input, and the inventory test.
+for path in Majik.Core/Payments/Payment.cs Majik.Core/Definitions/Amount.cs \
+    Majik.Core/CardData/Defined/Generated/Card.def.json Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs; do
+    mkdir -p "${path%/*}"
+    echo '// payment preference' >"$path"
+    check "a change to $path can fail the payment preference inventory" 1 "$(guard_run "$payment")"
+    rm "$path"
+done
 
 mkdir -p Majik.Core/CardData/Catalog/Facts Majik.Core.Api.Tests/Families
 echo 'fact' >Majik.Core/CardData/Catalog/Facts/family-card.tsv
@@ -445,9 +456,10 @@ echo 'card' >Majik.Core/CardData/Records/card.tsv
 echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
 echo '// offers' >"$offer_file"
 echo '// reads' >Majik.Bot/pick.cs
+echo '// payment preference' >Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs
 guard_run >/dev/null
 all=$(cat "$work/guard-calls")
-check "a record, a test and a bot change select every guard" "$tables|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$offers|$pips" "$all"
+check "a record, a test and a bot change select every guard" "$tables|$payment|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$offers|$pips" "$all"
 # A guard added to the script and not selected above would be checked by nothing.
 check "and no guard the script names is left out of that" \
     "$(grep -cE '^ +(add_guard |guards\+=\()[A-Za-z]' "$root/tools/full-check.sh")" "$(tr '|' '\n' <<<"$all" | grep -c .)"
@@ -456,7 +468,7 @@ renamed=Majik.Core.Api.Tests.GuardTraitTests.Renamed
 check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualifiedName=$renamed")"
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
-rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Bot/pick.cs "$offer_file"
+rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs Majik.Bot/pick.cs "$offer_file"
 
 # Two worktrees can request a graph for the same project at the same time.
 # This uses the build and guard stand-ins above.

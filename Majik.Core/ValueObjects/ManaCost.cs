@@ -176,9 +176,12 @@ public class ManaCost : IEquatable<ManaCost>
 
     // Only payment searches see these tighter alternatives. The cast and
     // the receipt keep the original symbols (CR 601.2f, 601.2h).
-    internal ManaCost WithPlanningResolutions(ManaCost[] resolutions) =>
-        new(Generic, White, Blue, Black, Red, Green, XSymbols, HybridPips, PhyrexianPips, Colorless, Snow, PhyrexianPartners)
-        { SpendColors = SpendColors, _hybridResolutions = Array.AsReadOnly(resolutions) };
+    internal ManaCost WithPlanningResolutions(ManaCost[] resolutions)
+    {
+        var goal = (ManaCost)MemberwiseClone();
+        goal._hybridResolutions = Array.AsReadOnly(resolutions);
+        return goal;
+    }
 
     internal bool HasPlanningResolutions => _hybridResolutions is System.Collections.ObjectModel.ReadOnlyCollection<ManaCost>;
 
