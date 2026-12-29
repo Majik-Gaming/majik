@@ -1,0 +1,4 @@
+# path	project	kind	name	filter	reason
+Majik.Core.Api.Tests/Families/OwnSpellCostInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.OwnSpellCostInAGameTests	-	The printed price is quoted and paid from the current game
+Majik.Core/CardText/Families/OwnSpellCostFamily.cs	Majik.Core.Api.Tests	class	Families.OwnSpellCostInAGameTests	-	The printed price is quoted and paid from the current game
+Majik.Core/CardText/Families/OwnSpellCostFamily.cs	Majik.Core.Tests	class	CardText.Families.ControlledSubtypePresenceReductionWriterTests	-	Cost clauses retain their conditions and source

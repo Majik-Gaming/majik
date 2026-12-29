@@ -35,7 +35,10 @@ internal static partial class CountNoun
     [GeneratedRegex(@"^(?:(?<noun>[A-Za-z]+(?: and(?:/or)? [a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards)$")]
     private static partial Regex InGraveyards();
 
-    [GeneratedRegex(@"^card types among cards in (?<where>your graveyard|all graveyards)$")]
+    [GeneratedRegex(@"^(?<noun>[A-Za-z]+) (?<card>cards?) you own in exile and in your graveyard$")]
+    private static partial Regex ExiledAndBuried();
+
+    [GeneratedRegex(@"^card types? among cards in (?<where>your graveyard|all graveyards)$")]
     private static partial Regex CardTypes();
 
     [GeneratedRegex(@"^mana values among cards in (?<where>your graveyard|all graveyards)$")]
@@ -68,9 +71,15 @@ internal static partial class CountNoun
         if (words == HandWords(plural))
             return Quantity.Count(Selector.CardsIn(ZoneType.Hand, ObjectFilter.OwnedByYou));
         if (CardTypes().Match(words) is { Success: true } types)
-            return plural ? Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null)) : null;
+            return Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null));
         if (ManaValues().Match(words) is { Success: true } values)
             return plural ? Quantity.ManaValuesAmong(Graveyards(values.Groups["where"].Value, null)) : null;
+        if (ExiledAndBuried().Match(words) is { Success: true } both
+            && CardNoun(both.Groups["noun"].Value) is { } kind)
+        {
+            var owned = ObjectFilter.OwnedByYou & kind;
+            return Quantity.Count(Selector.CardsIn(ZoneType.Exile, owned)) + Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, owned));
+        }
         if (InGraveyards().Match(words) is { Success: true } cards)
         {
             ObjectFilter? noun = null;
@@ -136,10 +145,16 @@ internal static partial class CountNoun
     internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false, bool andOr = false)
     {
         if (quantity == Domain) return DomainWords(plural);
+        if (quantity is Quantity.Sum(
+            Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Exile, Filter: var exiled } },
+            Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard, Filter: var buried } })
+            && exiled == buried && exiled is ObjectFilter.And(ObjectFilter.OwnedByTheController, var kind)
+            && CardNounWords(kind, andOr) is { } owned)
+            return $"{owned} {(plural ? "cards" : "card")} you own in exile and in your graveyard";
         if (quantity is Quantity.CardTypesOf or Quantity.ManaValuesOf && ConditionDef.GraveyardCount.CardsOf(quantity) is { } among)
         {
-            var distinct = quantity is Quantity.CardTypesOf ? "card types" : "mana values";
-            return plural && WhereOf(among.Filter, out var rest) is { } whose && rest is null
+            var distinct = quantity is Quantity.CardTypesOf ? (plural ? "card types" : "card type") : "mana values";
+            return (plural || quantity is Quantity.CardTypesOf) && WhereOf(among.Filter, out var rest) is { } whose && rest is null
                 ? $"{distinct} among cards in {whose}" : null;
         }
         if (quantity is Quantity.DistinctOf

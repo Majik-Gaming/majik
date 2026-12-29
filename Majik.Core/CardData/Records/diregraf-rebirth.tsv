@@ -1,0 +1,6 @@
+card	line	proved by	text
+Diregraf Rebirth	hash	21ddc5ad9403033c	
+Diregraf Rebirth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Sorcery
+Diregraf Rebirth	1	family:own-spell-cost(This spell costs {1} less to cast for each creature that died this turn.)	This spell costs {1} less to cast for each creature that died this turn.
+Diregraf Rebirth	2	family:graveyard-return-spell(battlefield;target creature card)	Return target creature card from your graveyard to the battlefield.
+Diregraf Rebirth	3	family:flashback-keyword({5}{B}{G})	Flashback {5}{B}{G}

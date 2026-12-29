@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squash	hash	0d52f259ea7758d3	
+Squash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Squash	1	family:own-spell-cost(This spell costs {3} less to cast if you control a Giant.)	This spell costs {3} less to cast if you control a Giant.
+Squash	2	family:targeted-damage(spell;6;creature-or-planeswalker)	Squash deals 6 damage to target creature or planeswalker.

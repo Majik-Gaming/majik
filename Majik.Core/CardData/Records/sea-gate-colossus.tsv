@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea Gate Colossus	hash	d86ce031d8d8be10	
+Sea Gate Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Golem Warrior 7/5
+Sea Gate Colossus	1	family:own-spell-cost(This spell costs {1} less to cast for each creature in your party.)	This spell costs {1} less to cast for each creature in your party.

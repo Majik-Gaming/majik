@@ -66,11 +66,12 @@ public sealed class SpellParagraphsInAGameTests
         return data;
     }
 
-    // "This spell can't be countered." is no step of the spell; its own games counter the card.
+    // Casting restrictions and cost changes have their own games. Only resolving paragraphs have an order here.
     private static IReadOnlyList<PrintedLine> Lines(string name)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        return [.. PrintedLines.Of(card).Where(l => l.Number > 0 && !UncounterableSibling.Is(card, l))];
+        return [.. PrintedLines.Of(card).Where(l => l.Number > 0 && !UncounterableSibling.Is(card, l)
+            && !OwnSpellCostInAGameTests.PlaysCost(card, l))];
     }
 
     private static CardEntity Row(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;

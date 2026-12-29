@@ -1,0 +1,5 @@
+card	line	proved by	text
+Delta Bloodflies	hash	932ee8d2bd65a109	
+Delta Bloodflies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Insect 1/2
+Delta Bloodflies	1	family:combat-keyword(flying)	Flying
+Delta Bloodflies	2	family:triggered(watched-event;Whenever ~ attacks^ if you control a creature with a counter on it^ each opponent loses 1 life.)	Whenever this creature attacks, if you control a creature with a counter on it, each opponent loses 1 life.

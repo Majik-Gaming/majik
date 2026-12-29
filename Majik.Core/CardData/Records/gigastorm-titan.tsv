@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gigastorm Titan	hash	43f9bd811513efa8	
+Gigastorm Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental 4/4
+Gigastorm Titan	1	family:own-spell-cost(This spell costs {3} less to cast if you've cast another spell this turn.)	This spell costs {3} less to cast if you've cast another spell this turn.

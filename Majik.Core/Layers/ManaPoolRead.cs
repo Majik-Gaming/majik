@@ -26,6 +26,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         ObjectFilter.YouControlOne f => Of(f.Matching),
         ObjectFilter.YouControlSeveral f => Number(f.Count) + Of(f.Matching),
         ObjectFilter.AnyOnTheBattlefield f => Of(f.Matching),
+        ObjectFilter.AnyOpponentWith f => Of(f.Condition),
         ObjectFilter.WithCounters f when f.AtLeast > 1 => Number(f.AtLeast),
         ObjectFilter.ReadAs f => Of(f.Condition),
         ObjectFilter.GraveyardQuantity f => Of(f.Condition.Measure),

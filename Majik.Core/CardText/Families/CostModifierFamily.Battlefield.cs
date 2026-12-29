@@ -17,8 +17,6 @@ public sealed partial class CostModifierFamily
 
     internal static CostModifierDef? ReadSpellReduction(string line)
     {
-        if (ReadDrawReduction(line) is { } draw) return draw;
-
         if (line is "Undaunted" or "Undaunted (This spell costs {1} less to cast for each opponent.)")
             return SpellReduction(1, new CostZoneAmount(CostZoneScope.Opponents, CostZoneMeasure.Count), CostKeyword.Undaunted);
 

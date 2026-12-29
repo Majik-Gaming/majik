@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tempest Djinn	hash	16aa54379359f238	
+Tempest Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U}{U} Creature — Djinn 0/4
+Tempest Djinn	1	family:combat-keyword(flying)	Flying
+Tempest Djinn	2	family:self-count-bonus(+1/+0 basic Island you control)	This creature gets +1/+0 for each basic Island you control.

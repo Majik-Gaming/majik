@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sanguine Indulgence	hash	b6793663103e0eea	
+Sanguine Indulgence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Sanguine Indulgence	1	family:own-spell-cost(This spell costs {3} less to cast if you've gained 3 or more life this turn.)	This spell costs {3} less to cast if you've gained 3 or more life this turn.
+Sanguine Indulgence	2	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.

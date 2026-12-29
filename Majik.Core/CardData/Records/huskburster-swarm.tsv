@@ -1,0 +1,5 @@
+card	line	proved by	text
+Huskburster Swarm	hash	2ebb3967b3875c7b	
+Huskburster Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{B} Creature — Elemental Insect 6/6
+Huskburster Swarm	1	family:own-spell-cost(This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.)	This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.
+Huskburster Swarm	2	family:combat-keyword(menace;deathtouch)	Menace, deathtouch
