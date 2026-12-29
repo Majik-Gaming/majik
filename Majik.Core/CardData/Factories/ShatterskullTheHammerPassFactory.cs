@@ -55,8 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///         tapped.</item>
 ///     </list>
 /// - Single-arg dispatcher path: no <see cref="ReplacementBus"/> wired —
-///   the ETB replacement is omitted (shape-only posture matching
-///   <see cref="ShockLandCycleFactory"/>'s no-bus overload).
+///   this path omits the entry replacement.
 ///
 /// ## References
 ///

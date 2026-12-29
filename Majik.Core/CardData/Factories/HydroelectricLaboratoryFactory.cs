@@ -54,9 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB "As this land enters, you may pay 3 life. If you don't, it enters
 ///   tapped." (CR 614.1c)</b> — modelled via
 ///   <see cref="ConditionalEntersTappedReplacement"/> on the supplied
-///   <see cref="ReplacementBus"/>, the SAME shape as the Ravnica shock-land
-///   cycle (<see cref="ShockLandCycleFactory"/>) except the life cost is 3
-///   instead of 2. The predicate consults the controller's registered
+///   <see cref="ReplacementBus"/>. The three-life payment is optional. The predicate consults the controller's registered
 ///   <see cref="IPlayerAgent"/>, honours CR 119.4 ("you can't pay life you
 ///   don't have"), and on a "yes" deducts 3 life via
 ///   <see cref="Player.LoseLife"/> (CR 118.8) so SBA / combat listeners
@@ -70,8 +68,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="JwariRuinsFactory"/> — the structurally identical ZNR blue
 ///   MDFC back-face tapland this directly mirrors (modulo the pay-3-life
 ///   condition).
-/// - <see cref="ShockLandCycleFactory"/> — the pay-life-or-tapped predicate
-///   shape this back face reuses (life cost 3 instead of 2).
 /// </summary>
 [CardName("Hydroelectric Laboratory")]
 public static class HydroelectricLaboratoryFactory
@@ -137,9 +133,7 @@ public static class HydroelectricLaboratoryFactory
     /// Predicate body for the ETB replacement. Consults the controller's
     /// registered agent for the pay-3-life optional, honours CR 119.4 ("you
     /// can't pay life you don't have"), and deducts the 3 life as a
-    /// side-effect on the yes path. Mirrors
-    /// <see cref="ShockLandCycleFactory"/>'s <c>TryPayTwoLifeOrEnterTapped</c>
-    /// (life cost 3 instead of 2).
+    /// side-effect when the player pays.
     /// </summary>
     /// <returns><c>true</c> ⇒ land enters untapped (life was paid).
     /// <c>false</c> ⇒ enters tapped (declined, no agent, or insufficient

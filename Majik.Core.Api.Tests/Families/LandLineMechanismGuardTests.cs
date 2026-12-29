@@ -109,14 +109,12 @@ public sealed class LandLineMechanismGuardTests(ITestOutputHelper output)
 
     /// <summary>The class inventory of the enters-tapped conditions: no file
     /// that registers one counts "you control" from one player's own
-    /// battlefield list. The two reads left are not such a condition and are
-    /// in factories no game builds these lines from.</summary>
+    /// battlefield list. The remaining read belongs to Castle Embereth’s pump ability.</summary>
     [Fact]
     public void NoEntersTappedCondition_ReadsOnePlayersOwnBattlefieldList()
     {
         string[] notACondition =
         [
-            "BounceLandCycleFactory.cs: var candidates = controller.Zones.Battlefield.GetCards()",
             "CastleEmberethFactory.cs: var creatures = controller.Zones.Battlefield.GetCards()",
         ];
         var root = Path.Combine(RepositoryRoot(), "Majik.Core", "CardData");

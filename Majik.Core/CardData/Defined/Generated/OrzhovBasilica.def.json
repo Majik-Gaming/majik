@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OrzhovBasilica", "name": "Orzhov Basilica",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}{B}"]}
+    ]
+  }]}
+}

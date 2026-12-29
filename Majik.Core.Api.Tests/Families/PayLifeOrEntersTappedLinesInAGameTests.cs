@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -38,6 +39,8 @@ public sealed class PayLifeOrEntersTappedLinesInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryShockLandLine_EntersUntappedForTwoLife_OrTapped(string name)
     {
+        var life = int.Parse(Family.LinesOf(name).Single().Parameters, CultureInfo.InvariantCulture);
+
         // Played as a land, the life paid.
         using (var game = new TestGame())
         {
@@ -47,10 +50,10 @@ public sealed class PayLifeOrEntersTappedLinesInAGameTests
             game.Script(game.Alice).QueueYesNo(true);
             (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land))).Should().BeTrue($"{name} is played");
             land.Zone.Should().Be(ZoneType.Battlefield);
-            arrived().Should().BeFalse($"{name}'s controller paid 2 life: it enters untapped (CR 614.1c)");
+            arrived().Should().BeFalse($"{name}'s controller paid {life} life: it enters untapped (CR 614.1c)");
             land.IsTapped.Should().BeFalse();
-            game.Alice.LifeTotal.Should().Be(18, "2 life is paid (CR 119.4)");
-            paid.Should().ContainSingle().Which.Amount.Should().Be(2);
+            game.Alice.LifeTotal.Should().Be(20 - life, "the printed life is paid (CR 119.4)");
+            paid.Should().ContainSingle().Which.Amount.Should().Be(life);
             game.Bob.LifeTotal.Should().Be(20);
         }
 
@@ -75,17 +78,17 @@ public sealed class PayLifeOrEntersTappedLinesInAGameTests
             game.Script(game.Alice).QueueYesNo(pay);
             await game.EnterAsync(game.Alice, land);
             arrived().Should().Be(!pay, $"{name} put onto the battlefield by an effect asks the same choice");
-            game.Alice.LifeTotal.Should().Be(pay ? 18 : 20);
+            game.Alice.LifeTotal.Should().Be(pay ? 20 - life : 20);
         }
 
-        // With 1 life, 2 life cannot be paid (CR 119.4): it enters tapped.
-        using (var game = new TestGame(alice: new(Life: 1)))
+        // Rule 119.4. One life less than the printed amount makes the payment unavailable.
+        using (var game = new TestGame(alice: new(Life: life - 1)))
         {
             var land = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
             game.Script(game.Alice).QueueYesNo(true);
             (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land))).Should().BeTrue();
-            land.IsTapped.Should().BeTrue($"a player with 1 life cannot pay 2 life for {name} (CR 119.4)");
-            game.Alice.LifeTotal.Should().Be(1);
+            land.IsTapped.Should().BeTrue($"a player with {life - 1} life cannot pay {life} for {name} (CR 119.4)");
+            game.Alice.LifeTotal.Should().Be(life - 1);
         }
     }
 

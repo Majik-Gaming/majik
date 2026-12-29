@@ -190,7 +190,7 @@ public sealed class ZoneFunnelTests : IDisposable
         land.SetOwner(_alice);
         land.SetController(_alice);
         using (Unlive()) _alice.Zones.Library.AddCard(land);
-        var shock = new ShockLandReplacement(land);
+        var shock = new PayLifeOrEntersTappedReplacement(land, 2);
         _replacements.Register(shock);
 
         _alice.Zones.Library.RemoveCard(land);

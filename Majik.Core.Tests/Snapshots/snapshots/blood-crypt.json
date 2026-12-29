@@ -45,7 +45,7 @@
   "replacements": {
     "count": 1,
     "list": [
-      "ShockLandReplacement"
+      "PayLifeOrEntersTappedReplacement"
     ]
   },
   "mdfc": null
