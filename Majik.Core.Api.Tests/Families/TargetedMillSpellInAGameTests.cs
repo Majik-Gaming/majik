@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -12,6 +13,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("the games check offered targets, short libraries, a player leaving, and both bots' choices")]
 public sealed class TargetedMillSpellInAGameTests
 {
     public static TheoryData<string, string, bool> MillSpells() => new()
