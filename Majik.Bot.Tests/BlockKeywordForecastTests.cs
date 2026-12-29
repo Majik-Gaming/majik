@@ -2,16 +2,18 @@ using FluentAssertions;
 using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Bot.Tests;
 
-/// <summary>What the client's bot expects of a block once flanking and rampage have resolved (CR 702.23b, 702.25a).</summary>
+/// <summary>What the bots expect of a block once flanking and rampage have resolved (CR 702.23b, 702.25a).</summary>
 public sealed class BlockKeywordForecastTests
 {
     // CR 702.19b, 702.23b: a 6/4 with trample and rampage 2 is 8/6 behind two blockers, so 2 of its damage goes past them.
@@ -65,6 +67,30 @@ public sealed class BlockKeywordForecastTests
         attacker.Zone.Should().Be(trades ? ZoneType.Graveyard : ZoneType.Battlefield);
         blocker.IsPresentOnBattlefield.Should().BeTrue();
         blocker.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(trades ? 1 : 0);
+    }
+
+    // CR 611.3a, 702.25a: behind flanking the 2/4 is a 1/3 and doesn't kill the 2/2. A bonus for attacking is no reason to stay home.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACreatureWithFlankingStillAttacksBesideAnAttackBonus(int seats)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        game.Place(game.Alice, "Orcish Oriflamme");
+        var knight = (Permanent)game.Place(game.Alice, "Benalish Cavalry");
+        knight.ClearSummoningSickness();
+        foreach (var player in game.Players)
+        {
+            game.Place(player, "Forest", ZoneType.Library);
+            if (player != game.Alice) game.Place(player, new Creature("Guard", "", 2, 4));
+        }
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        using var scope = game.Game.EnterScope();
+        var request = new AttackRequest(game.Alice, [knight], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+
+        var plan = await new HeuristicBotAgent().DeclareAttackersAsync(game.Context(game.Alice).Declaring(request), request.Eligible);
+
+        plan.Attackers.Should().ContainSingle(attack => attack.Attacker == knight);
     }
 
     [Fact]
