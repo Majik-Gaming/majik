@@ -20,6 +20,17 @@ public abstract partial record EffectDef
                 ? new Sequence(new Seq<EffectDef>(Steps.Select(step => step.WithExileRecorded(recorded) ?? step))) : null;
         internal override bool RecordsExile => Steps.Any(step => step.RecordsExile);
         internal override bool ReadsExiled => Steps.Any(step => step.ReadsExiled);
+
+        internal override Payments.PaymentPreference? PaymentWish
+        {
+            get
+            {
+                for (var i = 0; i < Steps.Count; i++)
+                    if (Steps[i].PaymentWish is { } wish) return wish;
+                return null;
+            }
+        }
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
         internal override double DrawReplacementValue => Steps.Sum(step => step.DrawReplacementValue);
 

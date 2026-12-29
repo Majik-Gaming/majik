@@ -1,4 +1,6 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -25,5 +27,52 @@ internal static class CastKeywordGrants
                 (instances ??= []).Add(CascadeHelper.Build(spell.Card, caster));
         }
         return instances ?? (IReadOnlyList<TriggeredAbility>)[];
+    }
+
+    // CR 106.3, 601.2h-i. Mana from a Treasure is worth spending while something the caster controls reads it of this
+    // cast (a grant of AsCast, or a cast trigger's "if") and the caster has such mana, floating or in a Treasure.
+    internal static bool WantsTreasureMana(ICard spell, Player caster) =>
+        caster.Game is { } game && (AGrantReadsIt(spell, caster, game) || ACastTriggerReadsIt(caster, game))
+        && HasTreasureMana(caster);
+
+    private static bool AGrantReadsIt(ICard spell, Player caster, Game.Game game)
+    {
+        if (game.Services.Effects.SpellKeywordGrants is not { Count: > 0 } grants
+            || game.Services.TurnState.HasCastWithTreasureMana(caster)) return false;
+        foreach (var (source, ability) in grants)
+        {
+            IReadOnlySet<ValueObjects.ManaColor>? colors = null;
+            if (ability.Definition.Ordinal == SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn
+                && source.IsPresentOnBattlefield && ReferenceEquals(source.Controller, caster)
+                && source.HasAttachedAbility(ability) && ability.Definition.Filter.Matches(spell, ref colors)) return true;
+        }
+        return false;
+    }
+
+    private static bool ACastTriggerReadsIt(Player caster, Game.Game game)
+    {
+        var players = game.Players;
+        for (var p = 0; p < players.Count; p++)
+        {
+            var battlefield = players[p].Zones.Battlefield.CardsView;
+            for (var i = 0; i < battlefield.Count; i++)
+            {
+                if (battlefield[i] is not Card source || !ReferenceEquals(source.Controller, caster)
+                    || !source.IsPresentOnBattlefield) continue;
+                var abilities = source.Abilities;
+                for (var j = 0; j < abilities.Count; j++)
+                    if (abilities[j] is TriggeredAbility { ReadsTreasureManaOfYourCasts: true }) return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool HasTreasureMana(Player caster)
+    {
+        foreach (var unit in caster.ManaPool.Units)
+            if (unit.Treasure) return true;
+        foreach (var source in Payments.Payment.ManaSources(caster))
+            if (source is Permanent { IsTapped: false } && Mana.ManaUnit.IsTreasureSource(source)) return true;
+        return false;
     }
 }

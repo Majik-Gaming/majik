@@ -53,6 +53,10 @@ public partial class Card : ICard
 
     internal Majik.Core.CardData.IPrintedCardBuild? PrintedBuild { get; set; }
 
+    /// <summary>What the spell reads of its payment (CR 601.2h), for a card that a hand-written factory builds. A card
+    /// with a definition says it there.</summary>
+    internal Payments.PaymentPreference? PaymentWish { get; set; }
+
     /// <summary>CR 614.12 — what this object chose as it entered; null when it
     /// has chosen nothing.</summary>
     internal ChoiceSlots? ChoicesMade => _object?.Choices;
@@ -3090,6 +3094,7 @@ public partial class Card : ICard
         PrintedSpectacleCost = src.PrintedSpectacleCost; // printed spectacle (CR 702.118a)
         PrintedEscape = src.PrintedEscape;              // printed escape (CR 702.138a)
         PrintedGraveyardCastCost = src.PrintedGraveyardCastCost; // printed graveyard cast (CR 601.3)
+        PaymentWish = src.PaymentWish;                  // what it reads of its payment (CR 601.2h)
         IsCardCopy = src.IsCardCopy;                    // a cast copy of a card (CR 707.12)
         PrintedDiscardedThisTurnCost = src.PrintedDiscardedThisTurnCost; // printed discard-gated cost (CR 118.9)
         PrintedSplice = src.PrintedSplice;              // printed splice onto Arcane (CR 702.47a)

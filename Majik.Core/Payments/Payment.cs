@@ -22,7 +22,7 @@ namespace Majik.Core.Payments;
 /// checks again, so no plan runs unchecked). <see cref="Propose"/> is the plan
 /// the engine would choose; a player returns it or their own.
 /// </summary>
-public static class Payment
+public static partial class Payment
 {
     /// <summary>
     /// Whether <paramref name="plan"/> pays <paramref name="cost"/>, as the
@@ -519,7 +519,7 @@ public static class Payment
 
     internal static PaymentPlan? Propose(TotalCost cost, PaymentContext context, SearchLimitStatus? limit,
         out List<IManaAbility>? steps) =>
-        TryPlan(cost, context, SourceChoice.Empty, out var plan, out steps, limit) ? plan : null;
+        Propose(cost, context, limit, out steps, PaymentPreference.For(cost, context));
 
     /// <summary>
     /// The plan a list of sources stands for: each makes the mana the cost
@@ -851,6 +851,37 @@ public static class Payment
     // Making a plan
     // ------------------------------------------------------------------
 
+    private static PaymentPlan WithTreasure(TotalCost cost, PaymentContext context, PaymentPlan original,
+        List<IManaAbility> steps, ManaCost match)
+    {
+        if (original.Assignments.Any(a => a.Unit.Treasure) || PoolAfter(context.Payer, steps) is not { } pool) return original;
+        foreach (var unit in pool.Units)
+        {
+            if (!unit.Treasure || !unit.CanSpendOn(cost.Spend)) continue;
+            var rest = pool.Remove([unit]);
+            foreach (var plain in match.HybridResolutions())
+            {
+                foreach (var (symbol, left) in AfterOne(plain, unit))
+                {
+                    if (ManaUnitSelection.Select(rest, left, cost.Spend) is not { } units
+                        || Assign(units, left) is not { } assignments) continue;
+                    return original with { Assignments = assignments.Add(new(unit, symbol)) };
+                }
+            }
+        }
+        return original;
+    }
+
+    private static IEnumerable<(CostSymbol Symbol, ManaCost Left)> AfterOne(ManaCost price, ManaUnit unit)
+    {
+        if (Pips(price, unit.Color) > 0)
+            yield return (CostSymbol.Of(unit.Color), price.WithoutSymbol(CostSymbol.Of(unit.Color)));
+        if (unit.Snow && price.Snow > 0)
+            yield return (CostSymbol.Snow, price.WithoutSymbol(CostSymbol.Snow));
+        if (price.PlainGeneric > 0)
+            yield return (CostSymbol.Generic, price.WithGeneric(price.Generic - 1));
+    }
+
     /// <summary>The plan <paramref name="choice"/> stands for. False, with a
     /// plan that names the sources and assigns nothing, when it cannot pay.</summary>
     private static bool TryPlan(TotalCost cost, PaymentContext context, SourceChoice choice, out PaymentPlan plan) =>
@@ -883,8 +914,7 @@ public static class Payment
         catch (InvalidOperationException) { return false; } // a named source has no mana ability
         if (abilities is null) return false;
         if (PoolAfter(payer, abilities) is not { } pool) return false;
-        if (ManaUnitSelection.Select(pool, match, cost.Spend) is not { } units) return false;
-        if (Assign(units, match) is not { } assignments) return false;
+        if (SelectAssignments(pool, match, match, cost.Spend) is not { } assignments) return false;
 
         steps = abilities;
         plan = new PaymentPlan(
@@ -893,6 +923,11 @@ public static class Payment
             lifePips.Select(c => (NonManaChoice)new PhyrexianLife(c)).ToImmutableArray());
         return true;
     }
+
+    // Select for the goal and name the actual symbols of the locked cost (CR 601.2h).
+    private static ImmutableArray<UnitAssignment>? SelectAssignments(
+        ManaPool pool, ManaCost goal, ManaCost match, ManaSpendContext spend) =>
+        ManaUnitSelection.Select(pool, goal, spend) is { } units ? Assign(units, match) : null;
 
     /// <summary>Each unit with the symbol of <paramref name="match"/> it
     /// pays: a coloured symbol while one of its colour is unpaid, {C} for

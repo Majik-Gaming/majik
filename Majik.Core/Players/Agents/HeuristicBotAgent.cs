@@ -982,6 +982,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
     {
+        if (CastManaDrawPolicy.Choose(ctx, request) is { } preferredPayment) return Task.FromResult(preferredPayment);
         var sources = request.FloatingManaPays ? null : TryPickManaSources(ctx.Self, request.Mana, request.Cost.Spend);
         return Task.FromResult(request.OrBackOut(sources is { Count: > 0 }
             ? request.AnswerFrom(sources)
