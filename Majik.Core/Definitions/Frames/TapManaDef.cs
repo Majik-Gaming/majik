@@ -36,17 +36,21 @@ public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = nul
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
-    bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null) : FrameDef
+    bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null, bool Tap = true) : FrameDef
 {
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
-    internal bool IsPlainTap => Outputs.Count > 0 && Price is null && DamageToController == 0 && Set is null
+    internal bool IsPlainTap => Tap && IsPlainMana;
+
+    internal bool IsPlainMana => Outputs.Count > 0 && Price is null && DamageToController == 0 && Set is null
         && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && Counted is null && !HoldsSource;
 
     /// <summary>One ability per output of a plain tap, sourced on <paramref name="bearer"/>.</summary>
     internal ManaAbility Plain(Permanent bearer, Player controller, ManaCost mana, Func<bool>? canActivate) =>
         !SacrificeSelf ? new ManaAbility(bearer, controller, mana, canActivate)
-            : new ManaAbility(bearer, controller, mana, canActivate, _ => ManaAbilityCosts.SacrificeSource(bearer))
+            : new ManaAbility(bearer, controller, mana,
+                canActivate ?? ManaRead.Cost(() => bearer.IsPresentOnBattlefield),
+                _ => ManaAbilityCosts.SacrificeSource(bearer), tapsAsCost: Tap)
             {
                 CostSacrificesOrDiscards = true,
                 CostSacrificesOnlyItsSource = true,
@@ -62,7 +66,9 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             || ActivationCondition is not null || DoubleOutputIf is not null || SacrificeSelf || context.Card is not Permanent))
             throw new InvalidOperationException("A held source mana frame makes plain mana on a permanent.");
 
-        if (SacrificeSelf && (!IsPlainTap || context.Card is not Permanent))
+        if (!Tap && !SacrificeSelf)
+            throw new InvalidOperationException("Mana without a tap cost requires the sacrifice of its source.");
+        if (SacrificeSelf && (!IsPlainMana || context.Card is not Permanent))
             throw new InvalidOperationException("A tap and sacrifice mana frame makes plain mana on a permanent.");
 
         if (Counted is { } counted)

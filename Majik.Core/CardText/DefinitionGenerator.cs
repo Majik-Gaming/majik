@@ -114,7 +114,7 @@ public static class DefinitionGenerator
         // A Class is read by its sections, never line by line (CR 717.3).
         if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
         else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
-            if (Read(row, line, reasons, families) is { } read) lines.Add((read, line.Face));
+            if (Read(row, line, reasons, families, out _) is { } read) lines.Add((read, line.Face));
         // CR 722.2 — one symbol for each number, holding every line under it.
         StationSections.Of(row, out var misfit);
         if (misfit is not null) reasons.Add(misfit);
@@ -220,10 +220,19 @@ public static class DefinitionGenerator
         }
     }
 
+    // A quote uses the ordinary line reader on its own host, without building a card or carrying its sibling lines.
+    internal static GeneratedLine? ReadPermanentLine(CardEntity bearer, PrintedLine line, out WholeLineFamily? family)
+    {
+        using var cache = LineReadingCache.Enter();
+        return Read(bearer, line, [], Readers, out family) is { Spell: null } read ? read : null;
+    }
+
     // The one reading of a line and its definition records; null, with the reason added, when there is none.
     private static GeneratedLine? Read(
-        CardEntity row, PrintedLine line, List<string> reasons, IReadOnlyList<WholeLineFamily> families)
+        CardEntity row, PrintedLine line, List<string> reasons, IReadOnlyList<WholeLineFamily> families,
+        out WholeLineFamily? family)
     {
+        family = null;
         var found = families
             .Select(f => (Family: f, Reading: f.Read(row, line)))
             .Where(r => r.Reading is not null)
@@ -241,7 +250,7 @@ public static class DefinitionGenerator
             reasons.Add($"{number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;
         }
-        var family = found[0].Family;
+        family = found[0].Family;
         var (abilities, spell) = DefineReading(row, line, family, reading);
         if (abilities.Count == 0 && spell is null)
         {

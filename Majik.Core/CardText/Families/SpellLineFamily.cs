@@ -77,7 +77,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         if (!Candidate(printed.Text) || FaceOf(printed, card) is not { } face
             || (!LineText.IsA(face, "Instant") && !LineText.IsA(face, "Sorcery"))) return null;
         var paragraph = LineText.Bare(printed.Text);
-        if (!paragraph.EndsWith('.') || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
+        if (!(paragraph.EndsWith('.') || paragraph.EndsWith('"')) || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
         var words = Words(paragraph, face);
         if (ReadSpell(words, face) is not { } read || IsAnEarlierFamilys(card, printed)) return null;
         var reading = Reading(read.Spell, words, read.Self, printed.Face);
@@ -110,7 +110,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     /// with. A family whose citation was written with the card's name as <see cref="WholeLineFamily.OwnName"/> overrides it.</summary>
     private protected virtual string Words(string paragraph, CardEntity face)
     {
-        var words = paragraph[..^1];
+        var words = paragraph.EndsWith('.') ? paragraph[..^1] : paragraph;
         return SelfReference.MarkNames(words, face, OwnName).StartsWith(OwnName, StringComparison.Ordinal)
             ? words : SliceInfo.Lower(words);
     }
@@ -159,7 +159,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     protected override string? PrintLine(LineReading reading)
     {
         if (SpellOf(reading) is null) return null;
-        var paragraph = SliceInfo.Sentence(Instruction(reading)!) + ".";
+        var words = Instruction(reading)!;
+        var paragraph = SliceInfo.Sentence(words) + (words.EndsWith('"') ? "" : ".");
         return reading.Rest is { } face ? $"{face}: {paragraph}" : paragraph;
     }
 

@@ -1,0 +1,141 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[OwnCardRows("Play the printed creation event and use the quoted ability on the resulting token.")]
+public sealed partial class QuotedTokenInAGameTests
+{
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Basilica Shepherd", false, 2)]
+    [InlineData("Basilica Shepherd", false, 4)]
+    [InlineData("Crawling Chorus", true, 2)]
+    [InlineData("Crawling Chorus", true, 4)]
+    [InlineData("Stinging Hivemaster", true, 2)]
+    [InlineData("Stinging Hivemaster", true, 4)]
+    public async Task TheCreatedMiteHasToxicAndCannotBlock(string name, bool dies, int seats)
+    {
+        using var game = Table(seats, name);
+        var source = game.Enter(game.Alice, name);
+        await game.ResolveAsync();
+        if (dies)
+        {
+            Assert.Empty(Tokens(game));
+            game.Leave(source, ZoneType.Graveyard);
+            await game.ResolveAsync();
+        }
+
+        var mites = Tokens(game).ToArray();
+        Assert.Equal(dies ? 1 : 2, mites.Length);
+        Assert.All(mites, mite => Assert.True(mite.HasEffectiveKeyword(CombatAbilities.CantBlock)));
+        var miteCopy = await Copy(game, mites[0]);
+        Assert.True(miteCopy.HasEffectiveKeyword(CombatAbilities.CantBlock));
+        miteCopy.ClearSummoningSickness();
+        game.SetTurn(game.Bob);
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(miteCopy, game.Alice)]));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(1, game.Alice.PoisonCounters);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Prickly Pair", false, 2)]
+    [InlineData("Prickly Pair", false, 4)]
+    [InlineData("Nezumi Linkbreaker", true, 2)]
+    [InlineData("Nezumi Linkbreaker", true, 4)]
+    [InlineData("Wanted Griffin", true, 2)]
+    [InlineData("Wanted Griffin", true, 4)]
+    public async Task AStolenMercenaryCanPumpOnlyAtSorcerySpeed(string name, bool dies, int seats)
+    {
+        using var game = Table(seats, name);
+        var source = game.Enter(game.Alice, name);
+        await game.ResolveAsync();
+        if (dies)
+        {
+            Assert.Empty(Tokens(game));
+            game.Leave(source, ZoneType.Graveyard);
+            await game.ResolveAsync();
+        }
+
+        var mercenary = Assert.Single(Tokens(game));
+        var recipient = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(mercenary, game.Bob));
+        var activation = Assert.Single(mercenary.EffectiveAbilities.OfType<ActivatedAbility>());
+        game.SetTurn(game.Bob);
+        Assert.False(await game.ActivateAsync(game.Bob, activation, recipient));
+        mercenary.ClearSummoningSickness();
+        game.SetTurn(game.Alice);
+        Assert.False(await game.ActivateAsync(game.Bob, activation, recipient));
+        game.SetTurn(game.Bob);
+
+        Assert.True(await game.ActivateAsync(game.Bob, activation, recipient));
+        await game.ResolveAsync();
+
+        Assert.True(mercenary.IsTapped);
+        Assert.Equal((3, 2), (recipient.GetEffectivePower(), recipient.GetEffectiveToughness()));
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Dance with Devils", 2, 2)]
+    [InlineData("Dance with Devils", 2, 4)]
+    [InlineData("Devils' Playground", 4, 2)]
+    [InlineData("Devils' Playground", 4, 4)]
+    public async Task DevilsCanAimTheirDamageAfterTheirCreatorLosesControl(string name, int count, int seats)
+    {
+        using var game = Table(seats, name);
+        game.SetTurn(game.Alice);
+        var spell = SpellLines.InHandWithItsMana(game, EmbeddedCardRepository.Shared.GetByName(name)!);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+        var devils = Tokens(game).ToArray();
+        Assert.Equal(count, devils.Length);
+        game.Services.Effects.Register(ControlEffects.Gain(devils[0], game.Bob));
+        game.Script(game.Bob).QueueChoice(_ => [game.Alice]);
+        var previousLife = game.Alice.LifeTotal;
+
+        game.Leave(devils[0], ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(previousLife - 1, game.Alice.LifeTotal);
+    }
+
+    [Fact]
+    public async Task TheNextBatchDoesNotInheritTheQuote()
+    {
+        var row = new CardEntity
+        {
+            Name = "Token batch fixture",
+            TypeLine = "Sorcery",
+            Layout = "normal",
+            ManaCost = "{1}",
+            OracleText = "Create a 1/1 black Rat creature token with \"This token can't block.\", then create a Treasure token.",
+        };
+        var result = DefinitionGenerator.Generate(row);
+        Assert.True(result.Card is not null, string.Join("; ", result.Refusals));
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, Definitions.DefinitionBuild.Build(result.Card!.Definition, game.Alice), ZoneType.Hand);
+        game.AddMana(game.Alice, "1");
+        Assert.True(await game.CastAsync(game.Alice, card));
+        await game.ResolveAsync();
+
+        var tokens = Tokens(game).ToArray();
+        var rat = Assert.Single(tokens, token => token.Name == "Rat Token");
+        var treasure = Assert.Single(tokens, token => token.Name == "Treasure Token");
+        Assert.True(rat.HasEffectiveKeyword(CombatAbilities.CantBlock));
+        Assert.False(treasure.HasEffectiveKeyword(CombatAbilities.CantBlock));
+    }
+}
