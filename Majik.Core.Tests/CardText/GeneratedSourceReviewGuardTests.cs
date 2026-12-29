@@ -46,6 +46,19 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Bestial Menace")]
+    [InlineData("Farmer Cotton")]
+    public void AGroupedCreationKeepsItsPunctuationAsBuilderData(string name)
+    {
+        var row = WriterTestKit.Pool(name);
+        var fresh = WriterTestKit.Written(row);
+        var decoded = DefinitionText.Read(DefinitionText.Write(fresh.ClassName, fresh.Definition), fresh.ClassName, name);
+
+        Assert.Equal(fresh.Definition, decoded);
+        Assert.Empty(GeneratedDataReview.Problems(row, decoded));
+    }
+
+    [Theory]
     [InlineData("Flying")]
     [InlineData("CR 702.9: flying")]
     public void DataRejectsTextInTheStoredOracleField(string text)

@@ -122,6 +122,7 @@ internal static class GeneratedDataReview
             text is SelfReference.Mark or "it" || NamedSource(row, text, scope),
         (ObjectFilter.HasName, "Name") => IsPrintedSearchName(row, text),
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
+        (EffectDef.CreateTokensTogether, nameof(EffectDef.CreateTokensTogether.Joins)) => text is ", " or ", and " or " and ",
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
             IsPrintedVoteWord(row, text),
         (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
