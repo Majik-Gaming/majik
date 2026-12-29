@@ -5,6 +5,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.Core.Keywords;
 using Majik.TestSupport;
@@ -195,6 +196,44 @@ public sealed partial class SharedInstructionInAGameTests
         Assert.Equal(KeywordActionFamilies.Proliferate, Assert.Single(actions).Action);
         Assert.Equal(2, game.Alice.EnergyCounters);
         Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == "Treasure Token");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ChoirmasterProliferatesForEachOfItsControllersCommanders(int seats)
+    {
+        const string name = "Norn's Choirmaster";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        game.Place(game.Alice, name);
+        game.Place(game.Alice, "Plains", ZoneType.Library);
+        var first = WatchedEntersOrAttacksEventGame.Designated(game, game.Alice, ZoneType.Hand, "Rograkh, Son of Rohgahh");
+        var second = WatchedEntersOrAttacksEventGame.Designated(game, game.Alice, ZoneType.Hand, "Akiri, Line-Slinger");
+        var opponent = WatchedEntersOrAttacksEventGame.Designated(game, game.Bob, ZoneType.Hand);
+        game.Alice.GainEnergy(1);
+        var actions = game.Record<KeywordActionEvent>();
+        for (var i = 0; i < 4; i++) game.Script(game.Alice).QueueChoice(_ => [game.Alice]);
+
+        using (game.Game.EnterScope())
+        using (game.Services.Zones.Simultaneously())
+        {
+            game.Services.Zones.MoveCard(first, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+            game.Services.Zones.MoveCard(opponent, ZoneType.Hand, ZoneType.Battlefield, game.Bob);
+            game.Services.Zones.MoveCard(second, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+        }
+        await game.ResolveAsync();
+        Assert.Equal(3, game.Alice.EnergyCounters);
+        Assert.Equal(2, actions.Count);
+
+        first.ClearSummoningSickness();
+        second.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(first, game.Bob), new(second, game.Bob)]));
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(5, game.Alice.EnergyCounters);
+        Assert.Equal(4, actions.Count);
+        Assert.All(actions, action => Assert.Equal(KeywordActionFamilies.Proliferate, action.Action));
     }
 
     [Theory]

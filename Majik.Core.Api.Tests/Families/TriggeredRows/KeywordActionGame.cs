@@ -11,9 +11,12 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
 
     internal override bool UsesOnlyController(string words) => words == "proliferate";
 
+    internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
+        at is SelfCastEventGame ? at.Excludes(this, head, words) : base.ExcludedByEvent(at, head, words);
+
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (!UsesOnlyController(words) && at.Id is ("first-main-phase" or "self-cast" or "each-step" or "attached-combat-damage"
+        if (!UsesOnlyController(words) && at.Id is ("first-main-phase" or "each-step" or "attached-combat-damage"
             or "watched-enters-or-attacks" or "self-attack-with-another-bearer"))
             return "CR 603.2: this event has a narrower instruction proof.";
         return FixedKeywordWords.Read(words)!.Game.Excludes(at, head, words);

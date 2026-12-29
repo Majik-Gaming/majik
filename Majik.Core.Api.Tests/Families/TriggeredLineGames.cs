@@ -1053,7 +1053,8 @@ internal static partial class TriggeredLineGames
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
                 return;
             case WatchedEntersOrAttacksEventGame.Head:
-                var commander = WatchedEntersOrAttacksEventGame.Designated(game, you, ZoneType.Hand);
+                // The comparison board already contains Isamaru (CR 704.5j).
+                var commander = WatchedEntersOrAttacksEventGame.Designated(game, you, ZoneType.Hand, "Rograkh, Son of Rohgahh");
                 await Happens(game, you, words, bearer, board,
                     () => game.Services.Zones.MoveCard(commander, ZoneType.Hand, ZoneType.Battlefield, you), sourceLeaves);
                 if (!sourceLeaves)
