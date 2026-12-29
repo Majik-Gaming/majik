@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Tokens;
@@ -23,7 +25,9 @@ public sealed partial class ManaAbilityCostsGuardTests
         foreach (var entity in Repo.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
             // A factory can bind this mana line before all lines of the card are proved.
-            if (!EmbeddedCardRepository.HasFactory(entity.Name)) continue;
+            if (!EmbeddedCardRepository.HasFactory(entity.Name)
+                && NamedCardFactory.DeclaredDefinitionOf(entity.Name)?.Faces.Any(face =>
+                    face.Abilities.Any(ability => ability is TapManaDef { MaterialCost: not null })) != true) continue;
             for (var index = 0; ; index++)
             {
                 // Owner's direction: no fodder under the controller, so the owner's
@@ -80,7 +84,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         }
 
         output.WriteLine($"{count} object-cost mana abilities across {cards.Count} cards: {string.Join(", ", cards)}");
-        Assert.True(cards.Count >= 9, "all nine cards with object-cost mana sources are exercised");
+        Assert.True(cards.Count >= 9, "the object-cost mana sources are exercised");
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
@@ -104,6 +108,10 @@ public sealed partial class ManaAbilityCostsGuardTests
         .. Enumerable.Repeat("Llanowar Elves", 3).Select(n => (Permanent)game.Place(player, n)),
         .. Enumerable.Repeat("Ornithopter", 3).Select(n => (Permanent)game.Place(player, n)),
         (Permanent)game.Place(player, "Mogg Fanatic"),
+        (Permanent)game.Place(player, "Isamaru, Hound of Konda"),
+        TokenFactory.CreateOnBattlefield(new(0, 1, [CardSubtype.Prism], ExtraTypes: [CardType.Artifact]), player, game.Services.Zones),
+        TokenFactory.CreateOnBattlefield(new(1, 1, [CardSubtype.Spirit]), player, game.Services.Zones),
+        TokenFactory.CreateOnBattlefield(new(1, 1, [CardSubtype.Saproling]), player, game.Services.Zones),
         game.Place(player, TokenFactory.CreateFood(player)),
         .. Enumerable.Repeat("Grizzly Bears", 3).Select(n => (Permanent)game.Place(player, n)),
     ];
