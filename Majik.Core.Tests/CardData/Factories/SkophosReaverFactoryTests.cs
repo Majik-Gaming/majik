@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   (CR 613.4c / CR 611.2c).
 /// - NamedCardFactory dispatch.
 ///
-/// Madness {1}{R} is intrinsic (CR 702.35 — MadnessCatalog + the discard
+/// Madness {1}{R} is intrinsic (CR 702.35 — the printed madness line + the discard
 /// funnel cover it) so it is intentionally not tested here.
 /// </summary>
 [Trait("Color", "R")]

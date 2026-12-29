@@ -1,0 +1,13 @@
+Majik.Core/CardText/Families/DiscardCastFamily.cs	Majik.Core.Api.Tests	class	Families.DiscardCastLineGames	-	Project item 353011387: cast each printed discard price
+Majik.Core/Definitions/Frames/DiscardCastDef.cs	Majik.Core.Api.Tests	class	Families.DiscardCastLineGames	-	Project item 353011387: cast each printed discard price
+Majik.Core/Effects/DiscardCastMove.cs	Majik.Core.Api.Tests	class	Families.DiscardCastInAGameTests	-	Project item 353011387: discards and competing replacements
+Majik.Core/Costs/MayhemAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.DiscardCastInAGameTests	-	Project item 353011387: the discarded object keeps its choice until the turn ends
+Majik.Core/Players/Agents/BotPolicies/DiscardCastWindow.cs	Majik.Core.Tests	class	Players.Agents.DiscardCostPolicyTests	-	Project item 353011387: choosing what to discard
+Majik.Core.Api.Tests/Families/DiscardCastInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscardCastInAGameTests	-	Project item 353011387: cleanup and same-turn recasts
+Majik.Core.Api.Tests/Families/DiscardCastLineGames.cs	Majik.Core.Api.Tests	class	Families.DiscardCastLineGames	-	Project item 353011387: cast each printed discard price
+Majik.Core.Api.Tests/Families/DiscardCastStateTests.cs	Majik.Core.Api.Tests	class	Families.DiscardCastStateTests	-	Project item 353011387: mayhem object identity and inactive offers
+Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	Project item 353011387: printed cost installation
+Majik.Core.Tests/Definitions/Cases/Frames/DiscardCastDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Project item 353011387: the installed discard cost frame
+Majik.Core/Players/Agents/BotPolicies/DiscardCastWindow.cs	Majik.Bot.Tests	class	BotPolicyDispatchGuardTests	-	Project item 353011387: shared discard policy
+Majik.Core.Api.Tests/Families/DiscardCastReplayTests.cs	Majik.Core.Api.Tests	class	Families.DiscardCastReplayTests	-	Project item 353011387: rejoining the pending madness offer
+Majik.Core/Players/Agents/BotPolicies/DiscardCastSetup.cs	Majik.Bot.Tests	class	BotPolicyDispatchGuardTests	-	Project item 353011387: reserve the combined price of a discard and madness

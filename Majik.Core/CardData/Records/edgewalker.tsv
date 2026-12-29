@@ -1,0 +1,4 @@
+card	line	proved by	text
+Edgewalker	hash	50b9c34e1a4a91c7	
+Edgewalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Human Cleric 2/2
+Edgewalker	1	family:battlefield-spell-price(Cleric spells you cast cost {W}{B} less to cast. This effect reduces only the amount of colored mana you pay.)	Cleric spells you cast cost {W}{B} less to cast. This effect reduces only the amount of colored mana you pay.

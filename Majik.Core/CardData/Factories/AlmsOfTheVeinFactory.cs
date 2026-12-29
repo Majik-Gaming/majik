@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the spell pipeline.
 /// - <b>Madness {B} (CR 702.35)</b> — wired through the shared reusable
 ///   mechanic (<see cref="Effects.MadnessReplacement"/> +
-///   <see cref="Costs.MadnessAlternativeCost"/> + <see cref="Keywords.MadnessHelper"/>).
+///   <see cref="Costs.MadnessAlternativeCost"/> + the madness trigger).
 /// </summary>
 [CardName("Alms of the Vein")]
 public static class AlmsOfTheVeinFactory

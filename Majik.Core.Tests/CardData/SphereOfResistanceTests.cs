@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -38,7 +37,7 @@ public class SphereOfResistanceTests
     [Fact]
     public void Create_HasCorrectCardShape()
     {
-        var sphere = SphereOfResistanceFactory.Create(_alice);
+        var sphere = (Artifact)NamedCardFactory.Create("Sphere of Resistance", _alice);
 
         sphere.Name.Should().Be("Sphere of Resistance");
         sphere.HasType(CardType.Artifact).Should().BeTrue();
@@ -49,11 +48,11 @@ public class SphereOfResistanceTests
     }
 
     [Fact]
-    public void Create_HasSpellCostIncreaseAbility()
+    public void Create_HasCostModifierAbility()
     {
-        var sphere = SphereOfResistanceFactory.Create(_alice);
+        var sphere = (Artifact)NamedCardFactory.Create("Sphere of Resistance", _alice);
 
-        sphere.Abilities.OfType<SpellCostIncreaseAbility>()
+        sphere.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1,
                 "the spell cost-increase rider must be attached");
     }
@@ -65,13 +64,13 @@ public class SphereOfResistanceTests
 
         card.Should().BeOfType<Artifact>();
         card.Name.Should().Be("Sphere of Resistance");
-        card.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     [Fact]
     public void Create_NullOwner_Throws()
     {
-        Action act = () => SphereOfResistanceFactory.Create(null!);
+        Action act = () => _ = (Artifact)NamedCardFactory.Create("Sphere of Resistance", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 
@@ -84,7 +83,7 @@ public class SphereOfResistanceTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var sphere = SphereOfResistanceFactory.Create(alice);
+        var sphere = (Artifact)NamedCardFactory.Create("Sphere of Resistance", alice);
         alice.Zones.Battlefield.AddCard(sphere);
         sphere.SetZone(ZoneType.Battlefield);
 
@@ -173,11 +172,11 @@ public class SphereOfResistanceTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var sphere1 = SphereOfResistanceFactory.Create(alice);
+        var sphere1 = (Artifact)NamedCardFactory.Create("Sphere of Resistance", alice);
         alice.Zones.Battlefield.AddCard(sphere1);
         sphere1.SetZone(ZoneType.Battlefield);
 
-        var sphere2 = SphereOfResistanceFactory.Create(bob);
+        var sphere2 = (Artifact)NamedCardFactory.Create("Sphere of Resistance", bob);
         bob.Zones.Battlefield.AddCard(sphere2);
         sphere2.SetZone(ZoneType.Battlefield);
 

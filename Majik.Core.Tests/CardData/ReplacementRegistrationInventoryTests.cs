@@ -41,13 +41,12 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
     /// does not. Shrink-only: remove a card when it is fixed.</summary>
     private static readonly Dictionary<string, string> Known = new(StringComparer.Ordinal)
     {
-        // Madness is applied by the discard funnel from MadnessCatalog
+        // Madness is applied by the discard funnel from the printed madness line
         // (CR 702.35), not by the factory's replacement.
-        ["Alms of the Vein"] = "madness: MadnessCatalog",
-        ["Asylum Visitor"] = "madness: MadnessCatalog",
-        ["Call to the Netherworld"] = "madness: MadnessCatalog",
-        ["Fiery Temper"] = "madness: MadnessCatalog",
-        ["Muck Drubb"] = "madness: MadnessCatalog",
+        ["Alms of the Vein"] = "madness: the printed madness line",
+        ["Asylum Visitor"] = "madness: the printed madness line",
+        ["Call to the Netherworld"] = "madness: the printed madness line",
+        ["Muck Drubb"] = "madness: the printed madness line",
         // Not yet on the context build.
         // Wired only in an overload no game calls; each is refused as not playable.
         ["Mox Diamond"] = "#4796: the land discard as it enters",

@@ -88,8 +88,7 @@ public class EmrakulTheWorldAnewFactoryTests : IDisposable
     {
         var emrakul = EmrakulTheWorldAnewFactory.Create(_alice);
 
-        MadnessCatalog.HasMadness(emrakul).Should().BeTrue();
-        MadnessCatalog.CostFor(emrakul).Should().Be(ManaCost.Parse("{C}{C}{C}{C}{C}{C}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(emrakul.Name)?.OracleText).Should().Be(ManaCost.Parse("{C}{C}{C}{C}{C}{C}"));
     }
 
     // -----------------------------------------------------------------------

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uthros Psionicist	hash	e1874f248613cf0e	
+Uthros Psionicist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Jellyfish Scientist 2/4
+Uthros Psionicist	1	family:battlefield-spell-price(The second spell you cast each turn costs {2} less to cast.)	The second spell you cast each turn costs {2} less to cast.

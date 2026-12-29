@@ -1,0 +1,6 @@
+card	line	proved by	text
+Anje's Ravager	hash	6c2c8f3c817bf7bf	
+Anje's Ravager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Vampire Berserker 3/3
+Anje's Ravager	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Anje's Ravager	2	family:triggered(watched-event;Whenever ~ attacks^ discard your hand^ then draw three cards.)	Whenever this creature attacks, discard your hand, then draw three cards.
+Anje's Ravager	3	family:discard-cast(Madness {1}{R})	Madness {1}{R}

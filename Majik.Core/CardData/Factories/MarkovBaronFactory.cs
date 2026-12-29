@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   itself, CR 109.5). Registered only when a
 ///   <see cref="ContinuousEffectsService"/> is supplied.
 /// - <b>Madness {2}{B}</b> (CR 702.35) — supported INTRINSICALLY via the
-///   engine's <see cref="Majik.Core.Keywords.MadnessCatalog"/> (Markov Baron's
+///   engine's the printed madness cost (Markov Baron's
 ///   {2}{B} madness cost is already catalogued); no per-card wiring required.
 ///
 /// ## Deferred (v1 gaps)

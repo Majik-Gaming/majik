@@ -1,12 +1,14 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -29,8 +31,7 @@ namespace Majik.Core.Tests.CardData;
 ///     sacrifice additional cost and one 1..1 target request.
 ///   - Resolution: target artifact → destroyed; Aura sacrificed.
 ///   - Resolution: target enchantment → destroyed; Aura sacrificed.
-///   - Resolution: target creature (illegal pick) → no destroy, Aura
-///     still sacrificed (CR 608.2b).
+///   - Activation: an illegal target refuses the activation before payment (CR 602.2b).
 ///   - Resolution: target off battlefield at resolution → no destroy,
 ///     Aura still sacrificed (CR 608.2b).
 /// </summary>
@@ -46,7 +47,7 @@ public class AuraOfSilenceTests
     [Fact]
     public void AuraOfSilence_IsEnchantment_AtOneWW()
     {
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
 
         aura.Name.Should().Be("Aura of Silence");
         aura.ManaCost.Should().Be("{1}{W}{W}");
@@ -76,7 +77,7 @@ public class AuraOfSilenceTests
     {
         // Alice has Aura of Silence on the battlefield. Bob casts an
         // artifact spell — its effective cost should be +{2}.
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
         _alice.Zones.Battlefield.AddCard(aura);
         aura.SetZone(ZoneType.Battlefield);
 
@@ -94,7 +95,7 @@ public class AuraOfSilenceTests
     [Fact]
     public void CostIncrease_OpponentEnchantmentSpell_PaysTwoMore()
     {
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
         _alice.Zones.Battlefield.AddCard(aura);
         aura.SetZone(ZoneType.Battlefield);
 
@@ -114,7 +115,7 @@ public class AuraOfSilenceTests
     {
         // Alice controls Aura of Silence and casts her own artifact —
         // "your opponents cast" means Alice is exempt.
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
         _alice.Zones.Battlefield.AddCard(aura);
         aura.SetZone(ZoneType.Battlefield);
 
@@ -134,7 +135,7 @@ public class AuraOfSilenceTests
     {
         // Bob casts a creature spell — not artifact, not enchantment —
         // surcharge does not apply.
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
         _alice.Zones.Battlefield.AddCard(aura);
         aura.SetZone(ZoneType.Battlefield);
 
@@ -156,7 +157,7 @@ public class AuraOfSilenceTests
         // they ARE taxed. Walking Ballista's printed cost is {X}{X} so the
         // baked-in generic component is 0; the +{2} surcharge is what
         // we're asserting on.
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
         _alice.Zones.Battlefield.AddCard(aura);
         aura.SetZone(ZoneType.Battlefield);
 
@@ -181,7 +182,7 @@ public class AuraOfSilenceTests
         // Aura of Silence is in Alice's hand — it must not tax anything.
         // CostReduction.GetEffectiveCost only scans permanents on the
         // battlefield, so the static is automatically inert off-battlefield.
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
         _alice.Zones.Hand.AddCard(aura);
         aura.SetZone(ZoneType.Hand);
 
@@ -203,17 +204,14 @@ public class AuraOfSilenceTests
     [Fact]
     public void AuraOfSilence_HasSingleSacrificeAbility_WithOneTarget()
     {
-        var aura = AuraOfSilenceFactory.Create(_alice);
+        var aura = (Enchantment)NamedCardFactory.Create("Aura of Silence", _alice);
 
         var abilities = aura.Abilities.OfType<ActivatedAbility>().ToList();
         abilities.Should().HaveCount(1);
 
         var ab = abilities[0];
-        ab.Costs.OfType<AdditionalCost>()
-            .Should().ContainSingle(x => x.CostType == AdditionalCostType.Sacrifice,
-                "the printed cost is 'Sacrifice Aura of Silence'");
-        ab.Costs.OfType<ManaCostCost>().Should().BeEmpty(
-            "the ability carries no mana component");
+        var frame = ab.Definition.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Costs.Should().Equal(CostDef.SacrificeSelf.ThisEnchantment);
 
         ab.TargetRequests.Should().ContainSingle();
         ab.TargetRequests[0].MinTargets.Should().Be(1);
@@ -222,109 +220,57 @@ public class AuraOfSilenceTests
             .Contain("artifact").And.Contain("enchantment");
     }
 
-    [Fact]
-    public void Activate_DestroysTargetArtifact_AndSacrificesSelf()
+    [Theory]
+    [InlineData("Sol Ring")]
+    [InlineData("Glorious Anthem")]
+    public async Task Activate_DestroysTargetPermanent_AndSacrificesSelf(string name)
     {
-        var trinket = new Artifact("Bob's Trinket", "{2}");
-        trinket.SetOwner(_bob);
-        trinket.SetController(_bob);
-        _bob.Zones.Battlefield.AddCard(trinket);
-        trinket.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var target = game.Place(game.Bob, name);
+        var aura = game.Place(game.Alice, "Aura of Silence");
+        var ability = Assert.Single(aura.Abilities.OfType<ActivatedAbility>());
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
 
-        var aura = AuraOfSilenceFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(aura);
-        aura.SetZone(ZoneType.Battlefield);
-
-        var ab = aura.Abilities.OfType<ActivatedAbility>().Single();
-        ab.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { trinket } });
-        ab.Resolve();
-
-        trinket.Zone.Should().Be(ZoneType.Graveyard);
-        _bob.Zones.Graveyard.GetCards().Should().Contain(trinket);
-        _bob.Zones.Battlefield.GetCards().Should().NotContain(trinket);
-
-        aura.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aura);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(aura);
+        Assert.True(await game.ActivateAsync(game.Alice, ability, target));
+        // CR 602.2b, 701.16a. Payment makes the sacrifice before the ability resolves.
+        var sacrifice = Assert.Single(sacrifices);
+        Assert.Same(aura, sacrifice.SacrificedCard);
+        Assert.Same(game.Alice, sacrifice.SacrificingPlayer);
+        Assert.False(sacrifice.WasToken);
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+        Assert.Equal(ZoneType.Battlefield, target.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
+        Assert.Single(sacrifices);
     }
 
     [Fact]
-    public void Activate_DestroysTargetEnchantment_AndSacrificesSelf()
+    public async Task Activate_IllegalTargetCannotBeChosen()
     {
-        var ench = new Enchantment("Bob's Enchant", "{1}{G}");
-        ench.SetOwner(_bob);
-        ench.SetController(_bob);
-        _bob.Zones.Battlefield.AddCard(ench);
-        ench.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Bob, "Sol Ring");
+        var aura = game.Place(game.Alice, "Aura of Silence");
+        var ability = Assert.Single(aura.Abilities.OfType<ActivatedAbility>());
 
-        var aura = AuraOfSilenceFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(aura);
-        aura.SetZone(ZoneType.Battlefield);
-
-        var ab = aura.Abilities.OfType<ActivatedAbility>().Single();
-        ab.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { ench } });
-        ab.Resolve();
-
-        ench.Zone.Should().Be(ZoneType.Graveyard);
-        _bob.Zones.Graveyard.GetCards().Should().Contain(ench);
-        aura.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aura);
+        Assert.False(await game.ActivateAsync(game.Alice, ability, bear));
+        Assert.Equal(ZoneType.Battlefield, aura.Zone);
+        Assert.Equal(ZoneType.Battlefield, bear.Zone);
     }
 
     [Fact]
-    public void Activate_IllegalCreatureTarget_DestroyNoOp_StillSacrifices()
+    public async Task Activate_TargetLeftBattlefield_AuraWasAlreadySacrificed()
     {
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_bob);
-        bear.SetController(_bob);
-        _bob.Zones.Battlefield.AddCard(bear);
-        bear.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var target = game.Place(game.Bob, "Sol Ring");
+        var aura = game.Place(game.Alice, "Aura of Silence");
+        var ability = Assert.Single(aura.Abilities.OfType<ActivatedAbility>());
 
-        var aura = AuraOfSilenceFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(aura);
-        aura.SetZone(ZoneType.Battlefield);
+        Assert.True(await game.ActivateAsync(game.Alice, ability, target));
+        game.Leave(target, ZoneType.Hand);
+        await game.ResolveAsync();
 
-        var ab = aura.Abilities.OfType<ActivatedAbility>().Single();
-        ab.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { bear } });
-        ab.Resolve();
-
-        bear.Zone.Should().Be(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.GetCards().Should().Contain(bear);
-
-        aura.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aura);
-    }
-
-    [Fact]
-    public void Activate_TargetLeftBattlefield_DestroyNoOp_StillSacrifices()
-    {
-        var trinket = new Artifact("Trinket", "{1}");
-        trinket.SetOwner(_bob);
-        trinket.SetController(_bob);
-        _bob.Zones.Battlefield.AddCard(trinket);
-        trinket.SetZone(ZoneType.Battlefield);
-
-        var aura = AuraOfSilenceFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(aura);
-        aura.SetZone(ZoneType.Battlefield);
-
-        var ab = aura.Abilities.OfType<ActivatedAbility>().Single();
-        ab.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { trinket } });
-
-        // Target leaves before resolution.
-        _bob.Zones.Battlefield.RemoveCard(trinket);
-        _bob.Zones.Hand.AddCard(trinket);
-        trinket.SetZone(ZoneType.Hand);
-
-        // #4601 — the sacrifice is the activation cost (CR 602.2b), paid on
-        // activation; the ability whose only target left does not resolve (CR 608.2b).
-        foreach (var c in ab.Costs) c.Pay(_alice);
-        ab.Resolve();
-
-        trinket.Zone.Should().Be(ZoneType.Hand);
-        _bob.Zones.Graveyard.GetCards().Should().NotContain(trinket);
-
-        aura.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aura);
+        Assert.Equal(ZoneType.Hand, target.Zone);
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
     }
 }

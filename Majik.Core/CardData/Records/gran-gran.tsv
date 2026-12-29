@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gran-Gran	hash	330e9fe8cbaf4834	
+Gran-Gran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Legendary Creature — Human Peasant Ally 1/2
+Gran-Gran	1	family:triggered(watched-event;Whenever ~ becomes tapped^ draw a card^ then discard a card.)	Whenever Gran-Gran becomes tapped, draw a card, then discard a card.
+Gran-Gran	2	family:battlefield-spell-price(Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.)	Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.

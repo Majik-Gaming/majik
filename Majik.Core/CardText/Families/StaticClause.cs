@@ -32,8 +32,19 @@ internal static partial class StaticClause
         || text.Contains(DuringYourTurn, StringComparison.Ordinal)
         || text.Contains(DuringOtherTurns, StringComparison.Ordinal);
 
-    internal static string? Label(string text) =>
-        AbilityWord().Match(text) is { Success: true } label ? label.Groups["word"].Value : null;
+    // CR 207.2c, 715.2: an ability word can be ignored by the rules, but a keyword
+    // that limits the ability or a chapter mark is part of the ability's meaning.
+    internal static bool TryStripLabel(string text, out string body, out string? label)
+    {
+        body = text;
+        label = null;
+        if (LineSplitter.IsChapter(text)) return false;
+        if (AbilityWord().Match(text) is not { Success: true } match) return true;
+        label = match.Groups["word"].Value;
+        if (TriggeredFrameFamily.IsRestrictingWord(label)) return false;
+        body = text[match.Length..];
+        return true;
+    }
 
     internal static string WithLabel(string line, string? label) => label is null ? line : label + WordDash + line;
 

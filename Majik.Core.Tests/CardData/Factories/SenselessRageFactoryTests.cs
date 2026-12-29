@@ -136,8 +136,7 @@ public class SenselessRageFactoryTests
     {
         var aura = SenselessRageFactory.Create(_alice);
 
-        MadnessCatalog.HasMadness(aura).Should().BeTrue();
-        MadnessCatalog.CostFor(aura).Should().Be(ManaCost.Parse("{1}{R}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(aura.Name)?.OracleText).Should().Be(ManaCost.Parse("{1}{R}"));
     }
 
     // -----------------------------------------------------------------------

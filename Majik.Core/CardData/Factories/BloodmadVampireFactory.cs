@@ -7,7 +7,7 @@ using Majik.Core.Players;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>Bloodmad Vampire's combat-damage frame (CR 510.2, 603.2). Madness is intrinsic through
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (CR 702.35).</summary>
+/// the printed madness cost (CR 702.35).</summary>
 [CardName("Bloodmad Vampire")]
 public static class BloodmadVampireFactory
 {

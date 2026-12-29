@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ultimate Green Goblin	hash	a7e5fd47a227373e	
+Ultimate Green Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/R}{B/R} Legendary Creature — Goblin Villain 5/4
+Ultimate Green Goblin	1	family:triggered(watched-event;At the beginning of your upkeep^ discard a card^ then create a Treasure token.)	At the beginning of your upkeep, discard a card, then create a Treasure token.
+Ultimate Green Goblin	2	family:discard-cast(Mayhem {2}{B/R})	Mayhem {2}{B/R}

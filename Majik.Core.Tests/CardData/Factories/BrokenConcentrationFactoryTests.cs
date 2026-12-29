@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// The counter body is the archetypal hard counter — identical shape to
 /// <see cref="SawItComingFactory"/> (no type filter, any spell is a legal
 /// target). Madness (CR 702.35) is intrinsic to the engine (the
-/// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> funnel + MadnessCatalog)
+/// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> funnel + the printed madness line)
 /// and is covered by MadnessDiscardFunnelTests — these tests exercise only the
 /// "Counter target spell." body + the card identity.
 ///

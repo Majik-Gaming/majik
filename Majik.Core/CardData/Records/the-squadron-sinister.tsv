@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Squadron Sinister	hash	196b8d1ac53d46bd	
+The Squadron Sinister	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{R} Legendary Creature — Human Villain 5/5
+The Squadron Sinister	1	family:combat-keyword(flying;haste)	Flying, haste
+The Squadron Sinister	2	family:static-bonus(of other_Villains_you_control +2/+2 flying|haste)	Other Villains you control get +2/+2 and have flying and haste.
+The Squadron Sinister	3	family:discard-cast(Mayhem {3}{U}{R})	Mayhem {3}{U}{R}

@@ -1,0 +1,11 @@
+Majik.Core/CardText/Families/CostModifierFamily.BattlefieldPrices.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 601.2f: printed battlefield costs quoted and paid at two and four seats
+Majik.Core.Api.Tests/Families/BattlefieldSpellPricesInAGameTests.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 601.2f: battlefield price games
+Majik.Core.Api.Tests/Families/BattlefieldSpellPricesInAGameTests.BotsAndCost.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 601.2f: public bot forecasts and cost quote measurements
+Majik.Core/Definitions/Frames/CostModifierDef.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 109.5, 601.2f: the applicable caster, origin and announced spell
+Majik.Core/Costs/CostReductionAbility.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 118.7, 601.2f: the quote and payment use the same modifiers
+Majik.Core/Players/Agents/BotPolicies/StaticSpellPrice.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 601.2f: bot price forecasts use visible cards
+Majik.Core/Players/Agents/BotPolicies/PlaySpellDiscountFirst.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 601.2f: bot sequences affordable discounts
+Majik.Core.Tests/Multiplayer/ThreeSeatBattlefieldSpellPriceTests.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatBattlefieldSpellPriceTests	-	CR 102.2: both opponents affected independently
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/CostSpellKeywordReads.cs	Majik.Core.Api.Tests	class	Families.SecondEffectAuditTests	-	CR 601.2a: the chosen face supplies the spell's keywords
+Majik.Core.Api.Tests/Families/SecondEffects/Games/BattlefieldSpellPriceSecondEffects.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 109.5 and 601.2a: source control and a chosen face
+Majik.Core.Api.Tests/Families/BattlefieldSpellPricesInAGameTests.Edges.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 107.4f, 404.2, 601.2f: the whole discount in the largest X, Phyrexian symbols and the bot's own tax

@@ -116,9 +116,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     {
         if (card is null || !StaticClause.MayHaveGuard(text) || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
-        var word = StaticClause.Label(bare);
-        if (word is not null && TriggeredFrameFamily.IsRestrictingWord(word)) return null;
-        var line = word is null ? bare : bare[(word.Length + StaticClause.WordDash.Length)..];
+        if (!StaticClause.TryStripLabel(bare, out var line, out var word)) return null;
         LineReading? accepted = null;
         foreach (var (guard, body) in StaticClause.SplitGuard(line))
         {

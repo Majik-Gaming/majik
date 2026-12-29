@@ -128,6 +128,27 @@ public sealed class MadnessInAGameTests
         Assert.Equal(20, table.Bob.LifeTotal);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task MadnessUsesThePrintedPriceWithTaxesAndDiscounts(bool extraLand, bool discount)
+    {
+        var battlefield = new List<string> { "Mountain", "Thalia, Guardian of Thraben" };
+        if (extraLand) battlefield.Add("Mountain");
+        if (discount) battlefield.Add("Goblin Electromancer");
+        var table = Overfull(2, ["Fiery Temper"], [.. battlefield]);
+        using var facade = table.Facade;
+        Discarding(table, "Fiery Temper");
+
+        await table.RunAsync(_ => null, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        var affordable = extraLand || discount;
+        Assert.Equal(affordable ? 1 : 0, CastOffers(table).Count);
+        Assert.Equal(affordable ? 17 : 20, table.Bob.LifeTotal);
+    }
+
     [Fact]
     public async Task SeveralDiscardedTogetherAreEachDecided()
     {
@@ -250,7 +271,11 @@ public sealed class MadnessInAGameTests
         var table = Overfull(4, ["Blazing Rootwalla"], "Rest in Peace");
         using var facade = table.Facade;
         var rootwalla = Discarding(table, "Blazing Rootwalla")[0];
-        table.ModeAnswer = 1;
+        table.Observe = prompt =>
+        {
+            table.ModeAnswer = prompt.ModeOptions?.FirstOrDefault(option => option.Text == Decline)?.Index
+                ?? prompt.ModeOptions?.FirstOrDefault(option => option.Text.StartsWith("Madness:", StringComparison.Ordinal))?.Index;
+        };
 
         await table.RunAsync(_ => null, maxTurns: 2);
 

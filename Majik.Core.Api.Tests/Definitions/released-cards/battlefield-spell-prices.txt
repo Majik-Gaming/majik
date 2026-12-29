@@ -1,0 +1,45 @@
+# Permanents that make other spells cost more or less to cast.
+Alabaster Leech
+Andradite Leech
+Arcane Melee
+Aura of Silence
+Centaur Omenreader
+Chill
+Derelor
+Edgewalker
+Feroz's Ban
+Geist-Fueled Scarecrow
+Geyser Drake
+Glowrider
+God-Pharaoh's Statue
+Gran-Gran
+Grand Arbiter Augustin IV
+Helm of Awakening
+Herald of Slaanesh
+High Seas
+Highspire Bell-Ringer
+Irini Sengir
+It That Heralds the End
+Jade Leech
+Jhoira's Familiar
+Krosan Drover
+Lodestone Golem
+Melek, Reforged Researcher
+Naiad of Hidden Coves
+Patrician Geist
+Ragemonger
+Raging Battle Mouse
+Ruby Leech
+Sapphire Leech
+Shadow in the Warp
+Spectacle Mage
+Squeeze
+Stone Calendar
+Thalia, Guardian of Thraben
+Thalia, the Survivor
+Thorn of Amethyst
+Urza's Filter
+Uthros Psionicist
+Vryn Wingmare
+Warden of Evos Isle
+Watcher of the Spheres

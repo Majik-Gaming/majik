@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urza's Filter	hash	8a714799dca2bdb9	
+Urza's Filter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Urza's Filter	1	family:battlefield-spell-price(Multicolored spells cost {2} less to cast.)	Multicolored spells cost {2} less to cast.

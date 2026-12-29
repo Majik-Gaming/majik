@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// <b>Madness {2}{R} (CR 702.35)</b> is intrinsic — the central discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> consults
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> by name ("Reckless Wurm" is
+/// the printed madness cost ("Reckless Wurm" is
 /// catalogued at {2}{R}). No factory code is needed for it and none is added
 /// here.
 /// </summary>

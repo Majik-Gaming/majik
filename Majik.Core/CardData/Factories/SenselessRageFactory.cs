@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Madness — intrinsic, NOT wired here (CR 702.35)
 ///
 /// Madness {1}{R} works for every catalogued card via
-/// <c>Majik.Core/Keywords/MadnessCatalog.cs</c> (name → cost) consulted by
+/// the printed madness line consulted by
 /// the central discard funnel (<c>Fx.DiscardCard</c>). Senseless Rage is
 /// catalogued at {1}{R}, so the "Madness {1}{R}" line is honoured
 /// intrinsically on any real discard — no per-card replacement wiring is

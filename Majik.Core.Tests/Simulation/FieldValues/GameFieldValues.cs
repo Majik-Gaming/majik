@@ -121,6 +121,12 @@ internal sealed class FlashbackValue : FieldValue<FlashbackDescriptor>
     protected override FlashbackDescriptor Make(FieldPosition p) => new(ManaCost.Parse("{4}{U}"), default, "{4}{U}");
 }
 
+internal sealed class DiscardCastPricesValue : FieldValue<Card.DiscardCastPrices>
+{
+    protected override Card.DiscardCastPrices Make(FieldPosition p) =>
+        new(ManaCost.Parse("{B}"), new MayhemAlternativeCost(ManaCost.Parse("{1}{R}")));
+}
+
 internal sealed class SuspendValue : FieldValue<SuspendAlternativeCost>
 {
     protected override SuspendAlternativeCost Make(FieldPosition p) => new(3, ManaCost.Parse("{U}"));
