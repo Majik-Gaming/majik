@@ -101,6 +101,7 @@ public static class BringToLightFactory
         var card = new Sorcery(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
+        card.PaymentWish = new(Payments.PaymentMeasure.Colors);
         return card;
     }
 

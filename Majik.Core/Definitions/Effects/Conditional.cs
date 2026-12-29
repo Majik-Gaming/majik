@@ -17,6 +17,8 @@ public abstract partial record EffectDef
         internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX;
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
         internal override bool CopiesTriggeringCast => Then.CopiesTriggeringCast;
+        internal override Payments.PaymentPreference? PaymentWish =>
+            (Condition as ConditionDef.CountAtLeast)?.PaymentWish() ?? Then.PaymentWish;
         internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
         internal override IEnumerable<LinkDef> Links => Then.Links;

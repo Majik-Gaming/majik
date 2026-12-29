@@ -180,6 +180,24 @@ public sealed class AlchemistsTalentInAGameTests
         Lives(game).Should().Equal(20, 18, 18, 18);
     }
 
+    // CR 601.2h: the engine's payment spends the Treasure's mana when other mana floats too, for each spell of the turn.
+    [Fact]
+    public async Task TheProposalSpendsTreasureManaOnEverySpell()
+    {
+        using var game = new TestGame();
+        await LevelThree(game);
+        for (var casts = 1; casts <= 2; casts++)
+        {
+            game.AddMana(game.Alice, "GG");
+            await Tap(game, game.Alice, NewTreasure(game, game.Alice), "GG");
+            (await game.CastAsync(game.Alice, game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand))).Should().BeTrue();
+            await game.ResolveAsync();
+            game.Alice.EmptyManaPool();
+
+            Lives(game).Should().Equal(20, 20 - 2 * casts);
+        }
+    }
+
     [Fact]
     [Validates(Talent, 5)]
     public async Task ASpellPaidWithoutTreasureManaBurnsNoOne()

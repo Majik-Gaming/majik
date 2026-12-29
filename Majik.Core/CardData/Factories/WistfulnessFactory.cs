@@ -95,6 +95,7 @@ public static class WistfulnessFactory
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
+        card.PaymentWish = Payments.PaymentPreference.OfAmounts("{G}{G}", "{U}{U}");
 
         // ----------------------------------------------------------------
         // Evoke {G/U}{G/U} — CR 702.74. Marker + printed sacrifice trigger.

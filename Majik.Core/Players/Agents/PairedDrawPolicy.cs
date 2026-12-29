@@ -79,7 +79,7 @@ public static class PairedDrawPolicy
     }
 
     // Reserve library cards already committed by the defined objects on the stack.
-    private static int CommittedTakes(GameContext ctx, Player self)
+    internal static int CommittedTakes(GameContext ctx, Player self)
     {
         if (ctx.Stack.IsEmpty) return 0;
         var taken = 0;

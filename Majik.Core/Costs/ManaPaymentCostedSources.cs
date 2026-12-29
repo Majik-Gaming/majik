@@ -72,6 +72,7 @@ public sealed partial class ManaPaymentResolver
         var outputs = Outputs(free);
         var (prices, budget) = Resources(free, opening, life, keepLastLife, fixedDamage);
         List<IManaAbility>? best = null;
+        int[]? bestPicks = null;
         foreach (var plain in cost.HybridResolutions())
         {
             if (SearchPayment(outputs, counts, plain, everySource, required, prices, budget, limitStatus) is not { } picks) continue;
@@ -79,10 +80,26 @@ public sealed partial class ManaPaymentResolver
             for (var i = 0; i < picks.Length; i++)
                 if (picks[i] >= 0) selected.Add(free[i][picks[i]]);
             var order = best is null ? -1 : (selected.Count, Price(selected)).CompareTo((best.Count, Price(best)));
-            if (order < 0 || (order == 0 && cost.HasSpendColors && ChoiceCount(selected) < ChoiceCount(best!)))
+            if (order < 0 || order == 0 && (
+                    cost.HasSpendColors && ChoiceCount(selected) < ChoiceCount(best!)
+                    || cost.HasPlanningResolutions && Earlier(picks, bestPicks!)))
+            {
                 best = selected;
+                bestPicks = picks;
+            }
             if (anyWitness) break;
         }
+        // Equivalent receipt goals keep the planner's source and output order.
+        static bool Earlier(int[] candidate, int[] previous)
+        {
+            for (var i = 0; i < candidate.Length; i++)
+            {
+                if (candidate[i] == previous[i]) continue;
+                return candidate[i] >= 0 && (previous[i] < 0 || candidate[i] < previous[i]);
+            }
+            return false;
+        }
+
         static int ChoiceCount(IEnumerable<IManaAbility> steps) =>
             steps.OfType<ProjectedManaAbility>().Sum(a => a.Bundle.Choices.Count);
 
@@ -394,6 +411,8 @@ public sealed partial class ManaPaymentResolver
         private readonly int _allowance = states;
         internal int Remaining { get; private set; } = states;
         internal OrderedSearchStop Stop { get; private set; }
+
+        internal bool PreferenceWasLimited { get; set; }
 
         internal int Used => _allowance - Remaining;
 

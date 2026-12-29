@@ -97,6 +97,10 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
     # Per-card tables depend on the records and families as well as the tests.
     guards+=(WholeCards.WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads)
 
+    # A new reader of spell payment must also reach the proposal.
+    add_guard PaymentPreferenceGuardTests.EveryDefinedReaderOfPaymentCompositionReachesThePlanner \
+        '^(Majik\.Core/(Definitions|Payments|CardData/Defined)/|Majik\.Core\.Api\.Tests/PaymentPreferenceGuardTests\.cs$)'
+
     # Guard classification reads the compiled tests and follows shared test helpers.
     add_guard GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait \
         '^(Majik\.Core\.Api\.Tests|Majik\.TestSupport)/.*\.(cs|csproj)$'

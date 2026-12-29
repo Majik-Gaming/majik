@@ -24,20 +24,28 @@ public abstract partial record QuantityDef
 
         internal abstract int Measure(ManaSpent spent);
 
+        internal abstract override Payments.PaymentPreference? PaymentWish { get; }
+
         internal sealed record Colors : CastManaSpent
         {
+            internal override Payments.PaymentPreference? PaymentWish => new(Payments.PaymentMeasure.Colors);
+
             internal override int Measure(ManaSpent spent) => spent.IsEmpty ? 0 : spent.DistinctColors.Count;
             internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.CastManaSpent.Colors()";
         }
 
         internal sealed record Total : CastManaSpent
         {
+            internal override Payments.PaymentPreference? PaymentWish => null;
+
             internal override int Measure(ManaSpent spent) => spent.Total;
             internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.CastManaSpent.Total()";
         }
 
         internal sealed record OfColor(ManaColor Color) : CastManaSpent
         {
+            internal override Payments.PaymentPreference? PaymentWish => new(Payments.PaymentMeasure.OfColor, Color);
+
             internal override int Measure(ManaSpent spent) => spent.OfColor(Color);
             internal override string SourceIn(DefinitionSourceWriter writer) =>
                 writer.Using("Majik.Core.ValueObjects", $"new QuantityDef.CastManaSpent.OfColor(ManaColor.{Color})");
@@ -46,6 +54,8 @@ public abstract partial record QuantityDef
         /// <summary>"At least three mana of the same color was spent" asks the most of any one color.</summary>
         internal sealed record MostOfAColor : CastManaSpent
         {
+            internal override Payments.PaymentPreference? PaymentWish => new(Payments.PaymentMeasure.MostOfAColor);
+
             internal override int Measure(ManaSpent spent) => spent.MostOfAColor;
             internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.CastManaSpent.MostOfAColor()";
         }

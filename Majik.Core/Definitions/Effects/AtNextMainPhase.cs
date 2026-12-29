@@ -61,6 +61,8 @@ public abstract partial record EffectDef
     /// (CR 608.2h).</summary>
     public sealed record Draw(QuantityDef Count) : EffectDef
     {
+        internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Count is QuantityDef.Fixed cards ? cards.Value : 1;
 
         internal override double OpenHitReward => Count is QuantityDef.Fixed cards
