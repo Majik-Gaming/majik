@@ -32,7 +32,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     {
         // The Commander bot decks (majik.project#124): each line is proved by its card's real-game tests;
         // Enchant, Delve and typecycling have no enforcement row yet.
-        ["All That Glitters|Enchant"] = "#4990",
         ["Ethereal Armor|Enchant"] = "#4990",
         ["Generous Ent|Forestcycling"] = "#4990",
     };

@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>Trample</b> (CR 702.19) as a <see cref="KeywordAbility"/> marker,
 ///   read by the combat-damage assignment path (same posture as
-///   <see cref="AkoumWarriorFactory"/> / <see cref="AkromaAngelOfWrathFactory"/>).
+///   <see cref="AkoumWarriorFactory"/> / AkromaAngelOfWrath).
 /// CR 604.3 — the characteristic-defining ability is the card's own
 /// (<see cref="CharacteristicPowerToughness"/>), declared in <c>Create</c>: it
 /// works in every zone, and on the battlefield applies in layer 7a
