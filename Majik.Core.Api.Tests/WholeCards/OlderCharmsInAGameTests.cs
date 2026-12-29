@@ -82,8 +82,8 @@ public sealed class OlderCharmsInAGameTests
         var log = new DecisionLog();
         log.Attach(game.Game);
         await ScenarioKit.Cast(game, game.Alice, "Kolaghan's Command", "1BR", creature, game.Bob);
-        var prompt = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOption>()
-            .Where(option => option.Context.Reason == DecisionReason.Modes));
+        var prompt = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOption>(),
+            option => option.Context.Reason == DecisionReason.Modes);
 
         Assert.Equal(4, prompt.Options.Count);
         Assert.False(prompt.Check([0]).IsLegal);

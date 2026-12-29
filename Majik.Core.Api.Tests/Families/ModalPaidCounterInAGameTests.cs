@@ -128,8 +128,8 @@ public sealed class ModalPaidCounterInAGameTests
 
         Assert.True(await game.CastAsync(game.Alice, counter));
 
-        var modes = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOption>()
-            .Where(decision => decision.Context.Reason == DecisionReason.Modes));
+        var modes = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOption>(),
+            decision => decision.Context.Reason == DecisionReason.Modes);
         Assert.Equal("Izzet Charm deals 2 damage to target creature.", modes.Options[1]);
         Assert.False(modes.Check([1]).IsLegal);
         Assert.True(modes.Check([2]).IsLegal);
