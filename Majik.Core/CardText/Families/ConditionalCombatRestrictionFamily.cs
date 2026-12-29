@@ -124,15 +124,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     /// <summary>A condition about the defending player is read as the same question addressed to that player.</summary>
     internal static PrintedCondition? ReadCondition(string words, CardEntity? card, bool defendingForm) =>
         ReadAnyCondition(words, card, defendingForm) is { } read
-        && ReadsDeclaration(read.Condition) ? read : null;
-
-    private static bool ReadsDeclaration(ConditionDef condition) => condition switch
-    {
-        // The shared blessing reader has games for characteristic bonuses. Declaration restrictions need their own (CR 508.1c, 509.1b).
-        ConditionDef.CitysBlessing => false,
-        ConditionDef.Joined(var left, var right, _, _) => ReadsDeclaration(left) && ReadsDeclaration(right),
-        _ => LiveDefinition.Supports(condition.AsFilter(), inAttackRule: true),
-    };
+        && LiveDefinition.Supports(read.Condition.AsFilter(), inAttackRule: true) ? read : null;
 
     // A condition only the live game reads (the hands, the turn's damage) is no rule's: a static restriction is built on a filter the layer
     // engine's view can ask, so a line that words one this way stays unread.
