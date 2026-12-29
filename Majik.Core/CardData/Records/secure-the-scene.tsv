@@ -1,0 +1,4 @@
+card	line	proved by	text
+Secure the Scene	hash	8b08113f85eb949a	
+Secure the Scene	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Secure the Scene	1	family:target-controller-spell(creature-tokens;exile target nonland permanent. Its controller creates a 1/1 white Soldier creature token)	Exile target nonland permanent. Its controller creates a 1/1 white Soldier creature token.

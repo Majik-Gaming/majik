@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BuyYourSilence", "name": "Buy Your Silence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      },
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

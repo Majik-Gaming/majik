@@ -1,0 +1,5 @@
+card	line	proved by	text
+Death Bomb	hash	f98d91a9006ca427	
+Death Bomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Death Bomb	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Death Bomb	2	family:target-controller-spell(loses-life;destroy target nonblack creature. It can't be regenerated. Its controller loses 2 life)	Destroy target nonblack creature. It can't be regenerated. Its controller loses 2 life.

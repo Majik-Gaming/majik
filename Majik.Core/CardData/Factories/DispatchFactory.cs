@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="CardCounts.CountArtifactsControlled"/>, the
 ///     shared "artifacts you control" helper.
 ///   - Exile-target-creature resolve body, identical in shape to
-///     <see cref="PathToExileFactory"/> / <see cref="FellFactory"/>.
+///     Path to Exile / <see cref="FellFactory"/>.
 ///
 /// ## Metalcraft semantics
 ///
