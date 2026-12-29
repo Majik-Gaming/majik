@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spitting Earth	hash	12d1ab54f1593563	
+Spitting Earth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Spitting Earth	1	family:spell-instruction(damage;Spitting Earth deals damage to target creature equal to the number of Mountains you control)	Spitting Earth deals damage to target creature equal to the number of Mountains you control.

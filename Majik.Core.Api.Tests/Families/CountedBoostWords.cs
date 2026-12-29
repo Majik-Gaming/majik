@@ -9,7 +9,7 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The independent board and expectation for a temporary bonus whose printed axes multiply one count.</summary>
+/// <summary>The independent board and expectation for an instruction that counts a group.</summary>
 internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
 {
     [GeneratedRegex(@"(?<slot>, where X is (?:the number of )?(?<noun>.+)$)|(?<slot> for each (?<noun>.+?))(?= until end of turn$| and gains? |$)")]
@@ -54,6 +54,9 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             {
                 switch (Noun)
                 {
+                    case "cards you've drawn this turn":
+                        game.Place(seat, "Island", ZoneType.Library);
+                        break;
                     case "card in your hand":
                     case "cards in your hand":
                         game.Place(seat, "Island", ZoneType.Hand);
@@ -67,6 +70,36 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     case "card types among cards in your graveyard":
                         game.Place(seat, "Grizzly Bears", ZoneType.Graveyard);
                         game.Place(seat, "Lightning Bolt", ZoneType.Graveyard);
+                        break;
+                    case "artifact cards in your graveyard":
+                        game.Place(seat, "Ornithopter", ZoneType.Graveyard);
+                        game.Place(seat, "Island", ZoneType.Graveyard);
+                        break;
+                    case "land cards in your graveyard":
+                        game.Place(seat, "Island", ZoneType.Graveyard);
+                        game.Place(seat, "Grizzly Bears", ZoneType.Graveyard);
+                        break;
+                    case "Arcane cards in your graveyard":
+                        game.Place(seat, "Lava Spike", ZoneType.Graveyard);
+                        game.Place(seat, "Shock", ZoneType.Graveyard);
+                        break;
+                    case "instant and sorcery cards in your graveyard":
+                        game.Place(seat, "Shock", ZoneType.Graveyard);
+                        game.Place(seat, "Divination", ZoneType.Graveyard);
+                        game.Place(seat, "Island", ZoneType.Graveyard);
+                        break;
+                    case "Wolves and Werewolves you control":
+                        PutType(game, seat, CardSubtype.Wolf);
+                        PutType(game, seat, CardSubtype.Werewolf);
+                        break;
+                    case "planeswalkers you control":
+                        var walker = CardDefinition.Planeswalker($"Witness Planeswalker {index} {copy}", "", 8).Build();
+                        game.Place(seat, (Permanent)DefinitionBuild.Build(walker, seat));
+                        break;
+                    case "equipped creatures you control":
+                        var host = (Permanent)game.Place(seat, "Grizzly Bears");
+                        var equipment = (Permanent)game.Place(seat, "Bonesplitter");
+                        using (game.Game.EnterScope()) equipment.AttachTo(host);
                         break;
                     case "basic land type among lands you control":
                     case "basic land types among lands you control":
@@ -148,11 +181,17 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         return Noun switch
         {
             "card in your hand" or "cards in your hand" => you.Zones.Hand.Count,
+            "cards you've drawn this turn" => game.Services.TurnState.CardsDrawnByPlayer(you),
             "creature card in your graveyard" or "creature cards in your graveyard" => grave.Count(c => c.HasType(CardType.Creature)),
             "permanent card in your graveyard" or "permanent cards in your graveyard" =>
                 grave.Count(c => new[] { CardType.Artifact, CardType.Battle, CardType.Creature,
                     CardType.Enchantment, CardType.Land, CardType.Planeswalker }.Any(c.HasType)),
             "card in your graveyard" or "cards in your graveyard" => grave.Count(),
+            "land cards in your graveyard" => grave.Count(c => c.HasType(CardType.Land)),
+            "artifact cards in your graveyard" => grave.Count(c => c.HasType(CardType.Artifact)),
+            "Arcane cards in your graveyard" => grave.Count(c => c.HasSubtype(CardSubtype.Arcane)),
+            "instant and sorcery cards in your graveyard" => grave.Count(c => c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery)),
+            "Wolves and Werewolves you control" => ours.Count(c => c.HasSubtype(CardSubtype.Wolf) || c.HasSubtype(CardSubtype.Werewolf)),
             "card types among cards in your graveyard" => DistinctCardTypes(grave),
             "basic land type among lands you control" or "basic land types among lands you control" =>
                 BasicTypes.Count(t => lands.Any(c => CurrentCharacteristics.HasSubtype(c, t))),
@@ -174,6 +213,9 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             "snow permanents you control" => ours.Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)),
             "artifacts you control" or "artifact you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Artifact)),
             "artifact creatures you control" => ours.Count(c => c.IsEffectivelyCreature() && CurrentCharacteristics.HasType(c, CardType.Artifact)),
+            "planeswalkers you control" => ours.Count(c => c.IsEffectivePlaneswalker()),
+            "equipped creatures you control" => ours.Count(c => c.IsEffectivelyCreature()
+                && board.Any(item => item.HasSubtype(CardSubtype.Equipment) && ReferenceEquals(item.AttachedTo, c))),
             "enchantment you control" or "enchantments you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Enchantment)),
             "Swamp you control" => OfSubtype(lands, CardSubtype.Swamp),
             "Forest you control" => OfSubtype(lands, CardSubtype.Forest),

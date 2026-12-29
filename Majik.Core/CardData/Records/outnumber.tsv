@@ -1,0 +1,4 @@
+card	line	proved by	text
+Outnumber	hash	98a3e8e41eb805ab	
+Outnumber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Outnumber	1	family:spell-instruction(damage;Outnumber deals damage to target creature equal to the number of creatures you control)	Outnumber deals damage to target creature equal to the number of creatures you control.

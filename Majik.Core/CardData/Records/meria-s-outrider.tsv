@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meria's Outrider	hash	9b3d57440d716e46	
+Meria's Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Elf Archer 4/4
+Meria's Outrider	1	family:combat-keyword(reach)	Reach
+Meria's Outrider	2	family:triggered(watched-event;Domain — When ~ enters^ it deals damage to each opponent equal to the number of basic land types among lands you control.)	Domain — When this creature enters, it deals damage to each opponent equal to the number of basic land types among lands you control.

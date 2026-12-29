@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiraling Embers	hash	22ce6ec7da455797	
+Spiraling Embers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery — Arcane
+Spiraling Embers	1	family:spell-instruction(damage;Spiraling Embers deals damage to any target equal to the number of cards in your hand)	Spiraling Embers deals damage to any target equal to the number of cards in your hand.

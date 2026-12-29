@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rockslide Ambush	hash	360bd69dc0018cd4	
+Rockslide Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Rockslide Ambush	1	family:spell-instruction(damage;Rockslide Ambush deals damage to target creature equal to the number of Mountains you control)	Rockslide Ambush deals damage to target creature equal to the number of Mountains you control.

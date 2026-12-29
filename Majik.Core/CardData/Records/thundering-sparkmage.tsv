@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thundering Sparkmage	hash	a0dd4161282fd83e	
+Thundering Sparkmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Wizard 2/2
+Thundering Sparkmage	1	family:triggered(watched-event;When ~ enters^ it deals X damage to target creature or planeswalker^ where X is the number of creatures in your party.)	When this creature enters, it deals X damage to target creature or planeswalker, where X is the number of creatures in your party.

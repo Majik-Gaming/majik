@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thundering Djinn	hash	3635968ec4e72d8b	
+Thundering Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Djinn 3/4
+Thundering Djinn	1	family:combat-keyword(flying)	Flying
+Thundering Djinn	2	family:triggered(watched-event;Whenever ~ attacks^ it deals damage to any target equal to the number of cards you've drawn this turn.)	Whenever this creature attacks, it deals damage to any target equal to the number of cards you've drawn this turn.

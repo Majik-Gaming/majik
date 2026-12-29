@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voldaren Ambusher	hash	56bb4f9b40658a8a	
+Voldaren Ambusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Vampire Archer 2/2
+Voldaren Ambusher	1	family:triggered(watched-event;When ~ enters^ if an opponent lost life this turn^ it deals X damage to up to one target creature or planeswalker^ where X is the number of Vampires you control.)	When this creature enters, if an opponent lost life this turn, it deals X damage to up to one target creature or planeswalker, where X is the number of Vampires you control.

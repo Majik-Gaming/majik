@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -18,11 +19,14 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class CombatDamageToOtherOpponentsInAGameTests
 {
-    [Fact]
-    public async Task ARecipientWhoConcedesDuringReplacementDoesNotCancelDamageToAnotherOpponent()
+    [Theory]
+    [InlineData(Hydra, 8, false)]
+    [InlineData("Dáin of the Ancient Halls", 1, true)]
+    public async Task ARecipientWhoConcedesDuringReplacementDoesNotCancelDamageToAnotherOpponent(
+        string name, int amount, bool dealsToDefender)
     {
         using var game = Table(4);
-        var source = (Permanent)game.Place(game.Alice, Hydra);
+        var source = (Permanent)game.Place(game.Alice, name);
         var leaving = game.Carol;
         var waiting = new PendingReplacement();
         game.SetAgent(leaving, waiting);
@@ -46,8 +50,11 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
             await turn.WaitAsync(HangGuard.Bound);
         }
         Assert.True(leaving.HasLost);
-        Assert.Same(game.Players[3], Assert.Single(damage, hit => hit.DamageType == DamageType.Ability).TargetPlayer);
-        Assert.Equal(12, game.Players[3].LifeTotal);
+        var dealt = damage.Where(hit => hit.DamageType == DamageType.Ability).ToArray();
+        Player[] recipients = dealsToDefender ? [game.Bob, game.Players[3]] : [game.Players[3]];
+        Assert.Equal(recipients, dealt.Select(hit => hit.TargetPlayer));
+        Assert.All(dealt, hit => Assert.Equal(amount, hit.Amount));
+        Assert.Equal(20 - amount, game.Players[3].LifeTotal);
     }
 
     private sealed class PendingReplacement : StubAgent, IPlayerAgent

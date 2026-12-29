@@ -1,0 +1,6 @@
+card	line	proved by	text
+Warmaker Gunship	hash	f8facda5d77e38e4	
+Warmaker Gunship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact — Spacecraft 4/3
+Warmaker Gunship	1	family:triggered(watched-event;When ~ enters^ it deals damage equal to the number of artifacts you control to target creature an opponent controls.)	When this Spacecraft enters, it deals damage equal to the number of artifacts you control to target creature an opponent controls.
+Warmaker Gunship	2	family:station()	Station
+Warmaker Gunship	3	family:station-symbol(6|4/3|1|family:combat-keyword(flying))	6+ | Flying

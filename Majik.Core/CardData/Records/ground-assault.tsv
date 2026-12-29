@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ground Assault	hash	cdaa03a451118c39	
+Ground Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Sorcery
+Ground Assault	1	family:spell-instruction(damage;Ground Assault deals damage to target creature equal to the number of lands you control)	Ground Assault deals damage to target creature equal to the number of lands you control.

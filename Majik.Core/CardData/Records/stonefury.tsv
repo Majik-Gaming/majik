@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonefury	hash	0b29a331c2ac2d67	
+Stonefury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Instant
+Stonefury	1	family:spell-instruction(damage;Stonefury deals damage to target creature equal to the number of lands you control)	Stonefury deals damage to target creature equal to the number of lands you control.
