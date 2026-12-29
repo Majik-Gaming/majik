@@ -58,13 +58,15 @@ public sealed class BotRequiredTargetsTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryDefinedHarmOfSeveral_IsHeldWithOnlyTheBotsOwn_AndCastAtOpponents(bool client)
     {
         var names = Spells();
-        names.Should().Contain(["Hex", "Dust to Dust", "Rain of Salt", "Peace and Quiet", "Rack and Ruin", "Into the Core",
+        var filter = CardFilter.Current;
+        if (!filter.IsActive) names.Should().Contain(["Hex", "Dust to Dust", "Rain of Salt", "Peace and Quiet", "Rack and Ruin", "Into the Core",
             "Violent Ultimatum", "Undo"]);
         var wrong = new List<string>();
-        foreach (var name in names)
+        foreach (var name in names.Where(filter.Lists))
         {
             using var game = Table();
             Put(game, game.Alice, Things);

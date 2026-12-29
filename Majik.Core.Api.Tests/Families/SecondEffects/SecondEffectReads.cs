@@ -36,12 +36,13 @@ internal static class SecondEffectReads
     private static readonly CharacteristicSet[] Characteristics = Enum.GetValues<CharacteristicSet>()
         .Where(flag => flag is not (CharacteristicSet.None or CharacteristicSet.All)).ToArray();
 
-    internal static IReadOnlyList<ReadSlot> Catalog()
+    internal static IReadOnlyList<ReadSlot> Catalog(IReadOnlySet<string>? names = null)
     {
         var repo = EmbeddedCardRepository.Shared;
         var slots = new List<ReadSlot>();
         foreach (var (name, record) in CardRecords.All.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
+            if (names is not null && !names.Contains(name)) continue;
             if (repo.GetByName(name) is not { IsAnotherPrinting: false } card || card.Name != name) continue;
             // The published catalog counts complete, current records. Evidence also checks game admission.
             var playable = CardRecords.Judge(card, record) is null;

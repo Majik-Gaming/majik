@@ -11,6 +11,7 @@ using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Keywords;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -203,9 +204,10 @@ public sealed class TapCostClassGuardTests
     private static readonly HashSet<string> SpellCosts = ["Battle Screech", "Group Project"];
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryImplementedCardWithATapCostIsListed()
     {
-        var found = Repo.SearchWithRules()
+        var found = CardFilter.Current.Of(Repo.SearchWithRules(), card => card.Name)
             .Where(c => (c.OracleText ?? "").Split('\n').Any(IsTapCostLine))
             .Select(c => c.Name)
             .ToList();
