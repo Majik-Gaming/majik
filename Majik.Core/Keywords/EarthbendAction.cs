@@ -95,7 +95,9 @@ public static class EarthbendAction
         // P/T / haste surface through Compute and combat. When no service is
         // wired (shape-only direct callers), the effect is skipped — the
         // counters + return trigger still apply.
-        var ces = effects ?? land.ActiveEffects;
+        var services = resolution is null ? null : ResolvingGame.Services(resolution);
+        if (resolution is not null) controller = ResolvingGame.PlayerFor(resolution, controller);
+        var ces = services?.Effects ?? effects ?? land.ActiveEffects;
         if (ces != null)
         {
             // Ensure the land consults this service for its computed
@@ -124,7 +126,7 @@ public static class EarthbendAction
         var operands = resolution is null
             ? new DelayedObjectOperands(source, about, (source.Ref, source.MdfcState?.TransformCount), ExpiresAtCleanup: false)
             : DelayedObjectOperands.Capture(resolution, source, about);
-        (controller.Game?.Services.Triggers ?? triggers ?? TriggerManagerRegistry.Get())?
+        (services?.Triggers ?? controller.Game?.Services.Triggers ?? triggers ?? TriggerManagerRegistry.Get())?
             .RegisterDelayed(new Simulation.TriggerProgram.EarthbendReturnProgram().Build(operands, controller, identity: null));
     }
 }

@@ -98,7 +98,7 @@ public static class BadgermoleCubFactory
             {
                 if (etbTrigger == null) return;
 
-                var chosen = etbTrigger.ChosenTargets;
+                var chosen = rc.Controller is null ? etbTrigger.ChosenTargets : rc.ChosenTargets;
                 if (chosen.Count == 0 || chosen[0].Count == 0) return;
 
                 // "target land you control" — any permanent whose types
@@ -117,7 +117,7 @@ public static class BadgermoleCubFactory
                 // Earthbend 1 (CR 701.66). The live CES drives the animate
                 // continuous effect; EarthbendAction falls back to the land's
                 // ActiveEffects when card.ActiveEffects is null.
-                EarthbendAction.Apply(land, controller, 1, abilitySource.ActiveEffects, rc, abilitySource);
+                EarthbendAction.Apply(land, controller, 1, abilitySource.ActiveEffects, rc, rc.Source ?? abilitySource);
             });
 
         etbTrigger = new TriggeredAbility(

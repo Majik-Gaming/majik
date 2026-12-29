@@ -1241,7 +1241,8 @@ public static class LandActivatedAbilityBinder
                 var you = rc.You(land);
                 if (!ReferenceEquals(target.Controller, you)) return;
 
-                Majik.Core.Keywords.EarthbendAction.Apply(target, you, n, ResolvingGame.Effects(rc, effects), rc, land, triggers);
+                Majik.Core.Keywords.EarthbendAction.Apply(target, you, n, ResolvingGame.Effects(rc, effects),
+                    rc, land, ResolvingGame.Triggers(rc, triggers));
             });
 
         ability = new ActivatedAbility(
