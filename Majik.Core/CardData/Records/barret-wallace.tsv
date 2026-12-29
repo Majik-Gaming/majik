@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barret Wallace	hash	0831c2a8aa2df7fe	
+Barret Wallace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Rebel 4/4
+Barret Wallace	1	family:combat-keyword(reach)	Reach
+Barret Wallace	2	family:triggered(watched-event;Whenever ~ attacks^ it deals damage equal to the number of equipped creatures you control to defending player.)	Whenever Barret Wallace attacks, it deals damage equal to the number of equipped creatures you control to defending player.

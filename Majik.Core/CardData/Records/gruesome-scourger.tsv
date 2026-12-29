@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gruesome Scourger	hash	93c1e818224ee514	
+Gruesome Scourger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Orc Warrior 3/3
+Gruesome Scourger	1	family:triggered(watched-event;When ~ enters^ it deals damage to target opponent or planeswalker equal to the number of creatures you control.)	When this creature enters, it deals damage to target opponent or planeswalker equal to the number of creatures you control.

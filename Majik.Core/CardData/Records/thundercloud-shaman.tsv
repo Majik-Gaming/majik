@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thundercloud Shaman	hash	71dc413f5fbf571f	
+Thundercloud Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Giant Shaman 4/4
+Thundercloud Shaman	1	family:triggered(watched-event;When ~ enters^ it deals damage equal to the number of Giants you control to each non-Giant creature.)	When this creature enters, it deals damage equal to the number of Giants you control to each non-Giant creature.

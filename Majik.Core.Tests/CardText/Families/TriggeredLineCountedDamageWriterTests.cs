@@ -3,6 +3,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
@@ -48,10 +49,23 @@ public sealed class TriggeredLineCountedDamageWriterTests
     [InlineData(Head + ", it deals 2 damage to any target, where X is the number of Dragons you control.")]
     [InlineData("Whenever one or more Dragons you control enter, " + Effect)]
     [InlineData("Whenever a Dragon an opponent controls enters, " + Effect)]
-    [InlineData("When this creature enters, " + Effect)]
     [InlineData("Whenever a Dragon you control enters, if you control an artifact, " + Effect)]
     public void DoesNotClaimUnsupportedFrames(string line) =>
         Family.Read(Row("Zz Fixture Dragon", "Creature — Dragon", line), line).Should().BeNull();
+
+    // "It" is the creature that entered, so the damage has no other dealer (CR 603.2, 608.2h).
+    [Fact]
+    public void ReadsItsOwnEntryWithTheSourceAsTheDealer()
+    {
+        var row = Row("Zz Fixture Dragon", "Creature — Dragon", "When this creature enters, " + Effect);
+        var expected = new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
+            new EffectDef.WhereX(
+                new QuantityDef.InView(Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardSubtype.Dragon) & ObjectFilter.YouControl))),
+                new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.AnnouncedX) { PrintedSource = "it" })
+            { AmountPlacement = CountedSentence.Placement.DefinedX },
+            Seq.Of(TargetSpec.AnyTarget()));
+        Written(row).Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(expected);
+    }
 
     [Theory]
     [InlineData("Station\n8+ | Flying\n", "")]
