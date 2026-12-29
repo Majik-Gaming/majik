@@ -17,6 +17,10 @@ public abstract partial record ConditionDef
         internal override bool AsksTheEventObject => Left.AsksTheEventObject || Right.AsksTheEventObject;
         internal override bool AsksOnlyPlayers => Left.AsksOnlyPlayers && Right.AsksOnlyPlayers;
 
+        // Each side keeps its own way of asking a player: a count reads the cast, an opponent's board the roster.
+        internal override bool HoldsFor(Player you, Card spell, IEnumerable<Player>? roster = null) =>
+            Left.HoldsFor(you, spell, roster) == Either ? Either : Right.HoldsFor(you, spell, roster);
+
         internal override bool Holds(EffectContext context) =>
             Left.Holds(context) == Either ? Either : Right.Holds(context);
 
