@@ -90,6 +90,9 @@ public static class KeywordTriggers
 
     internal static bool ReadsStandalone(string keyword) => Standalone.Contains(keyword);
 
+    internal static TriggeredAbilityDef? FrameOf(string keyword) =>
+        ByName.TryGetValue(keyword, out var entry) ? entry.Frame?.Definition : null;
+
     /// <summary>True when <paramref name="keyword"/> is one of these.</summary>
     public static bool Has(string keyword) => ByName.ContainsKey(keyword);
 

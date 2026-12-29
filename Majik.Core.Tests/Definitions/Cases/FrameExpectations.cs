@@ -92,9 +92,16 @@ internal static class FrameExpectations
         var problems = new List<string>();
         var wanted = new List<(CopyReading Reading, List<object?> Values)>();
         var replacements = 0;
-        foreach (var frame in face.Abilities.OfType<FrameDef>())
+        foreach (var ability in face.Abilities)
         {
-            if (CaseOf(what, frame, cases, problems) is not { } found) continue;
+            // CR 702.1, 707.2: a keyword that defines a frame contributes that frame in printed order.
+            var frame = ability switch
+            {
+                FrameDef printed => printed,
+                AbilityDef.Keyword keyword => KeywordTriggers.FrameOf(keyword.Name),
+                _ => null,
+            };
+            if (frame is null || CaseOf(what, frame, cases, problems) is not { } found) continue;
             reached?.Add(frame.GetType());
             var shown = found.OnACopyFor(frame);
             if (shown.IsNoGeneratedCardYet) problems.Add($"{what}: {frame.GetType().Name} is marked as on no generated card yet, and this card has it: say what a copy shows");
