@@ -129,7 +129,7 @@ public static class WrathOfTheSkiesFactory
     /// <param name="caster">Spell controller — used only as a default
     /// owner when a discovered victim has no <see cref="Card.Owner"/> set
     /// (shape-only tests with untyped controllers). Mirrors
-    /// <see cref="PerniciousDeedFactory"/>'s <c>victimOwner ?? p</c>
+    /// Pernicious Deed's <c>victimOwner ?? p</c>
     /// fallback.</param>
     /// <param name="allPlayers">All players whose battlefields should be
     /// swept. Typically <c>Game.Players</c>.</param>

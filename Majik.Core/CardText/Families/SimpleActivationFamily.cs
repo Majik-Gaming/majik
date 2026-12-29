@@ -85,7 +85,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
-                { Text = words, AsStep = true, ReadsTokenBatchAmount = TokenBatchCount.Starts(words) });
+                { Text = words, AsStep = true, ReadsTokenBatchAmount = TokenBatchCount.Starts(words), ActivatedBounds = true });
     }
 
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
@@ -95,8 +95,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
         if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
+        var sweepsByX = frame.Effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
+        // CR 107.3a: an X of the cost is the X the instruction reads, and the other way round.
         if (frame.Costs.Any(PaysTokenBatchX)
-            && (row.Partition != SimpleInstructionRows.CreatureToken || !frame.Effect.ReadsAnnouncedX)) return false;
+            ? !(sweepsByX || row.Partition == SimpleInstructionRows.CreatureToken && frame.Effect.ReadsAnnouncedX)
+            : sweepsByX) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
             return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
                 && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters)

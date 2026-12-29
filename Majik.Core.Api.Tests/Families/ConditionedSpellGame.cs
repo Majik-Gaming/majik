@@ -54,6 +54,18 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
         if (enabled && condition is ConditionDef.GraveyardCount graveyard)
             foreach (var caster in casters.Distinct()) GraveyardCountArrangement.Enable(game, caster, graveyard);
 
+        // Revolt: a permanent of each caster's leaves first.
+        if (enabled && condition is ConditionDef.CountAtLeast
+            { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.Departures } })
+            foreach (var caster in casters.Distinct()) game.Leave(game.Place(caster, "Ornithopter"), ZoneType.Graveyard);
+
+        // The target's mana value of 4 is within the raised bound only.
+        if (words.StartsWith("Destroy target creature if it has mana value ", StringComparison.Ordinal))
+        {
+            var giant = Put(game, foe, "Hill Giant");
+            return new(() => ((Permanent)giant).IsPresentOnBattlefield.ToString(), (!enabled).ToString()) { Chosen = [giant] };
+        }
+
         if (words.Contains("search your library", StringComparison.OrdinalIgnoreCase))
         {
             var count = enabled && words.Contains("up to three basic land cards", StringComparison.Ordinal) ? 3 : 1;

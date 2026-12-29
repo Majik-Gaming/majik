@@ -33,17 +33,18 @@ public abstract partial record Affected
         /// <summary>The mana value the group's permanents are held to, beside <see cref="Filter"/>; null for any.</summary>
         public ManaValueBound? ManaValue { get; init; }
 
-        /// <summary>Whether the spell's group includes this permanent in the current position. A bound of X is not known
-        /// before the cast, so it does not narrow the answer.</summary>
-        public bool Includes(Permanent permanent, Players.Player caster) =>
-            LiveDefinition.Picks(Filter, new LiveScope(null, caster, null), permanent)
-            && (ManaValue?.Value.Printed is not { } printed || Within(permanent, ManaValue!.AtLeast, printed));
+        /// <summary>Whether the group includes this permanent in the current position, of a spell <paramref name="caster"/> casts
+        /// or an ability of <paramref name="source"/>. A bound of X is not known before the announcement, so it does not narrow
+        /// the answer.</summary>
+        public bool Includes(Permanent permanent, Players.Player caster, Permanent? source = null) =>
+            LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
+            && (ManaValue?.Known(source) is not { } known || Within(permanent, known));
 
         /// <summary>Whether the group of <paramref name="entrant"/>'s own ability would include it, asked before it enters.</summary>
         internal bool IncludesItsSource(Permanent entrant, Players.Player controller) =>
             Filter is ZoneSelector { Filter: var filter }
             && LiveDefinition.Matches(filter, new LiveScope(entrant, controller, null), entrant)
-            && (ManaValue?.Value.Printed is not { } printed || Within(entrant, ManaValue!.AtLeast, printed));
+            && (ManaValue?.Value.Printed is not { } printed || Within(entrant, printed));
 
         /// <summary>Whether the group of a spell <paramref name="caster"/> would cast now has any permanent, at this
         /// <paramref name="x"/>.</summary>
@@ -54,13 +55,12 @@ public abstract partial record Affected
             foreach (var player in scope.Players)
                 foreach (var card in player.Zones.Battlefield.CardsView)
                     if (card is Permanent permanent && LiveDefinition.Picks(Filter, scope, permanent)
-                        && (ManaValue is not { } limit || Within(permanent, limit.AtLeast, bound)))
+                        && (ManaValue is null || Within(permanent, bound)))
                         return true;
             return false;
         }
 
-        private static bool Within(Permanent permanent, bool atLeast, int bound) =>
-            atLeast ? permanent.GetEffectiveManaValue() >= bound : permanent.GetEffectiveManaValue() <= bound;
+        private bool Within(Permanent permanent, int bound) => ManaValue!.Admits(permanent.GetEffectiveManaValue(), bound);
 
         /// <summary>"Each ...": the subject is singular, and its verb is "gets", not "get".</summary>
         public bool Distributive { get; }
@@ -68,7 +68,8 @@ public abstract partial record Affected
         /// <summary>The printed reference to the source, in a group that names it.</summary>
         public string? SourceReference { get; }
 
-        internal override string? SelfWords => SourceReference;
+        internal override string? SelfWords =>
+            SourceReference ?? (ManaValue?.Value as QuantityDef.SourceCounters)?.PrintedReference;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -79,8 +80,8 @@ public abstract partial record Affected
             var bound = "";
             if (ManaValue is { } mana)
             {
-                if (mana.Value.SourceIn(writer) is not { } value) return null;
-                bound = $" {{ ManaValue = new ManaValueBound({value}, AtLeast: {(mana.AtLeast ? "true" : "false")}) }}";
+                if (mana.SourceIn(writer) is not { } value) return null;
+                bound = $" {{ ManaValue = {value} }}";
             }
             return writer.Using("Majik.Core.Targeting", $"new Affected.Each(Selector.Permanents({filter}){each}{source}){bound}");
         }
@@ -95,10 +96,12 @@ public abstract partial record Affected
         internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game)
         {
             if (game.Self.Game?.Services.Effects is not { } effects) return [];
-            var scope = new LiveScope(activation.Source as Permanent, game.Self, effects);
+            var source = activation.Source as Permanent;
+            var scope = new LiveScope(source, game.Self, effects);
+            var known = ManaValue?.Known(source);
             return game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
                 .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent)
-                    && (ManaValue?.Value.Printed is not { } printed || Within(permanent, ManaValue!.AtLeast, printed)));
+                    && (known is not { } number || Within(permanent, number)));
         }
 
         /// <remarks>Every group a definition picks is picked here, so phasing, when the engine has it, needs its one check here:
@@ -117,7 +120,7 @@ public abstract partial record Affected
             if (ManaValue is { } held)
             {
                 var bound = held.Value.Evaluate(context);
-                picked = picked.Where(permanent => Within(permanent, held.AtLeast, bound));
+                picked = picked.Where(permanent => Within(permanent, bound));
             }
             return [.. picked];
         }

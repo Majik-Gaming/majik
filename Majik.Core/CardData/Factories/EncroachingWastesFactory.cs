@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "{T}: Add {C}.
 ///    {4}, {T}, Sacrifice this land: Destroy target nonbasic land."
 ///
-/// Encroaching Wastes is a gate-free sibling of <see cref="WastelandFactory"/>
+/// Encroaching Wastes is a gate-free sibling of Wasteland
 /// / <see cref="TectonicEdgeFactory"/> / <see cref="FieldOfRuinFactory"/>: a
 /// {C}-producing utility land whose second ability sacrifices itself to
 /// destroy a nonbasic land. It is implemented with the same destroy
