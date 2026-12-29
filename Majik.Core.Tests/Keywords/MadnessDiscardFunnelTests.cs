@@ -137,21 +137,24 @@ public sealed class MadnessDiscardFunnelTests
         captured[0].WasCost.Should().BeTrue("a discard cost is paid as a cost");
     }
 
-    [Fact]
-    public async Task MadnessAbility_WithoutACast_PutsTheCardIntoTheGraveyard()
+    [Theory]
+    [InlineData("Fiery Temper")]
+    [InlineData("Alms of the Vein")]
+    public async Task MadnessAbility_WithoutACast_PutsTheCardIntoTheGraveyard(string name)
     {
         WireGame();
-        var temper = _game.Place(_alice, "Fiery Temper", ZoneType.Hand);
-        Fx.DiscardCard(_alice, temper, wasCost: false);
+        var card = _game.Place(_alice, name, ZoneType.Hand);
+        Fx.DiscardCard(_alice, card, wasCost: false);
+        card.Zone.Should().Be(ZoneType.Exile);
 
-        // No {R} to pay with, so there is no cast to make (CR 702.35a).
         await _game.ResolveAsync();
 
-        temper.Zone.Should().Be(ZoneType.Graveyard);
+        card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Theory]
     [InlineData("Fiery Temper", "{R}")]
+    [InlineData("Alms of the Vein", "{B}")]
     [InlineData("Call to the Netherworld", "{0}")]
     [InlineData("Emrakul, the World Anew", "{C}{C}{C}{C}{C}{C}")]
     public void ThePhysicalPrintSuppliesTheLegacyPrice(string name, string price)

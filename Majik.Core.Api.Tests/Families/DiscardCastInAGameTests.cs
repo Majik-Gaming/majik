@@ -40,15 +40,12 @@ public sealed class DiscardCastInAGameTests
         var rootwalla = table.In(table.Alice, ZoneType.Hand, "Blazing Rootwalla");
         table.PreferTargets.Add(rootwalla.InstanceId);
         var orders = new List<PromptDto>();
-        table.ChoiceAnswer = prompt =>
+        table.Observe = prompt =>
         {
-            if (prompt.ChoiceOptions is not { Count: 2 } choices
-                || !choices.Any(option => option.Label.StartsWith("Madness", StringComparison.Ordinal)))
-                return null;
-            orders.Add(prompt);
-            var selected = choices.Single(option =>
-                option.Label.StartsWith(chooseMadness ? "Madness" : "Rest in Peace", StringComparison.Ordinal));
-            return new ChoiceCommand(prompt.ChoiceView!.Kind, [selected.Id]);
+            var selected = prompt.ModeOptions?.FirstOrDefault(option =>
+                option.Text.StartsWith(chooseMadness ? "Madness:" : "Rest in Peace:", StringComparison.Ordinal));
+            table.ModeAnswer = selected?.Index;
+            if (selected is not null) orders.Add(prompt);
         };
 
         await table.RunAsync(_ => null, maxTurns: 2);

@@ -19,8 +19,8 @@ internal sealed record DiscardCastMove : ZoneMoveIntent
     internal bool ExiledByMadness { get; init; }
 
     internal static ZoneMoveIntent WithPermission(ZoneMoveIntent move) =>
-        move.Card is Card card && (card.PrintedMadnessCost is not null || card.PrintedMayhem is not null)
-            ? new DiscardCastMove(move, card.PrintedMadnessCost, card.PrintedMayhem is not null)
+        move.Card is Card { PrintedDiscardCast: { } prices }
+            ? new DiscardCastMove(move, prices.Madness, prices.Mayhem is not null)
             : move;
 
     internal static readonly IReplacementEffect<ZoneMoveIntent> ExileForMadness = new LambdaReplacement<ZoneMoveIntent>(

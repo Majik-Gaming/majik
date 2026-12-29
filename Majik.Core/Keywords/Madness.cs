@@ -14,7 +14,7 @@ namespace Majik.Core.Keywords;
 /// CR 702.35a, madness's triggered ability: when the card is exiled as it is
 /// discarded, its owner may cast it for its madness cost while the ability
 /// resolves (CR 608.2g), and otherwise puts it into their graveyard. The static
-/// half, the discard into exile, is the discard funnel's
+/// half, the discard into exile, is applied by the discard funnel
 /// (<see cref="Primitives.Fx.DiscardCard"/>).
 /// </summary>
 [CastsWhileResolving]
@@ -52,7 +52,8 @@ internal static class Madness
         var moved = await zones.MoveCardsReportingAsync(
             [new ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = exiled }], ctx).ConfigureAwait(false);
         // CR 400.7k: an ability that looks for the discarded card finds the resulting public object.
-        if (moved is [var arrival] && arrival.Result == card.Ref && arrival.To is not (ZoneType.Hand or ZoneType.Library))
+        if (moved is [var arrival] && arrival.Result == card.Ref
+            && arrival.To is ZoneType.Battlefield or ZoneType.Graveyard or ZoneType.Exile or ZoneType.Stack or ZoneType.Command)
             card.NoteReachedByMadness(exiled);
     }
 }

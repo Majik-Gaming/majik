@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chameleon, Master of Disguise	hash	421485b5c1d554ee	
+Chameleon, Master of Disguise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Shapeshifter Villain 2/3
+Chameleon, Master of Disguise	1	family:enters-as-copy(;~short;;a;Battlefield/You;:Creature:;he;name)	You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.
+Chameleon, Master of Disguise	2	family:discard-cast(Mayhem {2}{U})	Mayhem {2}{U}

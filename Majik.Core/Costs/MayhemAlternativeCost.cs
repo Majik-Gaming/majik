@@ -13,7 +13,7 @@ internal sealed class MayhemAlternativeCost(ManaCost price) : IAlternativeCost
 
     public bool CanCastFor(ICard card, Player caster) =>
         caster.Game is { } game && card is Card { Zone: ZoneType.Graveyard } discarded
-        && ReferenceEquals(card.Owner, caster) && discarded.MayhemDiscardTurn == game.TurnNumber;
+        && ReferenceEquals(card.Owner, caster) && discarded.WasDiscardedForMayhemOn(game.TurnNumber);
 
     public void OnResolved(ICard card, Player caster) { }
 }

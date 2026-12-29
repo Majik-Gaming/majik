@@ -14,5 +14,5 @@ public static partial class SwarmBeingOfBees
         .WithSubtypes(CardSubtype.Insect, CardSubtype.Villain)
         .WithKeyword("Flash")
         .WithKeyword("Flying")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{B}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{B}")));
 }

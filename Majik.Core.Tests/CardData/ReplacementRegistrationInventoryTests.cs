@@ -46,7 +46,6 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
         ["Alms of the Vein"] = "madness: the printed madness line",
         ["Asylum Visitor"] = "madness: the printed madness line",
         ["Call to the Netherworld"] = "madness: the printed madness line",
-        ["Fiery Temper"] = "madness: the printed madness line",
         ["Muck Drubb"] = "madness: the printed madness line",
         // Not yet on the context build.
         // Wired only in an overload no game calls; each is refused as not playable.

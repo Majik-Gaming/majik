@@ -12,5 +12,5 @@ public static partial class RagingGoblinoids
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{R}", 5, 4)
         .WithSubtypes(CardSubtype.Goblin, CardSubtype.Berserker, CardSubtype.Villain)
         .WithKeyword("Haste")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{2}{R}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{2}{R}")));
 }

@@ -60,7 +60,6 @@ public sealed class UncalledOverloadGuardTests
         ["Alms of the Vein"] = Madness,
         ["Asylum Visitor"] = Madness,
         ["Call to the Netherworld"] = Madness,
-        ["Fiery Temper"] = Madness,
         ["Muck Drubb"] = Madness,
         ["Drannith Magistrate"] = Restriction,
         ["Eidolon of Rhetoric"] = Restriction,

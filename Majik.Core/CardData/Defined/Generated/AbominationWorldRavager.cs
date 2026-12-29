@@ -14,5 +14,5 @@ public static partial class AbominationWorldRavager
         .WithSubtypes(CardSubtype.Gamma, CardSubtype.Berserker, CardSubtype.Villain)
         .WithKeyword("Menace")
         .WithKeyword("Trample")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{4}{R}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{4}{R}")));
 }

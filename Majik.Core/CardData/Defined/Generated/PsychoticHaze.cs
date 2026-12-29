@@ -11,7 +11,7 @@ public static partial class PsychoticHaze
     public const string CardName = "Psychotic Haze";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{B}{B}")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{1}{B}"))
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{1}{B}")))
         .Spell(static _ => { },
             new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), distributive: true), new QuantityDef.Fixed(1)) { Players = DamagedPlayers.Each });
 }

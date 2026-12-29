@@ -11,7 +11,7 @@ public static partial class FranticPurification
     public const string CardName = "Frantic Purification";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{W}")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{W}"))
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{W}")))
         .Spell(static targets => targets.Target(DestroyTargetFamily.OfTypes(CardType.Enchantment)),
             new EffectDef.Destroy(new Affected.Target(0)));
 }

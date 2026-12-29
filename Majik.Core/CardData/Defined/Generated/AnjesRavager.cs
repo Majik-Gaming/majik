@@ -14,5 +14,5 @@ public static partial class AnjesRavager
         .WithKeyword("AttacksEachCombat")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
             new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.WholeHand, new QuantityDef.Fixed(3))))
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{1}{R}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{1}{R}")));
 }

@@ -13,5 +13,5 @@ public static partial class BaskingRootwalla
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{G}", 1, 1)
         .WithSubtypes(CardSubtype.Lizard)
         .Activated(static c => c.Mana("{1}{G}"), static t => { }, new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature, new QuantityDef.Fixed(2), new QuantityDef.Fixed(2), DurationDef.UntilEndOfTurn), TimingDef.OncePerTurn)
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{0}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{0}")));
 }

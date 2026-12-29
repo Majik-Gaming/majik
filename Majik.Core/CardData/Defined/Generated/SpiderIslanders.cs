@@ -11,5 +11,5 @@ public static partial class SpiderIslanders
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{R}", 4, 3)
         .WithSubtypes(CardSubtype.Spider, CardSubtype.Horror, CardSubtype.Citizen)
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{1}{R}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{1}{R}")));
 }

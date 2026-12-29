@@ -17,5 +17,5 @@ public static partial class UltimateGreenGoblin
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Discard(1),
                 new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Treasure))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }))
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{2}{B/R}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{2}{B/R}")));
 }

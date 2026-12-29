@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>+1/+1-until-end-of-turn self-pump</b> via
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+1, +1) on the card's
 ///   <see cref="Creature.ActiveEffects"/> (CR 602 / CR 613.1f Layer 7c) — the
-///   same self-pump shape as <see cref="BlazingRootwallaFactory"/> /
+///   same self-pump shape as <c>Blazing Rootwalla</c> /
 ///   <see cref="WallOfFireFactory"/>, just +1/+1 instead of firebreathing's
 ///   +N/+0. The effect expires at the cleanup step (CR 514.2) via
 ///   <see cref="ContinuousEffectsService.ExpireEndOfTurn"/>.
@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 /// "Hell Mongrel" → {2}{B}) consulted by the discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/>. This factory therefore
 /// implements ONLY the card's non-madness body — same posture as
-/// <see cref="BlazingRootwallaFactory"/> and <see cref="InsolentNeonateFactory"/>.
+/// <c>Blazing Rootwalla</c> and <see cref="InsolentNeonateFactory"/>.
 ///
 /// ## Implemented (v1)
 ///
@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+1, +1) against the card's
 ///   <see cref="Creature.ActiveEffects"/>; null <c>ActiveEffects</c>
 ///   (shape-only path) is a silent no-op (same posture as
-///   <see cref="BlazingRootwallaFactory"/>).
+///   <c>Blazing Rootwalla</c>).
 ///
 /// ## Deferred (v1 gaps)
 ///

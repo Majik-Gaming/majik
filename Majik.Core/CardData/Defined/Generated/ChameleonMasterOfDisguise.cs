@@ -15,5 +15,5 @@ public static partial class ChameleonMasterOfDisguise
         .WithSupertype(CardSupertype.Legendary)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Shapeshifter, CardSubtype.Villain)
         .WithAbility(new EntersAsCopyDef(CardName, ZoneType.Battlefield, CopyFrom.You, Seq.Of(new CopyKind(CardType.Creature)), new CopyExceptionsDef(Name: CardName)))
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{2}{U}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{2}{U}")));
 }

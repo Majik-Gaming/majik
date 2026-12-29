@@ -10,7 +10,7 @@ public static partial class ElectrosBolt
     public const string CardName = "Electro's Bolt";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{2}{R}")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{1}{R}"))
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{1}{R}")))
         .Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(4)));
 }

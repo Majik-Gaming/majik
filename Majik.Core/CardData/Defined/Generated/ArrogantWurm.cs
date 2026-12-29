@@ -12,5 +12,5 @@ public static partial class ArrogantWurm
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{G}{G}", 4, 4)
         .WithSubtypes(CardSubtype.Wurm)
         .WithKeyword("Trample")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{2}{G}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{2}{G}")));
 }

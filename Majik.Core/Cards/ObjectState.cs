@@ -56,14 +56,11 @@ internal sealed class ObjectState
     /// <summary>CR 400.7k — the exiled object a madness ability put here as this one.</summary>
     public ObjectRef? ReachedByMadnessFrom;
 
-    /// <summary>CR 702.187b — when this graveyard object was created by a discard.</summary>
-    public int? MayhemDiscardTurn;
-
     /// <summary>CR 400.7 — it was not cast, and nothing was chosen, revealed,
     /// permitted, used or done with it (<see cref="PermanentState.IsUnmarked"/>).</summary>
     public bool IsUnmarked => Cast is null && Spell is null && Reveals is null && Permissions is null && Exile is null
         && Choices is null && TurnUses is null && AttackedOnTurn is null
-        && ReachedByMadnessFrom is null && MayhemDiscardTurn is null && Permanent?.IsUnmarked != false;
+        && ReachedByMadnessFrom is null && Permanent?.IsUnmarked != false;
 
     /// <summary>How often <paramref name="key"/> was done on turn
     /// <paramref name="turn"/> (<see cref="TurnUses"/>).</summary>
@@ -188,7 +185,6 @@ internal sealed class ObjectState
         TurnUses = TurnUses is null ? null : new(TurnUses),
         AttackedOnTurn = AttackedOnTurn,
         ReachedByMadnessFrom = ReachedByMadnessFrom,
-        MayhemDiscardTurn = MayhemDiscardTurn,
     };
 }
 

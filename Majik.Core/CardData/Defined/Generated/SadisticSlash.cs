@@ -11,7 +11,7 @@ public static partial class SadisticSlash
     public const string CardName = "Sadistic Slash";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{3}{B}")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{1}{B}"))
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{1}{B}")))
         .Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),
             new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.Fixed(-5), new QuantityDef.Fixed(-5), DurationDef.UntilEndOfTurn));
 }

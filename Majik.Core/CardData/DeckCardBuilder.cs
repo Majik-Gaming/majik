@@ -228,7 +228,8 @@ public static class DeckCardBuilder
             if (built is Card card)
             {
                 card.PrintedDefinition = Print;
-                card.PrintedMadnessCost = CardText.DiscardCastFamily.ReadLegacyMadness(Print?.Faces[0].Printed.OracleText);
+                if (CardText.DiscardCastFamily.ReadLegacyMadness(Print?.Faces[0].Printed.OracleText) is { } madness)
+                    card.SetPrintedMadness(madness);
             }
             LibraryActionReplacement.Bind(built, Entity?.OracleText, replacements);
             AddNoMaximumHandSize(built, Entity);

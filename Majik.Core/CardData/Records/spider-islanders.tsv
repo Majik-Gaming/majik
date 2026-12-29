@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spider-Islanders	hash	0cf7ed9e92bc2153	
+Spider-Islanders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Spider Horror Citizen 4/3
+Spider-Islanders	1	family:discard-cast(Mayhem {1}{R})	Mayhem {1}{R}

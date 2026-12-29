@@ -10,7 +10,7 @@ public static partial class ViolentEruption
     public const string CardName = "Violent Eruption";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{R}{R}{R}")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{1}{R}{R}"))
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{1}{R}{R}")))
         .Spell(static targets => targets.Target(TargetSpec.AnyTarget() with { Min = 0, Max = 4 }),
             new EffectDef.DivideDamage(0, new QuantityDef.Fixed(4)));
 }

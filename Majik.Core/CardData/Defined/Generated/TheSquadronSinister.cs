@@ -19,5 +19,5 @@ public static partial class TheSquadronSinister
         .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardSubtype.Villain) & ObjectFilter.YouControl) & ObjectFilter.Other)),
             new LayerPart.PtModify(PtFormula.Of(2, 2)),
             new LayerPart.Abilities(AbilityChange.AddKeywords("Flying", "Haste")))))
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, "{3}{U}{R}"));
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Mayhem, new CostDef.Mana("{3}{U}{R}")));
 }

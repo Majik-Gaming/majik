@@ -9,6 +9,6 @@ public static partial class ObsessiveSearch
     public const string CardName = "Obsessive Search";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{U}")
-        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, "{U}"))
+        .WithAbility(new DiscardCastDef(DiscardCastKind.Madness, new CostDef.Mana("{U}")))
         .Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(1)));
 }

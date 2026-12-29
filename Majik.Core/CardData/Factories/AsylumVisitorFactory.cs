@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Costs.MadnessAlternativeCost"/> (cast from exile for {1}{B}).
 ///   The factory registers the discard-replacement on the supplied
 ///   <see cref="ReplacementBus"/> and exposes the madness cost. Same posture as
-///   <see cref="FieryTemperFactory"/>, but on a permanent — Madness is
+///   <c>Fiery Temper</c>, but on a permanent — Madness is
 ///   card-type-agnostic (the redirect is a Hand → Graveyard
 ///   <see cref="ZoneMoveIntent"/> rewrite; casting from exile resolves the
 ///   creature onto the battlefield via the normal stack path).

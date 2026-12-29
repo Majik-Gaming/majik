@@ -18,7 +18,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="BigGameHunterFactory"/> — Creature — Human Rebel
+/// Tests for <c>Big Game Hunter</c> — Creature — Human Rebel
 /// Assassin {1}{B}{B} 1/1 with an ETB "destroy target creature with power 4 or
 /// greater. It can't be regenerated." trigger.
 ///

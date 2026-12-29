@@ -150,8 +150,8 @@ public sealed class FrameBuildContext
         RefuseInASection();
         // CR 712.8a — the card's front is the face it uses in hand and graveyard.
         if (_host is not null || FaceOrdinal != 0) return;
-        if (kind == DiscardCastKind.Madness) _card.PrintedMadnessCost = price;
-        else _card.PrintedMayhem = new MayhemAlternativeCost(price);
+        if (kind == DiscardCastKind.Madness) _card.SetPrintedMadness(price);
+        else _card.SetPrintedMayhem(price);
     }
 
     internal void PrintedFlashback(CardData.FlashbackDescriptor flashback)

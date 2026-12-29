@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -20,6 +21,9 @@ public sealed class DiscardCastLineGames
 
     public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
+    internal static bool IsIndependentPrice(CardEntity card, PrintedLine line) =>
+        Selects(card) && new DiscardCastFamily().Read(card, line) is not null;
+
     public static IPlaysLine LineGame => new CardLineGame(Play);
 
     public static TheoryData<string> Cards() => [.. new DiscardCastFamily().PlayedCards().Where(CardFilter.Current.Lists)];
@@ -27,19 +31,20 @@ public sealed class DiscardCastLineGames
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task CastForThePrintedDiscardPrice(string name) =>
-        Play(name, [.. new DiscardCastFamily().All().Where(line => line.Card == name)]);
+    public Task CastForThePrintedDiscardPrice(string name) => Play(name, []);
 
     private static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var family = new DiscardCastFamily();
+        if (lines.Count == 0) lines = family.LinesOf(name);
+        Assert.NotEmpty(lines);
         foreach (var line in lines)
         {
             var frame = (Majik.Core.Definitions.DiscardCastDef)family.Define(line.Reading)!.Value.Single();
-            var price = ManaCost.Parse(frame.Price);
+            var price = ManaCost.Parse(frame.Price.Cost);
             var madness = frame.Kind == Majik.Core.Definitions.DiscardCastKind.Madness;
-            using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library), new TestSeat(Deck: ScenarioKit.Library));
+            using var game = Table.New(deck: ScenarioKit.Library);
             var owner = game.Alice;
             var card = game.Place(owner, row.Name, ZoneType.Hand);
             game.Place(owner, "Grizzly Bears");
@@ -52,9 +57,13 @@ public sealed class DiscardCastLineGames
                 request.LegalCandidates.Take(Math.Max(1, request.MinTargets)).ToArray();
 
             // A counterspell can be cast with madness while the spell it will counter is waiting.
-            if (madness) CounterSpellGame.Offer(game, owner, game.Bob, row.OracleText);
+            if (madness)
+            {
+                CounterSpellGame.Offer(game, owner, game.Bob, row.OracleText);
+                game.Script(owner).QueueMode(0);
+            }
             var casts = game.Record<SpellCastEvent>();
-            if (!price.IsZero) game.AddMana(owner, FlashbackProof.Plain(frame.Price));
+            if (!price.IsZero) game.AddMana(owner, FlashbackProof.Plain(frame.Price.Cost));
 
             Fx.DiscardCard(owner, card, wasCost: false);
             Assert.Equal(madness ? ZoneType.Exile : ZoneType.Graveyard, card.Zone);
@@ -65,8 +74,8 @@ public sealed class DiscardCastLineGames
                 Assert.Equal(price, way.ManaCost);
                 Assert.True(await game.ActAsync(owner, new PriorityAction.CastSpell(card, [],
                     AlternativeCost: way.Alternative) { ZonePermissionId = way.ZonePermissionId, PricedPermission = true }));
-                Assert.Empty(CastOptions.Candidates(owner, game.Context(owner))
-                    .Where(option => option.Card == card && option.Alternative is MayhemAlternativeCost));
+                Assert.DoesNotContain(CastOptions.Candidates(owner, game.Context(owner)),
+                    option => option.Card == card && option.Alternative is MayhemAlternativeCost);
             }
 
             await game.ResolveAsync();
