@@ -1,0 +1,4 @@
+card	line	proved by	text
+Composite Golem	hash	125549ecbeb11179	
+Composite Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem 4/4
+Composite Golem	1	family:sacrifice-for-mana(WUBRG)	Sacrifice this creature: Add {W}{U}{B}{R}{G}.

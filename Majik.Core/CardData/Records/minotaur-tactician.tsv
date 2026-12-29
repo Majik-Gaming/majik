@@ -1,0 +1,6 @@
+card	line	proved by	text
+Minotaur Tactician	hash	793683a4af59c321	
+Minotaur Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Minotaur 1/1
+Minotaur Tactician	1	family:combat-keyword(haste)	Haste
+Minotaur Tactician	2	family:conditional-self-static(last;+1/+1;;you control a white creature;)	This creature gets +1/+1 as long as you control a white creature.
+Minotaur Tactician	3	family:conditional-self-static(last;+1/+1;;you control a blue creature;)	This creature gets +1/+1 as long as you control a blue creature.

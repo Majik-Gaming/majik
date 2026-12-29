@@ -1,0 +1,6 @@
+card	line	proved by	text
+Infested Fleshcutter	hash	d294b37c0b0ef21d	
+Infested Fleshcutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Infested Fleshcutter	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Infested Fleshcutter	2	family:triggered(watched-event;Whenever equipped creature attacks^ create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block.")	Whenever equipped creature attacks, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block."
+Infested Fleshcutter	3	family:equip({2}{W})	Equip {2}{W}

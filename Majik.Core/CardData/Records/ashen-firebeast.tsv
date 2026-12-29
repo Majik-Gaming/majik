@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashen Firebeast	hash	664cd9f0754c18c2	
+Ashen Firebeast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Elemental Beast 6/6
+Ashen Firebeast	1	family:activated-flying-sweep({1}{R}: This creature deals 1 damage to each creature without flying.)	{1}{R}: This creature deals 1 damage to each creature without flying.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Atarka Pummeler	hash	718c2ab5a64e20c4	
+Atarka Pummeler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Ogre Warrior 4/5
+Atarka Pummeler	1	family:pump-activation(group;Formidable — {3}{R}{R}: Creatures you control gain menace until end of turn. Activate only if creatures you control have total power 8 or greater.)	Formidable — {3}{R}{R}: Creatures you control gain menace until end of turn. Activate only if creatures you control have total power 8 or greater.

@@ -16,14 +16,14 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(ActivatedFlyingSweepFamily.FamilyName)]
-public sealed class ActivatedFlyingSweepInAGameTests
+public sealed partial class ActivatedFlyingSweepInAGameTests
 {
     private const string Harbinger = "Harbinger of the Hunt";
     private const string Scourge = "Scourge of Kher Ridges";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name is Harbinger or Scourge;
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     [Theory]
     [InlineData(Harbinger)]

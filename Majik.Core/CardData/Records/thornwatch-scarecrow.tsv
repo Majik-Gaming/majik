@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thornwatch Scarecrow	hash	9fb509f2ee4e8187	
+Thornwatch Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Scarecrow 4/4
+Thornwatch Scarecrow	1	family:conditional-self-static(last;;wither;you control a green creature;)	This creature has wither as long as you control a green creature.
+Thornwatch Scarecrow	2	family:conditional-self-static(last;;vigilance;you control a white creature;)	This creature has vigilance as long as you control a white creature.

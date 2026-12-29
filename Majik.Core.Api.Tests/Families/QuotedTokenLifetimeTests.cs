@@ -1,7 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.WholeCards;
-using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -17,16 +14,8 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
-[PlaysFamily(SacrificeForManaFamily.FamilyName)]
 public sealed class QuotedTokenLifetimeTests(ITestOutputHelper output)
 {
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-
-    // This slice plays the mana line on a created bearer. Standalone cards have independent release proofs.
-    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
-
-    public static IPlaysLine LineGame => CardLineGame.OfCard(_ => throw new InvalidOperationException("Standalone sacrifice mana has no whole-card proof yet."), canPlay: _ => false);
-
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

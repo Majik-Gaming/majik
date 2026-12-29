@@ -1,0 +1,5 @@
+card	line	proved by	text
+Incubator Drone	hash	2bb0258d042c9343	
+Incubator Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Eldrazi Drone 2/3
+Incubator Drone	1	family:devoid(devoid)	Devoid
+Incubator Drone	2	family:triggered(watched-event;When ~ enters^ create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}.")	When this creature enters, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."

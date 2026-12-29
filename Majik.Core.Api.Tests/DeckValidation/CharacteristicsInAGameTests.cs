@@ -262,6 +262,7 @@ public sealed partial class CharacteristicsInAGameTests
         bool? offered = null;
         CardSnapshotDto? onStack = null;
         var sent = false;
+        var casterIsActive = !NeedsOwnBlocker(printed);
         var first = SpellToAnswer(t, printed);
         var recentTarget = RecentTargetFixture(t, printed);
         t.Observe += _ => first.ObserveAbility();
@@ -294,7 +295,7 @@ public sealed partial class CharacteristicsInAGameTests
 
         GameCommand? Alice(PromptDto p)
         {
-            if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
+            if (t.AliceTurn != casterIsActive || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
             if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (!sent && t.StackCount == first.StackBefore)
@@ -309,7 +310,7 @@ public sealed partial class CharacteristicsInAGameTests
             return null;
         }
 
-        await t.RunAsync(Alice, p => first.Activate(t, printed, p), maxTurns: 1);
+        await t.RunAsync(Alice, p => first.Activate(t, printed, p), firstPlayerSlot: casterIsActive ? 0 : 1);
         t.Problems.Should().BeEmpty($"{printed.Name} is cast with lands that make its price here");
         first.WasAnswered(t, printed);
         offered.Should().BeTrue($"{printed.Name} is offered with lands that make its price here");
@@ -336,7 +337,8 @@ public sealed partial class CharacteristicsInAGameTests
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} copied nothing and has toughness 0 (CR 704.5f)");
         }
         else if (printed.XSymbols == 0 && printed.Toughness == 0 && asEntered is { Toughness: <= 0 }
-            && NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.OfType<OwnEntryCountersDef>().Any() == true)
+            && (NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.OfType<OwnEntryCountersDef>().Any() == true
+                || Repo.GetByName(printed.Name)?.OracleText?.Contains(" enters with ", StringComparison.Ordinal) != true))
         {
             Matches(asEntered, printed, stackX: null, where: "on the battlefield");
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} entered at toughness 0 (CR 704.5f)");
@@ -417,19 +419,20 @@ public sealed partial class CharacteristicsInAGameTests
         t.XAnswer = x;
         bool? offered = null;
         var sent = false;
+        var casterIsActive = !NeedsOwnBlocker(printed);
         var first = SpellToAnswer(t, printed);
         var recentTarget = RecentTargetFixture(t, printed);
 
         await t.RunAsync(p =>
         {
-            if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
+            if (t.AliceTurn != casterIsActive || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
             if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (sent || t.StackCount != first.StackBefore) return null;
             sent = true;
             offered = IsOffered(p, card, printed);
             return LiveTable.Cast(card, x);
-        }, p => first.Activate(t, printed, p), maxTurns: 1);
+        }, p => first.Activate(t, printed, p), firstPlayerSlot: casterIsActive ? 0 : 1);
 
         if (printed.XSymbols == 0 || why != "one mana short")
             offered.Should().BeFalse($"{printed.Name} is not offered: {why} ({string.Join(", ", lands)} for {printed.ManaCost})");
@@ -701,8 +704,11 @@ public sealed partial class CharacteristicsInAGameTests
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
                 || text.StartsWith("Target attacking creature gets ", StringComparison.Ordinal));
 
-    private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature"
+    private static bool NeedsBlocker(Printed printed) => NeedsOwnBlocker(printed) || RemovalTargetWords(printed.Name) == "target blocking creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
+
+    private static bool NeedsOwnBlocker(Printed printed) =>
+        Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature you control gets ", StringComparison.Ordinal) == true;
 
     /// <summary>The permanent target words of a spell that destroys, exiles or puts an object into its library.</summary>
     private static string? RemovalTargetWords(string name) =>
@@ -869,13 +875,16 @@ public sealed partial class CharacteristicsInAGameTests
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, auraBearer).InstanceId);
         if (combat)
         {
-            var attacker = t.In(t.Alice, ZoneType.Battlefield, "Memnite");
-            t.AttackAnswer = p => p.PlayerId == t.Alice.Id
-                ? new DeclareAttackersCommand([new AttackerDeclarationDto(attacker.InstanceId, t.Bob.Id)]) : null;
+            var (attacking, defending, attackerName, blockerName) = NeedsOwnBlocker(printed)
+                ? (t.Bob, t.Alice, "Craw Wurm", "Memnite")
+                : (t.Alice, t.Bob, "Memnite", "Craw Wurm");
+            var attacker = t.In(attacking, ZoneType.Battlefield, attackerName);
+            t.AttackAnswer = p => p.PlayerId == attacking.Id
+                ? new DeclareAttackersCommand([new AttackerDeclarationDto(attacker.InstanceId, defending.Id)]) : null;
             t.PreferTargets.Add(attacker.InstanceId);
             if (NeedsBlocker(printed))
             {
-                var blocker = t.In(t.Bob, ZoneType.Battlefield, "Craw Wurm");
+                var blocker = t.In(defending, ZoneType.Battlefield, blockerName);
                 t.Blocks.Add((blocker.InstanceId, attacker.InstanceId));
                 t.PreferTargets.Add(blocker.InstanceId);
             }

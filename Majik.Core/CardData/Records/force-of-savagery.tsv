@@ -1,0 +1,4 @@
+card	line	proved by	text
+Force of Savagery	hash	d718d88f95de8bdd	
+Force of Savagery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elemental 8/0
+Force of Savagery	1	family:combat-keyword(trample)	Trample

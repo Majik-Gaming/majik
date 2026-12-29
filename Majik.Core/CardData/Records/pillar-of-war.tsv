@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pillar of War	hash	1b408986839cdf2b	
+Pillar of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 3/3
+Pillar of War	1	family:combat-keyword(defender)	Defender
+Pillar of War	2	family:conditional-self-static(first;;#can attack as though it didn't have defender;this creature is enchanted;)	As long as this creature is enchanted, it can attack as though it didn't have defender.

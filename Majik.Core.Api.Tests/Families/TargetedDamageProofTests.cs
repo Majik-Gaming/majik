@@ -129,7 +129,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
         Proof().CardsIn(Player).Should().BeEquivalentTo(["Burning Fields", "Flame Jet", "Inferno Jet", "Lava Axe", "Lava Spike",
             "Sarkhan's Catharsis", "Scorching Missile", "Searing Flesh"]);
-        Proof().CardsIn(X).Should().BeEquivalentTo(["Blaze", "Heat Ray", "Volcanic Geyser"]);
+        Proof().CardsIn(X).Should().BeEquivalentTo(new[] { "Blaze", "Heat Ray", "Volcanic Geyser" }
+            .Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage)));
     }
 
     [Theory]

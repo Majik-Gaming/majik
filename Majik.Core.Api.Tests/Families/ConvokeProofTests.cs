@@ -109,7 +109,14 @@ public sealed class ConvokeProof : WholeLineProof<ConvokeKeywordFamily>
 [PlaysFamily("convoke")]
 public sealed class ConvokeProofTests(ITestOutputHelper output)
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => CastByName(name, Variant.Plain));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        await CastByName(name, Variant.Plain);
+        var cost = ManaCost.Parse(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost!);
+        if (cost.HybridResolutions()[0] is { } price && price.TotalValue > price.PlainGeneric + price.Colorless)
+            await CastByName(name, Variant.Plain, coloredPip: true);
+        await CastByName(name, Variant.Plain, fullMana: true);
+    });
 
     private const string FamilyId = "line.convoke";
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("convoke");
@@ -400,7 +407,8 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         return (card, payer);
     }
 
-    internal static async Task CastByName(string name, Variant variant, bool omitLine = false)
+    internal static async Task CastByName(string name, Variant variant, bool omitLine = false, bool coloredPip = false,
+        bool fullMana = false)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
@@ -414,14 +422,17 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
             StateSnapshotter.SplitKeywords(card).Enforced.Should().Contain("Convoke");
 
         var cost = ManaCost.Parse(row.ManaCost!);
-        var rest = OnePipWithCreature(cost.WithX(1).HybridResolutions()[0], out var payerName);
-        var payer = table.Put(payerName);
+        var total = cost.WithX(1).HybridResolutions()[0];
+        var rest = OnePipWithCreature(total, out var payerName, coloredPip);
+        var payer = fullMana ? null : coloredPip ? (Permanent)await game.EnterAsync(caster, payerName) : table.Put(payerName);
+        if (fullMana) rest = total;
+        if (coloredPip) payer!.HasSummoningSickness.Should().BeTrue("CR 702.51b lets a newly arrived creature convoke");
         if (variant == Variant.ControlChange)
         {
-            payer.Owner.Should().Be(table.Owner);
+            payer!.Owner.Should().Be(table.Owner);
             payer.Controller.Should().Be(caster);
         }
-        if (variant == Variant.Copy) payer.IsToken.Should().BeTrue();
+        if (variant == Variant.Copy) payer!.IsToken.Should().BeTrue();
 
         game.Place(table.Foe, "Hill Giant");
         game.Place(table.Foe, "Memnite");
@@ -435,14 +446,18 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         var script = game.Script(caster);
         var agent = new CastingAgent(script, payer);
         game.SetAgent(caster, agent);
-        (await game.CastAsync(caster, card)).Should().BeTrue($"{name} must cast with one tap and {rest.ToBraceString()}");
+        (await game.CastAsync(caster, card)).Should().BeTrue($"{name} must cast with {rest.ToBraceString()} and {payer?.Name ?? "no convoker"}");
         game.SetAgent(caster, script);
 
-        agent.ConvokePrompts.Should().Be(1);
+        agent.ConvokePrompts.Should().Be(payer is null ? 0 : 1);
         card.Zone.Should().Be(ZoneType.Stack);
         caster.ManaPool.IsEmpty.Should().BeTrue();
-        taps.Select(tap => tap.Permanent).Should().Equal(payer);
-        payer.IsTapped.Should().BeTrue();
+        if (payer is null) taps.Should().BeEmpty();
+        else
+        {
+            taps.Select(tap => tap.Permanent).Should().Equal(payer);
+            payer.IsTapped.Should().BeTrue();
+        }
         var original = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(s => s.Card == card).Subject;
         original.TotalManaSpentThisCast.Should().Be(rest.TotalValue);
         original.ChosenX.Should().Be(cost.HasX ? 1 : null);
@@ -452,7 +467,7 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
             using var scope = game.Game.EnterScope();
             SpellCopier.PushCopyOfTopSpell(game.Services.Stack, original, table.Foe);
             game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(s => s.IsCopy && s.Controller == table.Foe);
-            taps.Select(tap => tap.Permanent).Should().Equal(payer);
+            taps.Select(tap => tap.Permanent).Should().Equal(payer!);
         }
         casts.Should().ContainSingle(cast => cast.Spell.Card == card);
         casts.Should().ContainSingle("a spell copy is not cast (CR 707.10)");
@@ -468,35 +483,35 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         game.Script(table.You).QueueTargets([attacker]);
     }
 
-    private static ManaCost OnePipWithCreature(ManaCost cost, out string creature)
+    private static ManaCost OnePipWithCreature(ManaCost cost, out string creature, bool coloredPip = false)
     {
         creature = "Memnite";
-        if (cost.PlainGeneric > 0) return cost.WithGeneric(cost.Generic - 1);
+        if (!coloredPip && cost.PlainGeneric > 0) return cost.WithGeneric(cost.Generic - 1);
         if (cost.White > 0)
         {
             creature = "Savannah Lions";
-            return cost.WithPlainPips(0, cost.White - 1, cost.Blue, cost.Black, cost.Red, cost.Green);
+            return cost.WithPlainPips(cost.PlainGeneric, cost.White - 1, cost.Blue, cost.Black, cost.Red, cost.Green);
         }
         if (cost.Blue > 0)
         {
             creature = "Merfolk Looter";
-            return cost.WithPlainPips(0, 0, cost.Blue - 1, cost.Black, cost.Red, cost.Green);
+            return cost.WithPlainPips(cost.PlainGeneric, 0, cost.Blue - 1, cost.Black, cost.Red, cost.Green);
         }
         if (cost.Black > 0)
         {
             creature = "Vampire Lacerator";
-            return cost.WithPlainPips(0, 0, 0, cost.Black - 1, cost.Red, cost.Green);
+            return cost.WithPlainPips(cost.PlainGeneric, 0, 0, cost.Black - 1, cost.Red, cost.Green);
         }
         if (cost.Red > 0)
         {
             creature = "Raging Goblin";
-            return cost.WithPlainPips(0, 0, 0, 0, cost.Red - 1, cost.Green);
+            return cost.WithPlainPips(cost.PlainGeneric, 0, 0, 0, cost.Red - 1, cost.Green);
         }
         creature = "Grizzly Bears";
-        return cost.WithPlainPips(0, 0, 0, 0, 0, cost.Green - 1);
+        return cost.WithPlainPips(cost.PlainGeneric, 0, 0, 0, 0, cost.Green - 1);
     }
 
-    private sealed class CastingAgent(ScriptedAgent script, Permanent payer) : StubAgent, IPlayerAgent
+    private sealed class CastingAgent(ScriptedAgent script, Permanent? payer) : StubAgent, IPlayerAgent
     {
         public int ConvokePrompts { get; private set; }
 
@@ -506,7 +521,7 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
             {
                 ConvokePrompts++;
                 request.Candidates.Should().ContainSingle().Which.Should().BeSameAs(payer);
-                return Task.FromResult<IReadOnlyList<object>>([payer]);
+                return Task.FromResult<IReadOnlyList<object>>([payer!]);
             }
             return Task.FromResult<IReadOnlyList<object>>([.. request.Candidates.Take(request.Min)]);
         }

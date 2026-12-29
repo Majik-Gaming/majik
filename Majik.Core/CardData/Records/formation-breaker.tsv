@@ -1,0 +1,5 @@
+card	line	proved by	text
+Formation Breaker	hash	e631a292cb29c851	
+Formation Breaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Beast 2/1
+Formation Breaker	1	family:blocking-pair(lower)	Creatures with power less than this creature's power can't block it.
+Formation Breaker	2	family:conditional-self-static(first;+1/+2;;you control a creature with a counter on it;)	As long as you control a creature with a counter on it, this creature gets +1/+2.

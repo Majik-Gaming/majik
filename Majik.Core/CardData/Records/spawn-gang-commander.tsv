@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spawn-Gang Commander	hash	c6ffc564df966c0a	
+Spawn-Gang Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Eldrazi Goblin 2/2
+Spawn-Gang Commander	1	family:devoid(devoid)	Devoid
+Spawn-Gang Commander	2	family:triggered(watched-event;When you cast this spell^ create three 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}.")	When you cast this spell, create three 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."
+Spawn-Gang Commander	3	family:targeted-damage-activation(any-target;{1}{C}%2C Sacrifice an Eldrazi: This creature deals 2 damage to any target.)	{1}{C}, Sacrifice an Eldrazi: This creature deals 2 damage to any target.

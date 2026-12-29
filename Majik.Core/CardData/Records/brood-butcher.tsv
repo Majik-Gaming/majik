@@ -1,0 +1,6 @@
+card	line	proved by	text
+Brood Butcher	hash	31fee3e2659f8a1a	
+Brood Butcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Creature — Eldrazi Drone 3/3
+Brood Butcher	1	family:devoid(devoid)	Devoid
+Brood Butcher	2	family:triggered(watched-event;When ~ enters^ create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}.")	When this creature enters, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+Brood Butcher	3	family:pump-activation(target;{B}{G}%2C Sacrifice a creature: Target creature gets -2/-2 until end of turn.)	{B}{G}, Sacrifice a creature: Target creature gets -2/-2 until end of turn.

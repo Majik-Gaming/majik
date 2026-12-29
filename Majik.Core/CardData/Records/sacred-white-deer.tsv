@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sacred White Deer	hash	ecf781882897dded	
+Sacred White Deer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elk 2/2
+Sacred White Deer	1	family:simple-activation(gain-life;{3}{G}%2C {T}: You gain 4 life. Activate only if you control a Yanggu planeswalker.)	{3}{G}, {T}: You gain 4 life. Activate only if you control a Yanggu planeswalker.

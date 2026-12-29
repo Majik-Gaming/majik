@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brood Monitor	hash	43b0aba921b094c5	
+Brood Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Eldrazi Drone 3/3
+Brood Monitor	1	family:devoid(devoid)	Devoid
+Brood Monitor	2	family:triggered(watched-event;When ~ enters^ create three 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}.")	When this creature enters, create three 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."

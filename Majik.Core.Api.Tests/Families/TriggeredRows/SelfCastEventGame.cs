@@ -101,14 +101,7 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         var original = await Cast(game, you, source);
         if (sourceLeaves)
             await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", original);
-        if (copyTrigger)
-        {
-            await DefendingPlayerDamageInAGameTests.Announce(game, you);
-            var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>(),
-                candidate => candidate.Object is TriggeredAbility);
-            using var scope = game.Game.EnterScope();
-            Assert.NotNull(OntoTheStack.TryCopyTrigger(game.Services.Stack, entry, you, game.Services.EventBus));
-        }
+        if (copyTrigger) await CopyTrigger(game, you);
         await game.ResolveAsync();
         if (checkSearch is not null)
         {
@@ -119,5 +112,14 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         Assert.All(copies, copy => Assert.Same(you, copy.Spell.Controller));
         Assert.Equal(copies.Count, you.Zones.Battlefield.CardsView
             .Count(card => card is Permanent { IsToken: true } && card.Name == source.Name));
+    }
+
+    internal static async Task CopyTrigger(TestGame game, Player you)
+    {
+        await DefendingPlayerDamageInAGameTests.Announce(game, you);
+        var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>(),
+            candidate => candidate.Object is TriggeredAbility);
+        using var scope = game.Game.EnterScope();
+        Assert.NotNull(OntoTheStack.TryCopyTrigger(game.Services.Stack, entry, you, game.Services.EventBus));
     }
 }

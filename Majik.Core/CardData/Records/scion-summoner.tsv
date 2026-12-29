@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scion Summoner	hash	387ba48cbe64a77d	
+Scion Summoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Eldrazi Drone 2/2
+Scion Summoner	1	family:devoid(devoid)	Devoid
+Scion Summoner	2	family:triggered(watched-event;When ~ enters^ create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}.")	When this creature enters, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."

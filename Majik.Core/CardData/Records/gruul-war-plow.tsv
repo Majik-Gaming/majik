@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gruul War Plow	hash	7ced169c134cce80	
+Gruul War Plow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Gruul War Plow	1	family:static-bonus(creatures-you-control trample)	Creatures you control have trample.
+Gruul War Plow	2	family:artifact-animation({1}{R}{G}: This artifact becomes a 4/4 Juggernaut artifact creature until end of turn)	{1}{R}{G}: This artifact becomes a 4/4 Juggernaut artifact creature until end of turn.

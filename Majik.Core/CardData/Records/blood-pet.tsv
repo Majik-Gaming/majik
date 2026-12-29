@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Pet	hash	e7ba7f6cc1eafa9a	
+Blood Pet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Thrull 1/1
+Blood Pet	1	family:sacrifice-for-mana(B)	Sacrifice this creature: Add {B}.

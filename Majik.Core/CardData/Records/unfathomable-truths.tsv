@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unfathomable Truths	hash	110fc1f0cbfe5d38	
+Unfathomable Truths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Instant
+Unfathomable Truths	1	family:devoid(devoid)	Devoid
+Unfathomable Truths	2	family:ordered-steps-spell(draw three cards and create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}.")	Draw three cards and create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."

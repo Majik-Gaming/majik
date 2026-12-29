@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gaea's Touch	hash	89acf4bff8ab1a1c	
+Gaea's Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Enchantment
+Gaea's Touch	1	family:simple-activation(hand-entry;{0}: You may put a basic Forest card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.)	{0}: You may put a basic Forest card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.
+Gaea's Touch	2	family:sacrifice-for-mana(GG)	Sacrifice this enchantment: Add {G}{G}.
