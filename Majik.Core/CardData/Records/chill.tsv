@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chill	hash	a38b10f6a4d6923d	
+Chill	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Chill	1	family:battlefield-spell-price(Red spells cost {2} more to cast.)	Red spells cost {2} more to cast.

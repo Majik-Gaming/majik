@@ -272,6 +272,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         CostSpellFilter.Monocolored => "monocolored",
         CostSpellFilter.Historic => HistoricNoun.Word,
         CostSpellFilter.PermanentCard => "permanent",
+        CostSpellFilter.Keyword keyword => $"with {keyword.Required.Keyword}",
         CostSpellFilter.Except exception => "non" + Print(exception.Filter),
         CostSpellFilter.Both both => $"{Print(both.Left)} {Print(both.Right)}",
         CostSpellFilter.Either either => $"{Print(either.Left)} {(either.UsesAnd ? "and" : "or")} {Print(either.Right)}",

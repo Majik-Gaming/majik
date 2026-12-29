@@ -3,19 +3,26 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
 // Only the alternatives supported by the shared calculation are expressible.
 public enum ModifierLifetime { Battlefield, ThisSpell }
-public enum AffectedCaster { Any, Controller }
+public enum AffectedCaster { Any, Controller, Opponents }
 public enum CostCondition { OutsideCastersTurn, Always }
 public enum CostOperation { Increase, Reduce }
 internal enum CostKeyword { None, Affinity, Undaunted }
 
 /// <summary>Coloured mana symbols a modifier takes off the cost beside its generic amount
 /// ({2}{U}); what the cost does not require of a colour comes off its generic part (CR 118.7b-c).</summary>
-public readonly record struct CostPips(int White = 0, int Blue = 0, int Black = 0, int Red = 0, int Green = 0);
+public readonly record struct CostPips(int White = 0, int Blue = 0, int Black = 0, int Red = 0, int Green = 0)
+{
+    internal int Total => White + Blue + Black + Red + Green;
+
+    internal CostPips Add(CostPips other, int times) => new(White + other.White * times, Blue + other.Blue * times,
+        Black + other.Black * times, Red + other.Red * times, Green + other.Green * times);
+}
 
 /// <summary>One printed cost adjustment (CR 601.2f, 118.7). The frame contains
 /// only values. Each occurrence is bound separately, including on copies (CR 707.2).</summary>
@@ -32,11 +39,19 @@ public sealed record CostModifierDef(
     /// <see cref="Generic"/> is.</summary>
     public CostPips Pips { get; init; }
 
+    public bool ColoredOnly { get; init; }
+    public int? MinimumManaValue { get; init; }
+    public ZoneType? From { get; init; }
+
     public QuantityDef? Quantity { get; init; }
     public ConditionDef? Requirement { get; init; }
 
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
+
+    internal bool ForecastsOnEntry => Lifetime == ModifierLifetime.Battlefield && Condition == CostCondition.Always
+        && Requirement is null && Amount is null && Quantity is null
+        && Filter is not (CostSpellFilter.ChosenType or CostSpellFilter.CreatureOfChosenType);
 
     // CR 607.2d. "Of the chosen type" reads this face's as-enters choice.
     internal override IEnumerable<LinkDef> Reads => Filter switch
@@ -50,8 +65,18 @@ public sealed record CostModifierDef(
     {
         ArgumentOutOfRangeException.ThrowIfNegative(Generic);
         if (Pips == default) ArgumentOutOfRangeException.ThrowIfZero(Generic);
+        if (Lifetime == ModifierLifetime.Battlefield
+            && (Requirement is null or { AsksTheAttack: false, AsksTheEventObject: false })
+            && (Quantity is null || Quantity.CanReadForPlayer)
+            && (!ColoredOnly || Operation == CostOperation.Reduce && Generic == 0)
+            && From is null or ZoneType.Graveyard)
+        {
+            context.Add(new CostModifierAbility(this));
+            return;
+        }
         if (Lifetime == ModifierLifetime.ThisSpell && Caster == AffectedCaster.Controller
             && Condition == CostCondition.Always && Filter is null && Amount is null
+            && !ColoredOnly && MinimumManaValue is null && From is null
             && (Quantity is null || Quantity.CanReadForPlayer)
             && (Requirement is null || Requirement.AsksOnlyPlayers))
         {
@@ -59,13 +84,9 @@ public sealed record CostModifierDef(
             return;
         }
 
-        // Coloured modifiers and player-scoped operands belong to the spell itself (CR 118.7).
-        if (Quantity is not null || Requirement is not null || (Pips != default && Lifetime != ModifierLifetime.ThisSpell)
+        if (Quantity is not null || Requirement is not null || ColoredOnly || MinimumManaValue is not null || From is not null
             || (Lifetime, Caster, Condition, Operation, Filter, Amount) is not
-            ((ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, null, null)
-            or (ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.Always, CostOperation.Increase, null, CostAmount.SpellsCast)
-            or (ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, not null, null or CostAmount.SpellsCast)
-            or (ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, null, not null)))
+            (ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, null, not null))
             throw new NotSupportedException($"Unsupported cost modifier: {this}");
         context.Add(new CostModifierAbility(this));
     }
@@ -74,7 +95,17 @@ public sealed record CostModifierDef(
     internal bool Applies(in CostModifierContext context, ref IReadOnlySet<ManaColor>? colors)
     {
         if (Caster == AffectedCaster.Controller && !ReferenceEquals(context.Caster, context.Source.Controller)) return false;
+        if (Caster == AffectedCaster.Opponents && (context.Source.Controller is not { } you
+            || ReferenceEquals(context.Caster, you) || context.Caster.Game?.AreOpponents(context.Caster.Id, you.Id) == false))
+            return false;
         if (Condition == CostCondition.OutsideCastersTurn && ReferenceEquals(context.Caster, context.RequireActivePlayer())) return false;
+        // CR 109.5, 404.2: "your graveyard" holds the cards you own; one cast from another player's isn't from it.
+        if (From is { } from && (context.Spell.Zone != from
+                || from == ZoneType.Graveyard && !ReferenceEquals(context.Spell.Owner, context.Source.Controller))
+            || MinimumManaValue is { } minimum && Rules.SpellManaValue.With(context.Spell, context.X) < minimum)
+            return false;
+        if (Requirement is { } requirement && (context.Source is not Permanent permanent
+            || permanent.Controller is not { } controller || !requirement.Holds(permanent, controller))) return false;
         return Filter switch
         {
             null => true,

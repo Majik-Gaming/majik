@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stone Calendar	hash	16ee99b8bf85d270	
+Stone Calendar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Stone Calendar	1	family:battlefield-spell-price(Spells you cast cost {1} less to cast.)	Spells you cast cost {1} less to cast.

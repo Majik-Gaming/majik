@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ruby Leech	hash	35135392e882230c	
+Ruby Leech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Leech 2/2
+Ruby Leech	1	family:combat-keyword(first strike)	First strike
+Ruby Leech	2	family:battlefield-spell-price(Red spells you cast cost {R} more to cast.)	Red spells you cast cost {R} more to cast.

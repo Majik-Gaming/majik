@@ -10,20 +10,20 @@ Advanced Reconstruction	reduction	no	-
 Aerial Formation	increase	no	-
 Ajani's Presence	increase	no	-
 Ajani's Response	reduction	no	-
-Alabaster Leech	increase	no	-
+Alabaster Leech	increase	yes	yes
 Alisaie Leveilleur	reduction	no	-
 Allies at Last	reduction	no	-
 Amanda Grayson, Logic's Link	reduction	yes	yes
 Ancient Cellarspawn	reduction	no	-
 Ancient Stone Idol	reduction	no	-
-Andradite Leech	increase	no	-
+Andradite Leech	increase	yes	yes
 Angelic Observer	reduction	yes	yes
 Animar, Soul of Elements	reduction	no	-
 Animist's Might	reduction	no	-
 Anointed Peacekeeper	increase	yes	yes
 Arachne, Psionic Weaver	increase	no	-
 Arcane Epiphany	reduction	yes	yes
-Arcane Melee	reduction	no	-
+Arcane Melee	reduction	yes	yes
 Archmage of Runes	reduction	yes	yes
 Argivian Phalanx	reduction	yes	yes
 Armor Wars	reduction	no	-
@@ -84,12 +84,12 @@ Capricious Hellraiser	reduction	no	-
 Case of the Ransacked Lab	reduction	no	-
 Cavern-Hoard Dragon	reduction	no	-
 Cemetery Prowler	reduction	no	-
-Centaur Omenreader	reduction	no	-
+Centaur Omenreader	reduction	yes	yes
 Chandra's Incinerator	reduction	no	-
 Charitable Levy	increase	no	-
 Charix, the Raging Isle	increase	no	-
 Cheering Fanatic	reduction	no	-
-Chill	increase	no	-
+Chill	increase	yes	yes
 Chill of the Grave	reduction	yes	yes
 Chiss-Goria, Forge Tyrant	reduction	no	-
 Chitin Gravestalker	reduction	yes	yes
@@ -133,7 +133,7 @@ Delightful Discovery	reduction	no	-
 Demilich	reduction	yes	yes
 Demonic Junker	reduction	no	-
 Depower	reduction	no	-
-Derelor	increase	no	-
+Derelor	increase	yes	yes
 Desperate Stand	increase	no	-
 Diamond Weapon	reduction	no	-
 Dire Downdraft	reduction	no	-
@@ -161,7 +161,7 @@ Durnan of the Yawning Portal	reduction	no	-
 Dusk Feaster	reduction	yes	yes
 Earthquake Dragon	reduction	no	-
 Eddymurk Crab	reduction	no	-
-Edgewalker	reduction	no	-
+Edgewalker	reduction	yes	yes
 Elderwood Scion	increase,reduction	no	-
 Elite Spellbinder	increase	no	-
 Elminster	reduction	no	-
@@ -186,7 +186,7 @@ Ezzaroot Channeler	reduction	no	-
 Fantastic Bounce	reduction	no	-
 Fast Forward	reduction	yes	yes
 Fate of the Sun-Cryst	reduction	no	-
-Feroz's Ban	increase	no	-
+Feroz's Ban	increase	yes	yes
 Feroz, Ulgrotha's Warden	increase	no	-
 Fireball	increase	no	-
 Focus the Mind	reduction	yes	yes
@@ -209,9 +209,9 @@ Gate Colossus	reduction	no	-
 Gathering Stone	reduction	no	-
 Gearseeker Serpent	reduction	yes	yes
 Geist of Saint Thalia	reduction	yes	yes
-Geist-Fueled Scarecrow	increase	no	-
+Geist-Fueled Scarecrow	increase	yes	yes
 Geistlight Snare	reduction	yes	yes
-Geyser Drake	reduction	no	-
+Geyser Drake	reduction	yes	yes
 Ghalta the Immovable	reduction	no	-
 Ghalta the Unstoppable	reduction	yes	yes
 Ghalta, Primal Hunger	reduction	yes	yes
@@ -219,21 +219,21 @@ Ghostfire Slice	reduction	no	-
 Ghoultree	reduction	yes	yes
 Gigastorm Titan	reduction	yes	yes
 Gloom	increase	no	-
-Glowrider	increase	no	-
+Glowrider	increase	yes	yes
 Gnoll War Band	reduction	no	-
 Goblin Anarchomancer	reduction	yes	yes
 Goblin Electromancer	reduction	yes	yes
 Goblin Maskmaker	reduction	no	-
 Goblin Warchief	reduction	yes	yes
 God-Eternal Kefnet	reduction	no	-
-God-Pharaoh's Statue	increase	no	-
+God-Pharaoh's Statue	increase	yes	yes
 Golden-Tail Trainer	reduction	no	-
 Goldwardens' Gambit	reduction	no	-
 Gonti, Canny Acquisitor	reduction	no	-
 Goreclaw, Terror of Qal Sisma	reduction	yes	yes
 Gorex, the Tombshell	reduction	no	-
-Gran-Gran	reduction	no	-
-Grand Arbiter Augustin IV	increase,reduction	no	-
+Gran-Gran	reduction	yes	yes
+Grand Arbiter Augustin IV	increase,reduction	yes	yes
 Gravebreaker Lamia	reduction	no	-
 Grim Reaper's Sprint	reduction	no	-
 Grounded for Life	reduction	no	-
@@ -250,17 +250,17 @@ Hawkeye's Shot	reduction	no	-
 Hazoret's Monument	reduction	yes	yes
 Heartless Summoning	reduction	yes	yes
 Hellspur Brute	reduction	no	-
-Helm of Awakening	reduction	no	-
+Helm of Awakening	reduction	yes	yes
 Herald of Kozilek	reduction	yes	yes
-Herald of Slaanesh	reduction	no	-
+Herald of Slaanesh	reduction	yes	yes
 Herald of War	reduction	no	-
 Herald of the Pantheon	reduction	yes	yes
 Herald's Horn	reduction	yes	yes
 Hero of Iroas	reduction	yes	yes
 Heroic Return	reduction	no	-
 Hierophant Bio-Titan	reduction	no	-
-High Seas	increase	no	-
-Highspire Bell-Ringer	reduction	no	-
+High Seas	increase	yes	yes
+Highspire Bell-Ringer	reduction	yes	yes
 Hinata, Dawn-Crowned	increase,reduction	no	-
 Hollow Marauder	reduction	yes	yes
 Hollow One	reduction	yes	yes
@@ -281,13 +281,13 @@ Inspired Fire	reduction	yes	yes
 Into Thin Air	reduction	yes	yes
 Into the Story	reduction	no	-
 Invasion of the Giants	reduction	no	-
-Irini Sengir	increase	no	-
+Irini Sengir	increase	yes	yes
 Iron Lad, Young Avenger	reduction	yes	yes
-It That Heralds the End	reduction	no	-
+It That Heralds the End	reduction	yes	yes
 Jace's Sanctum	reduction	yes	yes
-Jade Leech	increase	no	-
+Jade Leech	increase	yes	yes
 Jet Medallion	reduction	yes	yes
-Jhoira's Familiar	reduction	no	-
+Jhoira's Familiar	reduction	yes	yes
 Johann's Stopgap	reduction	no	-
 Journey to Oblivion	reduction	yes	yes
 Jubilant Skybonder	increase	no	-
@@ -309,7 +309,7 @@ Knockout Blow	reduction	no	-
 Kopala, Warden of Waves	increase	no	-
 Korvold, Gleeful Glutton	reduction	no	-
 Krang, Master Mind	reduction	yes	yes
-Krosan Drover	reduction	no	-
+Krosan Drover	reduction	yes	yes
 Krosan Warchief	reduction	yes	yes
 Lashwhip Predator	reduction	no	-
 Launch the Fleet	increase	no	-
@@ -343,7 +343,7 @@ March of Wretched Sorrow	reduction	no	-
 Marshmist Titan	reduction	yes	yes
 Mascot Interception	reduction	no	-
 Mavinda, Students' Advocate	increase	no	-
-Melek, Reforged Researcher	reduction	no	-
+Melek, Reforged Researcher	reduction	yes	yes
 Memory Guardian	reduction	yes	yes
 Mental Modulation	reduction	no	-
 Metalwork Colossus	reduction	yes	yes
@@ -368,7 +368,7 @@ Myr Enforcer	reduction	yes	yes
 Mystical Dispute	reduction	yes	yes
 Myth Unbound	reduction	no	-
 Nahiri, Forged in Fury	reduction	no	-
-Naiad of Hidden Coves	reduction	no	-
+Naiad of Hidden Coves	reduction	yes	yes
 Nature's Panoply	increase	no	-
 Nemesis of Mortals	reduction	no	-
 Neonate's Rush	reduction	no	-
@@ -399,7 +399,7 @@ Oxidda Golem	reduction	yes	yes
 Paladin Class	increase	no	-
 Panoptic Projektor	reduction	no	-
 Panther Robot	reduction	yes	yes
-Patrician Geist	reduction	no	-
+Patrician Geist	reduction	yes	yes
 Pearl Medallion	reduction	yes	yes
 Pearl of Wisdom	reduction	yes	yes
 Pearl-Ear, Imperial Advisor	reduction	no	-
@@ -421,8 +421,8 @@ Quicksilver Behemoth	reduction	no	-
 Qumulox	reduction	yes	yes
 Racers' Scoreboard	reduction	no	-
 Radagast of Rhosgobel	reduction	no	-
-Ragemonger	reduction	no	-
-Raging Battle Mouse	reduction	no	-
+Ragemonger	reduction	yes	yes
+Raging Battle Mouse	reduction	yes	yes
 Rakdos, Lord of Riots	reduction	no	-
 Rally the Monastery	reduction	no	-
 Ravenous Cosmozoan	reduction	no	-
@@ -441,7 +441,7 @@ Rottenmouth Viper	reduction	no	-
 Rouse the Mob	increase	no	-
 Rowan, Scion of War	reduction	no	-
 Rowdy Research	reduction	yes	yes
-Ruby Leech	increase	no	-
+Ruby Leech	increase	yes	yes
 Ruby Medallion	reduction	yes	yes
 Rumbleweed	reduction	yes	yes
 Run Behind	reduction	no	-
@@ -455,7 +455,7 @@ Sami, Wildcat Captain	reduction	no	-
 Samut, the Driving Force	reduction	no	-
 Sanguine Indulgence	reduction	yes	yes
 Sapling Nursery	reduction	no	-
-Sapphire Leech	increase	no	-
+Sapphire Leech	increase	yes	yes
 Sapphire Medallion	reduction	yes	yes
 Sarkhan, Soul Aflame	reduction	yes	yes
 Savage Stomp	reduction	no	-
@@ -475,7 +475,7 @@ Semblance Anvil	reduction	no	-
 Sentry Bot	reduction	no	-
 Serpent of the Pass	reduction	no	-
 Setessan Tactics	increase	no	-
-Shadow in the Warp	reduction	no	-
+Shadow in the Warp	reduction	yes	yes
 Shadow of Mortality	reduction	no	-
 Shatterskull Minotaur	reduction	yes	yes
 Shuri, Wakandan Inventor	reduction	no	-
@@ -489,7 +489,7 @@ Sokka, Swordmaster	reduction	no	-
 Solidarity of Heroes	increase	no	-
 Somber Hoverguard	reduction	yes	yes
 Soul Partition	increase	no	-
-Spectacle Mage	reduction	no	-
+Spectacle Mage	reduction	yes	yes
 Spectral Denial	reduction	yes	yes
 Spellbinding Soprano	reduction	no	-
 Spellwild Ouphe	reduction	no	-
@@ -499,7 +499,7 @@ Spire Golem	reduction	yes	yes
 Spoils of Adventure	reduction	yes	yes
 Sproutback Trudge	reduction	no	-
 Squash	reduction	yes	yes
-Squeeze	increase	no	-
+Squeeze	increase	yes	yes
 Starfield Mystic	reduction	yes	yes
 Starnheim Aspirant	reduction	yes	yes
 Starnheim Courser	reduction	yes	yes
@@ -508,7 +508,7 @@ Steelfin Whale	reduction	yes	yes
 Stenn, Paranoid Partisan	reduction	no	-
 Stinkdrinker Daredevil	reduction	yes	yes
 Stoic Rebuttal	reduction	yes	yes
-Stone Calendar	reduction	no	-
+Stone Calendar	reduction	yes	yes
 Stone Idol Trap	reduction	no	-
 Stonybrook Banneret	reduction	yes	yes
 Storm Skreelix	reduction	yes	yes
@@ -537,7 +537,7 @@ Tentative Connection	reduction	yes	yes
 Terrific Team-Up	reduction	no	-
 Tezzeret, Master of the Bridge	reduction	no	-
 Thalia, Guardian of Thraben	increase	yes	yes
-Thalia, the Survivor	increase	no	-
+Thalia, the Survivor	increase	yes	yes
 The Balrog, Durin's Bane	reduction	no	-
 The Capitoline Triad	reduction	no	-
 The Cauldron of Eternity	reduction	no	-
@@ -598,12 +598,12 @@ Undead Warchief	reduction	yes	yes
 Uneasy Partings	reduction	no	-
 Unesh, Criosphinx Sovereign	reduction	no	-
 Urianger Augurelt	reduction	no	-
-Urza's Filter	reduction	no	-
+Urza's Filter	reduction	yes	yes
 Urza's Incubator	reduction	no	-
 Urza, Chief Artificer	reduction	no	-
 Urza, Lord Protector	reduction	no	-
 Urza, Planeswalker	reduction	no	-
-Uthros Psionicist	reduction	no	-
+Uthros Psionicist	reduction	yes	yes
 Utrom Monitor	reduction	yes	yes
 Vadrik, Astral Archmage	reduction	no	-
 Valeria Richards, Precocious	reduction	yes	yes
@@ -627,8 +627,8 @@ Vryn Wingmare	increase	yes	yes
 Võx, Child of the Collective	reduction	no	-
 Walking Skyscraper	reduction	no	-
 Wall Off	reduction	no	-
-Warden of Evos Isle	reduction	no	-
-Watcher of the Spheres	reduction	no	-
+Warden of Evos Isle	reduction	yes	yes
+Watcher of the Spheres	reduction	yes	yes
 Whack	reduction	no	-
 Wildvine Pummeler	reduction	no	-
 Will Kenrith	reduction	no	-

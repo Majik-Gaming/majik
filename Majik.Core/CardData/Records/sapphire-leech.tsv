@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sapphire Leech	hash	b126fbe158e1eb49	
+Sapphire Leech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Leech 2/2
+Sapphire Leech	1	family:combat-keyword(flying)	Flying
+Sapphire Leech	2	family:battlefield-spell-price(Blue spells you cast cost {U} more to cast.)	Blue spells you cast cost {U} more to cast.

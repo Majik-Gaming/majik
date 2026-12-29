@@ -1,0 +1,6 @@
+card	line	proved by	text
+Watcher of the Spheres	hash	cf6f37217aa5596b	
+Watcher of the Spheres	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Bird Wizard 2/2
+Watcher of the Spheres	1	family:combat-keyword(flying)	Flying
+Watcher of the Spheres	2	family:battlefield-spell-price(Creature spells with flying you cast cost {1} less to cast.)	Creature spells with flying you cast cost {1} less to cast.
+Watcher of the Spheres	3	family:triggered(object-enters-yours;Whenever another creature you control with flying enters^ ~ gets +1/+1 until end of turn.)	Whenever another creature you control with flying enters, this creature gets +1/+1 until end of turn.

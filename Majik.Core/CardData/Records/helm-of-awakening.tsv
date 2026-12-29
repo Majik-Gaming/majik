@@ -1,0 +1,4 @@
+card	line	proved by	text
+Helm of Awakening	hash	5ded2420872547d6	
+Helm of Awakening	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Helm of Awakening	1	family:battlefield-spell-price(Spells cost {1} less to cast.)	Spells cost {1} less to cast.

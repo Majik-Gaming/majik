@@ -5,6 +5,7 @@ using Majik.Core.Costs;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Game.Casting;
@@ -107,6 +108,8 @@ internal sealed record CastProposal : Proposals.IPayingProposal
 
     /// <summary>The total cost, locked in.</summary>
     public TotalCost? Total { get; init; }
+
+    internal ManaCost? PayableOfferPrice { get; init; }
 
     // ── CR 601.2g ───────────────────────────────────────────────────────
 

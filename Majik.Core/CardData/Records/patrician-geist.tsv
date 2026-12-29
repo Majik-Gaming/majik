@@ -1,0 +1,6 @@
+card	line	proved by	text
+Patrician Geist	hash	0ad04c7e817c2420	
+Patrician Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit Knight 2/2
+Patrician Geist	1	family:combat-keyword(flying)	Flying
+Patrician Geist	2	family:static-bonus(group-pt-other Spirit +1/+1)	Other Spirits you control get +1/+1.
+Patrician Geist	3	family:battlefield-spell-price(Spells you cast from your graveyard cost {1} less to cast.)	Spells you cast from your graveyard cost {1} less to cast.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+High Seas	hash	e68f75b7f7bef249	
+High Seas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+High Seas	1	family:battlefield-spell-price(Red creature spells and green creature spells cost {1} more to cast.)	Red creature spells and green creature spells cost {1} more to cast.
