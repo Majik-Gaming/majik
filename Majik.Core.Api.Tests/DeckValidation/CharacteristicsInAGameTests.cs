@@ -320,7 +320,9 @@ public sealed partial class CharacteristicsInAGameTests
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield");
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} copied nothing and has toughness 0 (CR 704.5f)");
         }
-        else if (printed.XSymbols == 0 && printed.Toughness == 0 && asEntered is { Toughness: <= 0 })
+        else if (printed.XSymbols == 0 && printed.Toughness == 0 && asEntered is { Toughness: <= 0 }
+            && (NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.OfType<OwnEntryCountersDef>().Any() == true
+                || Repo.GetByName(printed.Name)?.OracleText?.Contains(" enters with ", StringComparison.Ordinal) != true))
         {
             Matches(asEntered, printed, stackX: null, where: "on the battlefield");
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} entered at toughness 0 (CR 704.5f)");
