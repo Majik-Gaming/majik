@@ -286,6 +286,47 @@ public sealed class OrderedLibraryPicksInAGameTests
         Assert.Equal(ZoneType.Battlefield, cards[0].Zone);
     }
 
+    // ── Coiling Oracle ──────────────────────────────────────────────────
+
+    // CR 305.4, 701.20a: a land is put onto the battlefield and is no land drop, another card goes to the hand.
+    [Theory]
+    [InlineData(2, "Forest", ZoneType.Battlefield)]
+    [InlineData(4, "Forest", ZoneType.Battlefield)]
+    [InlineData(2, "Grizzly Bears", ZoneType.Hand)]
+    [InlineData(4, "Lightning Bolt", ZoneType.Hand)]
+    public async Task CoilingOraclePutsARevealedLandOntoTheBattlefieldAndAnotherCardIntoTheHand(
+        int seats, string top, ZoneType zone)
+    {
+        using var game = New(seats);
+        var cards = Library(game, game.Alice, top, "Island");
+        var reveals = game.Record<CardRevealedEvent>();
+
+        game.Enter(game.Alice, "Coiling Oracle");
+        await game.ResolveAsync();
+
+        Assert.Equal([cards[0]], reveals.Select(reveal => reveal.Card));
+        Assert.Equal(zone, cards[0].Zone);
+        Assert.Same(game.Alice, cards[0].Controller);
+        Assert.Equal([cards[1]], game.Alice.Zones.Library.CardsView);
+    }
+
+    // CR 701.20a: an empty library reveals nothing and loses nothing.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CoilingOracleOnAnEmptyLibraryRevealsNothing(int seats)
+    {
+        using var game = New(seats);
+        var reveals = game.Record<CardRevealedEvent>();
+
+        game.Enter(game.Alice, "Coiling Oracle");
+        await game.ResolveAsync();
+
+        Assert.Empty(reveals);
+        Assert.Empty(game.Alice.Zones.Hand.CardsView);
+        Assert.False(game.Alice.HasLost);
+    }
+
     // ── Satyr Wayfinder ─────────────────────────────────────────────────
 
     [Theory]
@@ -356,8 +397,11 @@ public sealed class OrderedLibraryPicksInAGameTests
     [InlineData(2, "Howling Mine", 21)]
     [InlineData(2, "Forest", 20)]
     [InlineData(4, "Forest", 20)]
+    // CR 608.2d: the pick may be declined with cards to take.
+    [InlineData(2, null, 20)]
+    [InlineData(4, null, 20)]
     public async Task DredgersInsightTakesAMilledCardAndGainsLifeForACreatureOrArtifactLeaving(
-        int seats, string pick, int life)
+        int seats, string? pick, int life)
     {
         using var game = New(seats);
         var cards = Library(game, game.Alice, "Grizzly Bears", "Howling Mine", "Forest", "Lightning Bolt", "Island");
@@ -365,14 +409,14 @@ public sealed class OrderedLibraryPicksInAGameTests
         {
             Assert.Equal(cards[..4], milled);
             Assert.Equal(cards[..3], eligible);
-            return eligible.Single(card => card.Name == pick);
+            return eligible.SingleOrDefault(card => card.Name == pick);
         });
 
         game.Enter(game.Alice, Insight);
         await game.ResolveAsync();
 
-        Assert.Equal([pick], Names(game.Alice.Zones.Hand.CardsView));
-        Assert.Equal(3, game.Alice.Zones.Graveyard.CardsView.Count);
+        Assert.Equal(pick is null ? [] : new[] { pick }, Names(game.Alice.Zones.Hand.CardsView));
+        Assert.Equal(pick is null ? 4 : 3, game.Alice.Zones.Graveyard.CardsView.Count);
         Assert.Equal(life, game.Alice.LifeTotal);
         Assert.All(game.Players.Skip(1), player => Assert.Equal(20, player.LifeTotal));
     }
