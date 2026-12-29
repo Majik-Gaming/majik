@@ -18,7 +18,8 @@ internal sealed class GraveyardDepartureEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads => [Head];
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is MillThenTakeInstructionGame ? "CR 603.2: taking a milled card leaves the graveyard again." : null;
+        then is MillThenTakeInstructionGame || words.Contains("from your graveyard", StringComparison.Ordinal)
+            ? "CR 603.2: taking a card out of the graveyard triggers it again." : null;
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {

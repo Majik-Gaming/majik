@@ -960,7 +960,6 @@ public static class CardDefRuntime
         definition switch
         {
             EnterBattlefieldSelfTriggerDef => Triggers.OnEnterBattlefieldSelf(card),
-            CardLeavesYourGraveyardTriggerDef gy => BuildCardLeavesYourGraveyardTrigger(gy, card),
             WheneverYouGainLifeTriggerDef => BuildWheneverYouGainLifeTrigger(card),
             WheneverYouCastSpellTriggerDef cast => BuildWheneverYouCastSpellTrigger(cast, card),
             CastSelfTriggerDef => Triggers.OnCastSelf(card),
@@ -1397,15 +1396,6 @@ public static class CardDefRuntime
         });
     }
 
-    private static ITriggerCondition BuildCardLeavesYourGraveyardTrigger(
-        CardLeavesYourGraveyardTriggerDef def, ICard card)
-    {
-        var types = def.CardTypes.Select(ParseType).ToArray();
-        return new BatchedTriggerCondition(Triggers.OnLeavesGraveyard((e, a) =>
-            ReferenceEquals(e.DepartedCard.Owner, a.Controller)
-            && (types.Length == 0 || types.Any(e.LkiHasType))));
-    }
-
     internal static ICost BuildJsonCost(CostDefinition definition, ICard card)
     {
         ICost cost = definition switch
@@ -1535,7 +1525,6 @@ public static class CardDefRuntime
             LoseLifeTargetEffectDef lose => BuildLoseLifeTargetEffect(lose, card, targetRequestIndex),
             LoseLifeEachOpponentEffectDef loseEach => BuildLoseLifeEachOpponentEffect(loseEach, card),
             DealDamageEachOpponentEffectDef dmgEach => BuildDealDamageEachOpponentEffect(dmgEach, card),
-            MillThenPickFirstMatchingToHandEffectDef mp => BuildMillThenPickEffect(mp, card, controller),
             LookTopNOneToHandRestToGraveyardEffectDef look =>
                 BuildLookTopNOneToHandRestToGraveyardEffect(look, card, controller),
             ConniveSelfEffectDef connive => BuildConniveSelfEffect(connive, card),
@@ -1974,66 +1963,6 @@ public static class CardDefRuntime
                 }
 
                 return ValueTask.CompletedTask;
-            });
-    }
-
-    private static IEffect BuildMillThenPickEffect(
-        MillThenPickFirstMatchingToHandEffectDef def, ICard card, Player controller)
-    {
-        // CR 608.2d — "mill N. You MAY put a matching card from among the
-        // milled cards into your hand." The pick is a genuine player choice,
-        // not an auto-pick: mill, then PROMPT the controller's agent to choose
-        // zero-or-one of the milled matching cards. Reuses the existing
-        // reveal-and-choose prompt (IPlayerAgent.ChooseFromRevealedAsync /
-        // ChooseFromRevealedCommand) so the portal renders it with no contract
-        // change — the milled cards are the "revealed" pile, the matching
-        // subset is "eligible", optional: true models the "may" opt-out.
-        //
-        // No agent (bot self-play / agentless harness): fall back to the
-        // deterministic legacy default — auto-pick the first matching milled
-        // card — so existing no-agent callers stay behaviour-preserving.
-        var amount = def.Amount;
-        var types = def.MatchingTypes.Select(ParseType).ToArray();
-        return new Effect(
-            $"{card.Name}: mill {amount}, may put one matching milled card into hand",
-            async ctx =>
-            {
-                var you = YouOf(ctx, card, controller);
-                var milled = Fx.Mill(you, amount);
-                if (types.Length == 0 || milled.Count == 0) return;
-
-                var eligible = milled
-                    .Where(c => types.Any(t => CurrentCharacteristics.HasType(c, t)))
-                    .ToList();
-
-                ICard? pick;
-                var decisions = ctx.DecisionsOf(you);
-                if (decisions != null)
-                {
-                    // Genuinely prompt — even with empty eligible so the player
-                    // sees the milled pile (mirrors RevealAndChoose's UX).
-                    pick = await Majik.Core.Decisions.EffectQuestions.FromRevealedAsync(
-                        decisions, you, ctx.Game, milled, eligible, optional: true,
-                        $"{card.Name}: put a card into your hand", ctx.Ct).ConfigureAwait(false);
-                }
-                else
-                {
-                    // No agent — deterministic fallback (first matching).
-                    pick = eligible.Count > 0 ? eligible[0] : null;
-                }
-
-                if (pick == null) return;
-
-                // CR 701.17c. From where the card lies, which a replacement may have changed. The zone service
-                // announces the move, so "cards leave your graveyard" triggers see one that leaves it.
-                if (ZoneServiceRegistry.Get(you) is { } zones)
-                {
-                    await zones.MoveCardAsync(pick, pick.Zone, ZoneType.Hand, ctx, you).ConfigureAwait(false);
-                }
-                else
-                {
-                    ZoneService.MoveNonbattlefieldCards([pick], ZoneType.Hand);
-                }
             });
     }
 

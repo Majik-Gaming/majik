@@ -1,0 +1,450 @@
+using Majik.Bot;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Cards put in order or handed out after a draw, a reveal or a mill: Brainstorm, Goblin Guide, Matter Reshaper,
+/// Satyr Wayfinder and Dredger's Insight in real games (CR 401.4, 608.2c, 701.17, 701.20).</summary>
+public sealed class OrderedLibraryPicksInAGameTests
+{
+    private const string Guide = "Goblin Guide";
+    private const string Reshaper = "Matter Reshaper";
+    private const string Satyr = "Satyr Wayfinder";
+    private const string Insight = "Dredger's Insight";
+
+    private static TestGame New(int seats) => new(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+
+    // The first name ends on top.
+    private static Card[] Library(TestGame game, Player player, params string[] names)
+    {
+        var cards = names.Reverse().Select(name =>
+        {
+            var card = game.Place(player, name, ZoneType.Library);
+            player.Zones.Library.RemoveCard(card);
+            player.Zones.Library.InsertCardAt(0, card);
+            return card;
+        }).Reverse().ToArray();
+        return cards;
+    }
+
+    private static string[] Names(IReadOnlyList<ICard> cards) => [.. cards.Select(card => card.Name)];
+
+    private static async Task Cast(TestGame game, Player player, string name, string mana)
+    {
+        var card = game.Place(player, name, ZoneType.Hand);
+        game.SetTurn(player);
+        game.AddMana(player, mana);
+        Assert.True(await game.CastAsync(player, card));
+        await game.ResolveAsync();
+    }
+
+    // ── Brainstorm ──────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BrainstormPutsTheChosenCardsBackInTheChosenOrderUnseen(int seats)
+    {
+        using var game = New(seats);
+        game.Place(game.Alice, "Hill Giant", ZoneType.Hand);
+        Library(game, game.Alice, "Forest", "Island", "Grizzly Bears", "Swamp");
+        var reveals = game.Record<CardRevealedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        game.Script(game.Alice).QueueChoice(hand =>
+            [hand.Cast<ICard>().Single(card => card.Name == "Grizzly Bears"),
+                hand.Cast<ICard>().Single(card => card.Name == "Hill Giant")]);
+
+        await Cast(game, game.Alice, "Brainstorm", "U");
+
+        Assert.Equal(3, draws.Count);
+        Assert.Empty(reveals);
+        Assert.Equal(["Forest", "Island"], Names(game.Alice.Zones.Hand.CardsView));
+        Assert.Equal(["Grizzly Bears", "Hill Giant", "Swamp"], Names(game.Alice.Zones.Library.CardsView));
+    }
+
+    // CR 609.3, 704.5b: a draw from an empty library does nothing, the hand still goes back, and the player then loses.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BrainstormOnAShortLibraryPutsBackWhatThereIsAndItsCasterLoses(int seats)
+    {
+        using var game = New(seats);
+        Library(game, game.Alice, "Forest");
+
+        await Cast(game, game.Alice, "Brainstorm", "U");
+
+        Assert.True(game.Alice.HasLost);
+        Assert.All(game.Players.Skip(1), player => Assert.False(player.HasLost));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsPutTwoCardsBackForBrainstorm(bool desktop)
+    {
+        using var game = New(2);
+        Library(game, game.Alice, "Forest", "Island", "Grizzly Bears", "Swamp");
+        game.SetAgent(game.Alice, desktop ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+
+        await Cast(game, game.Alice, "Brainstorm", "U");
+
+        Assert.Single(game.Alice.Zones.Hand.CardsView);
+        Assert.Equal(3, game.Alice.Zones.Library.CardsView.Count);
+    }
+
+    // ── Goblin Guide ────────────────────────────────────────────────────
+
+    private static async Task<Permanent> Attack(TestGame game, Player attacker, object defender, Permanent? guide = null)
+    {
+        guide ??= (Permanent)game.Enter(attacker, Guide);
+        game.Script(attacker).QueueAttackers(new CombatPlan([new AttackerDeclaration(guide, defender)]));
+        await game.RunTurnAsync(attacker);
+        return guide;
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task GoblinGuidePutsARevealedLandIntoTheDefendingPlayersHand(int seats)
+    {
+        using var game = New(seats);
+        var defender = game.Players[^1];
+        var cards = Library(game, defender, "Forest", "Grizzly Bears", "Island", "Swamp");
+        Library(game, game.Alice, "Forest", "Forest", "Forest");
+        var reveals = game.Record<CardRevealedEvent>();
+
+        await Attack(game, game.Alice, defender);
+
+        var reveal = Assert.Single(reveals);
+        Assert.Same(cards[0], reveal.Card);
+        Assert.Null(reveal.Viewers);
+        Assert.Equal(ZoneType.Hand, cards[0].Zone);
+        Assert.Equal(18, defender.LifeTotal);
+        Assert.All(game.Players.Where(player => player != game.Alice && player != defender),
+            player => Assert.Empty(player.Zones.Hand.CardsView));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task GoblinGuideLeavesAnotherCardOnTopAndAsksNothingOfAnEmptyLibrary(int seats)
+    {
+        using var game = New(seats);
+        var defender = game.Players[^1];
+        var cards = Library(game, defender, "Grizzly Bears", "Forest");
+        Library(game, game.Alice, "Forest", "Forest", "Forest", "Forest");
+        var reveals = game.Record<CardRevealedEvent>();
+
+        var guide = await Attack(game, game.Alice, defender);
+
+        Assert.Single(reveals);
+        Assert.Equal(cards, defender.Zones.Library.CardsView);
+
+        foreach (var card in defender.Zones.Library.CardsView.ToArray()) defender.Zones.Library.RemoveCard(card);
+        await Attack(game, game.Alice, defender, guide);
+
+        Assert.Single(reveals);
+        Assert.False(defender.HasLost);
+    }
+
+    // CR 508.5: the defending player of a creature attacking a planeswalker is that planeswalker's controller.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task GoblinGuideAttackingAPlaneswalkerRevealsItsControllersCard(int seats)
+    {
+        using var game = New(seats);
+        var defender = game.Players[^1];
+        var walker = (Permanent)game.Enter(defender, "Liliana of the Veil");
+        var cards = Library(game, defender, "Forest", "Island");
+        Library(game, game.Alice, "Forest", "Forest");
+        var reveals = game.Record<CardRevealedEvent>();
+
+        await Attack(game, game.Alice, walker);
+
+        Assert.Same(cards[0], Assert.Single(reveals).Card);
+        Assert.Equal(ZoneType.Hand, cards[0].Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStolenGoblinGuideAttacksItsOwnerAndRevealsTheirCard(int seats)
+    {
+        using var game = New(seats);
+        var guide = (Permanent)game.Place(game.Bob, Guide);
+        guide.ChangeController(game.Alice);
+        var cards = Library(game, game.Bob, "Forest", "Island");
+        Library(game, game.Alice, "Forest", "Forest");
+
+        await Attack(game, game.Alice, game.Bob, guide);
+
+        Assert.Equal(ZoneType.Hand, cards[0].Zone);
+        Assert.Contains(cards[0], game.Bob.Zones.Hand.CardsView);
+    }
+
+    // ── Matter Reshaper ─────────────────────────────────────────────────
+
+    private static async Task Die(TestGame game, Permanent permanent)
+    {
+        game.Leave(permanent, ZoneType.Graveyard);
+        await game.ResolveAsync();
+    }
+
+    [Theory]
+    [InlineData(2, "Forest", true, ZoneType.Battlefield)]
+    [InlineData(2, "Grizzly Bears", true, ZoneType.Battlefield)]
+    [InlineData(4, "Grizzly Bears", true, ZoneType.Battlefield)]
+    [InlineData(4, "Grizzly Bears", false, ZoneType.Hand)]
+    [InlineData(2, "Hill Giant", true, ZoneType.Hand)]
+    [InlineData(2, "Lightning Bolt", true, ZoneType.Hand)]
+    [InlineData(4, "Lightning Bolt", true, ZoneType.Hand)]
+    public async Task MatterReshaperPutsASmallPermanentCardOntoTheBattlefieldOrElseIntoTheHand(
+        int seats, string top, bool put, ZoneType to)
+    {
+        using var game = New(seats);
+        var reshaper = (Permanent)game.Place(game.Alice, Reshaper);
+        var cards = Library(game, game.Alice, top, "Island");
+        var reveals = game.Record<CardRevealedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        game.Script(game.Alice).QueueYesNo(put);
+
+        await Die(game, reshaper);
+
+        Assert.Same(cards[0], Assert.Single(reveals).Card);
+        Assert.Empty(draws);
+        Assert.Equal(to, cards[0].Zone);
+        if (to == ZoneType.Battlefield) Assert.Same(game.Alice, ((Permanent)cards[0]).Controller);
+        Assert.Equal([cards[1]], game.Alice.Zones.Library.CardsView);
+    }
+
+    // CR 603.3a, 110.2a: a stolen Reshaper is its controller's ability, and the card comes from their library.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStolenMatterReshaperRevealsItsControllersCardAndAnEmptyLibraryNone(int seats)
+    {
+        using var game = New(seats);
+        var reshaper = (Permanent)game.Place(game.Bob, Reshaper);
+        reshaper.ChangeController(game.Alice);
+        var cards = Library(game, game.Alice, "Grizzly Bears");
+        Library(game, game.Bob, "Island");
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await Die(game, reshaper);
+
+        Assert.Same(game.Alice, Assert.IsAssignableFrom<Permanent>(cards[0]).Controller);
+        Assert.Single(game.Bob.Zones.Library.CardsView);
+
+        var reveals = game.Record<CardRevealedEvent>();
+        var second = (Permanent)game.Place(game.Alice, Reshaper);
+        await Die(game, second);
+        Assert.Empty(reveals);
+        Assert.False(game.Alice.HasLost);
+    }
+
+    // CR 614.6: exiled instead, it never died.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AMatterReshaperExiledInsteadRevealsNothing(int seats)
+    {
+        using var game = New(seats);
+        game.Place(game.Bob, "Rest in Peace");
+        var reshaper = (Permanent)game.Place(game.Alice, Reshaper);
+        Library(game, game.Alice, "Forest");
+        var reveals = game.Record<CardRevealedEvent>();
+
+        await Die(game, reshaper);
+
+        Assert.Empty(reveals);
+        Assert.Equal(ZoneType.Exile, reshaper.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsPutTheCardMatterReshaperFinds(bool desktop)
+    {
+        using var game = New(2);
+        var reshaper = (Permanent)game.Place(game.Alice, Reshaper);
+        var cards = Library(game, game.Alice, "Grizzly Bears");
+        game.SetAgent(game.Alice, desktop ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+
+        await Die(game, reshaper);
+
+        Assert.Equal(ZoneType.Battlefield, cards[0].Zone);
+    }
+
+    // ── Satyr Wayfinder ─────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task SatyrWayfinderMayTakeALandAndTheRestGoToTheGraveyard(int seats, bool take)
+    {
+        using var game = New(seats);
+        var cards = Library(game, game.Alice, "Grizzly Bears", "Dryad Arbor", "Lightning Bolt", "Forest", "Island");
+        var reveals = game.Record<CardRevealedEvent>();
+        game.Script(game.Alice).QueueFromRevealed((_, lands) =>
+        {
+            Assert.Equal(["Dryad Arbor", "Forest"], Names(lands));
+            return take ? lands[0] : null;
+        });
+
+        game.Enter(game.Alice, Satyr);
+        await game.ResolveAsync();
+
+        Assert.Equal(cards[..4], reveals.Select(reveal => reveal.Card));
+        Assert.All(reveals, reveal => Assert.Null(reveal.Viewers));
+        Assert.Equal(take ? ZoneType.Hand : ZoneType.Graveyard, cards[1].Zone);
+        Assert.All(new[] { cards[0], cards[2], cards[3] }, card => Assert.Equal(ZoneType.Graveyard, card.Zone));
+        Assert.Equal([cards[4]], game.Alice.Zones.Library.CardsView);
+    }
+
+    // CR 701.20a, 614.6: a short library shows what it has, and a replacement still takes the rest elsewhere.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SatyrWayfinderOnAShortLibraryWithNoLandSendsAllAwayWhereTheyNowGo(int seats)
+    {
+        using var game = New(seats);
+        game.Place(game.Bob, "Rest in Peace");
+        var cards = Library(game, game.Alice, "Grizzly Bears", "Lightning Bolt");
+
+        game.Enter(game.Alice, Satyr);
+        await game.ResolveAsync();
+
+        Assert.All(cards, card => Assert.Equal(ZoneType.Exile, card.Zone));
+        Assert.Empty(game.Alice.Zones.Hand.CardsView);
+        Assert.False(game.Alice.HasLost);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsTakeALandWithSatyrWayfinder(bool desktop)
+    {
+        using var game = New(2);
+        var cards = Library(game, game.Alice, "Grizzly Bears", "Forest", "Lightning Bolt", "Hill Giant");
+        game.SetAgent(game.Alice, desktop ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+
+        game.Enter(game.Alice, Satyr);
+        await game.ResolveAsync();
+
+        // Taken, and the bot may have played it since.
+        Assert.Contains(cards[1].Zone, new[] { ZoneType.Hand, ZoneType.Battlefield });
+    }
+
+    // ── Dredger's Insight ───────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(2, "Grizzly Bears", 21)]
+    [InlineData(4, "Grizzly Bears", 21)]
+    [InlineData(2, "Howling Mine", 21)]
+    [InlineData(2, "Forest", 20)]
+    [InlineData(4, "Forest", 20)]
+    public async Task DredgersInsightTakesAMilledCardAndGainsLifeForACreatureOrArtifactLeaving(
+        int seats, string pick, int life)
+    {
+        using var game = New(seats);
+        var cards = Library(game, game.Alice, "Grizzly Bears", "Howling Mine", "Forest", "Lightning Bolt", "Island");
+        game.Script(game.Alice).QueueFromRevealed((milled, eligible) =>
+        {
+            Assert.Equal(cards[..4], milled);
+            Assert.Equal(cards[..3], eligible);
+            return eligible.Single(card => card.Name == pick);
+        });
+
+        game.Enter(game.Alice, Insight);
+        await game.ResolveAsync();
+
+        Assert.Equal([pick], Names(game.Alice.Zones.Hand.CardsView));
+        Assert.Equal(3, game.Alice.Zones.Graveyard.CardsView.Count);
+        Assert.Equal(life, game.Alice.LifeTotal);
+        Assert.All(game.Players.Skip(1), player => Assert.Equal(20, player.LifeTotal));
+    }
+
+    // CR 608.2d: the pick may be declined, and the milled cards are shown even where none can be taken.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DredgersInsightShowsTheMilledCardsWithNothingToTake(int seats)
+    {
+        using var game = New(seats);
+        var cards = Library(game, game.Alice, "Lightning Bolt", "Opt");
+        var asked = 0;
+        game.Script(game.Alice).QueueFromRevealed((milled, eligible) =>
+        {
+            asked++;
+            Assert.Equal(cards, milled);
+            Assert.Empty(eligible);
+            return null;
+        });
+
+        game.Enter(game.Alice, Insight);
+        await game.ResolveAsync();
+
+        Assert.Equal(1, asked);
+        Assert.Empty(game.Alice.Zones.Hand.CardsView);
+        Assert.Equal(20, game.Alice.LifeTotal);
+    }
+
+    // CR 603.2c, 109.5: one gain for one move of several, none for an instant or an opponent's graveyard, and the
+    // graveyard is the new controller's after a change of control.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DredgersInsightGainsOnceForOneMoveOutOfItsControllersGraveyard(int seats)
+    {
+        using var game = New(seats);
+        var source = (Permanent)game.Place(game.Bob, Insight);
+        source.ChangeController(game.Alice);
+        var instant = game.Place(game.Alice, "Lightning Bolt", ZoneType.Graveyard);
+        var theirs = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var mine = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        var mine2 = game.Place(game.Alice, "Howling Mine", ZoneType.Graveyard);
+
+        await Exile(game, instant, theirs);
+        await game.ResolveAsync();
+        Assert.Equal(20, game.Alice.LifeTotal);
+
+        await Exile(game, mine, mine2);
+        await game.ResolveAsync();
+
+        Assert.Equal(21, game.Alice.LifeTotal);
+        Assert.Equal(20, game.Bob.LifeTotal);
+    }
+
+    private static async Task Exile(TestGame game, params ICard[] cards)
+    {
+        using var scope = game.Game.EnterScope();
+        await game.Services.Zones.MoveCardsToAsync(
+            [.. cards.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Exile))],
+            Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, null, chosenTargets: null));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsTakeAMilledCardWithDredgersInsight(bool desktop)
+    {
+        using var game = New(2);
+        Library(game, game.Alice, "Lightning Bolt", "Grizzly Bears", "Opt", "Forest");
+        game.SetAgent(game.Alice, desktop ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+
+        game.Enter(game.Alice, Insight);
+        await game.ResolveAsync();
+
+        Assert.Single(game.Alice.Zones.Hand.CardsView);
+    }
+}

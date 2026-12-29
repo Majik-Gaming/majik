@@ -14,8 +14,14 @@ internal sealed class GraveyardDepartureRow : WatchedTriggerEventRow<TriggerDef.
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken;
 
-    // Taking one of the cards it put there is a departure of its own (CR 603.2): no game plays that chain yet.
-    internal override bool Repeats(TriggerDef trigger, EffectDef effect) => effect is EffectDef.MillThenTake;
+    // Taking a card out of the graveyard is a departure of its own (CR 603.2): no game plays that chain yet.
+    internal override bool Repeats(TriggerDef trigger, EffectDef effect) => TakesFromIt(effect);
+
+    private static bool TakesFromIt(EffectDef effect) =>
+        effect is EffectDef.MillThenTake or EffectDef.ReturnFromGraveyard
+        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(TakesFromIt)
+        || effect is EffectDef.Instructions joined && joined.Steps.Any(TakesFromIt)
+        || effect is EffectDef.Conditional conditional && TakesFromIt(conditional.Then);
 
     protected override string SourceIn(TriggerDef.YourGraveyardDepartures trigger, DefinitionSourceWriter writer)
     {

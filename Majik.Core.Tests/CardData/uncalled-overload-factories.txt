@@ -241,7 +241,6 @@ GlintHornBuccaneerFactory
 GlintNestCraneFactory
 GlintSleeveSiphonerFactory
 GlissaSunslayerFactory
-GoblinGuideFactory
 GoblinLackeyFactory
 GoblinMatronFactory
 GoblinPiledriverFactory
@@ -379,7 +378,6 @@ MarwynTheNurturerFactory
 MaskOfMemoryFactory
 MassacreWurmFactory
 MasterOfWavesFactory
-MatterReshaperFactory
 MaulOfTheSkyclavesFactory
 MausoleumWandererFactory
 MayhemDevilFactory
@@ -531,7 +529,6 @@ SanctumOfUginFactory
 SandstormSalvagerFactory
 SanguineBondFactory
 SanguineEvangelistFactory
-SatyrWayfinderFactory
 ScourgeOfTheSkyclavesFactory
 ScrapworkMuttFactory
 ScreamingNemesisFactory

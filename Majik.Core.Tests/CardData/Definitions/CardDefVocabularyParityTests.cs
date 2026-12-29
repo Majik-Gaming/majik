@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Definitions;
 /// The sample spans every JSON cost type (<c>mana</c>, <c>tap_self</c>,
 /// <c>sacrifice_self</c>, <c>remove_counter</c>, <c>discard_self</c>) and
 /// every JSON effect verb (counter / deal-damage / draw / surveil / scry /
-/// destroy-target / untap-target / gain-life / mill-then-pick / connive /
+/// destroy-target / untap-target / gain-life / connive /
 /// amass — the targeted verbs are real after PLAN 01 Slice F), plus a DSL
 /// <c>Define()</c> card. The
 /// <see cref="SnapshotSummary"/> ability digest (<c>act:&lt;costs&gt;=&gt;&lt;effects&gt;</c>
@@ -86,7 +86,6 @@ public class CardDefVocabularyParityTests
     [InlineData("library-surveyor")]      // surveil_self
     [InlineData("sentinel-totem")]        // scry_self
     [InlineData("skyclave-cleric")]       // gain_life_self
-    [InlineData("dredgers-insight")]      // mill_then_pick + card_leaves_your_graveyard
     [InlineData("test-conniver")]         // connive_self
     [InlineData("lazotep-recruit")]       // amass_self
     public void JsonCard_TriggeredShape_AllEffectsMaterialize(string slug)

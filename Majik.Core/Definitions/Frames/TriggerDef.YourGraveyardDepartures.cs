@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -14,12 +16,23 @@ public abstract partial record TriggerDef
     {
         internal override string Words => "cards leave your graveyard";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor)
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => new Watch(Types);
+
+        // It holds the words and nothing of a game, so a copy of the game carries it.
+        private sealed class Watch(Seq<CardType> types) : ICopiableRulesTrigger, IBatchedTriggerCondition
         {
-            var types = Types.ToArray();
-            return new BatchedTriggerCondition(Triggers.OnLeavesGraveyard((e, ability) =>
-                ReferenceEquals(e.DepartedCard.Owner, ability.Controller)
-                && (types.Length == 0 || types.Any(e.LkiHasType))));
+            public Type EventType => typeof(CardMovedEvent);
+            ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
+            ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) =>
+                Left(occurrence) is null ? ZoneTriggerTiming.Inapplicable : ZoneTriggerTiming.LookBack;
+
+            public bool Matches(GameEvent occurrence, ITriggeredAbility ability) =>
+                Left(occurrence) is { } move && ReferenceEquals(move.DepartedCard.Owner, ability.Controller)
+                && (types.Count == 0 || types.Any(move.LkiHasType));
+
+            private static CardMovedEvent? Left(GameEvent occurrence) =>
+                occurrence is CardMovedEvent { FromZone: ZoneType.Graveyard } move && move.ToZone != ZoneType.Graveyard
+                    ? move : null;
         }
     }
 }

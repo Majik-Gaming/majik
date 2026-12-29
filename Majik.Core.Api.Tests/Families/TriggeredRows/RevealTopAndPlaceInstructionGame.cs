@@ -35,7 +35,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         foreach (var seat in game.Players)
-            LookAndTakeEffectGame.Stock(game, seat, ["Memnite", "Pacifism"]);
+            LookAndTakeEffectGame.Stock(game, seat, ["Memnite", "Howling Mine"]);
         if (words == Permanents)
             for (var i = 0; i < 8; i++) game.Script(you).QueueYesNo(true);
     }
@@ -69,7 +69,7 @@ internal sealed class RevealTopAndPlaceInstructionGame : TriggerInstructionGame
     {
         Lands => CurrentCharacteristics.HasType(card, CardType.Land) ? ZoneType.Battlefield : ZoneType.Hand,
         Artifacts => CurrentCharacteristics.HasType(card, CardType.Artifact) ? ZoneType.Hand : ZoneType.Graveyard,
-        // Wastes, Memnite and Pacifism are all permanent cards of mana value 3 or less.
+        // Wastes, Memnite and Howling Mine are all permanent cards of mana value 3 or less.
         Permanents => ZoneType.Battlefield,
         _ => CurrentCharacteristics.HasType(card, CardType.Land) ? ZoneType.Hand : null,
     };
