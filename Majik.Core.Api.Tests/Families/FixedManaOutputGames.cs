@@ -91,6 +91,25 @@ public sealed class FixedManaOutputGames
         Assert.Equal(0, game.Services.Triggers.PendingCount);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASacrificeCanMakeSeveralManaOfTheChosenColor(int seats)
+    {
+        var row = new CardEntity { Name = "Mana fixture", Layout = "normal", TypeLine = "Land",
+            OracleText = "{T}, Sacrifice this land: Add two mana of any one color." };
+        var definition = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(row).Card).Definition;
+        using var game = Table.New(atLeast: seats);
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var options = source.EffectiveAbilities.OfType<ManaAbility>().ToArray();
+        Assert.Equal(new[] { "WW", "UU", "BB", "RR", "GG" }.Select(ManaCost.Parse), options.Select(ability => ability.ManaGenerated));
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, options[3])));
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(ManaCounts.Of(ManaCost.Parse("RR")), game.Alice.ManaPool.Counts);
+        Assert.Empty(game.Services.Stack.GetAll());
+    }
+
     [Fact]
     public async Task AReversedCastRestoresThePaidSacrificeAndItsManaPrice()
     {

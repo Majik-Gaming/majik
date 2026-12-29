@@ -57,16 +57,9 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                 "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
     };
 
-    /// <summary>The amounts "N mana of any one color" is printed with, by the number of mana: two to nine. One is "one
-    /// mana of any color" (<see cref="AnyColorMana"/>), and a counted amount has its own wording.</summary>
-    private static readonly string[] AmountWords = ["two", "three", "four", "five", "six", "seven", "eight", "nine"];
-
     private static readonly Regex Shape = new(
-        @"^\{T\}: Add (?:" + FixedManaOutputRow.Shape
-        + @"|(?<amount>" + string.Join("|", AmountWords) + @") mana of any one color)\.\z",
+        @"^\{T\}: Add (?:" + FixedManaOutputRow.Shape + @")\.\z",
         RegexOptions.CultureInvariant);
-
-    private static readonly Regex AnyOne = new(@"^(?<n>[2-9]) of any one color\z", RegexOptions.CultureInvariant);
 
     /// <summary>The five colours "one mana of any color" offers.</summary>
     public static readonly IReadOnlyList<string> AnyColor = ["W", "U", "B", "R", "G"];
@@ -82,7 +75,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         reading.Parameters == "any color" ? AnyColorMana
         : ReadCount(reading.Parameters) is not null ? CountedColorMana
         : RestrictedSubtype(reading.Parameters) is not null ? CreatureSpellMana
-        : AnyOne.IsMatch(reading.Parameters) ? AnyOneColorMana
+        : FixedManaOutputRow.IsAnyOneColor(reading.Parameters) ? AnyOneColorMana
         : FixedManaOutputRow.IsChoice(reading.Parameters) ? ChoiceOfColours
         : FixedManaOutputRow.IsBundle(reading.Parameters) ? FixedMana
         : "";
@@ -91,9 +84,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// colours for "any color"; the five colours, each as many times over, for "3 of any one color". Empty for
     /// parameters the family does not read.</summary>
     public static IReadOnlyList<string> OptionsOf(string parameters) =>
-        parameters == "any color" || RestrictedSubtype(parameters) is not null ? AnyColor
-        : AnyOne.Match(parameters) is { Success: true } any ? [.. AnyColor.Select(c => new string(c[0], int.Parse(any.Groups["n"].Value)))]
-        : FixedManaOutputRow.Options(parameters);
+        RestrictedSubtype(parameters) is not null ? AnyColor : FixedManaOutputRow.Options(parameters);
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         printed.Face is null ? ReadLine(text, card) : null;
@@ -118,10 +109,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
             return text.EndsWith('.') && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype
                 ? new LineReading(Name, RestrictedParameters + subtype) : null;
         }
-        if (Shape.Match(text) is not { Success: true } m) return null;
-        return m.Groups["amount"].Success
-            ? new LineReading(Name, $"{Array.IndexOf(AmountWords, m.Groups["amount"].Value) + 2} of any one color")
-            : FixedManaOutputRow.From(m) is { } output ? new LineReading(Name, output) : null;
+        return FixedManaOutputRow.From(Shape.Match(text)) is { } output ? new LineReading(Name, output) : null;
     }
 
     protected override string? PrintLine(LineReading reading)
@@ -133,7 +121,6 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                 + CountedHead + CountQuantityFamily.CountedWords(count) + ".";
         if (RestrictedSubtype(p) is { } subtype)
             return $"{RestrictedHead}{LineText.Article(subtype.ToString())} {subtype} creature spell.";
-        if (AnyOne.Match(p) is { Success: true } any) return $"{{T}}: Add {AmountWords[int.Parse(any.Groups["n"].Value) - 2]} mana of any one color.";
         return FixedManaOutputRow.Print(p) is { } output ? $"{{T}}: Add {output}." : null;
     }
 
@@ -186,10 +173,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         }
         var options = tap.Outputs.Select(LineText.Letters).ToList();
         var creatureSubtype = tap.SpendOnly?.Spells.CreatureSubtype;
-        var parameters = options.SequenceEqual(AnyColor) ? creatureSubtype is { } subtype
-                ? RestrictedParameters + subtype : "any color"
-            : AmountOfAnyOneColor(options) is { } amount ? $"{amount} of any one color"
-            : string.Join(" or ", options);
+        var parameters = creatureSubtype is { } subtype && options.SequenceEqual(AnyColor)
+            ? RestrictedParameters + subtype : FixedManaOutputRow.ParametersOf(options);
         if (Define(new LineReading(Name, parameters)) is not { } defined || !tap.Equals(defined[0])) return null;
         var outputs = string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal));
         return creatureSubtype is { } creature
@@ -199,11 +184,4 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
             : new AbilitySourceCall($"WithAbility(new TapManaDef(Seq.Of({outputs})))");
     }
 
-    /// <summary>The amount of "N mana of any one color" when <paramref name="options"/> are the five colours each made N
-    /// times over, in that order; null for any other list.</summary>
-    private static int? AmountOfAnyOneColor(IReadOnlyList<string> options)
-    {
-        var amount = options.Count == AnyColor.Count ? options[0].Length : 0;
-        return amount is >= 2 and <= 9 && options.SequenceEqual(AnyColor.Select(c => new string(c[0], amount))) ? amount : null;
-    }
 }
