@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 [PlaysFamily(DiscardCastFamily.FamilyName)]
 public sealed class DiscardCastLineGames
 {
