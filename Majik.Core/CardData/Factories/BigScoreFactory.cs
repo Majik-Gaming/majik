@@ -126,6 +126,7 @@ public static class BigScoreFactory
                 "Big Score: discard a card, draw two cards, create two Treasure tokens.",
                 async ctx =>
                 {
+                    var you = ctx.YouOf(caster);
                     // ------------------------------------------------------
                     // CR 601.2f — "As an additional cost to cast this spell,
                     // discard a card." Modelled at resolve in v1 (see XML
@@ -136,16 +137,17 @@ public static class BigScoreFactory
                     // ------------------------------------------------------
                     for (var i = 0; i < DiscardCount; i++)
                     {
-                        var hand = caster.Zones.Hand.GetCards().ToList();
+                        var hand = you.Zones.Hand.GetCards().ToList();
                         if (hand.Count == 0) break;
                         // The discard is mandatory. A refused answer, or no agent
                         // to ask: the newest card.
-                        var pick = agent != null
-                            ? await AgentDecisions.Of(agent)
-                                .FromHandAsync(caster, hand, BotIntent.Discard, otherwise: hand[^1])
+                        var decisions = ctx.DecisionsOf(you, ReferenceEquals(you, caster) ? agent : null);
+                        var pick = decisions is not null
+                            ? await decisions
+                                .FromHandAsync(you, hand, BotIntent.Discard, otherwise: hand[^1])
                                 .ConfigureAwait(false)
                             : hand[^1];
-                        Fx.DiscardCard(caster, pick, wasCost: false);
+                        Fx.DiscardCard(you, pick, wasCost: false);
                     }
 
                     // ------------------------------------------------------
@@ -154,18 +156,10 @@ public static class BigScoreFactory
                     // MarkTriedToDrawFromEmptyLibrary and short-circuits the
                     // remaining draws — Cathartic Reunion parity.
                     // ------------------------------------------------------
-                    await Fx.DrawCardsAsync(caster, DrawCount, ctx).ConfigureAwait(false);
+                    await Fx.DrawCardsAsync(you, DrawCount, ctx).ConfigureAwait(false);
 
-                    // ------------------------------------------------------
-                    // CR 111.10 — "create two Treasure tokens." Each is a
-                    // colourless artifact with the five-option any-colour
-                    // sac mana ability. TokenFactory.CreateTreasure handles
-                    // the full spec + the battlefield ETB move.
-                    // ------------------------------------------------------
-                    for (var i = 0; i < TreasureCount; i++)
-                    {
-                        TokenFactory.CreateTreasure(caster, ResolvingGame.Zones(ctx, zoneService));
-                    }
+                    await TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, you, TreasureCount, ctx, entersTapped: false, fallback: zoneService)
+                        .ConfigureAwait(false);
                 }),
         };
     }

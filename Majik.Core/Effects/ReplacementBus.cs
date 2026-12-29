@@ -907,6 +907,13 @@ public sealed partial class ReplacementBus
         if (intent is DrawCardIntent draw)
             return DrawChoices(draw, eligible);
 
+        // Pure token multipliers commute, including for mixed creations (CR 616.1).
+        if (intent is TokenCreationIntent { ByEffect: true } && eligible.All(static effect => effect is
+                TokenDoublerReplacement or ModifyTokenCreation { IsUnfilteredMultiplier: true }
+                or Definitions.FaceReplacement<TokenCreationIntent>
+                    { Inner: ModifyTokenCreation { IsUnfilteredMultiplier: true } }))
+            return [];
+
         if (intent is LifeGainIntent gain && LifeGainChoices(gain, eligible) is { } lifeChoices)
             return lifeChoices;
 
@@ -984,10 +991,14 @@ public sealed partial class ReplacementBus
         if (order.Instead.Count > 0) text += $" ({string.Join(", ", order.Instead)})";
         // The label already compares counter amounts by kind. The immutable bag's own
         // equality is by reference; compare the rest of the event as a value.
-        object? detail = order.Result is ZoneMoveIntent move
-            ? move with { CountersOnEnter = System.Collections.Immutable.ImmutableDictionary<Counters.CounterType, int>.Empty }
-            : order.Result;
-        return ((text, detail), text, result?.Preference ?? initial.CancelledPreference, order);
+        object? detail = order.Result switch
+        {
+            ZoneMoveIntent move => move with { CountersOnEnter = System.Collections.Immutable.ImmutableDictionary<Counters.CounterType, int>.Empty },
+            TokenCreationIntent creation => creation.CompletedOutcome(),
+            _ => order.Result,
+        };
+        var keyText = order.Result is TokenCreationIntent ? string.Join(", ", order.Instead) : text;
+        return ((keyText, detail), text, result?.Preference ?? initial.CancelledPreference, order);
     }
 
     private static Majik.Core.Players.Player? Affected(object intent) => (intent as IReplaceableEvent)?.AffectedPlayer;

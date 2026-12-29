@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -50,7 +51,7 @@ public static class TokenFactory
     /// <param name="Named">The name the maker states ("named Ragavan"), or the
     /// name a copy takes from what it copies (CR 707.2); null when it states
     /// none, and <see cref="Name"/> is then derived (CR 111.4).</param>
-    public sealed record TokenSpec(
+    public record TokenSpec(
         int Power,
         int Toughness,
         IReadOnlyList<CardSubtype>? Subtypes = null,
@@ -73,6 +74,12 @@ public static class TokenFactory
         IReadOnlyList<CardSupertype>? Supertypes = null,
         string? Named = null)
     {
+        internal virtual PredefinedToken? Predefined => null;
+        internal virtual bool IsCreature => true;
+
+        internal bool HasType(CardType type) => Predefined is { } predefined ? predefined.Type == type
+            : type == CardType.Creature ? IsCreature : ExtraTypes?.Contains(type) == true;
+
         /// <summary>The token object's name (CR 111.4).</summary>
         public string Name => Named ?? UnstatedName(Subtypes ?? []);
     }
@@ -98,11 +105,13 @@ public static class TokenFactory
     {
         if (spec == null) throw new ArgumentNullException(nameof(spec));
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        if (controller.Replacements is { } bus && bus.Apply(new TokenCreationIntent(controller, spec, 1)) is { Count: > 1 } more)
+        if (controller.Replacements is { } bus
+            && bus.Apply(new TokenCreationIntent(controller, spec, 1) { EntersTapped = entersTapped })
+                is { TotalCount: > 0 } adjusted)
         {
-            var first = Mint(more.Spec, more.Controller, zones, entersTapped);
-            for (var i = 1; i < more.Count; i++) Mint(more.Spec, more.Controller, zones, entersTapped);
-            return first;
+            if (adjusted is { PartCount: 1, Count: 1, Spec.Predefined: null })
+                return Mint(adjusted.Spec, adjusted.Controller, zones, adjusted.EntersTapped);
+            return MintCreatures(adjusted, zones)[0];
         }
         return Mint(spec, controller, zones, entersTapped);
     }
@@ -141,28 +150,29 @@ public static class TokenFactory
 
     /// <summary>"Create N [tokens]": they enter at one time (CR 701.7a).</summary>
     internal static ValueTask CreateOnBattlefieldAsync(
-        TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false) =>
-        CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped, onCommittedEntry: null);
+        TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false,
+        ZoneService? fallback = null) =>
+        CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped, onCommittedEntry: null, fallback);
 
     /// <summary>One awaited batch of ordinary predefined tokens (CR 111.10, 614.16, 616.1).</summary>
     internal static ValueTask CreatePredefinedAsync(
-        PredefinedToken token, Player controller, int count, ResolutionContext ctx, bool entersTapped) =>
-        CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry: null, predefined: token);
+        PredefinedToken token, Player controller, int count, ResolutionContext ctx, bool entersTapped, ZoneService? fallback = null) =>
+        CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry: null, fallback);
 
     private static async ValueTask CreateOnBattlefieldAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped,
-        Action<Permanent, ObjectRef>? onCommittedEntry, PredefinedToken? predefined = null)
+        Action<Permanent, ObjectRef>? onCommittedEntry, ZoneService? fallback = null)
     {
         // CR 614.7, 800.4a: there is no creation of zero tokens or for a player who has left.
         if (count <= 0 || controller.HasLost) return;
         // A contribution returns after preparation, before its enclosing batch can commit.
         if (onCommittedEntry is not null
-            && (ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(controller))?.IsMovingSimultaneously == true)
+            && (ResolvingGame.Zones(ctx, fallback) ?? ZoneServiceRegistry.Get(controller))?.IsMovingSimultaneously == true)
             throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
-        if (await PrepareCreationAsync(spec, controller, count, ctx).ConfigureAwait(false) is not { } intent) return;
-        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(intent.Controller)
+        if (await PrepareCreationAsync(new(controller, spec, count) { EntersTapped = entersTapped }, ctx).ConfigureAwait(false) is not { } intent) return;
+        var zones = ResolvingGame.Zones(ctx, fallback) ?? ZoneServiceRegistry.Get(intent.Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        await zones.PutNewObjectsOntoBattlefieldAsync(NewEntries(intent, spec, predefined), ctx, entersTapped, auraEntry: null,
+        await zones.PutNewObjectsOntoBattlefieldAsync(NewEntries(intent), ctx, intent.EntersTapped, auraEntry: null,
             onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
 
@@ -188,19 +198,18 @@ public static class TokenFactory
     internal static ValueTask CreatePredefinedAsync(PredefinedToken token, IEnumerable<Player> creators, int count,
         ResolutionContext ctx, bool entersTapped) =>
         CreateForPlayersAsync(PredefinedSpec(token), creators.Select(player => (player, count)), ctx,
-            onCommittedEntry: null, entersTapped, token);
+            onCommittedEntry: null, entersTapped);
 
     private static async ValueTask CreateForPlayersAsync(TokenSpec spec, IEnumerable<(Player Creator, int Count)> batches,
-        ResolutionContext ctx, Action<Permanent, ObjectRef>? onCommittedEntry, bool entersTapped = false,
-        PredefinedToken? predefined = null)
+        ResolutionContext ctx, Action<Permanent, ObjectRef>? onCommittedEntry, bool entersTapped = false)
     {
         List<ZoneService.NewEntry> entries = [];
         foreach (var (player, count) in batches)
         {
             if (count > 0 && player.IsInGame
-                && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
+                && await PrepareCreationAsync(new(player, spec, count) { EntersTapped = entersTapped }, ctx).ConfigureAwait(false) is { } intent
                 && intent.Controller.IsInGame)
-                entries.AddRange(NewEntries(intent, spec, predefined));
+                entries.AddRange(NewEntries(intent));
         }
         if (entries.Count == 0) return;
         var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(entries[0].Controller)
@@ -211,33 +220,68 @@ public static class TokenFactory
             onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
 
-    private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenSpec spec, Player controller, int count,
+    internal static async ValueTask CreateTogetherAsync(Player controller, ImmutableArray<TokenCreationPart> parts,
         ResolutionContext ctx)
     {
-        var intent = new TokenCreationIntent(controller, spec, count);
-        return controller.Replacements is not { } replacements ? intent
-            : await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is { Count: > 0 } replaced ? replaced : null;
+        if (controller.HasLost || parts.IsDefaultOrEmpty || !parts.Any(static part => part.Count > 0)) return;
+        var first = parts[0];
+        var proposed = new TokenCreationIntent(controller, first.Spec, first.Count)
+        {
+            EntersTapped = first.EntersTapped,
+            Additional = parts.RemoveAt(0),
+        };
+        if (await PrepareCreationAsync(proposed, ctx).ConfigureAwait(false) is not { } intent) return;
+        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(intent.Controller)
+            ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        var entries = NewEntries(intent);
+        var tapped = 0;
+        for (var i = 0; i < intent.PartCount; i++)
+        {
+            var part = intent.PartAt(i);
+            if (part.EntersTapped) tapped += Math.Max(part.Count, 0);
+        }
+        HashSet<Card>? tappedEntries = null;
+        if (tapped > 0 && tapped < entries.Length)
+        {
+            tappedEntries = new(tapped);
+            var index = 0;
+            for (var group = 0; group < intent.PartCount; group++)
+            {
+                var part = intent.PartAt(group);
+                for (var i = 0; i < part.Count; i++, index++)
+                    if (part.EntersTapped) tappedEntries.Add(entries[index].Object);
+            }
+        }
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: tapped == entries.Length,
+            auraEntry: null, tappedEntries: tappedEntries).ConfigureAwait(false);
     }
 
-    private static ZoneService.NewEntry[] NewEntries(TokenCreationIntent intent, TokenSpec? spec = null,
-        PredefinedToken? predefined = null)
+    private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenCreationIntent intent,
+        ResolutionContext ctx) =>
+        intent.Controller.Replacements is not { } replacements ? intent
+            : await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is { TotalCount: > 0 } replaced ? replaced : null;
+
+    private static ZoneService.NewEntry[] NewEntries(TokenCreationIntent intent)
     {
-        var entries = new ZoneService.NewEntry[intent.Count];
-        for (var i = 0; i < entries.Length; i++)
+        var entries = new ZoneService.NewEntry[intent.TotalCount];
+        var index = 0;
+        for (var group = 0; group < intent.PartCount; group++)
         {
-            var token = predefined is not null && intent.Spec == spec
-                ? BuildPredefined(predefined, intent.Controller)
-                : BuildToken(intent.Spec, intent.Controller);
-            entries[i] = new ZoneService.NewEntry(token, intent.Controller);
+            var part = intent.PartAt(group);
+            for (var i = 0; i < part.Count; i++)
+                entries[index++] = new(BuildCreatedToken(part.Spec, intent.Controller), intent.Controller);
         }
         return entries;
     }
+
+    private static Permanent BuildCreatedToken(TokenSpec spec, Player controller) =>
+        spec.Predefined is { } predefined ? BuildPredefined(predefined, controller) : BuildToken(spec, controller);
 
     // CR 111.2, 614.16: the replacing effect sees the whole creation before the entrants are built.
     internal static async ValueTask<ZoneService.NewEntry[]> PrepareNewEntriesAsync(TokenSpec spec, Player controller,
         int count, ResolutionContext ctx) =>
         count > 0 && controller.IsInGame &&
-        await PrepareCreationAsync(spec, controller, count, ctx).ConfigureAwait(false) is { Controller.IsInGame: true } intent
+        await PrepareCreationAsync(new(controller, spec, count), ctx).ConfigureAwait(false) is { Controller.IsInGame: true } intent
             ? NewEntries(intent) : [];
 
     // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.
@@ -330,7 +374,7 @@ public static class TokenFactory
         var makeAbilities = snapshot.CreateAbilities;
         var seen = numbered.Select(k => k.Keyword).ToHashSet(StringComparer.OrdinalIgnoreCase);
         seen.Add(BloodthirstReplacement.Keyword);
-        return new TokenSpec(
+        var spec = new TokenSpec(
             Named: values.Name,
             Power: values.Power ?? 0,
             Toughness: values.Toughness ?? 0,
@@ -347,6 +391,7 @@ public static class TokenFactory
                 .Concat(bloodthirst.Select(k => BloodthirstReplacement.Marker(token, controller, k.Value)))
                 .Concat(makeAbilities?.Invoke(token, controller).Where(a => a is not KeywordAbility) ?? [])
                 .Concat(snapshot.AddedAbilities(token, controller)));
+        return values.Types.Contains(CardType.Creature) ? spec : new NoncreatureCopySpec(spec);
     }
 
     /// <summary>
@@ -488,7 +533,7 @@ public static class TokenFactory
         var intent = new TokenCreationIntent(controller, asSpec, count);
         if (controller.Replacements is { } replacements)
         {
-            if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { Count: > 0 } replaced)
+            if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { TotalCount: > 0 } replaced)
                 return [];
             intent = replaced;
         }
@@ -499,9 +544,14 @@ public static class TokenFactory
     private static IReadOnlyList<PreparedCopy> PrepareCopies(CopyEffects.Snapshot copied, TokenSpec asSpec,
         TokenCreationIntent intent, ZoneService? zones)
     {
-        var copies = new PreparedCopy[intent.Count];
-        for (var i = 0; i < copies.Length; i++)
-            copies[i] = PrepareCopy(intent.Spec == asSpec ? copied : null, intent.Spec, intent.Controller, zones);
+        var copies = new PreparedCopy[intent.TotalCount];
+        var index = 0;
+        for (var group = 0; group < intent.PartCount; group++)
+        {
+            var part = intent.PartAt(group);
+            for (var i = 0; i < part.Count; i++)
+                copies[index++] = PrepareCopy(part.Spec == asSpec ? copied : null, part.Spec, intent.Controller, zones);
+        }
         return copies;
     }
 
@@ -573,7 +623,7 @@ public static class TokenFactory
         }
         // Card construction needs a display name. The layer 1 snapshot supplies the empty
         // rules name for a face-up copy of a face-down object (Rules 707.2, 708.2a).
-        var token = donor ?? BuildToken(spec.Name.Length == 0 ? spec with { Named = "Token" } : spec, controller);
+        var token = donor ?? BuildCreatedToken(spec.Name.Length == 0 ? spec with { Named = "Token" } : spec, controller);
         var otherFace = PrepareCopyFaces(token, copied);
         // CR 707.9b: the printed build has none of the exceptions' abilities.
         if (donor is not null)
@@ -675,25 +725,37 @@ public static class TokenFactory
     {
         if (spec == null) throw new ArgumentNullException(nameof(spec));
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        if (PrepareCreation(spec, controller, count, replacements) is not { } intent) return [];
+        return PrepareCreation(spec, controller, count, replacements, entersTapped) is { } intent
+            ? MintCreatures(intent, zones) : [];
+    }
 
-        var minted = new List<Creature>(intent.Count);
-        for (int i = 0; i < intent.Count; i++)
+    private static List<Creature> MintCreatures(TokenCreationIntent intent, ZoneService? zones)
+    {
+        var minted = new List<Creature>(intent.TotalCount);
+        zones ??= ZoneServiceRegistry.Get(intent.Controller);
+        using var together = intent.TotalCount > 1 ? zones?.Simultaneously() : null;
+        for (var group = 0; group < intent.PartCount; group++)
         {
-            minted.Add(Mint(intent.Spec, intent.Controller, zones, entersTapped));
+            var part = intent.PartAt(group);
+            for (var i = 0; i < part.Count; i++)
+            {
+                var token = BuildCreatedToken(part.Spec, intent.Controller);
+                ZoneService.PutNewObjectOntoBattlefield(token, intent.Controller, zones, entersTapped: part.EntersTapped);
+                if (token is Creature creature) minted.Add(creature);
+            }
         }
         return minted;
     }
 
     private static TokenCreationIntent? PrepareCreation(TokenSpec spec, Player controller, int count,
-        ReplacementBus? replacements)
+        ReplacementBus? replacements, bool entersTapped = false)
     {
         if (count <= 0) return null;
-        var intent = new TokenCreationIntent(controller, spec, count);
+        var intent = new TokenCreationIntent(controller, spec, count) { EntersTapped = entersTapped };
         // CR 614.1a. The real game's bus applies to creation even when the caller has none.
         replacements ??= controller.Replacements;
         if (replacements is not null)
-            return replacements.Apply(intent) is { Count: > 0 } replaced ? replaced : null;
+            return replacements.Apply(intent) is { TotalCount: > 0 } replaced ? replaced : null;
         return intent;
     }
 
@@ -716,31 +778,45 @@ public static class TokenFactory
         ArgumentNullException.ThrowIfNull(controller);
         if (count <= 0) return Array.Empty<Permanent>();
 
-        var intent = new TokenCreationIntent(controller, PredefinedSpec(token), count);
-        var proposed = intent.Spec;
-        if (controller.Replacements is { } bus)
-        {
-            if (bus.Apply(intent) is not { } replaced) return Array.Empty<Permanent>();
-            intent = replaced;
-        }
+        if (PrepareCreation(PredefinedSpec(token), controller, count, null, entersTapped) is not { } intent)
+            return Array.Empty<Permanent>();
 
         var made = new List<Permanent>();
-        zones ??= ZoneServiceRegistry.Get(controller);
-        using var together = intent.Count > 1 ? zones?.Simultaneously() : null;
-        for (var i = 0; i < intent.Count; i++)
+        zones ??= ZoneServiceRegistry.Get(intent.Controller);
+        using var together = intent.TotalCount > 1 ? zones?.Simultaneously() : null;
+        for (var group = 0; group < intent.PartCount; group++)
         {
-            if (intent.Spec != proposed)
-                ZoneService.PutNewObjectOntoBattlefield(BuildToken(intent.Spec, intent.Controller), intent.Controller,
-                    zones, entersTapped: entersTapped, onEntered: made.Add);
-            else if (token.IsAura)
-                MintRole(token, intent.Controller, attachedTo, zones, made.Add);
-            else made.Add(MintPredefined(token, intent.Controller, zones, entersTapped, plusOneCounters));
+            var part = intent.PartAt(group);
+            for (var i = 0; i < part.Count; i++)
+            {
+                if (part.Spec.Predefined is { IsAura: true } role)
+                    MintRole(role, intent.Controller, attachedTo, zones, made.Add);
+                else if (part.Spec.Predefined is { } predefined)
+                    made.Add(MintPredefined(predefined, intent.Controller, zones, part.EntersTapped, plusOneCounters));
+                else
+                    ZoneService.PutNewObjectOntoBattlefield(BuildToken(part.Spec, intent.Controller), intent.Controller,
+                        zones, entersTapped: part.EntersTapped, plusOneCounters: plusOneCounters, onEntered: made.Add);
+            }
         }
         return made;
     }
 
-    private static TokenSpec PredefinedSpec(PredefinedToken token) =>
-        new(token.Size?.Power ?? 0, token.Size?.Toughness ?? 0, token.Subtypes, Colors: token.Colors, Named: token.StatedName);
+    internal static TokenSpec PredefinedSpec(PredefinedToken token) => new PredefinedTokenSpec(token);
+
+    private sealed record PredefinedTokenSpec(PredefinedToken Kind) : TokenSpec(
+        Kind.Size?.Power ?? 0, Kind.Size?.Toughness ?? 0, Kind.Subtypes, Colors: Kind.Colors, Named: Kind.StatedName)
+    {
+        internal override PredefinedToken Predefined => Kind;
+        internal override bool IsCreature => Kind.Type == CardType.Creature;
+    }
+
+    private sealed record NoncreatureCopySpec : TokenSpec
+    {
+        internal NoncreatureCopySpec(TokenSpec spec) : base(spec.Power, spec.Toughness, spec.Subtypes, spec.Keywords,
+            spec.Colors, spec.DefinedPowerToughness, spec.OwnModifier, spec.ExtraTypes, spec.Abilities, spec.Supertypes, spec.Named) { }
+
+        internal override bool IsCreature => false;
+    }
 
     // ── Role tokens (CR 111.10j-r, 303.7) ───────────────────────────────
 
@@ -1229,13 +1305,10 @@ public static class TokenFactory
             // CR 105.2c / CR 111.4 — printed "0/0 colorless Construct
             // artifact creature token". Empty Colors = explicit colourless.
             Colors: Array.Empty<ManaColor>(),
-            OwnModifier: PerArtifactYouControl);
+            OwnModifier: PerArtifactYouControl,
+            ExtraTypes: [CardType.Artifact]);
 
         var token = CreateOnBattlefield(spec, controller, zones);
-
-        // CR 301.1 / 302.1 — an artifact creature: the Creature constructor
-        // stamps CardType.Creature only, so Artifact is added.
-        token.AddCardType(CardType.Artifact);
 
         // The token reads its characteristics from the layer system.
         if (effects != null) token.ActiveEffects = effects;

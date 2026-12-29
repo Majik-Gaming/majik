@@ -1633,22 +1633,18 @@ public static class LandActivatedAbilityBinder
                     Power: power, Toughness: toughness,
                     Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
                     Keywords: null,
-                    Colors: Array.Empty<ManaColor>());
-
-                var tokens = TokenFactory.CreateOnBattlefield(
-                    spec, ctrl, count: 1,
-                    zones: ZoneServiceRegistry.Get(ctrl),
-                    replacements: null);
-
-                foreach (var token in tokens)
-                {
-                    // CR 111.1 — Artifact stamped additively (artifact creature).
-                    token.AddCardType(CardType.Artifact);
-                    if (toxic > 0)
-                        token.AddAbility(new KeywordAbility("toxic", token, ctrl, arg: toxic));
-                    if (cantBlock)
-                        token.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, token, ctrl));
-                }
+                    Colors: Array.Empty<ManaColor>(),
+                    ExtraTypes: [CardType.Artifact],
+                    Abilities: (token, creator) =>
+                    {
+                        var abilities = new List<IAbility>(2);
+                        if (toxic > 0)
+                            abilities.Add(new KeywordAbility("toxic", token, creator, arg: toxic));
+                        if (cantBlock)
+                            abilities.Add(new KeywordAbility(CombatAbilities.CantBlock, token, creator));
+                        return abilities;
+                    });
+                TokenFactory.CreateOnBattlefield(spec, ctrl, ZoneServiceRegistry.Get(ctrl));
             });
 
         land.AddAbility(new ActivatedAbility(

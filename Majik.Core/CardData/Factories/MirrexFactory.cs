@@ -201,24 +201,13 @@ public static class MirrexFactory
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
             Keywords: null,
-            Colors: System.Array.Empty<ManaColor>());
-
-        var token = TokenFactory.CreateOnBattlefield(spec, controller, zones);
-
-        // CR 111.1 — the Mite is an artifact creature. TokenFactory mints a
-        // Creature shell; stamp Artifact additively so it reports both types
-        // (same multi-type pattern as Servo Schematic's Servo).
-        token.AddCardType(CardType.Artifact);
-
-        // toxic 1 (CR 702.180) — parameterised keyword marker; combat poison
-        // semantics are handled by the damage system per KeywordRegistry.
-        token.AddAbility(new KeywordAbility("toxic", token, controller, arg: TokenToxic));
-
-        // "This token can't block." — recorded as a "CantBlock" marker (CR 509.1a)
-        // and enforced at block declaration by CombatValidator via
-        // CombatAbilities.HasCantBlock.
-        token.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, token, controller));
-
-        return token;
+            Colors: System.Array.Empty<ManaColor>(),
+            ExtraTypes: [CardType.Artifact],
+            Abilities: static (token, creator) =>
+            [
+                new KeywordAbility("toxic", token, creator, arg: TokenToxic),
+                new KeywordAbility(CombatAbilities.CantBlock, token, creator),
+            ]);
+        return TokenFactory.CreateOnBattlefield(spec, controller, zones);
     }
 }

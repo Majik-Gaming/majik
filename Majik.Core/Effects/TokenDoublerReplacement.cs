@@ -57,12 +57,12 @@ public sealed class TokenDoublerReplacement : IReplacementEffect<TokenCreationIn
 
     public bool Applies(TokenCreationIntent intent, IReadOnlyList<object> history)
     {
-        if (intent.Count <= 0) return false;
+        if (intent.TotalCount <= 0) return false;
         return _predicate(intent);
     }
 
     public TokenCreationIntent? Replace(TokenCreationIntent intent, IReadOnlyList<object> history)
-        => intent with { Count = intent.Count * 2 };
+        => intent.Multiply(2);
 
     /// <summary>
     /// Convenience factory for the most common shape: "tokens you create

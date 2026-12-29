@@ -1,0 +1,18 @@
+# path	project	kind	target	seconds	evidence
+Majik.Core/Effects/TokenCreationIntent.cs	Majik.Core.Tests	class	Effects.TokensTogetherInAGameTests	-	One creation, replacement order, and allocation
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Effects.TokensTogetherInAGameTests	-	Created tokens share their battlefield move
+Majik.Core.Tests/Effects/TokensTogetherInAGameTests.cs	Majik.Core.Tests	class	Effects.TokensTogetherInAGameTests	-	Mixed creations at two and four seats
+Majik.Core.Tests/Effects/CreatedTokenTypesGuardTests.cs	Majik.Core.Tests	class	Effects.CreatedTokenTypesGuardTests	-	Token types are set before entry
+Majik.Core/CardText/Families/TokensTogetherSpellFamily.cs	Majik.Core.Api.Tests	class	Families.TokensTogetherSpellInAGameTests	-	The printed spell creates one group of tokens
+Majik.Core.Api.Tests/Families/TokensTogetherSpellInAGameTests.cs	Majik.Core.Api.Tests	class	Families.TokensTogetherSpellInAGameTests	-	The printed spell creates one group of tokens
+Majik.Core/Definitions/Frames/TokenCreationReplacementDef.cs	Majik.Core.Api.Tests	class	Families.TokenCreationReplacementInAGameTests	-	Live replacements multiply or add to a creation
+Majik.Core.Api.Tests/Families/TokenCreationReplacementInAGameTests.cs	Majik.Core.Api.Tests	class	Families.TokenCreationReplacementInAGameTests	-	Live replacements multiply or add to a creation
+@cards	Majik.Core.Api.Tests	class	Families.TokensTogetherSpellInAGameTests	1.0	Proofs of spells that create several kinds of token
+@cards	Majik.Core.Api.Tests	class	Families.TokenCreationReplacementInAGameTests	2.0	Proofs of printed token replacement abilities
+Majik.Core.Api.Tests/Families/SecondEffects/Games/AttackingTokenBatchSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The replacement is covered by the attack-token game
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/*TokensTogetherReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The parts retain their existing second effects
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/TokenCreationReplacementDefReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	A replacement's token spec is not a second instruction
+Majik.Core.Api.Tests/Families/TriggeredEffects/TokensTogetherEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Triggered creatures enter together
+Majik.Core.Api.Tests/Families/TriggeredRows/TokensTogetherInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	One mixed creation through the supported events
+Majik.Core.Tests/Definitions/Cases/CreateTokensTogetherCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	A creation and its joins are definition data
+Majik.Core.Tests/Definitions/Cases/Frames/TokenCreationReplacementDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	A standing token replacement is definition data

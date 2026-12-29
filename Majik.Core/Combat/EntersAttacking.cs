@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -45,7 +46,7 @@ public static class EntersAttacking
         int count = 1,
         bool tapped = true,
         Player? against = null) => CreateTokenBatchAsync<Creature>(ctx, controller, spec, count, tapped, against,
-            static committed => [.. committed.Select(entry => (Creature)entry.Card)]);
+            static committed => [.. committed.Select(entry => entry.Card).OfType<Creature>()]);
 
     internal static ValueTask<IReadOnlyList<TokenFactory.TokenEntrant>> CreateTokenEntrantsAsync(
         ResolutionContext ctx, Player controller, TokenFactory.TokenSpec spec, int count, bool tapped = true, Player? against = null) =>
@@ -119,6 +120,7 @@ public static class EntersAttacking
             {
                 committed.Add(new(entrant, reference));
                 if (TrackedObject.StillNames(entrant, reference)
+                    && CurrentCharacteristics.HasType(entrant, CardType.Creature)
                     && choices.TryGetValue(entrant, out var chosen)
                     && ReferenceEquals(CombatStatus.Of(entrant), chosen.Combat) && CanJoin(entrant, chosen.Combat)
                     && DestinationOf(chosen.Combat, chosen.Destination.Choice, validator) == chosen.Destination)
@@ -130,7 +132,7 @@ public static class EntersAttacking
                 pendingDamage.Clear();
                 foreach (var (card, controller) in ready)
                 {
-                    if (card is not Permanent entrant || !members.Contains(card)
+                    if (card is not Permanent entrant || !members.Contains(card) || !CurrentCharacteristics.HasType(entrant, CardType.Creature)
                         || CombatStatus.Of(controller) is not { } combat || combat.AttackingPlayerId != controller.Id
                         || !MayEnter(card)) continue;
                     var only = originalOpponents?.GetValueOrDefault(card) ?? against;
