@@ -315,6 +315,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
 
         return effect switch
         {
+            EffectDef.ReturnToOwnersHand => ZoneType.Hand,
             EffectDef.Exile => ZoneType.Exile,
             EffectDef.Destroy destroy when !CombatAbilities.HasIndestructible(permanent)
                 && (destroy.CantBeRegenerated || !permanent.HasRegenerationShield) => ZoneType.Graveyard,

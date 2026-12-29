@@ -138,6 +138,16 @@ public sealed class FrameBuildContext
         if (_host is null || _condition is not null) Add(marker);
     }
 
+    // CR 113.6, 602.2. Both the marker and the activation belong to this face.
+    internal void AddZoneKeyword(ZoneKeywordDef frame)
+    {
+        var owner = Owner;
+        var activation = Keywords.ZoneKeywords.BuildDefined(Card, owner, frame)
+            ?? throw new NotSupportedException($"{Card.Name}: no zone activation for {frame.AsPrinted().Printed}.");
+        AddMarker(new KeywordAbility(frame.Marker.Name, Card, owner, frame.Marker.Value) { Parameter = frame.Parameter });
+        Add(activation);
+    }
+
     private bool _hasCyclingMarker;
 
     // CR 702.29e: each typecycling activation is a kind of cycling. They share

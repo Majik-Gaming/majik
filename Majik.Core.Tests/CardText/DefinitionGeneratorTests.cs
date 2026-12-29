@@ -80,9 +80,9 @@ public sealed class DefinitionGeneratorTests
     [Fact]
     public void ALineOfAFamilyWithNoDefinitionForm_WritesNothing_AndNamesTheFamily()
     {
-        var unearth = Row("Zz Unearth Fixture", text: "Unearth {2}");
+        var proliferate = Row("Zz Proliferate Fixture", typeLine: "Sorcery", text: "Proliferate.", power: null, toughness: null);
 
-        Refused(unearth).Should().ContainSingle().Which.Should().Contain("zone-keyword").And.Contain("no definition form");
+        Refused(proliferate).Should().ContainSingle().Which.Should().Contain("proliferate").And.Contain("no definition form");
     }
 
     [Fact]

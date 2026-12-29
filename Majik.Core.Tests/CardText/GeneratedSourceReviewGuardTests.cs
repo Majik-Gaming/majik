@@ -62,7 +62,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         var fresh = WriterTestKit.Written(row);
         var original = fresh.Definition.Faces[0];
         var edited = original.Abilities.Select(ability =>
-            ability is ZoneKeywordDef keyword ? keyword with { Parameter = "2—{2}{G}" } : ability);
+            ability is ZoneKeywordDef { Marker.Name: "Reinforce" } keyword ? keyword with { Parameter = "2—{2}{G}" } : ability);
         var face = new FaceDef(original.Printed, new(edited), original.Spell);
         var authored = new CardDefinition(row.Name, fresh.Definition.Layout, Seq.Of(face));
 

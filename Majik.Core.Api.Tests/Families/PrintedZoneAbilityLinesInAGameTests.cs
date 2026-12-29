@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -410,6 +411,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             var battlefield = ZoneType.Battlefield;
             var graveyard = ZoneType.Graveyard;
             var handZone = ZoneType.Hand;
+            if (TapPermanentsCostFamily.Read(new Phrase(part), resolving: false) is { } tap)
+                return Holds("Woodland Changeling", tap.Count, battlefield, battlefield);
             return part switch
             {
                 "Pay 3 life" => Of(static _ => { }),
@@ -424,7 +427,6 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                 "Sacrifice two Blood tokens" => Tokens(PredefinedToken.Blood, 2),
                 "Sacrifice two artifacts" => Holds("Ornithopter", 2, battlefield, graveyard),
                 "Sacrifice two enchantments" => Holds("Glorious Anthem", 2, battlefield, graveyard),
-                "Tap three untapped Vampires you control" => Holds("Vampire Interloper", 3, battlefield, battlefield),
                 "Exile seven other cards from your graveyard" => Holds("Wastes", 7, graveyard, ZoneType.Exile),
                 "Exile two other creature cards from your graveyard" => Holds("Grizzly Bears", 2, graveyard, ZoneType.Exile),
                 "Exile three artifact cards from your graveyard" => Holds("Ornithopter", 3, graveyard, ZoneType.Exile),

@@ -76,6 +76,7 @@ public sealed partial class ActivationConditionControlGuardTests
         { "Bloodsoaked Champion", "Attacked" },
         { "Dread Wanderer", "Small hand" },
         { "Gutterbones", "Opponent lost life" },
+        { "Haunt of the Dead Marshes", "Isamaru, Hound of Konda" },
         { "Kuldotha Phoenix", "Three artifacts in upkeep" },
         { "Resurrected Cultist", "Four card types in graveyard" },
         { "Uchbenbak, the Great Mistake", "Eight permanent cards in graveyard" },

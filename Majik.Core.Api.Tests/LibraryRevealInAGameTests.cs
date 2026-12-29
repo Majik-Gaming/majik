@@ -39,6 +39,7 @@ public sealed class LibraryRevealInAGameTests
         ["Astrid Peth"] = new(How.SacrificesFood, ["Forest"], ["Forest"], ZoneType.Hand),
         ["Borderland Ranger"] = Search(How.Enters, "Forest"),
         ["Bushwhack"] = Search(How.Cast, "Forest"),
+        ["Dimir House Guard"] = Search(How.Cycles, "Hill Giant"),
         ["Eladamri's Call"] = Search(How.Cast, "Grizzly Bears"),
         ["Fabricate"] = Search(How.Cast, "Sol Ring"),
         ["Fauna Shaman"] = Search(How.Activates, "Grizzly Bears"),
@@ -244,7 +245,8 @@ public sealed class LibraryRevealInAGameTests
                 break;
             case How.Cycles:
                 var held = game.Place(alice, name, ZoneType.Hand);
-                (await game.ActivateAsync(alice, held.Abilities.OfType<IActivatedAbility>().First(a => a is not IManaAbility)))
+                (await game.ActivateAsync(alice, held.Abilities.OfType<ActivatedAbility>()
+                    .Single(a => ActivationZone.WorksFrom(a, ZoneType.Hand))))
                     .Should().BeTrue();
                 break;
             case How.Dies:
