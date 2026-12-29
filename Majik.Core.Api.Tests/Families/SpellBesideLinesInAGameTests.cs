@@ -103,6 +103,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
             else if (OptionalCastPriceInAGameTests.PlaysPrice(row, line))
                 await OptionalCastPriceInAGameTests.PlayBuyback(name, seats, playersGame: true);
+            else if (AlternativeCastPriceInAGameTests.PlaysPrice(row, line))
+                await AlternativeCastPriceInAGameTests.Play(name, seats, playersGame: true);
             else if (DiscardCastLineGames.IsIndependentPrice(row, line))
             {
                 using var floor = TestGame.AtLeastSeats(seats);

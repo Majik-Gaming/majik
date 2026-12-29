@@ -1167,6 +1167,8 @@ public sealed partial class CharacteristicsInAGameTests
     {
         ["Plains"] = "Adarkar Wastes", ["Island"] = "Adarkar Wastes", ["Swamp"] = "Underground River",
         ["Mountain"] = "Sulfurous Springs", ["Forest"] = "Brushland",
+        // Wastes is a basic land too ("return a basic land").
+        ["Wastes"] = "Mutavault",
     };
 
     private static List<string> WithoutAlternative(Printed printed, List<string> lands) =>

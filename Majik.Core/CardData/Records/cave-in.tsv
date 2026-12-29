@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cave-In	hash	5ed14e508f06c0ad	
+Cave-In	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Cave-In	1	family:alternative-cast-price(You may exile a red card from your hand rather than pay this spell's mana cost.)	You may exile a red card from your hand rather than pay this spell's mana cost.
+Cave-In	2	family:group-damage(fixed;2;each creature and each player)	Cave-In deals 2 damage to each creature and each player.

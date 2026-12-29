@@ -48,10 +48,13 @@ public sealed class AlternativeCastPriceInAGameTests
         foreach (var seats in new[] { 2, 4 }) await Play(name, seats);
     }
 
-    private static async Task Play(string name, int seats)
+    internal static bool PlaysPrice(CardEntity card, PrintedLine line) => Selects(card) && Family.Read(card, line) is not null;
+
+    internal static async Task Play(string name, int seats, bool playersGame = false)
     {
         var price = PriceOf(name)!;
-        using var game = Table(seats);
+        using var game = NewGame(seats, playersGame);
+        Table.Count();
         var you = game.Alice;
         var turn = price.Turn == AlternativeCostTurn.NotYours ? game.Bob : you;
         game.SetTurn(turn);
@@ -126,11 +129,11 @@ public sealed class AlternativeCastPriceInAGameTests
         Assert.NotEqual(ZoneType.Stack, card.Zone);
     }
 
-    private static TestGame Table(int seats)
+    private static TestGame NewGame(int seats, bool playersGame)
     {
         var seat = new TestSeat(Deck: ["Island", "Swamp", "Forest", "Plains"]);
         var extra = seats == 4 ? seat : null;
-        return new TestGame(seat, seat, extra, dave: extra);
+        return new TestGame(seat, seat, extra, dave: extra, playersGame: playersGame);
     }
 
     private static CastOption[] Offers(TestGame game, Card card)
