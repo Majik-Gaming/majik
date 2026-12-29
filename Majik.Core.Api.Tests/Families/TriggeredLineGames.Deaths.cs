@@ -282,9 +282,10 @@ internal static partial class TriggeredLineGames
             if (words.Dealt is not null) AimDamage(game, you, words, () => source);
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
+            // CR 704.5m: include the Aura's state-based departure in the snapshot before the trigger resolves.
+            if (expected && NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura))
+                game.CheckStateBasedActions();
             var before = Look(game, words, source, you, targets, [], board);
-            // CR 704.5m: an Aura whose host left goes to the graveyard before anything resolves.
-            if (NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) before.States.Remove(source);
             await game.ResolveAsync();
             var after = Capture(game, words);
             if (paidSelfReturn)

@@ -363,8 +363,6 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return Of($"{trigger}, {exile}{rider}.") with { WhileSource = true };
         }
         if (Joined(trigger, effect) is { } joined) return joined;
-        if (Part().Match(effect) is { Success: true } look && look.Groups["look"].Success)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Looks = [effect.ToLowerInvariant()] };
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
             {
