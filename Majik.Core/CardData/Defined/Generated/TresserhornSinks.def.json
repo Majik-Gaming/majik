@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TresserhornSinks", "name": "Tresserhorn Sinks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{B}", "{R}"]}]
+  }]}
+}

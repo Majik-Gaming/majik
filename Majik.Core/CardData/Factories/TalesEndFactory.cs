@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   embedded JSON (<c>tales-end.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/> (same loader path as
-///   <see cref="MiscalculationFactory"/>).
+///   Miscalculation).
 /// - Resolve-time <see cref="SpellDefinition"/> (via
 ///   <see cref="BuildSpellDefinition"/>) declares one 1..1 "target
 ///   activated ability, triggered ability, or legendary spell"

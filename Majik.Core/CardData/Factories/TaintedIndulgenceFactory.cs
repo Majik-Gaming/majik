@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="UnlessThreshold"/> distinct mana values are in the
 ///   controller's graveyard, discards one card.
 /// - Agent-or-last-card discard fallback: same policy as
-///   <see cref="TormentingVoiceFactory"/>.
+///   Tormenting Voice.
 /// - Empty-library handling: draws what is available and stamps
 ///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> (CR 704.5b);
 ///   the discard check still runs afterward regardless.

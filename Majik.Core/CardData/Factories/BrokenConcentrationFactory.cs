@@ -19,11 +19,11 @@ namespace Majik.Core.CardData.Factories;
 ///    do, cast it for its madness cost or put it into your graveyard.)"
 ///
 /// The counter body is the archetypal hard counter — byte-for-byte the
-/// <see cref="SawItComingFactory"/> / <see cref="CancelFactory"/> shape (no type
+/// <see cref="SawItComingFactory"/> / Cancel shape (no type
 /// filter, any spell is a legal target). At resolution the target spell is
 /// removed from the stack via <see cref="OracleSpellBinder.RemoveFromStack"/>
 /// and its card moves to its owner's graveyard (CR 701.5, CR 608.2b). Differs
-/// from <see cref="NegateFactory"/> in that there is no noncreature restriction
+/// from Negate in that there is no noncreature restriction
 /// — creature spells are countered too.
 ///
 /// ## Madness (CR 702.35) — intrinsic, no factory code

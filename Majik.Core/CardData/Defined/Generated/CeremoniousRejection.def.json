@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CeremoniousRejection", "name": "Ceremonious Rejection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target colorless spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "Or", "operands": [
+          {"$type": "HasColor", "color": "White"},
+          {"$type": "HasColor", "color": "Blue"},
+          {"$type": "HasColor", "color": "Black"},
+          {"$type": "HasColor", "color": "Red"},
+          {"$type": "HasColor", "color": "Green"}
+        ]}}}
+      }]
+    }
+  }]}
+}

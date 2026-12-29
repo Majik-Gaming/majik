@@ -22,8 +22,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why it gets its own factory
 /// Highway Robbery is a "pay an optional self-cost, then draw two" looter in
-/// the family of <see cref="TormentingVoiceFactory"/> /
-/// <see cref="ThrillOfPossibilityFactory"/> — discard-then-draw — but with two
+/// the family of Tormenting Voice /
+/// Thrill of Possibility — discard-then-draw — but with two
 /// twists: (1) the cost is an OPTIONAL "may" rather than a mandatory discard,
 /// and (2) the cost is a CHOICE between discarding a card OR sacrificing a
 /// land (CR 701.16 discard / CR 701.17 sacrifice). The draw is conditional —
@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<c>highway-robbery.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> (same posture as
-/// <see cref="ThrillOfPossibilityFactory"/>); the resolve effect is built on
+/// Thrill of Possibility); the resolve effect is built on
 /// demand via <see cref="BuildResolveEffect"/> because the choose-cost +
 /// conditional-draw body is not expressible in the data-only JSON
 /// <c>AbilityDefinition</c> schema.
@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///     card in hand) when the hand is non-empty; otherwise sacrifice a land
 ///     (last land on the battlefield) when one exists; otherwise do nothing
 ///     (no payment → no draw). Discard pick mirrors
-///     <see cref="TormentingVoiceFactory"/>'s last-in-hand fallback.
+///     Tormenting Voice's last-in-hand fallback.
 ///   - Agent policy: the agent's
 ///     <see cref="IPlayerAgent.ChooseFromHandAsync"/> with
 ///     <see cref="BotIntent.Discard"/> chooses the discard target when the
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Empty library: draws what's available, sets the
 ///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> flag (CR 704.5b SBA
 ///   loss), and continues — same handling as
-///   <see cref="TormentingVoiceFactory"/>.
+///   Tormenting Voice.
 ///
 /// ## Deviation from printed text (documented)
 ///
@@ -93,7 +93,7 @@ public static class HighwayRobberyFactory
     /// Build the Highway Robbery sorcery shape from the embedded JSON
     /// definition. Card shape only — the resolve effect is built on demand
     /// via <see cref="BuildResolveEffect"/> (same split as
-    /// <see cref="ThrillOfPossibilityFactory"/>).
+    /// Thrill of Possibility).
     /// </summary>
     public static Sorcery Create(Player owner)
     {

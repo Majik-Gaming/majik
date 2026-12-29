@@ -11,6 +11,8 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
@@ -636,11 +638,10 @@ public sealed class ConstructedTriggerTests
     [Theory]
     [InlineData(null)]
     [InlineData("Ward")]
-    public void AFrameTriggerMissingDoubledOrOnAnotherEventFails(string? keywordName) => Visit(Familiar, (row, card, record) =>
+    public void AFrameTriggerMissingDoubledOrOnAnotherEventFails(string? keywordName) => Visit(Familiar, (row, built, record) =>
     {
-        var dies = ConstructedTriggers.Own(card).Single(t => t.Program is TriggerProgram.FrameProgram);
+        var (card, entry, dies) = FamiliarOfAFactory(built.Owner!);
         var frame = ((TriggerProgram.FrameProgram)dies.Program!).Frame;
-        var entry = ConstructedTriggers.Own(card).Single(t => t != dies);
 
         // The death trigger alone is gone: the entry trigger may not stand for it.
         var without = Check(row, card, record, triggers: [entry]);
@@ -658,15 +659,30 @@ public sealed class ConstructedTriggerTests
     });
 
     [Fact]
-    public void AClosureThatIsNotThereLeavesTheLineWithoutAGame() => Visit(Familiar, (row, card, record) =>
+    public void AClosureThatIsNotThereLeavesTheLineWithoutAGame() => Visit(Familiar, (row, built, record) =>
     {
         // Line 1 is a factory's closure. Without it only the typed death trigger is left, which it may not borrow.
-        var dies = ConstructedTriggers.Own(card).Single(t => t.Program is TriggerProgram.FrameProgram);
+        var (card, _, dies) = FamiliarOfAFactory(built.Owner!);
         var findings = Check(row, card, record, triggers: [dies]);
 
         findings.Problems.Concat(Unmatched(findings.Replay, card, dies))
             .Should().ContainSingle(problem => problem.Contains("line 1"));
     });
+
+    // The card as a hand-written factory builds one: line 1 a closure, line 2 a frame. No card of the pool is needed for
+    // it, so replacing factories can't take this example away.
+    private static (Card Card, TriggeredAbility Entry, TriggeredAbility Dies) FamiliarOfAFactory(Player owner)
+    {
+        var card = new Creature(Familiar, "{3}", 2, 2);
+        card.SetOwner(owner);
+        card.SetController(owner);
+        var entry = new TriggeredAbility(card, owner, Triggers.OnEnterBattlefieldSelf(card),
+            effects: [Effect.WithContext("gain 2 life", context => Fx.GainLife(context.You(card), 2))], activeZones: [ZoneType.Battlefield]);
+        var dies = new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1))).Build(card, owner);
+        card.AddAbility(entry);
+        card.AddAbility(dies);
+        return (card, entry, dies);
+    }
 
     [Fact]
     public void AProwessTriggerThatWorksOnlyInTheHandFails() => Visit(Thor, (row, card, record) =>

@@ -80,7 +80,6 @@ public sealed class EntersWithCountersGuardTests
     /// own entry. Exact.</summary>
     private static readonly IReadOnlyDictionary<string, string> OtherPermanents = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Grumgully, the Generous"] = "each other non-Human creature you control enters with an additional counter",
         ["Metallic Mimic"] = "each other creature of the chosen type enters with an additional counter",
         ["Semester's End"] = "a returned card enters with an additional counter",
         ["Recommission"] = "the returned card enters with an additional counter",
