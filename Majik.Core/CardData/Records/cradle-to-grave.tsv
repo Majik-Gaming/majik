@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cradle to Grave	hash	5d29235f9442294a	
+Cradle to Grave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Cradle to Grave	1	family:targeted-removal-spell(destroy;target nonblack creature that entered this turn)	Destroy target nonblack creature that entered this turn.

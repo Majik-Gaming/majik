@@ -1,0 +1,7 @@
+card	line	proved by	text
+Shardmage's Rescue	hash	a52cb69474e369be	
+Shardmage's Rescue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Shardmage's Rescue	1	family:flash(this)	Flash
+Shardmage's Rescue	2	family:enchant-creature(creature you control)	Enchant creature you control
+Shardmage's Rescue	3	family:recent-source-keyword(enchanted creature has hexproof)	As long as this Aura entered this turn, enchanted creature has hexproof.
+Shardmage's Rescue	4	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.

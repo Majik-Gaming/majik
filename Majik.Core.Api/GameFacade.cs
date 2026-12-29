@@ -2057,7 +2057,8 @@ public sealed partial class GameFacade : IDisposable
     {
         // Designations and dungeon state are engine events.
         if (e is MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent
-            or Majik.Core.Domain.DomainEvents.BecameRenownedEvent or Majik.Core.Domain.DomainEvents.BecameMonstrousEvent) return;
+            or Majik.Core.Domain.DomainEvents.BecameRenownedEvent or Majik.Core.Domain.DomainEvents.BecameMonstrousEvent
+            or Majik.Core.Domain.DomainEvents.CreatureEvolvedEvent) return;
 
         var type = e.GetType().Name;
         // Snapshot the currently-tracked turn state for the payload builder.

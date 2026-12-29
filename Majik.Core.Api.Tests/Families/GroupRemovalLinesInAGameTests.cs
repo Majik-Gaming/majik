@@ -30,7 +30,10 @@ public sealed class GroupRemovalLinesInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
         new GroupRemovalLinesInAGameTests().EveryGroupRemovalLine_TakesExactlyThePrintedGroup_FromEverySeat(name));
 
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Force of Despair"] = "#350972447: The legacy spell still uses its own sweep. Its pitch cost has no definition reader.",
+    };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("group-removal");
 

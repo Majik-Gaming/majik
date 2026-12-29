@@ -102,7 +102,8 @@ internal static partial class CountNoun
         if (words.Contains("colorless", StringComparison.Ordinal)) return null;
         if (plural) return AffectedGroupFamily.ReadBattlefieldCount(words) is { } all && Counts(all, asItResolves) ? all : null;
         var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
-        if (!everyone && !words.EndsWith(YouControl, StringComparison.Ordinal)) return null;
+        if (!everyone && !words.EndsWith(YouControl, StringComparison.Ordinal)
+            && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
         var group = AffectedGroupFamily.ReadSweepGroup("each " + (everyone ? words[..^OnTheBattlefield.Length] : words));
         return group is { ManaValue: null } && Counts(group, asItResolves) ? group : null;
     }
@@ -194,7 +195,7 @@ internal static partial class CountNoun
         if (AffectedGroupFamily.PrintSweepGroup(new Affected.Each(zone, distributive: true)) is not { } printed
             || !printed.StartsWith("each ", StringComparison.Ordinal)) return null;
         var words = printed["each ".Length..];
-        if (words.EndsWith(YouControl, StringComparison.Ordinal)) return words;
+        if (words.EndsWith(YouControl, StringComparison.Ordinal) || EntryHistoryPhrase.HasRelativeClause(words)) return words;
         return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
     }
 

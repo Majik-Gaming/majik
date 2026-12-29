@@ -277,14 +277,6 @@ public sealed class TurnDriver
             TurnState.RecordLandEnteredBattlefield(e.ArrivedCard.Controller);
         }
 
-        // Per-permanent ETB-this-turn ledger (CR 700.6 — read by
-        // Force of Despair's "creatures that entered the battlefield this
-        // turn" filter at resolution).
-        if (e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Majik.Core.Cards.Permanent permanent)
-        {
-            TurnState.RecordPermanentEnteredBattlefield(permanent);
-        }
-
         if (!e.LeavesBattlefield) return;
 
         var formerController = e.LkiController;
@@ -386,7 +378,8 @@ public sealed class TurnDriver
         activePlayer.Game?.ForgetUnreferencedObjects();
 
         activePlayer.Game?.ExpireGoads(activePlayer);
-        // CR 611.2a — "until your next turn" ends before that turn is observed or untaps.
+        // CR 611.2a, 611.3a. The new turn's live conditions are settled before anyone observes the turn.
+        TurnState.ClearEntryHistory();
         _continuousEffects?.BeginTurn(activePlayer, turnNumber);
         _eventBus?.Publish(new Majik.Core.Events.TurnStartedEvent(activePlayer, turnNumber));
 
@@ -412,7 +405,7 @@ public sealed class TurnDriver
             : 0;
 
         // Reset per-turn event tally (revolt, connive X, draw watchers).
-        TurnState.Reset();
+        TurnState.Reset(clearEntryHistory: false);
 
         // CR 500.1 — fresh turn restarts the turn-state sequence. Clear the
         // tracked state so the TurnBeginning transition below always fires,
