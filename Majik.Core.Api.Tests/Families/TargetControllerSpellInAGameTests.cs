@@ -308,6 +308,41 @@ public sealed class TargetControllerSpellInAGameTests
         if (!prevented) damage.Should().ContainSingle().Which.SourceCard.Should().BeSameAs(smash);
     }
 
+    // CR 120.7, 109.5: the spell deals the damage, so "a source you control" is its caster's.
+    [Theory]
+    [InlineData(true, 6)]
+    [InlineData(false, 3)]
+    public async Task SmashToSmithereens_ItsDamageIsTheCasters(bool caster, int lost)
+    {
+        using var game = Start();
+        game.Place(caster ? game.Alice : game.Bob, "Angrath's Marauders");
+        var stone = game.Place(game.Bob, "Mind Stone");
+        await ScenarioKit.Cast(game, game.Alice, "Smash to Smithereens", "1R", stone);
+        var life = game.Bob.LifeTotal;
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(life - lost);
+    }
+
+    // What a bot gives up for a removal is weighed against the best permanent the spell may name and would move.
+    [Theory]
+    [InlineData("Death Bomb", "Serra Angel", "Grizzly Bears", true)]
+    [InlineData("Death Bomb", "Sengir Vampire", "Grizzly Bears", false)]
+    [InlineData("Death Bomb", "Darksteel Colossus", "Grizzly Bears", false)]
+    [InlineData("Death Bomb", "Grizzly Bears", "Serra Angel", false)]
+    [InlineData("Launch Party", "Sengir Vampire", "Grizzly Bears", true)]
+    [InlineData("Launch Party", "Grizzly Bears", "Serra Angel", false)]
+    public void ABot_PricesTheSacrificeByWhatTheSpellRemoves(string name, string theirs, string fodder, bool worthIt)
+    {
+        using var game = Start();
+        game.Place(game.Bob, theirs);
+        var given = (Permanent)game.Place(game.Alice, fodder);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+
+        var worth = SacrificeGain.OfSpell(spell, game.Alice, game.Players, given);
+        (worth > SacrificeTradePolicy.GiveUpValue(given)).Should().Be(worthIt);
+    }
+
     // The second sentence pays the target's controller, so no bot aims the removal at its own permanent for it.
     [Theory]
     [InlineData("Pongify", "U", true)]
