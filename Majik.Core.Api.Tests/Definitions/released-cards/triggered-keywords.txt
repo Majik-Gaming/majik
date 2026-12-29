@@ -8,6 +8,7 @@ Caller of the Pack
 Conclave Evangelist
 Culling Drone
 Dalek Squadron
+Dominator Drone
 Enraged Revolutionary
 Goblin Banneret
 Gravelgill Axeshark
