@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nimble Mongoose	hash	deff8804ec14a0ec	
+Nimble Mongoose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Mongoose 1/1
+Nimble Mongoose	1	family:static-keyword(shroud)	Shroud
+Nimble Mongoose	2	family:conditional-self-static(last;+2/+2;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +2/+2 as long as there are seven or more cards in your graveyard.

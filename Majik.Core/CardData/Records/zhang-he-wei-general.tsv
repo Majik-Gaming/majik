@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zhang He, Wei General	hash	d16cec596d8986b3	
+Zhang He, Wei General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Human Soldier 4/2
+Zhang He, Wei General	1	family:combat-keyword(horsemanship)	Horsemanship
+Zhang He, Wei General	2	family:triggered(attacks;Whenever ~ attacks^ each other creature you control gets +1/+0 until end of turn.)	Whenever Zhang He attacks, each other creature you control gets +1/+0 until end of turn.

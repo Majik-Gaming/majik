@@ -129,6 +129,7 @@ public class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Witch Enchanter // Witch-Blessed Meadow", 1, An, "Memnite", false, Hit.Destroyed)]
     [ThreeSeatCase("Abominable Treefolk", 3, An, "Grizzly Bears", false, Hit.Held)]
     [ThreeSeatCase("Chillbringer", 2, An, "Grizzly Bears", false, Hit.Held)]
+    [ThreeSeatCase("Fogwalker", 2, An, "Grizzly Bears", true, Hit.Held)]
     [ThreeSeatCase("Frost Trickster", 2, An, "Grizzly Bears", false, Hit.Held)]
     [ThreeSeatCase("Kor Hookmaster", 1, An, "Grizzly Bears", false, Hit.Held)]
     [ThreeSeatCase("Skyline Cascade", 2, An, "Grizzly Bears", false, Hit.Held)]

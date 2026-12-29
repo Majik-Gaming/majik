@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jolrael's Centaur	hash	8aa5ae9d8ea938b1	
+Jolrael's Centaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Centaur Archer 2/2
+Jolrael's Centaur	1	family:static-keyword(shroud)	Shroud
+Jolrael's Centaur	2	family:combat-keyword(flanking)	Flanking

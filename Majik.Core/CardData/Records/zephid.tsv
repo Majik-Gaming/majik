@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zephid	hash	8f45322c2d261cb9	
+Zephid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Illusion 3/4
+Zephid	1	family:combat-keyword(flying)	Flying
+Zephid	2	family:static-keyword(shroud)	Shroud

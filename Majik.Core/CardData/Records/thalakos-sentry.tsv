@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thalakos Sentry	hash	4717474b9215a4ce	
+Thalakos Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Thalakos Soldier 1/2
+Thalakos Sentry	1	family:combat-keyword(shadow)	Shadow

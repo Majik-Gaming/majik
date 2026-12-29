@@ -29,6 +29,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     private const string Host = StaticBonusLinesInAGameTests.Host;
     private static readonly EmbeddedCardRepository Repository = EmbeddedCardRepository.Shared;
     private static readonly EnchantCreatureFamily Enchant = new();
+    private static readonly StaticKeywordFamily StaticKeyword = new();
     private static readonly StaticBonusFamily Bonus = new();
     private static readonly TriggeredLineFamily Trigger = new();
     private static readonly SuspendKeywordFamily Suspend = new();
@@ -37,15 +38,24 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         if (!GeneratedCardInventory.Contains(card.Name)) return false;
         var printed = PrintedLines.Of(card);
         var enchantIndex = printed.Count > 1 && printed[1] is { Face: null, Text: "Flash" } ? 2 : 1;
-        if (printed.Count < enchantIndex + 2 || printed.Count > enchantIndex + 3) return false;
+        if (printed.Count <= enchantIndex) return false;
+        var bonusIndex = BonusIndex(card, printed, enchantIndex);
+        if (printed.Count <= bonusIndex || printed.Count > bonusIndex + 2) return false;
         return printed[enchantIndex] is { Face: null } enchant
-            && printed[enchantIndex + 1] is { Face: null } bonus
+            && printed[bonusIndex] is { Face: null } bonus
             && Enchant.Read(card, enchant) is not null
             && Bonus.Read(card, bonus) is { } reading
             && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
             && !parts.Keywords.Contains("flash")
-            && (printed.Count == enchantIndex + 2 || EnchantedCreatureMakesTokens(card, printed[^1])
+            && (printed.Count == bonusIndex + 1 || EnchantedCreatureMakesTokens(card, printed[^1])
                 || Suspend.Read(card, printed[^1]) is not null && SuspendDefinitionsInAGameTests.Selects(card));
+    }
+
+    private static int BonusIndex(CardEntity card, IReadOnlyList<PrintedLine> printed, int enchantIndex)
+    {
+        var index = enchantIndex + 1;
+        while (index < printed.Count && StaticKeyword.Read(card, printed[index]) is not null) index++;
+        return index;
     }
 
     private static bool EnchantedCreatureMakesTokens(CardEntity card, PrintedLine printed) =>
@@ -102,7 +112,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         var row = Repository.GetByName(name)!;
         var printed = PrintedLines.Of(row);
         var flash = printed[1].Text == "Flash";
-        var expected = ReadPrintedChange(printed[flash ? 3 : 2].Text);
+        var expected = ReadPrintedChange(printed[BonusIndex(row, printed, flash ? 2 : 1)].Text);
         Permanent? bearerAtEntry = null;
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {

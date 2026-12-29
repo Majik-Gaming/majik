@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Monk	hash	3cd7b343a92daa07	
+Soltari Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Soltari Monk Cleric 2/1
+Soltari Monk	1	family:intrinsic-color-protection(black)	Protection from black
+Soltari Monk	2	family:combat-keyword(shadow)	Shadow

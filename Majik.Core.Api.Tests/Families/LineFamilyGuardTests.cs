@@ -117,7 +117,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryCombatKeyword_HasItsMechanismProof() =>
         CombatKeywordFamily.Keywords.Should().BeSubsetOf(
-            new[] { KeywordEnforcement.Combat, KeywordEnforcement.Targeting, KeywordEnforcement.BinderTrigger }
+            new[] { KeywordEnforcement.Combat, KeywordEnforcement.Targeting, KeywordEnforcement.BinderTrigger, KeywordEnforcement.FlankingRule }
                 .SelectMany(mechanism => KeywordEnforcement.Rows[mechanism]).Select(k => k.ToLowerInvariant()));
 
     [Theory]

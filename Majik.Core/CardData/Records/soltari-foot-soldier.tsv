@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soltari Foot Soldier	hash	9d322656b67750d2	
+Soltari Foot Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Soltari Soldier 1/1
+Soltari Foot Soldier	1	family:combat-keyword(shadow)	Shadow

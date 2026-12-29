@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	shadow	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	shadow	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	shadow	LastKnownInformation	passed	CombatKeywordCells.RemovingEvasionAfterTheDeclarationKeepsTheBlock	-
+combat-keyword	shadow	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	shadow	Replacement	excluded	-	CR 702.28b, 509.1b, 614.1: shadow changes block legality and produces no event
+combat-keyword	shadow	Copy	passed	CombatKeywordCells.Copy	-

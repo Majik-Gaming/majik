@@ -189,7 +189,7 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         var before = Snapshot.Of(game);
         foreach (var color in colors.Distinct())
         {
-            var blocker = Source(game, table.Foe, [color], flying: true);
+            var blocker = Source(game, table.Foe, [color], flying: true, blocking: card);
             CheckBlock(game, card, blocker, mayBlock: false);
 
             await CheckTargetingOffer(game, table.Foe, card, color);
@@ -202,7 +202,7 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
             DamageFunnel.Deal(card, 1, blocker, bus: game.Services.Replacements).Should().Be(0);
         }
 
-        var neutral = Source(game, table.Foe, [], flying: true);
+        var neutral = Source(game, table.Foe, [], flying: true, blocking: card);
         CheckBlock(game, card, neutral, mayBlock: true);
         var neutralEquipment = Equipment(game, table.Foe, null);
         neutralEquipment.AttachTo(card);
@@ -328,11 +328,14 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         "red" => ManaColor.Red, "green" => ManaColor.Green, _ => ManaColor.Generic,
     }).Where(color => color != ManaColor.Generic).ToArray();
 
-    internal static Permanent Source(TestGame game, Player player, IEnumerable<ManaColor> colors, bool flying = false)
+    internal static Permanent Source(TestGame game, Player player, IEnumerable<ManaColor> colors, bool flying = false,
+        Permanent? blocking = null)
     {
         var source = CardDefinition.Creature("Protection source", "{0}", 1, 4);
         foreach (var color in colors) source.WithColorIndicator(color);
         if (flying) source.WithKeyword("Flying");
+        if (blocking is not null && CombatAbilities.HasShadow(blocking)) source.WithKeyword("Shadow");
+        if (blocking is not null && CombatAbilities.HasHorsemanship(blocking)) source.WithKeyword("Horsemanship");
         return game.Place(player, (Permanent)DefinitionBuild.Build(source.Build(), player));
     }
 

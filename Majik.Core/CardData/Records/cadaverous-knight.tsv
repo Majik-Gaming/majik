@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cadaverous Knight	hash	7b71524c23034d66	
+Cadaverous Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Knight 2/2
+Cadaverous Knight	1	family:combat-keyword(flanking)	Flanking
+Cadaverous Knight	2	family:regenerate-self({1}{B}{B})	{1}{B}{B}: Regenerate this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadly Insect	hash	0f8da6746596004c	
+Deadly Insect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Insect 6/1
+Deadly Insect	1	family:static-keyword(shroud)	Shroud

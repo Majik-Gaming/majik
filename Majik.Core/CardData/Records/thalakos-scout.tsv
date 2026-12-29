@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thalakos Scout	hash	5b553412ecdae163	
+Thalakos Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Thalakos Soldier Scout 2/1
+Thalakos Scout	1	family:combat-keyword(shadow)	Shadow
+Thalakos Scout	2	family:simple-activation(return-self;Discard a card: Return this creature to its owner's hand.)	Discard a card: Return this creature to its owner's hand.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yellow Scarves General	hash	3f9df3156d773bfd	
+Yellow Scarves General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Soldier 2/2
+Yellow Scarves General	1	family:combat-keyword(horsemanship)	Horsemanship
+Yellow Scarves General	2	family:blocking-restriction(cant-block)	This creature can't block.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Humble Budoka	hash	c7946a47f17139a1	
+Humble Budoka	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Monk 2/2
+Humble Budoka	1	family:static-keyword(shroud)	Shroud

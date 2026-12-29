@@ -50,6 +50,10 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "indestructible")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "hexproof")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "battle cry")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "shadow")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "horsemanship")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "skulk")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "flanking")]
     public Task ControlChange(string keyword) => Sweep(keyword, Variant.ControlChange);
 
     [Trait("ReleaseCohortFiltered", "check")]
@@ -70,6 +74,10 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "indestructible")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "hexproof")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "battle cry")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "shadow")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "horsemanship")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "skulk")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "flanking")]
     public Task ThreeSeats(string keyword) =>
         Sweep(keyword, Variant.ThreeSeats, () => DefenderConcedesAfterBlocking(keyword));
 
@@ -91,6 +99,10 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "indestructible")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "hexproof")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "battle cry")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "shadow")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "horsemanship")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "skulk")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "flanking")]
     public Task Copy(string keyword) => Sweep(keyword, Variant.Copy);
 
     [Fact]
@@ -107,9 +119,12 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     private static async Task DefenderConcedesAfterBlocking(string keyword)
     {
         using var game = NewGame(Variant.ThreeSeats);
-        var attacker = KeywordSubject(keyword, Variant.ThreeSeats).Put(game);
-        var blockers = Enumerable.Range(0, keyword == "menace" ? 2 : 1)
-            .Select(_ => Other(game, game.Alice, "Storm Crow")).ToArray();
+        var subject = KeywordSubject(keyword, Variant.ThreeSeats);
+        var attacker = subject.Put(game);
+        var blockers = Enumerable.Range(0, keyword == "menace" ? 2 : 1).Select(_ =>
+            keyword is "shadow" or "horsemanship"
+                ? EvasiveBlocker(game, keyword)
+                : Other(game, game.Alice, "Storm Crow")).ToArray();
         var companion = Other(game, game.Carol, "Grizzly Bears");
         game.Place(game.Carol, "Forest", ZoneType.Hand);
         game.Place(game.Carol, "Island", ZoneType.Graveyard);
@@ -141,6 +156,67 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         ScenarioKit.Unchanged(beforeConcession!, Snapshot.Of(game), 1, 2);
         companion.IsTapped.Should().BeFalse();
         companion.WasDealtDamageThisTurn.Should().BeFalse();
+    }
+
+    private static Permanent EvasiveBlocker(TestGame game, string keyword) =>
+        game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Evasive blocker", "{0}", 1, 3).WithKeyword(keyword), game.Alice));
+
+    [Theory]
+    [InlineData("shadow")]
+    [InlineData("horsemanship")]
+    [InlineData("skulk")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "shadow")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "horsemanship")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "skulk")]
+    public async Task RemovingEvasionAfterTheDeclarationKeepsTheBlock(string keyword)
+    {
+        using var game = NewGame();
+        var attacker = KeywordSubject(keyword).Put(game);
+        var blocker = game.Place(game.Bob, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Matching blocker", "{0}", 2, 3).WithKeyword(keyword), game.Bob));
+        AtPriority(game, StepStateType.DeclareBlockers, () =>
+        {
+            game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(attacker, keyword));
+            CombatAbilities.HasKeyword(attacker, keyword).Should().BeFalse();
+        });
+
+        var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
+
+        fought.Refused.Should().BeEmpty();
+        fought.Blocked(blocker, attacker).Should().BeTrue();
+        fought.DealtBy(attacker, blocker).Should().Be(2);
+        fought.DealtBy(attacker, game.Bob).Should().Be(0);
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "flanking")]
+    public async Task FlankingDoesNotAffectABlockerThatLeftAndReturned()
+    {
+        using var game = NewGame();
+        var attacker = KeywordSubject("flanking").Put(game);
+        var blocker = Other(game, game.Bob, "Grizzly Bears");
+        var old = blocker.Ref;
+        var cloudshift = game.Place(game.Bob, "Cloudshift", ZoneType.Hand);
+        game.Script(game.Bob).QueueTargets([blocker]);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            game.AddMana(game.Bob, "W");
+            return new PriorityAction.CastSpell(cloudshift, [blocker]);
+        });
+        var returnedPower = 0;
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(e =>
+        {
+            if (e.StackObject is TriggeredAbility { KeywordName: "Flanking" })
+                returnedPower = blocker.GetEffectivePower();
+        });
+
+        var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
+
+        fought.Refused.Should().BeEmpty();
+        blocker.Ref.Should().NotBe(old);
+        returnedPower.Should().Be(2);
+        fought.Damage.Should().BeEmpty();
     }
 
     [Theory]
