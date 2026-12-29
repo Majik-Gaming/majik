@@ -79,7 +79,8 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
             .Order(StringComparer.Ordinal).ToList();
         output.WriteLine(string.Join(Environment.NewLine, unread));
 
-        listed.Where(relevant.Contains).Should().Equal(unread,
+        // Unfiltered, every listed name counts: an entry that is no keyword fails too.
+        (filter.IsActive ? listed.Where(relevant.Contains) : listed).Should().Equal(unread,
             "a new keyword gets a reader, or is listed; a keyword that gained one leaves " + List);
     }
 
