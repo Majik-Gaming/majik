@@ -58,6 +58,12 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
 
     private Task Sweep(Variant variant) => new DevoidProof().Sweep("", variant, Play, output);
 
+    internal static async Task PlayAtSeats(string name, int seats)
+    {
+        using var table = Table.SeatAtLeast(seats);
+        await Play(name, Variant.Plain);
+    }
+
     private static async Task Play(string name, Variant variant)
     {
         using var game = Table.New(variant, ScenarioKit.Library);

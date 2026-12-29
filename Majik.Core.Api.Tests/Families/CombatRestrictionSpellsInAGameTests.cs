@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api;
-using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -144,20 +143,12 @@ public sealed class CombatRestrictionSpellsInAGameTests
             CombatAbilities.HasKeyword(target, "Shroud").Should().BeTrue("shroud, CR 702.18");
     }
 
-    [Fact]
-    public Task DemonicDreadCastsTheSharedBody() =>
-        PlayRetainedFactory("Demonic Dread", "1BR", block: true, draws: 0, seats: 2);
-
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    [Validates("Slip Through Space", 3)]
-    public Task SlipThroughSpaceMakesTheTargetUnblockableAndDraws(int seats) =>
-        PlayRetainedFactory("Slip Through Space", "U", block: false, draws: 1, seats);
-
-    private static async Task PlayRetainedFactory(string name, string mana, bool block, int draws, int seats)
+    [InlineData("Demonic Dread", "1BR", true, 0, 0)]
+    [InlineData("Slip Through Space", "U", false, 0, 1)]
+    public async Task RetainedFactoriesCastTheSharedBody(string name, string mana, bool block, int pump, int draws)
     {
-        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var target = (Permanent)game.Place(block ? game.Bob : game.Alice, "Grizzly Bears");
         var spell = await ScenarioKit.Cast(game, game.Alice, name, mana, target);
         var body = game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>().Should().ContainSingle().Which;
@@ -166,7 +157,7 @@ public sealed class CombatRestrictionSpellsInAGameTests
         if (name == "Demonic Dread") game.Script(game.Alice).QueueYesNo(false);
         await game.ResolveAsync();
         HasRestriction(game, target, block).Should().BeTrue();
-        target.GetEffectivePower().Should().Be(2);
+        target.GetEffectivePower().Should().Be(2 + pump);
         game.Alice.Zones.Hand.GetCards().Should().HaveCount(hand + draws);
         if (draws > 0) ((Card)spell).IsDevoid.Should().BeTrue("CR 702.114");
     }

@@ -83,9 +83,9 @@ public sealed class DevoidInteractionsInAGameTests
         game.AddMana(game.Alice, "6RR" + (offColorLand == "Swamp" ? "B" : ""));
         var casts = game.Record<SpellCastEvent>();
         var combat = game.Record<CombatDamageDealtEvent>();
-        var result = await game.PlayOnAsync(game.Alice, 1, 6);
+        var result = await game.PlayOnAsync(game.Alice, 1, 60);
 
-        Assert.True(result.TurnsPlayed > 1);
+        Assert.NotNull(result.Winner);
         Assert.Contains(casts, evt => evt.Spell.Card.Name == Vestige);
         Assert.Contains(casts, evt => evt.Spell.Card.Name == companion);
         Assert.Contains(combat, evt => evt.SourceCard?.Name == Vestige || evt.SourceCard?.Name == companion);

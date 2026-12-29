@@ -140,7 +140,8 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
-    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad, bool trackGroupTap, bool tapsOwnLands)
+    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad, bool trackGroupTap,
+        bool tapsOwnLands, bool trackHexproof)
     {
         static string KickedChanges(Permanent permanent)
         {
@@ -161,7 +162,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             // Ignore Alice's mana payments, except when the effect taps all her lands in both games.
             var tap = trackGroupTap && (tapsOwnLands || permanent.Controller == t.Bob || !permanent.HasType(CardType.Land))
                 ? $":tapped={permanent.IsTapped}" : "";
-            return $"{permanent.Name}{counters}{changes}{goad}{tap}";
+            var hexproof = trackHexproof ? $":hexproof={permanent.HasEffectiveKeyword("Hexproof")}" : "";
+            return $"{permanent.Name}{counters}{changes}{goad}{tap}{hexproof}";
         }
 
         string Side(Player p)
@@ -191,6 +193,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
+        var trackHexproof = row.OracleText?.Contains(" target creature you control gains hexproof until end of turn.",
+            StringComparison.Ordinal) == true;
         var trackGroupTap = EntryTapsGroup.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
@@ -243,13 +247,13 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands, trackHexproof);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },
             () =>
             {
-                after = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                after = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands, trackHexproof);
                 newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
                 return null;
             });
