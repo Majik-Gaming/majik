@@ -5,6 +5,8 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
@@ -71,5 +73,27 @@ public sealed class FlankingInAGameTests
         table.Problems.Should().BeEmpty();
         wurm.Zone.Should().Be(ZoneType.Battlefield);
         table.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().NotContain(c => c.IsToken);
+    }
+
+    // CR 509.3d, 603.2: whether it triggers is settled as the block is made; what either creature gains or loses after that is not asked.
+    [Theory]
+    [InlineData("Benalish Cavalry", "the attacker loses it", 1)]
+    [InlineData("Benalish Cavalry", "the blocker gains it", 1)]
+    [InlineData("Grizzly Bears", "the attacker gains it", 0)]
+    public async Task Flanking_IsAskedAsTheBlockIsMade_CR509_3d(string card, string response, int firings)
+    {
+        using var game = CombatKeywordLinesInAGameTests.NewGame();
+        var attacker = CombatKeywordLinesInAGameTests.Other(game, game.Alice, card);
+        var blocker = CombatKeywordLinesInAGameTests.Other(game, game.Bob, "Hill Giant");
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            if (response == "the attacker loses it") game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(attacker));
+            else Grant(response == "the blocker gains it" ? blocker : attacker, "flanking");
+            return PriorityAction.Pass;
+        });
+
+        var fought = await CombatKeywordLinesInAGameTests.Fight(game, game.Alice, [attacker], (blocker, attacker));
+
+        fought.DealtBy(blocker, attacker).Should().Be(3 - firings);
     }
 }

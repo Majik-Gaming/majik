@@ -107,14 +107,16 @@ internal static class BlockCombatEval
         if (candidates.Count == 0)
             return BlockPlan.None;
 
-        var sharedDamage = candidates.Any(plan => plan.Blockers.Count > 1
-            && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
+        // Every plan is scored the same way, or a block of a creature with flanking or rampage would not compare with the rest.
+        var damageSteps = attackers.Any(BlockKeywordForecast.CanChangeCombat)
+            || candidates.Any(plan => plan.Blockers.Count > 1
+                && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage, lifeAttackers);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage, lifeAttackers);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -155,15 +157,14 @@ internal static class BlockCombatEval
         IReadOnlyList<Permanent> allAttackers,
         int defenderLife,
         ArchetypeWeights weights,
-        bool sharedDamage,
+        bool damageSteps,
         IReadOnlySet<Permanent>? lifeAttackers)
     {
-        var useDamageSteps = sharedDamage || HasCombatTriggers(plan);
-        var (through, attackersLost, blockersLost) = useDamageSteps
+        var (through, attackersLost, blockersLost) = damageSteps
             ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities)
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
-        var totalAttackPower = (useDamageSteps && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+        var totalAttackPower = (damageSteps && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale

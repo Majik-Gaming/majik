@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -86,6 +87,30 @@ public sealed class BotTurnChangeActivationTests
         steps.Should().ContainSingle().Which.Should().BeOneOf(StepStateType.DeclareAttackers, StepStateType.DeclareBlockers);
         await game.RunTurnAsync(game.Bob, 3);
         steps.Should().ContainSingle("nothing fights on that turn");
+    }
+
+    // CR 509.1b, 702.25a: shadow and flanking do nothing once blocks are declared, so they are paid for as creatures attack.
+    [Theory]
+    [InlineData("Soltari Emissary", true)]
+    [InlineData("Dauthi Embrace", true)]
+    [InlineData("Dauthi Trapper", true)]
+    [InlineData("Dauthi Trapper", false)]
+    [InlineData("Jabari's Banner", true)]
+    public async Task WhatActsAsBlocksAreDeclaredIsGivenToAnAttackerBeforeThem(string card, bool client)
+    {
+        using var game = Table(card, out var source);
+        game.Place(game.Alice, "Plains");
+        game.Place(game.Bob, "Hill Giant");
+        // The one that gives itself shadow attacks. The others stay home, with their {T} for another attacker.
+        if (card != "Soltari Emissary") game.Services.Effects.Register(AbilityEffects.Grant(source, "Defender"));
+        ((Permanent)game.Place(game.Alice, "Colossal Dreadmaw")).ClearSummoningSickness();
+        game.SetAgent(game.Alice, Bot(game, client));
+        var steps = Activations(game, source);
+        await game.RunTurnAsync(game.Alice);
+        steps.Should().NotBeEmpty().And.OnlyContain(step => step == StepStateType.DeclareAttackers);
+        var used = steps.Count;
+        await game.RunTurnAsync(game.Bob, 3);
+        steps.Should().HaveCount(used);
     }
 
     // CR 704.5f: -N/-N is used on the creature it kills, never on the bot's own nor on one that lives through it.

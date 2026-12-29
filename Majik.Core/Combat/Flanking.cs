@@ -17,9 +17,7 @@ internal sealed class Flanking : ITriggerCondition
     private static readonly EffectDef.ModifyPt Debuff = new(new Affected.TriggeringPermanent(),
         new QuantityDef.Fixed(-1), new QuantityDef.Fixed(-1), DurationDef.UntilEndOfTurn);
 
-    internal static int InstancesOn(Permanent bearer) =>
-        bearer.ActiveEffects?.CountKeywordInstances(bearer, Keyword)
-            ?? bearer.Abilities.OfType<KeywordAbility>().Count(a => string.Equals(a.Keyword, Keyword, StringComparison.OrdinalIgnoreCase));
+    internal static int InstancesOn(Permanent bearer) => CombatAbilities.KeywordInstances(bearer, Keyword);
 
     internal static TriggeredAbility[] For(AttackerBlockedByCreature blocked)
     {
