@@ -478,6 +478,7 @@ public sealed class PoolWideningCardsInAGameTests
     [InlineData(true)]
     public async Task VampiricTutor_ShufflesAnEmptyLibraryAndRequiresAFindingWhenPossible(bool hasCard)
     {
+        using var diagnostics = Majik.Core.Game.EngineDiagnostics.Collect();
         using var game = new TestGame(alice: new(Deck: ["Forest"]));
         if (!hasCard)
         {
@@ -499,6 +500,8 @@ public sealed class PoolWideningCardsInAGameTests
         Assert.True(await game.CastAsync(game.Alice, tutor));
         await game.ResolveAsync();
 
+        diagnostics.Faults.Select(fault => fault.Exception).OfType<IllegalAnswerException>()
+            .Should().HaveCount(hasCard ? 1 : 0);
         shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
         game.Alice.Zones.Library.GetCards().FirstOrDefault().Should().BeSameAs(wanted);
         game.Alice.LifeTotal.Should().Be(18);
