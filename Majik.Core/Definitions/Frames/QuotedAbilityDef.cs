@@ -9,17 +9,21 @@ namespace Majik.Core.Definitions;
 /// <summary>How a single token batch introduces its own rules text (CR 111.3).</summary>
 public enum TokenQuoteJoin { With, And, ItHas, TheyHave }
 
-/// <summary>An intrinsic ability defined by token creation (CR 111.3, 707.2). The executable abilities are shared
-/// data. Only whole-line families that cannot print from the ability alone retain their printed parameters.</summary>
-public sealed record QuotedAbilityDef(Seq<AbilityDef> Abilities, TokenQuoteJoin Join, LineReading? Syntax = null) : FrameDef
+/// <summary>The printed self reference for a frame whose executable data does not store it.</summary>
+public enum TokenQuoteReference { None, Token, Creature }
+
+/// <summary>An intrinsic ability defined by token creation (CR 111.3, 707.2).</summary>
+public sealed record QuotedAbilityDef(Seq<AbilityDef> Abilities, TokenQuoteJoin Join,
+    TokenQuoteReference Reference = TokenQuoteReference.None) : FrameDef
 {
     internal bool CanBind => Abilities.Count != 0 && Abilities.All(ability => ability switch
     {
-        AbilityDef.Keyword => true,
+        AbilityDef.Keyword { Value: null, Name: Combat.CombatAbilities.CantBlock or Combat.CombatAbilities.Unblockable
+            or Combat.CombatAbilities.CanBlockOnlyFlying } => true,
         TriggeredAbilityDef { NamesGranter: false, FunctionsIn: Zones.ZoneType.Battlefield } trigger =>
             !trigger.Reads.Any() && trigger.Sets is null,
         ActivatedAbilityDef { ActivatedFrom: null } activation => !activation.Reads.Any() && activation.Sets is null,
-        TapManaDef mana => mana.IsPlainMana,
+        TapManaDef { Tap: false, SacrificeSelf: true, IsPlainMana: true } => true,
         _ => false,
     });
 

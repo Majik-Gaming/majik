@@ -980,9 +980,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
     {
         var sources = request.FloatingManaPays ? null : TryPickManaSources(ctx.Self, request.Mana, request.Cost.Spend);
-        return Task.FromResult(request.OrBackOut(sources is { Count: > 0 }
-            ? request.AnswerFrom(sources)
-            : Majik.Core.Payments.PaymentAnswer.Proposed));
+        return Task.FromResult(BotManaPolicy.EnginePayment(request, sources));
     }
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackersAll, CancellationToken ct = default)

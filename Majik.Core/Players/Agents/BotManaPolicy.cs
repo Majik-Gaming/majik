@@ -42,6 +42,26 @@ public static class BotManaPolicy
             && (source.IsToken || !source.IsEffectivelyCreature());
     }
 
+    /// <summary>Keep a payable choice or use the engine's free proposal. When the cost needs a consumable source,
+    /// name the sources chosen by the ordinary payment search (CR 601.2g, 605.3a).</summary>
+    public static PaymentAnswer CompletePayment(PaymentRequest request, PaymentAnswer preferred)
+    {
+        if (request.Check(preferred) is null) return preferred;
+        if (request.Proposal is not null) return PaymentAnswer.Proposed;
+        var payable = request.Context.Search.SelectSourcesAllowing(request.Context.Payer, request.Cost.Match,
+            MadeToBeSpent, request.Context.Exclude, request.Cost.Spend);
+        return payable is null ? PaymentAnswer.Cancelled : request.OrBackOut(request.AnswerFrom(payable));
+    }
+
+    internal static PaymentAnswer EnginePayment(PaymentRequest request, List<ICard>? sources)
+    {
+        if (sources is not { Count: > 0 }) return CompletePayment(request, PaymentAnswer.Proposed);
+        foreach (var source in sources)
+            if (source is Permanent { IsToken: true } && request.Proposal is not null)
+                return PaymentAnswer.Proposed;
+        return CompletePayment(request, request.AnswerFrom(sources));
+    }
+
     /// <summary>
     /// An ability that takes no other object: it sacrifices, discards, exiles
     /// or taps nothing but its own source. What a bot's mana can pay without

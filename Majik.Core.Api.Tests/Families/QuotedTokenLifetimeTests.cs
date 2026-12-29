@@ -33,9 +33,8 @@ public sealed class QuotedTokenLifetimeTests(ITestOutputHelper output)
     public async Task SpawnBindOnceAndSettledAbilityReadsAllocateNothing(int count)
     {
         using var game = new TestGame();
-        var syntax = new LineReading("sacrifice-for-mana", "C", "this token");
         var quote = new QuotedAbilityDef(
-            Seq.Of<AbilityDef>(new TapManaDef(Seq.Of("{C}"), SacrificeSelf: true, Tap: false)), TokenQuoteJoin.With, syntax);
+            Seq.Of<AbilityDef>(new TapManaDef(Seq.Of("{C}"), SacrificeSelf: true, Tap: false)), TokenQuoteJoin.With, TokenQuoteReference.Token);
         var effect = new EffectDef.CreateCreatureTokens(QuantityDef.Of(count), 0, 1, default(Seq<ValueObjects.ManaColor>),
             Seq.Of(CardSubtype.Eldrazi, CardSubtype.Spawn), default) { Abilities = Seq.Of<FrameDef>(quote) };
         var you = game.Alice;

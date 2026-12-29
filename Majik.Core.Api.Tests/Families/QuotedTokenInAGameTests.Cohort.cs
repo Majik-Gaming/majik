@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -99,18 +100,118 @@ public sealed partial class QuotedTokenInAGameTests
         using var game = Table(seats, name);
         game.SetTurn(game.Alice);
         var spell = SpellLines.InHandWithItsMana(game, EmbeddedCardRepository.Shared.GetByName(name)!);
-        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(await game.CastAsync(game.Alice, spell), string.Join("; ", game.Script(game.Alice).ActionsReversed));
         await game.ResolveAsync();
         var devils = Tokens(game).ToArray();
         Assert.Equal(count, devils.Length);
         game.Services.Effects.Register(ControlEffects.Gain(devils[0], game.Bob));
-        game.Script(game.Bob).QueueChoice(_ => [game.Alice]);
+        game.Script(game.Bob).QueueTargets([game.Alice]);
         var previousLife = game.Alice.LifeTotal;
 
         game.Leave(devils[0], ZoneType.Graveyard);
         await game.ResolveAsync();
 
         Assert.Equal(previousLife - 1, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData("Gysahl Greens", 2)]
+    [InlineData("Gysahl Greens", 4)]
+    [InlineData("Chocobo Racetrack", 2)]
+    [InlineData("Chocobo Racetrack", 4)]
+    public async Task AStolenBirdGetsStrongerWhenItsNewControllerPlaysALand(string name, int seats)
+    {
+        using var game = Table(seats, name);
+        if (name == "Chocobo Racetrack")
+        {
+            game.Place(game.Alice, name);
+            game.Enter(game.Alice, "Forest");
+        }
+        else
+        {
+            game.SetTurn(game.Alice);
+            var spell = SpellLines.InHandWithItsMana(game, EmbeddedCardRepository.Shared.GetByName(name)!);
+            Assert.True(await game.CastAsync(game.Alice, spell));
+        }
+        await game.ResolveAsync();
+        var bird = Assert.Single(Tokens(game));
+        game.Services.Effects.Register(ControlEffects.Gain(bird, game.Bob));
+
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+        Assert.Equal(2, bird.GetEffectivePower());
+
+        game.Enter(game.Bob, "Forest");
+        await game.ResolveAsync();
+        Assert.Equal(3, bird.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStolenPestGivesLifeToItsAttackingController(int seats)
+    {
+        const string name = "Pestbrood Sloth";
+        using var game = Table(seats, name);
+        var sloth = game.Place(game.Alice, name);
+        game.Leave(sloth, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        var pest = Tokens(game).First();
+        game.Services.Effects.Register(ControlEffects.Gain(pest, game.Bob));
+        pest.ClearSummoningSickness();
+        var bobLife = game.Bob.LifeTotal;
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(pest, game.Alice)]));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(bobLife + 1, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task BothBotsSpendTheSpawnOnlyWhenTheyNeedIt(bool shipped, bool freeMana)
+    {
+        using var game = Table(4, "Dread Drone");
+        var you = game.Alice;
+        game.Enter(you, "Dread Drone");
+        await game.ResolveAsync();
+        var spawns = Tokens(game).ToArray();
+        if (freeMana) game.Place(you, "Wastes");
+        else foreach (var spawn in spawns) spawn.Tap();
+        game.SetAgent(you, shipped ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+        game.SetTurn(you);
+        game.AddMana(you, "G");
+        var bears = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+
+        Assert.True(await game.CastAsync(you, bears));
+        await game.ResolveAsync();
+
+        Assert.True(bears.IsPresentOnBattlefield);
+        Assert.Equal(freeMana ? 2 : 1, spawns.Count(spawn => spawn.IsPresentOnBattlefield));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BothBotsKnowThatTheRatCannotBlock(bool shipped)
+    {
+        using var game = Table(4, "Edgewall Pack");
+        var pack = (Permanent)game.Enter(game.Alice, "Edgewall Pack");
+        await game.ResolveAsync();
+        pack.Tap();
+        var rat = Assert.Single(Tokens(game));
+        game.SetAgent(game.Alice, shipped ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+        var attacker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        attacker.ClearSummoningSickness();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(17, game.Alice.LifeTotal);
+        Assert.True(rat.IsPresentOnBattlefield);
     }
 
     [Fact]

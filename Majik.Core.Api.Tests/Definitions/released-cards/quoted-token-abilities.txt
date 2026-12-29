@@ -15,6 +15,7 @@ Experimental Confectioner
 Form a Posse
 Gysahl Greens
 Harried Spearguard
+Heroes of the Revel
 Kozilek's Predator
 Lassoed by the Law
 Mitotic Slime
@@ -30,8 +31,10 @@ Queen Brahne
 Rapacious One
 Reef Worm
 Skittering Invasion
+Station Monitor
 Stinging Hivemaster
 Synapse Necromage
 Voracious Vermin
 Wanted Griffin
+Warehouse Tabby
 Wolf's Quarry

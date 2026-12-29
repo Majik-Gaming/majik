@@ -162,9 +162,12 @@ public abstract partial record EffectDef
             if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
-            if (NumberedKeyword is { Value: { } value } keyword)
-                properties.Add($"NumberedKeyword = new AbilityDef.Keyword({DefinitionLiterals.Literal(keyword.Name)}) "
-                    + $"{{ Value = {DefinitionLiterals.Number(value)} }}");
+            if (NumberedKeyword is { } keyword)
+            {
+                if (keyword is not { Value: { } value, Name: ToxicFamily.Keyword }) return null;
+                properties.Add(writer.Using("Majik.Core.CardText",
+                    $"NumberedKeyword = new AbilityDef.Keyword(ToxicFamily.Keyword) {{ Value = {DefinitionLiterals.Number(value)} }}"));
+            }
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.

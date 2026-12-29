@@ -1,0 +1,5 @@
+card	line	proved by	text
+Experimental Confectioner	hash	fe8366193946e342	
+Experimental Confectioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Peasant 2/3
+Experimental Confectioner	1	family:food(you;1;this enters)	When this creature enters, create a Food token.
+Experimental Confectioner	2	family:triggered(watched-event;Whenever you sacrifice a Food^ create a 1/1 black Rat creature token with "This token can't block.")	Whenever you sacrifice a Food, create a 1/1 black Rat creature token with "This token can't block."

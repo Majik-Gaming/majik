@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dread Drone	hash	6d4c26482e7a8486	
+Dread Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Eldrazi Drone 4/1
+Dread Drone	1	family:triggered(watched-event;When ~ enters^ create two 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}.")	When this creature enters, create two 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."

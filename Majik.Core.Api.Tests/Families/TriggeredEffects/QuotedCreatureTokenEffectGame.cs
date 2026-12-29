@@ -1,5 +1,8 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Players;
@@ -14,6 +17,13 @@ internal sealed class QuotedCreatureTokenEffectGame : TriggeredEffectGame
 
     internal override (string Trigger, string Effect) Example =>
         ("When ~ enters", "create a 1/1 black Rat creature token with \"This token can't block.\"");
+
+    // A remaining legacy factory does not run the definition read from its quote.
+    internal static bool PlaysLine(CardEntity card, PrintedLine line) =>
+        QuotedAbility.OpeningOf(line.Text) < 0 || !EmbeddedCardRepository.HasFactory(card.Name)
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        || new TriggeredLineFamily().Read(card, line) is not { } reading
+        || TriggeredLineFamily.FrameOn(card, reading)?.Effect is not EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
 
     internal override TriggeredWords? Read(string trigger, string effect)
     {
@@ -81,6 +91,10 @@ internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string 
             else if (Quote == "This token can't be blocked.")
             {
                 Assert.True(card.HasEffectiveKeyword(CombatAbilities.Unblockable));
+            }
+            else if (Quote == "This token can block only creatures with flying.")
+            {
+                Assert.True(card.HasEffectiveKeyword(CombatAbilities.CanBlockOnlyFlying));
             }
             else if (Quote.StartsWith("When", StringComparison.Ordinal))
             {

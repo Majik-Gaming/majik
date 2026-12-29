@@ -221,10 +221,10 @@ public static class DefinitionGenerator
     }
 
     // A quote uses the ordinary line reader on its own host, without building a card or carrying its sibling lines.
-    internal static GeneratedLine? ReadPermanentLine(CardEntity bearer, PrintedLine line, out WholeLineFamily? family)
+    internal static GeneratedLine? ReadPermanentLine(CardEntity bearer, PrintedLine line)
     {
         using var cache = LineReadingCache.Enter();
-        return Read(bearer, line, [], Readers, out family) is { Spell: null } read ? read : null;
+        return Read(bearer, line, [], Readers, out _) is { Spell: null } read ? read : null;
     }
 
     // The one reading of a line and its definition records; null, with the reason added, when there is none.

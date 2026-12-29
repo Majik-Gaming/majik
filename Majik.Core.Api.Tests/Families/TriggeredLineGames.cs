@@ -263,7 +263,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\.""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\."")|(?<=\.'""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]

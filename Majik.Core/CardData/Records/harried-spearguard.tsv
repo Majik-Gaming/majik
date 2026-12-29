@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harried Spearguard	hash	326e62f37d8818d9	
+Harried Spearguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Soldier 1/1
+Harried Spearguard	1	family:combat-keyword(haste)	Haste
+Harried Spearguard	2	family:triggered(watched-event;When ~ dies^ create a 1/1 black Rat creature token with "This token can't block.")	When this creature dies, create a 1/1 black Rat creature token with "This token can't block."

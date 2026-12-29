@@ -33,7 +33,13 @@ public sealed class SacrificeForManaFamily : WholeLineFamily, IAbilitySourceWrit
     protected override string? PrintLine(LineReading reading) =>
         reading is { Self: { Length: > 0 } self, Rest: null }
         && TapForManaFamily.PartitionOf(reading) == TapForManaFamily.FixedMana
-            ? $"Sacrifice {self}{Add}{LineText.Symbols(reading.Parameters)}." : null;
+            ? Print(self, LineText.Symbols(reading.Parameters)) : null;
+
+    internal static string? Print(TapManaDef mana, string self) =>
+        mana is { Tap: false, SacrificeSelf: true, IsPlainMana: true, Outputs: [var output] }
+            ? Print(self, output) : null;
+
+    private static string Print(string self, string output) => $"Sacrifice {self}{Add}{output}.";
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Family == Name && PrintLine(reading) is not null

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Edgewall Pack	hash	6095b76fb27ec28f	
+Edgewall Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dog 3/3
+Edgewall Pack	1	family:combat-keyword(menace)	Menace
+Edgewall Pack	2	family:triggered(watched-event;When ~ enters^ create a 1/1 black Rat creature token with "This token can't block.")	When this creature enters, create a 1/1 black Rat creature token with "This token can't block."

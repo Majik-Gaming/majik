@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cleveland Booker, Empath	hash	11244ddd5c8b73c6	
+Cleveland Booker, Empath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/G}{R/G} Legendary Creature — Kwejian Rogue 2/2
+Cleveland Booker, Empath	1	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 2/2 red and green Worm creature token with "This token can't block.")	Landfall — Whenever a land you control enters, create a 2/2 red and green Worm creature token with "This token can't block."
+Cleveland Booker, Empath	2	family:pump-until-end-of-turn(team;2;0;{8})	{8}: Creatures you control get +2/+0 until end of turn.

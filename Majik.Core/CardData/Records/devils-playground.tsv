@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devils' Playground	hash	e14e911469d86d5e	
+Devils' Playground	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Devils' Playground	1	family:fixed-creature-token-spell(Create four 1/1 red Devil creature tokens. They have "When this token dies%2C it deals 1 damage to any target.".)	Create four 1/1 red Devil creature tokens. They have "When this token dies, it deals 1 damage to any target."

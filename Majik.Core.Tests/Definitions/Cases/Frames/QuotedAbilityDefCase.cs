@@ -9,7 +9,7 @@ internal sealed class QuotedAbilityDefCase : FrameCase<QuotedAbilityDef>
 {
     protected override QuotedAbilityDef Make() =>
         new(Seq.Of<AbilityDef>(new AbilityDef.Keyword(CombatAbilities.CantBlock)), TokenQuoteJoin.With,
-            new CardText.LineReading(CardText.BlockingRestrictionFamily.FamilyName, "cant-block", Self: "This token"));
+            TokenQuoteReference.Token);
 
     internal override IEnumerable<object> Different() =>
     [

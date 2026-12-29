@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Combat;
 using Majik.Core.CardText.Families;
 using Majik.Core.Layers;
 using Majik.Core.Tokens;
@@ -97,21 +98,38 @@ internal static class QuotedAbility
         };
         var lines = PrintedLines.Of(bearer);
         if (lines is not [_, var line] || line.Text != standalone
-            || DefinitionGenerator.ReadPermanentLine(bearer, line, out var family) is not { } read)
+            || DefinitionGenerator.ReadPermanentLine(bearer, line) is not { } read)
             return null;
-        var syntax = read.Abilities is [TriggeredAbilityDef or ActivatedAbilityDef] ? null : read.Reading;
-        var ability = new QuotedAbilityDef(read.Abilities, join, syntax);
-        return ability.CanBind && Render(ability, family) == quoted ? ability : null;
+        var reference = read.Reading.Self?.ToLowerInvariant() switch
+        {
+            "this token" => TokenQuoteReference.Token,
+            "this creature" => TokenQuoteReference.Creature,
+            _ => TokenQuoteReference.None,
+        };
+        if (read.Abilities is [TriggeredAbilityDef or ActivatedAbilityDef]) reference = TokenQuoteReference.None;
+        var ability = new QuotedAbilityDef(read.Abilities, join, reference);
+        return ability.CanBind && TryRender(ability) == quoted ? ability : null;
     }
 
     internal static string Render(QuotedAbilityDef ability) =>
-        Render(ability, ability.Syntax is { } syntax
-            ? DefinitionGenerator.Readers.FirstOrDefault(family => family.TryRender(syntax) is not null) : null)
-        ?? throw new InvalidOperationException("The quoted ability has no printed form.");
+        TryRender(ability) ?? throw new InvalidOperationException("The quoted ability has no printed form.");
 
-    private static string? Render(QuotedAbilityDef ability, WholeLineFamily? family) => ability.Syntax is { } syntax
-        ? family?.TryRender(syntax)?.Replace(Quote, Inner)
-        : ability.Abilities is [FrameDef frame] ? Print(frame, Token(default)) : null;
+    private static string? TryRender(QuotedAbilityDef ability)
+    {
+        if (ability.Abilities is [FrameDef frame] && frame is TriggeredAbilityDef or ActivatedAbilityDef)
+            return Print(frame, Token(default));
+
+        var noun = ability.Reference switch
+        {
+            TokenQuoteReference.Token => "token",
+            TokenQuoteReference.Creature => "creature",
+            _ => null,
+        };
+        if (noun is null) return null;
+        return ability.Abilities is [TapManaDef mana]
+            ? SacrificeForManaFamily.Print(mana, "this " + noun)
+            : BlockingRestrictionFamily.Print(ability.Abilities, "This " + noun);
+    }
 
     internal static string? SourceOf(QuotedAbilityDef quote, DefinitionSourceWriter writer)
     {
@@ -121,25 +139,29 @@ internal static class QuotedAbility
             var source = ability switch
             {
                 TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
-                AbilityDef.Keyword marker => writer.Using("Majik.Core.Layers",
-                    $"new AbilityDef.Keyword({DefinitionLiterals.Literal(marker.Name)})"
-                    + (marker.Value is { } value ? $" {{ Value = {DefinitionLiterals.Number(value)} }}" : "")),
+                AbilityDef.Keyword marker => MarkerSource(marker, writer),
                 _ => NestedSource(ability, writer),
             };
             if (source is null) return null;
             sources.Add(source);
         }
 
-        var syntax = quote.Syntax is { } reading
-            ? ", " + writer.Using("Majik.Core.CardText",
-                $"new LineReading({DefinitionLiterals.Literal(reading.Family)}, {DefinitionLiterals.Literal(reading.Parameters)}, "
-                + $"{LiteralOrNull(reading.Self)}, {LiteralOrNull(reading.Rest)})")
-            : "";
+        var reference = quote.Reference == TokenQuoteReference.None ? "" : $", TokenQuoteReference.{quote.Reference}";
         writer.Namespaces.Add("Majik.Core.Layers");
-        return $"new QuotedAbilityDef(Seq.Of<AbilityDef>({string.Join(", ", sources)}), TokenQuoteJoin.{quote.Join}{syntax})";
+        return $"new QuotedAbilityDef(Seq.Of<AbilityDef>({string.Join(", ", sources)}), TokenQuoteJoin.{quote.Join}{reference})";
     }
 
-    private static string LiteralOrNull(string? text) => text is null ? "null" : DefinitionLiterals.Literal(text);
+    private static string? MarkerSource(AbilityDef.Keyword marker, DefinitionSourceWriter writer)
+    {
+        var name = marker.Name switch
+        {
+            CombatAbilities.CantBlock => nameof(CombatAbilities.CantBlock),
+            CombatAbilities.Unblockable => nameof(CombatAbilities.Unblockable),
+            CombatAbilities.CanBlockOnlyFlying => nameof(CombatAbilities.CanBlockOnlyFlying),
+            _ => null,
+        };
+        return name is null ? null : writer.Using("Majik.Core.Combat", $"new AbilityDef.Keyword(CombatAbilities.{name})");
+    }
 
     private static string? NestedSource(AbilityDef ability, DefinitionSourceWriter writer)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rapacious One	hash	a601f508b6d80880	
+Rapacious One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Eldrazi Drone 5/4
+Rapacious One	1	family:combat-keyword(trample)	Trample
+Rapacious One	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create that many 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}.")	Whenever this creature deals combat damage to a player, create that many 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."
