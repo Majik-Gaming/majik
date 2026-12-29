@@ -154,6 +154,11 @@ internal static class GrantedKeywordDoes
                 var linked = await Attack(game, holder);
                 controller.LifeTotal.Should().Be(life + linked.DealtBy(holder, other), $"{why} (CR 702.15b)");
                 break;
+            case "exalted":
+                var printedPower = holder.GetEffectivePower();
+                var alone = await Attack(game, holder);
+                alone.DealtBy(holder, other).Should().BeGreaterThan(printedPower, $"{why} (CR 702.83a)");
+                break;
             case "reach":
                 var flyer = Blocker("Storm Crow");
                 flyer.ClearSummoningSickness();

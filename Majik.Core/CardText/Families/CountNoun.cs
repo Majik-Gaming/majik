@@ -22,6 +22,8 @@ internal static partial class CountNoun
     private const string DifferentlyNamed = "differently named ";
     private const string AttachedToIt = " attached to it";
     private const string OnTheBattlefield = " on the battlefield";
+    private const string And = " and ";
+    private const string AndOr = " and/or ";
     private const string YouControl = " you control";
     private const string OtherBearers = "other creatures you control with ";
     private const string OtherBearer = "other creature you control with ";
@@ -56,7 +58,10 @@ internal static partial class CountNoun
     internal static Quantity? Read(string words, bool plural, bool asItResolves = false, bool andOr = false)
     {
         var distinct = plural && words.StartsWith(DifferentlyNamed, StringComparison.Ordinal);
-        var read = Parse(distinct ? words[DifferentlyNamed.Length..] : words, plural, asItResolves);
+        var noun = distinct ? words[DifferentlyNamed.Length..] : words;
+        // "artifact and/or enchantment you control" counts the group of "artifact and enchantment you control": each
+        // permanent once, whichever of the two it is (CR 608.2h).
+        var read = Parse(andOr ? noun.Replace(AndOr, And, StringComparison.Ordinal) : noun, plural, asItResolves);
         if (distinct)
             read = BattlefieldGroup(read) is { } selected ? Quantity.DistinctNamesAmong(selected) : null;
         return read is not null && Print(read, plural, asItResolves, andOr) == words ? read : null;
@@ -180,7 +185,8 @@ internal static partial class CountNoun
                 if (noun is null) return $"{card} in {where}";
                 return CardNounWords(noun, andOr) is { } named ? $"{named} {card} in {where}" : null;
             case ZoneType.Battlefield:
-                return PrintBattlefield(zone, plural, asItResolves);
+                var listed = PrintBattlefield(zone, plural, asItResolves);
+                return andOr ? listed?.Replace(And, AndOr, StringComparison.Ordinal) : listed;
             default:
                 return null;
         }

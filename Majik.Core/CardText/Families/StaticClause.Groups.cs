@@ -30,13 +30,13 @@ internal static partial class StaticClause
 
     private static readonly SearchValues<char> KeywordListCharacters = SearchValues.Create("abcdefghijklmnopqrstuvwxyz ,");
 
-    internal static (Change? Size, ImmutableArray<string> Keywords)? ReadGroupParts(Match match)
+    internal static (Change? Size, ImmutableArray<string> Keywords)? ReadGroupParts(Match match, Func<string, bool>? reads = null)
     {
         var size = ReadChange(match);
         if (match.Groups["power"].Success && size is null) return null;
         var text = match.Groups["gets"].Success ? match.Groups["gets"].Value : match.Groups["has"].Value;
         if (text.Length == 0) return (size, []);
-        return StaticBonusFamily.KeywordsOf(text) is { } keywords ? (size, keywords) : null;
+        return StaticBonusFamily.KeywordsOf(text, reads) is { } keywords ? (size, keywords) : null;
     }
 
     internal sealed record GroupBonus(ZoneSelector Members, ObjectFilter? Condition, Change? Size,
