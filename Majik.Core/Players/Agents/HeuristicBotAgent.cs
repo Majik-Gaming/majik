@@ -1175,9 +1175,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool DefenderWinsTrade(Permanent atk, Permanent blocker, int attackDamage, int toughness)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var blockDamage = blocker.CombatDamagePower();
-        var atkKillsBlocker = attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk)
-            || attackDamage >= blocker.GetEffectiveToughness());
+        var blockDamage = BlockKeywordForecast.BlockerDamage(blocker, atk);
+        var blockerToughness = BlockKeywordForecast.BlockerToughness(blocker, atk);
+        var atkKillsBlocker = blockerToughness <= 0
+            || attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk) || attackDamage >= blockerToughness);
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
             || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
@@ -1232,10 +1233,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    attacker, except when first-strike would kill the blocker
             //    before its damage applies.
             var dtBlocker = able
-                .Where(b => b.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(b))
+                .Where(b => BlockKeywordForecast.BlockerDamage(b, atk) > 0 && CombatAbilities.HasDeathtouch(b))
                 .Where(b => wantsItDead && (!atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
-                    || b.GetEffectiveToughness() > atk.CombatDamagePower()))
+                    || BlockKeywordForecast.BlockerToughness(b, atk) > atk.CombatDamagePower()))
                 .OrderBy(CombatLoss)            // sacrifice cheapest deathtoucher
                 .FirstOrDefault();
 
@@ -1370,9 +1371,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// damage step. (Indestructible short-circuits this.)</summary>
     private static bool CanSurvive(Permanent blocker, Permanent attacker, bool attackerFirstStrike)
     {
+        var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
+        if (toughness <= 0) return false;
         if (Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return true;
         var attackDamage = attacker.CombatDamagePower();
-        var toughness = blocker.GetEffectiveToughness();
         var deathtouch = attackDamage > 0 && CombatAbilities.HasDeathtouch(attacker);
         var atkLethal = deathtouch || attackDamage >= toughness;
         if (attackerFirstStrike
@@ -1401,11 +1403,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (atkFirstStrike && !blockerFirstStrike)
         {
             // Attacker damages blocker first; if lethal, blocker never deals damage.
-            var atkDealsLethal = attackerDeathtouch || attacker.CombatDamagePower() >= blocker.GetEffectiveToughness();
+            var atkDealsLethal = attackerDeathtouch || attacker.CombatDamagePower() >= BlockKeywordForecast.BlockerToughness(blocker, attacker);
             if (atkDealsLethal && !Majik.Core.Combat.CombatAbilities.HasIndestructible(blocker)) return false;
         }
 
-        var blockDamage = blocker.CombatDamagePower();
+        var blockDamage = BlockKeywordForecast.BlockerDamage(blocker, attacker);
         return blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
             || blockDamage >= attacker.GetEffectiveToughness());
     }
@@ -1432,10 +1434,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         foreach (var b in pool)
         {
             picked.Add(b);
-            combinedDamage += b.CombatDamagePower();
-            if (combinedDamage >= atk.GetEffectiveToughness() && picked.Count >= minSize) break;
+            combinedDamage += BlockKeywordForecast.BlockerDamage(b, atk);
+            if (picked.Count >= minSize && combinedDamage >= (long)atk.GetEffectiveToughness()
+                    + BlockKeywordForecast.RampageBonus(atk, picked.Count))
+                return picked;
         }
-        return combinedDamage >= atk.GetEffectiveToughness() && picked.Count >= minSize ? picked : null;
+        return null;
     }
 
     /// <summary>Gang-block is worth it if the lost blockers' combined value is

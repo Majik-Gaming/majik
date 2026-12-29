@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kalonian Behemoth	hash	41f273225f514402	
+Kalonian Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Beast 9/9
+Kalonian Behemoth	1	family:static-keyword(shroud)	Shroud

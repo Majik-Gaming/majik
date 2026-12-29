@@ -1,0 +1,5 @@
+card	line	proved by	text
+Simic Sky Swallower	hash	a177e8956f15cff5	
+Simic Sky Swallower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{U} Creature — Leviathan 6/6
+Simic Sky Swallower	1	family:combat-keyword(flying;trample)	Flying, trample
+Simic Sky Swallower	2	family:static-keyword(shroud)	Shroud

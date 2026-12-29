@@ -61,6 +61,8 @@ public static class KeywordTriggers
                 BuildRestoring: static (p, c, _, id) => BattleCry.Build(p, c, id), OwnedByAnotherReader: true), // CR 702.91a
             [Bushido.Keyword] = new(null, OnAnyPermanent: false, Bushido.Build,
                 static (p, c, value, id) => Bushido.Build(p, c, value!.Value, id)), // CR 702.45a
+            [Rampage.Keyword] = new(null, OnAnyPermanent: false, Rampage.Build,
+                static (p, c, value, id) => Rampage.Build(p, c, value!.Value, id)), // CR 702.23a
             [Soulshift.Keyword] = new(null, OnAnyPermanent: true, Soulshift.Build,
                 static (p, c, value, id) => Soulshift.Build(p, c, value!.Value, id)), // CR 702.46a
             [Renown.Keyword] = new(null, OnAnyPermanent: false, Renown.Build,

@@ -168,6 +168,7 @@ public sealed class ProtectionQualityGuardTests
         ["CardText/Families/IntrinsicColorProtectionFamily.cs"] = "reads printed color qualities into typed frames; it makes no game decisions",
         ["Definitions/ProtectionGrantDef.cs"] = "binds the printed quality a definition grants; game decisions still use the predicate",
         ["CardData/Parsing/PrintedKeywordLines.cs"] = "keeps a comma-separated protection quality list inside its printed keyword",
+        ["Abilities/KeywordGrants.cs"] = "the names of the keywords a grant may give, 'Protection from red' among them; it reads no quality of a permanent",
         ["Abilities/KeywordNames.cs"] = "keyword-name parsing ('Protection from X' is the Protection keyword)",
         ["CardData/Parsing/KeywordRegistry.cs"] = "the keyword's reminder text",
         ["Abilities/KeywordEnforcement.cs"] = "the keyword classifier (#3963): whether the card's protection abilities hold every printed quality, for display and deck coverage only",

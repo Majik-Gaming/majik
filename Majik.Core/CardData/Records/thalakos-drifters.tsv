@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thalakos Drifters	hash	1cd8acfb8d78d987	
+Thalakos Drifters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Thalakos 3/3
+Thalakos Drifters	1	family:pump-activation(self;Discard a card: This creature gains shadow until end of turn.)	Discard a card: This creature gains shadow until end of turn.

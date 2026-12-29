@@ -1,0 +1,6 @@
+card	line	proved by	text
+Diplomatic Immunity	hash	c585b27ee73322cf	
+Diplomatic Immunity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Diplomatic Immunity	1	family:enchant-creature(creature)	Enchant creature
+Diplomatic Immunity	2	family:static-keyword(shroud)	Shroud
+Diplomatic Immunity	3	family:static-bonus(enchanted shroud)	Enchanted creature has shroud.

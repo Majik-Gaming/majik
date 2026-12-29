@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aerathi Berserker	hash	249e9b19923da0d3	
+Aerathi Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{R} Creature — Human Berserker 2/4
+Aerathi Berserker	1	family:rampage(3)	Rampage 3

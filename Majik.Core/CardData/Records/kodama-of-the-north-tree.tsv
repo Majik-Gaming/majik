@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kodama of the North Tree	hash	3b5809889d9f072b	
+Kodama of the North Tree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G} Legendary Creature — Spirit 6/4
+Kodama of the North Tree	1	family:combat-keyword(trample)	Trample
+Kodama of the North Tree	2	family:static-keyword(shroud)	Shroud

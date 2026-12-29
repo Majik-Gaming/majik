@@ -9,7 +9,8 @@ namespace Majik.Core.CardText;
 /// <summary>
 /// A line that is wholly a list of the evergreen combat keywords (flying, reach, vigilance, haste, lifelink, trample,
 /// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card, a list with indestructible,
-/// hexproof or battle cry in it, or "Battle cry" alone (CR 702.91a), or on a Vehicle the crew
+/// hexproof, shadow, horsemanship, skulk, flanking or battle cry on a creature (CR 702.25, 702.28, 702.31, 702.91,
+/// 702.118), or on a Vehicle the crew
 /// family reads (it attacks and blocks once crewed, CR 301.7a, 702.122a). Reminder text is not rules text (CR 207.2). The parameters are the keywords in printed order, joined by ';'.
 /// </summary>
 public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
@@ -32,6 +33,10 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
                 new(Scenario.Replacement, "CR 702.12b, 614.1: a permanent with indestructible is not destroyed, so there is no event to replace", "indestructible"),
                 new(Scenario.Replacement, "CR 702.11b, 115, 614.1: target legality creates no event to replace", "hexproof"),
                 new(Scenario.Replacement, "CR 702.91a, 611.2, 614.1: the trigger creates a continuous power and toughness effect and no event to replace", "battle cry"),
+                new(Scenario.Replacement, "CR 702.28b, 509.1b, 614.1: shadow changes block legality and produces no event", "shadow"),
+                new(Scenario.Replacement, "CR 702.31b, 509.1b, 614.1: horsemanship changes block legality and produces no event", "horsemanship"),
+                new(Scenario.Replacement, "CR 702.118b, 509.1b, 614.1: skulk changes block legality and produces no event", "skulk"),
+                new(Scenario.Replacement, "CR 702.25a, 611.2, 614.1: flanking creates a continuous power and toughness effect", "flanking"),
             ],
         };
     }
@@ -44,6 +49,7 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         "flying", "reach", "vigilance", "haste", "lifelink", "trample",
         "deathtouch", "first strike", "double strike", "menace", "defender",
         "indestructible", "hexproof", "battle cry",
+        "shadow", "horsemanship", "skulk", "flanking",
     ];
 
     // The one-keyword lines and the pair that "indestructible" and "static-keyword" read: no line has two owners.

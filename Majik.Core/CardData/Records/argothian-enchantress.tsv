@@ -1,0 +1,5 @@
+card	line	proved by	text
+Argothian Enchantress	hash	983192f33eedc2b2	
+Argothian Enchantress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 0/1
+Argothian Enchantress	1	family:static-keyword(shroud)	Shroud
+Argothian Enchantress	2	family:triggered(spell-cast-draw;Whenever you cast an enchantment spell^ draw a card.)	Whenever you cast an enchantment spell, draw a card.

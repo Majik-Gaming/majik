@@ -104,7 +104,7 @@ public static class CombatAbilities
     /// (CR 702.164c), given by <see cref="Effects.DamageFunnel"/>.
     /// </summary>
     public static int GetToxic(Permanent? source) =>
-        Values(source, "Toxic").Where(n => n > 0).Sum();
+        KeywordValues(source, "Toxic").Where(n => n > 0).Sum();
 
     /// <summary>
     /// CR 509.1b — returns the minimum number of blockers required to
@@ -117,7 +117,7 @@ public static class CombatAbilities
     /// two-or-more check.
     /// </summary>
     public static int? GetMinBlockerRestriction(Permanent? c) =>
-        Values(c, "CantBeBlockedExceptByMinBlockers").Max(n => (int?)n);
+        KeywordValues(c, "CantBeBlockedExceptByMinBlockers").Max(n => (int?)n);
 
     public static bool CanBlockFlying(Permanent c) => HasFlying(c) || HasReach(c);
 
@@ -184,7 +184,7 @@ public static class CombatAbilities
     /// <summary>The numbers of a numbered keyword, read through the layers as
     /// <see cref="Has"/> reads the keyword (CR 613.1f: lost abilities have
     /// none; a copy has the copied ones).</summary>
-    private static IEnumerable<int> Values(Permanent? creature, string keyword)
+    internal static IEnumerable<int> KeywordValues(Permanent? creature, string keyword)
     {
         if (creature == null) return [];
         if (creature.ActiveEffects != null)

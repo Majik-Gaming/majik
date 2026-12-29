@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sun Quan, Lord of Wu	hash	95b468093812f138	
+Sun Quan, Lord of Wu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Creature — Human Soldier 4/4
+Sun Quan, Lord of Wu	1	family:static-bonus(creatures-you-control horsemanship)	Creatures you control have horsemanship.

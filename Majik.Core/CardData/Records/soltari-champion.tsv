@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Champion	hash	3e341282acb8d0c9	
+Soltari Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Soltari Soldier 2/2
+Soltari Champion	1	family:combat-keyword(shadow)	Shadow
+Soltari Champion	2	family:triggered(attacks;Whenever ~ attacks^ other creatures you control get +1/+1 until end of turn.)	Whenever this creature attacks, other creatures you control get +1/+1 until end of turn.

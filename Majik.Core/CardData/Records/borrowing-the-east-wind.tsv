@@ -1,0 +1,4 @@
+card	line	proved by	text
+Borrowing the East Wind	hash	7e7da63f91e664db	
+Borrowing the East Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{G} Sorcery
+Borrowing the East Wind	1	family:group-damage(announced-x;each creature with horsemanship and each player)	Borrowing the East Wind deals X damage to each creature with horsemanship and each player.

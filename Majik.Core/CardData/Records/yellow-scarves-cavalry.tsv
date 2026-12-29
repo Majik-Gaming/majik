@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yellow Scarves Cavalry	hash	62fd8e3a3c52d521	
+Yellow Scarves Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier 1/1
+Yellow Scarves Cavalry	1	family:combat-keyword(horsemanship)	Horsemanship
+Yellow Scarves Cavalry	2	family:blocking-restriction(cant-block)	This creature can't block.

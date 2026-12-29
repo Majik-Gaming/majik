@@ -88,7 +88,7 @@ public sealed class CombatPolicy
                 incoming![blocker] = incoming.GetValueOrDefault(blocker) + att.CombatDamagePower();
 
             bool Survives(Permanent candidate) => BlockLegality.CanBlock(candidate, att, null)
-                && candidate.GetEffectiveToughness() > att.CombatDamagePower() + (incoming?.GetValueOrDefault(candidate) ?? 0);
+                && BlockKeywordForecast.BlockerToughness(candidate, att) > att.CombatDamagePower() + (incoming?.GetValueOrDefault(candidate) ?? 0);
         }
 
         // At a table or with extra capacity, spend spare blocks to survive.

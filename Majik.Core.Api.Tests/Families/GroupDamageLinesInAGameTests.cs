@@ -55,6 +55,7 @@ public sealed class GroupDamageLinesInAGameTests
         new("Serra Angel", "creature", "flying"),
         new("Shivan Dragon", "creature", "flying dragon"),
         new("Spirit en-Dal", "creature", "shadow"),
+        new("Wu Light Cavalry", "creature", "horsemanship"),
         new("Brazen Buccaneers", "creature", "pirate"),
         new("Leatherback Baloth", "creature", "beast"),
         new("Ornithopter", "artifact creature", "flying artifact"),
@@ -110,13 +111,17 @@ public sealed class GroupDamageLinesInAGameTests
         ["6 damage to each creature and each player."] = new(6, (e, _) => Creature(e), Players: true),
         ["X damage to each creature with flying and each player."] = new(0, (e, _) => Flier(e), Players: true),
         ["X damage to each creature with flying."] = new(0, (e, _) => Flier(e)),
+        ["X damage to each creature with horsemanship and each player."]
+            = new(0, (e, _) => Creature(e) && e.Member.With("horsemanship"), Players: true),
         ["X damage to each creature without flying and each planeswalker."] = new(0, (e, _) => Walker(e) || e.Member.Planeswalker),
         ["X damage to each creature without flying and each player, where X is the number of Beasts on the battlefield."]
             = new(0, (e, _) => Walker(e), Players: true, AmountPerSeat: 1), // one Baloth a seat
         ["X damage to each creature without flying and each player."] = new(0, (e, _) => Walker(e), Players: true),
+        ["X damage to each creature without horsemanship and each player."]
+            = new(0, (e, _) => Creature(e) && !e.Member.With("horsemanship"), Players: true),
         ["X damage to each creature, where X is the number of Gates you control."] = new(2, (e, _) => Creature(e)),
         ["X damage to each creature, where X is the number of creatures on the battlefield."]
-            = new(0, (e, _) => Creature(e), AmountPerSeat: 11), // eleven creatures a seat
+            = new(0, (e, _) => Creature(e), AmountPerSeat: 12), // twelve creatures a seat
         ["X damage to each creature."] = new(0, (e, _) => Creature(e)),
         ["X damage to each nonartifact creature and each player."] = new(0, (e, _) => Creature(e) && !e.Member.With("artifact"), Players: true),
     };

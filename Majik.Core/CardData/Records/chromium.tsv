@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chromium	hash	a574548716367a5c	
+Chromium	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W}{U}{U}{B}{B} Legendary Creature — Elder Dragon 7/7
+Chromium	1	family:combat-keyword(flying)	Flying
+Chromium	2	family:rampage(2)	Rampage 2
+Chromium	3	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {W}{U}{B}.)	At the beginning of your upkeep, sacrifice Chromium unless you pay {W}{U}{B}.

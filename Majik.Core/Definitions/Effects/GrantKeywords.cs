@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.CardText;
@@ -54,15 +55,13 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        private static bool IsCombatKeyword(string name) => name is "First strike" or "Double strike" or "Flying"
-            or "Lifelink" or "Trample" or "Deathtouch" or "Vigilance" or "Reach" or "Haste" or "Menace";
+        private static bool IsCombatKeyword(string name) => KeywordGrants.Has(name, KeywordGrants.Use.CombatTrick);
 
         private bool HelpsRecipient => Keywords is [{ Name: var name }] && IsCombatKeyword(name);
 
         /// <summary>Whether having the keyword is good for the permanent that gets it.</summary>
         internal static bool IsGood(string name) =>
-            IsCombatKeyword(name) || name is "Fear" or "Intimidate" or "Indestructible" or "Hexproof" or "Melee"
-                or "Infect" or "Wither" or "Shroud" or "Skulk" or "Landwalk" or "Protection"
+            KeywordGrants.Has(name, KeywordGrants.Use.Helpful)
             || Abilities.Landwalk.Find(name) is not null
             || name.StartsWith(Abilities.KeywordNames.ProtectionPrefix, StringComparison.OrdinalIgnoreCase);
 

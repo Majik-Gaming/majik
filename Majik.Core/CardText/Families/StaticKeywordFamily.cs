@@ -6,16 +6,18 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// Standalone Hexproof on a permanent (CR 702.11b). The definition supplies the keyword that
+/// Standalone hexproof or shroud on a permanent (CR 702.11b, 702.18a). The definition supplies the keyword that
 /// <see cref="Rules.Targetability"/> checks at choice and resolution (CR 115, 608.2b).
 /// </summary>
 public sealed class StaticKeywordFamily : WholeLineFamily
 {
     private const string Hexproof = "Hexproof";
+    private const string Shroud = "Shroud";
 
     private static readonly IReadOnlyDictionary<string, string> Markers = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["hexproof"] = Hexproof,
+        ["shroud"] = Shroud,
     };
 
     private static readonly IReadOnlyDictionary<string, string> Citations =
@@ -27,7 +29,7 @@ public sealed class StaticKeywordFamily : WholeLineFamily
     /// <summary>The keywords this family's readings define.</summary>
     internal static IEnumerable<string> Names => Markers.Values;
 
-    public StaticKeywordFamily() : base("static-keyword", "CR 207.2", "CR 702.11", "CR 115", "CR 608.2b")
+    public StaticKeywordFamily() : base("static-keyword", "CR 207.2", "CR 702.11", "CR 702.18", "CR 115", "CR 608.2b")
     {
         if (!Markers.Values.All(KeywordEnforcement.Rows[KeywordEnforcement.Targeting].Contains))
             throw new InvalidOperationException("Static keyword readings require a targeting mechanism");
@@ -36,13 +38,15 @@ public sealed class StaticKeywordFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5945",
-            Exclusions = [new(Scenario.Replacement, "CR 702.11b, 115, 614.1: target legality creates no event to replace")],
+            Exclusions = [new(Scenario.Replacement, "CR 702.11b, 702.18a, 115, 614.1: target legality creates no event to replace")],
         };
     }
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !text.AsSpan().TrimStart().StartsWith(Hexproof, StringComparison.Ordinal)) return null;
+        var start = text.AsSpan().TrimStart();
+        if (card is null || !start.StartsWith(Hexproof, StringComparison.Ordinal)
+            && !start.StartsWith(Shroud, StringComparison.Ordinal)) return null;
         var line = LineText.Bare(text);
         if (!Citations.TryGetValue(line, out var parameter) || !LineText.HasOneFace(card)
             || !PermanentTypes.Any(type => LineText.IsA(card, type)))

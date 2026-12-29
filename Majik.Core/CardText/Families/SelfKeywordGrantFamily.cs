@@ -22,11 +22,7 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
     public const string ProtectionObject = "protection-ability-object";
     internal const string RedProtection = KeywordNames.ProtectionPrefix + "red";
     private const string Duration = " " + UntilEndOfTurnFamily.Words + ".";
-    internal static ImmutableArray<string> Keywords { get; } =
-    [
-        "Deathtouch", "Flying", "First strike", "Double strike", "Reach", "Menace", "Vigilance", "Haste", "Trample", "Lifelink",
-        "Shroud", "Hexproof", "Indestructible", "Shadow", "Fear", "Islandwalk", "Mountainwalk", "Infect", RedProtection,
-    ];
+    internal static ImmutableArray<string> Keywords { get; } = KeywordGrants.Names(KeywordGrants.Use.Self);
     private static readonly ImmutableArray<string> KeywordEndings =
         [.. Keywords.Select(keyword => $" gains {keyword.ToLowerInvariant()}")];
 

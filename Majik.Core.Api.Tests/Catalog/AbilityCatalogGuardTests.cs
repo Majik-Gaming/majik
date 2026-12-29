@@ -89,7 +89,8 @@ public sealed class AbilityCatalogGuardTests
     [Theory]
     [InlineData("Flying", "Storm Crow", "Wind Drake", true)] // a family reads every line
     [InlineData("Hexproof", "Angler Turtle", "Arboretum Elemental", true)] // a family reads every line
-    [InlineData("Shroud", "Algae Gharial", "Argothian Enchantress", false)] // one identical candidate row
+    [InlineData("Shroud", "Algae Gharial", "Argothian Enchantress", true)] // a family reads both keyword lines
+    [InlineData("Phasing", "Sandbar Crocodile", "Teferi's Isle", false)] // one identical candidate row
     [InlineData("Haste", "Raging Goblin", "Resilient Roadrunner", false)] // a family row; "Haste, protection from Coyotes" is not read
     public void AKeywordReadingWithAnEquivalentRowUnit_IsRankedOnce(string reading, string first, string second, bool readWhole)
     {

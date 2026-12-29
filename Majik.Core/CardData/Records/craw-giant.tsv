@@ -1,0 +1,5 @@
+card	line	proved by	text
+Craw Giant	hash	4f66dd37bba11a8f	
+Craw Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{G}{G} Creature — Giant 6/4
+Craw Giant	1	family:combat-keyword(trample)	Trample
+Craw Giant	2	family:rampage(2)	Rampage 2

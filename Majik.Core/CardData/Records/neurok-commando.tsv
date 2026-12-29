@@ -1,0 +1,5 @@
+card	line	proved by	text
+Neurok Commando	hash	72d7686d63f4bb40	
+Neurok Commando	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Human Rogue 2/1
+Neurok Commando	1	family:static-keyword(shroud)	Shroud
+Neurok Commando	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may draw a card.)	Whenever this creature deals combat damage to a player, you may draw a card.

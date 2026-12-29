@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wu Light Cavalry	hash	b465803b2b861dfd	
+Wu Light Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Soldier 1/2
+Wu Light Cavalry	1	family:combat-keyword(horsemanship)	Horsemanship

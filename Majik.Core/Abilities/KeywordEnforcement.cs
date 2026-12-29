@@ -18,6 +18,7 @@ public static class KeywordEnforcement
 {
     public const string Combat = "combat";
     public const string Targeting = "targeting";
+    public const string FlankingRule = "flanking trigger";
     public const string Timing = "timing";
     public const string KickerCostOffered = "kicker cost offered";
     public const string BinderTrigger = "keyword trigger";
@@ -37,7 +38,8 @@ public static class KeywordEnforcement
     public static readonly IReadOnlyDictionary<string, string> Mechanisms = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Combat] = "combat (attack, block and damage rules) reads the keyword from the permanent (CR 506-511, 702)",
-        [Targeting] = "target legality reads hexproof from the permanent (CR 702.11, 115.4)",
+        [Targeting] = "target legality reads hexproof and shroud from the permanent (CR 702.11, 702.18, 115.4)",
+        [FlankingRule] = "the block event triggers each instance of flanking against a blocker without it (CR 702.25, 509.3d)",
         [Timing] = "the casting-timing check reads flash from the card (CR 702.8)",
         [KickerCostOffered] = "the cast options offer the kicker cost (CR 702.33); the kicked effect is each card's own line, proven per card",
         [BinderTrigger] = "the card has the keyword's triggered ability, tagged with the keyword (prowess CR 702.108, undying 702.93, evoke 702.74, persist 702.79, modular 702.43, annihilator 702.86, cascade 702.85, living weapon 702.92, For Mirrodin! 702.163, job select 702.182, melee 702.121, exalted 702.83, battle cry 702.91, dethrone 702.105, myriad 702.116, mentor 702.134, ingest 702.115, storm 702.40)",
@@ -74,6 +76,7 @@ public static class KeywordEnforcement
             "Flying",
             "Forestwalk",
             "Haste",
+            "Horsemanship",
             "Indestructible",
             "Infect",
             "Intimidate",
@@ -84,6 +87,7 @@ public static class KeywordEnforcement
             "Plainswalk",
             "Reach",
             "Shadow",
+            "Skulk",
             "Swampwalk",
             "Toxic",
             "Trample",
@@ -91,7 +95,12 @@ public static class KeywordEnforcement
             "Vigilance",
             "Wither",
         ],
-        [Targeting] = ["Hexproof"],
+        [Targeting] =
+        [
+            "Hexproof",
+            "Shroud",
+        ],
+        [FlankingRule] = [Majik.Core.Combat.Flanking.Keyword],
         [Timing] = ["Flash"],
         [KickerCostOffered] = ["Kicker"],
         [BinderTrigger] =
@@ -152,6 +161,7 @@ public static class KeywordEnforcement
             // CR 702.164a: the readers add the numbers, so a marker with no number gives nothing.
             Combat when KeywordMarkers.IsNumbered(family) => card.Abilities.OfType<KeywordAbility>()
                 .Any(k => k.Arg > 0 && string.Equals(k.Keyword, family, StringComparison.OrdinalIgnoreCase)),
+            FlankingRule => card is Permanent bearer && Majik.Core.Combat.Flanking.InstancesOn(bearer) > 0,
             KickerCostOffered => PrintedCastCosts.Kicker(card) is not null,
             ReboundReplacement => Keywords.Rebound.Has(card),
             BinderTrigger => card.Abilities.OfType<TriggeredAbility>()

@@ -49,7 +49,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 [CatalogOwner(typeof(CombatKeywordFamily))]
 [PlaysFamily("combat-keyword")]
-public sealed class CombatKeywordLinesInAGameTests
+public sealed partial class CombatKeywordLinesInAGameTests
 {
     // Another line of the card may give the other creatures haste, fixtures that are no card of the pool do not.
     private static bool SpreadsHaste(string name) => Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(name)
@@ -136,6 +136,8 @@ public sealed class CombatKeywordLinesInAGameTests
         "indestructible" => Indestructible(subject),
         "hexproof" => Hexproof(subject),
         "battle cry" => BattleCry(subject),
+        "shadow" or "horsemanship" or "skulk" => Evasion(subject, keyword),
+        "flanking" => Flanking(subject),
         _ => throw new InvalidOperationException(keyword),
     };
 

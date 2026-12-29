@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blurred Mongoose	hash	0a68a512aaafec96	
+Blurred Mongoose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Mongoose 2/1
+Blurred Mongoose	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Blurred Mongoose	2	family:static-keyword(shroud)	Shroud

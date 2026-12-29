@@ -7,7 +7,9 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -17,14 +19,14 @@ using Majik.Core.Api.Tests.Catalog;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// Standalone hexproof on single-face permanents outside conditional sections (CR 207.2, 702.11b).
+/// Standalone hexproof or shroud on single-face permanents (CR 207.2, 702.11b, 702.18a).
 /// The games play each claimed card by name and check that the targeting judge rechecks current controller
 /// and abilities when a spell is already pending (CR 115, 608.2b).
 /// </summary>
 public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 {
     private const string HostName = "Static Keyword Creature";
-    private const string Choices = "hexproof choices";
+    private const string Choices = "static keyword choices";
     private static readonly CardEntity Creature = new() { Name = HostName, TypeLine = "Creature" };
     private static readonly TargetSpec PermanentTarget = TargetSpec.Target("target permanent");
 
@@ -44,12 +46,14 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
-        scene.Facts[Choices].Should().Be(new Outcome(false, true, true), "CR 702.11b");
+        scene.Facts[Choices].Should().Be(Expected(node.Parameters), "CR 702.11b, 702.18a");
+
+    private static Outcome Expected(string keyword) => new(false, keyword == "hexproof", keyword == "hexproof");
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         yield return node with { Parameters = "" };
-        yield return node with { Parameters = "shroud" };
+        yield return node with { Parameters = node.Parameters == "shroud" ? "hexproof" : "shroud" };
         yield return node with { Parameters = "hexproof from blue" };
     }
 
@@ -92,14 +96,34 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
             game.Place(table.Owner, "Forest");
             if (table.You != table.Owner) game.Place(table.You, "Forest");
         }
-        var subject = table.Put(name);
-        if (omitLine) FamilyAudit.RemoveKeyword(game, subject, "Hexproof");
+        var subject = PutSubject(game, table, name);
+        var keyword = FamilyRegistry.LineFamily("static-keyword").LinesOf(name).Single().Parameters;
+        if (omitLine) FamilyAudit.RemoveKeyword(game, subject, keyword);
         var comparator = (Permanent)game.Place(table.Foe, "Hill Giant");
         var before = Snapshot.Of(game);
 
         (await Exercise(game, subject, table.You, comparator))
-            .Should().Be(new Outcome(false, true, true), $"{name} under {variant} (CR 702.11b)");
+            .Should().Be(Expected(keyword), $"{name} under {variant} (CR 702.11b, 702.18a)");
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
+    }
+
+    private static Permanent PutSubject(TestGame game, Table table, string name)
+    {
+        var aura = EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Contains("Aura", StringComparison.Ordinal);
+        if (!aura) return table.Put(name);
+
+        var host = (Permanent)game.Place(table.You, "Grizzly Bears");
+        if (table.Variant != Variant.Copy)
+        {
+            var subject = table.Put(name);
+            subject.AttachTo(host);
+            return subject;
+        }
+
+        var original = table.Stage(name);
+        var copy = TokenFactory.CreateCopies(original, table.You, auraEntry: AuraEntry.AttachedTo(host)).Single();
+        ScenarioKit.Leave(game, original, ZoneType.Exile);
+        return copy;
     }
 
     private static async Task<Outcome> Exercise(TestGame game, Permanent subject, Player controller, Permanent comparator)
@@ -115,14 +139,15 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 
         var own = Candidates(game, controller, spell);
         own.Should().Contain(comparator);
+        if (!own.Contains(subject)) return new Outcome(offeredToFoe, false, false);
         game.AddMana(controller, "2G");
         var cast = await game.CastAsync(controller, spell, subject);
-        if (!cast) return new Outcome(offeredToFoe, own.Contains(subject), false);
+        cast.Should().BeTrue();
         await game.ResolveAsync();
         // The Beast shows that the spell affected a legal target, even if the target had Prowess or could not be destroyed.
         var affected = controller.Zones.Battlefield.GetCards().OfType<Permanent>()
             .Any(card => card != subject && card.IsToken && card.Name == "Beast Token");
-        return new Outcome(offeredToFoe, own.Contains(subject), affected);
+        return new Outcome(offeredToFoe, true, affected);
     }
 }
 

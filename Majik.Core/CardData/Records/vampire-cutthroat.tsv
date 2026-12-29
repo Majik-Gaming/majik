@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampire Cutthroat	hash	8405aa5ab8049d7c	
+Vampire Cutthroat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Rogue 1/1
+Vampire Cutthroat	1	family:combat-keyword(skulk)	Skulk
+Vampire Cutthroat	2	family:combat-keyword(lifelink)	Lifelink

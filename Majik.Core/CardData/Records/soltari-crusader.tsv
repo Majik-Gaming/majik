@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Crusader	hash	7845d475cc794bf4	
+Soltari Crusader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Soltari Knight 2/1
+Soltari Crusader	1	family:combat-keyword(shadow)	Shadow
+Soltari Crusader	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{W})	{1}{W}: This creature gets +1/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Citanul Centaurs	hash	e522524b8b2478f1	
+Citanul Centaurs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur 6/3
+Citanul Centaurs	1	family:static-keyword(shroud)	Shroud
+Citanul Centaurs	2	family:echo({3}{G})	Echo {3}{G}

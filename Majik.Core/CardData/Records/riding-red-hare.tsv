@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riding Red Hare	hash	3aaf8373653342d2	
+Riding Red Hare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Riding Red Hare	1	family:pump-until-end-of-turn(spell-grant;3;3;Horsemanship)	Target creature gets +3/+3 and gains horsemanship until end of turn.

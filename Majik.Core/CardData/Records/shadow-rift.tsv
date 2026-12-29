@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shadow Rift	hash	ad90559dbf05933f	
+Shadow Rift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Shadow Rift	1	family:spell-instruction(turn-change;target creature gains shadow until end of turn)	Target creature gains shadow until end of turn.
+Shadow Rift	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Searing Spear Askari	hash	b7354494d6add5bd	
+Searing Spear Askari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Knight 2/2
+Searing Spear Askari	1	family:combat-keyword(flanking)	Flanking
+Searing Spear Askari	2	family:self-keyword-grant({1}{R};Menace)	{1}{R}: This creature gains menace until end of turn.
