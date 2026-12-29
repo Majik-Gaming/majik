@@ -546,7 +546,7 @@ public sealed class KuldothaRebirthTemplate : ISpellTemplate
             TargetRequests: Array.Empty<TargetRequest>(),
             EffectFactory: _ => new IEffect[]
             {
-                Effect.WithContext("kuldotha rebirth: create three 1/1 red Goblins", rc =>
+                new Effect("kuldotha rebirth: create three 1/1 red Goblins", rc =>
                 {
                     // CR 111 / CR 111.4 — three 1/1 red Goblin creature tokens.
                     var spec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
@@ -556,8 +556,8 @@ public sealed class KuldothaRebirthTemplate : ISpellTemplate
                         Keywords: null,
                         Colors: new[] { Majik.Core.ValueObjects.ManaColor.Red });
 
-                    for (var i = 0; i < TokenCount; i++)
-                        Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(spec, rc.YouOf(caster), zones);
+                    return Majik.Core.Tokens.TokenFactory.CreateOnBattlefieldAsync(spec, rc.YouOf(caster), TokenCount, rc,
+                        fallback: ResolvingGame.Zones(rc, zones));
                 }),
             },
             // CR 601.2f — "As an additional cost to cast this spell, sacrifice

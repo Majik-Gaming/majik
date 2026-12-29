@@ -6,26 +6,13 @@ namespace Majik.Core.Effects;
 /// CR 614 — generic "double a token-creation intent" replacement. Wraps
 /// a caller-supplied predicate over <see cref="TokenCreationIntent"/>;
 /// when the predicate returns <c>true</c>, the intent is rewritten with
-/// twice the original <see cref="TokenCreationIntent.Count"/>. Backs the
-/// token-doubling pillar:
-///
-///   - <b>Doubling Season</b> — predicate gates on controller-match
-///     (Doubling Season's controller). Also doubles counters via the
-///     companion <c>CounterAddIntent</c> replacement registered by the
-///     factory; this class only covers the token-creation half.
-///   - <b>Parallel Lives</b> — predicate gates on controller-match;
-///     creatures-only? Printed text says "creates twice that many of
-///     those tokens"; no creature filter on the modern reprint, so the
-///     factory uses an unfiltered controller-match (matches Comp Rules
-///     errata + tournament rulings).
-///   - <b>Anointed Procession</b> — same shape as Parallel Lives but
-///     colour-shifted (White).
+/// every kind of token in it doubled. Only Doubling Season's hand-written
+/// factory still uses it, for the token half of the card; every other
+/// doubler reads its printed line into <see cref="ModifyTokenCreation"/>.
 ///
 /// Per-effect dedup in <see cref="ReplacementBus.Apply{TIntent}"/>
-/// (CR 616.1c) lets multiple instances stack multiplicatively: two
-/// copies of Parallel Lives shipped-1 = 4 tokens (1 → 2 → 4); Parallel
-/// Lives + Anointed Procession shipped-1 = 4 tokens (1 → 2 → 4); each
-/// doubler fires once per intent regardless of source.
+/// (CR 616.1c) lets multiple instances stack multiplicatively: each
+/// doubler applies once per creation regardless of source.
 ///
 /// The effect is non-OneShot (sticks around for repeated firings while
 /// the source permanent is on the battlefield) and uses
@@ -57,12 +44,12 @@ public sealed class TokenDoublerReplacement : IReplacementEffect<TokenCreationIn
 
     public bool Applies(TokenCreationIntent intent, IReadOnlyList<object> history)
     {
-        if (intent.Count <= 0) return false;
+        if (intent.TotalCount <= 0) return false;
         return _predicate(intent);
     }
 
     public TokenCreationIntent? Replace(TokenCreationIntent intent, IReadOnlyList<object> history)
-        => intent with { Count = intent.Count * 2 };
+        => intent.Multiply(2);
 
     /// <summary>
     /// Convenience factory for the most common shape: "tokens you create

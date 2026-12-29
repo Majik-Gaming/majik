@@ -30,6 +30,7 @@ public sealed class TokenMakersInventoryTests(ITestOutputHelper output)
         ["TokenFactory.CreateEntrantsAsync"] = "CountedTokenEntryTests records the committed entry identities; EquipmentEntryInAGameTests.CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching",
         ["TokenFactory.CreateOnBattlefieldAsync"] = "ZoneServiceLookBackTests.InsidiousRootsSeesACardLeaveTheGraveyardInTheSameEventAndAnEntersWatcherDoesNot",
         ["TokenFactory.CreateForPlayersAsync"] = "one awaited ZoneService batch; StaticGoadReleasedCardsInAGameTests.KolothCreatesTokensThatCannotBlockForEverySeatAndGoadsAllTribbles",
+        ["TokenFactory.CreateTogetherAsync"] = "one awaited ZoneService batch; TokensTogetherInAGameTests.WurmcoilMakesOneBatchOfArtifactCreatures",
         ["TokenFactory.CreateEldraziSpawn"] = "GameMadeTokensInAGameTests: Mutagenic Growth, Dismember, Earthshaker Khenra, Bonesplitter, Intangible Virtue, Blood Artist on a Spawn",
         ["TokenFactory.CreateArmy"] = "GameMadeTokensInAGameTests.OrcishBowmasters_TheOrcArmy_IsPumpedByGiantGrowth",
         ["TokenFactory.CreateTreasure"] = "same funnel (noncreature artifact token)",

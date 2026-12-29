@@ -1,0 +1,5 @@
+card	line	proved by	text
+Specimen Collector	hash	d78c454a2ca91b56	
+Specimen Collector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Vedalken Wizard 2/1
+Specimen Collector	1	family:triggered(watched-event;When ~ enters^ create a 1/1 green Squirrel creature token and a 0/3 blue Crab creature token.)	When this creature enters, create a 1/1 green Squirrel creature token and a 0/3 blue Crab creature token.
+Specimen Collector	2	family:triggered(watched-event;When ~ dies^ create a token that's a copy of target token you control.)	When this creature dies, create a token that's a copy of target token you control.

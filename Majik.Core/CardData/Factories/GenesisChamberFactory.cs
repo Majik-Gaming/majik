@@ -176,13 +176,9 @@ public static class GenesisChamberFactory
             Toughness: MyrToughness,
             Subtypes: new[] { CardSubtype.Myr },
             // CR 105.2 / CR 111.4 — "1/1 colorless Myr artifact creature token".
-            Colors: Array.Empty<ManaColor>());
+            Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
         var token = TokenFactory.CreateOnBattlefield(spec, controller, zoneService);
-
-        // CR 111.1 — Myr tokens are artifact creatures. The TokenFactory
-        // shell only stamps Creature; layer Artifact on additively.
-        token.AddCardType(CardType.Artifact);
 
         return token;
     }

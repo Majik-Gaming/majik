@@ -1160,6 +1160,19 @@ public static class Fx
         return clue;
     }
 
+    internal static async ValueTask InvestigateAsync(Player controller, ResolutionContext context, ZoneService? fallback = null)
+    {
+        Permanent? clue = null;
+        await TokenFactory.CreatePredefinedAsync(PredefinedToken.Clue, controller, 1, context, false, fallback,
+            onCommittedEntry: (card, _) =>
+            {
+                if (clue is null && ReferenceEquals(card.PrintedBuild, PredefinedToken.Clue))
+                    clue = card;
+            }).ConfigureAwait(false);
+        EventBusRegistry.Get(controller)?.Publish(
+            new KeywordActionEvent(KeywordActionFamilies.Investigate, controller, 1, clue is not null ? [clue] : []));
+    }
+
     /// <summary>CR 111 — create a Food token. Aliases
     /// <see cref="TokenFactory.CreateFood"/>.</summary>
     public static Artifact CreateFood(Player controller, ZoneService? zones = null)

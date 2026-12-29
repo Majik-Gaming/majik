@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bestial Menace	hash	232ef4d40c46e056	
+Bestial Menace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Bestial Menace	1	family:tokens-together-spell(;create a 1/1 green Snake creature token%2C a 2/2 green Wolf creature token%2C and a 3/3 green Elephant creature token)	Create a 1/1 green Snake creature token, a 2/2 green Wolf creature token, and a 3/3 green Elephant creature token.
