@@ -269,7 +269,6 @@ public static class UnimplementedCards
         ["Foretell"] = CastKeywordsNeverOffered,
         ["Freerunning"] = CastKeywordsNeverOffered,
         ["Jump-start"] = CastKeywordsNeverOffered,
-        ["Mayhem"] = CastKeywordsNeverOffered,
         ["Megamorph"] = CastKeywordsNeverOffered,
         ["Miracle"] = CastKeywordsNeverOffered,
         ["Morph"] = CastKeywordsNeverOffered,

@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// Pay-down for the <c>twins-of-maurer-estate-kitchen-imp-vanilla-madness-bodies</c>
 /// deferral — the vanilla Madness card BODIES whose madness line already works
-/// intrinsically (CR 702.35 via <see cref="MadnessCatalog"/> + the
+/// intrinsically (CR 702.35 via the printed cost reader + the
 /// <c>Fx.DiscardCard</c> funnel). Each card is a JSON def / CardDef-DSL shape +
 /// thin <c>[CardName]</c> factory mapping onto an already-shipped primitive:
 ///
@@ -36,7 +36,7 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// (Murderous Compulsion — the seventh unblocked card — was already implemented;
 /// not re-tested here.) Madness fires the instant the factory ships, so each
-/// card is also confirmed present in <see cref="MadnessCatalog"/>.
+/// card is also confirmed present in the printed cost reader.
 /// </summary>
 public class TwinsKitchenImpVanillaMadnessBodiesTests
 {
@@ -67,12 +67,10 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
     [InlineData("Just the Wind", "{U}")]
     [InlineData("Terminal Agony", "{B}{R}")]
     [InlineData("Nagging Thoughts", "{1}{U}")]
-    public void MadnessCatalog_Contains_EachUnblockedCard(string name, string madnessCost)
+    public void ThePhysicalPrintHasTheMadnessCost(string name, string madnessCost)
     {
-        var card = NamedCardFactory.Create(name, _alice);
-        MadnessCatalog.HasMadness(card).Should().BeTrue(
-            $"{name} is catalogued — madness fires intrinsically (CR 702.35)");
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse(madnessCost),
+        var print = EmbeddedCardRepository.Shared.GetByName(name)!.Print;
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(print.Faces[0].Printed.OracleText).Should().Be(ManaCost.Parse(madnessCost),
             $"{name}'s catalogued madness cost is {madnessCost}");
     }
 

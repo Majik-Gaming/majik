@@ -89,7 +89,7 @@ public sealed class UncalledOverloadGuardTests
         ["Nadu, Winged Wisdom"] = 3819,
     };
 
-    private const string Madness = "CR 702.35 — the discard funnel applies madness from MadnessCatalog";
+    private const string Madness = "CR 702.35 — the discard funnel applies madness from the printed madness line";
     private const string Restriction =
         "the context build wires the restriction from the card's zone; the old overload listens for the move";
 

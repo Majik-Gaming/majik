@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///   life loss is delivered via <see cref="Player.LoseLife"/> (life loss is not
 ///   damage, so this is correct for the "you lose 1 life" clause — CR 119.3).
 ///   No deferral there. The Madness cast-or-graveyard window after the
-///   discard→exile redirect is driven by <see cref="Keywords.MadnessHelper"/>
+///   discard→exile redirect is driven by the madness trigger
 ///   at the call site (same as every other Madness card); this factory supplies
 ///   the replacement + cost only.
 /// </summary>

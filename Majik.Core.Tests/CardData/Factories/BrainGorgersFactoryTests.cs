@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    choice. If a player does, counter Brain Gorgers.
 ///    Madness {1}{B}"
 ///
-/// Madness is intrinsic (MadnessCatalog + the Fx.DiscardCard funnel) and is NOT
+/// Madness is intrinsic (the printed madness line + the Fx.DiscardCard funnel) and is NOT
 /// covered here. These tests cover ONLY the unique non-madness body: the
 /// cast-trigger self-counter (CR 603.2 / 603.3a "When you cast this spell").
 ///

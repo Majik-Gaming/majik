@@ -58,8 +58,7 @@ public class MadnessPaidResolutionFlagTests
         card.BaseToughness.Should().Be(2);
 
         ImplementedCardNames.Contains("Grave Scrabbler").Should().BeTrue();
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{1}{B}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText).Should().Be(ManaCost.Parse("{1}{B}"));
     }
 
     [Fact]
@@ -111,8 +110,7 @@ public class MadnessPaidResolutionFlagTests
         card.HasType(CardType.Sorcery).Should().BeTrue();
 
         ImplementedCardNames.Contains("Welcome to the Fold").Should().BeTrue();
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{X}{U}{U}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText).Should().Be(ManaCost.Parse("{X}{U}{U}"));
     }
 
     [Fact]

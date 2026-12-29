@@ -51,6 +51,12 @@ public partial class Card : ICard
     }
     private Majik.Core.Definitions.CardDefinition? _legacyPrint;
 
+    internal ManaCost? PrintedMadnessCost { get; set; }
+    internal MayhemAlternativeCost? PrintedMayhem { get; set; }
+
+    internal int? MayhemDiscardTurn => _object?.MayhemDiscardTurn;
+    internal void NoteMayhemDiscard(int turn) => CurrentObject.MayhemDiscardTurn = turn;
+
     internal Majik.Core.CardData.IPrintedCardBuild? PrintedBuild { get; set; }
 
     /// <summary>What the spell reads of its payment (CR 601.2h), for a card that a hand-written factory builds. A card
@@ -3084,6 +3090,8 @@ public partial class Card : ICard
         // printed costs
         PrintedFlashback = src.PrintedFlashback;        // printed flashback (CR 702.34a)
         PrintedSuspend = src.PrintedSuspend;            // printed suspend (CR 702.62a)
+        PrintedMadnessCost = src.PrintedMadnessCost;
+        PrintedMayhem = src.PrintedMayhem;
         PrintedHarmonize = src.PrintedHarmonize;        // printed harmonize (CR 702.180a)
         PrintedSquad = src.PrintedSquad;
         UnreadSquadCost = src.UnreadSquadCost;

@@ -649,7 +649,7 @@ public static partial class CastJudge
         if (question is not { Ways: { } ways, Context.View: { } view }) return null;
         var game = view.AsSeenBy(question.For);
         int? best = null;
-        var (rank, any) = ((0, 0), false);
+        var (rank, any) = ((0, 0), question.Context.Casting?.Price is MadnessAlternativeCost);
         var bestWorth = double.NegativeInfinity;
         for (var i = 0; i < ways.Count; i++)
         {

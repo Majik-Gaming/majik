@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Madness {R} (CR 702.35)</b> — wired through the shared reusable
 ///   mechanic: <see cref="Effects.MadnessReplacement"/> (discard → exile) +
 ///   <see cref="Costs.MadnessAlternativeCost"/> (cast from exile for {R}) +
-///   <see cref="Keywords.MadnessHelper"/> (the cast-or-graveyard window). The
+///   the madness trigger (the cast-or-graveyard window). The
 ///   factory registers the discard-replacement on the supplied
 ///   <see cref="ReplacementBus"/> and exposes the madness cost.
 /// </summary>

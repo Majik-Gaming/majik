@@ -119,10 +119,15 @@ public partial class ZoneService
     // CR 704.5: the isolated rule harness has no game zone service to move through.
     internal static void PutDetachedInGraveyard(ICard card) => card.SetZone(ZoneType.Graveyard);
 
-    private void ApplyMove(ZoneMove move, ZoneType fromZone, Zone? libraryCastStack = null)
+    internal void Discard(ICard card, Player player) =>
+        ApplyMove(new ZoneMove(card, ZoneType.Graveyard, player), ZoneType.Hand, discarded: true);
+
+    private void ApplyMove(ZoneMove move, ZoneType fromZone, Zone? libraryCastStack = null, bool discarded = false)
     {
         var intent = IntentFor(move, fromZone, completingLibraryCast: libraryCastStack is not null);
-        if (intent is null || (libraryCastStack is null && TryStageSynchronousMove(intent))) return;
+        if (intent is null) return;
+        if (discarded) intent = DiscardCastMove.WithPermission(intent);
+        if (libraryCastStack is null && TryStageSynchronousMove(intent)) return;
         // An instruction naming even one card may be replaced by several moves (CR 614.6).
         using var eventScope = _simultaneous is null && move.Card.Zone == fromZone && _replacements?.Has<ZoneMoveIntent>() == true
             ? Simultaneously() : null;
@@ -1313,6 +1318,8 @@ public partial class ZoneService
         }
 
         MoveBetweenZones(card, fromZone, finalToZone, finalController, direct);
+        if (intent is DiscardCastMove { Controller: { } discarder } discard && card is Card discarded)
+            discard.Arrived(discarded, discarder);
         var result = (card as Card)?.Ref;
 
         // CR 400.7. Awaited new entries defer zone notifications until placement

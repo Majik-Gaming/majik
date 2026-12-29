@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// targeted destroy triggers (same posture as <see cref="NekrataalFactory"/>).
 ///
 /// <b>Madness {B} (CR 702.35)</b> is intrinsic: the central discard funnel
-/// (<c>Fx.DiscardCard</c>) consults <c>MadnessCatalog</c> for any catalogued
+/// (<c>Fx.DiscardCard</c>) consults the printed madness line for any catalogued
 /// card and routes a discarded Big Game Hunter to exile + offers it for its
 /// madness cost automatically. NO factory / JSON code is needed for it.
 ///
@@ -83,7 +83,7 @@ public static class BigGameHunterFactory
         // Base shape from the embedded JSON definition (name, Creature,
         // Human Rebel Assassin subtypes, {1}{B}{B}, 1/1). The JSON carries no
         // abilities — the ETB destroy trigger is layered on below. Madness {B}
-        // is intrinsic (MadnessCatalog + Fx.DiscardCard).
+        // is intrinsic (the printed madness line + Fx.DiscardCard).
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;

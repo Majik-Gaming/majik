@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// Oracle text: "Destroy target nonblack creature. Madness {B}"
 ///
-/// Madness ({B}) is intrinsic — handled engine-wide via MadnessCatalog + the
+/// Madness ({B}) is intrinsic — handled engine-wide via the printed madness line + the
 /// central discard funnel (covered by MadnessDiscardFunnelTests), so it is NOT
 /// exercised here. These tests cover only the spell body:
 ///   - Card identity (Instant, {4}{B}{B}, owner / controller).

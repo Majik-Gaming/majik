@@ -225,7 +225,11 @@ public static class DeckCardBuilder
             if (built is Card created && (built is Permanent || Print?.Layout == Majik.Core.Definitions.Layout.ModalDfc)
                 && (Route != Route.Binder || Entity is not null))
                 created.PrintedBuild = this;
-            if (built is Card card) card.PrintedDefinition = Print;
+            if (built is Card card)
+            {
+                card.PrintedDefinition = Print;
+                card.PrintedMadnessCost = CardText.DiscardCastFamily.ReadLegacyMadness(Print?.Faces[0].Printed.OracleText);
+            }
             LibraryActionReplacement.Bind(built, Entity?.OracleText, replacements);
             AddNoMaximumHandSize(built, Entity);
             LegacyPermanentFaces.Bind(built, replacements, firstReplacement);

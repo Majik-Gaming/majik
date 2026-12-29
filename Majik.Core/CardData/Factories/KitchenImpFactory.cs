@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness (CR 702.35) — intrinsic, NOT wired here
 /// Madness {B} works engine-wide for every catalogued card: the cost is listed
-/// in <see cref="Majik.Core.Keywords.MadnessCatalog"/> ("Kitchen Imp" = {B}) and
+/// in the printed madness cost ("Kitchen Imp" = {B}) and
 /// the central discard funnel <see cref="Majik.Core.Primitives.Fx.DiscardCard"/>
 /// consults it to route a discarded madness card to exile + offer it for its
 /// madness cost. No factory code is needed for the madness line.

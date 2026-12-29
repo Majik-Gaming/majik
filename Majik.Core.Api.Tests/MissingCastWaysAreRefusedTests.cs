@@ -59,7 +59,6 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Augury Raven", "Foretell", 4859)]
     [InlineData("Brotherhood Ambushers", "Freerunning", 4859)]
     [InlineData("Radical Idea", "Jump-start", 4859)]
-    [InlineData("Raging Goblinoids", "Mayhem", 4859)]
     [InlineData("Aerie Bowmasters", "Megamorph", 4859)]
     [InlineData("Abzan Guide", "Morph", 4859)]
     [InlineData("Cavern Whisperer", "Mutate", 4859)]

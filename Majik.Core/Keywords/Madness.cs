@@ -41,7 +41,7 @@ internal static class Madness
         var exiled = card.Ref;
         if (!owner.HasLost && ctx.Game is { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot })
         {
-            var effect = EffectCast.ForMadness(cost);
+            var effect = EffectCast.ForMadness(cost).ForExiledObject(exiled);
             if (whyNot(owner, card, effect) is null && await cast(owner, card, effect, ctx.Ct).ConfigureAwait(false))
                 return;
         }
@@ -49,8 +49,10 @@ internal static class Madness
         if (card.Ref != exiled) return;
         var zones = owner.Game?.Services.Zones;
         if (zones is null) return;
-        await zones.MoveCardsToAsync([new ZoneMove(card, ZoneType.Graveyard)], ctx).ConfigureAwait(false);
-        // CR 400.7k: an ability that looks for the discarded card finds this object.
-        if (card.Zone == ZoneType.Graveyard) card.NoteReachedByMadness(exiled);
+        var moved = await zones.MoveCardsReportingAsync(
+            [new ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = exiled }], ctx).ConfigureAwait(false);
+        // CR 400.7k: an ability that looks for the discarded card finds the resulting public object.
+        if (moved is [var arrival] && arrival.Result == card.Ref && arrival.To is not (ZoneType.Hand or ZoneType.Library))
+            card.NoteReachedByMadness(exiled);
     }
 }

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness is intrinsic — NOT wired here
 /// Madness (CR 702.35) is handled centrally for every catalogued card by
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (name → cost) consulted by
+/// the printed madness cost (name → cost) consulted by
 /// the discard funnel <see cref="Fx.DiscardCard"/>. "Brain Gorgers" is in the
 /// catalog at {1}{B}, so the printed "Madness {1}{B}" line needs no factory
 /// code. This factory implements ONLY the card's other body: the cast-trigger

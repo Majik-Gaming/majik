@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Oracle: "Up to two target creatures each get +1/+0 and gain first strike
 /// until end of turn. Madness {1}{R}."
 ///
-/// Madness is intrinsic (CR 702.35 — MadnessCatalog + Fx.DiscardCard) and is
+/// Madness is intrinsic (CR 702.35 — the printed madness line + Fx.DiscardCard) and is
 /// covered by MadnessDiscardFunnelTests, so it is NOT tested here. These
 /// tests cover only the unique spell body.
 ///

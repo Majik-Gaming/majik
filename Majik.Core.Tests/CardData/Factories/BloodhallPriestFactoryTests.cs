@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    this creature deals 2 damage to any target.
 ///    Madness {1}{B}{R} (...)"
 ///
-/// Covers ONLY the non-madness body (Madness is intrinsic via MadnessCatalog +
+/// Covers ONLY the non-madness body (Madness is intrinsic via the printed madness line +
 /// Fx.DiscardCard):
 ///   - Identity (mana cost / P-T / subtypes).
 ///   - One enters-or-attacks trigger with a single 1..1 "any target".

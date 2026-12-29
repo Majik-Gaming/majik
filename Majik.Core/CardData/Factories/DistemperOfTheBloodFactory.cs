@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness (intrinsic — NOT wired here)
 /// "Madness {R}" (CR 702.35) is handled centrally by
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> + the discard funnel
+/// the printed madness cost + the discard funnel
 /// <c>Fx.DiscardCard</c>; the card is catalogued there (name → {R}), so the
 /// alternative-cast-on-discard path needs no factory code.
 /// </summary>

@@ -541,51 +541,23 @@ public static class Fx
 
         var bus = eventBus ?? EventBusRegistry.Get(player);
 
-        // CR 614 / CR 702.35b — a discard is a Hand → Graveyard move, so it must
-        // pass through the replacement bus before it commits. "Exile cards you'd
-        // discard" replacements (Necropotence — CR 614.13) and the Madness
-        // discard → exile rewrite (CR 702.35b) live there. The funnel previously
-        // did a RAW Hand → Graveyard move and bypassed the bus entirely, so an
-        // effect / cost discard (the common case) silently skipped both.
-        //
-        // CR 702.35b — Madness is intrinsic to the card while it is in hand, but
-        // the prod build path never calls the Create(owner, bus) overload that
-        // registers a per-card MadnessReplacement. So pre-resolve the destination
-        // from the catalog: a Madness discard is a Hand → EXILE move (no transient
-        // graveyard hop that a graveyard-entry trigger could mis-observe), while a
-        // registered replacement (Necropotence, or a pre-registered Madness card)
-        // is still honoured by the bus. Route the chosen move through the player's
-        // bus-wired ZoneService (preferred — fires CardMovedEvent) or, failing
-        // that, the player's own ReplacementBus inline, mirroring the draw funnel.
-        var replacements = ReplacementBusFor(player);
-        var requestedDest = MadnessCatalog.HasMadness(card) ? ZoneType.Exile : ZoneType.Graveyard;
+        // CR 701.9, 616.1 — replacements compete over the same hand-to-graveyard move.
         var zones = ZoneServiceRegistry.Get(player);
         if (zones is not null && card.Zone == ZoneType.Hand)
         {
-            // ZoneService owns the hand-removal + add-to-(replaced)-destination
-            // and the CardMovedEvent publish; do NOT pre-remove the card.
-            if (requestedDest == ZoneType.Exile)
-                zones.MoveCard(card, ZoneType.Hand, ZoneType.Exile, controller: player);
-            else
-                zones.MoveCard(card, ZoneType.Hand, ZoneType.Graveyard, controller: player);
-        }
-        else if (replacements is not null && card.Zone == ZoneType.Hand)
-        {
-            // No ZoneService in scope (direct-construction paths) but the player
-            // carries a ReplacementBus — apply the intent inline like DrawCards.
-            var intent = new ZoneMoveIntent(card, ZoneType.Hand, requestedDest, player);
-            var replaced = replacements.Apply(intent);
-            var dest = replaced?.ToZone ?? requestedDest;
-            player.Zones.Hand.RemoveCard(card);
-            AddToZone(player, card, dest);
-            replaced?.CompleteExile(card);
+            zones.Discard(card, player);
         }
         else if (card.Zone == ZoneType.Hand)
         {
-            // Raw fallback (no bus) — still honour the catalog-resolved destination
-            // so Madness exiles even on direct-construction paths.
+            var intent = DiscardCastMove.WithPermission(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Graveyard, player));
+            var replacements = ReplacementBusFor(player);
+            var replaced = replacements is not null ? replacements.Apply(intent)
+                : intent is DiscardCastMove { MadnessPrice: not null } ? DiscardCastMove.ExileForMadness.Replace(intent, []) : intent;
+            if (replaced is null) return;
             player.Zones.Hand.RemoveCard(card);
-            AddToZone(player, card, requestedDest);
+            AddToZone(player, card, replaced.ToZone);
+            replaced.CompleteExile(card);
+            if (replaced is DiscardCastMove discardMove && card is Card concrete) discardMove.Arrived(concrete, player);
         }
         else
         {
@@ -609,11 +581,7 @@ public static class Fx
 
         // CR 614.6 — a discard that was replaced by nothing never happened: the card is
         // still in the hand, so nothing was discarded.
-        if (card.Zone == ZoneType.Hand) return null;
-
-        // CR 702.35a — a card with madness exiled this way triggers.
-        if (card is Card { Zone: ZoneType.Exile } madnessCard && MadnessCatalog.CostFor(madnessCard) is { } cost)
-            Keywords.Madness.Trigger(player, madnessCard, cost);
+        if (card.Zone is ZoneType.Hand or ZoneType.None) return null;
 
         return new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
     }

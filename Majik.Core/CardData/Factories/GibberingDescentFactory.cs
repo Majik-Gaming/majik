@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   gap). Hellbent only skips the CONTROLLER's own upkeep: the trigger always
 ///   fires on an opponent's upkeep regardless of the controller's hand.
 /// - <b>Madness {2}{B}{B} (CR 702.35)</b> — INTRINSIC. Handled engine-wide via
-///   <c>Majik.Core/Keywords/MadnessCatalog.cs</c> + the
+///   <c>Majik.Core/Keywords/the printed madness line.cs</c> + the
 ///   <see cref="Fx.DiscardCard"/> funnel; no per-card wiring here.
 ///
 /// ## Wiring overloads

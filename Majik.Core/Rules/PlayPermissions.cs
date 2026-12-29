@@ -193,6 +193,9 @@ public static class PlayPermissions
         {
             if (card is not Card concrete || !CanBeSomeSpell(concrete)) continue;
 
+            if (concrete.MayhemDiscardTurn == turnNumber && concrete.PrintedMayhem is { } mayhem)
+                yield return new PermittedCast(card, ZoneType.Graveyard, "mayhem", mayhem);
+
             var ways = new List<PermittedCast>();
             if (concrete.RuntimeGraveyardCastCost is not null)
             {

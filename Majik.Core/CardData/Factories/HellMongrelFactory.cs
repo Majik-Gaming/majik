@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Madness {2}{B} rides the card while it is in hand, so it cannot hang off the
 /// per-permanent ability wiring. It is handled centrally by
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (already registers
+/// the printed madness cost (already registers
 /// "Hell Mongrel" → {2}{B}) consulted by the discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/>. This factory therefore
 /// implements ONLY the card's non-madness body — same posture as
@@ -83,7 +83,7 @@ public static class HellMongrelFactory
     /// Construct Hell Mongrel — the <see cref="NamedCardFactory"/> dispatch
     /// target. The "discard a card: +1/+1 until end of turn" pump is attached;
     /// it is repeatable (no per-turn lock printed). Madness {2}{B} is intrinsic
-    /// (handled by <see cref="Majik.Core.Keywords.MadnessCatalog"/> + the
+    /// (handled by the printed madness cost + the
     /// discard funnel), so it is NOT wired here.
     /// </summary>
     public static Creature Create(Player owner)

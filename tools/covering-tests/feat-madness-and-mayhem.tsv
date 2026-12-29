@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/DiscardCastFamily.cs	Majik.Core.Api.Tests	class	Families.DiscardCastLineGames	-	Project item 353011387: cast each printed discard price
+Majik.Core/Definitions/Frames/DiscardCastDef.cs	Majik.Core.Api.Tests	class	Families.DiscardCastLineGames	-	Project item 353011387: cast each printed discard price
+Majik.Core/Effects/DiscardCastMove.cs	Majik.Core.Api.Tests	class	Families.DiscardCastInAGameTests	-	Project item 353011387: discards and competing replacements
+Majik.Core/Costs/MayhemAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.DiscardCastInAGameTests	-	Project item 353011387: the discarded object keeps its choice until the turn ends
+Majik.Core/Players/Agents/BotPolicies/DiscardCastWindow.cs	Majik.Core.Tests	class	DiscardCostPolicyTests	-	Project item 353011387: choosing what to discard
+Majik.Core.Api.Tests/Families/DiscardCastInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscardCastInAGameTests	-	Project item 353011387: cleanup and same-turn recasts
+Majik.Core.Api.Tests/Families/DiscardCastLineGames.cs	Majik.Core.Api.Tests	class	Families.DiscardCastLineGames	-	Project item 353011387: cast each printed discard price

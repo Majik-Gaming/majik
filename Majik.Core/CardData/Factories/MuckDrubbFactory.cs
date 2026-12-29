@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   redirection ability resolves first, on top of the stack), the redirect
 ///   takes effect.
 /// - <b>Madness {2}{B}</b> (CR 702.35) — Muck Drubb is in
-///   <see cref="Keywords.MadnessCatalog"/>, so madness is recognized
+///   the printed madness cost, so madness is recognized
 ///   intrinsically; the fully-wired overload registers the discard → exile
 ///   <see cref="MadnessReplacement"/> on the supplied
 ///   <see cref="ReplacementBus"/>, same posture as
@@ -156,7 +156,7 @@ public static class MuckDrubbFactory
         // Madness {2}{B} — CR 702.35. Register the discard → exile replacement
         // so discarding this card sends it to exile (castable for {2}{B})
         // instead of the graveyard. Madness recognition itself is intrinsic via
-        // MadnessCatalog (Muck Drubb is catalogued).
+        // the printed madness line (Muck Drubb is catalogued).
         // ----------------------------------------------------------------
         replacements?.Register<ZoneMoveIntent>(new MadnessReplacement(card));
 

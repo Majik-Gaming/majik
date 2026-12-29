@@ -1574,7 +1574,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (TapCostPolicy.TryChoose(ctx, req, out var tapAnswer))
             return Task.FromResult(tapAnswer);
         // A card discarded as a cost: the policy shared by both bots.
-        if (DiscardCostPolicy.TryChoose(req, out var discardAnswer))
+        if (DiscardCostPolicy.TryChoose(req, out var discardAnswer, ctx))
             return Task.FromResult(discardAnswer);
         // Graveyard cards exiled as a cost: the policy shared by both bots.
         if (GraveyardExileCostPolicy.TryChoose(req, out var exileAnswer))

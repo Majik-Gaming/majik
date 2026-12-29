@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Assassin {1}{B}{B} 1/1 with an ETB "destroy target creature with power 4 or
 /// greater. It can't be regenerated." trigger.
 ///
-/// Madness {B} (CR 702.35) is intrinsic (MadnessCatalog + Fx.DiscardCard) and
+/// Madness {B} (CR 702.35) is intrinsic (the printed madness line + Fx.DiscardCard) and
 /// is NOT exercised here — the funnel + catalog cover the mechanic.
 ///
 /// Covers:

@@ -6,7 +6,7 @@ using Majik.Core.Players;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>CR 602.5b and 400.7: bind the shared limited self-pump frame. Madness remains
-/// intrinsic to discarding the card (CR 702.35) through <see cref="Keywords.MadnessCatalog"/>.</summary>
+/// intrinsic to discarding the card (CR 702.35) through the printed madness cost.</summary>
 [CardName("Blazing Rootwalla")]
 public static class BlazingRootwallaFactory
 {
