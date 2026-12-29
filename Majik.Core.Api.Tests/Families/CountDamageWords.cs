@@ -48,7 +48,7 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
         return card;
     }
 
-    internal IEnumerable<object> Recipients(TestGame game, Player you, object? target)
+    internal IEnumerable<object> Recipients(TestGame game, Player you, object? target, Permanent? source = null)
     {
         if (target is not null) return [target];
         if (Recipient == "you") return [you];
@@ -57,6 +57,8 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
         return Recipient switch
         {
             "each non-Giant creature" => board.Where(p => p.IsEffectivelyCreature() && !p.HasSubtype(CardSubtype.Giant)),
+            "each other creature without flying and each player" => [.. board.Where(p => p != source
+                && p.IsEffectivelyCreature() && !p.HasEffectiveKeyword("Flying")), .. game.Players.Where(p => p.IsInGame)],
             "each creature and planeswalker you don't control" => board.Where(p => p.Controller != you
                 && (p.IsEffectivelyCreature() || p.HasType(CardType.Planeswalker))),
             _ => throw new InvalidOperationException($"No damage game knows '{Recipient}'."),
@@ -65,12 +67,13 @@ internal sealed partial record CountDamageWords(string Recipient, CountedBoostWo
 
     internal void ArrangeGroup(TestGame game, Player you)
     {
-        if (Aims || Recipient is "each opponent" or "you") return;
+        if (Aims || Recipient is "each opponent" or "you" or "defending player") return;
         foreach (var seat in game.Players)
         {
             game.Place(seat, "Grizzly Bears");
             game.Place(seat, "Mountain");
             if (Recipient.Contains("planeswalker", StringComparison.Ordinal)) game.Place(seat, "Chandra Nalaar");
+            else if (Recipient.Contains("without flying", StringComparison.Ordinal)) game.Place(seat, "Ornithopter");
             else game.Place(seat, (Permanent)DefinitionBuild.Build(
                 CardDefinition.Creature("Fixture Giant", "", 4, 4).WithSubtype(CardSubtype.Giant).Build(), seat));
         }

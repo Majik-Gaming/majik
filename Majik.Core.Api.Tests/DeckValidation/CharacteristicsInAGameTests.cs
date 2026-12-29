@@ -700,7 +700,8 @@ public sealed partial class CharacteristicsInAGameTests
         NeedsBlocker(printed)
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
-                || !printed.IsPermanent && CountDamageWords.Read(text) is { Recipient: "target attacking creature" }
+                || !printed.IsPermanent && CountDamageWords.Read(text) is
+                    { Recipient: "target attacking creature" or "target attacking or blocking creature" }
                 || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
                 || text.StartsWith("Target attacking creature gets ", StringComparison.Ordinal));
 

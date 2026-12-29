@@ -92,6 +92,15 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                         PutType(game, seat, CardSubtype.Wolf);
                         PutType(game, seat, CardSubtype.Werewolf);
                         break;
+                    case "planeswalkers you control":
+                        var walker = CardDefinition.Planeswalker($"Witness Planeswalker {index} {copy}", "", 8).Build();
+                        game.Place(seat, (Permanent)DefinitionBuild.Build(walker, seat));
+                        break;
+                    case "equipped creatures you control":
+                        var host = (Permanent)game.Place(seat, "Grizzly Bears");
+                        var equipment = (Permanent)game.Place(seat, "Bonesplitter");
+                        using (game.Game.EnterScope()) equipment.AttachTo(host);
+                        break;
                     case "basic land type among lands you control":
                     case "basic land types among lands you control":
                         game.Place(seat, "Stomping Ground");
@@ -204,6 +213,9 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
             "snow permanents you control" => ours.Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)),
             "artifacts you control" or "artifact you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Artifact)),
             "artifact creatures you control" => ours.Count(c => c.IsEffectivelyCreature() && CurrentCharacteristics.HasType(c, CardType.Artifact)),
+            "planeswalkers you control" => ours.Count(c => c.IsEffectivePlaneswalker()),
+            "equipped creatures you control" => ours.Count(c => c.IsEffectivelyCreature()
+                && board.Any(item => item.HasSubtype(CardSubtype.Equipment) && ReferenceEquals(item.AttachedTo, c))),
             "enchantment you control" or "enchantments you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Enchantment)),
             "Swamp you control" => OfSubtype(lands, CardSubtype.Swamp),
             "Forest you control" => OfSubtype(lands, CardSubtype.Forest),

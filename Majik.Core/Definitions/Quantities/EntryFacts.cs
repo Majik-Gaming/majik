@@ -40,7 +40,8 @@ public abstract partial record QuantityDef
                 TurnFact.InstantOrSorcerySpellsCast => turn.InstantOrSorcerySpellsCastByPlayer(you),
                 TurnFact.NoncreatureSpellsCast => turn.NoncreatureSpellsCastByPlayer(you),
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
-                TurnFact.OpponentLifeLost => game.Players.Where(p => !p.HasLost && game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
+                // Life already lost this turn still counts after an opponent leaves (CR 800.4i).
+                TurnFact.OpponentLifeLost => game.Players.Where(p => game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
                 TurnFact.SpellsCast when OtherColor != SpellColors.None => turn.SpellsCast.Count(
                     cast => cast.Caster == you.Id && cast.Spell != source && (cast.Colors & OtherColor) != 0),
                 TurnFact.SpellsCast => turn.SpellsCastByPlayer(you),

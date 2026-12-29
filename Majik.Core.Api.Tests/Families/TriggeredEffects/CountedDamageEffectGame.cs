@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CountedDamageEffectGame : TriggeredEffectGame
 {
     private sealed record Witness(CountDamageWords Printed, Player Controller, Func<Permanent?> Source,
-        object? Target, List<DamageDealtEvent> Hits)
+        object? Target, List<DamageDealtEvent> Hits, List<CreatureAttacksEvent>? Attacks)
     {
         public object[] Recipients { get; set; } = [];
         public int Amount { get; set; }
@@ -42,16 +42,18 @@ internal sealed class CountedDamageEffectGame : TriggeredEffectGame
         var foe = game.Players.First(other => other != you);
         var target = printed.Aims ? printed.Target(game, you, foe) : null;
         if (target is not null) game.Script(you).OtherTargets = _ => [target];
-        _games.AddOrUpdate(game, new(printed, you, source, target, game.Record<DamageDealtEvent>()));
+        var attacks = printed.Recipient == "defending player" ? game.Record<CreatureAttacksEvent>() : null;
+        _games.AddOrUpdate(game, new(printed, you, source, target, game.Record<DamageDealtEvent>(), attacks));
     }
 
     internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named)
     {
         var witness = WitnessOf(game);
-        witness.Recipients = [.. witness.Printed.Recipients(game, witness.Controller, witness.Target)];
+        var source = witness.Source();
+        if (witness.Attacks is null)
+            witness.Recipients = [.. witness.Printed.Recipients(game, witness.Controller, witness.Target, source)];
         foreach (var recipient in witness.Recipients)
             if (recipient is Permanent permanent) _byRecipient.AddOrUpdate(permanent, witness);
-        var source = witness.Source();
         witness.Amount = witness.Printed.Amount(game, witness.Controller, source);
         witness.Lifelink = source?.HasEffectiveKeyword("Lifelink") == true
             ? source.Controller ?? witness.Controller : null;
@@ -68,11 +70,14 @@ internal sealed class CountedDamageEffectGame : TriggeredEffectGame
     {
         var witness = WitnessOf(game);
         var received = witness.Hits.Skip(witness.Before).Where(hit => hit.DamageType == DamageType.Ability).ToList();
-        var expected = witness.Amount <= 0 ? [] : Enumerable.Range(0, firings)
-            .SelectMany(_ => witness.Recipients.Select(target => CountDamageWords.Receipt(target, witness.Amount)));
+        var source = witness.Source();
+        var expected = witness.Amount <= 0 ? [] : witness.Attacks is { } attacks
+            ? attacks.Where(attack => ReferenceEquals(attack.Attacker, source))
+                .Take(firings).Select(attack => CountDamageWords.Receipt(attack.DefendingPlayer!, witness.Amount))
+            : Enumerable.Range(0, firings)
+                .SelectMany(_ => witness.Recipients.Select(target => CountDamageWords.Receipt(target, witness.Amount)));
         Assert.Equal(expected.Order(StringComparer.Ordinal),
             received.Select(CountDamageWords.FromPacket).Order(StringComparer.Ordinal));
-        var source = witness.Source();
         if (source is not null) Assert.All(received, hit => Assert.Same(source, hit.SourceCard));
         for (var i = 0; i < game.Players.Count; i++)
         {

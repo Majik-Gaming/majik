@@ -1,7 +1,10 @@
 # Spells and abilities deal damage based on what they count as they resolve.
 Armed Response
+Barret Wallace
+Cabaretti Charm
 Cat-Gator
 Consuming Corruption
+Coordinated Maneuver
 Cyclops Electromancer
 Dáin of the Ancient Halls
 Earth Tremor
@@ -11,6 +14,7 @@ Fire Dragon
 Firefist Adept
 Foundry Champion
 Gempalm Incinerator
+Go Ninja Go
 Goblin War Strike
 Ground Assault
 Gruesome Scourger

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -39,12 +40,16 @@ public sealed partial class CountDamageInAGameTests
         Assert.Single(game.Alice.Zones.Hand.GetCards());
     }
 
-    [Fact]
-    public async Task AStolenRioterCountsTheLandsOfTheControllerWhoGetsTheTrigger()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStolenRioterUsesItsOldControllerAndLifelink(bool returnBeforeResolution)
     {
         using var game = NewGame(4);
         var rioter = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, "Ruination Rioter"));
         using (game.Game.EnterScope()) rioter.ChangeController(game.Bob);
+        game.Services.Effects.Register(AbilityEffects.Grant(rioter, "Lifelink"));
+        var departed = rioter.Ref;
         game.Place(game.Alice, "Plains", ZoneType.Graveyard);
         game.Place(game.Bob, "Mountain", ZoneType.Graveyard);
         game.Place(game.Bob, "Forest", ZoneType.Graveyard);
@@ -52,12 +57,22 @@ public sealed partial class CountDamageInAGameTests
         game.Script(game.Bob).QueueTargets([game.Carol]);
         game.Script(game.Bob).QueueYesNo(true);
         game.Leave(rioter, ZoneType.Graveyard);
+        if (returnBeforeResolution)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(rioter, ZoneType.Graveyard, ZoneType.Battlefield, game.Alice);
+            Assert.NotEqual(departed, rioter.Ref);
+            Assert.False(rioter.HasEffectiveKeyword("Lifelink"));
+        }
         await game.ResolveAsync();
 
         var hit = Assert.Single(hits);
         Assert.Same(rioter, hit.SourceCard);
+        Assert.Equal(departed, hit.ExplicitSource?.Object);
         Assert.Same(game.Carol, hit.TargetPlayer);
         Assert.Equal(2, hit.Amount);
+        Assert.Equal(22, game.Bob.LifeTotal);
+        Assert.Equal(20, game.Alice.LifeTotal);
     }
 
     [Fact]

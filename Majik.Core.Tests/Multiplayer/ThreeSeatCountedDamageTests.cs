@@ -1,8 +1,9 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -107,6 +108,31 @@ public sealed class ThreeSeatCountedDamageTests
         BothOpponents(game, "Meria's Outrider", 2, hits);
     }
 
+    [Fact, ThreeSeatProof("Barret Wallace", 2, OpponentWordings.DefendingPlayer)]
+    public async Task BarretCountsFriendlyEquippedCreaturesAndDamagesTheThirdSeat()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Plains", "Plains"]), carol: new());
+        var barret = (Creature)game.Place(game.Alice, "Barret Wallace");
+        barret.ClearSummoningSickness();
+        var equipment = (Permanent)game.Place(game.Alice, "Bonesplitter");
+        var notCounted = (Permanent)game.Place(game.Bob, "Short Sword");
+        var otherCreature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        using (game.Game.EnterScope())
+        {
+            equipment.AttachTo(barret);
+            notCounted.AttachTo(otherCreature);
+        }
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(barret, game.Carol)]));
+        var hits = game.Record<DamageDealtEvent>();
+        await game.RunTurnAsync(game.Alice);
+
+        var hit = hits.Should().ContainSingle(hit => hit.DamageType == DamageType.Ability).Which;
+        hit.SourceCard.Should().BeSameAs(barret);
+        hit.TargetPlayer.Should().BeSameAs(game.Carol);
+        hit.Amount.Should().Be(1);
+        game.Bob.LifeTotal.Should().Be(20);
+    }
+
     [Fact, ThreeSeatProof("Stensia Banquet", 1, Target)]
     public async Task TheBanquetDamagesOnlyItsTargetBeforeTheDraw()
     {
@@ -125,6 +151,31 @@ public sealed class ThreeSeatCountedDamageTests
         hit.TargetPlayer.Should().BeSameAs(game.Carol);
         hit.Amount.Should().Be(1);
         drawnAtLife.Should().Equal(19);
+    }
+
+    [Fact, ThreeSeatProof("Go Ninja Go", 1, Opponent, 2)]
+    public async Task TheDamageModeCanTargetTheThirdSeatsCreature()
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Craw Wurm");
+        var bobs = game.Place(game.Bob, "Ghalta, Primal Hunger");
+        var carols = game.Place(game.Carol, "Wall of Stone");
+        var hits = game.Record<DamageDealtEvent>();
+        var spell = game.Place(game.Alice, "Go Ninja Go", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{R}{W}");
+        game.Script(game.Alice).QueueModes(1);
+
+        (await game.CastAsync(game.Alice, spell, carols)).Should().BeTrue(
+            CardImplementation.RefusalOf(spell)?.Reason ?? string.Join(" / ", game.Script(game.Alice).ActionsReversed));
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle()
+            .Which.LegalCandidates.Should().BeEquivalentTo([bobs, carols]);
+        var hit = hits.Should().ContainSingle().Which;
+        hit.TargetCard.Should().BeSameAs(carols);
+        hit.Amount.Should().Be(6);
     }
 
     private static void BothOpponents(TestGame game, string name, int amount, IEnumerable<DamageDealtEvent> hits)

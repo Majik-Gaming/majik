@@ -9,7 +9,7 @@ internal sealed class OpponentLostLifeConditionGame : TriggerConditionGame
     internal override string Id => "opponent-lost-life";
     internal override IReadOnlyList<string> Texts => [Text];
 
-    // The life loss stays in the record while that opponent is in the game. The departure case has its own game.
+    // A turn's recorded life loss stays true even if the opponent leaves (CR 800.4i).
     internal override bool CanBecomeFalse => false;
 
     internal override void Set(TestGame game, Player you, string text, bool met)

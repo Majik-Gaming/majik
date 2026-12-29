@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coordinated Maneuver	hash	de007e8a19c8f26e	
+Coordinated Maneuver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Coordinated Maneuver	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Coordinated Maneuver deals damage equal to the number of creatures you control to target creature or planeswalker|destroy-target~Destroy target enchantment)	Choose one — • Coordinated Maneuver deals damage equal to the number of creatures you control to target creature or planeswalker. • Destroy target enchantment.

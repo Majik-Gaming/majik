@@ -4,6 +4,7 @@ using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -65,22 +66,24 @@ public sealed partial class CountDamageInAGameTests
     }
 
     [Theory]
-    [InlineData(2, 0)]
-    [InlineData(2, 1)]
-    [InlineData(4, 0)]
-    [InlineData(4, 4)]
-    public async Task ACountOfZeroPublishesNoDamage(int seats, int mountains)
+    [InlineData(2, 0, false)]
+    [InlineData(2, 1, false)]
+    [InlineData(4, 1, true)]
+    [InlineData(4, 4, true)]
+    public async Task SpittingEarthCountsOnlyMountainsStillPresentAtResolution(int seats, int mountains, bool removeOne)
     {
         using var game = NewGame(seats);
         var target = game.Place(game.Bob, "Wall of Stone");
-        for (var i = 0; i < mountains; i++) game.Place(game.Alice, "Mountain");
+        var owned = Enumerable.Range(0, mountains).Select(_ => game.Place(game.Alice, "Mountain")).ToArray();
         game.Place(game.Bob, "Mountain");
         game.AddMana(game.Alice, "{1}{R}");
         var hits = game.Record<DamageDealtEvent>();
         Assert.True(await game.CastAsync(game.Alice, GeneratedSpell(game, "Spitting Earth"), target));
+        if (removeOne) game.Leave(owned[0], ZoneType.Graveyard);
         await game.ResolveAsync();
-        if (mountains == 0) Assert.Empty(hits);
-        else Assert.Equal(mountains, Assert.Single(hits).Amount);
+        var expected = mountains - (removeOne ? 1 : 0);
+        if (expected == 0) Assert.Empty(hits);
+        else Assert.Equal(expected, Assert.Single(hits).Amount);
     }
 
     [Fact]
@@ -121,7 +124,7 @@ public sealed partial class CountDamageInAGameTests
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task TheInterveningConditionIsCheckedAgain(bool opponentLeaves, bool chooseTarget)
+    public async Task TheLifeLossConditionRemembersDepartedOpponentsAndAllowsNoTarget(bool opponentLeaves, bool chooseTarget)
     {
         using var game = NewGame(4);
         var card = EmbeddedCardRepository.Shared.GetByName("Voldaren Ambusher")!;
@@ -133,24 +136,31 @@ public sealed partial class CountDamageInAGameTests
         var hits = game.Record<DamageDealtEvent>();
         await game.EnterAsync(game.Alice, source);
         await DefendingPlayerDamageInAGameTests.Announce(game, game.Alice);
-        Assert.Single(game.Services.Stack.GetAll());
-        var departure = opponentLeaves ? game.Game.ConcedeWhenNextChecked(game.Bob) : Task.CompletedTask;
+        var trigger = Assert.IsAssignableFrom<Abilities.TriggeredAbility>(Assert.Single(game.Services.Stack.GetAll()));
+        if (opponentLeaves)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Game.Leave([game.Bob], LeaveReason.Conceded);
+            Assert.True(game.Bob.HasLost);
+            Assert.True(trigger.InterveningIf?.Invoke());
+        }
         await game.ResolveAsync();
-        await departure;
 
-        if (opponentLeaves || !chooseTarget) Assert.Empty(hits);
+        if (!chooseTarget) Assert.Empty(hits);
         else Assert.Equal(1, Assert.Single(hits).Amount);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsHoldAnEmptySpellAndAimLethalFirst(bool client)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BothBotsHoldAnEmptySpellAndChooseAUsefulTarget(bool client, bool lethal)
     {
         using var game = NewGame(4);
         var spell = GeneratedSpell(game, "Spire Barrage");
         var small = game.Place(game.Bob, "Grizzly Bears");
-        game.Place(game.Bob, "Hill Giant");
+        var large = game.Place(game.Bob, "Hill Giant");
         IPlayerAgent bot = client ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 41))
             : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
@@ -162,15 +172,33 @@ public sealed partial class CountDamageInAGameTests
         Assert.False(CastJudge.WouldCast(game.Context(game.Alice), spell));
         Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
 
-        game.Place(game.Alice, "Mountain");
-        game.Place(game.Alice, "Mountain");
-        game.Carol.LoseLife(18);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Mountain");
+        if (lethal) game.Carol.LoseLife(17);
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
         Assert.Same(spell, cast.Card);
         Assert.True(await game.ActAsync(game.Alice, cast));
         await game.ResolveAsync();
-        Assert.True(game.Carol.HasLost);
-        Assert.Equal(ZoneType.Battlefield, small.Zone);
+        Assert.Equal(lethal, game.Carol.HasLost);
+        Assert.Equal(lethal ? ZoneType.Battlefield : ZoneType.Graveyard, small.Zone);
+        Assert.Equal(ZoneType.Battlefield, large.Zone);
+    }
+
+    [Fact]
+    public void TheBotsValueLifeGainEvenWhenTheDamageWillBePrevented()
+    {
+        using var game = NewGame(4);
+        var spell = GeneratedSpell(game, "Tendrils of Corruption");
+        var target = Assert.IsAssignableFrom<Cards.Permanent>(game.Place(game.Bob, "Grizzly Bears"));
+        game.Place(game.Alice, "Swamp");
+        game.Place(game.Alice, "Swamp");
+        var context = game.Context(game.Alice);
+        var definition = Assert.IsType<SpellDefinition>(context.SpellDefinitions?.Invoke(spell, game.Alice));
+        var bus = game.Services.Replacements;
+        bus.Register(new PreventNextNDamageToCreatureShield(target, 2));
+        Assert.False(CountedDamageWorth.HoldsSpell(context, spell, definition));
+
+        bus.Register(new LambdaReplacement<LifeGainIntent>((gain, _) => gain.Target == game.Alice, (_, _) => null));
+        Assert.True(CountedDamageWorth.HoldsSpell(context, spell, definition));
     }
 
     private static TestGame NewGame(int seats) =>
