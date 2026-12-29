@@ -150,18 +150,18 @@ public class PlayPermissionsAreOfferedTests
 
     private static readonly Dictionary<Type, string> NotACastFromAnotherZoneAtPriority = new[]
     {
-        typeof(AdventureAlternativeCost), typeof(BlitzAlternativeCost), typeof(BounceLandPitchAlternativeCost),
+        typeof(AdventureAlternativeCost), typeof(BlitzAlternativeCost),
         typeof(DiscardedThisTurnAlternativeCost), typeof(EnergyAlternativeCost), typeof(EvokeAlternativeCost),
         typeof(ExileColoredCardAlternativeCost), typeof(ExileTwoColoredCardsAlternativeCost),
         typeof(FlashAlternativeCost), typeof(FuseAlternativeCost), typeof(MiracleAlternativeCost),
-        typeof(OverloadAlternativeCost), typeof(PayLifeIfControlSwampAlternativeCost),
+        typeof(OverloadAlternativeCost),
         typeof(PayManaIfThirteenCreaturesAlternativeCost),
-        typeof(PitchAlternativeCost), typeof(PitchAndDiscardAlternativeCost), typeof(PrintedAlternativeCost),
+        typeof(PrintedAlternativeCost),
         typeof(SpectacleAlternativeCost), typeof(SplitCardCastCost),
         typeof(SurgeAlternativeCost), typeof(SuspendAlternativeCost), typeof(ExileGreenMVXAlternativeCost),
-        typeof(PrintedAlternativeCostWithX), typeof(SacrificeNontokenBlueCreatureAlternativeCost),
-        typeof(SacrificeNontokenGreenCreatureAlternativeCost), typeof(SacrificeNontokenRedCreatureAlternativeCost),
-        typeof(SacrificeTwoLandsAlternativeCost),
+        typeof(PrintedAlternativeCostWithX),
+        typeof(SacrificeNontokenGreenCreatureAlternativeCost),
+       
     }.ToDictionary(t => t, _ => "a way to cast a card from the hand")
         .Concat(new Dictionary<Type, string>
         {

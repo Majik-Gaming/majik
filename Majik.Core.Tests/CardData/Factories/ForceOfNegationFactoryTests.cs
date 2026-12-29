@@ -73,7 +73,7 @@ public class ForceOfNegationFactoryTests
         var bobSpell = new Majik.Core.Spells.Spell(bobBolt, _bob);
         _stack.Push(bobSpell);
 
-        var pitchCost = new PitchAlternativeCost(ManaColor.Blue, counterspell, lifeCost: 0);
+        var pitchCost = PrintedPrice("Force of Negation", counterspell);
         var agent = new ScriptedAgent();
         agent.QueueTargets(new[] { (object)bobSpell });
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -110,7 +110,7 @@ public class ForceOfNegationFactoryTests
         var bobCreatureSpell = new Majik.Core.Spells.Spell(bobBear, _bob);
         _stack.Push(bobCreatureSpell);
 
-        var pitchCost = new PitchAlternativeCost(ManaColor.Blue, pitchCard, lifeCost: 0);
+        var pitchCost = PrintedPrice("Force of Negation", pitchCard);
         var agent = new ScriptedAgent();
         agent.QueueTargets(new[] { (object)bobCreatureSpell });
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -160,4 +160,7 @@ public class ForceOfNegationFactoryTests
         bobBolt.Zone.Should().Be(ZoneType.Exile,
             because: "Force of Negation counters the noncreature target and exiles it");
     }
+
+    private static PrintedAlternativeCost PrintedPrice(string name, ICard pitched) =>
+        new(((Card)NamedCardFactory.Create(name, (Player)pitched.Owner!)).PrintedAlternativeCost!, pitched);
 }

@@ -34,6 +34,19 @@ public class PrintedAlternativeCost : IAlternativeCost
         _chosen = new IReadOnlyList<ICard>?[spec.Parts.Count];
     }
 
+    /// <summary>A cast whose offer named the card the one part takes
+    /// (<see cref="PrintedAlternativeCostSpec.NamedPart"/>).</summary>
+    public PrintedAlternativeCost(PrintedAlternativeCostSpec spec, ICard named) : this(spec)
+    {
+        ArgumentNullException.ThrowIfNull(named);
+        if (spec.NamedPart is null) throw new ArgumentException("This price names no card in its offer.", nameof(spec));
+        Named = named;
+        Choose(0, [named]);
+    }
+
+    /// <summary>The card the offer named, or null. It stays chosen when a cast asks again.</summary>
+    public ICard? Named { get; }
+
     /// <summary>The cost for <paramref name="spec"/>: one that declares X
     /// (CR 107.3b) when a part's card defines it.</summary>
     public static PrintedAlternativeCost For(PrintedAlternativeCostSpec spec) =>
@@ -64,7 +77,11 @@ public class PrintedAlternativeCost : IAlternativeCost
         _chosen[part] = chosen is { Count: > 0 } ? chosen.ToList() : null;
 
     /// <summary>Clear every choice (a cast that asks again).</summary>
-    public void ClearChoices() => Array.Clear(_chosen);
+    public void ClearChoices()
+    {
+        Array.Clear(_chosen);
+        if (Named is { } named) Choose(0, [named]);
+    }
 
     /// <summary>
     /// The order the parts are chosen in: the part with the fewest objects to
@@ -210,7 +227,7 @@ public class PrintedAlternativeCost : IAlternativeCost
         if (card is null || caster is null) return false;
         if (!Spec.ConditionHolds(caster)) return false;
         if (!Majik.Core.Rules.LifePayment.CanPay(caster, Spec.Life)) return false;
-        return CanBeChosen(card, caster);
+        return Named is null ? CanBeChosen(card, caster) : Picks(card, caster) is not null;
     }
 
     /// <summary>"If it's not your turn" / "If it's your turn": whether the

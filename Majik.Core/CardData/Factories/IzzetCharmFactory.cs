@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// (one per mode); only the chosen mode's slot is filled at cast time
 /// (MinTargets=0 so unchosen modes don't gate the cast).
 ///
-/// Mode 0 — "counter unless pay {2}": mirrors DazeFactory's unless-pay
+/// Mode 0 — "counter unless pay {2}": mirrors Daze's unless-pay
 /// pattern with N=2. v1 auto-resolves: if the target spell's controller has
 /// {2} available, it's spent and the counter no-ops (CR 118.4). Otherwise
 /// the spell is removed from the stack and sent to the graveyard.
@@ -167,7 +167,7 @@ public static class IzzetCharmFactory
 
             // CR 118.4 — "unless its controller pays {2}": v1 auto-resolves.
             // If the target's controller has {2} in pool they pay and
-            // the counter no-ops (same posture as DazeFactory / Mana Leak).
+            // the counter no-ops (same posture as Daze / Mana Leak).
             if (await Majik.Core.Primitives.PayUnlessCounterRider.TryPayUnlessAsync(spell, ManaCost.Zero.AddGenericCost(Majik.Core.CardData.SpellTemplates.Templates.Counter.CounterUnlessPayTemplate.PrintedAmountOf(CardName)), rc))
             {
                 return;

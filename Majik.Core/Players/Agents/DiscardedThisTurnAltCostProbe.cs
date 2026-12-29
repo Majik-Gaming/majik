@@ -22,7 +22,7 @@ namespace Majik.Core.Players.Agents;
 /// like Flashback / Pitch / Escape.</para>
 ///
 /// A card carrying this cost is identified by the lookup delegate
-/// (data-driven, same shape as <see cref="PitchAltCostProbe"/> /
+/// (data-driven, same shape as <see cref="EscapeAltCostProbe"/> /
 /// <see cref="EnergyAltCostProbe"/>) — it returns the alternative mana-cost
 /// STRING (e.g. <c>"{B/R}"</c>) for cards that have one, or
 /// <see langword="null"/> otherwise.

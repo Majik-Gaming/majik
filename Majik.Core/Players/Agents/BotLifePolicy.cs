@@ -111,7 +111,6 @@ public static class BotLifePolicy
 
     private static int AlternativeLife(PriorityAction.CastSpell c) => c.AlternativeCost?.PermissionCost switch
     {
-        PayLifeIfControlSwampAlternativeCost s => s.LifeAmount,
         PrintedAlternativeCost printed => printed.Spec.Life,
         PayLifeEqualToManaValueAlternativeCost => LifeForManaValue(c),
         GraveyardCastAlternativeCost g => g.LifeCost,

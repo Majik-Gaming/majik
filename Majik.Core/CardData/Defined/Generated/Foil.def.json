@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Foil", "name": "Foil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Discard an Island card and another card", "mana": "{0}", "life": 0,
+      "parts": [
+        {
+          "action": "Discard", "count": 1,
+          "filter": {"subtypes": ["Island"]},
+          "words": "discard an Island card"
+        },
+        {"action": "Discard", "count": 1, "filter": "AlternativeCostFilter", "words": "discard another card"}
+      ]
+    }}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}
