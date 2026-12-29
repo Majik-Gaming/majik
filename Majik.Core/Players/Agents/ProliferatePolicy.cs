@@ -14,6 +14,8 @@ public static class ProliferatePolicy
 {
     private static readonly CounterType Rad = new("Rad");
 
+    private static readonly OpponentThreat.Harm OnePoison = new(Life: 0, Poison: 1);
+
     /// <summary>
     /// Answer a proliferate prompt (<see cref="BotIntent.Proliferate"/> with a
     /// <see cref="ChoiceRequest.Chooser"/>). Returns false for any other request.
@@ -39,12 +41,15 @@ public static class ProliferatePolicy
         return candidates.Where(c => GainFor(chooser, c) > 0).ToList();
     }
 
+    /// <summary>The value of proliferating now; the tenth poison counter takes its player out of the game (CR 704.5c).</summary>
     internal static int Worth(Game.GameContext game, Func<Permanent, bool>? givesUp)
     {
         var value = 0;
         foreach (var candidate in Primitives.Proliferate.Candidates(game.AllPlayers))
             if (candidate is not Permanent permanent || givesUp?.Invoke(permanent) != true)
-                value += Math.Max(0, GainFor(game.Self, candidate));
+                value += candidate is Player player && player != game.Self && OnePoison.PoisonsOut(player)
+                    ? SacrificeGain.Win
+                    : Math.Max(0, GainFor(game.Self, candidate));
         return value;
     }
 
