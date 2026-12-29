@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
@@ -21,6 +22,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("which counters a bot keeps when their price would simply be paid, and which rider is worth casting them for anyway")]
 public sealed class CounterUnlessPaidInAGameTests
 {
     [Fact]
@@ -391,6 +393,63 @@ public sealed class CounterUnlessPaidInAGameTests
 
         Assert.Equal(payable ? ZoneType.Hand : ZoneType.Graveyard, spike.Zone);
         Assert.Equal(payable ? ZoneType.Battlefield : ZoneType.Graveyard, spell.Card.Zone);
+    }
+
+    // CR 107.3a: a player at 1 life is no reason to ask for only {1} when the bot can ask for {5}.
+    [Theory]
+    [InlineData(false, "Syncopate", ZoneType.Exile)]
+    [InlineData(true, "Syncopate", ZoneType.Exile)]
+    [InlineData(false, "Condescend", ZoneType.Graveyard)]
+    [InlineData(true, "Condescend", ZoneType.Graveyard)]
+    public async Task ACastingTaxBotAnnouncesTheXItJudgedTheCastWith(bool shipped, string name, ZoneType end)
+    {
+        using var game = Table(4);
+        var spell = await Creature(game, "Grizzly Bears", "1G");
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Island");
+        for (var i = 0; i < 2; i++) game.Place(game.Bob, "Forest");
+        game.Bob.SetLifeTotal(1);
+        game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetAgent(game.Alice, MakeBot(game.Alice, shipped));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(end, spell.Card.Zone);
+        Assert.All(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), land => Assert.True(land.IsTapped));
+    }
+
+    // CR 608.2c: the rider comes either way, so only one worth a card is a reason to counter a spell that is simply paid for.
+    [Theory]
+    [InlineData("Condescend", 1, 0, false)]
+    [InlineData("Condescend", 4, 5, false)]
+    [InlineData("Condescend", 4, 0, true)]
+    [InlineData("Overrule", 2, 0, false)]
+    [InlineData("Overrule", 5, 6, false)]
+    [InlineData("Overrule", 5, 0, true)]
+    [InlineData("Offering to Asha", 4, 6, false)]
+    [InlineData("Offering to Asha", 4, 0, true)]
+    [InlineData("Stymied Hopes", 2, 3, false)]
+    [InlineData("Stymied Hopes", 2, 0, true)]
+    [InlineData("Sage's Dousing", 3, 6, false)]
+    [InlineData("Sage's Dousing", 3, 6, true, "Prodigal Sorcerer")]
+    [InlineData("Runeboggle", 3, 6, true)]
+    public async Task ACastingTaxBotSpendsAPayableTaxOnlyForACard(string name, int lands, int payerLands, bool casts,
+        string? beside = null)
+    {
+        foreach (var shipped in new[] { false, true })
+        {
+            using var game = Table(4);
+            await Creature(game, "Grizzly Bears", "1G");
+            for (var i = 0; i < lands; i++) game.Place(game.Alice, i == 0 && name is "Overrule" or "Offering to Asha" ? "Tundra" : "Island");
+            for (var i = 0; i < payerLands; i++) game.Place(game.Bob, "Forest");
+            if (beside is not null) game.Place(game.Alice, beside);
+            var tax = game.Place(game.Alice, name, ZoneType.Hand);
+            game.SetAgent(game.Alice, MakeBot(game.Alice, shipped));
+            game.SetAgent(game.Bob, MakeBot(game.Bob, shipped));
+
+            await game.ResolveAsync();
+
+            Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, tax.Zone);
+        }
     }
 
     private static IPlayerAgent MakeBot(Majik.Core.Players.Player player, bool shipped) =>

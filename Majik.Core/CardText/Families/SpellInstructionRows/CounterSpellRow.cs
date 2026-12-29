@@ -5,7 +5,10 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
 /// <summary>Counter a target spell or ability (<see cref="StackTargetPhrase"/>) if it is still legal as this resolves
-/// (CR 701.6a, 608.2b).</summary>
+/// (CR 701.6a, 608.2b). "Unless its controller pays" offers the price to whoever controls the spell as this resolves
+/// (CR 118.12a): the announced X, or a count the counter's own controller reads then (CR 107.3a, 109.5, 608.2h). Mana
+/// abilities may be used, and {0} is still asked (CR 118.5, 605.3a). The exile clause needs a spell that was really
+/// countered, and what else the card says happens either way (CR 608.2c, 701.6a).</summary>
 internal sealed class CounterSpellRow : SpellInstructionRow
 {
     private const string Verb = "counter ";

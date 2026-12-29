@@ -72,6 +72,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         game.SetTurn(you);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
+        KeepStormTargets(game.Script(you), row);
         var face = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => family.Read(row, line) == reading));
         var spell = game.Place(you, name, ZoneType.Hand);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);

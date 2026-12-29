@@ -8,19 +8,21 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
-/// <summary>Save a pure tax when no opponent's spell would be countered or worth making them spend mana on
-/// (CR 118.12a, 701.6a). An independent rider has its own value.</summary>
+/// <summary>Save a tax when no opponent's spell would be countered or worth making them spend mana on
+/// (CR 118.12a, 701.6a). A rider that is worth a card by itself, such as a draw, lets it be cast anyway. Scry and life
+/// are not: a payable tax with one of those waits too.</summary>
 internal sealed class HoldPayableCounter() : CastHold(51, 36)
 {
     internal override bool Holds(ref CastHoldQuestion cast)
     {
-        if (TargetEffect.PrintedEffect(cast.Card) is not EffectDef.MayPay) return false;
-        if (cast.Definition is not { Effect: EffectDef.MayPay
+        if (PaymentOf(TargetEffect.PrintedEffect(cast.Card)) is null) return false;
+        if (cast.Definition is not { } definition
+            || PaymentOf(definition.Effect) is not
             {
-                Form: EffectDef.PaymentForm.Unless, Then: null, Price: var price,
-                Who: Affected.StackTargetController payer, Otherwise: EffectDef.CounterSpell counter,
-            } } definition
-            || counter.Slot != payer.Slot || (uint)counter.Slot >= definition.TargetRequests.Count)
+                Price: var price, Who: Affected.StackTargetController payer, Otherwise: EffectDef.CounterSpell counter,
+            }
+            || counter.Slot != payer.Slot || (uint)counter.Slot >= definition.TargetRequests.Count
+            || HasRiderWorthACard(definition.Effect, cast.Self, cast.Card))
             return false;
 
         var game = cast.Game;
@@ -51,5 +53,29 @@ internal sealed class HoldPayableCounter() : CastHold(51, 36)
                 && mana.CheapestTotal > SpellManaValue.Of(cast.Card)) return false;
         }
         return true;
+    }
+
+    /// <summary>The payment of a counter that asks for one, first or alone among the spell's instructions.</summary>
+    internal static EffectDef.MayPay? PaymentOf(EffectDef? effect) =>
+        (effect is EffectDef.Sequence { Steps: [var first, ..] } ? first : effect) is EffectDef.MayPay
+        {
+            Form: EffectDef.PaymentForm.Unless, Then: null, Otherwise: EffectDef.CounterSpell,
+        } payment ? payment : null;
+
+    // The rider resolves whether or not the price is paid (CR 608.2c).
+    private static bool HasRiderWorthACard(EffectDef? effect, Player caster, ICard card)
+    {
+        if (effect is not EffectDef.Sequence { Steps: var steps }) return false;
+        for (var i = 1; i < steps.Count; i++)
+        {
+            var step = steps[i];
+            if (step is EffectDef.Conditional { Condition: { AsksOnlyPlayers: true } condition } conditional)
+            {
+                if (card is not Card spell || !condition.HoldsFor(caster, spell)) continue;
+                step = conditional.Then;
+            }
+            if (step is not (EffectDef.LibraryLook or EffectDef.GainLife)) return true;
+        }
+        return false;
     }
 }

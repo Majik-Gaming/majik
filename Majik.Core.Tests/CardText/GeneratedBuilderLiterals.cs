@@ -394,6 +394,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     internal static bool IsPrintedFilterName(CardEntity? card, string value)
     {
         if (card is null) return false;
+        // A count of the cards with one name (CR 201.2, 608.2h).
+        if (PrintedLines.Of(card).Any(line => line.Text.Contains($"card named {value} in each graveyard", StringComparison.Ordinal)))
+            return true;
         var reader = new TriggeredLineFamily();
         return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
             && (TriggeredLineFamily.Frame(reading)?.Effect switch
