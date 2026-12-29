@@ -15,11 +15,9 @@ namespace Majik.Core.CardData;
 ///   "As this land enters, you may pay 2 life. If you don't, it enters
 ///    tapped."
 ///
-/// We detect that clause and register a <see cref="ShockLandReplacement"/>
+/// We detect that clause and register a <see cref="PayLifeOrEntersTappedReplacement"/>
 /// on the supplied <see cref="ReplacementBus"/>. The replacement watches
-/// for the land's own ETB <see cref="ZoneMoveIntent"/> and applies the
-/// auto-policy "pay 2 life if controller has life to spare; else enter
-/// tapped" (until a proper agent prompt is wired through SpellCastFlow).
+/// for the land's own ETB <see cref="ZoneMoveIntent"/> and asks its controller.
 /// </summary>
 public static class ShockLandBinder
 {
@@ -42,7 +40,7 @@ public static class ShockLandBinder
         var text = entity.OracleText ?? string.Empty;
         if (!ShockClause.IsMatch(text)) return false;
 
-        replacements.Register(new ShockLandReplacement(card));
+        replacements.Register(new PayLifeOrEntersTappedReplacement(card, 2));
         return true;
     }
 }

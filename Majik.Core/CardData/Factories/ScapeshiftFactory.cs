@@ -308,7 +308,7 @@ public static class ScapeshiftFactory
             // Async move so the ResolutionContext (carrying the caster's
             // agent) reaches a prompting ETB replacement — a tutored shock
             // land must offer the "pay 2 life?" choice
-            // (ShockLandReplacement.ReplaceAsync) instead of auto-paying via
+            // (PayLifeOrEntersTappedReplacement.ReplaceAsync) instead of auto-paying via
             // the synchronous replacement path. Scapeshift puts lands in
             // untapped, so the prompt's outcome is load-bearing.
             await zones.MoveCardToAsync(pick, ZoneType.Battlefield, ctx, controller: caster)

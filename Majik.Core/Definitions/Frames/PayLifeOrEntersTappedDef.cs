@@ -7,5 +7,5 @@ namespace Majik.Core.Definitions;
 public sealed record PayLifeOrEntersTappedDef(int Life) : FrameDef
 {
     internal override void Materialize(FrameBuildContext context) =>
-        context.Replace(new ShockLandReplacement(context.Card, Life));
+        context.Replace(new PayLifeOrEntersTappedReplacement(context.Card, Life));
 }

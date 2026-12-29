@@ -93,7 +93,7 @@ internal static class ConstructedEntryReplacements
         // Even a card with no printed entry must not acquire the typed condition or a definition's reveal.
         foreach (var extra in open.Where(r => r.Tag is ConditionalEntersTappedReplacement { Condition: not null }
                 or RevealCardFromHandReplacement { FromDefinition: true }
-            || (unconditional && r.Tag is ShockLandReplacement)
+            || (unconditional && r.Tag is PayLifeOrEntersTappedReplacement)
             || (compared > 0 && r.Tag is EntersTappedReplacement or ConditionalEntersTappedReplacement)))
             problems.Add($"{row.Name}: a tapped-entry replacement no line accounts for: " +
                 $"{(extra.Tag as ConditionalEntersTappedReplacement)?.Condition?.ToString() ?? extra.Tag?.GetType().Name}");
@@ -106,7 +106,7 @@ internal static class ConstructedEntryReplacements
         && live.AnyOf.SequenceEqual(reading.Parameters.Split(" or ").Select(Enum.Parse<CardSubtype>));
 
     private static bool MatchesPayment(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect) =>
-        effect is ShockLandReplacement live && live.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);
+        effect is PayLifeOrEntersTappedReplacement live && live.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);
 
     private static bool MatchesCondition(CardEntity row, PrintedLine line, Card card, IReplacementEffect<ZoneMoveIntent> effect)
     {

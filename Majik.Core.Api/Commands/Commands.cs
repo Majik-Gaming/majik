@@ -233,7 +233,7 @@ public sealed record ChooseScryCommand(
 /// <see cref="Answer"/> is the bool the agent answered with — <c>true</c> to
 /// take the optional action ("pay 2 life"), <c>false</c> to decline.
 /// Currently produced by the production shock-land binder-chain
-/// (<c>ShockLandReplacement</c>); reusable by the same pattern for
+/// (<c>PayLifeOrEntersTappedReplacement</c>); reusable by the same pattern for
 /// painlands / slowlands / verge lands / filter lands (deferred — see
 /// PR body).
 /// </summary>

@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.Events;
 ///   2. <see cref="PayLifeCost"/> (an <see cref="ICost"/> pay-N-life rider)
 ///      via the same central seam,
 ///   3. the shock-land "as it enters, you may pay 2 life" ETB
-///      (<see cref="Majik.Core.Effects.ShockLandReplacement"/>), looked up
+///      (<see cref="Majik.Core.Effects.PayLifeOrEntersTappedReplacement"/>), looked up
 ///      best-effort via <see cref="EventBusRegistry"/>.
 /// Plus the <see cref="Triggers.OnLifePaid(Player)"/> "you pay life" gate.
 ///
@@ -187,7 +187,7 @@ public class LifePaidEventTests
         {
             var land = _game.Place(_alice, new Land("Overgrown Tomb") { Owner = _alice }, ZoneType.Hand);
             var rbus = _game.Services.Replacements;
-            rbus.Register(new ShockLandReplacement(land));
+            rbus.Register(new PayLifeOrEntersTappedReplacement(land, 2));
 
             var agent = new ScriptedAgent();
             agent.QueueYesNo(true);
