@@ -1,0 +1,4 @@
+card	line	proved by	text
+Excommunicate	hash	379a5da1a222a95a	
+Excommunicate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Excommunicate	1	family:spell-instruction(put-into-library;put target creature on top of its owner's library)	Put target creature on top of its owner's library.

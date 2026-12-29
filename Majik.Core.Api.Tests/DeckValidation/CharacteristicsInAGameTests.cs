@@ -687,9 +687,12 @@ public sealed partial class CharacteristicsInAGameTests
     private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
 
-    /// <summary>The target words of a card with a destroy or exile paragraph; null for any other card.</summary>
+    /// <summary>The permanent target words of a spell that destroys, exiles or puts an object into its library.</summary>
     private static string? RemovalTargetWords(string name) =>
-        Repo.GetByName(name) is { } card
+        NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Spell is
+            { Effect: EffectDef.PutIntoLibrary, Targets: [{ Filter: ZoneSelector { Zone: ZoneType.Battlefield } } placement] }
+            ? placement.Description
+        : Repo.GetByName(name) is { } card
             ? PrintedLines.Of(card).Where(line => line.Number > 0)
                 // A spell that removes and then does more (CR 608.2c) is aimed by its first sentence, which the family,
                 // that reads whole paragraphs, does not read.
@@ -860,10 +863,14 @@ public sealed partial class CharacteristicsInAGameTests
         }
         // Direct harmful entry choices toward a legal opposing creature so the characteristics
         // check can observe the source after its ability resolves (CR 603.3d, 704.5f).
+        var putsCreatureIntoLibraryOnEntry = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<TriggeredAbilityDef>().Any(frame => frame is
+                { When: TriggerDef.EntersSelf, Effect: EffectDef.PutIntoLibrary, Targets: [{ Description: "target creature" }] }) == true;
         if (text.Contains("among any number of target creatures", StringComparison.Ordinal)
             || PutCountersOnTargetFamily.MayRead(text) && text.Contains(" -1/-1 counter", StringComparison.Ordinal)
             || text.Contains("target creature gets -", StringComparison.Ordinal) || text.Contains("have target creature get -", StringComparison.Ordinal)
-            || opposingCreatures.Contains("Hill Giant") && text.Contains(" damage to target creature", StringComparison.Ordinal))
+            || opposingCreatures.Contains("Hill Giant")
+                && (putsCreatureIntoLibraryOnEntry || text.Contains(" damage to target creature", StringComparison.Ordinal)))
             t.PreferTargets.Add(t.Bob.Zones.Battlefield.GetCards().First(c => c.Name == "Hill Giant").InstanceId);
         if (graveyard.Length > 0) t.PreferTargets.Add(t.Bob.Zones.Graveyard.GetCards().First().InstanceId);
         // A Leyline is declined before the game (CR 103.6), to be cast from hand.

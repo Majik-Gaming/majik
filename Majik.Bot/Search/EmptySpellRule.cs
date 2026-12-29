@@ -119,6 +119,9 @@ internal static class EmptySpellRule
             if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x) { Spell = card as Card })) return !HasProwess(self);
         }
 
+        if (definition is { Effect: EffectDef.PutIntoLibrary, TargetRequests: [_] })
+            return CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
+                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser));
         if (definition.Effect is { } whole && definition.Modes.Count == 0
             && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
         // Several targets it must have (CR 601.2c): with too few of the others', the rest are the bot's own.

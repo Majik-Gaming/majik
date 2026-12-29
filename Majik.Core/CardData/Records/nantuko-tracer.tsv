@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nantuko Tracer	hash	54c73abe3d6862e5	
+Nantuko Tracer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect Druid 2/1
+Nantuko Tracer	1	family:triggered(watched-event;When ~ enters^ you may put target card from a graveyard on the bottom of its owner's library.)	When this creature enters, you may put target card from a graveyard on the bottom of its owner's library.

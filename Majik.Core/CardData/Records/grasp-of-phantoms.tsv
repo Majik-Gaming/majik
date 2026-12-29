@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grasp of Phantoms	hash	b33e123eb4b77037	
+Grasp of Phantoms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Grasp of Phantoms	1	family:spell-instruction(put-into-library;put target creature on top of its owner's library)	Put target creature on top of its owner's library.
+Grasp of Phantoms	2	family:flashback-keyword({7}{U})	Flashback {7}{U}

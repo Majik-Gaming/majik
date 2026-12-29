@@ -147,6 +147,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
                 : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
         }
+        else if (partition == PutIntoLibraryRow.Partition)
+        {
+            var move = effect.Contains("on top of ", StringComparison.Ordinal)
+                ? effect.Replace("on top of ", "on the bottom of ", StringComparison.Ordinal)
+                : effect.Replace("on the bottom of ", "on top of ", StringComparison.Ordinal);
+            if (move != effect) yield return With(costs + move);
+        }
         else if (partition == SimpleInstructionRows.PutOwnedCommander)
         {
             yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)

@@ -17,9 +17,7 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var rc = context.Resolution;
-            if (context.SourceCard is not { Zone: ZoneType.Graveyard, Owner: { } owner, HasLeftTheGame: false } card
-                || rc.SourceObject is not { } departed
-                || card.Ref.CardId != departed.CardId || card.Ref.Incarnation - departed.Incarnation != 1)
+            if (context.DepartedSourceInGraveyard() is not { Owner: { } owner } card)
                 return ValueTask.CompletedTask;
 
             var zones = ResolvingGame.Zones(rc, null) ?? owner.Game?.Services.Zones;

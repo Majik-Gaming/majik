@@ -174,7 +174,8 @@ internal sealed partial record PrintedActivation(
         var removing = Removing().Match(instruction);
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
         var shared = InstructionGame.ReadActivation(instruction)
-            ?? (DiscardInstructionGame.Read(instruction) is null ? null : new InstructionGame(instruction));
+            ?? (DiscardInstructionGame.Read(instruction) is not null
+                || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
             ? TapWordsRead.Of(instruction) : null;
@@ -412,7 +413,10 @@ internal sealed partial class SimpleActivationGame
                 _search = new QualifiedLibrarySearchObserver(instruction.Words);
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
-            _instructionTarget = instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
+            instruction.LibraryMove?.Stock(_game, _you);
+            _instructionTarget = instruction.LibraryMove is { } libraryMove
+                ? libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null
+                : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         }
@@ -843,6 +847,7 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
+        if (_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch

@@ -80,12 +80,21 @@ internal static class GraveyardTargetPhrase
     internal static string DefinitionWords(string words, int start) => words[(start + WhereX.Length)..];
 
     // "[up to two |any number of ]target <description> card[s][ [each ]with mana value N or less] from your graveyard".
-    private static TargetSpec? ReadCards(string phrase, Phrase context, QuantityDef? definedX)
+    internal static TargetSpec? ReadForLibrary(string words, Phrase context) =>
+        ReadCards(words, context, definedX: null, forLibrary: true);
+
+    private static TargetSpec? ReadCards(string phrase, Phrase context, QuantityDef? definedX, bool forLibrary = false)
     {
-        if (!phrase.EndsWith(FromYourGraveyard, StringComparison.Ordinal)) return null;
-        var text = phrase[..^FromYourGraveyard.Length];
+        const string fromAnyGraveyard = " from a graveyard";
+        var owned = phrase.EndsWith(FromYourGraveyard, StringComparison.Ordinal);
+        if (!owned && (!forLibrary || !phrase.EndsWith(fromAnyGraveyard, StringComparison.Ordinal))) return null;
+        var text = phrase[..^(owned ? FromYourGraveyard.Length : fromAnyGraveyard.Length)];
         var at = text.IndexOf(Target, StringComparison.Ordinal);
-        if (at < 0 || CountOf(text[..at]) is not var (min, max, other)) return null;
+        if (at < 0) return null;
+        var prefix = text[..at];
+        var otherWord = forLibrary && prefix == "up to one other ";
+        if (CountOf(otherWord ? "up to one " : prefix) is not var (min, max, other)) return null;
+        other |= otherWord;
         text = text[(at + Target.Length)..];
         int? bound = null;
         QuantityDef? live = null;
@@ -121,14 +130,26 @@ internal static class GraveyardTargetPhrase
         if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;
         // The live comparison needs subtype exclusion. The unbounded form also reads Survivors' Bond,
         // which needs its own modal proof before that wording is claimed.
-        if (ReadNoun(text == noun ? "" : text[..^(noun.Length + 1)], allowSubtypeExclusion: live is not null) is not { } filter) return null;
+        var description = text == noun ? "" : text[..^(noun.Length + 1)];
+        if ((ReadNoun(description, allowSubtypeExclusion: live is not null)
+            ?? (forLibrary ? ReadLibraryNoun(description) : null)) is not { } filter) return null;
         if (definedX is not null && (live is null || inline)) return null;
         var cards = bound is { } most ? filter & ObjectFilter.CardManaValueAtMost(most) : filter;
-        var zone = new ZoneSelector(ZoneType.Graveyard, ObjectFilter.OwnedByYou & cards);
+        var zone = new ZoneSelector(ZoneType.Graveyard, owned ? ObjectFilter.OwnedByYou & cards : cards);
         var selector = announced ? zone.WithAnnouncedManaValue(atLeast: false)
             : live is not null ? new GraveyardManaValueSelector(zone, live, inline) : zone;
         var spec = new TargetSpec(selector, min, max, other ? Another : NoRules);
-        return Print(spec) == phrase ? spec with { Description = phrase } : null;
+        var printed = forLibrary ? PrintForLibrary(spec) : Print(spec);
+        return printed == phrase ? spec with { Description = phrase } : null;
+    }
+
+    private static ObjectFilter? ReadLibraryNoun(string noun)
+    {
+        if (noun == "noncreature, nonland") return !ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Is(CardType.Land);
+        var parts = noun.Split(", ");
+        return parts is [var a, var b, var last] && last.StartsWith("or ", StringComparison.Ordinal)
+            && ReadType(a) is { } first && ReadType(b) is { } second && ReadType(last[3..]) is { } third
+            && a != b && a != last[3..] && b != last[3..] ? (first | second) | third : null;
     }
 
     // "another target" (CR 115.1): the one card the words leave out is the source.
@@ -211,7 +232,7 @@ internal static class GraveyardTargetPhrase
         }
     }
 
-    private static string? PrintCards(TargetSpec spec, string? comparison = null, bool anyGraveyard = false)
+    private static string? PrintCards(TargetSpec spec, string? comparison = null, bool anyGraveyard = false, bool forLibrary = false)
     {
         if (spec.Rules != NoRules && spec.Rules != Another
             || spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described }) return null;
@@ -225,6 +246,7 @@ internal static class GraveyardTargetPhrase
         var count = spec switch
         {
             { Min: 1, Max: 1 } => spec.Rules == Another ? "another " : "",
+            { Min: 0, Max: 1 } when forLibrary && spec.Rules == Another => "up to one other ",
             _ when spec.Rules == Another => null,
             { Min: 0, Max: int.MaxValue } => "any number of ",
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
@@ -238,9 +260,27 @@ internal static class GraveyardTargetPhrase
             bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
 
-        if (count is null || PrintNoun(described) is not { } noun) return null;
+        var noun = PrintNoun(described) ?? (forLibrary ? PrintLibraryNoun(described) : null);
+        if (count is null || noun is null) return null;
         return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + bound + from;
     }
+
+    private static string? PrintLibraryNoun(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(ObjectFilter.Not(ObjectFilter.HasCardType(CardType.Creature)),
+            ObjectFilter.Not(ObjectFilter.HasCardType(CardType.Land))) => "noncreature, nonland",
+        ObjectFilter.Or(ObjectFilter.Or(ObjectFilter.HasCardType first, ObjectFilter.HasCardType second),
+            ObjectFilter.HasCardType third) => $"{PrintNoun(first)}, {PrintNoun(second)}, or {PrintNoun(third)}",
+        _ => null,
+    };
+
+    internal static string? PrintForLibrary(TargetSpec spec) => Print(spec)
+        ?? PrintCards(spec, anyGraveyard: true, forLibrary: true);
+
+    internal static TargetSpec DescribeForLibrary(TargetSpec spec) => spec with
+    {
+        Description = PrintForLibrary(spec) ?? throw new InvalidOperationException("Expected a library placement's graveyard target."),
+    };
 
     internal static CardSubtype? ReadCreatureSubtype(string word) =>
         Enum.TryParse<CardSubtype>(word, out var subtype) && subtype.ToString() == word && CreatureTypes.IsCreatureType(subtype)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Banishment Decree	hash	fa03d19ac5a864d6	
+Banishment Decree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Instant
+Banishment Decree	1	family:spell-instruction(put-into-library;put target artifact%2C creature%2C or enchantment on top of its owner's library)	Put target artifact, creature, or enchantment on top of its owner's library.

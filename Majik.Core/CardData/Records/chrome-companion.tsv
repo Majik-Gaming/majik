@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chrome Companion	hash	926e418b2253646b	
+Chrome Companion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Dog 2/1
+Chrome Companion	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 1 life.)	Whenever this creature becomes tapped, you gain 1 life.
+Chrome Companion	2	family:simple-activation(put-into-library;{2}%2C {T}: Put target card from a graveyard on the bottom of its owner's library.)	{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.

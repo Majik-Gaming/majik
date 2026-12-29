@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eternal Isolation	hash	3c557e85dcf9f711	
+Eternal Isolation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Eternal Isolation	1	family:spell-instruction(put-into-library;put target creature with power 4 or greater on the bottom of its owner's library)	Put target creature with power 4 or greater on the bottom of its owner's library.

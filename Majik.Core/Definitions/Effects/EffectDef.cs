@@ -190,8 +190,8 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual EffectDef ChangeAbout(Affected who) =>
         throw new InvalidOperationException($"{GetType().Name} is not a change of this turn.");
 
-    /// <summary>What this must return to hand when it is a permanent's own entry, and how many; null when it returns nothing it
-    /// must. A bot holds a cast that would only take the permanent itself back.</summary>
+    /// <summary>What this must return to hand or put into a library when it is a permanent's own entry, and how many; null
+    /// when it takes nothing it must. A bot holds a cast that would only take the permanent itself back.</summary>
     internal virtual (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
     /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>
