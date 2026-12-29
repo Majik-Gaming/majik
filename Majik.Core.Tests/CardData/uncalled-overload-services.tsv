@@ -46,7 +46,6 @@ Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
 Bedlam Reveler	ContinuousEffectsService	Factory:owner/name/args	-	-
 Bedlam Reveler	TriggerManager	Factory:owner/name/args	-	-
 Beza, the Bounding Spring	TriggerManager	Factory:owner/name/args	-	-
-Big Game Hunter	TriggerManager	Factory:owner/name/args	-	-
 Birgi, God of Storytelling	TriggerManager	FrontFactory:owner/name/args	-	-
 Birthing Ritual	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Birthing Ritual	ZoneService	Factory:owner/name/args	SultaiMidrange	-
@@ -211,7 +210,6 @@ Festering Mummy	ReplacementBus	Factory:owner/name/args	-	-
 Festering Mummy	TriggerManager	Factory:owner/name/args	-	-
 Festival of Embers	ReplacementBus	Factory:owner/name/args	-	replacement:FestivalOfEmbersGraveToExileReplacement
 Fierce Empath	TriggerManager	Factory:owner/name/args	-	-
-Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-

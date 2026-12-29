@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData;
 /// GRAVEYARD" (CR 701.15 look-at). Nagging Thoughts binds to it through
 /// <see cref="Majik.Core.CardData.SpellTemplates.Templates.Library.LookAtTopPutOneInHandTemplate"/>
 /// on the production cast path (<see cref="OracleSpellBinder.Bind"/>) and is
-/// catalogued for intrinsic Madness at {1}{U} via <see cref="MadnessCatalog"/>.
+/// catalogued for intrinsic Madness at {1}{U} via the printed cost reader.
 ///
 /// These tests pin the RESOLUTION behaviour of that verb (the bind-only
 /// assertion in <c>MadnessCardBodiesRemainingTests</c> only checked the def is
@@ -98,11 +98,10 @@ public class NaggingThoughtsTests : IDisposable
     public void NaggingThoughts_CataloguedForMadness_AtPrintedCost()
     {
         // CR 702.35 — the card is intrinsically madness-enabled at {1}{U}
-        // through the shared MadnessCatalog (the discard funnel handles the
+        // through the shared the printed madness line (the discard funnel handles the
         // re-cast; the body here is the resolve verb only).
-        var card = NamedCardFactory.Create("Nagging Thoughts", _alice);
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{1}{U}"));
+        var print = EmbeddedCardRepository.Shared.GetByName("Nagging Thoughts")!.Print;
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(print.Faces[0].Printed.OracleText).Should().Be(ManaCost.Parse("{1}{U}"));
     }
 
     [Fact]

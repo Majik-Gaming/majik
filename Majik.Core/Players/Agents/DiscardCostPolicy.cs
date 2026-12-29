@@ -34,7 +34,7 @@ public static class DiscardCostPolicy
     /// <summary>Answer a cost-discard prompt (<see cref="BotIntent.DiscardCost"/>,
     /// exactly one card, with a <see cref="ChoiceRequest.Chooser"/>). Returns
     /// false for any other request.</summary>
-    public static bool TryChoose(ChoiceRequest request, out IReadOnlyList<object> answer)
+    public static bool TryChoose(ChoiceRequest request, out IReadOnlyList<object> answer, Game.GameContext? game = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         var candidates = request.Candidates ?? Array.Empty<object>();
@@ -45,21 +45,21 @@ public static class DiscardCostPolicy
             answer = Array.Empty<object>();
             return false;
         }
-        answer = new object[] { Choose(chooser, candidates.Cast<ICard>().ToList()) };
+        answer = new object[] { Choose(chooser, candidates.Cast<ICard>().ToList(), game) };
         return true;
     }
 
     /// <summary>The card <paramref name="self"/> discards from
     /// <paramref name="eligible"/> (the cards the cost can discard; the rest
     /// of the hand still counts toward what the hand needs).</summary>
-    public static ICard Choose(Player self, IReadOnlyList<ICard> eligible)
+    public static ICard Choose(Player self, IReadOnlyList<ICard> eligible, Game.GameContext? game = null)
     {
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(eligible);
         if (eligible.Count == 0) throw new ArgumentException("nothing to discard", nameof(eligible));
         var view = new HandView(self, eligible);
         return eligible
-            .Select((card, index) => (card, index, keep: view.KeepValue(card)))
+            .Select((card, index) => (card, index, keep: BotPolicies.DiscardCastWindow.PreferDiscard(game, self, card) ? 0 : view.KeepValue(card)))
             .OrderBy(t => t.keep)
             .ThenBy(t => HandView.IsLand(t.card) ? 0 : Cost(t.card))
             .ThenBy(t => t.index)

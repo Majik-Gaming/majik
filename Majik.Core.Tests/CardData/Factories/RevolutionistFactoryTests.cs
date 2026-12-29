@@ -219,13 +219,11 @@ public class RevolutionistFactoryTests
     [Fact]
     public void Revolutionist_MadnessCost_IsCatalogued_3R()
     {
-        // CR 702.35 — Madness works intrinsically via MadnessCatalog consulted
+        // CR 702.35 — Madness works intrinsically via the printed madness line consulted
         // by the central discard funnel; no factory code needed.
         var rev = RevolutionistFactory.Create(_alice);
-        MadnessCatalog.HasMadness(rev).Should().BeTrue(
-            "Revolutionist has Madness {3}{R}");
         // {3}{R} = mana value 4 (CR 202.3).
-        MadnessCatalog.CostFor(rev)!.TotalValue.Should().Be(4,
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(rev.Name)?.OracleText)!.TotalValue.Should().Be(4,
             "Madness {3}{R} has mana value 4");
     }
 }

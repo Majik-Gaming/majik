@@ -72,8 +72,7 @@ public class MalevolentWhispersFactoryTests
     {
         // CR 702.35 — madness is served intrinsically via the catalog.
         var card = MalevolentWhispersFactory.Create(new Player("Alice", 20));
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{3}{R}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{3}{R}"));
     }
 
     [Fact]

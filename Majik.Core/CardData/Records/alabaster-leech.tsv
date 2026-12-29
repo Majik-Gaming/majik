@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alabaster Leech	hash	93469da78c88515d	
+Alabaster Leech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Leech 1/3
+Alabaster Leech	1	family:battlefield-spell-price(White spells you cast cost {W} more to cast.)	White spells you cast cost {W} more to cast.

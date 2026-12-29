@@ -1,29 +1,25 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="BigGameHunterFactory"/> — Creature — Human Rebel
+/// Tests for <c>Big Game Hunter</c> — Creature — Human Rebel
 /// Assassin {1}{B}{B} 1/1 with an ETB "destroy target creature with power 4 or
 /// greater. It can't be regenerated." trigger.
 ///
-/// Madness {B} (CR 702.35) is intrinsic (MadnessCatalog + Fx.DiscardCard) and
-/// is NOT exercised here — the funnel + catalog cover the mechanic.
+/// Madness {B} (CR 702.35) is intrinsic (the printed madness line + Fx.DiscardCard) and
+/// is exercised by the discard funnel and card line games.
 ///
 /// Covers:
 ///   - Card identity (name, cost, type, subtypes, P/T, owner / controller).
@@ -41,7 +37,6 @@ public class BigGameHunterFactoryTests
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
-    private IEventBus _bus => _game.Services.EventBus;
 
     private static TriggeredAbility GetEtb(Creature c) =>
         c.Abilities.OfType<TriggeredAbility>().Single(t => t.TargetRequests.Count > 0);
@@ -119,109 +114,70 @@ public class BigGameHunterFactoryTests
     // ── Resolve paths ───────────────────────────────────────────────────────
 
     [Fact]
-    public void BigGameHunter_Etb_DestroysPower4PlusCreature()
+    public async Task BigGameHunter_Etb_DestroysPower4PlusCreature()
     {
         var beast = CreatureOn(_bob, "Craw Wurm", 6, 4);
+        beast.AddRegenerationShield();
+        _game.Script(_alice).QueueTargets([beast]);
+        _game.Enter(_alice, "Big Game Hunter");
 
-        var bgh = (Creature)_game.Game.CreateCard(_alice, "Big Game Hunter");
-        _game.Place(_alice, bgh);
-
-        var etb = GetEtb(bgh);
-        etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { beast } });
-        foreach (var e in etb.Effects) e.Execute();
+        await _game.ResolveAsync();
 
         beast.Zone.Should().Be(ZoneType.Graveyard);
         _bob.Zones.Graveyard.GetCards().Should().Contain(beast);
     }
 
     [Fact]
-    public void BigGameHunter_Etb_Power3Target_NoOp()
+    public async Task BigGameHunter_Etb_Power3CreatureIsNotATarget()
     {
-        // power < 4 picked (illegal) — verify the resolution guard (CR 608.2b).
         var armodon = CreatureOn(_bob, "Trained Armodon", 3, 3, "{1}{G}{G}");
+        _game.Enter(_alice, "Big Game Hunter");
 
-        var bgh = (Creature)_game.Game.CreateCard(_alice, "Big Game Hunter");
-        _game.Place(_alice, bgh);
-
-        var etb = GetEtb(bgh);
-        etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { armodon } });
-        foreach (var e in etb.Effects) e.Execute();
+        await _game.ResolveAsync();
 
         armodon.Zone.Should().Be(ZoneType.Battlefield);
         _bob.Zones.Graveyard.GetCards().Should().NotContain(armodon);
     }
 
     [Fact]
-    public void BigGameHunter_Etb_TargetLeftBattlefield_NoOp()
+    public async Task BigGameHunter_Etb_TargetLeftBattlefield_NoOp()
     {
         var beast = CreatureOn(_bob, "Craw Wurm", 6, 4);
+        _game.Script(_alice).QueueTargets([beast]);
+        _game.Enter(_alice, "Big Game Hunter");
+        var agents = _game.Players.ToDictionary(player => player, player => (IPlayerAgent)_game.Script(player));
+        await _game.Services.Triggers.PutPendingTriggersOnStackAsync(_alice, agents, _game.Context());
+        _game.Services.Stack.IsEmpty.Should().BeFalse();
 
-        var bgh = (Creature)_game.Game.CreateCard(_alice, "Big Game Hunter");
-        _game.Place(_alice, bgh);
-
-        var etb = GetEtb(bgh);
-        etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { beast } });
-
-        // Beast bounces before resolution (CR 608.2b).
-        _game.Place(_bob, beast, ZoneType.Hand);
-
-        foreach (var e in etb.Effects) e.Execute();
+        _game.Leave(beast, ZoneType.Hand);
+        await _game.ResolveAsync();
 
         beast.Zone.Should().Be(ZoneType.Hand);
         _bob.Zones.Graveyard.GetCards().Should().NotContain(beast);
     }
 
     [Fact]
-    public void BigGameHunter_Etb_NoChosenTarget_NoOp()
+    public async Task BigGameHunter_Etb_NoEligibleTarget_NoOp()
     {
-        var bgh = (Creature)_game.Game.CreateCard(_alice, "Big Game Hunter");
-        _game.Place(_alice, bgh);
+        var hunter = _game.Enter(_alice, "Big Game Hunter");
 
-        var etb = GetEtb(bgh);
+        await _game.ResolveAsync();
 
-        Action act = () => { foreach (var e in etb.Effects) e.Execute(); };
-        act.Should().NotThrow();
+        hunter.Zone.Should().Be(ZoneType.Battlefield);
     }
-
-    // ── Full cast path: ETB destroy fires on enter ──────────────────────────
 
     [Fact]
     public async Task Cast_EtbDestroyTriggerFires_AndResolves()
     {
-        var stack = _game.Services.Stack;
-        var zones = _game.Services.Zones;
-        var flow = new SpellCastFlow(stack, zones, _bus);
-        var triggers = _game.Services.Triggers;
-        var resolver = _game.Services.Resolver;
-
-        var bgh = (Creature)_game.Game.CreateCard(_alice, "Big Game Hunter");
-        _game.Place(_alice, bgh, ZoneType.Hand);
-
+        var hunter = _game.Place(_alice, "Big Game Hunter", ZoneType.Hand);
         var beast = CreatureOn(_bob, "Craw Wurm", 6, 4);
+        _game.AddMana(_alice, "1BB");
+        _game.Script(_alice).QueueTargets([beast]);
 
-        var agent = new ScriptedAgent();
-        agent.QueueMana(PaymentAnswer.Proposed);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, stack);
+        (await _game.CastAsync(_alice, hunter)).Should().BeTrue();
+        await _game.ResolveAsync();
 
-        await flow.CastAsync(
-            _alice, bgh,
-            SpellDefinition.Vanilla(_ => Array.Empty<IEffect>()),
-            agent, ctx,
-            alternativeCost: null);
-
-        resolver.ResolveTop(stack);
-
-        bgh.Zone.Should().Be(ZoneType.Battlefield);
-
-        // The ETB destroy trigger fired on the CardMovedEvent into play.
-        triggers.PendingCount.Should().Be(1);
-
-        var etb = GetEtb(bgh);
-        etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { beast } });
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        while (!stack.IsEmpty) resolver.ResolveTop(stack);
-
+        hunter.Zone.Should().Be(ZoneType.Battlefield);
         beast.Zone.Should().Be(ZoneType.Graveyard);
     }
 }

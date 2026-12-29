@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geyser Drake	hash	9f08c3d16ff2a59e	
+Geyser Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/3
+Geyser Drake	1	family:combat-keyword(flying)	Flying
+Geyser Drake	2	family:battlefield-spell-price(During turns other than yours^ spells you cast cost {1} less to cast.)	During turns other than yours, spells you cast cost {1} less to cast.

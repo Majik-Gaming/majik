@@ -404,6 +404,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             candidates = candidates.Concat(CastOptions.FromGraveyard(card, ctx.Self, ctx)
                 .Where(way => way.Id == CastOptions.FlashbackId && dry.Offer(way) is not null).Select(way => way.Alternative!));
         }
+        // CR 702.187b — the cost itself knows whether this object was discarded this turn.
+        if (card is Card { Zone: ZoneType.Graveyard, PrintedMayhem: { } mayhem }) candidates = candidates.Append(mayhem);
         foreach (var alt in candidates)
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
@@ -1574,7 +1576,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (TapCostPolicy.TryChoose(ctx, req, out var tapAnswer))
             return Task.FromResult(tapAnswer);
         // A card discarded as a cost: the policy shared by both bots.
-        if (DiscardCostPolicy.TryChoose(req, out var discardAnswer))
+        if (DiscardCostPolicy.TryChoose(req, out var discardAnswer, ctx))
             return Task.FromResult(discardAnswer);
         // Graveyard cards exiled as a cost: the policy shared by both bots.
         if (GraveyardExileCostPolicy.TryChoose(req, out var exileAnswer))

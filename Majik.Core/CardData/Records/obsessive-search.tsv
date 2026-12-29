@@ -1,0 +1,5 @@
+card	line	proved by	text
+Obsessive Search	hash	b6b965e9b7dfb55a	
+Obsessive Search	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Obsessive Search	1	family:draw-cards(1)	Draw a card.
+Obsessive Search	2	family:discard-cast(Madness {U})	Madness {U}

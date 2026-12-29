@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arcane Melee	hash	aee47bfb19c7bbb2	
+Arcane Melee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment
+Arcane Melee	1	family:battlefield-spell-price(Instant and sorcery spells cost {2} less to cast.)	Instant and sorcery spells cost {2} less to cast.

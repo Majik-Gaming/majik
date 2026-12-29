@@ -5,6 +5,7 @@ using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.IndependentReprove;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -27,6 +28,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[OwnCardRows("Uses the permanents as fixtures to test their effect on the price of a face-down spell.")]
 public sealed class FaceDownCastInAGameTests
 {
     private const string Commander = "Isamaru, Hound of Konda";

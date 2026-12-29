@@ -1,0 +1,5 @@
+card	line	proved by	text
+Melek, Reforged Researcher	hash	420469eaa777488a	
+Melek, Reforged Researcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Legendary Creature — Weird Detective */*
+Melek, Reforged Researcher	1	family:counted-size(each twice the number of instant and sorcery cards in your graveyard)	Melek's power and toughness are each equal to twice the number of instant and sorcery cards in your graveyard.
+Melek, Reforged Researcher	2	family:battlefield-spell-price(The first instant or sorcery spell you cast each turn costs {3} less to cast.)	The first instant or sorcery spell you cast each turn costs {3} less to cast.

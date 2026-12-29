@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squeeze	hash	a42b6489ad7e1f19	
+Squeeze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Squeeze	1	family:battlefield-spell-price(Sorcery spells cost {3} more to cast.)	Sorcery spells cost {3} more to cast.

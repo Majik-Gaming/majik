@@ -51,6 +51,19 @@ public partial class Card : ICard
     }
     private Majik.Core.Definitions.CardDefinition? _legacyPrint;
 
+    internal sealed record DiscardCastPrices(ManaCost? Madness, MayhemAlternativeCost? Mayhem);
+    internal DiscardCastPrices? PrintedDiscardCast { get; private set; }
+    internal ManaCost? PrintedMadnessCost => PrintedDiscardCast?.Madness;
+    internal MayhemAlternativeCost? PrintedMayhem => PrintedDiscardCast?.Mayhem;
+
+    internal void SetPrintedMadness(ManaCost cost) => PrintedDiscardCast = new(cost, PrintedMayhem);
+    internal void SetPrintedMayhem(ManaCost cost) => PrintedDiscardCast = new(PrintedMadnessCost, new MayhemAlternativeCost(cost));
+
+    // CR 400.7, 702.187b: only this object remembers the discard that made it.
+    private static readonly AbilityUseKey MayhemDiscard = new("Mayhem discard");
+    internal bool WasDiscardedForMayhemOn(int turn) => TimesActivatedOnTurn(MayhemDiscard, turn) != 0;
+    internal void NoteMayhemDiscard(int turn) => CurrentObject.NoteUsedOnTurn(MayhemDiscard, turn);
+
     internal Majik.Core.CardData.IPrintedCardBuild? PrintedBuild { get; set; }
 
     /// <summary>What the spell reads of its payment (CR 601.2h), for a card that a hand-written factory builds. A card
@@ -3084,6 +3097,7 @@ public partial class Card : ICard
         // printed costs
         PrintedFlashback = src.PrintedFlashback;        // printed flashback (CR 702.34a)
         PrintedSuspend = src.PrintedSuspend;            // printed suspend (CR 702.62a)
+        PrintedDiscardCast = src.PrintedDiscardCast;
         PrintedHarmonize = src.PrintedHarmonize;        // printed harmonize (CR 702.180a)
         PrintedSquad = src.PrintedSquad;
         UnreadSquadCost = src.UnreadSquadCost;

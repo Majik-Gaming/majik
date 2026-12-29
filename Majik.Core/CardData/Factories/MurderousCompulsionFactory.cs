@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness (CR 702.35)
 /// Madness {1}{B} is engine-intrinsic: the cost is catalogued in
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> and the discard-to-exile /
+/// the printed madness cost and the discard-to-exile /
 /// cast-for-madness funnel runs through the replacement bus
 /// (<see cref="Majik.Core.Effects.MadnessReplacement"/>). This factory only
 /// supplies the card BODY — no madness wiring is needed here.

@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 /// agent pick over hand ∪ {top} and a hand-or-library → library-bottom move.
 ///
 /// Madness {1}{B} is intrinsic via
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (the discard funnel routes
+/// the printed madness cost (the discard funnel routes
 /// the card to exile + offers the madness cast) — no per-card wiring needed.
 ///
 /// ## Prod resolution path

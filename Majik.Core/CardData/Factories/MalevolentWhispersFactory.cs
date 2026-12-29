@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Madness {3}{R} (CR 702.35)
 ///
 /// Madness is served intrinsically by the engine's central discard funnel via
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (which already lists
+/// the printed madness cost (which already lists
 /// "Malevolent Whispers" → {3}{R}); no per-card madness wiring is needed here.
 ///
 /// ## Card identity comes from JSON

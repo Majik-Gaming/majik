@@ -162,6 +162,7 @@ internal sealed class Table
         ["Flora Colossus"] = ("Forest", ZoneType.Battlefield),
         ["Golgari Raiders"] = ("Grizzly Bears", ZoneType.Graveyard),
         ["Magnivore"] = ("Divination", ZoneType.Graveyard),
+        ["Melek, Reforged Researcher"] = ("Opt", ZoneType.Graveyard),
         ["Nightmare"] = ("Swamp", ZoneType.Battlefield),
         ["Revenant"] = ("Grizzly Bears", ZoneType.Graveyard),
         ["Splinterfright"] = ("Grizzly Bears", ZoneType.Graveyard),

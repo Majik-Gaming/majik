@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "All creatures get -2/-2 until end of turn."
 ///   Madness {2}{B}
 ///
-/// Madness is intrinsic (CR 702.35 — MadnessCatalog + Fx.DiscardCard funnel)
+/// Madness is intrinsic (CR 702.35 — the printed madness line + Fx.DiscardCard funnel)
 /// and is NOT tested here. These tests cover only the spell body — the fixed
 /// symmetric -2/-2 sweep, the fixed-magnitude sibling of Languish (-4/-4).
 ///

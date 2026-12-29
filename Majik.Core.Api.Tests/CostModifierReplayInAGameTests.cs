@@ -15,6 +15,8 @@ public partial class FactorySpellsInAGameTests
     [Theory]
     [InlineData("Defense Grid", false, "Lightning Bolt", "{3}{R}", 4)]
     [InlineData("Goblin Electromancer", true, "Searing Spear", "{R}", 1)]
+    [InlineData("Chill", false, "Lightning Bolt", "{2}{R}", 3)]
+    [InlineData("Helm of Awakening", true, "Searing Spear", "{R}", 1)]
     public async Task CostModifier_ReplayBeforeTheCast_ReconstructsPriceAndPayment(
         string source, bool controlled, string spell, string price, int mana)
     {

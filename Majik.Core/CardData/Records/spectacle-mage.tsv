@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectacle Mage	hash	a0fd241017e9af60	
+Spectacle Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Bird Shaman 2/2
+Spectacle Mage	1	family:combat-keyword(flying)	Flying
+Spectacle Mage	2	family:battlefield-spell-price(Instant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast.)	Instant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast.

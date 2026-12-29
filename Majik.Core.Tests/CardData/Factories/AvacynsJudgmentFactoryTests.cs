@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    of targets. If this spell's madness cost was paid, it deals X damage
 ///    divided as you choose among those permanents and/or players instead."
 ///
-/// Madness itself is intrinsic (MadnessCatalog + the discard funnel) and is
+/// Madness itself is intrinsic (the printed madness line + the discard funnel) and is
 /// NOT exercised here — only the divided-damage spell body:
 ///   - Identity (name / {1}{R} / Sorcery).
 ///   - Normal cast (no X) → total 2 divided among targets.

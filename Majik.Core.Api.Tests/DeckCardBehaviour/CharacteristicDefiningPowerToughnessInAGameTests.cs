@@ -69,6 +69,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Krovikan Mist"] = ((1, 1), (0, 0), (0, 0)),
             ["Majestic Myriarch"] = ((8, 8), (6, 6), (6, 6)),
             ["Magnivore"] = ((1, 1), (1, 1), (1, 1)),
+            ["Melek, Reforged Researcher"] = ((4, 4), (4, 4), (4, 4)),
             ["Mirkwood Pathmaker"] = ((5, 5), (5, 5), (5, 5)),
             ["Molimo, Maro-Sorcerer"] = ((5, 5), (5, 5), (5, 5)),
             ["Nightmare"] = ((1, 1), (1, 1), (1, 1)),

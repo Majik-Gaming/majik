@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Madness {2}{B} — intrinsic, NOT wired here
 /// Madness (CR 702.35) is handled engine-wide: when Gisa's Bidding is
 /// discarded, the central discard funnel (<c>Fx.DiscardCard</c>) consults
-/// <c>MadnessCatalog</c> (which lists "Gisa's Bidding" → {2}{B}) and routes
+/// the printed madness line (which lists "Gisa's Bidding" → {2}{B}) and routes
 /// the card to exile with the option to cast it for its madness cost. No
 /// per-card factory code is required for the madness line — only the
 /// token-creating spell body above.

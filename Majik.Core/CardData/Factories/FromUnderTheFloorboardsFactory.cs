@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness is intrinsic
 /// "Madness {X}{B}{B}" needs NO factory wiring. CR 702.35 madness works for
-/// every catalogued card via <see cref="Majik.Core.Keywords.MadnessCatalog"/>
+/// every catalogued card via the printed madness cost
 /// (this card is catalogued at <c>{X}{B}{B}</c>) consulted by the central
 /// discard funnel <see cref="Fx.DiscardCard"/> — a discarded madness card is
 /// routed to exile and offered for its madness cost automatically. This factory

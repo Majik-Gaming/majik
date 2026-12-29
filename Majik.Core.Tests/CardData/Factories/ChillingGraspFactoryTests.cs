@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    their controller's next untap step.
 ///    Madness {3}{U}"
 ///
-/// Madness is intrinsic (CR 702.35 via MadnessCatalog + Fx.DiscardCard) and is
+/// Madness is intrinsic (CR 702.35 via the printed madness line + Fx.DiscardCard) and is
 /// NOT exercised here — these tests cover only the spell body.
 ///
 /// Covers:

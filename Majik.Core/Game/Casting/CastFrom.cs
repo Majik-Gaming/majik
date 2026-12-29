@@ -123,6 +123,7 @@ internal static class CastFrom
     private static bool IsAPriceAlone(IAlternativeCost? alternative) =>
         ReferenceEquals(alternative?.PermissionCost, alternative) && alternative is not (
         FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost or MadnessAlternativeCost
+        or MayhemAlternativeCost
         or PayLifeEqualToManaValueAlternativeCost or MiracleAlternativeCost or SuspendAlternativeCost
         or CastFromExileAlternativeCost or ExileCastAlternativeCost
         or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost);

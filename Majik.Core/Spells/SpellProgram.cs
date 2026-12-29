@@ -227,7 +227,7 @@ internal sealed record SpellProgram(
             BlitzAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Blitz),
             CastFromExileAlternativeCost or ExileCastAlternativeCost or EscapeAlternativeCost
                 or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost
-                or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost
+                or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost or MayhemAlternativeCost
                 or SpectacleAlternativeCost or FlashAlternativeCost or DiscardedThisTurnAlternativeCost
                 or PrintedAlternativeCost or PitchAlternativeCost or PitchAndDiscardAlternativeCost
                 or ExileColoredCardAlternativeCost or ExileTwoColoredCardsAlternativeCost

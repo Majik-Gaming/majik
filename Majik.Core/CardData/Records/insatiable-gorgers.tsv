@@ -1,5 +1,5 @@
 card	line	proved by	text
 Insatiable Gorgers	hash	f6b27242fc503cea	
-Insatiable Gorgers	0	-	{2}{R}{R} Creature — Vampire Berserker 5/3
+Insatiable Gorgers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Vampire Berserker 5/3
 Insatiable Gorgers	1	family:attack-each-combat(this)	This creature attacks each combat if able.
-Insatiable Gorgers	2	-	Madness {3}{R}
+Insatiable Gorgers	2	family:discard-cast(Madness {3}{R})	Madness {3}{R}

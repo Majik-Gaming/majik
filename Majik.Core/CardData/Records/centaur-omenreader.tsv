@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Omenreader	hash	6047c20c19a853c2	
+Centaur Omenreader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Snow Creature — Centaur Shaman 3/3
+Centaur Omenreader	1	family:battlefield-spell-price(As long as this creature is tapped^ creature spells you cast cost {2} less to cast.)	As long as this creature is tapped, creature spells you cast cost {2} less to cast.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Naiad of Hidden Coves	hash	06ce99365c921923	
+Naiad of Hidden Coves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment Creature — Nymph 2/3
+Naiad of Hidden Coves	1	family:battlefield-spell-price(During turns other than yours^ spells you cast cost {1} less to cast.)	During turns other than yours, spells you cast cost {1} less to cast.

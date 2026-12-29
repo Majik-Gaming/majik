@@ -79,7 +79,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness (NOT wired here — intrinsic)
 /// Madness {1}{B} works intrinsically for every catalogued card (CR 702.35) via
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> consulted by the central
+/// the printed madness cost consulted by the central
 /// discard funnel <see cref="Majik.Core.Primitives.Fx.DiscardCard"/>;
 /// "Nightshade Assassin" is catalogued at {1}{B}, so the madness line needs no
 /// factory code.

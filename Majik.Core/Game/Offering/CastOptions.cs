@@ -54,12 +54,13 @@ internal sealed record CastOption(
     // later, not costs the cast option commits them to. Harmonize likewise asks before tapping.
     internal CastOption WithCosts(CastProposal proposal)
     {
+        var option = proposal.PayableOfferPrice is { } manaPrice ? this with { ManaCost = manaPrice } : this;
         string? label = null;
         foreach (var part in proposal.Additional)
             if (part.SpendsOtherPermanent(Card)) Add(part);
         if (proposal.Alternative?.PermissionCost is { } price && price.SpendsOtherPermanent(Card))
             Add(price);
-        return label is null ? this : this with { SpendsOtherPermanents = true, Label = label };
+        return label is null ? option : option with { SpendsOtherPermanents = true, Label = label };
 
         void Add(ICastCost cost)
         {
@@ -398,7 +399,7 @@ internal static class CastOptions
         var face = way.BackFace == true ? CastFaces.BackFace(card, self) : CastFaces.For(card, way.Alternative);
         IAlternativeCost price;
         using (face is not null && card is Card concrete ? concrete.ReadAsFace(face) : null)
-            price = permitted.PriceNow!();
+            price = permitted.PriceNow?.Invoke() ?? permitted.Cost!;
         var cost = ForSpell(way.Alternative, price);
 
         // The card's own spell, or the face of a split card, inset or back face.
@@ -411,6 +412,7 @@ internal static class CastOptions
                 $"Cast {name} from the top of your library: {LowerFirst(price.Description)}"),
             ZoneType.Graveyard => (FromGraveyardKind,
                 $"Cast {name} from the graveyard for {Braces(mana)}"
+                + (price is MayhemAlternativeCost ? " (Mayhem)" : "")
                 + (price is GraveyardCastAlternativeCost { LifeCost: > 0 and var life } ? $" and pay {life} life" : "")
                 // CR 118.8 — the card's own "by … in addition to".
                 + (price is GraveyardCastAlternativeCost { AdditionalCost: { } added }

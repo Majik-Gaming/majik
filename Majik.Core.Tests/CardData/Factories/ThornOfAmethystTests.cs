@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -39,7 +38,7 @@ public class ThornOfAmethystTests
     [Fact]
     public void Create_HasCorrectCardShape()
     {
-        var thorn = ThornOfAmethystFactory.Create(_alice);
+        var thorn = (Artifact)NamedCardFactory.Create("Thorn of Amethyst", _alice);
 
         thorn.Name.Should().Be("Thorn of Amethyst");
         thorn.HasType(CardType.Artifact).Should().BeTrue();
@@ -51,11 +50,11 @@ public class ThornOfAmethystTests
     }
 
     [Fact]
-    public void Create_HasSpellCostIncreaseAbility()
+    public void Create_HasCostModifierAbility()
     {
-        var thorn = ThornOfAmethystFactory.Create(_alice);
+        var thorn = (Artifact)NamedCardFactory.Create("Thorn of Amethyst", _alice);
 
-        thorn.Abilities.OfType<SpellCostIncreaseAbility>()
+        thorn.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the noncreature-spell cost-increase rider must be attached");
     }
 
@@ -66,7 +65,7 @@ public class ThornOfAmethystTests
 
         card.Should().BeOfType<Artifact>();
         card.Name.Should().Be("Thorn of Amethyst");
-        card.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -----------------------------------------------------------------------
@@ -78,7 +77,7 @@ public class ThornOfAmethystTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var thorn = ThornOfAmethystFactory.Create(alice);
+        var thorn = (Artifact)NamedCardFactory.Create("Thorn of Amethyst", alice);
         alice.Zones.Battlefield.AddCard(thorn);
         thorn.SetZone(ZoneType.Battlefield);
 

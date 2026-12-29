@@ -17,7 +17,7 @@ namespace Majik.Core.CardData.Factories;
 /// - {B} Sorcery. Return-from-graveyard body resolves through the spell pipeline.
 /// - <b>Madness {0} (CR 702.35)</b> — wired through the shared reusable
 ///   mechanic (<see cref="Effects.MadnessReplacement"/> +
-///   <see cref="Costs.MadnessAlternativeCost"/> + <see cref="Keywords.MadnessHelper"/>).
+///   <see cref="Costs.MadnessAlternativeCost"/> + the madness trigger).
 ///   The free madness cost ({0}) makes this the canonical "discard, then re-cast
 ///   for nothing" engine that powers Hollow One / Anje shells.
 /// </summary>

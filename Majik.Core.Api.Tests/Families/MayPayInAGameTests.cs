@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -14,6 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>"You may pay {mana}. If you do, ..." (CR 118.12) around Mind's Eye: who is asked, how often, and what the
 /// payment buys. The pairs of the product are played by <c>TriggerProductInAGameTests</c>.</summary>
 [Trait("NotAGuard", "plays named cards and fixtures")]
+[OwnCardRows("Uses battlefield price modifiers as fixtures for payments during the resolution of another ability.")]
 public sealed class MayPayInAGameTests
 {
     private const string Theirs = "Whenever an opponent draws a card";
