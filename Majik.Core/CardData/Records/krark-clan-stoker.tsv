@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krark-Clan Stoker	hash	0b93bb251e713e79	
+Krark-Clan Stoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Shaman 2/2
+Krark-Clan Stoker	1	family:material-for-mana({T}%2C Sacrifice an artifact: Add {R}{R}.)	{T}, Sacrifice an artifact: Add {R}{R}.

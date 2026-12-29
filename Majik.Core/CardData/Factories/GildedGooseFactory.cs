@@ -54,8 +54,8 @@ namespace Majik.Core.CardData.Factories;
 ///   five <see cref="ManaAbility"/> instances (one per WUBRG), each pairing
 ///   the Goose's self-tap with a shared
 ///   <see cref="SacrificeAFoodCost"/> additional cost. Same "one ability per
-///   colour" shape as <see cref="PhyrexianAltarFactory"/> /
-///   <see cref="SpringleafDrumFactory"/> — the activator/bot picks the
+///   colour" shape as <c>Phyrexian Altar</c> /
+///   <c>Springleaf Drum</c> — the activator/bot picks the
 ///   colour by picking the matching ability slot. CR 605.1 — mana abilities
 ///   don't use the stack; the {T} and the Food-sacrifice are paid
 ///   concurrently.

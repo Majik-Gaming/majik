@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bolg's Company	hash	e2392343ca3e50d7	
+Bolg's Company	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Goblin Soldier 2/2
+Bolg's Company	1	family:conditional-self-static(last;;haste;you control another Goblin;)	This creature has haste as long as you control another Goblin.
+Bolg's Company	2	family:material-for-mana({T}%2C Sacrifice another Goblin: Add {B}{R}.)	{T}, Sacrifice another Goblin: Add {B}{R}.

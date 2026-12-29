@@ -129,6 +129,9 @@ internal static partial class RouteComparison
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+        var materialPrices = Majik.Core.CardText.PrintedLines.Of(row).Select(line =>
+                Majik.Core.CardText.Families.FixedManaActivation.Read(line.Text, row)?.MaterialCost)
+            .OfType<CostDef>().Distinct().ToArray();
         var spell = row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
 
         // What each ability is, by its place on the card, and which of them some game used.
@@ -245,6 +248,12 @@ internal static partial class RouteComparison
             async Task Game(string name, ZoneType zone, Func<Table, Card, Task<bool>> act, EntryBoard? board = null)
             {
                 using var table = Table.Set(card, definitions, zone, seats, yes, library ?? Library, board);
+                if (zone == ZoneType.Battlefield)
+                    foreach (var price in materialPrices)
+                    {
+                        Families.MaterialForManaLinesInAGameTests.Arrange(table.Game, table.Game.Alice, price);
+                        Families.MaterialForManaLinesInAGameTests.Arrange(table.Game, table.Game.Bob, price);
+                    }
                 // What a guard checks once the game is over.
                 var check = watch?.Invoke(table.Game);
                 string outcome;

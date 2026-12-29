@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. Flying + the activated ability
 /// are layered on here — the JSON ability schema expresses neither a keyword
 /// marker nor a "tap N Spirits you control" cost (same posture as
-/// <see cref="HeritageDruidFactory"/>, whose tap-N-Elves cost likewise lives
+/// <c>Heritage Druid</c>, whose tap-N-Elves cost likewise lives
 /// in the factory).
 ///
 /// ## Implemented (v1)
@@ -117,7 +117,7 @@ public static class ShacklegeistFactory
 /// you don't control" activated ability. Subclasses <see cref="ActivatedAbility"/>
 /// so the embedded <see cref="TapSpiritsYouControlCost"/> is reachable from
 /// outside (agents / tests) for choosing which Spirits to tap — same exposure
-/// posture as <see cref="HeritageDruidManaAbility"/>.
+/// posture as <c>Heritage Druid</c>.
 /// </summary>
 public sealed class ShacklegeistTapAbility : ActivatedAbility
 {

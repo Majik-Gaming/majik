@@ -1,0 +1,5 @@
+card	line	proved by	text
+Relic of Legends	hash	05a4a672e3a9628d	
+Relic of Legends	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Relic of Legends	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Relic of Legends	2	family:material-for-mana(Tap an untapped legendary creature you control: Add one mana of any color.)	Tap an untapped legendary creature you control: Add one mana of any color.

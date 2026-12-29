@@ -96,10 +96,8 @@ Grist, the Hunger Tide: line 4
 Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
-Heritage Druid: line 1
 Heritage Reclamation: line 1
 Hired Claw: line 2
-Holdout Settlement: line 2
 Hope of Ghirapur: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
@@ -159,8 +157,6 @@ Overabundance: line 1
 Pacifism: line 2
 Path to Exile: line 1
 Pernicious Deed: line 1
-Phyrexian Altar: line 1
-Phyrexian Tower: line 2
 Pithing Needle: line 1
 Pithing Needle: line 2
 Plague Engineer: line 2
@@ -190,7 +186,6 @@ Searing Blaze: line 1
 Searing Blaze: line 2
 Sheltered by Ghosts: line 3
 Sign in Blood: line 1
-Skirk Prospector: line 1
 Skullcrack: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
@@ -201,7 +196,6 @@ Soul-Guide Lantern: line 2
 Spirit Mantle: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
-Springleaf Drum: line 1
 Spymaster's Vault: line 3
 Steel Hellkite: line 3
 Stormbreath Dragon: line 1
