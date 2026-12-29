@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	damage	Baseline	passed	CountedDamageSpellProofTests.Baseline	-
+spell-instruction	damage	ControlChange	passed	CountedDamageSpellProofTests.FromAnotherPlayersExile	-
+spell-instruction	damage	LastKnownInformation	passed	CountedDamageSpellProofTests.CounteredThenCastAgain	-
+spell-instruction	damage	ThreeSeats	passed	CountedDamageSpellProofTests.AtThreeSeats	-
+spell-instruction	damage	Replacement	passed	CountedDamageSpellProofTests.ExiledAsItResolves	-
+spell-instruction	damage	Copy	passed	CountedDamageSpellProofTests.CopyRecounts	-

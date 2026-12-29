@@ -20,7 +20,8 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     protected override CardEntity Host(LineReading node)
     {
         var printed = Family.TryRender(node) ?? "";
-        var cost = CountedBoostWords.Of(Words(node)) is null ? "{X}" : "{1}";
+        var counted = CountedBoostWords.Of(Words(node)) is not null || InstructionSpellFamily.PartitionOf(node) == "damage";
+        var cost = counted ? "{1}" : "{X}";
         if (InstructionSpellFamily.PartitionOf(node) == ConditionedSpellRow.Name
             && Words(node).IndexOf(ConditionedSpellRow.BasisSeparator, StringComparison.Ordinal) is >= 0 and var split)
             printed = Words(node)[..split] + ".\n" + printed;

@@ -121,6 +121,34 @@ public class FullGameGateTests
     }
 
     [Fact]
+    public async Task DomainZooUsesTribalFlamesAgainstYawg()
+    {
+        var game = new GateGame("Yawg", "DomainZoo", 0);
+        var targets = new HashSet<ICard>();
+        var trace = new List<string>();
+        var result = await FullGameGateRunner.RunAsync(game, MaxTurns, GameTimeout, facade =>
+        {
+            facade.EventBus.Subscribe<SpellCastEvent>(e =>
+            {
+                if (e.Spell is not Majik.Core.Spells.Spell { Card.Name: "Tribal Flames" } flames) return;
+                targets.UnionWith(flames.ChosenTargets.OfType<ICard>());
+                trace.Add($"Tribal Flames targeted {string.Join(", ", flames.ChosenTargets.Select(target =>
+                    target is ICard card ? card.Name : target.ToString()))}");
+            });
+            facade.EventBus.Subscribe<CardMovedEvent>(e =>
+            {
+                if (targets.Contains(e.Card)) trace.Add($"{e.Card.Name} moved from {e.FromZone} to {e.ToZone}");
+            });
+            facade.EventBus.Subscribe<DamageDealtEvent>(e =>
+            {
+                if (e.SourceCard?.Name == "Tribal Flames") trace.Add($"Tribal Flames dealt {e.Amount} damage");
+            });
+        }, shadow: IsShadowed(game) ? static () => new LayerShadow() : null);
+
+        result.NoChange.Should().NotContainKey("NoChange|Cast|Tribal Flames", string.Join("; ", trace));
+    }
+
+    [Fact]
     public async Task ProwessAgainstSultaiMidrangeTracksTheFaceUpSpecialAction()
     {
         var game = new GateGame("Prowess", "SultaiMidrange", 0);

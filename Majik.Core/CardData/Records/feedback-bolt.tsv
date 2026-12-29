@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feedback Bolt	hash	b6ee2818507d47ea	
+Feedback Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Feedback Bolt	1	family:spell-instruction(damage;Feedback Bolt deals damage to target player or planeswalker equal to the number of artifacts you control)	Feedback Bolt deals damage to target player or planeswalker equal to the number of artifacts you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lotleth Giant	hash	d6e455578ef461d7	
+Lotleth Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Zombie Giant 6/5
+Lotleth Giant	1	family:triggered(watched-event;Undergrowth — When ~ enters^ it deals 1 damage to target opponent for each creature card in your graveyard.)	Undergrowth — When this creature enters, it deals 1 damage to target opponent for each creature card in your graveyard.

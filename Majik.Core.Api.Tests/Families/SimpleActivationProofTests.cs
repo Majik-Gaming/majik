@@ -516,6 +516,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.PhaseOut)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "damage")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "regenerate")]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);

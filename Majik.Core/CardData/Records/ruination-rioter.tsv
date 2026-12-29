@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruination Rioter	hash	46ef7aec279cba3f	
+Ruination Rioter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Human Berserker 2/2
+Ruination Rioter	1	family:triggered(watched-event;When ~ dies^ you may have it deal damage to any target equal to the number of land cards in your graveyard.)	When this creature dies, you may have it deal damage to any target equal to the number of land cards in your graveyard.
