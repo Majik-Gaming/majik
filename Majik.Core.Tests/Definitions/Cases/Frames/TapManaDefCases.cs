@@ -19,6 +19,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             SpendOnly: new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon))),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
         new TapManaDef(Seq.Of("{C}{C}"), SacrificeSelf: true),
+        new TapManaDef(Seq.Of("{B}{B}"), MaterialCost: new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+        new TapManaDef(Seq.Of("{G}{G}{G}"), Tap: false, MaterialCost: new CostDef.TapPermanents(3, "Elves")),
         new TapManaDef(Seq.Of("{B}"), new CostDef.Mana("{R}"), Tap: false),
         new TapManaDef(Seq.Of("{B}"), new CostDef.Mana("{R}"), Tap: false, OnceEachTurn: true),
         new TapManaDef(Seq.Of("{R}{R}{R}"), new CostDef.Mana("{R}"), SacrificeSelf: true, Tap: false),
@@ -41,6 +43,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             + ability.ManaGenerated.ToBraceString(),
         _ when ability.PostCostOutput is RecentEntrantPowerTapOutput recent => Recent(recent.Type, recent.Amount),
         _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {ability.ManaGenerated.ToBraceString()}",
+        { Component: { } cost } => $"{cost.Description}: {ability.ManaGenerated.ToBraceString()}",
         { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
         _ => ability.ManaGenerated.ToBraceString(),
     };
@@ -59,6 +62,12 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         frame.Counted is { } counted ? (counted.Type.HasValue ? ["{0}"] : ["{0}", "{0}", "{0}", "{0}", "{0}"]) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
             .Select(output => (frame.Price is { } price ? price.Cost + ":" : "") + (frame.SacrificeSelf ? "sacrificing: " : "")
+                + (frame.MaterialCost switch
+                {
+                    CostDef.Sacrifice sacrifice => $"sacrifice {sacrifice.Noun}: ",
+                    CostDef.TapPermanents tap => $"tap {tap.Object}: ",
+                    _ => "",
+                })
                 + (frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output))];
 
     // CR 707.2. The mana ability is copied; a token entering can immediately change how much it produces.

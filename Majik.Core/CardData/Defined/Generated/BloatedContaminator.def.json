@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BloatedContaminator", "name": "Bloated Contaminator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Beast"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Toxic", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    ]
+  }]}
+}

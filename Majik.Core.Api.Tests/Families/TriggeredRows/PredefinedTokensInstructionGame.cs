@@ -12,8 +12,11 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
     internal override bool MakesDamageCountedTokens(string words) =>
         words.StartsWith("create that many ", StringComparison.Ordinal);
 
+    internal override bool IsControllerOnlyInstruction(string words) => PredefinedTokenWords.Read(words) is not null;
+
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null);
+        MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head)
+            : at is WatchedEntryEventGame ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
 
     internal override IReadOnlyList<string> Words =>
         ["create a Treasure token", "you create a Treasure token", "create a Food token", "create two Food tokens", "investigate",
@@ -21,9 +24,8 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var name = words.Contains("Treasure", StringComparison.Ordinal) ? "Treasure Token"
-            : words.Contains("Food", StringComparison.Ordinal) ? "Food Token"
-            : words.Contains("Blood", StringComparison.Ordinal) ? "Blood Token" : "Clue Token";
+        if (PredefinedTokenWords.Read(words) is { } fixedTokens) return fixedTokens.Watch(game, you);
+        var name = words.Contains("Treasure", StringComparison.Ordinal) ? "Treasure Token" : "Blood Token";
         var tapped = words.Contains(" tapped ", StringComparison.Ordinal);
         var eventAmount = words.StartsWith("create that many ", StringComparison.Ordinal);
         IEnumerable<Permanent> Tokens(Player seat) =>

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BrainFreeze", "name": "Brain Freeze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

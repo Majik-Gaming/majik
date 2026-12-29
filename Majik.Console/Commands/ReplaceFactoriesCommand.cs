@@ -41,7 +41,7 @@ public static partial class ReplaceFactoriesCommand
         """;
 
     /// <summary>One name a factory class registers.</summary>
-    internal sealed record HandWrittenCard(string Card, string TypeName, string? File, Type? Registration = null);
+    internal sealed record HandWrittenCard(string Card, string TypeName, string? File);
 
     /// <summary>What the command makes of one hand-written card. Admitted only with no reason.</summary>
     internal sealed record Assessment(
@@ -93,7 +93,7 @@ public static partial class ReplaceFactoriesCommand
     {
         var names = factory.GetCustomAttributes<CardNameAttribute>(false).Select(a => a.Name).ToArray();
         return names.Where(name => !CardNameAliases.HasAlias(name) || !names.Contains(CardNameAliases.Resolve(name)))
-            .Select(name => new HandWrittenCard(name, factory.Name, null, factory));
+            .Select(name => new HandWrittenCard(name, factory.Name, null));
     }
 
     /// <summary>Each card with every reason it cannot be replaced today; none when it can.</summary>
@@ -113,15 +113,13 @@ public static partial class ReplaceFactoriesCommand
     {
         var reasons = new List<string>();
         var file = card.File ?? sources.Declaring(card.TypeName);
-        if (ImplementedCardNames.InlineFallbackNames.Contains(card.Card))
-            reasons.Add("it is an inline fallback name: without the factory it is built with no controller");
 
         GeneratedCard? generated = null;
         var row = EmbeddedCardRepository.Shared.GetByName(card.Card);
         if (row is null || row.Name != card.Card) reasons.Add("no card of the pool has this name");
         else
         {
-            var result = DefinitionGenerator.GenerateReplacing(row, card.Registration ?? typeof(ReplaceFactoriesCommand));
+            var result = DefinitionGenerator.GenerateReplacing(row);
             generated = result.Card;
             reasons.AddRange(result.Refusals);
         }

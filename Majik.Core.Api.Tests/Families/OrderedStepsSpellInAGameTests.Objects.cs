@@ -141,10 +141,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static partial Regex TokenQuote();
 
     // The quoted ability belongs to the created token. The spell's expected events count the token's creation.
-    private static string[] Clauses(string printed) => TokenQuote()
-        .Replace(printed, quote => quote.Groups["next"].Success ? ". " : "").TrimEnd('.').ToLowerInvariant()
-        .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
-        .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
+    private static string[] Clauses(string printed)
+    {
+        if (IsTopSearch(printed) && printed.IndexOf(". ", StringComparison.Ordinal) is var end and > 0)
+            return [printed[..end], .. Clauses(printed[(end + 2)..])];
+        return TokenQuote().Replace(printed, quote => quote.Groups["next"].Success ? ". " : "").TrimEnd('.').ToLowerInvariant()
+            .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
+            .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
+    }
 
     private const string UntapsTheTeam = "untap all creatures you control";
     private const string TapsOpponents = "tap all creatures your opponents control";

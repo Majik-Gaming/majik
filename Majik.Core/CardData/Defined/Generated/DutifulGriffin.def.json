@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DutifulGriffin", "name": "Dutiful Griffin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{W}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]},
+            "count": 2, "noun": "two enchantments"
+          }
+        ],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

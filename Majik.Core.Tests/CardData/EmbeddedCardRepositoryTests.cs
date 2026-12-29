@@ -197,13 +197,12 @@ public class EmbeddedCardRepositoryTests
     public void Embedded_IsImplemented_DerivedFromFactoryRegistry()
     {
         // Drives the real bundled seed through the production load path,
-        // proving the flag is recomputed from the [CardName] registry
-        // rather than trusted from the gz.
+        // proving the flag is recomputed from the engine's registrations.
         var repo = new EmbeddedCardRepository();
         repo.HasRules("Dovin's Veto").Should().BeTrue(
             "Dovin's Veto is registered by its packed definition");
         repo.HasRules("Forest").Should().BeTrue(
-            "basic lands have inline fallbacks in NamedCardFactory");
+            "basic lands have packed definitions");
     }
 
     [Fact]
@@ -280,7 +279,7 @@ public class EmbeddedCardRepositoryTests
     public void DeriveImplemented_SingleFacedUnimplemented_StillFalse()
     {
         // Regression: ordinary single-faced unimplemented card must not be affected.
-        // Use a name that is definitely not in any factory or inline fallback list.
+        // Use a name that no factory and no definition has.
         var entity = new CardEntity { Name = "Definitely Not A Real Card", IsImplemented = true };
 
         EmbeddedCardRepository.DeriveImplemented(entity)

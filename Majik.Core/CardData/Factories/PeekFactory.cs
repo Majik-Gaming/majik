@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///        caster. Empty library flags the controller for the SBA-driven
 ///        loss (CR 704.5b) via
 ///        <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> — same posture
-///        as <see cref="OptFactory"/> / <see cref="BrainstormFactory"/>.
+///        as <c>Opt</c> / <see cref="BrainstormFactory"/>.
 /// - <b>Illegal target</b> (CR 608.2b): a single illegal target makes the
 ///   whole spell do nothing — including the cantrip draw. Parity with
 ///   <see cref="ThoughtseizeFactory"/>'s fizzle guard.

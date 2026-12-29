@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PhyrexianDigester", "name": "Phyrexian Digester",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Construct"],
+      "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

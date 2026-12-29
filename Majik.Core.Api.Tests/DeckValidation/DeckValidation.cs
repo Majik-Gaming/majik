@@ -54,7 +54,15 @@ public static class DeckValidation
     /// as its <c>family:</c> citation.</summary>
     public static ILookup<(string Card, int Line), string> Proofs() => Proofs(CardFilter.Unfiltered);
 
-    internal static ILookup<(string Card, int Line), string> Proofs(CardFilter filter)
+    /// <summary>The proofs of the whole pool, read once per process: they follow from the code and the card
+    /// data alone, and reading them replays games. The deck tables alone asked for them a dozen times.</summary>
+    private static readonly Lazy<ILookup<(string Card, int Line), string>> WholePool =
+        new(() => OutsideAnyTest.Run(() => Read(CardFilter.Unfiltered)));
+
+    internal static ILookup<(string Card, int Line), string> Proofs(CardFilter filter) =>
+        filter.IsActive ? Read(filter) : WholePool.Value;
+
+    private static ILookup<(string Card, int Line), string> Read(CardFilter filter)
     {
         var printed = filter.IsActive ? filter.Of(Families.FamilyCards.PoolLines(), row => row.Card.Name) : null;
         var byFamily = Families.FamilyRegistry.LineFamilies

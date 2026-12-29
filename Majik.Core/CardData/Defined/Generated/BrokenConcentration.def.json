@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BrokenConcentration", "name": "Broken Concentration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{3}{U}"}}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

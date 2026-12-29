@@ -1,4 +1,6 @@
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -11,4 +13,9 @@ public sealed class InfectFamily() : WholeLineFamily("infect", "CR 702.90", "CR 
             : null;
 
     protected override string? PrintLine(LineReading reading) => reading.Parameters == "this" ? "Infect" : null;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        reading is { Family: "infect", Parameters: "this", Self: null, Rest: null }
+            ? Seq.Of<AbilityDef>(new AbilityDef.Keyword("Infect"))
+            : null;
 }

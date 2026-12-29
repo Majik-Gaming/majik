@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chronomancer	hash	9ade880dc492567d	
+Chronomancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Necron Wizard 1/1
+Chronomancer	1	family:combat-keyword(flying)	Flying
+Chronomancer	2	family:simple-activation(draw;Atomic Transmutation — {1}%2C {T}%2C Sacrifice another artifact: Draw a card.)	Atomic Transmutation — {1}, {T}, Sacrifice another artifact: Draw a card.
+Chronomancer	3	family:unearth({2}{B})	Unearth {2}{B}

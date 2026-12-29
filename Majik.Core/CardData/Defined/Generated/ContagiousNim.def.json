@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ContagiousNim", "name": "Contagious Nim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Zombie"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

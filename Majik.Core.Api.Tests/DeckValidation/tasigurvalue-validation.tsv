@@ -34,7 +34,7 @@ Consider	2	LinesBesideKeywordActionsInAGameTests.ACantrip_DrawsOneCard_AfterItsA
 Counterspell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
 Counterspell	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
 Cultivate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
-Cultivate	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+Cultivate	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand, family:land-search-spell(split;basic land;those cards;up to 2)	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
 Deadly Dispute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
 Deadly Dispute	1	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure, family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
 Deadly Dispute	2	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure, family:ordered-steps-spell(draw two cards and create a Treasure token)	Draw two cards and create a Treasure token.
@@ -101,7 +101,7 @@ Hedge Maze	1	LinesBesideKeywordActionsInAGameTests.ASurveilLand_EntersTapped, fa
 Hedge Maze	2	family:surveil(you;1;this enters)	When this land enters, surveil 1.
 Island	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Basic Land — Island
 Kodama's Reach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery — Arcane
-Kodama's Reach	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+Kodama's Reach	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand, family:land-search-spell(split;basic land;those cards;up to 2)	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
 Llanowar Elves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Druid 1/1
 Llanowar Elves	1	family:tap-for-mana(G)	{T}: Add {G}.
 Merfolk Branchwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Merfolk Scout 2/1
@@ -109,7 +109,7 @@ Merfolk Branchwalker	1	family:explore(it;1;this enters)	When this creature enter
 Misty Rainforest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Misty Rainforest	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Forest or Island)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.
 Mystical Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
-Mystical Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, PoolWideningCardsInAGameTests.ATutor_ThatFindsNothing_StillShuffles	Search your library for an instant or sorcery card, reveal it, then shuffle and put that card on top.
+Mystical Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, PoolWideningCardsInAGameTests.ATutor_ThatFindsNothing_StillShuffles, family:land-search-spell(top;instant or sorcery;it;that card)	Search your library for an instant or sorcery card, reveal it, then shuffle and put that card on top.
 Nature's Claim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
 Nature's Claim	1	FactorySpellsInAGameTests.NaturesClaim_DestroysAnArtifactOrEnchantment_AndItsControllerGainsFour	Destroy target artifact or enchantment. Its controller gains 4 life.
 Negate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
@@ -214,7 +214,7 @@ Underground Mortuary	2	DeckLandLinesInAGameTests.ASurveilLand_EntersTapped_AndSu
 Up the Beanstalk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
 Up the Beanstalk	1	PoolWideningCardsInAGameTests.UpTheBeanstalk_CountsTheXOfASpell, PoolWideningCardsInAGameTests.UpTheBeanstalk_DrawsAsItEnters_AndForEachManaValueFiveSpell	When this enchantment enters and whenever you cast a spell with mana value 5 or greater, draw a card.
 Vampiric Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
-Vampiric Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop	Search your library for a card, then shuffle and put that card on top. You lose 2 life.
+Vampiric Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, family:ordered-steps-spell(search your library for a card; then shuffle and put that card on top. You lose 2 life)	Search your library for a card, then shuffle and put that card on top. You lose 2 life.
 Verdant Catacombs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Verdant Catacombs	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Swamp or Forest)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.
 Walking Ballista	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X} Artifact Creature — Construct 0/0
@@ -235,7 +235,7 @@ Windswept Heath	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnother
 Wooded Foothills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Wooded Foothills	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Mountain or Forest)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.
 Worldly Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
-Worldly Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, PoolWideningCardsInAGameTests.ATutor_ThatFindsNothing_StillShuffles	Search your library for a creature card, reveal it, then shuffle and put the card on top.
+Worldly Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, PoolWideningCardsInAGameTests.ATutor_ThatFindsNothing_StillShuffles, family:land-search-spell(top;creature;it;the card)	Search your library for a creature card, reveal it, then shuffle and put the card on top.
 Wurmcoil Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Phyrexian Wurm 6/6
 Wurmcoil Engine	1	EldraziTronSideboardSpellsInAGameTests.WurmcoilEngine_DeathtouchLifelink_ThenWhenItDies_TwoThreeThreeWurmTokens_OneDeathtouchOneLifelink, family:combat-keyword(deathtouch;lifelink)	Deathtouch, lifelink
 Wurmcoil Engine	2	EldraziTronSideboardSpellsInAGameTests.WurmcoilEngine_DeathtouchLifelink_ThenWhenItDies_TwoThreeThreeWurmTokens_OneDeathtouchOneLifelink, family:triggered(watched-event;When ~ dies^ create a 3/3 colorless Phyrexian Wurm artifact creature token with deathtouch and a 3/3 colorless Phyrexian Wurm artifact creature token with lifelink.)	When this creature dies, create a 3/3 colorless Phyrexian Wurm artifact creature token with deathtouch and a 3/3 colorless Phyrexian Wurm artifact creature token with lifelink.

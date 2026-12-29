@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KrarkClanStoker", "name": "Krark-Clan Stoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{R}"],
+      "materialCost": {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Artifact"},
+        "count": 1, "noun": "an artifact"
+      }
+    }]
+  }]}
+}

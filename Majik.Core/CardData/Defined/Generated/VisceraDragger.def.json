@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VisceraDragger", "name": "Viscera Dragger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Ogre", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{1}{B}"}
+    ]
+  }]}
+}

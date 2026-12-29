@@ -1,5 +1,5 @@
 card	line	proved by	text
 Phyrexian Crusader	hash	7cea8a442a250c72	
-Phyrexian Crusader	0	-	{1}{B}{B} Creature — Phyrexian Zombie Knight 2/2
-Phyrexian Crusader	1	-	First strike, protection from red and from white
+Phyrexian Crusader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Phyrexian Zombie Knight 2/2
+Phyrexian Crusader	1	family:intrinsic-color-protection(first strike;red;white)	First strike, protection from red and from white
 Phyrexian Crusader	2	family:infect(this)	Infect

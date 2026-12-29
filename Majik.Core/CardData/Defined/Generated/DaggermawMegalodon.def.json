@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DaggermawMegalodon", "name": "Daggermaw Megalodon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Shark"], "power": 5, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Island"}]
+      }
+    ]
+  }]}
+}

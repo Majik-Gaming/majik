@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AvatarOfHope", "name": "Avatar of Hope",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{W}{W}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 4, "toughness": 9
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 6,
+        "requirement": {"$type": "PlayerCount", "who": "You", "measure": "Life", "comparison": "AtMost",
+          "count": 3
+        }
+      },
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.BlockPermission", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": null}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

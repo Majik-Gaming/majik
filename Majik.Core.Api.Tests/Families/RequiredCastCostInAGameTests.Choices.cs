@@ -193,7 +193,7 @@ public sealed partial class RequiredCastCostInAGameTests
     private static Card PlaceGenerated(TestGame game, string name, ZoneType zone = ZoneType.Hand)
     {
         var row = CardData.EmbeddedCardRepository.Shared.GetByName(name)!;
-        var result = CardText.DefinitionGenerator.GenerateReplacing(row, typeof(RequiredCastCostInAGameTests));
+        var result = CardText.DefinitionGenerator.GenerateReplacing(row);
         Assert.True(result.Card is not null, string.Join("\n", result.Refusals));
         return game.Place(game.Alice, (Card)Definitions.DefinitionBuild.Build(result.Card!.Definition, game.Alice), zone);
     }

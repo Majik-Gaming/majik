@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "JasperaSentinel", "name": "Jaspera Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Rogue"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "materialCost": {"$type": "TapPermanents", "noun": "creature", "count": 1}
+      }
+    ]
+  }]}
+}

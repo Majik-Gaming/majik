@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// typed <see cref="Instant"/> with the correct printed cost without
 /// hitting the DB, and so the spell-definition is reachable via a stable
 /// entry point (mirrors Sylvan Scrying /
-/// <see cref="MysticalTutorFactory"/>).
+/// Mystical Tutor).
 ///
 /// Eladamri's Call is the Bant/Naya creature-toolbox tutor of choice in
 /// formats where Modern Horizons 2's reprint legalised it for Modern. {G}{W}

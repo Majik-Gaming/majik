@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -16,11 +17,15 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 /// cast before it this turn (CR 702.40a).</summary>
 internal sealed class HoldPayableCounter() : CastHold(51, 36)
 {
-    internal override bool Holds(ref CastHoldQuestion cast)
+    internal override bool Holds(ref CastHoldQuestion cast) =>
+        PaymentOf(TargetEffect.PrintedEffect(cast.Card)) is not null
+        && cast.Definition is { } definition && Holds(cast, definition);
+
+    // CR 700.2c — a mode's spell definition has its own target slots. Reuse the mode's public target pools.
+    internal static bool Holds(CastHoldQuestion cast, SpellDefinition definition, int? x = null,
+        IReadOnlyList<IReadOnlyList<object>>? pools = null)
     {
-        if (PaymentOf(TargetEffect.PrintedEffect(cast.Card)) is null) return false;
-        if (cast.Definition is not { } definition
-            || PaymentOf(definition.Effect) is not
+        if (PaymentOf(definition.Effect) is not
             {
                 Price: var price, Who: Affected.StackTargetController payer, Otherwise: EffectDef.CounterSpell counter,
             }
@@ -30,15 +35,16 @@ internal sealed class HoldPayableCounter() : CastHold(51, 36)
 
         var game = cast.Game;
         var caster = cast.Self;
-        int? x = null;
-        if (price is CostDef.CountedMana { Amount: QuantityDef.X })
+        if (x is null && price is CostDef.CountedMana { Amount: QuantityDef.X })
         {
             x = AimedByXPolicy.FindX(game, cast.Card, definition, cast.Alternative, cast.Additional, null, _ => true);
             if (x is null) return true;
         }
         var asked = TimesAsked(game, cast.Card);
-        var chooser = new TargetChooser(caster, cast.Card, SourceIsSpell: true);
-        var candidates = TargetEvaluator.Candidates(definition.TargetRequests[counter.Slot].Spec, game, chooser);
+        var candidates = pools is null
+            ? TargetEvaluator.Candidates(definition.TargetRequests[counter.Slot].Spec, game,
+                new TargetChooser(caster, cast.Card, SourceIsSpell: true))
+            : pools[counter.Slot];
         foreach (var candidate in candidates)
         {
             if (candidate is not ISpell spell || spell.Controller == caster || caster.Game?.AreOpponents(caster.Id, spell.Controller.Id) == false

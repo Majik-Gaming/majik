@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -117,7 +118,8 @@ public sealed class TapCostClassGuardTests
     /// <summary>A card with another tap cost: a board on which it can be paid,
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
-    private sealed record TapCard(string Name, string[] Payable, string[]? Short, bool CreatureDied = false);
+    private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield,
+        bool CreatureDied = false);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -152,9 +154,12 @@ public sealed class TapCostClassGuardTests
         new("Collation Trimatrix", ["Memnite", "Memnite"], ["Memnite"]),
         new("Crackling Perimeter", ["Boros Guildgate"], ["Forest"]),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
+        new("Deathless Ancient", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"],
+            ["Woodland Changeling", "Woodland Changeling"], ZoneType.Graveyard),
         new("Cryptbreaker", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Drowner of Secrets", [], null),
         new("Hair-Strung Koto", ["Memnite"], []),
+        new("Heap Gate", ["Boros Guildgate", "Wastes"], ["Forest", "Wastes"]),
         new("Honor-Worn Shaku", ["Isamaru, Hound of Konda"], []),
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
@@ -162,6 +167,7 @@ public sealed class TapCostClassGuardTests
         new("Saradoc, Master of Buckland", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Myr Turbine", [.. Enumerable.Repeat("Alpha Myr", 5)], [.. Enumerable.Repeat("Alpha Myr", 4)]),
         new("Network Terminal", ["Memnite", "Wastes"], ["Wastes"]),
+        new("Prosperous Partnership", ["Memnite", "Memnite", "Memnite"], ["Memnite", "Memnite"]),
         new("Shadow Stinger", ["Woodland Changeling"], []),
         new("Shao Jun", ["Memnite", "Memnite"], ["Memnite"]),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
@@ -229,7 +235,9 @@ public sealed class TapCostClassGuardTests
             .Select(c => c.Name)
             .ToList();
 
-        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Should().BeEmpty(
+        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Where(name =>
+            NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability =>
+                ability is TapManaDef { MaterialCost: CostDef.TapPermanents })) != true).Should().BeEmpty(
             "a new card that taps untapped permanents as a cost is added to this guard");
     }
 
@@ -251,8 +259,8 @@ public sealed class TapCostClassGuardTests
         {
             foreach (var (board, expected) in Boards(card))
             {
-                var t = Table(card.Name, board);
-                var source = (Permanent)t.In(t.Alice, ZoneType.Battlefield, card.Name);
+                var t = Table(card.Name, board, card.Zone);
+                var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
                 var ids = source.Abilities.OfType<ActivatedAbility>()
                     .Where(a => a.Costs.OfType<ITapChoiceCost>().Any())
                     .Select(a => a.Id)
@@ -348,6 +356,7 @@ public sealed class TapCostClassGuardTests
         if (card.Short is { } unpayable) yield return (unpayable, false);
     }
 
-    private static LiveTable Table(string card, string[] board) =>
-        LiveTable.Create(new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
+    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield) =>
+        LiveTable.Create(zone == ZoneType.Graveyard ? new Seat(Battlefield: board, Graveyard: [card])
+            : new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
 }

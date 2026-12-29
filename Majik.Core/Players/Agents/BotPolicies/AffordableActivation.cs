@@ -7,6 +7,7 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability)
         => TapCostPolicy.HasCountedTap(ability) || GraveyardReturnPolicy.Judges(ability)
+            || LifeGainRiderPolicy.JudgesProhibition(ability)
             ? new Game.Offering.OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is null
                 && TapCostPolicy.WorthActivating(ability, game)
             : ability.Costs.All(cost => cost.CanPay(self));

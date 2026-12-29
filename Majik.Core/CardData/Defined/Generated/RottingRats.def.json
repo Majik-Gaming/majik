@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RottingRats", "name": "Rotting Rats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Rat"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{1}{B}"}
+    ]
+  }]}
+}

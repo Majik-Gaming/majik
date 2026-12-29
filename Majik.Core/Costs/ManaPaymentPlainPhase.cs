@@ -143,8 +143,8 @@ public sealed partial class ManaPaymentResolver
     /// Null means an unspecified object could leave, so its order must be kept.</summary>
     private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups, IReadOnlyList<HashSet<Permanent>> sacrificeVictims)
     {
-        // The payment projects a declared sacrifice by selecting from its
-        // opening candidates and removing any that have already left.
+        // Opening candidates bound departures only after their eligibility
+        // has been proved stable through those departures and other costs.
         HashSet<ICard>? departing = sacrificeVictims.Count == 0 ? null
             : sacrificeVictims.SelectMany(set => set).ToHashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var group in groups)

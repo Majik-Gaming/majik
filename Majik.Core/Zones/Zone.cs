@@ -149,6 +149,27 @@ public class Zone : IZone
         for (var i = 0; i < order.Count; i++) _cards[i] = order[i];
     }
 
+    // CR 701.24b. Exclude the found card from the shuffle and finish the order
+    // before any observer can see the top. No card leaves the library.
+    internal void ShufflePuttingOnTop(GameRandom random, ICard found)
+    {
+        var index = _cards.IndexOf(found);
+        if (index < 0)
+        {
+            Shuffle(random);
+            return;
+        }
+
+        for (var i = 0; i < _cards.Count; i++)
+            if (i != index || index != 0) ReorderLibraryCard(_cards[i]);
+        if (index > 0)
+        {
+            _cards.RemoveAt(index);
+            _cards.Insert(0, found);
+        }
+        random.Shuffle(_cards, start: 1);
+    }
+
     // The selected objects are already here and remain here (CR 401.4, 701.20d).
     // Compact once, preserving every unselected slot's relative order.
     internal void ReorderToBottom(List<ICard> order)

@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   via <see cref="Majik.Core.Zones.LibraryShuffle.ShuffleLibrary"/>
 ///   (CR 701.20a). Deterministic first-pick fallback when no agent is
 ///   registered (same posture as
-///   <see cref="MysticalTutorFactory"/> / <see cref="SearchSpellFactory"/>).
+///   Mystical Tutor / <see cref="SearchSpellFactory"/>).
 /// - <b>Mode 2 — wishboard tutor (CR 408)</b>: delegates to the new
 ///   <see cref="WishTutorEffect"/> primitive with
 ///   <see cref="WishTutorEffect.Predicates.AnyCard"/>. The wishboard

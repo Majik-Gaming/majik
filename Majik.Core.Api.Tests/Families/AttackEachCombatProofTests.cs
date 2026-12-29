@@ -160,14 +160,23 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Mishra's Juggernaut")]
-    [InlineData("Phyrexian Juggernaut")]
+    [InlineData(null)]
     [InlineData("Ulamog's Crusher")]
-    public void RebindingEitherBuildRouteLeavesOneIntrinsicMarker(string name)
+    [InlineData("Phyrexian Juggernaut")]
+    public void RebindingEitherBuildRouteLeavesOneIntrinsicMarker(string? name)
     {
         using var game = new TestGame();
-        var card = Table.Of(game).Put(name);
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
+        var row = name is null
+            ? new CardEntity { Name = "Fixture Juggernaut", TypeLine = "Artifact Creature — Juggernaut", OracleText = Sentence }
+            : EmbeddedCardRepository.Shared.GetByName(name)!;
+        var card = name is null
+            ? game.Place(game.Alice, new Creature(row.Name, "{4}", 4, 4))
+            : Table.Of(game).Put(name);
+        if (name is null || !GeneratedCardInventory.Contains(name))
+        {
+            KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
+            KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
+        }
         Assert.Single(card.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == CombatAbilities.AttacksEachCombat);
     }
 

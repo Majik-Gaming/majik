@@ -311,9 +311,9 @@ public sealed class ConspiracyTheoristInAGameTests
         game.AddMana(game.Alice, "UR");
         agent.QueueFromHand(temper);
         agent.QueueFromHand(memnite);
-        agent.QueueTargets([]);
         (await game.CastAsync(game.Alice, charm)).Should().BeTrue();
         await game.ResolveAsync();
+        agent.TargetRequestsSeen.Should().BeEmpty("Izzet Charm's draw-and-discard mode has no target");
 
         if (!madnessFirst)
         {
@@ -378,6 +378,5 @@ public sealed class ConspiracyTheoristInAGameTests
         agent.QueueFromHand(first);
         agent.QueueFromHand(second);
         agent.QueueMode(2);
-        agent.QueueTargets([]);
     }
 }

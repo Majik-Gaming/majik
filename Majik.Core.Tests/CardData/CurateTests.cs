@@ -1,18 +1,18 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Tests.Helpers;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="CurateFactory"/>.
+/// Unit tests for <c>Curate</c>.
 ///
 /// Curate (Theros Beyond Death, {1}{U}, Instant):
 ///   "Surveil 2. Draw a card." — surveil 2 then draw 1, via the shared
@@ -32,7 +32,7 @@ public class CurateTests : IDisposable
     [Fact]
     public void Curate_HasExpectedShape()
     {
-        var card = CurateFactory.Create(_alice);
+        var card = NamedCardFactory.Create("Curate", _alice);
 
         card.Name.Should().Be("Curate");
         card.ManaCost.Should().Be("{1}{U}");
@@ -62,8 +62,7 @@ public class CurateTests : IDisposable
         var t2 = SeedLibraryCard("T2");
         var next = SeedLibraryCard("Next");
 
-        var effect = CurateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Curate", _alice);
 
         _alice.Zones.Graveyard.GetCards().Should().Equal(new[] { t1, t2 });
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { next });
@@ -87,8 +86,7 @@ public class CurateTests : IDisposable
             TopOrder: new ICard[] { t1, t2 }));
         AgentRegistry.Set(_alice, agent);
 
-        var effect = CurateFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Curate", _alice);
 
         _alice.Zones.Graveyard.GetCards().Should().BeEmpty();
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { t1 });
@@ -99,8 +97,7 @@ public class CurateTests : IDisposable
     [Fact]
     public void Curate_Resolve_EmptyLibrary_GracefulNoOp_FlagsDrawFromEmpty()
     {
-        var effect = CurateFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        Action act = () => ContextResolve.ResolveUntargetedSpell("Curate", _alice);
 
         act.Should().NotThrow();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();

@@ -1,6 +1,0 @@
-{
-  "name": "Goldvein Pick",
-  "types": ["Artifact"],
-  "subtypes": ["Equipment"],
-  "manaCost": "{2}"
-}

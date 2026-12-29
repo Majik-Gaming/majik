@@ -11,6 +11,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -282,6 +283,14 @@ public sealed class EntersTriggerLookBackInventoryTests
             new Seat(Hand: Hand, Battlefield: oppositeBoard,
                 Graveyard: Graveyard, Library: Library));
         t.KeepOpeningHands = witness is not null;
+        if (Regex.IsMatch(oracle, EntersSelf + @"(?: or dies)?, proliferate\.", EntersSelf.Options))
+        {
+            var recipient = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
+            recipient.Counters.Add(CounterType.PlusOnePlusOne);
+            t.ChoiceAnswer = prompt => prompt.Label?.StartsWith("Proliferate", StringComparison.Ordinal) == true
+                && prompt.ChoiceOptions?.Any(option => option.Id == recipient.InstanceId) == true
+                    ? new ChoiceCommand(prompt.ChoiceView!.Kind, [recipient.InstanceId]) : null;
+        }
         // CR 701.25a: make a plain enters surveil visible in the snapshot used for comparison.
         t.SurveilToGraveyard = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.Any(ability => ability is
             TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;

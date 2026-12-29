@@ -19,6 +19,8 @@ namespace Majik.Core.Tests.CardText;
 /// <summary>Checks the stored definition values after decoding, independently of the C# renderer.</summary>
 internal static class GeneratedDataReview
 {
+    private static readonly ZoneKeywordFamily ZoneKeywords = new();
+
     [Flags]
     private enum ReferenceScope { Card = 0, Attachment = 1, Bearer = 2 }
 
@@ -92,12 +94,15 @@ internal static class GeneratedDataReview
         (AbilityDef.Keyword, nameof(AbilityDef.Keyword.Name)) =>
             IsPlainKeyword(text) || IsProtection(text) || KeywordMarkers.IsIntrinsicCombatMarker(text)
             || text is KeywordMarkers.Uncounterable or KeywordMarkers.Uncopiable,
+        (ZoneKeywordDef zone, nameof(ZoneKeywordDef.Parameter)) =>
+            PrintedLines.Of(row).Any(line => ZoneKeywords.ReadKeywords(row, line.Text)?.Contains(zone.AsPrinted()) == true),
         (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
             or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
-            or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword)) => IsPlainKeyword(text),
+            or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
+            or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
         (ProtectionGrantDef, "Text") => ProtectionGrantDef.Read(text) is not null,
@@ -135,7 +140,7 @@ internal static class GeneratedDataReview
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
-            or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
+            or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
             or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
             or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope, token),
         _ => false,

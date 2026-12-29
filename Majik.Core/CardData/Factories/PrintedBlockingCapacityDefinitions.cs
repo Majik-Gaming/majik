@@ -1,7 +1,5 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -13,14 +11,6 @@ public static partial class AnuridSwarmsnapperDefinition
         .WithKeyword("Reach")
         .Activated(static cost => cost.Mana("{1}{G}"), static _ => { },
             new EffectDef.BlockCapacityThisTurn(new Affected.ThisObject(), 1));
-}
-
-[CardName("Foriysian Brigade")]
-public static partial class ForiysianBrigadeDefinition
-{
-    public static CardDefinition Definition { get; } = CardDefinition.Creature("Foriysian Brigade", "{3}{W}", 2, 4)
-        .WithSubtypes(CardSubtype.Human, CardSubtype.Soldier)
-        .WithAbility(RuleEffects.AdditionalBlocks(Selector.Source, 1));
 }
 
 [CardName("Luminous Guardian")]
@@ -46,22 +36,4 @@ public static partial class MountedArchersDefinition
         .WithKeyword("Reach")
         .Activated(static cost => cost.Mana("{W}"), static _ => { },
             new EffectDef.BlockCapacityThisTurn(new Affected.ThisObject(), 1));
-}
-
-[CardName("Two-Headed Giant of Foriys")]
-public static partial class TwoHeadedGiantOfForiysDefinition
-{
-    public static CardDefinition Definition { get; } = CardDefinition.Creature("Two-Headed Giant of Foriys", "{4}{R}", 4, 4)
-        .WithSubtype(CardSubtype.Giant)
-        .WithKeyword("Trample")
-        .WithAbility(RuleEffects.AdditionalBlocks(Selector.Source, 1));
-}
-
-[CardName("Wall of Glare")]
-public static partial class WallOfGlareDefinition
-{
-    public static CardDefinition Definition { get; } = CardDefinition.Creature("Wall of Glare", "{1}{W}", 0, 5)
-        .WithSubtype(CardSubtype.Wall)
-        .WithKeyword("Defender")
-        .WithAbility(RuleEffects.UnlimitedBlocks(Selector.Source));
 }

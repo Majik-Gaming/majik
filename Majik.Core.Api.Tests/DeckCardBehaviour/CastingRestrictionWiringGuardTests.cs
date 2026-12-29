@@ -30,7 +30,6 @@ public sealed class CastingRestrictionWiringGuardTests
     /// resolves. Each has a real-game test, or is refused as not playable.</summary>
     private static readonly string[] AsItResolves =
     [
-        "Hope of Ghirapur",       // NamedSpellBlockInAGameTests
         "Irencrag Feat",          // refused
         "Mistrise Village",       // "your next spell can't be countered": restricts no cast
         "Orim's Chant",           // CastingRestrictionsInAGameTests

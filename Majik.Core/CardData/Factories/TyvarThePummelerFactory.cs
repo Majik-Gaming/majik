@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// abilities are layered on here — the JSON <c>AbilityDefinition</c> schema
 /// doesn't express a tap-another-creature cost nor a dynamic team pump, so
 /// they live in the factory (same posture as
-/// <see cref="AdantoVanguardFactory"/> / <see cref="HoldoutSettlementFactory"/>).
+/// <see cref="AdantoVanguardFactory"/> / <c>Holdout Settlement</c>).
 ///
 /// ## Implemented (v1)
 /// - <b>"Tap another untapped creature you control: Tyvar gains

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Citanul Stalwart	hash	7a8b73cb22d6ead9	
+Citanul Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Druid Soldier 1/1
+Citanul Stalwart	1	family:material-for-mana({T}%2C Tap an untapped artifact or creature you control: Add one mana of any color.)	{T}, Tap an untapped artifact or creature you control: Add one mana of any color.

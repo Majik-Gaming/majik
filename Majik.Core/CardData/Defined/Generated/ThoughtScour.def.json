@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ThoughtScour", "name": "Thought Scour",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

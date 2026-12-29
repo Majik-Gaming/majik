@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "KykarWindsFury", "name": "Kykar, Wind's Fury",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}{W}", "types": ["Creature"], "subtypes": ["Bird", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{R}"], "tap": false,
+        "materialCost": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Spirit"},
+          "count": 1, "noun": "a Spirit"
+        }
+      }
+    ]
+  }]}
+}

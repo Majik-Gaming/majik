@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Level 1 — token-ETB draw, once each turn</b> (CR 603.1 / 603.2c):
 ///   a <see cref="TriggeredAbility"/> over <see cref="CardMovedEvent"/> that
 ///   fires when a token (<see cref="Permanent.IsToken"/> — the same probe
-///   <see cref="AnointerPriestFactory"/> uses) the controller controls enters
+///   <c>Anointer Priest</c> uses) the controller controls enters
 ///   the battlefield. "This ability triggers only once each turn" is
 ///   <see cref="TriggeredAbility.OnceEachTurnLine"/>. Level-1
 ///   abilities are unconditional (a Class enters at level 1 with its level-1

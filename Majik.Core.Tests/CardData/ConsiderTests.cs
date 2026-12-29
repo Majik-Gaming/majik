@@ -1,18 +1,18 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Tests.Helpers;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ConsiderFactory"/>.
+/// Unit tests for <c>Consider</c>.
 ///
 /// Consider (Innistrad: Midnight Hunt, {U}, Instant):
 ///   "Look at the top card of your library. You may put that card into your
@@ -43,7 +43,7 @@ public class ConsiderTests : IDisposable
     [Fact]
     public void Consider_HasExpectedShape()
     {
-        var card = ConsiderFactory.Create(_alice);
+        var card = NamedCardFactory.Create("Consider", _alice);
 
         card.Name.Should().Be("Consider");
         card.ManaCost.Should().Be("{U}");
@@ -74,8 +74,7 @@ public class ConsiderTests : IDisposable
         var next = SeedLibraryCard("Next");
         var third = SeedLibraryCard("Third");
 
-        var effect = ConsiderFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Consider", _alice);
 
         _alice.Zones.Graveyard.GetCards().Should().Equal(new[] { top });
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { next });
@@ -100,8 +99,7 @@ public class ConsiderTests : IDisposable
             TopOrder: new[] { (ICard)top }));
         AgentRegistry.Set(_alice, agent);
 
-        var effect = ConsiderFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Consider", _alice);
 
         _alice.Zones.Graveyard.GetCards().Should().BeEmpty();
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { top });
@@ -116,8 +114,7 @@ public class ConsiderTests : IDisposable
         // No library cards. Surveil short-circuits (peek empty); the draw
         // step flags the player for the draw-from-empty SBA but does not
         // throw. Hand and graveyard remain empty.
-        var effect = ConsiderFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        Action act = () => ContextResolve.ResolveUntargetedSpell("Consider", _alice);
 
         act.Should().NotThrow();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();

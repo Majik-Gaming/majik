@@ -39,14 +39,14 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flying — keyword ability (CR 702.9).</b> Wired as a
 ///   <see cref="KeywordAbility"/> marker so combat code reads it the same way
 ///   it reads every other printed Flying creature (mirrors
-///   <see cref="SpriteDragonFactory"/> / <see cref="HopeOfGhirapurFactory"/>);
+///   <see cref="SpriteDragonFactory"/> and Hope of Ghirapur);
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasFlying"/> returns true.
 ///
 /// - <b>Damage-linked dies trigger (CR 603.1 / 603.2e).</b>
 ///   "Whenever a creature dealt damage by this creature this turn dies, put a
 ///   +1/+1 counter on this creature." Implemented as a per-instance,
 ///   per-turn tracker over the event bus (same posture as
-///   <see cref="HopeOfGhirapurFactory"/>'s damaged-players set, but keyed on
+///   Hope of Ghirapur's damage history, keyed here on
 ///   creature <see cref="ICard.InstanceId"/>):
 ///     1. A <see cref="DamageDealtEvent"/> handler stamps the
 ///        <c>InstanceId</c> of every creature Sengir deals damage to into a

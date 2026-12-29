@@ -244,8 +244,8 @@ public class CastPromptDeadEndTests
         // answer is refused with the reason and the mana prompt stays open
         // (#3708); she cancels and keeps priority, instead of losing it to a
         // forced pass.
-        var (facade, lands) = Game(("Mountain", CardSubtype.Mountain), ("Island", CardSubtype.Island));
-        var opt = InHand(facade, new Instant("Opt", "{U}"));
+        var (facade, lands) = Game(["Opt"], ("Mountain", CardSubtype.Mountain), ("Island", CardSubtype.Island));
+        var opt = (Card)facade.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Opt");
         await Drive(facade, opt, _ => null, payWith: new[] { lands["Mountain0"].InstanceId });
 
         _zoneAfterCast.Should().Be(ZoneType.Hand);
@@ -258,11 +258,11 @@ public class CastPromptDeadEndTests
     [Fact]
     public async Task TheModePrompt_OfACast_AcceptsCancel()
     {
-        var (facade, _) = Game(("Island", CardSubtype.Island), ("Mountain", CardSubtype.Mountain));
-        var charm = InHand(facade, new Instant("Izzet Charm", "{U}{R}"));
+        var (facade, _) = Game(["Izzet Charm"], ("Island", CardSubtype.Island), ("Mountain", CardSubtype.Mountain));
+        var charm = (Card)facade.Alice.Zones.Hand.GetCards().Single(card => card.Name == "Izzet Charm");
         PromptDto? modes = null;
 
-        await Drive(facade, charm, p =>
+        var seen = await Drive(facade, charm, p =>
         {
             if (p.ModeOptions == null) return null;
             modes ??= p;
@@ -271,6 +271,9 @@ public class CastPromptDeadEndTests
 
         modes.Should().NotBeNull("Izzet Charm's draw mode is always choosable");
         modes!.ExpectedKinds.Should().Contain(nameof(CancelCastCommand));
+        // CR 601.2b, 601.2c, 601.2h: cancelling the mode choice prevents choosing targets or paying.
+        seen.Should().NotContain(prompt => prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+            || prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)));
         _zoneAfterCast.Should().Be(ZoneType.Hand);
     }
 

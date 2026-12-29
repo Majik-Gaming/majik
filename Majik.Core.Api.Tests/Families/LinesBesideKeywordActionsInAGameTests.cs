@@ -50,10 +50,12 @@ public sealed class LinesBesideKeywordActionsInAGameTests
     [Theory]
     [Validates("Consider", 2)]
     [Validates("Curate", 2)]
+    [Validates("Mental Note", 2)]
     [Validates("Opt", 2)]
     [Validates("Thought Scour", 2)]
     [InlineData("Consider", "U")]
     [InlineData("Curate", "1U")]
+    [InlineData("Mental Note", "U")]
     [InlineData("Opt", "U")]
     [InlineData("Thought Scour", "U")]
     public async Task ACantrip_DrawsOneCard_AfterItsAction(string name, string mana)
@@ -62,7 +64,7 @@ public sealed class LinesBesideKeywordActionsInAGameTests
             new TestSeat(Deck: ["Mountain", "Island", "Swamp", "Forest", "Plains"]),
             new TestSeat(Deck: ["Wastes", "Wastes", "Wastes"]));
         var top = game.Alice.Zones.Library.GetCards().Take(3).ToList();
-        // The action moves the top card away (Thought Scour: two of Alice's own),
+        // The action moves the top card away (Mental Note and Thought Scour: two of Alice's own),
         // so the draw takes the next one.
         if (name == "Opt") game.Script(game.Alice).QueueScryDecision(new ScryAction.ScryDecision([top[0]], []));
         if (name == "Consider") game.Script(game.Alice).QueueSurveilDecision(new SurveilAction.SurveilDecision([top[0]], []));

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EvolutionSage", "name": "Evolution Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "KeywordAction", "action": "Proliferate"},
+      "word": "Landfall"
+    }]
+  }]}
+}

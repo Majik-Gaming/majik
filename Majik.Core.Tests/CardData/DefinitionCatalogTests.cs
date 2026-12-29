@@ -13,16 +13,14 @@ public sealed class DefinitionCatalogTests
     private const string Resource = "catalog-test.definitions.pack";
 
     // Whichever hand-written card comes first: their number only falls, so none is named here.
-    private static (string Name, string Factory) HandWrittenCard => GeneratedCardInventory.HandWrittenTypes
+    private static string HandWrittenCard => GeneratedCardInventory.HandWrittenTypes
         .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
         .OrderBy(t => t.Name, StringComparer.Ordinal)
-        .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>()
-            .Select(a => (a.Name, t.Name)))
-        .First();
+        .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>())
+        .First().Name;
 
     [Theory]
     [InlineData("Assaultron Invader", "alias")]
-    [InlineData("Wastes", "inline fallback")]
     public void OtherCompiledRegistrationsAlsoReserveNames(string name, string origin)
     {
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
@@ -34,7 +32,7 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void CompiledClassesAlsoReserveNames()
     {
-        var name = HandWrittenCard.Name;
+        var name = HandWrittenCard;
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
         Assert.Contains(name, error.Message);
         Assert.Contains("compiled class", error.Message);
@@ -44,7 +42,7 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void LegacyJsonRegistrationsAlsoReserveNames()
     {
-        var name = NamedCardFactory.GeneratedJsonCardNames.First(name => !ImplementedCardNames.InlineFallbackNames.Contains(name));
+        var name = NamedCardFactory.GeneratedJsonCardNames.First();
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
         Assert.Contains(name, error.Message);
         Assert.Contains("legacy JSON", error.Message);
@@ -52,15 +50,17 @@ public sealed class DefinitionCatalogTests
     }
 
     [Fact]
-    public void ClassKeyCollisionsIgnoreCase()
+    public void PackedKeysAndCompiledTypeNamesAreIndependent()
     {
         const string other = "Second Card";
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            NamedCardFactory.WithPack(Pack(Card(other, HandWrittenCard.Factory.ToLowerInvariant()))));
-        Assert.Contains(HandWrittenCard.Factory, error.Message);
+        var catalog = NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory")));
+        Assert.Equal(other, catalog.Find(other)!.Name);
+
+        var error = Assert.Throws<FormatException>(() =>
+            Pack(Card(other, "walkingballistafactory"), Card("Third Card", "WalkingBallistaFactory")));
+        Assert.Contains("class key", error.Message);
         Assert.Contains(other, error.Message);
-        Assert.Contains("Class key", error.Message);
-        Assert.Contains(Resource, error.Message);
+        Assert.Contains("Third Card", error.Message);
     }
 
     [Fact]

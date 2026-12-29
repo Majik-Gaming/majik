@@ -5,10 +5,8 @@ using Majik.Core.Keywords;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Scry 2" and "surveil 1" as the instruction of an activated ability (CR 701.22, 701.25): the ability's
-/// controller looks at their own library. A triggered ability or a whole line of one of these words is
-/// <see cref="KeywordActionLineFamily"/>'s, so it is read only as a step, which no other frame takes: scry and surveil are
-/// no step of several instructions.</summary>
+/// <summary>"Scry 2" and "surveil 1" as an instruction (CR 701.22, 701.25). The controller looks at their own library.
+/// The frames read it as a step after they have identified its place in a spell or ability.</summary>
 public sealed class LibraryLookEffectFamily : INodeFamily<EffectDef.LibraryLook>
 {
     private const string Scry = "scry ";

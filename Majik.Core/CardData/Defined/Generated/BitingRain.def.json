@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BitingRain", "name": "Biting Rain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{2}{B}"}}],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

@@ -20,6 +20,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
+[WholeCards.OwnCardRows("Tracks payer and price after changes of control, copies, departures, forks, saves and replay.")]
 public sealed class ObjectCostManaAfterControlChangeInAGameTests
 {
     [Fact]

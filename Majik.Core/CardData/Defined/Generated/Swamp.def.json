@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Swamp", "name": "Swamp",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Swamp"], "supertypes": ["Basic"]
+  }}]}
+}

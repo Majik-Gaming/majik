@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   subtype; if found, it is moved Library → Hand. The search consults
 ///   the controller's <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>
 ///   (same pattern as <see cref="SpellTemplates.Templates.Search.SearchSpellFactory"/>
-///   and <see cref="MysticalTutorFactory"/>) with a deterministic
+///   and Mystical Tutor) with a deterministic
 ///   first-match fallback when no agent is registered. A null pick
 ///   resolves as a legal decline (CR 701.19a — "you may"). Empty
 ///   candidate list = no-op.

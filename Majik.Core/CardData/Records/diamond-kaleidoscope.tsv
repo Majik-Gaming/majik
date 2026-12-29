@@ -1,0 +1,5 @@
+card	line	proved by	text
+Diamond Kaleidoscope	hash	e137faeaec8b67e8	
+Diamond Kaleidoscope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Diamond Kaleidoscope	1	family:simple-activation(creature-token;{3}%2C {T}: Create a 0/1 colorless Prism artifact creature token.)	{3}, {T}: Create a 0/1 colorless Prism artifact creature token.
+Diamond Kaleidoscope	2	family:material-for-mana(Sacrifice a Prism token: Add one mana of any color.)	Sacrifice a Prism token: Add one mana of any color.

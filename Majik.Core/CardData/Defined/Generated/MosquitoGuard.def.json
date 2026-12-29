@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MosquitoGuard", "name": "Mosquito Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Reinforce", "value": 1}, "parameter": "1—{1}{W}"}
+    ]
+  }]}
+}
