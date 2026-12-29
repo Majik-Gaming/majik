@@ -15,6 +15,9 @@ public abstract partial record EffectDef
         internal bool Domain { get; init; }
         internal bool SweepSubject { get; init; }
 
+        // A power and toughness change takes no card and no life, so its count is not read for either question.
+        private bool IsTurnChange => TurnChangeRows.Of(this) is not null;
+
         internal override EffectDef ChangeAbout(Affected who) => this with { Then = Then.ChangeAbout(who) };
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
@@ -40,12 +43,12 @@ public abstract partial record EffectDef
         internal override string? SelfWords => Then.SelfWords;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            AmountPlacement is null ? Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player) : 0;
+            IsTurnChange ? 0 : Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
         public override bool TakesLife() => Then.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
-            AmountPlacement is null ? Then.LifeChange(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player) : 0;
+            IsTurnChange ? 0 : Then.LifeChange(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Write(writer, Then.SourceIn(writer));
 

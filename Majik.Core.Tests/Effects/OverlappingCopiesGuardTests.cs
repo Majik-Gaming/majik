@@ -270,8 +270,8 @@ public sealed class OverlappingCopiesGuardTests
     [InlineData("Dauntless Bodyguard", "Goblin King")]
     [InlineData("Goblin King", "Shivan Dragon")]
     [InlineData("Shivan Dragon", "Dauntless Bodyguard")]
-    [InlineData("Goblin King", "Conifer Wurm")]
-    [InlineData("Conifer Wurm", "Dauntless Bodyguard")]
+    [InlineData("Goblin King", "Goblin Welder")]
+    [InlineData("Goblin Welder", "Dauntless Bodyguard")]
     public void OnlyTheLatestCopyContributes_AndTheSameEarlierAbilitiesReturn(string first, string second)
     {
         using var game = new TestGame();
@@ -288,7 +288,7 @@ public sealed class OverlappingCopiesGuardTests
             target.GetEffectiveName().Should().Be(name);
             var activated = target.Abilities.OfType<ActivatedAbility>().ToList();
             activated.Count(x => x.Definition is FrameDef).Should().Be(name is "Dauntless Bodyguard" or "Shivan Dragon" ? 1 : 0);
-            activated.Count(x => x.Definition is not FrameDef).Should().Be(name == "Conifer Wurm" ? 1 : 0);
+            activated.Count(x => x.Definition is not FrameDef).Should().Be(name == "Goblin Welder" ? 1 : 0);
             game.Services.Replacements.Count.Should().Be(replacements + (name == "Dauntless Bodyguard" ? 1 : 0));
             goblin.Power.Should().Be(name == "Goblin King" ? 3 : 2);
         }
