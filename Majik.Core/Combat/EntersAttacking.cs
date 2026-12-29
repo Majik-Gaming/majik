@@ -46,7 +46,8 @@ public static class EntersAttacking
         int count = 1,
         bool tapped = true,
         Player? against = null) => CreateTokenBatchAsync<Creature>(ctx, controller, spec, count, tapped, against,
-            static committed => [.. committed.Select(entry => entry.Card).OfType<Creature>()]);
+            static committed => [.. committed.Where(entry => entry.Card.PrintedCardTypes.Contains(CardType.Creature))
+                .Select(entry => (Creature)entry.Card)]);
 
     internal static ValueTask<IReadOnlyList<TokenFactory.TokenEntrant>> CreateTokenEntrantsAsync(
         ResolutionContext ctx, Player controller, TokenFactory.TokenSpec spec, int count, bool tapped = true, Player? against = null) =>

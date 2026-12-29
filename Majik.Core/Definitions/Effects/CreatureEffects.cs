@@ -42,6 +42,14 @@ public abstract partial record EffectDef
 
         internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
 
+        internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
+        {
+            var count = evaluate(Count);
+            return count > 0
+                ? new(TokenSpec(BodySize is { } size ? evaluate(size) : null), count, EntersTapped)
+                : null;
+        }
+
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X || BodySize is QuantityDef.X;
 
         internal override bool IsVariableTokenBatch => OpponentWording is null && !EachPlayer && !TappedAndAttacking

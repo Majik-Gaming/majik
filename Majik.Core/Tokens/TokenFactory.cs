@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -739,9 +740,13 @@ public static class TokenFactory
             var part = intent.PartAt(group);
             for (var i = 0; i < part.Count; i++)
             {
-                var token = BuildCreatedToken(part.Spec, intent.Controller);
-                ZoneService.PutNewObjectOntoBattlefield(token, intent.Controller, zones, entersTapped: part.EntersTapped);
-                if (token is Creature creature) minted.Add(creature);
+                if (part.Spec.Predefined is not { } predefined)
+                    minted.Add(Mint(part.Spec, intent.Controller, zones, part.EntersTapped));
+                else
+                {
+                    var token = MintPredefined(predefined, intent.Controller, zones, part.EntersTapped, 0);
+                    if (predefined.Type == CardType.Creature) minted.Add((Creature)token);
+                }
             }
         }
         return minted;
@@ -783,7 +788,9 @@ public static class TokenFactory
 
         var made = new List<Permanent>();
         zones ??= ZoneServiceRegistry.Get(intent.Controller);
-        using var together = intent.TotalCount > 1 ? zones?.Simultaneously() : null;
+        var batched = intent.TotalCount > 1 || intent.Spec.Predefined is null;
+        if (batched) zones ??= Game.GameBuilder.BuildDetached().Services.Zones;
+        using var together = batched ? zones!.Simultaneously() : null;
         for (var group = 0; group < intent.PartCount; group++)
         {
             var part = intent.PartAt(group);
@@ -794,12 +801,22 @@ public static class TokenFactory
                 else if (part.Spec.Predefined is { } predefined)
                     made.Add(MintPredefined(predefined, intent.Controller, zones, part.EntersTapped, plusOneCounters));
                 else
-                    ZoneService.PutNewObjectOntoBattlefield(BuildToken(part.Spec, intent.Controller), intent.Controller,
-                        zones, entersTapped: part.EntersTapped, plusOneCounters: plusOneCounters, onEntered: made.Add);
+                    zones!.ContributeNewObject(BuildToken(part.Spec, intent.Controller), intent.Controller,
+                        part.EntersTapped, plusOneCounters, made.Add);
             }
         }
         return made;
     }
+
+    internal static TokenSpec MiteSpec(int power, int toughness, int toxic, bool cantBlock) =>
+        new(power, toughness, [CardSubtype.Phyrexian, CardSubtype.Mite], Colors: [], ExtraTypes: [CardType.Artifact],
+            Abilities: (token, controller) =>
+            {
+                List<IAbility> abilities = [];
+                if (toxic > 0) abilities.Add(new KeywordAbility("toxic", token, controller, arg: toxic));
+                if (cantBlock) abilities.Add(new KeywordAbility(CombatAbilities.CantBlock, token, controller));
+                return abilities;
+            });
 
     internal static TokenSpec PredefinedSpec(PredefinedToken token) => new PredefinedTokenSpec(token);
 

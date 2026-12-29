@@ -95,15 +95,10 @@ public static class TokenTriggerValue
     private static double MixedPoints(EffectDef.CreateTokensTogether together, Permanent? leaving, Player creator)
     {
         TokenCreationIntent? proposed = null;
+        Func<QuantityDef, int> evaluate = quantity => quantity.For(creator);
         foreach (var effect in together.Parts)
         {
-            var part = effect switch
-            {
-                EffectDef.CreateCreatureTokens creature => new TokenCreationPart(creature.TokenSpec(), creature.Count.For(creator)),
-                EffectDef.CreatePredefinedTokens predefined => new(TokenFactory.PredefinedSpec(predefined.Token), predefined.Count.For(creator)),
-                _ => default,
-            };
-            if (part.Count <= 0) continue;
+            if (effect.CreationPart(evaluate) is not { } part) continue;
             proposed = proposed is null ? new(creator, part.Spec, part.Count)
                 : proposed with { Additional = proposed.Additional.Add(part) };
         }

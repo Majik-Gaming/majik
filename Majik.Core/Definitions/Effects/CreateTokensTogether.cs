@@ -9,6 +9,8 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
+    internal virtual TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate) => null;
+
     /// <summary>Several kinds of tokens created by one instruction under one player's control (CR 608.2h, 701.7a).
     /// The constituent clauses describe what to create in one event (CR 614.5).</summary>
     public sealed record CreateTokensTogether : EffectDef
@@ -52,21 +54,10 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var parts = ImmutableArray.CreateBuilder<TokenCreationPart>(Parts.Count);
+            Func<QuantityDef, int> evaluate = quantity => quantity.Evaluate(context);
             foreach (var part in Parts)
-            {
-                if (part is CreateCreatureTokens creature)
-                {
-                    var count = creature.Count.Evaluate(context);
-                    if (count > 0)
-                        parts.Add(new(creature.TokenSpec(creature.BodySize?.Evaluate(context)), count, creature.EntersTapped));
-                }
-                else if (part is CreatePredefinedTokens predefined)
-                {
-                    var count = predefined.Count.Evaluate(context);
-                    if (count > 0)
-                        parts.Add(new(TokenFactory.PredefinedSpec(predefined.Token), count, predefined.Tapped));
-                }
-            }
+                if (part.CreationPart(evaluate) is { } creation)
+                    parts.Add(creation);
             return TokenFactory.CreateTogetherAsync(context.Controller, parts.ToImmutable(), context.Resolution);
         }
     }

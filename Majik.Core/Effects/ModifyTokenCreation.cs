@@ -9,12 +9,7 @@ namespace Majik.Core.Effects;
 internal sealed class ModifyTokenCreation(Permanent source, IAbility ability, TokenCreationReplacementDef def)
     : IReplacementEffect<TokenCreationIntent>, IReplacementSource
 {
-    private readonly TokenFactory.TokenSpec? _extra = def.Extra switch
-    {
-        EffectDef.CreateCreatureTokens creature => creature.TokenSpec(),
-        EffectDef.CreatePredefinedTokens predefined => TokenFactory.PredefinedSpec(predefined.Token),
-        _ => null,
-    };
+    private readonly TokenFactory.TokenSpec? _extra = def.Extra?.CreationPart(static _ => 1)?.Spec;
 
     public ICard Source => source;
     public bool OneShot => false;

@@ -1624,28 +1624,10 @@ public static class LandActivatedAbilityBinder
         var cantBlock = m.Groups["cantblock"].Success
             && m.Groups["cantblock"].Value.Length > 0;
 
-        var effect = Effect.WithContext(
+        var spec = TokenFactory.MiteSpec(power, toughness, toxic, cantBlock);
+        var effect = new Effect(
             $"{land.Name}: create a {power}/{toughness} colorless Phyrexian Mite artifact creature token",
-            rc =>
-            {
-                var ctrl = rc.You(land);
-                var spec = new TokenFactory.TokenSpec(
-                    Power: power, Toughness: toughness,
-                    Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
-                    Keywords: null,
-                    Colors: Array.Empty<ManaColor>(),
-                    ExtraTypes: [CardType.Artifact],
-                    Abilities: (token, creator) =>
-                    {
-                        var abilities = new List<IAbility>(2);
-                        if (toxic > 0)
-                            abilities.Add(new KeywordAbility("toxic", token, creator, arg: toxic));
-                        if (cantBlock)
-                            abilities.Add(new KeywordAbility(CombatAbilities.CantBlock, token, creator));
-                        return abilities;
-                    });
-                TokenFactory.CreateOnBattlefield(spec, ctrl, ZoneServiceRegistry.Get(ctrl));
-            });
+            rc => TokenFactory.CreateOnBattlefieldAsync(spec, rc.You(land), rc));
 
         land.AddAbility(new ActivatedAbility(
             source: land, controller: controller, costs: costs, effects: new IEffect[] { effect }));

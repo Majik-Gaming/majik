@@ -821,11 +821,17 @@ public partial class ZoneService
     // CR 614.6. A synchronous replacement can enlist new entries in the event being replaced.
     internal void ContributeNewObjects(IReadOnlyList<NewEntry> entries)
     {
+        foreach (var (obj, controller) in entries)
+            ContributeNewObject(obj, controller, false, 0, null);
+    }
+
+    internal void ContributeNewObject(Card obj, Player controller, bool entersTapped, int plusOneCounters,
+        Action<Permanent>? onEntered)
+    {
         if (_simultaneous is null)
             throw new InvalidOperationException("New objects must join an open move event.");
-        foreach (var (obj, controller) in entries)
-            if (NewObjectEntry(obj, controller, ZoneType.None, false, 0, null) is { } intent)
-                PlaceNewObject(intent, controller, null);
+        if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped, plusOneCounters, null) is { } intent)
+            PlaceNewObject(intent, controller, onEntered);
     }
 
     private void PlaceNewObject(ZoneMoveIntent intent, Player controller, Action<Permanent>? onEntered)

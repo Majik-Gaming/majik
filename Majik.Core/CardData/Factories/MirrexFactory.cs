@@ -1,8 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -196,18 +194,7 @@ public static class MirrexFactory
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(controller);
 
-        var spec = new TokenFactory.TokenSpec(
-            Power: TokenPower,
-            Toughness: TokenToughness,
-            Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
-            Keywords: null,
-            Colors: System.Array.Empty<ManaColor>(),
-            ExtraTypes: [CardType.Artifact],
-            Abilities: static (token, creator) =>
-            [
-                new KeywordAbility("toxic", token, creator, arg: TokenToxic),
-                new KeywordAbility(CombatAbilities.CantBlock, token, creator),
-            ]);
+        var spec = TokenFactory.MiteSpec(TokenPower, TokenToughness, TokenToxic, cantBlock: true);
         return TokenFactory.CreateOnBattlefield(spec, controller, zones);
     }
 }
