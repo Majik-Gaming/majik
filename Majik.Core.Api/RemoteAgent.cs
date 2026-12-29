@@ -1650,11 +1650,17 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         return ids;
     }
 
+    internal Action? BeforePaymentPromptForTest { get; set; }
+
     /// <summary>CR 601.2g-h — the payment prompt: what it pays for, the
     /// engine's proposal and what a plan of the player's own can name, on
     /// <see cref="PromptDto.ManaPayment"/>.</summary>
     public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
-        GameContext ctx, PaymentRequest request, CancellationToken ct = default) => PresentPayment(request, null, ct);
+        GameContext ctx, PaymentRequest request, CancellationToken ct = default)
+    {
+        BeforePaymentPromptForTest?.Invoke();
+        return PresentPayment(request, null, ct);
+    }
 
     private Task<PaymentAnswer> PresentPayment(PaymentRequest request, ReviewEditor<PaymentAnswer>? review, CancellationToken ct)
     {
