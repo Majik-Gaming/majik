@@ -119,6 +119,7 @@ public sealed class CountedAmountsInAGameTests
         ["Collective Drone"] = (2, 2),              // Ornithopter and itself
         ["Dakkon Blackblade"] = (3, 3),             // Alice's three lands
         ["Dakmor Sorceress"] = (1, 4),              // the Snow-Covered Swamp
+        ["Dauntless Dourbark"] = (3, 3),            // Forest, Stomping Ground and itself, a Treefolk
         ["Drift of the Dead"] = (1, 1),             // the Snow-Covered Swamp
         ["Flora Colossus"] = (3, 3),
         ["Freedom Fighter Recruit"] = (8, 2),
@@ -225,6 +226,53 @@ public sealed class CountedAmountsInAGameTests
         // The layer board, which a payment search reads, works the same size out from the data of the count.
         var row = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[card.Ref];
         Assert.Equal(expected, (row.Power, row.Toughness));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheDourbarkCountsForestsAndTreefolkAndTramplesBesideAnotherTreefolk(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        game.Place(game.Bob, "Forest");
+        game.Place(game.Bob, "Dungrove Elder");
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var dual = game.Place(game.Alice, "Stomping Ground");
+        var dourbark = (Creature)game.Place(game.Alice, "Dauntless Dourbark", ZoneType.Hand);
+
+        // CR 604.3: in hand and on the stack it counts the two Forests and not itself, which is no permanent there.
+        Assert.Equal((2, 2), dourbark.CardPowerAndToughness());
+        game.AddMana(game.Alice, "{3}{G}");
+        Assert.True(await game.CastAsync(game.Alice, dourbark));
+        Assert.Equal((2, 2), dourbark.CardPowerAndToughness());
+        await game.ResolveAsync();
+        AssertDourbark(3, trample: false); // an opponent's Forest and Treefolk count for nothing
+
+        var elder = game.Place(game.Alice, "Dungrove Elder");
+        AssertDourbark(4, trample: true);
+        game.Leave(dual, ZoneType.Graveyard);
+        AssertDourbark(3, trample: true);
+        game.Leave(elder, ZoneType.Graveyard);
+        AssertDourbark(2, trample: false);
+
+        // A permanent that is both a Forest and a Treefolk is in each of the two counts.
+        game.Services.Effects.Register(TypeEffects.AddType(forest, CardType.Creature));
+        AssertDourbark(2, trample: false);
+        game.Services.Effects.Register(TypeEffects.AddSubtype(forest, CardSubtype.Treefolk));
+        AssertDourbark(3, trample: true);
+
+        // CR 109.5: under Bob's control it counts his Forest and his Elder.
+        game.Services.Effects.Register(ControlEffects.Gain(dourbark, game.Bob));
+        AssertDourbark(3, trample: true);
+        game.Leave(game.Bob.Zones.Battlefield.CardsView.Single(card => card.Name == "Dungrove Elder"), ZoneType.Exile);
+        AssertDourbark(2, trample: false);
+
+        void AssertDourbark(int size, bool trample)
+        {
+            Assert.Equal((size, size), Size(dourbark));
+            Assert.Equal(trample, dourbark.HasEffectiveKeyword("Trample"));
+        }
     }
 
     [Theory]
