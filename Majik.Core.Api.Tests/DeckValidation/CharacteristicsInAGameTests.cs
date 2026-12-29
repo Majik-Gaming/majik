@@ -77,12 +77,16 @@ public sealed partial class CharacteristicsInAGameTests
     /// card's done record needs its line 0 too), the cards whose rules text
     /// families claim in full (#4888), eligible cards with no rules text (#5374),
     /// and their reversible printings (#5378).</summary>
-    public static IReadOnlyList<string> AllCards()
+    public static IReadOnlyList<string> AllCards() => Listed.Value;
+
+    private static readonly Lazy<IReadOnlyList<string>> Listed = new(() => OutsideAnyTest.Run(ListCards));
+
+    private static IReadOnlyList<string> ListCards()
     {
         var cards = AllPrintedCards();
         return cards.Concat(Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
                 .Where(r => CardItPrints(r) is { } printed && cards.Contains(printed, StringComparer.Ordinal)).Select(r => r.Name))
-            .Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+            .Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList().AsReadOnly();
     }
 
     /// <summary>The card a reversible printing prints on both sides (pool row "Mountain // Mountain",
@@ -131,13 +135,20 @@ public sealed partial class CharacteristicsInAGameTests
     [InlineData("Murderous Rider // Swift End")]
     public Task AnAdventurerCardIsCastAsEachFace(string name) => EveryCard_HasItsPrintedCharacteristics_AndCost(name);
 
-    public static TheoryData<string> Cards()
+    public static TheoryData<string> Cards() => Half(0);
+
+    /// <summary>The cards <see cref="CharacteristicsInAGameTestsSecondHalf"/> plays.</summary>
+    public static TheoryData<string> TheOtherCards() => Half(1);
+
+    // Every second card of the sorted list: the halves take about the same time.
+    private static TheoryData<string> Half(int half)
     {
         var data = new TheoryData<string>();
-        foreach (var c in Claims()) data.Add(c);
+        foreach (var c in Claims().Where((_, index) => index % 2 == half)) data.Add(c);
         return data;
     }
 
+    // Half of the cards; the other half is CharacteristicsInAGameTestsSecondHalf's, in another CI leg.
     [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
