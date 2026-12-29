@@ -39,6 +39,31 @@ public sealed class GraveyardCombatBotsInAGameTests
         Assert.Equal(ZoneType.Graveyard, victim.Zone);
     }
 
+    /// <summary>CR 608.2c: below seven cards the spell does nothing, and with no opposing creature it only hurts its caster.</summary>
+    [Theory]
+    [InlineData(false, 6, true, false)]
+    [InlineData(true, 6, true, false)]
+    [InlineData(false, 7, true, true)]
+    [InlineData(true, 7, true, true)]
+    [InlineData(false, 7, false, false)]
+    [InlineData(true, 7, false, false)]
+    public async Task BothBotsCastSwirlingSandstormOnlyWhenItGainsThemSomething(bool client, int cards, bool opposing, bool casts)
+    {
+        var seat = new TestSeat(Deck: ["Forest", "Forest", "Forest"]);
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 37))
+            : new HeuristicBotAgent());
+        foreach (var name in new[] { "Hill Giant", "Grizzly Bears" }) game.Place(opposing ? game.Bob : game.Alice, name);
+        var spell = game.Place(game.Alice, "Swirling Sandstorm", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
+        for (var i = 0; i < cards; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, spell.Zone);
+    }
+
     [Theory]
     [InlineData("Deep-Sea Terror", 7, false)]
     [InlineData("Deep-Sea Terror", 7, true)]
