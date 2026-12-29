@@ -62,7 +62,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
-            || PaysTokenBatchX(cost);
+            || PaysTokenBatchX(cost) || ActivationCostRows.ExileSelf.Accepts(cost);
 
     private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
@@ -119,7 +119,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
         // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).
         var offers = TriggerOffer.Source;
-        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) offers |= TriggerOffer.SourcePermanent;
+        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.ExileSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
         var row = InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
         return row is TurnChangeActivationRow && PumpActivationFamily.OwnsTurnChange(frame) ? null : row;
