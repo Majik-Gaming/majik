@@ -3,6 +3,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -31,6 +32,7 @@ public sealed class RestrictedManaAndCostedSourcesInAGameTests(ITestOutputHelper
         // Kalonian Tusker {G}{G}: the Thicket's {R/G} could be paid only with
         // Cavern's coloured mana, which may be spent only on a creature spell.
         var t = LiveTable.Create(new Seat(Hand: new[] { "Kalonian Tusker" }, Battlefield: battlefield.Split(',')), new Seat());
+        CavernForTusker(t);
         var tusker = t.In(t.Alice, ZoneType.Hand, "Kalonian Tusker");
         bool? offered = null;
         var sent = false;
@@ -56,7 +58,7 @@ public sealed class RestrictedManaAndCostedSourcesInAGameTests(ITestOutputHelper
         // with Cavern's creature-only mana, so the cast is neither offered nor taken.
         var t = LiveTable.Create(new Seat(Hand: new[] { "Kalonian Tusker" }, Battlefield: battlefield.Split(',')), new Seat());
         var tusker = t.In(t.Alice, ZoneType.Hand, "Kalonian Tusker");
-        var cavern = t.In(t.Alice, ZoneType.Battlefield, "Cavern of Souls");
+        var cavern = CavernForTusker(t);
         var thicket = t.In(t.Alice, ZoneType.Battlefield, "Fire-Lit Thicket");
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(tusker)), maxTurns: 1);
@@ -76,7 +78,7 @@ public sealed class RestrictedManaAndCostedSourcesInAGameTests(ITestOutputHelper
         var t = LiveTable.Create(new Seat(Hand: new[] { "Kalonian Tusker" },
             Battlefield: new[] { "Cavern of Souls", "Fire-Lit Thicket", "Forest" }), new Seat());
         var tusker = t.In(t.Alice, ZoneType.Hand, "Kalonian Tusker");
-        var cavern = t.In(t.Alice, ZoneType.Battlefield, "Cavern of Souls");
+        var cavern = CavernForTusker(t);
         var thicket = t.In(t.Alice, ZoneType.Battlefield, "Fire-Lit Thicket");
         var forest = t.In(t.Alice, ZoneType.Battlefield, "Forest");
         var answers = 0;
@@ -101,7 +103,7 @@ public sealed class RestrictedManaAndCostedSourcesInAGameTests(ITestOutputHelper
         var t = LiveTable.Create(new Seat(Hand: new[] { "Kalonian Tusker" },
             Battlefield: new[] { "Cavern of Souls", "Fire-Lit Thicket", "Island" }), new Seat());
         var tusker = t.In(t.Alice, ZoneType.Hand, "Kalonian Tusker");
-        var cavern = t.In(t.Alice, ZoneType.Battlefield, "Cavern of Souls");
+        var cavern = CavernForTusker(t);
         bool? offered = null;
         var floating = 0;
         var stage = 0;
@@ -134,7 +136,7 @@ public sealed class RestrictedManaAndCostedSourcesInAGameTests(ITestOutputHelper
         var t = LiveTable.Create(new Seat(Hand: new[] { "Kalonian Tusker" },
             Battlefield: new[] { "Cavern of Souls", "Fire-Lit Thicket", "Forest" }), new Seat());
         var tusker = t.In(t.Alice, ZoneType.Hand, "Kalonian Tusker");
-        var cavern = t.In(t.Alice, ZoneType.Battlefield, "Cavern of Souls");
+        var cavern = CavernForTusker(t);
         var thicket = t.In(t.Alice, ZoneType.Battlefield, "Fire-Lit Thicket");
         t.ManaAnswer = _ => new ChooseManaCommand(new[] { thicket.InstanceId });
         t.ManaAnswerAfterRefusal = _ => new CancelCastCommand();
@@ -152,6 +154,13 @@ public sealed class RestrictedManaAndCostedSourcesInAGameTests(ITestOutputHelper
             "the Thicket's {R/G} cannot be paid with the floating creature-only {G}");
         ((Permanent)thicket).IsTapped.Should().BeFalse("a refused payment taps nothing");
         tusker.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    private static ICard CavernForTusker(LiveTable table)
+    {
+        var cavern = table.In(table.Alice, ZoneType.Battlefield, "Cavern of Souls");
+        new CreatureTypeChoice(cavern).Choose("Beast");
+        return cavern;
     }
 
     [Fact]

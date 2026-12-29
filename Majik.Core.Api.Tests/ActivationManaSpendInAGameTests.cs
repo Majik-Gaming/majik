@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -320,6 +321,8 @@ public sealed class ActivationManaSpendInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: new[] { spell }, Battlefield: new[] { land, "Wastes" }),
             new Seat());
+        if (land == "Cavern of Souls")
+            new CreatureTypeChoice(t.In(t.Alice, ZoneType.Battlefield, land)).Choose("Bear");
         var card = t.In(t.Alice, ZoneType.Hand, spell);
         t.PreferTargets.Add(t.Bob.Id);
         bool? offered = null;
@@ -359,6 +362,7 @@ public sealed class ActivationManaSpendInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: new[] { "Counterspell" }, Battlefield: new[] { "Island", "Island" }),
             new Seat(Hand: new[] { "Grizzly Bears" }, Battlefield: new[] { "Cavern of Souls", "Wastes" }));
+        new CreatureTypeChoice(t.In(t.Bob, ZoneType.Battlefield, "Cavern of Souls")).Choose("Bear");
         var bears = t.In(t.Bob, ZoneType.Hand, "Grizzly Bears");
         var counter = t.In(t.Alice, ZoneType.Hand, "Counterspell");
         var bobCast = false;
