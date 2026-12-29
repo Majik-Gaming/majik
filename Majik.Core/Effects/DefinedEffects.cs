@@ -57,6 +57,7 @@ internal readonly record struct LiveScope(
     internal bool AtDeclaration { get; init; }
     internal Player? DefendingPlayer { get; init; }
     internal ObjectNames? LastNames { get; init; }
+    internal IReadOnlyList<Player>? Roster { get; init; }
 
     /// <summary>The source's names (CR 201.2a): the ones it left with when the effect is of a source that has gone (CR 608.2h),
     /// else the ones it has now; none for an effect with no source.</summary>
@@ -68,7 +69,7 @@ internal readonly record struct LiveScope(
 
     /// <summary>The players whose zones a count looks in.</summary>
     public IEnumerable<Player> Players =>
-        Effects?.PlayersProvider?.Invoke()
+        Roster ?? Effects?.PlayersProvider?.Invoke()
         ?? You?.Game?.Players
         ?? (IEnumerable<Player>)(You is null ? [] : [You]);
 }

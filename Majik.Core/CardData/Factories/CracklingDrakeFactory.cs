@@ -1,11 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.Core.Primitives;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -32,12 +34,8 @@ namespace Majik.Core.CardData.Factories;
 /// works in every zone, and on the battlefield applies in layer 7a
 /// (CR 613.4a).
 ///
-///    "you own ... in your graveyard / in exile": cards in a player's
-///    graveyard are always owned by that player (CR 404.2 — cards go to their
-///    owner's graveyard). Exile is a shared zone but cards there retain an
-///    owner; the closure scans the controller's own graveyard + exile views
-///    and the helper additionally filters by <c>Owner == controller</c> as
-///    belt-and-braces.
+/// Both zones use the shared count. An exiled card contributes only when
+/// it has the required characteristics (CR 406.3a).
 ///
 /// 3. <b>ETB draw (CR 603.6a)</b> — "When this creature enters, draw a card."
 ///    A <see cref="TriggeredAbility"/> firing on entering the battlefield that
@@ -52,6 +50,16 @@ public static class CracklingDrakeFactory
 
     /// <summary>Printed toughness — fixed, not characteristic-defining.</summary>
     public const int PrintedToughness = 4;
+
+    private static readonly CharacteristicPowerToughness DefinedSize = CountedSize();
+
+    private static CharacteristicPowerToughness CountedSize()
+    {
+        var kind = ObjectFilter.OwnedByYou & (ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery));
+        var power = Quantity.Count(Selector.CardsIn(ZoneType.Exile, kind))
+            + Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, kind));
+        return new CountedPowerToughnessDef(power, Toughness: null).Bind();
+    }
 
     /// <summary>Build the card, with its characteristic-defining ability.</summary>
     public static Creature Create(Player owner)
@@ -90,43 +98,8 @@ public static class CracklingDrakeFactory
         card.AddAbility(etbTrigger);
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
-        card.DefinePowerToughness(new CharacteristicPowerToughness(
-            Power: ctx => CountInstantsAndSorceries(ctx.YourGraveyard.Concat(ctx.CardsYouOwnInExile), ctx.You)));
+        card.DefinePowerToughness(DefinedSize);
 
         return card;
     }
-
-    /// <summary>
-    /// Count instant + sorcery cards in <paramref name="cards"/> owned by
-    /// <paramref name="owner"/> (CR 109.5 — "you" = controller; "you own"
-    /// restricts to the controller's cards). Pure helper exposed for tests;
-    /// mirrors the closure baked into the live
-    /// <see cref="CharacteristicPowerToughness"/>.
-    /// </summary>
-    public static int CountInstantsAndSorceries(IEnumerable<ICard> cards, Player owner)
-    {
-        ArgumentNullException.ThrowIfNull(cards);
-        ArgumentNullException.ThrowIfNull(owner);
-
-        var count = 0;
-        foreach (var card in cards)
-        {
-            if (!ReferenceEquals(card.Owner, owner)) continue;
-            if (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery)) count++;
-        }
-        return count;
-    }
-
-    /// <summary>
-    /// Compute Crackling Drake's CDA power for the supplied controller — the
-    /// number of instant/sorcery cards the controller owns in their own
-    /// graveyard + exile. Read fresh on every Layer 7a Compute (CR 613.2).
-    /// </summary>
-    private static int ComputePower(Player controller)
-    {
-        var owned = controller.Zones.Graveyard.GetCards()
-            .Concat(controller.Zones.Exile.GetCards());
-        return CountInstantsAndSorceries(owned, controller);
-    }
-
 }

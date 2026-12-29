@@ -206,7 +206,7 @@ internal sealed record SourceSelector(ObjectFilter Filter) : ViewSelector
     /// <summary>Whether <paramref name="obj"/> passes the filter; without one no row is read,
     /// so an effect of another object cannot depend on it (CR 613.8a).</summary>
     internal static bool Admits(ObjectFilter filter, EffectScope scope, BoardObject obj) =>
-        filter is ObjectFilter.AnyObject || filter.Matches(scope, obj, scope.View[obj.Ref]);
+        filter is ObjectFilter.AnyObject || filter.MatchesCurrent(scope, obj, scope.View[obj.Ref]);
 
     internal override CharacteristicSet Reads => Filter.Reads;
 
@@ -270,7 +270,7 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
         foreach (var index in view.Board.IndexesIn(Zone))
         {
             var obj = objects[index];
-            if (!Filter.Matches(scope, obj, view.Row(index))) continue;
+            if (!Filter.MatchesCurrent(scope, obj, view.Row(index))) continue;
             (picked ??= new List<ObjectRef>()).Add(obj.Ref);
         }
         return picked ?? (IReadOnlyList<ObjectRef>)Array.Empty<ObjectRef>();
