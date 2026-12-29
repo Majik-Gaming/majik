@@ -13,6 +13,7 @@ Centaur Veteran
 Clockwork Gnomes
 Corrupted Harvester
 Crackling Perimeter
+Deity of Scars
 Dimir House Guard
 Diregraf Captain
 Dubious Delicacy
@@ -43,6 +44,7 @@ Medicine Bag
 Merciless Enforcers
 Metallurgeon
 Misery Charm
+Necrogen Censer
 Niall Silvain
 Nim Shambler
 Onyx Goblet

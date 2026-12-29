@@ -752,9 +752,6 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing == "counters")
                 {
                     foreach (var (counter, held) in source.Counters.All.ToArray()) source.Counters.Remove(counter, held);
-                    // CR 704.5f. Keep a printed 0/0 alive while checking that it cannot pay with counters.
-                    if (source.IsEffectivelyCreature() && source.GetEffectiveToughness() <= 0)
-                        game.Place(table.You, "Glorious Anthem");
                 }
                 if (missing == "objects")
                 {
@@ -768,6 +765,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing is "mana" or "sacrifice")
                     foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
                         if (permanent != source && permanent != source.AttachedTo) game.Leave(permanent, ZoneType.Exile);
+                // CR 704.5f: keep a creature whose toughness used the removed resources alive.
+                // The Anthem supplies neither mana, a Forest nor a counter.
+                if (missing is "mana" or "sacrifice" or "counters"
+                    && source.IsEffectivelyCreature() && source.GetEffectiveToughness() <= 0)
+                    game.Place(table.You, "Glorious Anthem");
                 // The source itself may be what the noun names ("a Beast"): then nothing is short.
                 if (missing == "sacrifice" && !printed.Another && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
                     continue;

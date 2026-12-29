@@ -39,14 +39,14 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         "Checkpoint Officer", "Clockwork Drawbridge", "Dazzling Ramparts", "Elite Arrester", "Fan Bearer",
         "Frostbridge Guard", "Gavony Trapper", "Gideon's Lawkeeper", "Goldmeadow Harrier", "Loxodon Mystic",
         "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
-        "Spinning Wheel", "Squall Drifter", "Stalking Assassin", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
+        "Spinning Wheel", "Squall Drifter", "Stalking Assassin", "Stormscape Apprentice", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
     ];
 
     private static readonly string[] Refused =
     [
         "Arashin Sunshield", "Blinding Drone", "Collector's Case", "Giant Killer // Chop Down",
         "Innocence Kami", "Nomad Decoy", "Proud Mentor", "Sinew Dancer",
-        "Staff of Domination", "Stormscape Apprentice", "Whipcorder",
+        "Staff of Domination", "Whipcorder",
     ];
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
