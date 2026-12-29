@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashnod's Altar	hash	cae629b4a64ae363	
+Ashnod's Altar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Ashnod's Altar	1	family:material-for-mana(Sacrifice a creature: Add {C}{C}.)	Sacrifice a creature: Add {C}{C}.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Talons of Wildwood	hash	28de030c1e8617ea	
+Talons of Wildwood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Talons of Wildwood	1	family:enchant-creature(creature)	Enchant creature
+Talons of Wildwood	2	family:static-bonus(enchanted +1/+1 trample)	Enchanted creature gets +1/+1 and has trample.
+Talons of Wildwood	3	family:zone-ability(graveyard;{2}{G})	{2}{G}: Return this card from your graveyard to your hand.

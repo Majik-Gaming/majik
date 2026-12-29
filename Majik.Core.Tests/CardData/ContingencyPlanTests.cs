@@ -1,18 +1,18 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Tests.Helpers;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ContingencyPlanFactory"/>.
+/// Unit tests for <c>Contingency Plan</c>.
 ///
 /// Contingency Plan (Eldritch Moon, {1}{U}, Sorcery):
 ///   "Surveil 5." — the single declarative surveil_self(5) verb (CR 701.42).
@@ -32,7 +32,7 @@ public class ContingencyPlanTests : IDisposable
     [Fact]
     public void ContingencyPlan_HasExpectedShape()
     {
-        var card = ContingencyPlanFactory.Create(_alice);
+        var card = NamedCardFactory.Create("Contingency Plan", _alice);
 
         card.Name.Should().Be("Contingency Plan");
         card.ManaCost.Should().Be("{1}{U}");
@@ -61,8 +61,7 @@ public class ContingencyPlanTests : IDisposable
         var cards = new[] { "C1", "C2", "C3", "C4", "C5", "C6" }
             .Select(SeedLibraryCard).ToArray();
 
-        var effect = ContingencyPlanFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Contingency Plan", _alice);
 
         _alice.Zones.Graveyard.GetCards().Should().Equal(cards.Take(5));
         _alice.Zones.Library.GetCards().Should().Equal(new[] { cards[5] });
@@ -82,8 +81,7 @@ public class ContingencyPlanTests : IDisposable
             TopOrder: new ICard[] { c[2], c[3], c[4] }));
         AgentRegistry.Set(_alice, agent);
 
-        var effect = ContingencyPlanFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Contingency Plan", _alice);
 
         _alice.Zones.Graveyard.GetCards().Should().Equal(new[] { c[0], c[1] });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { c[2], c[3], c[4] });
@@ -97,8 +95,7 @@ public class ContingencyPlanTests : IDisposable
         var c1 = SeedLibraryCard("C1");
         var c2 = SeedLibraryCard("C2");
 
-        var effect = ContingencyPlanFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        Action act = () => ContextResolve.ResolveUntargetedSpell("Contingency Plan", _alice);
 
         act.Should().NotThrow();
         _alice.Zones.Graveyard.GetCards().Should().Equal(new[] { c1, c2 });

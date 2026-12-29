@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -37,7 +36,7 @@ public class KarnsBastionTests
     [Fact]
     public void Create_HasCorrectCardShape()
     {
-        var bastion = KarnsBastionFactory.Create(_alice);
+        var bastion = (Land)NamedCardFactory.Create("Karn's Bastion", _alice);
 
         bastion.Name.Should().Be("Karn's Bastion");
         bastion.HasType(CardType.Land).Should().BeTrue();
@@ -66,7 +65,7 @@ public class KarnsBastionTests
     [Fact]
     public void HasColorlessManaAbility_TappingProducesColorless()
     {
-        var bastion = KarnsBastionFactory.Create(_alice);
+        var bastion = (Land)NamedCardFactory.Create("Karn's Bastion", _alice);
         var manaAbility = bastion.Abilities.OfType<ManaAbility>().Single();
 
         manaAbility.CanActivate().Should().BeTrue();
@@ -89,7 +88,7 @@ public class KarnsBastionTests
     [Fact]
     public void HasSingleProliferateActivatedAbility_AlongsideManaAbility()
     {
-        var bastion = KarnsBastionFactory.Create(_alice);
+        var bastion = (Land)NamedCardFactory.Create("Karn's Bastion", _alice);
 
         var activated = bastion.Abilities
             .Where(a => a.GetType() == typeof(ActivatedAbility))
@@ -99,40 +98,5 @@ public class KarnsBastionTests
         activated.Effects.Should().HaveCount(1);
         activated.TargetRequests.Should().BeEmpty(
             "proliferate doesn't take targets — it self-selects the permanent/player set");
-    }
-
-    [Fact]
-    public void Resolve_ProliferatesEveryControllerSidePermanentWithACounter()
-    {
-        var bastion = KarnsBastionFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(bastion);
-        bastion.SetZone(ZoneType.Battlefield);
-
-        // Two permanents on Alice's battlefield: one already has a +1/+1
-        // counter (gets proliferated), one has no counters (skipped).
-        var counted = new Creature("Walking Ballista", "{0}", 0, 0);
-        counted.SetOwner(_alice);
-        counted.SetController(_alice);
-        counted.Counters.Add(CounterType.PlusOnePlusOne, 2);
-        _alice.Zones.Battlefield.AddCard(counted);
-        counted.SetZone(ZoneType.Battlefield);
-
-        var uncountered = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        uncountered.SetOwner(_alice);
-        uncountered.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(uncountered);
-        uncountered.SetZone(ZoneType.Battlefield);
-
-        var activated = bastion.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .Single();
-
-        activated.Resolve();
-
-        counted.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3,
-            "proliferate adds one more counter of an existing kind (CR 701.27) to every permanent with a counter");
-        uncountered.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0,
-            "permanents with no counters are NOT touched by proliferate");
     }
 }

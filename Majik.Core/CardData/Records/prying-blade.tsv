@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prying Blade	hash	792ef9b6e4406290	
+Prying Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Prying Blade	1	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Prying Blade	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ create a Treasure token.)	Whenever equipped creature deals combat damage to a player, create a Treasure token.
+Prying Blade	3	family:equip({2})	Equip {2}

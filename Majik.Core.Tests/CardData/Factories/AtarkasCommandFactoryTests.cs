@@ -103,11 +103,8 @@ public class AtarkasCommandFactoryTests
 
         _bob.LifeTotal.Should().Be(bobBefore,
             because: "mode 0 zeroes life gain for the caster's opponents this turn");
-        ExpectedFailure.Because(4764, () =>
-        {
-            _alice.LifeTotal.Should().Be(aliceBefore + 5,
-                because: "'your opponents' excludes the caster — Alice still gains life");
-        });
+        _alice.LifeTotal.Should().Be(aliceBefore + 5,
+            because: "'your opponents' excludes the caster — Alice still gains life");
     }
 
     // -----------------------------------------------------------------------

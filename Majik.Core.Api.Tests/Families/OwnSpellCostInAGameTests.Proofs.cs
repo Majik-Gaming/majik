@@ -7,6 +7,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -102,7 +103,8 @@ public sealed partial class OwnSpellCostInAGameTests
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Boards.ContainsKey(card.Name) || History.ContainsKey(card.Name) || Attacks.ContainsKey(card.Name) || Special.Contains(card.Name)
-        || HasPrintedFact(card, line) || ControlledSubtypePresenceReductionInAGameTests.Plays(card, line)
+        || HasPrintedFact(card, line) || LifeReduction(card, line) is not null
+        || ControlledSubtypePresenceReductionInAGameTests.Plays(card, line)
         || AttackedOpponentsReductionLineGames.LineGame.CanPlay(card.Name);
 
     private static readonly OwnSpellCostFamily Reader = new();
@@ -115,7 +117,20 @@ public sealed partial class OwnSpellCostInAGameTests
             ? AttackedOpponentsReductionLineGames.LineGame.Play(card, lines)
             : Boards.ContainsKey(card) || History.ContainsKey(card) || Attacks.ContainsKey(card) || Special.Contains(card)
                 || HasPrintedFact(EmbeddedCardRepository.Shared.GetByName(card)!)
+                || LifeReductionOf(card) is not null
                 ? Play(card) : ControlledSubtypePresenceReductionInAGameTests.LineGame.Play(card, lines));
+
+    private static (int Life, int Savings)? LifeReduction(CardEntity row, PrintedLine line) =>
+        Reader.Read(row, line) is { } reading && Reader.DefineOn(row, reading) is
+            [CostModifierDef { Operation: CostOperation.Reduce, Amount: null, Requirement: ConditionDef.PlayerCount
+                { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Life,
+                    Comparison: ConditionDef.CountComparison.AtMost, Count: var life }, Generic: var savings }]
+            ? (life, savings) : null;
+
+    private static (int Life, int Savings)? LifeReductionOf(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } row
+            ? PrintedLines.Of(row).Select(line => LifeReduction(row, line)).FirstOrDefault(match => match is not null)
+            : null;
 
     public static TheoryData<string> Cards()
     {
@@ -156,6 +171,15 @@ public sealed partial class OwnSpellCostInAGameTests
         var printed = ManaCost.Parse(spell.ManaCost!);
         string Price() => Quote(game, spell);
         void Less(int savings) => Assert.Equal(printed.WithGeneric(Math.Max(0, printed.Generic - savings)).ToBraceString(), Price());
+
+        if (LifeReductionOf(name) is { } reduction)
+        {
+            game.Alice.LifeTotal = reduction.Life + 1;
+            Less(0);
+            game.Alice.LifeTotal = reduction.Life;
+            Less(reduction.Savings);
+            return;
+        }
 
         if (Boards.TryGetValue(name, out var board))
         {

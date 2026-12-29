@@ -58,6 +58,28 @@ public sealed class CounterSpellRowInAGameTests
         (thopter.GetEffectivePower(), thopter.GetEffectiveToughness()).Should().Be((1, 1));
     }
 
+    // CR 115.1a and 601.2c: a creature spell is outside Muddle's printed target restriction.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [ExpectsContainedFault]
+    public async Task MuddleTheMixtureRejectsACreatureSpellAndCountersAnInstant(int seats)
+    {
+        using var game = Seats(seats);
+        var creature = await Theirs(game, "Grizzly Bears", "1G");
+        var muddle = Ours(game, "Muddle the Mixture", "UU");
+
+        (await game.CastAsync(game.Alice, muddle, creature)).Should().BeFalse();
+        await game.ResolveAsync();
+        creature.Card.Zone.Should().Be(ZoneType.Battlefield);
+
+        var instant = await Theirs(game, "Opt", "U");
+        var countered = game.Record<SpellCounteredEvent>();
+        (await game.CastAsync(game.Alice, muddle, instant)).Should().BeTrue();
+        await game.ResolveAsync();
+        Countered(countered).Should().ContainSingle().Which.CounteredSpell.Should().BeSameAs(instant);
+    }
+
     // CR 107.4f, 202.3: the Phyrexian pip is paid with life or with mana, and counts one toward the mana value.
     [Theory]
     [InlineData("", 18)]

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "KederektLeviathan", "name": "Kederekt Leviathan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{U}{U}", "types": ["Creature"], "subtypes": ["Leviathan"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "NotTheSource"
+          ]}
+        }}}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{6}{U}"}
+    ]
+  }]}
+}

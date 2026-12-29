@@ -45,6 +45,7 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
         ["you may have this creature deal 1 damage to any target"] = (1, Hit.LastOpponent),
         ["this creature deals 1 damage to you"] = (1, Hit.You),
         ["this creature deals 1 damage to that player"] = (1, Hit.ThatPlayer),
+        ["this creature deals 1 damage to them"] = (1, Hit.ThatPlayer),
         ["this creature deals 1 damage to defending player"] = (1, Hit.ThatPlayer),
         ["it deals 1 damage to the player or planeswalker it's attacking"] = (1, Hit.ThatPlayer),
         ["this creature deals 2 damage to the player or planeswalker it's attacking"] = (2, Hit.ThatPlayer),
@@ -61,6 +62,9 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSource)
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
+        if (words.EndsWith("damage to them", StringComparison.Ordinal))
+            return head == EachStepEventGame.EachPlayersUpkeep ? null
+                : "CR 503.1a, 603.2: this pronoun is bound to each player beginning their upkeep.";
         if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame))
             return "CR 508.5: the instruction needs a defending player.";
         return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not SelfAttackEventGame

@@ -1,8 +1,9 @@
 using Majik.Core.CardData.Definitions;
-using Majik.Core.CardData.SpellTemplates.Templates.Search;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -25,14 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - Sorcery shape, mana cost {1}{G}{G}, green identity (MV 3).
 /// - NamedCardFactory dispatch via <c>[CardName]</c> source-generator.
-/// - Resolve effect: identical to <see cref="CultivateFactory"/> — up to two
-///   basic-land picks from the caster's library; first pick goes to the
-///   battlefield tapped, second pick goes to hand, single shuffle at end.
-///   Delegates to
-///   <see cref="SearchSpellFactory.SearchUpToTwoBasicsBattlefieldAndHandSpell"/>
-///   so the predicate (CR 305.6 basic-land names), per-pick agent prompt
-///   (CR 701.19a), ZoneService routing, and post-search shuffle (CR 701.20a)
-///   are shared with <see cref="CultivateFactory"/> / <see cref="KodamasReachFactory"/>.
+/// - Resolve effect: the shared split basic-land search (CR 701.23, 701.24).
 /// - Alternative cost (<see cref="SacrificeNontokenGreenCreatureAlternativeCost"/>):
 ///   the caster may sacrifice a nontoken green creature they control on the
 ///   battlefield instead of paying {1}{G}{G}. Recolored sibling of Flare of
@@ -50,10 +44,6 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 701.19a — search a library
 ///   CR 701.20a — post-search shuffle
 ///
-/// ## Deferred (v1 gaps)
-/// - Same as <see cref="CultivateFactory"/>: no reveal event published; the
-///   agent picks the battlefield card first then the hand card without a
-///   second swap decision.
 /// </summary>
 [CardName("Flare of Cultivation")]
 public static class FlareOfCultivationFactory
@@ -68,16 +58,17 @@ public static class FlareOfCultivationFactory
     public static Sorcery Create(Player owner) =>
         (Sorcery)CardDefRuntime.Build(Define(), owner);
 
-    /// <summary>
-    /// Build the <see cref="SpellDefinition"/> Flare of Cultivation uses on
-    /// resolution. Delegates to
-    /// <see cref="SearchSpellFactory.SearchUpToTwoBasicsBattlefieldAndHandSpell"/>
-    /// — identical to <see cref="CultivateFactory.BuildSpellDefinition"/>.
-    /// </summary>
+    /// <summary>Builds the same search when either cast price was paid (CR 608.2c).</summary>
     public static SpellDefinition BuildSpellDefinition(Player caster)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        return SearchSpellFactory.SearchUpToTwoBasicsBattlefieldAndHandSpell(caster, CardName);
+        var search = new EffectDef.SearchForLands(LandQuality.Of(basic: true, []), FoundLandsGo.TappedBattlefieldThenHand)
+        {
+            Count = 2,
+            UpTo = true,
+            SaysCard = true,
+        };
+        return new SpellDef(default, search).ToSpellDefinition(null, CardName, PrintedManaCost, caster);
     }
 }
 

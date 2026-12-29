@@ -1,6 +1,6 @@
 card	line	proved by	text
 Goldvein Pick	hash	692eaacefc82d3da	
-Goldvein Pick	0	-	{2} Artifact — Equipment
-Goldvein Pick	1	-	Equipped creature gets +1/+1.
-Goldvein Pick	2	-	Whenever equipped creature deals combat damage to a player, create a Treasure token.
-Goldvein Pick	3	-	Equip {1}
+Goldvein Pick	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Goldvein Pick	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Goldvein Pick	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ create a Treasure token.)	Whenever equipped creature deals combat damage to a player, create a Treasure token.
+Goldvein Pick	3	family:equip({1})	Equip {1}

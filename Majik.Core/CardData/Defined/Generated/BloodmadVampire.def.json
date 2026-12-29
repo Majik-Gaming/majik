@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BloodmadVampire", "name": "Bloodmad Vampire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Berserker"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{1}{R}"}}
+    ]
+  }]}
+}

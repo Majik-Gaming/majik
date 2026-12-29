@@ -389,8 +389,7 @@ public sealed class ReturnTargetSpellInAGameTests
 
     internal static TestGame WithCard(int seats, string name)
     {
-        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(name)!,
-            typeof(ReturnTargetSpellInAGameTests));
+        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(name)!);
         generated.Card.Should().NotBeNull("{0} needs a writable definition: {1}", name, string.Join(", ", generated.Refusals));
         var definitions = new Dictionary<string, CardDefinition> { [name] = generated.Card!.Definition };
         var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());

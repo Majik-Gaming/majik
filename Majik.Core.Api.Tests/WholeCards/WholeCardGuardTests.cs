@@ -111,6 +111,7 @@ public sealed class WholeCardGuardTests
         return [.. typeof(WholeCardGuardTests).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && type.Namespace != typeof(WholeCards).Namespace
                 && type != typeof(DeckValidation.CharacteristicsInAGameTests)
+                && type != typeof(DeckValidation.CharacteristicsInAGameTestsSecondHalf)
                 && !type.IsDefined(typeof(PlaysFamilyAttribute), inherit: false)
                 && !type.GetMethods().Any(method => method.IsDefined(typeof(ProvesFamilyAttribute))))
             .Where(type => CardRows(type).Where(read.Contains).Distinct(StringComparer.Ordinal).Take(Table).Count() == Table)

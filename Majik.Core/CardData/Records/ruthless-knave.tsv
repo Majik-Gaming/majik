@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ruthless Knave	hash	0a9855e115870754	
+Ruthless Knave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Pirate 3/2
+Ruthless Knave	1	family:simple-activation(predefined-tokens;{2}{B}%2C Sacrifice a creature: Create two Treasure tokens.)	{2}{B}, Sacrifice a creature: Create two Treasure tokens.
+Ruthless Knave	2	family:simple-activation(draw;Sacrifice three Treasures: Draw a card.)	Sacrifice three Treasures: Draw a card.

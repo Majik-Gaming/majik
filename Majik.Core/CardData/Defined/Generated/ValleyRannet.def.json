@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ValleyRannet", "name": "Valley Rannet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 6, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Mountain"}]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Forest"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "NukaColaVendingMachine", "name": "Nuka-Cola Vending Machine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Food"}},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "tapped": true}
+      }
+    ]
+  }]}
+}

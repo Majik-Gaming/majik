@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CopperLonglegs", "name": "Copper Longlegs",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Spider"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    ]
+  }]}
+}

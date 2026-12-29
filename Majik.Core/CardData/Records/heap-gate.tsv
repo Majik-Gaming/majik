@@ -1,0 +1,6 @@
+card	line	proved by	text
+Heap Gate	hash	ed1aa10e9a323838	
+Heap Gate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Gate
+Heap Gate	1	family:tap-for-mana(C)	{T}: Add {C}.
+Heap Gate	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.
+Heap Gate	3	family:simple-activation(predefined-tokens;{1}%2C {T}%2C Tap an untapped Gate you control: Create a Treasure token.)	{1}, {T}, Tap an untapped Gate you control: Create a Treasure token.

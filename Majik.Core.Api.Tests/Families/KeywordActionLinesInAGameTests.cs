@@ -44,7 +44,6 @@ public sealed class KeywordActionLinesInAGameTests
         ["Archive Trap"] = "#4877 the engine refuses it: its alternative cost is never offered",
         ["Blightbelly Rat"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
         ["Core Prowler"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
-        ["Huatli's Raptor"] = "#5391 a game builds it with no \"When this creature enters, proliferate.\" trigger",
     };
 
     /// <summary>A line a family reads.</summary>
@@ -90,6 +89,12 @@ public sealed class KeywordActionLinesInAGameTests
         if (spell)
         {
             lines.Should().OnlyContain(l => l.Action.Trigger == "", $"{name} is a spell");
+            if (PrintedLines.Of(row) is [_, var first, { Text: "Investigate." }]
+                && SpellParagraphsInAGameTests.ActsThenInvestigates(first.Text))
+            {
+                await SpellParagraphsInAGameTests.ActsThenInvestigates(name, 3, first.Text);
+                return;
+            }
             await Play(row, Way.Cast, lines, onlyFamilyLines, emptyLibraries: false);
             if (lines.Any(l => l.Action.Family.Name is KeywordActionFamilies.Scry or KeywordActionFamilies.Surveil))
                 await Play(row, Way.Cast, lines, onlyFamilyLines: false, emptyLibraries: true);
@@ -140,7 +145,7 @@ public sealed class KeywordActionLinesInAGameTests
         bool emptyLibraries, bool shortMill = false)
     {
         var library = emptyLibraries ? [] : shortMill ? ["Wastes"] : Library;
-        using var game = Table.New(deck: library);
+        using var game = NodePilot.Table.New(deck: library, atLeast: 3);
         var librarySize = game.Players.Sum(player => player.Zones.Library.Count);
         Creature? mine = null, theirs = null;
         var targets = new List<object>();
@@ -160,6 +165,8 @@ public sealed class KeywordActionLinesInAGameTests
         if ((row.OracleText ?? "").Contains("Target creature gets", StringComparison.Ordinal)
             || (row.OracleText ?? "").Contains("Return target creature to its owner's hand", StringComparison.Ordinal))
             targets.Add(game.Place(game.Bob, "Grizzly Bears"));
+        if ((row.OracleText ?? "").Contains("Destroy target creature", StringComparison.Ordinal))
+            targets.Add(game.Place(game.Bob, "Craw Wurm"));
 
         var land = row.TypeLine.Contains("Land", StringComparison.Ordinal);
         var card =game.Place(game.Alice, row.Name, way == Way.Dies ? ZoneType.Battlefield : ZoneType.Hand);

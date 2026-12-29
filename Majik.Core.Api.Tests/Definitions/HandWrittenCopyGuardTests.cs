@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
 using Majik.TestSupport;
 using Xunit;
@@ -24,12 +23,7 @@ public sealed class HandWrittenCopyGuardTests
     {
         if (Ratchet.Base is not { } baseline) return;
         // The compiled attributes, so that a name assembled from constants is seen.
-        var now = Count(GeneratedCardInventory.HandWrittenTypes
-            .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false)
-                .Select(attribute => (Type: type, attribute.Name)))
-            .Where(registration => EmbeddedCardRepository.Shared.GetByName(registration.Name) is { } row
-                && row.Name == registration.Name && DefinitionGenerator.CanGenerateReplacing(row, registration.Type))
-            .Select(registration => registration.Name));
+        var now = Count(WritableLegacyRows().Select(row => row.Name));
         now.Should().NotBeEmpty("a guard over no card proves nothing");
         var names = string.Join('|', now.Keys.Order(StringComparer.Ordinal).Select(Regex.Escape));
         var previous = Count(baseline.MatchingFiles("Majik.Core", $"\"({names})\"")
@@ -45,24 +39,29 @@ public sealed class HandWrittenCopyGuardTests
     [Fact]
     public void ALegacyFactory_DoesNotHideAReplacementTheGeneratorCanWrite()
     {
-        // Grizzly Bears keeps its factory: the inline fallback names it (NamedCardFactory).
-        var row = EmbeddedCardRepository.Shared.GetByName("Grizzly Bears")!;
+        var row = WritableLegacyRows().First();
 
         DefinitionGenerator.Generate(row).Card.Should().BeNull();
-        DefinitionGenerator.CanGenerateReplacing(row, typeof(GrizzlyBearsFactory)).Should().BeTrue();
+        DefinitionGenerator.CanGenerateReplacing(row).Should().BeTrue();
     }
 
     [Theory]
     [InlineData("Zz Fixture Guardian", "1", "Flying", true)]
     [InlineData("Zz Fixture Guardian", "*", "Flying", false)]
     [InlineData("Zz Fixture Guardian", "1", "Draw a card.", false)]
-    [InlineData("Card Definition", "1", "Flying", false)]
+    [InlineData("Card Name", "1", "Flying", false)]
     public void AReplacement_StillHasToPassTheGeneratorChecks(string name, string power, string text, bool writable) =>
         DefinitionGenerator.CanGenerateReplacing(new CardEntity
         {
             Name = name, TypeLine = "Creature — Bird", OracleText = text, ManaCost = "{W}",
             Power = power, Toughness = "1", Layout = "normal",
-        }, typeof(GrizzlyBearsFactory)).Should().Be(writable);
+        }).Should().Be(writable);
+
+    private static IEnumerable<CardEntity> WritableLegacyRows() =>
+        GeneratedCardInventory.HandWrittenTypes.SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false))
+            .SelectMany(attribute => EmbeddedCardRepository.Shared.GetByName(attribute.Name) is { } row
+                && row.Name == attribute.Name && !GeneratedCardInventory.Contains(row.Name)
+                && DefinitionGenerator.CanGenerateReplacing(row) ? new[] { row } : []);
 
     [Fact]
     public void ANewHandWrittenCopy_IsNamedByTheRatchet() =>

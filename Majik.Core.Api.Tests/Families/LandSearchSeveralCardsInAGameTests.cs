@@ -3,8 +3,11 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -59,6 +62,90 @@ public sealed class LandSearchSeveralCardsInAGameTests
 
     private static string[] Finds(string name) =>
         name is "Skyshroud Claim" or "Ranger's Path" or "Gaea's Bounty" ? Forests : Basics;
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    public async Task SplitBasics_UsesTheFirstPickForTheBattlefield(int count, bool preventEntry)
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        var wanted = game.Place(player, "Wastes", ZoneType.Library);
+        var sameName = game.Place(player, "Wastes", ZoneType.Library);
+        game.Place(player, "Temple Garden", ZoneType.Library);
+        var script = game.Script(player);
+        script.QueueLibraryPick(options =>
+        {
+            options.Should().Equal(wanted, sameName);
+            return count > 0 ? wanted : null;
+        });
+        script.QueueLibraryPick(options =>
+        {
+            options.Should().Equal(sameName);
+            return count > 1 ? sameName : null;
+        });
+        if (preventEntry)
+        {
+            script.QueueYesNo(true);
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == wanted && move.ToZone == ZoneType.Battlefield,
+                (move, _) => move,
+                async (move, _, context) =>
+                {
+                    sameName.Zone.Should().Be(ZoneType.Library);
+                    HiddenZoneReveals.IsPubliclyRevealed(sameName).Should().BeTrue();
+                    return await context.Decisions.MayAsync(player, context.Game, "Prevent this entry?",
+                        BotIntent.None, sourceName: null, context.Ct) ? null : move;
+                }));
+        }
+
+        var log = new List<string>();
+        game.Services.EventBus.Subscribe<CardRevealedEvent>(e => log.Add(e.Card == wanted ? "reveal first" : "reveal second"));
+        game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.FromZone == ZoneType.Library) log.Add(e.ToZone.ToString());
+        });
+        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(_ => log.Add("shuffle"));
+        var draws = game.Record<CardDrawnEvent>();
+        await ScenarioKit.Cast(game, player, "Cultivate", "2G");
+        await game.ResolveAsync();
+
+        var expected = new List<string>();
+        if (count > 0) expected.Add("reveal first");
+        if (count == 2) expected.Add("reveal second");
+        if (count > 0 && !preventEntry) expected.Add("Battlefield");
+        if (count == 2) expected.Add("Hand");
+        expected.Add("shuffle");
+        log.Should().Equal(expected);
+        script.LibraryPicksSeen.Should().HaveCount(count == 0 ? 1 : 2);
+        script.YesNoAsked.Should().HaveCount(preventEntry ? 1 : 0);
+        wanted.Zone.Should().Be(count > 0 && !preventEntry ? ZoneType.Battlefield : ZoneType.Library);
+        if (count > 0 && !preventEntry) ((Permanent)wanted).IsTapped.Should().BeTrue();
+        sameName.Zone.Should().Be(count == 2 ? ZoneType.Hand : ZoneType.Library);
+        draws.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsUseTheSplitToFindAMissingManaColor(bool shipped)
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        game.Place(player, "Forest");
+        game.Place(player, "Opt", ZoneType.Hand);
+        game.Place(player, "Forest", ZoneType.Library);
+        var island = game.Place(player, "Island", ZoneType.Library);
+        game.SetAgent(player, shipped ? Majik.Bot.BotSeat.Create(player, "Search fixture", seed: 1, "heuristic")
+            : new HeuristicBotAgent());
+        await ScenarioKit.Cast(game, player, "Cultivate", "2G");
+        await game.ResolveAsync();
+
+        island.Zone.Should().Be(ZoneType.Battlefield);
+        ((Permanent)island).IsTapped.Should().BeTrue();
+    }
 
     [Theory]
     [InlineData(2)]

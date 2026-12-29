@@ -11,6 +11,7 @@ internal sealed class EachStepRow : TriggerEventRow
         | TriggerOffer.TurnPlayer | TriggerOffer.Player
         | (trigger is TriggerDef.EachUpkeep ? TriggerOffer.NewToken : TriggerOffer.None);
     internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ShareKeywords
+        or EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true }, Amount: QuantityDef.Fixed }
         or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
         or EffectDef.PlayersDraw { Who: Drawers.TriggeringPlayer }
         or EffectDef.PlayersDiscard { Who: Drawers.TriggeringPlayer, UnlessKind: null }

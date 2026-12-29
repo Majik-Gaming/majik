@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TahCropSkirmisher", "name": "Tah-Crop Skirmisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Snake", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{3}{U}"}]
+  }]}
+}

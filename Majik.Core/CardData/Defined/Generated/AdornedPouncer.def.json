@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AdornedPouncer", "name": "Adorned Pouncer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Eternalize"}, "parameter": "{3}{W}{W}"}
+    ]
+  }]}
+}

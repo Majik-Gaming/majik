@@ -194,11 +194,11 @@ public sealed class DrawCardsWriterTests
         Written(Spell("Draw a card.\nDraw two cards.")).Definition.Faces[0].Spell!.Effect
             .Should().BeOfType<EffectDef.Instructions>().Which.Steps.Should().Equal(Draw(1).Effect, Draw(2).Effect);
 
-    // The paragraph beside a line whose family has no definition form: the draw is read, the other line names the refusal.
     [Fact]
-    public void ADrawBesideALineWithNoDefinitionForm_IsRefusedByThatLine() =>
-        Refused(Spell("Draw a card.\nProliferate.")).Should().ContainSingle().Which.Should().Contain("line 2")
-            .And.Contain("proliferate").And.Contain("no definition form");
+    public void ADrawBesideProliferate_ComposesBothInstructionsInPrintedOrder() =>
+        Written(Spell("Draw a card.\nProliferate.")).Definition.Faces[0].Spell!.Effect
+            .Should().BeOfType<EffectDef.Instructions>().Which.Steps.Should().Equal(
+                Draw(1).Effect, new EffectDef.KeywordAction(new KeywordActionKind.Proliferate()));
 
     [Theory]
     [InlineData("Creature — Bird")]

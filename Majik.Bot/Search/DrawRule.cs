@@ -103,8 +103,8 @@ internal static partial class DrawRule
         return Choices(ctx, self, action).Any(t => Finishes(ctx, self, action, t, x));
     }
 
-    private static bool CanTake(GameContext ctx, Action action) =>
-        ctx.AllPlayers.Any(p => action.Takes(ctx, p, ctx.AllPlayers, AnyX) > 0);
+    private static bool CanTake(GameContext ctx, Action action, bool drawsOnly = false) =>
+        ctx.AllPlayers.Any(p => action.Takes(ctx, p, ctx.AllPlayers, AnyX, drawsOnly) > 0);
 
     private static bool Refuses(GameContext ctx, Player self, Action action, int x, bool nothingElse,
         IReadOnlyList<UpkeepDraw>? added = null)
@@ -276,7 +276,7 @@ internal static partial class DrawRule
         if (effect is null || source is null) return null;
         var action = new Action(self, source, [effect], []);
         // Most targets are not of a draw: no pool or X is read for them.
-        if (!CanTake(ctx, action)) return null;
+        if (!CanTake(ctx, action, drawsOnly: true)) return null;
         var players = (request.LegalCandidates.Count > 0 && !request.CandidatesSynthesized
                 ? request.LegalCandidates
                 : TargetEvaluator.Pool(request.Spec, ctx, new TargetChooser(self, source, SourceIsSpell: casting is not null)))
@@ -284,7 +284,7 @@ internal static partial class DrawRule
         if (players.Count == 0) return null;
 
         var x = effect.DrawsAnnouncedX() && casting is not null ? XCastRule.ChooseX(ctx, self, casting.Card) : 0;
-        var drawn = players.ToDictionary(p => p, p => action.Takes(ctx, p, [p], x));
+        var drawn = players.ToDictionary(p => p, p => action.Takes(ctx, p, [p], x, drawsOnly: true));
         // Only a slot whose players draw by being named.
         if (drawn.Values.All(n => n == 0)) return null;
 

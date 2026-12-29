@@ -39,13 +39,11 @@ public static class DefinitionGenerator
     /// <summary>The whole-line families of the engine, discovered once, in the registry's order (ordinal by type name).</summary>
     internal static IReadOnlyList<WholeLineFamily> Readers => Families.Value;
 
-    // Reserve both compiled type names and generated file keys, including case-insensitive collisions.
-    private static readonly Lazy<ILookup<string, (Type? Type, string? Card)>> Taken = new(() =>
-        GeneratedCardInventory.HandWrittenTypes.Where(t => !t.IsNested)
-            .Select(t => (Name: t.Name.Split('`')[0], Type: (Type?)t, Card: (string?)null))
-            .Concat(GeneratedCardInventory.Entries.Select(entry => (Name: entry.ClassKey, Type: (Type?)null, Card: (string?)entry.Name)))
-            .Concat([(Name: "CardName", Type: null, Card: null), (Name: "Definition", Type: null, Card: null)])
-            .ToLookup(t => t.Name, t => (t.Type, t.Card), StringComparer.OrdinalIgnoreCase));
+    // A packed file's key is separate from CLR type names. The two declaration members remain reserved.
+    private static readonly Lazy<IReadOnlyDictionary<string, string?>> TakenKeys = new(() =>
+        GeneratedCardInventory.Entries.Select(entry => (Key: entry.ClassKey, Card: (string?)entry.Name))
+            .Concat([(Key: "CardName", Card: null), (Key: "Definition", Card: null)])
+            .ToDictionary(entry => entry.Key, entry => entry.Card, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>The class name of a card's file: its name folded to ASCII letters and digits in Pascal case.</summary>
     public static string ClassName(string card)
@@ -74,26 +72,25 @@ public static class DefinitionGenerator
     /// <summary>The definition of a card of the card data, or why the generator writes none.</summary>
     public static GenerationResult Generate(CardEntity row)
     {
-        var result = Generate(row, replacing: null, Families.Value);
+        var result = Generate(row, replacing: false, Families.Value);
         if (result.Card is null && (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace)))
             throw new InvalidOperationException($"{row.Name}: the definition generator refused the card without a reason.");
         return result;
     }
 
     /// <summary>Whether generation would succeed after removing the card's hand-written registration.</summary>
-    internal static bool CanGenerateReplacing(CardEntity row, Type registration) =>
-        GenerateReplacing(row, registration).Card is not null;
+    internal static bool CanGenerateReplacing(CardEntity row) => GenerateReplacing(row).Card is not null;
 
     /// <summary>What the generator would make of the card after removing its hand-written registration.</summary>
-    internal static GenerationResult GenerateReplacing(CardEntity row, Type registration) =>
-        Generate(row, registration, Families.Value);
+    internal static GenerationResult GenerateReplacing(CardEntity row) =>
+        Generate(row, replacing: true, Families.Value);
 
     /// <summary>The definition of a card as the given families read it (a test passes its own); the engine's are
     /// <see cref="Readers"/>.</summary>
     internal static GenerationResult Generate(CardEntity row, IReadOnlyList<WholeLineFamily> families) =>
-        Generate(row, replacing: null, families);
+        Generate(row, replacing: false, families);
 
-    private static GenerationResult Generate(CardEntity row, Type? replacing, IReadOnlyList<WholeLineFamily> families)
+    private static GenerationResult Generate(CardEntity row, bool replacing, IReadOnlyList<WholeLineFamily> families)
     {
         ArgumentNullException.ThrowIfNull(row);
         using var cache = LineReadingCache.Enter();
@@ -103,7 +100,7 @@ public static class DefinitionGenerator
             return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
-        if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !GeneratedCardInventory.Contains(row.Name))
+        if (!replacing && EmbeddedCardRepository.HasFactory(row.Name) && !GeneratedCardInventory.Contains(row.Name))
             return Refuse("it already has a factory or a hand-written definition");
 
         // Only a family that reads a face alone reads a line of an adventurer card for its definition.
@@ -125,11 +122,11 @@ public static class DefinitionGenerator
             reasons.Add(exileProblem);
 
         var className = ClassName(row.Name);
-        // A factory shared by several cards still needs its type after one registration is removed.
-        var removedType = replacing?.GetCustomAttributes(typeof(CardNameAttribute), false).Length == 1 ? replacing : null;
-        if (className.Length == 0 || Taken.Value[className].Any(entry =>
-                entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
-            reasons.Add($"its class name '{className}' is another type's");
+        if (className.Length == 0)
+            reasons.Add("its name has no letters or digits for a definition key");
+        else if (TakenKeys.Value.TryGetValue(className, out var card) && card != row.Name)
+            reasons.Add(card is null ? $"its definition key '{className}' is reserved"
+                : $"its definition key '{className}' belongs to {card}");
 
         // Each face is built from its own characteristics and lines (CR 709.3, 716.2b, 721.2b).
         var faces = adventurer || split

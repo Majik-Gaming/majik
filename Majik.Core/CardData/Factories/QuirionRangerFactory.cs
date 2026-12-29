@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<c>quirion-ranger.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="HeritageDruidFactory"/>. The activated ability is layered on
+/// <c>Heritage Druid</c>. The activated ability is layered on
 /// here because the JSON <c>AbilityDefinition</c> schema doesn't express a
 /// return-a-Forest activation cost.
 ///

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ScourgeServant", "name": "Scourge Servant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Zombie"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

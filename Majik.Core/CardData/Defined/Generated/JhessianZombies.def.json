@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "JhessianZombies", "name": "Jhessian Zombies",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Fear"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Island"}]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Swamp"}]
+      }
+    ]
+  }]}
+}

@@ -185,16 +185,11 @@ public static class ArenaOfGloryFactory
     private static void GrantHasteIfCreature(ICard? spentOn, IEventBus? eventBus)
     {
         if (spentOn is not Creature creature) return;
-        // If the creature has no layers service yet, mint one BUS-WIRED when a
-        // bus is available so its generation cache invalidates on external
-        // events (CR 613 memoization). The grant here is keyword-only (Haste,
-        // not P/T), but the same ActiveEffects instance backs every later
-        // characteristic-defining effect on this creature; a busless instance
-        // would let a future CDA read go stale. Falls back to a busless service
-        // only on the no-bus overloads (test/standalone construction).
-        creature.ActiveEffects ??= eventBus != null
+        // A creature spell can lack a layers service until it resolves. Keep the
+        // grant on the live game's service so the permanent can read it on entry.
+        creature.ActiveEffects ??= creature.Controller?.Game?.Services.Effects ?? (eventBus != null
             ? new ContinuousEffectsService(eventBus)
-            : new ContinuousEffectsService();
+            : new ContinuousEffectsService());
         creature.ActiveEffects.Register(
             AbilityEffects.GrantUntilEndOfTurn(creature, "Haste",
                 // Created for the creature spell as it is cast: the permanent

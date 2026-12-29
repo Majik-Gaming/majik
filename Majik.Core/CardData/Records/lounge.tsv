@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lounge	hash	03ad52beca9aeb27	
+Lounge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Lounge	1	family:enters-tapped(this)	This land enters tapped.
+Lounge	2	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Lounge	3	family:simple-activation(predefined-tokens;{4}%2C {T}: Investigate.)	{4}, {T}: Investigate.

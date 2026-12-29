@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "ChillOfForeboding", "name": "Chill of Foreboding",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{7}{U}"}]}],
+    "spell": {"effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 5}}
+  }]}
+}

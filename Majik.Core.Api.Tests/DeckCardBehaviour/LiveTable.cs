@@ -287,6 +287,8 @@ public sealed class LiveTable
     private static LiveTable Create(Seat[] seats, ICardRepository? cardRepo = null,
         Func<Func<Majik.Core.Game.GameSetup>, GameFacade>? privateFactory = null)
     {
+        if (seats.Length < NodePilot.Table.RequestedSeats)
+            seats = [.. seats, .. Enumerable.Repeat(new Seat(), NodePilot.Table.RequestedSeats - seats.Length)];
         var cards = cardRepo ?? Repo;
         List<ICard> Deck(Seat s) =>
             Enumerable.Range(0, s.Wastes).Select(_ => Shell("Wastes", cards))
@@ -301,6 +303,7 @@ public sealed class LiveTable
         var facade = privateFactory is null ? GameFacade.Create(Setup()) : privateFactory(Setup);
         var t = new LiveTable(facade);
         for (var i = 0; i < seats.Length; i++) t.Place(facade.Seats[i], seats[i]);
+        NodePilot.Table.Count();
         return t;
     }
 

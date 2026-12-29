@@ -82,8 +82,8 @@ public class NoPeekRacePlayTests
         var bob = game.Bob;
 
         for (var i = 0; i < 2; i++)
-            game.Place(alice, Build("Forest", alice));
-        game.Place(alice, Build("Grizzly Bears", alice), ZoneType.Hand);
+            game.Place(alice, "Forest");
+        game.Place(alice, "Grizzly Bears", ZoneType.Hand);
 
         // Real hidden zones only set the SIZES the sampler re-draws (4 + 4);
         // their contents are discarded on resample in every seeded world.
@@ -93,7 +93,7 @@ public class NoPeekRacePlayTests
             game.Place(bob, Build("Lightning Bolt", bob), ZoneType.Library);
 
         foreach (var _ in Enumerable.Range(0, 10))
-            game.Place(alice, Build("Forest", alice), ZoneType.Library);
+            game.Place(alice, "Forest", ZoneType.Library);
 
         var root = SimState.Capture(
             new[] { alice, bob }, alice, 3, PhaseStateType.PreCombatMain, searchedSeat: alice);
@@ -191,7 +191,7 @@ public class NoPeekRacePlayTests
             game.Place(bob, Build("Mountain", bob), ZoneType.Library);
 
         foreach (var _ in Enumerable.Range(0, 12))
-            game.Place(alice, Build("Forest", alice), ZoneType.Library);
+            game.Place(alice, "Forest", ZoneType.Library);
 
         var root = SimState.Capture(
             new[] { alice, bob }, alice, 3, PhaseStateType.Combat, searchedSeat: alice);

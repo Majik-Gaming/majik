@@ -144,6 +144,11 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (Reinforce().Match(line.Text) is { Success: true } reinforce)
                 await Reinforces(name, int.Parse(reinforce.Groups["count"].Value, System.Globalization.CultureInfo.InvariantCulture),
                     reinforce.Groups["cost"].Value, seats);
+            else if (FamilyRegistry.Reader<ZoneKeywordFamily>().ReadKeywords(row, line.Text) is { } keywords)
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                foreach (var keyword in keywords) await ZoneKeywordLinesInAGameTests.Play(row, keyword);
+            }
             else if (PayLife().Match(line.Text) is { Success: true } pay)
                 await PaysLife(row, pay.Groups["land"].Value, int.Parse(pay.Groups["life"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
             // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.

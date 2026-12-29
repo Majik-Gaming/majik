@@ -22,13 +22,15 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
     public const string Battlefield = "battlefield";
     public const string Tapped = "tapped";
     public const string Hand = "hand";
+    public const string Split = "split";
+    public const string Top = "top";
 
     public LandSearchSpellFamily() : base(FamilyName, "CR 109.5", "CR 113.3a", "CR 608.2c", "CR 701.23", "CR 701.23b",
         "CR 701.24a", "CR 707.10") => Info = Info with
     {
         Item = "Majik-Gaming/majik#6517",
         Form = ProofForm.Scenarios,
-        Partitions = [Battlefield, Tapped, Hand],
+        Partitions = [Battlefield, Tapped, Hand, Split, Top],
     };
 
     public static string PartitionOf(LineReading reading) => reading.Parameters.Split(';')[0];
@@ -77,10 +79,25 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
             FoundLandsGo.OntoTheBattlefield => Battlefield,
             FoundLandsGo.OntoTheBattlefieldTapped => Tapped,
             FoundLandsGo.IntoYourHand => Hand,
+            FoundLandsGo.TappedBattlefieldThenHand => Split,
+            FoundLandsGo.TopAfterShuffle => Top,
             _ => null,
         };
-        return partition is null ? null : $"{partition};{sought}";
+        return partition switch
+        {
+            null => null,
+            Top => $"{Top};{sought};{TopWording(search)}",
+            _ => $"{partition};{sought}",
+        };
     }
+
+    private static string TopWording(EffectDef.SearchForLands search) => (search.Reveal, search.TheCardOnTop) switch
+    {
+        (false, false) => "private that card",
+        (false, true) => "private the card",
+        (_, true) => "the card",
+        _ => "that card",
+    };
 
     /// <summary>The search a citation's parameters stand for, or null when they are not ones the family reads.</summary>
     private static EffectDef.SearchForLands? SearchOf(string parameters)
@@ -91,8 +108,23 @@ public sealed class LandSearchSpellFamily : WholeLineFamily, IAbilitySourceWrite
             Battlefield => FoundLandsGo.OntoTheBattlefield,
             Tapped => FoundLandsGo.OntoTheBattlefieldTapped,
             Hand => FoundLandsGo.IntoYourHand,
+            Split => FoundLandsGo.TappedBattlefieldThenHand,
+            Top => FoundLandsGo.TopAfterShuffle,
             _ => null,
         };
-        return to is null ? null : LandSearchSource.SearchOf(to.Value, parts.AsSpan(1));
+        if (to is null) return null;
+        var end = to == FoundLandsGo.TopAfterShuffle ? parts.Length - 1 : parts.Length;
+        if (end < 1 || LandSearchSource.SearchOf(to.Value, parts.AsSpan(1, end - 1)) is not { } search) return null;
+        if (to == FoundLandsGo.TopAfterShuffle)
+        {
+            var wording = parts[^1];
+            search = search with
+            {
+                Reveal = wording.StartsWith("private ", StringComparison.Ordinal) ? false : null,
+                TheCardOnTop = wording.EndsWith("the card", StringComparison.Ordinal),
+            };
+            if (TopWording(search) != wording) return null;
+        }
+        return LandSearchEffectFamily.Print(search) is not null ? search : null;
     }
 }

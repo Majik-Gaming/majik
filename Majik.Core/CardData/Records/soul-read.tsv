@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul Read	hash	74aa699cf3d7312d	
+Soul Read	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Soul Read	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell unless its controller pays {4}|draw-cards~Draw two cards)	Choose one — • Counter target spell unless its controller pays {4}. • Draw two cards.

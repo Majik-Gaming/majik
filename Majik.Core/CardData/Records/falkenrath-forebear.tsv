@@ -1,0 +1,7 @@
+card	line	proved by	text
+Falkenrath Forebear	hash	b48e3ab0f66629aa	
+Falkenrath Forebear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire 3/1
+Falkenrath Forebear	1	family:combat-keyword(flying)	Flying
+Falkenrath Forebear	2	family:blocking-restriction(cant-block)	This creature can't block.
+Falkenrath Forebear	3	family:blood(you;1;this deals combat damage to a player)	Whenever this creature deals combat damage to a player, create a Blood token.
+Falkenrath Forebear	4	family:zone-ability(graveyard;{B};Sacrifice two Blood tokens)	{B}, Sacrifice two Blood tokens: Return this card from your graveyard to the battlefield.

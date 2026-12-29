@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SavvyProfiteer", "name": "Savvy Profiteer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Ferengi", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

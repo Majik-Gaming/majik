@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KodamasReach", "name": "Kodama's Reach",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "TappedBattlefieldThenHand", "count": 2, "saysCard": true, "upTo": true
+    }}
+  }]}
+}

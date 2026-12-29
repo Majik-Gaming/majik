@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "IonasBlessing", "name": "Iona's Blessing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.BlockPermission",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "attachedBonus": {"power": 2, "toughness": 2, "keyword": "Vigilance"}
+      }
+    ]
+  }]}
+}

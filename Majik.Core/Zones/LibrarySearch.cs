@@ -88,18 +88,21 @@ public static class LibrarySearch
         return found;
     }
 
-    /// <summary>Rules 701.20a, 701.24a: "search your library for X, reveal it, then shuffle and put that card on
+    /// <summary>Rules 701.20a, 701.24b: "search your library for X, reveal it, then shuffle and put that card on
     /// top". A search that finds nothing still shuffles.</summary>
     internal static async ValueTask<ICard?> RevealShuffleAndPutOnTopAsync(
         ResolutionContext ctx, Player searcher, Func<ICard, bool> matches,
         string kindLabel, string reason)
     {
-        var candidates = searcher.Zones.Library.GetCards().Where(matches).ToList();
-        var pick = await PromptOnlyAsync(ctx, searcher, candidates, kindLabel, reason).ConfigureAwait(false);
-        if (pick is not null) searcher.Zones.Library.RemoveCard(pick);
-        LibraryShuffle.ShuffleLibrary(searcher, reason);
-        if (pick is not null) searcher.Zones.Library.InsertCardAt(0, pick);
-        return pick;
+        var search = new LandSearchRider(matches, kindLabel)
+        {
+            Destination = Definitions.FoundLandsGo.TopAfterShuffle,
+            Optional = false,
+            Reveal = true,
+            ShuffleReason = reason,
+        };
+        var found = await search.SearchAsync(ctx, searcher, reason).ConfigureAwait(false);
+        return found.FirstOrDefault();
     }
 
     /// <summary>Cards go to <paramref name="owner"/>'s hand in one move (Rule 603.6a), through the

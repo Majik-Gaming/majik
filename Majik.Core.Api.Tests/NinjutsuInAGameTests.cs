@@ -364,10 +364,11 @@ public sealed class NinjutsuInAGameTests
     public void TheBinder_ReadsCommanderNinjutsu_AsTheCommandZoneVariant(string line, bool fromCommandZone)
     {
         using var game = NewGame();
-        var card = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        const string name = "Ninjutsu binder fixture";
+        var card = game.Place(game.Alice, new Creature(name, "{1}{G}", 2, 2), ZoneType.Hand);
         var entity = new Majik.Core.CardData.CardEntity
         {
-            Name = "Grizzly Bears", TypeLine = "Creature — Bear", ManaCost = "{1}{G}", OracleText = line,
+            Name = name, TypeLine = "Creature — Bear", ManaCost = "{1}{G}", OracleText = line,
         };
 
         Majik.Core.CardData.KeywordBinder.Bind(card, entity, game.Alice);

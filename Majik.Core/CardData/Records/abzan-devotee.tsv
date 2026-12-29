@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abzan Devotee	hash	f3fc4f1675844889	
+Abzan Devotee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Dog Cleric 2/1
+Abzan Devotee	1	family:pay-and-tap-for-mana({1};W or B or G;;once)	{1}: Add {W}, {B}, or {G}. Activate only once each turn.
+Abzan Devotee	2	family:zone-ability(graveyard;{2}{B})	{2}{B}: Return this card from your graveyard to your hand.

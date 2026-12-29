@@ -90,6 +90,10 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     internal override bool Joins(EffectDef effect) => effect is EffectDef.DealDamage
         { Amount: QuantityDef.SourcePower or QuantityDef.TriggeringCombatDamage };
 
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer { SaysThem: true } }
+        || trigger is TriggerDef.EachUpkeep { NamesEachPlayer: true };
+
     private static bool IsPowerTarget(TargetSpec target) =>
         target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent();
 
@@ -156,8 +160,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             return !have && amount is QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage
                 ? new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, amount) { PrintedSource = source }
                 : null;
-        if (recipient == ThatPlayer)
-            return new EffectDef.DealDamage(new Affected.TriggeringPlayer(), amount) { PrintedSource = source };
+        if (recipient is ThatPlayer or "them")
+            return new EffectDef.DealDamage(new Affected.TriggeringPlayer(SaysThem: recipient == "them"), amount) { PrintedSource = source };
         return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true) is { } target
             ? new EffectDef.DealDamage(new Affected.Target(session.DeclareTarget(target)), amount) { PrintedSource = source }
             : null;
@@ -179,7 +183,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
             : damage.Players == DamagedPlayers.You ? You
             : damage.Players == DamagedPlayers.DefendingPlayer ? DefendingPlayer
             : damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer ? OtherOpponents
-            : damage.Recipient is Affected.TriggeringPlayer ? ThatPlayer
+            : damage.Recipient is Affected.TriggeringPlayer named ? named.SaysThem ? "them" : ThatPlayer
             : damage.Recipient is Affected.AttackedByIt ? Attacked
             : damage.Recipient is Affected.Target chosen ? renderer.Target(chosen.Slot).Description
             : null;

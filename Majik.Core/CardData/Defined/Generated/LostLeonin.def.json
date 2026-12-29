@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LostLeonin", "name": "Lost Leonin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Cat", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

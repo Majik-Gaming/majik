@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SacredCat", "name": "Sacred Cat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{W}"}
+    ]
+  }]}
+}

@@ -12,12 +12,19 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Projects the public changes of an independent sequence in order (CR 608.2c, 704.3).</summary>
 internal ref struct SequenceWorth(GameContext game, ICard? source, object? target, Func<Permanent, bool>? givesUp)
 {
-    internal static bool Supports(EffectDef.Instructions joined)
+    internal static bool Supports(EffectDef.Instructions joined) => Supports(joined, out _);
+
+    internal static bool Supports(EffectDef.Instructions joined, out bool createsPredefinedTokens)
     {
+        createsPredefinedTokens = false;
         if (joined.Steps.Count is < 2 or > 3) return false;
         var targets = 0;
-        foreach (var step in joined.Steps)
+        for (var index = 0; index < joined.Steps.Count; index++)
+        {
+            var step = joined.Steps[index];
             if (!Supports(step) || Targets(step) && ++targets > 1) return false;
+            createsPredefinedTokens |= step is EffectDef.CreatePredefinedTokens;
+        }
         return true;
     }
 
@@ -25,7 +32,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.GainLife { Who: Drawers.Target }
         or EffectDef.LoseLife { Who: LifeLosers.Target }
         or EffectDef.PutCounters { Who: Affected.Target } or EffectDef.DealDamage { Recipient: Affected.Target }
-        or EffectDef.Destroy { Who: Affected.Target };
+        or EffectDef.Destroy { Who: Affected.Target } or EffectDef.CreatePredefinedTokens { Creator: not null };
 
     private static bool Supports(EffectDef step) => step is EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.PlayersDraw { Who: Drawers.Target, Count: QuantityDef.Fixed }
@@ -165,7 +172,11 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
 
     internal void Add(EffectDef.CreatePredefinedTokens step)
     {
-        if (step.Count is QuantityDef.Fixed tokens) _worth += tokens.Value;
+        if (step.Count is not QuantityDef.Fixed tokens) return;
+        if (step.Creator is null || target is Player player && player == _you)
+            _worth += PredefinedTokensWorth.Of(step.Token, tokens.Value, _library, givesUp);
+        else if (target is Player recipient && ContextOpponents.AreOpposed(_you, recipient))
+            _worth -= PredefinedTokensWorth.Of(step.Token, tokens.Value, recipient.Zones.Library.Count, null);
     }
 
     internal void Add(EffectDef.CreateCreatureTokens step)

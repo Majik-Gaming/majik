@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CitanulStalwart", "name": "Citanul Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "materialCost": {"$type": "TapPermanents", "noun": "artifact or creature", "count": 1}
+    }]
+  }]}
+}

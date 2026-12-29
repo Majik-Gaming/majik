@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FireFieldOgre", "name": "Fire-Field Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Mutant"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{U}{B}{R}"}
+    ]
+  }]}
+}

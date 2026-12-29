@@ -11,9 +11,12 @@ internal sealed class CyclingDefCase : FrameCase<CyclingDef>
 {
     protected override CyclingDef Make() => new(new CostDef.Mana("{2}"));
 
+    internal static readonly BuiltAbility FamilyMarker =
+        BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, ZoneKeywords.Cycling);
+
     protected override Shown<BuiltAbility> Built(CyclingDef frame)
     {
-        var abilities = new List<BuiltAbility> { BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Cycling") };
+        var abilities = new List<BuiltAbility> { FamilyMarker };
         if (frame.Quality.Count > 0)
             abilities.Add(BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, frame.KeywordName));
         abilities.Add(BuiltAbility.Of<ActivatedAbility>(ability => ability.Definition, frame));

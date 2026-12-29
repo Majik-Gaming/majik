@@ -128,7 +128,12 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>The spell ability a reading stands for, when the line is the spell ability of an instant or a sorcery
     /// (CR 113.3a, 608.2c) and not an ability of the card, or null (#5990). A reading gives the generator either
     /// abilities (<see cref="Define"/>) or one spell, never both; a family that has neither has no definition form yet.</summary>
-    public virtual Definitions.SpellDef? DefineSpell(LineReading reading) => null;
+    public virtual Definitions.SpellDef? DefineSpell(LineReading reading) =>
+        SharedSpellReading(reading) is { } shared
+            ? DefinitionGenerator.Readers.OfType<Families.InstructionSpellFamily>().Single().DefineSpell(shared) : null;
+
+    // A historical citation can name a paragraph the shared spell frame already defines.
+    private protected virtual LineReading? SharedSpellReading(LineReading reading) => null;
 
     /// <summary>Why a line that this family's header claims is not read, for the generator's refusal; null when the
     /// line is not the family's.</summary>

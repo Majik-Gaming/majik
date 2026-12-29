@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TrueheartDuelist", "name": "Trueheart Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "RuleEffects.BlockPermission", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{2}{W}"}
+    ]
+  }]}
+}

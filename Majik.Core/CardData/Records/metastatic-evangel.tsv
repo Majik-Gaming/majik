@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metastatic Evangel	hash	c98b0fb868b607f6	
+Metastatic Evangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Phyrexian Human Cleric 3/1
+Metastatic Evangel	1	family:triggered(watched-event;Whenever another nontoken creature you control enters^ proliferate.)	Whenever another nontoken creature you control enters, proliferate.

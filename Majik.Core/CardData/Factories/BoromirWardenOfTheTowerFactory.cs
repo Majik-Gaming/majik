@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Game.SpellCastFlow"/> when the collapsed total
 ///   cost is zero). Resolution counters the spell via
 ///   <see cref="Majik.Core.Primitives.Fx.Counter"/>. Mirrors
-///   <see cref="RoilingVortexFactory"/>'s free-cast trigger but counters
+///   Roiling Vortex's zero-mana trigger but counters
 ///   instead of pinging, and finally wires Vexing Bauble's deferred
 ///   "counter free spells" behaviour.
 /// - <b>Sacrifice ability (CR 602 / CR 701.16 / CR 701.54)</b> —

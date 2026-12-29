@@ -19,7 +19,7 @@ public sealed partial class RequiredCastCostInAGameTests
     public async Task VillageRitesPaysTheChosenCreatureBeforePriority(int seats)
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Village Rites")!;
-        var generated = DefinitionGenerator.GenerateReplacing(row, typeof(RequiredCastCostInAGameTests));
+        var generated = DefinitionGenerator.GenerateReplacing(row);
         Assert.True(generated.Card is not null, string.Join("\n", generated.Refusals));
 
         using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);

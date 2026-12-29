@@ -18,7 +18,6 @@ Esper Sentinel	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
 Goblin Rabblemaster	effect:DefinedStaticEffect
-Goldvein Pick	effect:DefinedStaticEffect
 Hammer of Nazahn	effect:DefinedStaticEffectx2
 Leonin Arbiter	effect:DefinedStaticEffect
 Mabel, Heir to Cragflame	effect:DefinedStaticEffect
