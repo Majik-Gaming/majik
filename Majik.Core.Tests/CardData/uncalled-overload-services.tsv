@@ -196,8 +196,6 @@ Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
 Evolution Sage	TriggerManager	Factory:owner/name/args	-	-
-Experiment One	ReplacementBus	Factory:owner/name/args	-	-
-Experiment One	TriggerManager	Factory:owner/name/args	-	-
 Experimental Synthesizer	TriggerManager	Factory:owner/name/args	-	-
 Experimental Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Exquisite Blood	TriggerManager	Factory:owner/name/args	-	-
@@ -484,9 +482,6 @@ Pashalik Mons	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
 Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pawpatch Recruit	TriggerManager	Factory:owner/name/args	-	-
-Pelt Collector	ContinuousEffectsService	Factory:owner/name/args	-	effect:PeltCollectorTrampleEffect
-Pelt Collector	ReplacementBus	Factory:owner/name/args	-	effect:PeltCollectorTrampleEffect
-Pelt Collector	TriggerManager	Factory:owner/name/args	-	effect:PeltCollectorTrampleEffect
 Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
 Phantasmal Bear	TriggerManager	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-

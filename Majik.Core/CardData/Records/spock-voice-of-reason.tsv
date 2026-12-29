@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spock, Voice of Reason	hash	bf76892c7d62d82c	
+Spock, Voice of Reason	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Vulcan Human Scientist 3/2
+Spock, Voice of Reason	1	family:recent-entrant-draw-activation(;{2}%2C {T}: Draw a card for each nontoken permanent you control that entered this turn.)	{2}, {T}: Draw a card for each nontoken permanent you control that entered this turn.

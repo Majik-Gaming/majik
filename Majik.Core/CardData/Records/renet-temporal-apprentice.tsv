@@ -1,0 +1,5 @@
+card	line	proved by	text
+Renet, Temporal Apprentice	hash	7f43e5a1bf8b2b5c	
+Renet, Temporal Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Human Wizard 4/3
+Renet, Temporal Apprentice	1	family:flash(this)	Flash
+Renet, Temporal Apprentice	2	family:triggered(watched-event;When ~ enters^ return each other nonland permanent that entered this turn to its owner's hand.)	When Renet enters, return each other nonland permanent that entered this turn to its owner's hand.

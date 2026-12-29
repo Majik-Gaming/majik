@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mabel, Valley Hero	hash	b6bb8b141ccf137b	
+Mabel, Valley Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Mouse Soldier 1/2
+Mabel, Valley Hero	1	family:triggered(object-enters-or-self;Whenever ~ or another creature you control enters^ put a +1/+1 counter on target creature that entered this turn.)	Whenever Mabel or another creature you control enters, put a +1/+1 counter on target creature that entered this turn.

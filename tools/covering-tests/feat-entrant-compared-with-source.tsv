@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Conditions/EntrantComparedWithSource.cs	Majik.Core.Api.Tests	class	Families.EntrantComparisonInAGameTests	-	The creature comparison at entry and resolution, including departed objects
+Majik.Core/Abilities/Evolve.cs	Majik.Core.Api.Tests	class	Families.EvolveLinesInAGameTests	-	Printed and granted evolve
+Majik.Core/Definitions/Frames/TriggerDef.WatchedEntersOrDies.cs	Majik.Core.Api.Tests	class	Families.CreatureGrowthCardsInAGameTests	-	An individual entry or death and a counter on its source

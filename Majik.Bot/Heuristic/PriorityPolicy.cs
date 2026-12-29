@@ -194,7 +194,8 @@ public class PriorityPolicy
         {
             foreach (var (action, projected, _) in candidates)
             {
-                if (!CastJudge.SetsUpTurnWatcher(ctx, action, followUp)) continue;
+                if (!CastSetup.Any(ClientBotPolicies.CastSetupList.Client, ctx, action, followUp)
+                    && !CastJudge.SetsUpTurnWatcher(ctx, action, followUp)) continue;
                 best = action;
                 bestScore = projected;
                 break;

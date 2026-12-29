@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -45,12 +46,20 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer,
+        Name = HostName(node),
         TypeLine = "Creature — Bird",
         // An animation is read only off a card that says, as reminder text, that it loses its other creature types.
         OracleText = ConditionalSelfStaticFamily.PartitionOf(node) == ConditionalSelfStaticFamily.Animation
             ? Family.TryRender(node) + " (It loses all other creature types.)" : null,
     };
+
+    private static string HostName(LineReading node)
+    {
+        if (ConditionalSelfStaticFamily.Parse(node.Parameters)?.Condition is { Length: > 0 } condition
+            && char.IsUpper(condition[0]) && condition.IndexOf(" has ", StringComparison.Ordinal) is > 0 and var verb)
+            return condition[..verb];
+        return node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer;
+    }
 
     // "You control your commander" needs a Commander game (CR 903.3).
     public override Scene NewScene() => new([["Isamaru, Hound of Konda"], ["Isamaru, Hound of Konda"]]);
@@ -78,15 +87,23 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var card = (Permanent)game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
 
-        var condition = ConditionPhrases.Condition(parts.Condition, Host(printed))!;
+        var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed))!;
         if (condition is ConditionDef.GraveyardCount graveyard)
             GraveyardCountArrangement.PrepareFalse(game, scene.You, graveyard);
         var before = Read(card);
-        var undo = ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+        var filter = condition.AsFilter();
+        Action? undo = null;
+        if (filter is ObjectFilter.EnteredThisTurn)
+        {
+            game.Leave(card, Core.Zones.ZoneType.Exile);
+            game.MoveOntoBattlefield(scene.You, card);
+        }
+        else undo = ConditionArrangement.Satisfy(game, scene.You, card, filter);
         game.CheckStateBasedActions();
         var during = Read(card);
         var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
-        undo();
+        if (undo is null) await game.RunTurnAsync(scene.You);
+        else undo();
         game.CheckStateBasedActions();
         var after = Read(card);
         var statics = card.Abilities.Count(a => a is not KeywordAbility && a is not ITriggeredAbility);
@@ -144,12 +161,19 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
             && StaticBonusProof.Stats(ally) == (theirs.Item1 + 1, theirs.Item2);
     }
 
-    // Without what its own +1/+1 counters add: a condition may be arranged with them (CR 613.4c).
-    private static (int, int, string) Read(Permanent card)
+    // The counters that meet a condition already change the creature's stats (CR 613.4c).
+    // Measure the effect of the static ability separately from those counters.
+    internal static (int Power, int Toughness) StatsAsideFromCounters(Permanent card)
     {
         var (power, toughness) = StaticBonusProof.Stats(card);
-        var counters = card.Counters.Count(CounterType.PlusOnePlusOne);
-        return (power - counters, toughness - counters, string.Join(",", StaticBonusProof.Keywords(card)));
+        var delta = card.Counters.Count(CounterType.PlusOnePlusOne) - card.Counters.Count(CounterType.MinusOneMinusOne);
+        return (power - delta, toughness - delta);
+    }
+
+    private static (int, int, string) Read(Permanent card)
+    {
+        var (power, toughness) = StatsAsideFromCounters(card);
+        return (power, toughness, string.Join(",", StaticBonusProof.Keywords(card)));
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
