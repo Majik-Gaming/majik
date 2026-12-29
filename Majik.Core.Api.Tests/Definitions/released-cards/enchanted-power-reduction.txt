@@ -1,0 +1,10 @@
+# Auras that lower power and leave toughness alone now play from their printed text.
+Agoraphobia
+Chant of the Skifsang
+Greel's Caress
+Mourning
+Pin to the Earth
+Sensory Deprivation
+Slimebind
+Torment
+Torpor Dust
