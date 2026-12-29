@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mental Note	hash	c11f7e71062091c5	
+Mental Note	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Mental Note	1	family:mill(you;2)	Mill two cards.
+Mental Note	2	LinesBesideKeywordActionsInAGameTests.ACantrip_DrawsOneCard_AfterItsAction, family:draw-cards(1)	Draw a card.

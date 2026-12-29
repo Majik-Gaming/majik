@@ -656,7 +656,6 @@ public static partial class PartialTemplateBinds
         @"Foundry Helix",
         @"Fractal Anomaly",
         @"Fractal Summoning",
-        @"Fractured Sanity",
         @"Fracturing Gust",
         @"Fragmentize",
         @"Frantic Inventory",

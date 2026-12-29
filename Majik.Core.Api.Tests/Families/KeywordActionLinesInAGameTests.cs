@@ -226,7 +226,8 @@ public sealed class KeywordActionLinesInAGameTests
         var clues = seen.Count(e => e.Action == KeywordActionFamilies.Investigate);
         var milled = seen.Where(e => e.Action == KeywordActionFamilies.Mill).Sum(e => e.Objects.Count);
         var surveilled = seen.Where(e => e.Action == KeywordActionFamilies.Surveil).SelectMany(e => e.Objects).Count(c => c.Zone == ZoneType.Graveyard);
-        game.Players.Sum(p => p.Zones.Library.GetCards().Count()).Should().Be(3 * library.Length - milled - surveilled - (explored ? 1 : 0));
+        game.Players.Sum(p => p.Zones.Library.GetCards().Count()).Should()
+            .Be(game.Players.Count * library.Length - milled - surveilled - (explored ? 1 : 0));
         game.Alice.Zones.Battlefield.GetCards().Count(c => c != card && c != mine).Should().Be(clues);
     }
 
@@ -247,7 +248,7 @@ public sealed class KeywordActionLinesInAGameTests
     private static IEnumerable<Player> Performers(TestGame game, KeywordActionLine action) => action.Who switch
     {
         "target player" or "target opponent" => [game.Bob],
-        "each opponent" => [game.Bob, game.Players[2]],
+        "each opponent" => game.Players.Skip(1),
         "each player" => game.Players,
         _ => [game.Alice],
     };

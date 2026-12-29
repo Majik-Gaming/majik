@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.CardText.Families;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText;
@@ -240,8 +241,44 @@ public sealed class ScryFamily() : LibraryLookLineFamily(KeywordActionFamilies.S
 
 public sealed class SurveilFamily() : LibraryLookLineFamily(KeywordActionFamilies.Surveil, LibraryOperation.Surveil);
 
-public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill)
+public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill), ISpellParagraph, IAbilitySourceWriter
 {
+    // CR 601.2c and 701.17: the spell and any following paragraphs share the same target list.
+    public override SpellDef? DefineSpell(LineReading reading)
+    {
+        var grammar = Grammar.Engine.Start();
+        return ReadInstruction(reading, grammar) is { } instruction
+            ? new SpellDef(new Seq<TargetSpec>(grammar.Targets), instruction) : null;
+    }
+
+    EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
+        ReadInstruction(reading, session);
+
+    private EffectDef.Mill? ReadInstruction(LineReading reading, IGrammar grammar) =>
+        reading is { Self: null, Rest: null } && TryRender(reading) is { } words
+            ? MillEffectFamily.ReadNamed(SliceInfo.Lower(words[..^1]), grammar) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
+    {
+        if (spell.Effect is not EffectDef.Mill { Count: QuantityDef.Fixed { Value: > 0 } count, ExplicitYou: false } mill
+            || count.Value > Action.MaxAmount)
+            return null;
+        var declare = (mill.Who, spell.Targets) switch
+        {
+            (Drawers.You or Drawers.Each, { Count: 0 }) => "static _ => { }",
+            (Drawers.Target { Slot: 0 }, [var target]) when target == TargetSpec.Player() =>
+                "static targets => targets.Target(TargetSpec.Player())",
+            (Drawers.Target { Slot: 0 }, [var target]) when target == TargetSpec.Opponent() =>
+                "static targets => targets.Target(TargetSpec.Opponent())",
+            _ => null,
+        };
+        if (declare is null) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        if (spell.Targets.Count != 0) writer.Namespaces.Add("Majik.Core.Targeting");
+        return mill.SourceIn(writer) is { } source
+            ? AbilitySourceCall.Needing($"Spell({declare},\n            {source})", [.. writer.Namespaces]) : null;
+    }
+
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
         if (reading.Self is not { } kind || TryRender(reading) is not { } line || ReadAction(line) is not { Who: "you" } action)
