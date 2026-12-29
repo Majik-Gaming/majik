@@ -3,4 +3,4 @@ Dominator Drone	hash	f4995e02fa1a4b73
 Dominator Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Eldrazi Drone 3/2
 Dominator Drone	1	family:devoid(devoid)	Devoid
 Dominator Drone	2	family:triggered-keyword(Ingest)	Ingest
-Dominator Drone	3	family:triggered(watched-event;When ~ enters^ if you control another colorless creature^ each opponent loses 2 life.)	When this creature enters, if you control another colorless creature, each opponent loses 2 life.
+Dominator Drone	3	DominatorDroneInAGameTests.TheDeckCardIsColorlessAndItsDrainAndIngestWork, family:triggered(watched-event;When ~ enters^ if you control another colorless creature^ each opponent loses 2 life.)	When this creature enters, if you control another colorless creature, each opponent loses 2 life.

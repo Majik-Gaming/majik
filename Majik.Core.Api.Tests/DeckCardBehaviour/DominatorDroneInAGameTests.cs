@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -9,6 +10,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class DominatorDroneInAGameTests
 {
     [Theory]
+    [Validates("Dominator Drone", 3)]
     [InlineData(2, false)]
     [InlineData(2, true)]
     [InlineData(4, false)]
