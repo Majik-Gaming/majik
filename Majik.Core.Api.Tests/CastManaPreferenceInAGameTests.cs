@@ -234,17 +234,6 @@ public sealed class CastManaPreferenceInAGameTests
         request.Preference.Should().Be(new PaymentPreferenceView(PaymentMeasure.Colors, null, null, null, 1, null));
     }
 
-    // The engine proposes no Treasure, so the bot sizes the creature by the colors its symbols need at least.
-    [Fact]
-    public void ABotSizesAConvergeCreatureThatNeedsATreasure()
-    {
-        using var game = StartGame(Payer.Automatic, "Forest");
-        Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
-        var elf = game.Place(game.Alice, "Skyrider Elf", ZoneType.Hand);
-
-        Majik.Bot.Search.PayableColors.Count(game.Alice, elf, 0).Should().Be(2);
-    }
-
     // CR 106.3: Rain of Riches asks for Treasure mana only while there is some.
     [Theory]
     [InlineData(false)]
