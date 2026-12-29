@@ -303,12 +303,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtypes(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
-            : CardDefinition.Creature("Fixture Source",
+            : EventCounterGames.SourceDefinition(words,
                 // And the colour: "another white creature" leaves a white source out.
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}"
                 : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
-                    ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
+                    ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3);
         var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
         if (words.TapsToPay is { } tap)
             subtypeWords = subtypeWords.Concat(TapNouns.Number(tap.Noun, plural: false).Split(' '));

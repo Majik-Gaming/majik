@@ -226,7 +226,6 @@ FrostwalkBastionFactory
 FuryFactory
 GeistOfSaintTraftFactory
 GemstoneMineFactory
-GenerousVisitorFactory
 GenesisChamberFactory
 GeralfsMessengerFactory
 GibberingDescentFactory

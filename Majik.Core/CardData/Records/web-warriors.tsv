@@ -1,0 +1,4 @@
+card	line	proved by	text
+Web-Warriors	hash	a1da7735aab7f15f	
+Web-Warriors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G/W} Creature — Spider Hero 4/3
+Web-Warriors	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other creature you control.)	When this creature enters, put a +1/+1 counter on each other creature you control.

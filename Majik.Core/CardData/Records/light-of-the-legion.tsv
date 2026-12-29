@@ -1,0 +1,6 @@
+card	line	proved by	text
+Light of the Legion	hash	4726ecb367900043	
+Light of the Legion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 5/5
+Light of the Legion	1	family:combat-keyword(flying)	Flying
+Light of the Legion	2	family:triggered-keyword(Mentor)	Mentor
+Light of the Legion	3	family:triggered(watched-event;When ~ dies^ put a +1/+1 counter on each white creature you control.)	When this creature dies, put a +1/+1 counter on each white creature you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charmed Stray	hash	2bfa66a1cf2fba62	
+Charmed Stray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Cat 1/1
+Charmed Stray	1	family:combat-keyword(lifelink)	Lifelink
+Charmed Stray	2	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other creature you control named Charmed Stray.)	When this creature enters, put a +1/+1 counter on each other creature you control named Charmed Stray.

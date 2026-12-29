@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderwolf Cavalry	hash	07c3ed04657dfec7	
+Thunderwolf Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Astartes Warrior 4/4
+Thunderwolf Cavalry	1	family:combat-keyword(first strike)	First strike
+Thunderwolf Cavalry	2	family:triggered(watched-event;Crushing Teeth — Whenever ~ deals combat damage to a player^ put a +1/+1 counter on each other creature you control.)	Crushing Teeth — Whenever this creature deals combat damage to a player, put a +1/+1 counter on each other creature you control.

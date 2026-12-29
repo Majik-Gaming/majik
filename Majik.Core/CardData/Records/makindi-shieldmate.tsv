@@ -1,0 +1,5 @@
+card	line	proved by	text
+Makindi Shieldmate	hash	5f1199ed58713c0a	
+Makindi Shieldmate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Soldier Ally 0/3
+Makindi Shieldmate	1	family:combat-keyword(defender)	Defender
+Makindi Shieldmate	2	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on ~.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.

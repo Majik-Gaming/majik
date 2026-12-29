@@ -406,6 +406,8 @@ public class ThreeSeatEachOpponentTests
     {
         GiveLibrary(Alice, 1);
         _game.Place(Alice, card);
+        // The Ally can decline its separate entry counter and still trigger the Healer.
+        if (other == "Kazandu Blademaster") _game.Script(Alice).QueueYesNo(false);
         if (enters) _game.Enter(Alice, other);
         else _game.Leave(_game.Place(Alice, other), ZoneType.Graveyard);
         await _game.ResolveAsync();

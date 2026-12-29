@@ -34,8 +34,12 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             || TriggerProduct.InstructionFor(frame) is { } then
                 && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If);
         // A frame another line family writes stays its own.
-        return mine && !TriggeredLineFamily.ProvedBefore(frame) && !CastTokenOrCountersLineFamily.IsCreatureBeast(frame)
-            && !All.Any(partition => partition != this && partition.Owns(frame));
+        if (!mine || TriggeredLineFamily.ProvedBefore(frame) || CastTokenOrCountersLineFamily.IsCreatureBeast(frame)
+            || CastTokenOrCountersLineFamily.IsNoncreatureCounters(frame))
+            return false;
+        foreach (var partition in All)
+            if (partition != this && partition.Owns(frame)) return false;
+        return true;
     }
 
     internal override bool RequiresCreatureFor(TriggeredAbilityDef frame) =>
@@ -80,7 +84,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
         if (read is null || on?.AcceptsInstruction(read) == false
-            && TriggerProduct.InstructionOf(read)?.UsesOnlyController != true) return null;
+            && TriggerProduct.InstructionOf(read)?.UsesControllerAlone(read) != true
+            && !ControlledCreatureGroupCountersRow.IsPlacement(read)) return null;
         var targets = session.Targets.ToArray();
         var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets))
         {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Twisted Spider-Clone	hash	a024470e02b5762a	
+Twisted Spider-Clone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spider Human 4/4
+Twisted Spider-Clone	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each creature you control with a +1/+1 counter on it.)	When this creature enters, put a +1/+1 counter on each creature you control with a +1/+1 counter on it.
