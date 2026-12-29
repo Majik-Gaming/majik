@@ -1,0 +1,5 @@
+card	line	proved by	text
+Junktown	hash	7a152c154d2ecc22	
+Junktown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Junktown	1	family:tap-for-mana(C)	{T}: Add {C}.
+Junktown	2	family:simple-activation(predefined-tokens;{4}{R}%2C {T}%2C Sacrifice this land: Create three Junk tokens.)	{4}{R}, {T}, Sacrifice this land: Create three Junk tokens.

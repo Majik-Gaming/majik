@@ -179,7 +179,6 @@ Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
 Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
-Evolution Sage	TriggerManager	Factory:owner/name/args	-	-
 Experimental Synthesizer	TriggerManager	Factory:owner/name/args	-	-
 Experimental Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Exquisite Blood	TriggerManager	Factory:owner/name/args	-	-
@@ -241,9 +240,6 @@ Goblin Welder	ZoneService	Factory:owner/name/args	-	-
 Goldvein Hydra	ContinuousEffectsService	Factory:owner/name/args	-	-
 Goldvein Hydra	TriggerManager	Factory:owner/name/args	-	-
 Goldvein Hydra	ZoneService	Factory:owner/name/args	-	-
-Goldvein Pick	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Goldvein Pick	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Goldvein Pick	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-

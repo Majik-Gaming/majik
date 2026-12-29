@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kiora's Dambreaker	hash	594fa5f6d46075c1	
+Kiora's Dambreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Leviathan 5/6
+Kiora's Dambreaker	1	family:proliferate(you;1;this enters)	When this creature enters, proliferate.

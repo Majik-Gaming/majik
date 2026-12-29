@@ -29,7 +29,6 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
             + "PartnerLinesInAGameTests changes the text",
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
         ["connive"] = NotBuiltFromADefinition,
-        ["proliferate"] = NotBuiltFromADefinition,
     };
 
     [Theory, ExpectsContainedFault]

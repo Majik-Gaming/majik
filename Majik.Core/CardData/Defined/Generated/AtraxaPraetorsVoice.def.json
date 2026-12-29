@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AtraxaPraetorsVoice", "name": "Atraxa, Praetors' Voice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}{U}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Angel", "Horror"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    ]
+  }]}
+}

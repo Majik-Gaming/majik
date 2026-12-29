@@ -145,6 +145,19 @@ public sealed partial class SpellParagraphsInAGameTests
             using var table = TestGame.AtLeastSeats(seats);
             await AdditionalLandPlaySpellInAGameTests.PlayPermission(name);
         }
+        else if (lines is [var firstAction, "Investigate."] && ActsThenInvestigates(firstAction))
+        {
+            await ActsThenInvestigates(name, seats, firstAction);
+            await ActsThenInvestigates(name, seats, firstAction, loses: 1);
+            if (firstAction.StartsWith("Tap up to ", StringComparison.Ordinal))
+            {
+                await ActsThenInvestigates(name, seats, firstAction, choose: false);
+                await ActsThenInvestigates(name, seats, firstAction, loses: 2);
+            }
+        }
+        else if (lines is [var exileTop, var makes] && exileTop.StartsWith("Exile the top three cards", StringComparison.Ordinal)
+            && PredefinedTokenWords.Read(makes.TrimEnd('.')) is { } predefined)
+            await ExilesBeforeCreatingTokens(name, seats, predefined);
         else if (lines is [var returnLine, var amass]
             && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
             await ReturnsThenAmasses(name, seats, returnLine, action.Count);

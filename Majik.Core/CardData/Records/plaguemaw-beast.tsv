@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plaguemaw Beast	hash	33bc136d78296def	
+Plaguemaw Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Phyrexian Beast 4/3
+Plaguemaw Beast	1	family:simple-activation(keyword-action;{T}%2C Sacrifice a creature: Proliferate.)	{T}, Sacrifice a creature: Proliferate.
