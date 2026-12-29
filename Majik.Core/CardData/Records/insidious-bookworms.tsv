@@ -1,0 +1,4 @@
+card	line	proved by	text
+Insidious Bookworms	hash	1dd339437f73dc46	
+Insidious Bookworms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Worm 1/1
+Insidious Bookworms	1	family:triggered(watched-event;When ~ dies^ you may pay {1}{B}. If you do^ target player discards a card at random.)	When this creature dies, you may pay {1}{B}. If you do, target player discards a card at random.

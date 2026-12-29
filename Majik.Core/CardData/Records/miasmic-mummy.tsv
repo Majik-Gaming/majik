@@ -1,0 +1,4 @@
+card	line	proved by	text
+Miasmic Mummy	hash	b67ea729eb0d7417	
+Miasmic Mummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Jackal 2/2
+Miasmic Mummy	1	family:triggered(watched-event;When ~ enters^ each player discards a card.)	When this creature enters, each player discards a card.

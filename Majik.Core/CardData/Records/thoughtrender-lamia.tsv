@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtrender Lamia	hash	4a7e5b26392cd40e	
+Thoughtrender Lamia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Enchantment Creature — Lamia 5/3
+Thoughtrender Lamia	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ each opponent discards a card.)	Constellation — Whenever this creature or another enchantment you control enters, each opponent discards a card.

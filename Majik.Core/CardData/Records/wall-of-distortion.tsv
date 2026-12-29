@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Distortion	hash	ae97fbcf980a0e6f	
+Wall of Distortion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Wall 1/3
+Wall of Distortion	1	family:combat-keyword(defender)	Defender
+Wall of Distortion	2	family:simple-activation(players-discard;{2}{B}%2C {T}: Target player discards a card. Activate only as a sorcery.)	{2}{B}, {T}: Target player discards a card. Activate only as a sorcery.

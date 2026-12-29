@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noxious Toad	hash	0e581604f1d0c003	
+Noxious Toad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Frog 1/1
+Noxious Toad	1	family:triggered(watched-event;When ~ dies^ each opponent discards a card.)	When this creature dies, each opponent discards a card.

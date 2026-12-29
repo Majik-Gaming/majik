@@ -1,0 +1,4 @@
+card	line	proved by	text
+One with Nothing	hash	54dec302f7afb3bb	
+One with Nothing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+One with Nothing	1	family:spell-instruction(players-discard;discard your hand)	Discard your hand.

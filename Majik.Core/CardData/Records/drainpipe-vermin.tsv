@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drainpipe Vermin	hash	d99b4990ed7ea40f	
+Drainpipe Vermin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Rat 1/1
+Drainpipe Vermin	1	family:triggered(watched-event;When ~ dies^ you may pay {B}. If you do^ target player discards a card.)	When this creature dies, you may pay {B}. If you do, target player discards a card.

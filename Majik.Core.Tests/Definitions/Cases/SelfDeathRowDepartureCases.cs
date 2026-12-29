@@ -17,6 +17,7 @@ internal sealed class SelfDeathRowDepartureCases : DepartureCase.Named
         new("Implement of Examination", DepartureFirings.Dies),
         new("Implement of Ferocity", DepartureFirings.Dies),
         new("Implement of Improvement", DepartureFirings.Dies),
+        new("Implement of Malice", DepartureFirings.Dies),
         new("Klingon Strike Force", DepartureFirings.Dies),
         new("Mudbutton Torchrunner", DepartureFirings.Dies),
         new("Munitions Enthusiast", DepartureFirings.Dies),

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Headless Specter	hash	84280eebe90a2ed0	
+Headless Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Specter 2/2
+Headless Specter	1	family:combat-keyword(flying)	Flying
+Headless Specter	2	family:triggered(watched-event;Hellbent — Whenever ~ deals combat damage to a player^ if you have no cards in hand^ that player discards a card at random.)	Hellbent — Whenever this creature deals combat damage to a player, if you have no cards in hand, that player discards a card at random.

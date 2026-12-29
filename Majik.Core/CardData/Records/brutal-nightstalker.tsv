@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brutal Nightstalker	hash	30da3b885f040dc2	
+Brutal Nightstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Nightstalker 3/2
+Brutal Nightstalker	1	family:triggered(watched-event;When ~ enters^ you may have target opponent discard a card.)	When this creature enters, you may have target opponent discard a card.

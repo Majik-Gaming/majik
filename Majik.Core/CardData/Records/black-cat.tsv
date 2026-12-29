@@ -1,0 +1,4 @@
+card	line	proved by	text
+Black Cat	hash	589f92840c369c71	
+Black Cat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Cat 1/1
+Black Cat	1	family:triggered(watched-event;When ~ dies^ target opponent discards a card at random.)	When this creature dies, target opponent discards a card at random.

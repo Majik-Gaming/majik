@@ -75,6 +75,9 @@ public sealed class ControllerAuraCardsInAGameTests
         var printed = PrintedLines.Of(row);
         var flash = printed.Any(line => line.Text == "Flash");
         var trigger = printed.Select(line => line.Text).SingleOrDefault(text => text.StartsWith("When this Aura enters, ", StringComparison.Ordinal));
+        const string entry = "When this Aura enters, ";
+        var discard = trigger is { } enters ? DiscardInstructionGame.Read(enters[entry.Length..].TrimEnd('.')) : null;
+        if (discard is { Targets: true }) DiscardInstructionGame.FillHands(game);
         var createsWarriors = trigger?.Contains("Warrior creature token", StringComparison.Ordinal) == true;
         var draws = trigger?.EndsWith("draw a card.", StringComparison.Ordinal) == true;
         var marksDamage = trigger?.Contains("deals 4 damage", StringComparison.Ordinal) == true;
@@ -106,6 +109,8 @@ public sealed class ControllerAuraCardsInAGameTests
         Assert.Equal((3, 5), StaticBonusProof.Stats(host));
         Assert.All(parts.Keywords, keyword => Assert.False(host.HasEffectiveKeyword(keyword), keyword));
         if (marksDamage || stopsBlocking || holdsEnemy) game.Script(game.Alice).QueueTargets([walker ?? enemy]);
+        var discarded = game.Record<Majik.Core.Events.DiscardedEvent>();
+        if (discard is { Targets: true }) game.Script(game.Alice).QueueTargets([foe]);
         if (hexproof)
         {
             await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(foe));
@@ -117,6 +122,11 @@ public sealed class ControllerAuraCardsInAGameTests
         }
         await game.ResolveAsync();
 
+        if (discard is { Targets: true })
+        {
+            Assert.Equal(discard.Count, discarded.Count);
+            Assert.All(discarded, item => Assert.Same(foe, item.Player));
+        }
         Assert.Equal(ZoneType.Battlefield, aura.Zone);
         Assert.Same(host, aura.AttachedTo);
         Assert.Same(host, secondAura.AttachedTo);

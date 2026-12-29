@@ -138,6 +138,7 @@ internal static class CastSpells
         ["a Turtle"] = Of("{1}{U}", CardType.Creature, CardSubtype.Turtle),
         ["a Villain"] = Of("{1}{B}", CardType.Creature, CardSubtype.Villain),
         ["a white permanent"] = Of("{1}{W}", CardType.Creature, CardSubtype.Bear),
+        ["a green or white"] = Of("{G}", CardType.Instant),
         ["a creature or Spacecraft"] = Of("{1}{G}", CardType.Creature, CardSubtype.Bear),
         ["an artifact or creature"] = Relic,
         ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),

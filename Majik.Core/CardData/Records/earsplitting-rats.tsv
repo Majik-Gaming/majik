@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earsplitting Rats	hash	1739adb09c9b2daf	
+Earsplitting Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Rat 2/1
+Earsplitting Rats	1	family:triggered(watched-event;When ~ enters^ each player discards a card.)	When this creature enters, each player discards a card.
+Earsplitting Rats	2	family:simple-activation(regenerate;Discard a card: Regenerate this creature.)	Discard a card: Regenerate this creature.

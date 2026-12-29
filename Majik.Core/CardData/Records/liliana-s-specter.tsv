@@ -1,0 +1,5 @@
+card	line	proved by	text
+Liliana's Specter	hash	5a8e6714dd5c866e	
+Liliana's Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Specter 2/1
+Liliana's Specter	1	family:combat-keyword(flying)	Flying
+Liliana's Specter	2	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.

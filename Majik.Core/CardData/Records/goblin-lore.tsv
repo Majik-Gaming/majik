@@ -1,4 +1,4 @@
 card	line	proved by	text
 Goblin Lore	hash	2696b801eba2c81a	
-Goblin Lore	0	-	{1}{R} Sorcery
-Goblin Lore	1	-	Draw four cards, then discard three cards at random.
+Goblin Lore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Goblin Lore	1	family:spell-instruction(draw-discard;draw four cards%2C then discard three cards at random)	Draw four cards, then discard three cards at random.
