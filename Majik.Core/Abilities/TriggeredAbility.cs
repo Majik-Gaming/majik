@@ -1459,7 +1459,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                         {
                             Intent = question.Intent,
                             SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
-                        }) { AbilityKey = RememberKey(may, question) }, ct).ConfigureAwait(false)))
+                        })
+                        {
+                            AbilityKey = RememberKey(may, question),
+                            ContinuesChoiceCircle = BotChoiceCircle.Decline(this, rc.ChosenTargets),
+                        }, ct).ConfigureAwait(false)))
             {
                 _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
                 ForgetChoices();
@@ -1724,6 +1728,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (_modalState is ModalStackState state) state.Trace = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
+        // The bots' chain of choices stays: this ability may have triggered again as it resolved (CR 603.3), the next
+        // firing sets its own, and the chain holds nothing of the game.
         Firing = Firing with { TargetingEntry = null, CastSpell = null };
         // CR 603.3a — the firing is over: until the ability triggers again its
         // controller is its source's (a stolen permanent given back).

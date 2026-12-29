@@ -256,6 +256,11 @@ public sealed class SimRebinderTests
             // CR 601.2h: the mana spent to cast a spell. Its one field is an immutable array of SpentMana, a
             // struct of an enum, an id and a flag (ManaSpentGuardTests: values only); the graph tests walk it.
             if (t == typeof(Majik.Core.Mana.ManaSpent) && AllReadonly(t)) continue;
+            // CR 733.3: a chain of choices. Each link holds ids, definition data and the link before it.
+            if (t == typeof(Majik.Core.Players.Agents.BotChoiceCircle) && AllReadonly(t)
+                && SimRebinder.Fields(t).All(f => f.FieldType == t
+                    || typeof(Majik.Core.Definitions.IDefinitionData).IsAssignableFrom(f.FieldType)
+                    || f.FieldType == typeof(System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<Guid>>))) continue;
             // #6296. A readonly field can still hold a live player, card, collection or closure.
             // Check the entire closed filter tree, including any future branches.
             if ((t == typeof(ZoneSelector) || t == typeof(SpellSelector)) && IsSelectorData(t)
