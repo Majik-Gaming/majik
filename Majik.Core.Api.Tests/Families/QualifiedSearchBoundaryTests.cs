@@ -121,32 +121,50 @@ public sealed partial class QualifiedSearchBoundaryTests
         fork.Should().NotBe(replay);
     }
 
-    [Fact]
-    public async Task ConcedingAtThePickAbandonsTheSearch()
+    [Theory]
+    [InlineData(Kirk, 1, true)]
+    [InlineData("Mystical Tutor", 1, true)]
+    [InlineData("Mystical Tutor", 1, false)]
+    [InlineData("Cultivate", 1, true)]
+    [InlineData("Cultivate", 1, false)]
+    [InlineData("Cultivate", 2, true)]
+    [InlineData("Cultivate", 2, false)]
+    public async Task ADepartureDuringAPickOnlyStopsTheDepartingPlayersSearch(string name, int afterPick, bool casterLeaves)
     {
-        var table = LiveTable.Create(new Seat(Hand: [Kirk], Battlefield: ["Plains", "Island", "Forest", "Forest"],
-            Graveyard: [Enterprise], Library: ["Forest", "Plains"]), new Seat(), new Seat(), new Seat());
+        var library = name == Kirk ? new[] { "Forest", "Plains" }
+            : Enumerable.Repeat(name == "Cultivate" ? "Forest" : "Opt", 12).ToArray();
+        var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Plains", "Island", "Forest", "Forest"],
+            Graveyard: [Enterprise], Library: library), new Seat(), new Seat(), new Seat());
         using var live = table.Facade;
-        var source = table.In(table.Alice, ZoneType.Hand, Kirk);
+        var source = table.In(table.Alice, ZoneType.Hand, name);
+        var departing = casterLeaves ? table.Alice : table.Bob;
         PromptDto? abandoned = null;
         Task? concession = null;
         table.CancelPrompt = prompt => ReferenceEquals(prompt, abandoned);
+        var picks = 0;
         table.Observe = prompt =>
         {
-            if (abandoned is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))) return;
-            abandoned = prompt;
-            concession = live.ConcedeAsync(table.Alice.Id);
+            if (concession is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))
+                || ++picks != afterPick) return;
+            if (casterLeaves) abandoned = prompt;
+            concession = live.ConcedeAsync(departing.Id);
         };
         var found = new List<CardRevealedEvent>();
+        var shuffles = new List<LibraryShuffledEvent>();
         live.EventBus.Subscribe<CardRevealedEvent>(found.Add);
+        live.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+        {
+            if (e.Player == table.Alice && e.Reason != "game-start") shuffles.Add(e);
+        });
 
         await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
 
         table.Problems.Should().BeEmpty();
         concession.Should().NotBeNull();
         await concession!.WaitAsync(HangGuard.Bound);
-        table.Alice.IsInGame.Should().BeFalse();
-        found.Should().BeEmpty();
+        departing.IsInGame.Should().BeFalse();
+        found.Should().HaveCount(casterLeaves ? 0 : name == "Cultivate" ? 2 : 1);
+        shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
     }
 
     [Fact]

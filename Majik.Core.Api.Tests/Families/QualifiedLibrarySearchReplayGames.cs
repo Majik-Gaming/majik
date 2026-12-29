@@ -70,20 +70,26 @@ public sealed partial class QualifiedSearchBoundaryTests
     }
 
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(4, false)]
-    [InlineData(2, true)]
-    [InlineData(4, true)]
-    public async Task ALibraryOnlySearchCanReplayAndForkAtThePrivatePick(int seats, bool toTop)
+    [InlineData(2, "hand")]
+    [InlineData(4, "hand")]
+    [InlineData(2, "top")]
+    [InlineData(4, "top")]
+    [InlineData(2, "split")]
+    [InlineData(4, "split")]
+    public async Task ALibraryOnlySearchCanReplayAndForkAtThePrivatePick(int seats, string destination)
     {
         const int seed = 82;
-        var spell = toTop ? "Mystical Tutor" : "Call the Gatewatch";
-        var wanted = toTop ? "Opt" : "Jace Beleren";
-        var alternate = toTop ? "Lightning Bolt" : "Garruk Wildspeaker";
+        var (spell, wanted, alternate, land, sources) = destination switch
+        {
+            "top" => ("Mystical Tutor", "Opt", "Lightning Bolt", "Island", 1),
+            "split" => ("Cultivate", "Wastes", "Forest", "Forest", 3),
+            _ => ("Call the Gatewatch", "Jace Beleren", "Garruk Wildspeaker", "Plains", 3),
+        };
+        var saveAt = destination == "split" ? 2 : 1;
 
         LiveTable Position()
         {
-            var caster = new Seat(Hand: [spell], Battlefield: toTop ? ["Island"] : ["Plains", "Plains", "Plains"],
+            var caster = new Seat(Hand: [spell], Battlefield: [.. Enumerable.Repeat(land, sources)],
                 Library: ["Island", "Grizzly Bears", .. Enumerable.Repeat(alternate, 12), .. Enumerable.Repeat(wanted, 12)]);
             var table = seats == 4 ? LiveTable.Create(caster, new Seat(), new Seat(), new Seat())
                 : LiveTable.Create(caster, new Seat());
@@ -99,10 +105,12 @@ public sealed partial class QualifiedSearchBoundaryTests
         GameSnapshot? saved = null;
         PromptDto? picked = null;
         string? atSave = null, resolved = null;
+        var picks = 0;
         table.Observe = prompt =>
         {
             if (prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand)))
             {
+                if (++picks != saveAt) return;
                 picked = prompt;
                 atSave = Print(live);
                 saved = live.SaveSnapshot();
@@ -110,7 +118,7 @@ public sealed partial class QualifiedSearchBoundaryTests
             else if (saved is not null && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) resolved ??= Print(live);
         };
         table.LibraryPickAnswer = prompt =>
-            new ChooseLibraryPickCommand(prompt.Candidates!.First(card => card.Name == wanted).InstanceId);
+            new ChooseLibraryPickCommand(prompt.Candidates!.First(card => card.Name == (picks < saveAt ? alternate : wanted)).InstanceId);
 
         await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
 
