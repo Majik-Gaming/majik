@@ -37,9 +37,9 @@ const tables = () => ({
     ['candidate', 'keyword', '1', '0', '2', '-', '', ''],
     ['unique', 'keyword', '2', '1', '2', '-', '', ''],
   ],
-  'next.tsv': [
-    ['rank', 'unit', 'kind', 'unlocks', 'owner', 'unit text'],
-    ['1', 'row:00ff', 'candidate row', '1', '#14', 'Flying'],
+  'parts.tsv': [
+    ['rank', 'node id', 'finishes', 'finished', 'alone', 'reading', 'example'],
+    ['1', '00ff', '1', '1', '1', 'Draw a card.', 'Draw a card.'],
   ],
 });
 

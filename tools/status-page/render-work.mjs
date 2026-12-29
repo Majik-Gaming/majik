@@ -81,8 +81,8 @@ export function workMeter(playable, total, entries, time, estimate) {
 
 export function renderNext(rows) {
   return '<section class="section" id="next" aria-labelledby="next-title"><div class="section-heading">' +
-    '<div><h2 id="next-title">Next</h2><p class="section-copy">Estimated cards each ability could finish on its own.</p></div>' +
-    '<a href="catalog/next.tsv">Full work list</a></div>' +
+    '<div><h2 id="next-title">Next</h2><p class="section-copy">Estimates assume the changes above each one are complete.</p></div>' +
+    '<a href="catalog/parts.tsv">Full order</a></div>' +
     '<ol class="panel next-work">' + rows.map(row => '<li><span>' + escape(row.text) +
-      '</span><strong>' + countCards(row.unlocks) + '</strong></li>').join('') + '</ol></section>';
+      '</span><strong>Finishes ' + countCards(row.finishes) + '</strong></li>').join('') + '</ol></section>';
 }

@@ -39,9 +39,10 @@ const tables = () => ({
     ['candidate', 'keyword', '1', '0', '2', '-', '', ''],
     ['unique', 'keyword', '2', '1', '2', '-', '', ''],
   ],
-  'next.tsv': [
-    ['rank', 'unit', 'kind', 'unlocks', 'owner', 'unit text'],
-    ['1', 'row:00ff', 'candidate row', '1', '#14', 'Flying'],
+  'parts.tsv': [
+    ['rank', 'node id', 'finishes', 'finished', 'alone', 'reading', 'example'],
+    ['1', '00ae', '0', '0', '0', 'Target player discards N cards.', 'Target player discards two cards.'],
+    ['2', '00ff', '1', '1', '0', 'Draw N cards.', 'Draw a card.'],
   ],
 });
 
@@ -388,7 +389,8 @@ test('publishes reproducible figures, evidence and ranked work', () => {
   assert.equal(kinds.keyword.rows.record, 1);
   assert.equal(families.length, 1);
   assert.equal(families[0].pairs, 5);
-  assert.match(html, /<li><span>Flying<\/span><strong>1 card<\/strong>/);
+  assert.match(html, /<li><span>Target player discards two cards\.<\/span><strong>Finishes 0 cards<\/strong>/);
+  assert.match(html, /<li><span>Draw a card\.<\/span><strong>Finishes 1 card<\/strong>/);
   assert.doesNotMatch(html, /{{(?:styles|client|commander|tiles|data)}}/);
   assert.match(html, /@media \(prefers-color-scheme: dark\)/);
   // Parse the script without executing browser-only DOM calls.
@@ -398,11 +400,22 @@ test('publishes reproducible figures, evidence and ranked work', () => {
 test('an empty catalog has no percentages or invalid widths', () => {
   const catalog = tables();
   for (const row of catalog['summary.tsv'].slice(1)) row[1] = row[2] = '0';
-  for (const name of ['rows.tsv', 'families.tsv', 'next.tsv']) catalog[name].length = 1;
+  for (const name of ['rows.tsv', 'families.tsv', 'parts.tsv']) catalog[name].length = 1;
   const { status, stderr, html } = build(catalog);
   assert.equal(status, 0, stderr);
   assert.equal(html.match(/<strong class="coverage-value">—<\/strong>/g).length, 3);
   assert.doesNotMatch(html, /NaN|Infinity/);
+});
+
+test('Next shows the first five parts in order using their printed examples', () => {
+  const catalog = tables();
+  for (let rank = 3; rank <= 6; rank++)
+    catalog['parts.tsv'].push([String(rank), String(rank), '0', '1', '0', 'Normalized {M}', `Printed <${rank}>`]);
+  const { status, stderr, html } = build(catalog);
+  assert.equal(status, 0, stderr);
+  const next = html.split('id="next"')[1].split('</section>')[0];
+  assert.match(next, /discards two cards[\s\S]*Draw a card[\s\S]*Printed &lt;3&gt;[\s\S]*Printed &lt;5&gt;/);
+  assert.doesNotMatch(next, /Normalized|Printed &lt;6&gt;/);
 });
 
 for (const [file, row, column, value, reason] of [
@@ -417,7 +430,9 @@ for (const [file, row, column, value, reason] of [
   ['rows.tsv', 1, 'proved cards', '6', /invalid/],
   ['rows.tsv', 1, 'proved cards', 'abc', /invalid/],
   ['families.tsv', 1, 'cards', '4', /disagrees/],
-  ['next.tsv', 1, 'unlocks', '1e0', /invalid/],
+  ['parts.tsv', 1, 'finishes', '1e0', /invalid/],
+  ['parts.tsv', 1, 'rank', '3', /unexpected rank/],
+  ['parts.tsv', 2, 'finished', '2', /unexpected total/],
 ]) {
   test(`rejects ${file} row ${row} ${column} = "${value}"`, () => {
     const catalog = tables();

@@ -115,11 +115,19 @@ for (const f of table('families.tsv', 'family', ['kind', 'rows', 'rows done', 'c
 }
 if (groups.size) fail(`families.tsv: missing family ${groups.keys().next().value}`);
 
-const work = table('next.tsv', 'unit', ['rank', 'kind', 'unlocks', 'owner', 'unit text']);
-const next = work.filter(row => row.kind !== 'definition').slice(0, 10).map((r) => {
-  if (count('next.tsv', r, 'rank') !== work.indexOf(r) + 1) fail('next.tsv: unexpected rank');
-  return { text: r['unit text'].replace(/^keyword: /, '').replace(/ \{M\}/g, ''), unlocks: count('next.tsv', r, 'unlocks', pool) };
-});
+const parts = table('parts.tsv', 'node id', ['rank', 'finishes', 'finished', 'alone', 'reading', 'example']);
+const next = [];
+let finished = 0;
+for (const [i, row] of parts.entries()) {
+  if (count('parts.tsv', row, 'rank') !== i + 1) fail('parts.tsv: unexpected rank');
+  const finishes = count('parts.tsv', row, 'finishes', pool);
+  finished += finishes;
+  if (count('parts.tsv', row, 'finished', pool) !== finished)
+    fail('parts.tsv: unexpected total finished');
+  count('parts.tsv', row, 'alone', finishes);
+  if (!row.example.trim()) fail('parts.tsv: missing example');
+  if (next.length < 5) next.push({ text: row.example, finishes });
+}
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
