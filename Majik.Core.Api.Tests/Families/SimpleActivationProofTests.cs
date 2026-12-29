@@ -114,6 +114,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "regenerate")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.AdditionalBlock)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
@@ -521,6 +523,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "damage")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "regenerate")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
@@ -531,29 +535,35 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"),
-        InlineData("chosen-protection"), InlineData(SimpleInstructionRows.AdditionalBlock)]
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "regenerate")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"),
-        InlineData("chosen-protection"), InlineData(SimpleInstructionRows.AdditionalBlock)]
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "regenerate")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
     [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate"),
-        InlineData("chosen-protection"), InlineData(SimpleInstructionRows.AdditionalBlock)]
+        InlineData("chosen-protection"), InlineData("gain-type"), InlineData("animate-permanent"), InlineData(SimpleInstructionRows.AdditionalBlock)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "lose-life")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "opponent-damage")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "regenerate")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "chosen-protection")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "gain-type")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "animate-permanent")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = SimpleInstructionRows.AdditionalBlock)]
     public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
 

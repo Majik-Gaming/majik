@@ -40,7 +40,9 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat"),
             new(Scenario.Replacement, "CR 611.2a, 614.1: a blocking permission is continuous.", SimpleInstructionRows.AdditionalBlock),
-            new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection")],
+            new(Scenario.Replacement, "CR 613.1f, 614.1: a granted ability is a continuous effect.", "chosen-protection"),
+            new(Scenario.Replacement, "CR 613.1d, 614.1: a gained type is a continuous effect.", "gain-type"),
+            new(Scenario.Replacement, "CR 613.1d, 614.1: an animation is a continuous effect.", "animate-permanent")],
     };
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line)
