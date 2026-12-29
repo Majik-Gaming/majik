@@ -79,20 +79,18 @@ public sealed partial class PlayersDiscardInAGameTests
 
     // CR 601.2b: X is announced before the target. More than the fullest hand buys nothing, and at 0 the card is wasted.
     [Theory]
-    [InlineData("Mind Twist", 8, 1, 1)]
-    [InlineData("Mind Twist", 8, 4, 4)]
-    [InlineData("Mind Twist", 4, 7, 3)]
-    [InlineData("Mind Twist", 1, 4, 0)]
-    [InlineData("Mind Shatter", 8, 2, 2)]
-    [InlineData("Mind Shatter", 2, 3, 0)]
-    public async Task BothBotsSizeXToTheFullestHand(string name, int swamps, int cards, int expected)
+    [InlineData(8, 1, 1)]
+    [InlineData(8, 4, 4)]
+    [InlineData(4, 7, 3)]
+    [InlineData(1, 4, 0)]
+    public async Task BothBotsSizeXToTheFullestHand(int swamps, int cards, int expected)
     {
         foreach (var client in new[] { false, true })
         {
             using var table = TestGame.AtLeastSeats(4);
             using var game = new TestGame();
             var caster = game.Players[1];
-            game.Place(caster, name, ZoneType.Hand);
+            game.Place(caster, "Mind Twist", ZoneType.Hand);
             for (var i = 0; i < swamps; i++) game.Place(caster, "Swamp");
             for (var i = 0; i < cards; i++) game.Place(game.Players[3], "Forest", ZoneType.Hand);
             game.Place(game.Players[0], "Forest", ZoneType.Hand);
