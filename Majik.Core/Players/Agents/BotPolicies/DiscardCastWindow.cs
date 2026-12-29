@@ -14,12 +14,19 @@ internal sealed class DiscardCastWindow() : CastHold(145, 45)
         cast.Alternative is MayhemAlternativeCost mayhem
         && !CastJudge.WorthMaking(cast.Game, cast.Card, mayhem, free: false, cast.Definition);
 
-    internal static bool PreferDiscard(GameContext? game, Player owner, ICard card)
+    /// <summary>The card of an effect's discard that the player would then cast, or null: another policy chooses.</summary>
+    internal static ICard? Pick(GameContext? game, Player owner, IReadOnlyList<ICard> offered)
     {
-        if (game is null || card is not Card printed || !ReferenceEquals(card.Owner, owner)) return false;
-        IAlternativeCost? way = printed.PrintedMadnessCost is { HasX: false } madness
-            ? new MadnessAlternativeCost(madness) : printed.PrintedMayhem;
-        if (way is null) return false;
+        foreach (var card in offered)
+            if (PreferDiscard(game, owner, card, offered)) return card;
+        return null;
+    }
+
+    /// <param name="offered">The cards a discard of several still offers. What it no longer offers is chosen already,
+    /// and those casts come first.</param>
+    internal static bool PreferDiscard(GameContext? game, Player owner, ICard card, IReadOnlyList<ICard>? offered = null)
+    {
+        if (game is null || !ReferenceEquals(card.Owner, owner) || WayOf(card) is not { } way) return false;
 
         // A sorcery-speed mayhem card needs a main phase on this turn; madness can cast during resolution.
         if (way is MayhemAlternativeCost
@@ -29,8 +36,19 @@ internal sealed class DiscardCastWindow() : CastHold(145, 45)
 
         var view = game.AsSeenBy(owner);
         if (!CastJudge.WorthMaking(view, card, way, free: false)) return false;
-        var price = CostReduction.GetEffectiveCost(card, owner, view.AllPlayers, way.AlternativeManaCost,
-            activePlayer: view.ActivePlayer);
-        return CastJudge.CanFundBoth(PaymentContext.For(owner).Search, owner, ManaCost.Zero, price);
+        var search = PaymentContext.For(owner).Search;
+        var reserved = view.ManaOwed;
+        if (offered is not null)
+            foreach (var chosen in owner.Zones.Hand.GetCards())
+                if (!offered.Contains(chosen) && WayOf(chosen) is { } earlier && PriceOf(view, chosen, earlier) is var first
+                    && CastJudge.CanFundBoth(search, owner, reserved, first))
+                    reserved = reserved.Combine(first);
+        return CastJudge.CanFundBoth(search, owner, reserved, PriceOf(view, card, way));
     }
+
+    private static IAlternativeCost? WayOf(ICard card) => card is not Card printed ? null
+        : printed.PrintedMadnessCost is { HasX: false } madness ? new MadnessAlternativeCost(madness) : printed.PrintedMayhem;
+
+    private static ManaCost PriceOf(GameContext view, ICard card, IAlternativeCost way) =>
+        CostReduction.GetEffectiveCost(card, view.Self, view.AllPlayers, way.AlternativeManaCost, activePlayer: view.ActivePlayer);
 }

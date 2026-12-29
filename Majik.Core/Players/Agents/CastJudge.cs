@@ -612,17 +612,6 @@ public static partial class CastJudge
         Decision<TAnswer> decision, Func<GameContext, ICard, bool> wouldCast, out TAnswer answer)
     {
         answer = default!;
-        if ((Decision)decision is ChooseOne<ICard> discard
-            && discard.Context is { Reason: DecisionReason.FromHand, View: { } discardView }
-            && discard.Context.Intent.HasAny(BotIntent.Discard))
-        {
-            foreach (var card in discard.Options)
-            {
-                if (!DiscardCastWindow.PreferDiscard(discardView, discard.For, card)) continue;
-                answer = (TAnswer)(object)card;
-                return true;
-            }
-        }
         if (decision.Context is not { Casting: { } effect, View: { } view }) return false;
         var game = view.AsSeenBy(decision.For);
         object? said;

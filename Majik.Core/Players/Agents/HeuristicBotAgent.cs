@@ -404,6 +404,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             candidates = candidates.Concat(CastOptions.FromGraveyard(card, ctx.Self, ctx)
                 .Where(way => way.Id == CastOptions.FlashbackId && dry.Offer(way) is not null).Select(way => way.Alternative!));
         }
+        // CR 702.187b — the cost itself knows whether this object was discarded this turn.
+        if (card is Card { Zone: ZoneType.Graveyard, PrintedMayhem: { } mayhem }) candidates = candidates.Append(mayhem);
         foreach (var alt in candidates)
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;

@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
@@ -164,6 +165,13 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             {
                 ct.ThrowIfCancellationRequested();
                 return As<TAnswer, ICard?>(Task.FromResult(DiscardReflexivePolicy.Pick(discard.For, options, discard.Optional)));
+            }
+            if (decision is ChooseOne<ICard> { Context.Reason: DecisionReason.FromHand } pitch
+                && pitch.Context.Intent.HasAny(BotIntent.Discard)
+                && DiscardCastWindow.Pick(pitch.Context.View, pitch.For, pitch.Options) is { } castable)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, ICard?>(Task.FromResult<ICard?>(castable));
             }
             if (decision is ChooseOne<ICard> { Options: HandEntryPolicy.EntryChoices one } hand)
             {
