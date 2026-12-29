@@ -71,6 +71,27 @@ public sealed class CountedAmountsResolveInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task ATokenCountBasedOnGreatestPowerMakesNoneAfterTheLastCreatureLeaves(int seats)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        game.SetTurn(you);
+        var creature = game.Place(you, Bears);
+        game.Place(opponent, "Ancient Brontodon");
+        var moves = game.Record<CardMovedEvent>();
+        await ScenarioKit.Cast(game, you, "Fungal Sprouting", "3G");
+        await ScenarioKit.Cast(game, opponent, "Shock", "R", creature);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.DoesNotContain(moves, move => move.ToZone == ZoneType.Battlefield
+            && move.ArrivedCard is Permanent { IsToken: true });
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task EachOpponentStillPlayingLosesTheOneNumber(int seats)
     {
         using var game = NewGame(seats);

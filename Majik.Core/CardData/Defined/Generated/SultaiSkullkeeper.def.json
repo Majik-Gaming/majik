@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SultaiSkullkeeper", "name": "Sultai Skullkeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Snake", "Shaman"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 2}
+    }]
+  }]}
+}

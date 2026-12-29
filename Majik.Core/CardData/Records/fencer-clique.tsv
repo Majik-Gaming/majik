@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fencer Clique	hash	ca20e8c6f47b425e	
+Fencer Clique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Faerie Soldier 3/2
+Fencer Clique	1	family:combat-keyword(flying)	Flying
+Fencer Clique	2	family:simple-activation(put-into-library;{U}: Put this creature on top of its owner's library.)	{U}: Put this creature on top of its owner's library.

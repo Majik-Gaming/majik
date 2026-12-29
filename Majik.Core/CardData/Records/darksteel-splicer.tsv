@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darksteel Splicer	hash	b04bba06958fd143	
+Darksteel Splicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Creature — Phyrexian Artificer 1/1
+Darksteel Splicer	1	family:triggered(watched-event;Whenever ~ or another nontoken Phyrexian you control enters^ create X 3/3 colorless Phyrexian Golem artifact creature tokens^ where X is the number of opponents you have.)	Whenever this creature or another nontoken Phyrexian you control enters, create X 3/3 colorless Phyrexian Golem artifact creature tokens, where X is the number of opponents you have.
+Darksteel Splicer	2	family:static-bonus(of Golems_you_control indestructible)	Golems you control have indestructible.

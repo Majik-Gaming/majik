@@ -1,0 +1,49 @@
+{
+  "version": 1, "classKey": "RallyTheMonastery", "name": "Rally the Monastery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "SpellsCast"},
+        "minimum": 1
+      }
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Create two 1/1 white Monk creature tokens with prowess.", "targets": [],
+          "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+            "colors": ["White"], "subtypes": ["Monk"], "keywords": ["Prowess"]
+          }
+        },
+        {
+          "text": "Up to two target creatures you control each get +2/+2 until end of turn.",
+          "targets": [{
+            "description": "up to two target creatures you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "min": 0, "max": 2
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0, "distributive": true},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Destroy target creature with power 4 or greater.",
+          "targets": [{
+            "description": "target creature with power 4 or greater",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 4, "atLeast": true}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

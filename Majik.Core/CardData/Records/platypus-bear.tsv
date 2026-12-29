@@ -1,0 +1,6 @@
+card	line	proved by	text
+Platypus-Bear	hash	26c8379f7206391c	
+Platypus-Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U} Creature — Platypus Bear 2/3
+Platypus-Bear	1	family:combat-keyword(defender)	Defender
+Platypus-Bear	2	family:mill(you;2;this enters)	When this creature enters, mill two cards.
+Platypus-Bear	3	family:conditional-self-static(first;;#can attack as though it didn't have defender;there is a Lesson card in your graveyard;)	As long as there is a Lesson card in your graveyard, this creature can attack as though it didn't have defender.

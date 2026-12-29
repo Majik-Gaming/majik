@@ -93,7 +93,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 && CardImplementation.IsPlayable(entry.Name, out _))
             .Select(entry => entry.Name);
 
-        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches));
+        var conditionalDiscards = GeneratedCardInventory.Names.Where(name =>
+            ConditionalStepInAGameTests.DrawsBeforeAnArtifactCheck(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText) > 0);
+        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches).Union(conditionalDiscards));
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"

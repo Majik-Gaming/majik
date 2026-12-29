@@ -117,7 +117,7 @@ public sealed class TapCostClassGuardTests
     /// <summary>A card with another tap cost: a board on which it can be paid,
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
-    private sealed record TapCard(string Name, string[] Payable, string[]? Short);
+    private sealed record TapCard(string Name, string[] Payable, string[]? Short, bool CreatureDied = false);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -166,6 +166,7 @@ public sealed class TapCostClassGuardTests
         new("Shao Jun", ["Memnite", "Memnite"], ["Memnite"]),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
         new("Siege Zombie", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Skirsdag High Priest", ["Memnite", "Memnite"], ["Memnite"], CreatureDied: true),
         new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Tradewind Rider", ["Memnite", "Memnite"], ["Memnite"]),
         new("Sunshot Militia", ["Memnite"], []),
@@ -256,6 +257,14 @@ public sealed class TapCostClassGuardTests
                     .Where(a => a.Costs.OfType<ITapChoiceCost>().Any())
                     .Select(a => a.Id)
                     .ToHashSet();
+                if (card.CreatureDied)
+                    t.Facade.EventBus.Subscribe<Majik.Core.Events.StepStartedEvent>(step =>
+                    {
+                        if (step.Player == t.Alice && step.StepType == Majik.Core.StateMachine.StepStateType.PreCombatMain)
+                            using (t.Facade.Game.EnterScope())
+                                t.Facade.Game.Services.Zones.MoveCard(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears"),
+                                    ZoneType.Battlefield, ZoneType.Graveyard);
+                    });
                 bool? offered = null;
                 await t.RunAsync(InMain(t, p =>
                 {
@@ -269,6 +278,43 @@ public sealed class TapCostClassGuardTests
         }
 
         failures.Should().BeEmpty();
+    }
+
+    // CR 302.6, 602.2b: a tap symbol needs a ready source, but the two other creatures may have just entered.
+    [Trait("ReleaseCohort", "check")]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ThePriestsMorbidCostTapsNewCreaturesAndNeverCountsThePriestTwice(int seats)
+    {
+        using var game = NodePilot.Table.New(atLeast: seats);
+        var priest = (Permanent)game.Place(game.Alice, "Skirsdag High Priest");
+        var ability = Assert.Single(priest.Abilities.OfType<ActivatedAbility>());
+        var first = (Permanent)await game.EnterAsync(game.Alice, "Memnite");
+        var victim = game.Place(game.Bob, "Grizzly Bears");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+        game.Leave(victim, ZoneType.Graveyard);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+        priest.IsTapped.Should().BeFalse();
+        first.IsTapped.Should().BeFalse();
+        var second = (Permanent)await game.EnterAsync(game.Alice, "Ornithopter");
+        var spare = (Permanent)await game.EnterAsync(game.Alice, "Eager Cadet");
+        game.Script(game.Alice).QueueChoice(candidates =>
+        {
+            candidates.Should().BeEquivalentTo(new object[] { first, second, spare });
+            return [first, second];
+        });
+
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        new[] { priest, first, second }.Should().OnlyContain(card => card.IsTapped);
+        spare.IsTapped.Should().BeFalse();
+        IEnumerable<Permanent> Demons() => game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken);
+        Demons().Should().BeEmpty();
+        await game.ResolveAsync();
+        var demon = Demons().Should().ContainSingle().Subject;
+        demon.HasSubtype(CardSubtype.Demon).Should().BeTrue();
+        (demon.GetEffectivePower(), demon.GetEffectiveToughness()).Should().Be((5, 5));
+        Majik.Core.Combat.CombatAbilities.HasFlying(demon).Should().BeTrue();
     }
 
     [Fact]

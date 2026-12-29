@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "PatchworkBeastie", "name": "Patchwork Beastie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature", "Artifact"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "GraveyardQuantity",
+          "condition": {
+            "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 4
+          }
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Mill", "who": "You", "count": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

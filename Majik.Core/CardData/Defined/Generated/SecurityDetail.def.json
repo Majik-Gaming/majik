@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SecurityDetail", "name": "Security Detail",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}{W}"}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Soldier"], "keywords": []
+      },
+      "timing": {
+        "window": "AnyTime", "limit": "OnceEachTurn",
+        "if": {"$type": "YouControlNone", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "conditionFirst": true
+      }
+    }]
+  }]}
+}

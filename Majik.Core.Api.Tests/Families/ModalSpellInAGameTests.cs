@@ -200,11 +200,18 @@ public sealed class ModalSpellInAGameTests
         using var game = Game(seats, card, alone, several);
         var spell = game.Place(game.Alice, card, ZoneType.Hand);
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
+        if (words.Any(text => text.TrimEnd('.') == PrintedModeOutcome.FindArtifact))
+        {
+            var artifact = game.Place(game.Alice, PrintedModeOutcome.ArtifactWitness, ZoneType.Library);
+            game.Script(game.Alice).QueueLibraryPick(cards => cards.Single(candidate => ReferenceEquals(candidate, artifact)));
+        }
         if (chosen.Any(mode => mode.Text.Contains("attacking", StringComparison.OrdinalIgnoreCase)))
         {
             using var scope = game.Game.EnterScope();
-            LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice,
-                [.. game.Bob.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.Name == "Grizzly Bears")]));
+            var attacker = game.Bob.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.Name == "Grizzly Bears");
+            LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice, attacker));
+            if (words.Any(text => text.Contains("attacking or blocking", StringComparison.Ordinal)))
+                LiveAttack.Block(game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.Name == "Wind Drake"), attacker);
         }
         if (chosen.Any(mode => mode.Text.Contains("multicolored permanent", StringComparison.Ordinal)))
             game.Place(game.Bob, "Watchwolf");

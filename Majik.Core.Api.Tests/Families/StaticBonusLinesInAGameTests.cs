@@ -76,7 +76,7 @@ public sealed class StaticBonusLinesInAGameTests
         EmbeddedCardRepository.HasFactory(card.Name)
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
             || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword)
-            || ControllerAuraCardsInAGameTests.Selects(card) || ReanimationAuraCardGames.Selects(card))
+            || ControllerAuraCardsInAGameTests.Selects(card) || ReanimationAuraCardGames.Reanimates(card))
         && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text) && !RequiresDefinition(card, line)
             || HasExactBonus(card, line));
 
@@ -105,7 +105,7 @@ public sealed class StaticBonusLinesInAGameTests
     internal static async Task Play(string name, Variant variant)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        if (ReanimationAuraCardGames.Selects(card))
+        if (ReanimationAuraCardGames.Reanimates(card))
         {
             await ReanimationAuraCardGames.PlayStaticLine(name, seats: variant == Variant.ThreeSeats ? 3 : 2);
             return;

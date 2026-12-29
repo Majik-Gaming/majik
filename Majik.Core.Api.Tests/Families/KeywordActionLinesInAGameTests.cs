@@ -6,6 +6,8 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -42,12 +44,7 @@ public sealed class KeywordActionLinesInAGameTests
         ["Archive Trap"] = "#4877 the engine refuses it: its alternative cost is never offered",
         ["Blightbelly Rat"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
         ["Core Prowler"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
-        ["Crow of Dark Tidings"] = "#5391 a game builds it with no \"When this creature enters or dies, mill N cards.\" trigger",
-        ["Excavation Mole"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
         ["Huatli's Raptor"] = "#5391 a game builds it with no \"When this creature enters, proliferate.\" trigger",
-        ["Scarblade Scout"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
-        ["Venomized Cat"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
-        ["Venomous Hierophant"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
     };
 
     /// <summary>A line a family reads.</summary>
@@ -105,20 +102,46 @@ public sealed class KeywordActionLinesInAGameTests
             var fire = lines.Where(l => l.Action.Trigger.Contains(way == Way.Enters ? "enters" : "dies", StringComparison.Ordinal)).ToList();
             if (fire.Count == 0) continue;
             await Play(row, way, fire, onlyFamilyLines && fire.Count == lines.Count, emptyLibraries: false);
+            if (fire.Count == 1 && fire[0].Action is { Family.Name: F.Mill, Amount: > 1 })
+                await Play(row, way, fire, onlyFamilyLines: false, emptyLibraries: false, shortMill: true);
             if (fire.Any(l => l.Action.Family.Name is KeywordActionFamilies.Scry or KeywordActionFamilies.Surveil))
                 await Play(row, way, fire, onlyFamilyLines: false, emptyLibraries: true);
         }
         await AnotherPermanentDoesNotTriggerIt(row);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheMillGameRejectsAMissingTriggerOrWrongRecipient(bool omit)
+    {
+        const string name = "Armored Skaab";
+        await EveryFamilyLine_RunsItsActionWithThePrintedParameters(name);
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != name) return definition;
+            var face = Assert.Single(definition.Faces);
+            var entry = Assert.IsType<TriggeredAbilityDef>(Assert.Single(face.Abilities));
+            var mill = Assert.IsType<EffectDef.Mill>(entry.Effect);
+            var abilities = omit ? default : Seq.Of<AbilityDef>(new TriggeredAbilityDef(entry.When,
+                new EffectDef.Mill(new Drawers.Each(DamagedPlayers.Opponents), mill.Count)));
+            return new CardDefinition(name, definition.Layout, Seq.Of(new FaceDef(face.Printed, abilities)),
+                definition.DefinitionKey);
+        });
+        var problem = await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(
+            () => EveryFamilyLine_RunsItsActionWithThePrintedParameters(name));
+        Assert.Contains(name, problem.Message);
+    }
+
     private static void Fund(TestGame game, string? cost) =>
         ManaPayment.Add(game, game.Alice, ManaPayment.Pay(cost ?? "", x: 0, choice: 0).Units);
 
-    private static async Task Play(CardEntity row, Way way, IReadOnlyList<FamilyLine> lines, bool onlyFamilyLines, bool emptyLibraries)
+    private static async Task Play(CardEntity row, Way way, IReadOnlyList<FamilyLine> lines, bool onlyFamilyLines,
+        bool emptyLibraries, bool shortMill = false)
     {
-        var library = emptyLibraries ? [] : Library;
-        using var game = new TestGame(new TestSeat(Deck: library), new TestSeat(Deck: library), new TestSeat(Deck: library));
-        NodePilot.Table.Count();
+        var library = emptyLibraries ? [] : shortMill ? ["Wastes"] : Library;
+        using var game = Table.New(deck: library);
+        var librarySize = game.Players.Sum(player => player.Zones.Library.Count);
         Creature? mine = null, theirs = null;
         var targets = new List<object>();
         foreach (var line in lines)
@@ -157,8 +180,17 @@ public sealed class KeywordActionLinesInAGameTests
                 game.Script(game.Alice).QueueSurveilDecision(new SurveilAction.SurveilDecision([], kept));
         }
 
+        var top = shortMill ? game.Players.ToDictionary(player => player, player => player.Zones.Library.GetCards().Single()) : null;
         switch (way)
         {
+            case Way.Dies when shortMill:
+                // CR 603.10a, 701.17b: a simultaneous death still triggers, even with fewer cards to mill.
+                var other = game.Place(game.Bob, "Grizzly Bears");
+                await ScenarioKit.Cast(game, game.Alice, "Wrath of God", "2WW");
+                await game.ResolveAsync();
+                card.Zone.Should().Be(ZoneType.Graveyard);
+                other.Zone.Should().Be(ZoneType.Graveyard);
+                break;
             case Way.Dies:
                 using (game.Game.EnterScope()) game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Graveyard);
                 break;
@@ -193,7 +225,10 @@ public sealed class KeywordActionLinesInAGameTests
                     done.Objects.Should().HaveCount(line.Action.Amount, "it looks at the printed number of cards");
                     break;
                 case KeywordActionFamilies.Mill:
-                    done.Objects.Should().HaveCount(line.Action.Amount).And.OnlyContain(c => c.Zone == ZoneType.Graveyard);
+                    if (top is null)
+                        done.Objects.Should().HaveCount(line.Action.Amount).And.OnlyContain(c => c.Zone == ZoneType.Graveyard);
+                    else
+                        done.Objects.Should().Equal(top[done.Player]);
                     break;
                 case KeywordActionFamilies.Fight:
                     done.Objects.Should().Equal(mine!, theirs!);
@@ -205,6 +240,16 @@ public sealed class KeywordActionLinesInAGameTests
                 case KeywordActionFamilies.Explore:
                     done.Objects.Single().Should().BeSameAs(card, "\"it\" is this permanent");
                     break;
+            }
+        }
+
+        if (top is not null)
+        {
+            var recipients = Performers(game, lines[0].Action).ToHashSet();
+            foreach (var (player, last) in top)
+            {
+                last.Zone.Should().Be(recipients.Contains(player) ? ZoneType.Graveyard : ZoneType.Library);
+                player.HasLost.Should().BeFalse("CR 704.5b: milling the last card does not lose the game");
             }
         }
 
@@ -226,7 +271,7 @@ public sealed class KeywordActionLinesInAGameTests
         var clues = seen.Count(e => e.Action == KeywordActionFamilies.Investigate);
         var milled = seen.Where(e => e.Action == KeywordActionFamilies.Mill).Sum(e => e.Objects.Count);
         var surveilled = seen.Where(e => e.Action == KeywordActionFamilies.Surveil).SelectMany(e => e.Objects).Count(c => c.Zone == ZoneType.Graveyard);
-        game.Players.Sum(p => p.Zones.Library.GetCards().Count()).Should().Be(3 * library.Length - milled - surveilled - (explored ? 1 : 0));
+        game.Players.Sum(p => p.Zones.Library.GetCards().Count()).Should().Be(librarySize - milled - surveilled - (explored ? 1 : 0));
         game.Alice.Zones.Battlefield.GetCards().Count(c => c != card && c != mine).Should().Be(clues);
     }
 
@@ -247,7 +292,7 @@ public sealed class KeywordActionLinesInAGameTests
     private static IEnumerable<Player> Performers(TestGame game, KeywordActionLine action) => action.Who switch
     {
         "target player" or "target opponent" => [game.Bob],
-        "each opponent" => [game.Bob, game.Players[2]],
+        "each opponent" => game.Players.Where(player => player != game.Alice),
         "each player" => game.Players,
         _ => [game.Alice],
     };

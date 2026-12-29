@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -22,11 +23,23 @@ internal static partial class TriggeredLineGames
         if (words.Looks.Count > 0)
             Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks).Select(look => (you, look)),
                 $"scries and surveils after '{words.Trigger}'");
+        var addedToGraveyard = 0;
+        if (own is MillTriggeredEffectGame)
+        {
+            var seat = game.Players.ToList().IndexOf(you);
+            addedToGraveyard = snap.Seats[seat].Graveyard.Count - moment.Snap.Seats[seat].Graveyard.Count;
+        }
+
         foreach (var (permanent, was) in moment.States.Where(state => !moment.Named.Contains(state.Key)))
         {
             if (sacrificed?.Contains(permanent) == true || own.ChangesUnnamed(permanent)) continue;
             snap.States.Should().ContainKey(permanent, $"{permanent.Name} is not named");
             var (power, toughness) = own.UnnamedStatChange(permanent, moment.Named, firings);
+            // CR 611.3a, 613.4c: an Aura on this creature still reads its controller's changing graveyard.
+            if (addedToGraveyard != 0)
+                power -= addedToGraveyard * permanent.Attachments.Count(aura => aura.Controller == you && moment.States.ContainsKey(aura)
+                    && EmbeddedCardRepository.Shared.GetByName(aura.Name)?.OracleText?.Contains(
+                        "Enchanted creature gets -X/-0, where X is the number of cards in your graveyard.", StringComparison.Ordinal) == true);
             snap.States[permanent].Should().Be(was with { Power = was.Power + power, Toughness = was.Toughness + toughness },
                 $"{permanent.Name} is not named");
         }

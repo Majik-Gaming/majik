@@ -1,0 +1,5 @@
+card	line	proved by	text
+Into the Story	hash	4ce39b7923fd21e7	
+Into the Story	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Instant
+Into the Story	1	family:own-spell-cost(This spell costs {3} less to cast if an opponent has seven or more cards in their graveyard.)	This spell costs {3} less to cast if an opponent has seven or more cards in their graveyard.
+Into the Story	2	family:draw-cards(4)	Draw four cards.

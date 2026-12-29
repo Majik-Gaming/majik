@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.Json;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -26,27 +30,58 @@ public sealed class PowerGatedMaxBlockersInAGameTests
     private const string Large = "Rumbling Baloth";
     private const string Small = "Hill Giant";
 
-    public static bool Selects(CardEntity card) => card.Name == Troll;
+    private static readonly PowerGatedMaxBlockersFamily Family = new();
+
+    public static bool Selects(CardEntity card) => card.Name == Troll
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        && PrintedLines.Of(card).Any(line => Family.Read(card, line) is not null);
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    [Fact]
-    public void AGroupCapFollowsLivePowerAndControlWithinTheSameDeclaration()
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
-        using var game = new TestGame(playersGame: true);
-        var source = (Permanent)game.Place(game.Alice, Troll);
-        var large = (Permanent)game.Place(game.Alice, "Rumbling Baloth");
-        var small = (Permanent)game.Place(game.Alice, "Scathe Zombies");
-        var blockers = new[] { (Permanent)game.Place(game.Bob, "Grizzly Bears"), (Permanent)game.Place(game.Bob, "Hill Giant") };
-        var request = new BlockRequest(game.Bob, [source, large, small], blockers, game.Services.Effects);
+        PlayCap(name);
+        return Task.CompletedTask;
+    });
 
-        Assert.NotNull(request.Check(TwoBlockers(source, blockers)));
+    public static TheoryData<string> Cards() => Family.Cards();
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(Cards))]
+    public void AGroupCapFollowsLivePowerAndControlWithinTheSameDeclaration(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var floor = Table.SeatAtLeast(seats);
+            PlayCap(name);
+        }
+    }
+
+    private static void PlayCap(string name)
+    {
+        using var game = Table.New();
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = PrintedLines.Of(row).Single(line => Family.Read(row, line) is not null);
+        var match = Regex.Match(line.Text, @"with power (\d+) or greater", RegexOptions.CultureInvariant);
+        var threshold = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+        var source = (Permanent)game.Place(game.Alice, name);
+        var large = (Permanent)game.Place(game.Alice, Large);
+        var small = (Permanent)game.Place(game.Alice, Small);
+        var defender = game.Players[^1];
+        var blockers = new[] { (Permanent)game.Place(defender, "Grizzly Bears"), (Permanent)game.Place(defender, "Hill Giant") };
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(large, threshold - 4, 0));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(small, threshold - 4, 0));
+        var request = new BlockRequest(defender, [source, large, small], blockers, game.Services.Effects);
+
+        Assert.Equal(source.GetEffectivePower() >= threshold, request.Check(TwoBlockers(source, blockers)) is not null);
         Assert.NotNull(request.Check(TwoBlockers(large, blockers)));
         Assert.Null(request.Check(TwoBlockers(small, blockers)));
-        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(small, 2, 0));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(small, 1, 0));
         Assert.NotNull(request.Check(TwoBlockers(small, blockers)));
         game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(large, -1, 0));
         Assert.Null(request.Check(TwoBlockers(large, blockers)));
-        game.Services.Effects.Register(ControlEffects.Gain(source, game.Bob));
+        game.Services.Effects.Register(ControlEffects.Gain(source, defender));
         Assert.Null(request.Check(TwoBlockers(small, blockers)));
     }
 

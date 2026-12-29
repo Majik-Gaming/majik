@@ -160,7 +160,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou,
         EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice,
-        Draw, SnowEnters, Unmeasured,
+        Draw, SnowEnters, EnchantedHit, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -222,6 +222,9 @@ public sealed class TriggeredMayInventoryTests
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
             && IsEntrySearchChoice(line[(search + optionalSearch.Length)..]))
             return Drive.Cast;
+        const string enchantedChoice = "Whenever enchanted creature deals combat damage to a player, you may ";
+        if (line.StartsWith(enchantedChoice, StringComparison.Ordinal)
+            && QualifiedLibrarySearchObserver.Reads(line[enchantedChoice.Length..])) return Drive.EnchantedHit;
         const string equippedChoice = "Whenever equipped creature attacks, you may ";
         if (line.StartsWith(equippedChoice, StringComparison.Ordinal)
             && QualifiedLibrarySearchObserver.Reads(line[equippedChoice.Length..])) return Drive.EquippedAttack;
@@ -234,7 +237,8 @@ public sealed class TriggeredMayInventoryTests
         if (line.StartsWith(selfEntry, StringComparison.Ordinal)
             && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this (?:[a-z]+|Vehicle)(?: or [a-z]+)? enters\b"))
+            return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or |or another [^,]+? )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (line.EndsWith(", if there are cards exiled with it, you may play one of them without paying its mana cost.", StringComparison.Ordinal))
@@ -447,6 +451,10 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => LiveTable.Cast(H("Memnite")));
                 steps.Add(() => LiveTable.Cast(H("Mind Stone")));
                 if (card is Creature) t.Attack.Add(card.InstanceId);
+                t.Attack.Add(bears.InstanceId);
+                break;
+            case Drive.EnchantedHit:
+                using (t.Facade.Game.EnterScope()) ((Permanent)card).AttachTo((Permanent)bears);
                 t.Attack.Add(bears.InstanceId);
                 break;
             case Drive.EquippedAttack:

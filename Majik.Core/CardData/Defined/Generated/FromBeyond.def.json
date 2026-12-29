@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "FromBeyond", "name": "From Beyond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Eldrazi", "Scion"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+            "join": "ItHas", "reference": "Token"
+          }]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardSubtype", "subtype": "Eldrazi"},
+          "to": "IntoYourHand"
+        }
+      }
+    ]
+  }]}
+}

@@ -164,6 +164,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await CostsLessWith(row, less.Groups["type"].Value, int.Parse(less.Groups["less"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
             else if (ZoneAbilityFamily.HandDiscardFrame(line.Text) is not null)
                 await PrintedZoneAbilityLinesInAGameTests.PlayLineAtSeats(row, line, seats);
+            else if (PutCountersSpellInAGameTests.Family.Read(row, line.RecordText) is not null)
+                await PutCountersSpellInAGameTests.PutsCounters(name, seats);
             else if (Spoken(row, line.Text) is not null) await CastsFromHand(row, line.Text, seats);
             else throw new InvalidOperationException($"{name} prints a line with no game here: {line.Text}");
         }

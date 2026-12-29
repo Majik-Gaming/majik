@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CompanionOfTheTrials", "name": "Companion of the Trials",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Planeswalker"},
+            {"$type": "HasCardSubtype", "subtype": "Gideon"}
+          ]}}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Patchwork Beastie	hash	a939bfb0c9ec4476	
+Patchwork Beastie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact Creature — Beast 3/3
+Patchwork Beastie	1	family:conditional-combat-restriction(attack-block-unless;there are four or more card types among cards in your graveyard)	Delirium — This creature can't attack or block unless there are four or more card types among cards in your graveyard.
+Patchwork Beastie	2	family:triggered(watched-event;At the beginning of your upkeep^ you may mill a card.)	At the beginning of your upkeep, you may mill a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wayward Soul	hash	e420b666c2122f35	
+Wayward Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Spirit 3/2
+Wayward Soul	1	family:combat-keyword(flying)	Flying
+Wayward Soul	2	family:simple-activation(put-into-library;{U}: Put this creature on top of its owner's library.)	{U}: Put this creature on top of its owner's library.

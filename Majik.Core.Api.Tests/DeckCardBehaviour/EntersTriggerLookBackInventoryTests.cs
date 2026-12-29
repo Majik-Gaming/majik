@@ -326,6 +326,13 @@ public sealed class EntersTriggerLookBackInventoryTests
             () =>
             {
                 // CR 400.7. A card the return can find must move from the battlefield during this turn.
+                if (oracle.Contains("if you control no tapped lands, draw a card.", StringComparison.Ordinal))
+                    using (t.Facade.Game.EnterScope())
+                    {
+                        // CR 603.4: keep both casts from tapping a land, so leaving is the only change.
+                        var floating = KeywordLines.Mana(row.ManaCost) + (leaveAtOnce ? "UU" : "");
+                        Majik.Core.Primitives.Fx.AddMana(t.Alice, floating, ((Card)card).Ref);
+                    }
                 if (returnsRecentCards)
                     using (t.Facade.Game.EnterScope())
                         t.Facade.Game.Services.Zones.MoveCard(

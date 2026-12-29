@@ -190,6 +190,7 @@ Dakmor Ghoul	1	target opponent	ThreeSeatJoinedInstructionGames.EntryChangesOnlyT
 Dakmor Plague	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dakmor Plague deals 3 damage to each creature and each player.
 Dampening Pulse	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Danitha, Spear of Agony	2	an opponent	CastTargetsThreeSeatTests.DanithaSeesBothOpponentsAndTheirCreatures	Whenever you cast a spell that targets an opponent or a creature an opponent controls, put a +1/+1 counter on Danitha.
+Darksteel Splicer	1	an opponent	ReleaseOpponentCountThreeSeatTests.TheSplicerMakesGolemsForOpponentsStillInTheGame	Whenever this creature or another nontoken Phyrexian you control enters, create X 3/3 colorless Phyrexian Golem artifact creature tokens, where X is the number of opponents you have.
 Dauthi Voidwalker	2	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.
 Dauthi Voidwalker	3	an opponent	ThreeSeatAnOpponentTests.DauthiVoidwalker_OffersTheExiledCardsOfBothOpponents	{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.
 Deadbridge Shaman	1	target opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, target opponent discards a card.
@@ -409,9 +410,11 @@ Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouContro
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
 Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inspired Sphinx	2	an opponent	ReleaseOpponentCountThreeSeatTests.TheSphinxDrawsForOpponentsStillInTheGame	When this creature enters, draw cards equal to the number of opponents you have.
 Interstellar Effigy	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
 Into the Flood Maw	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
+Into the Story	1	an opponent	ReleaseOpponentCountThreeSeatTests.EitherOpponentsSeventhCardReducesThePrice	This spell costs {3} less to cast if an opponent has seven or more cards in their graveyard.
 Intruding Soulrager	2	each opponent	ThreeSeatJoinedInstructionGames.ActivationChangesOnlyThePrintedSeats	{T}, Sacrifice a Room: This creature deals 2 damage to each opponent. Draw a card.
 Intrusive Packbeast	2	an opponent	IntrusivePackbeastThreeSeatTests.ItTapsOneCreatureOfEachOpponent	When this creature enters, tap up to two target creatures your opponents control.
 Iridescent Vinelasher	2	target opponent	ThreeSeatTargetOpponentTests.IridescentVinelasher_Landfall_DamagesTheTargetedOpponent	Landfall — Whenever a land you control enters, this creature deals 1 damage to target opponent.
@@ -526,6 +529,7 @@ Memory Leak	1	target opponent	-	Target opponent reveals their hand. You choose a
 Memory Trap	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Merciless Enforcers	2	each opponent	ThreeSeatEachOpponentTests.EnforcersLifelinkGainsLifeForBothDamageRecipients	{3}{B}: This creature deals 1 damage to each opponent.
 Merfolk Trickster	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. It loses all abilities until end of turn.
+Merfolk Windrobber	3	an opponent	ReleaseMillThreeSeatTests.TheEightCardsMustBeInOneOpponentsGraveyard	Sacrifice this creature: Draw a card. Activate only if an opponent has eight or more cards in their graveyard.
 Meria's Outrider	2	each opponent	ThreeSeatCountedDamageTests.DomainEntryDamagesBothOpponents	Domain — When this creature enters, it deals damage to each opponent equal to the number of basic land types among lands you control.
 Meteor Golem	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, destroy target nonland permanent an opponent controls.
 Miasmic Mummy	1	each player	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each player discards a card.
@@ -635,6 +639,7 @@ Red Dragon	2	each opponent	SourceDamageThreeSeatTests.TheDragonsEntryDamagesBoth
 Reflector Mage	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.
 Reforge the Soul	1	each player	-	Each player discards their hand, then draws seven cards.
 Rejuvenating Springs	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Relic Golem	1	an opponent	ReleaseMillThreeSeatTests.TheEightCardsMustBeInOneOpponentsGraveyard	This creature can't attack or block unless an opponent has eight or more cards in their graveyard.
 Reparations	1	an opponent	CastTargetsThreeSeatTests.EitherOpponentsSpellCanOfferADraw	Whenever an opponent casts a spell that targets you or a creature you control, you may draw a card.
 Resolute Survivors	2	each opponent	ThreeSeatEachOpponentTests.ResoluteSurvivors_WheneverYouExertACreature_DealsOneToBothOpponents_AndYouGainOne	Whenever you exert a creature, this creature deals 1 damage to each opponent and you gain 1 life.
 Restless Fortress	4	defending player	ThreeSeatDefendingPlayerTests.RestlessFortress_DrainsTheAttackedPlayer	Whenever this land attacks, defending player loses 2 life and you gain 2 life.
@@ -933,6 +938,7 @@ Witch Hunter	2	an opponent	ThreeSeatTargetedDamageActivationTests.WitchHunter_Re
 Witherbloom Apprentice	1	each opponent	ThreeSeatEachOpponentTests.WitherbloomApprentice_WhenYouCastAnInstant_EachOpponentLosesOne	Magecraft — Whenever you cast or copy an instant or sorcery spell, each opponent loses 1 life and you gain 1 life.
 Witty Roastmaster	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Alliance — Whenever another creature you control enters, this creature deals 1 damage to each opponent.
 Worf, Defiant Commander	2	an opponent	AttackHistoryExileThreeSeatTests.TheTokenAndAnotherAttackerExileOneCardForEachOpponent	Battlefront — Whenever you attack, exile the top X cards of your library, where X is the number of opponents you attacked this turn. Until the end of your next turn, you may play those cards.
+Worry Beads	1	each player	ReleaseMillThreeSeatTests.EachUpkeepMillsOnlyTheActivePlayer	At the beginning of each player's upkeep, that player mills a card.
 Wu Warship	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Yahenni, Undying Partisan	2	an opponent	YahenniThreeSeatTests.EachOpponentsDyingCreatureGivesACounter_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, put a +1/+1 counter on Yahenni.
 Yawgmoth's Edict	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, that player loses 1 life and you gain 1 life.

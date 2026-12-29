@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SwirlingTorrent", "name": "Swirling Torrent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Put target creature on top of its owner's library.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "PutIntoLibrary",
+            "who": {"$type": "Target", "slot": 0},
+            "where": {"position": "Top"}
+          }
+        },
+        {
+          "text": "Return target creature to its owner's hand.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

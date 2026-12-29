@@ -163,14 +163,16 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
                     { Action: KeywordActionKind.Adapt or KeywordActionKind.Populate } }
                     || a.Effects.Any(e => e is AdaptEffect or PopulateEffect || e.Description.Contains("Adapt", StringComparison.Ordinal)));
             // The printed cost and nothing less (CR 602.2b): one mana short, it is not activated.
-            var mana = Mana(action.Cost.Replace(", {T}", "", StringComparison.Ordinal));
-            if (mana.Length > 1)
+            var printedMana = action.Cost.Replace(", {T}", "", StringComparison.Ordinal);
+            foreach (var mana in KeywordLines.WaysToPay(printedMana).Distinct())
             {
-                game.AddMana(game.Alice, mana[1..]);
+                var shortOfCost = KeywordLines.OneShort(mana);
+                if (shortOfCost is null) continue;
+                KeywordLines.Give(game, game.Alice, shortOfCost);
                 (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse($"{row.Name}'s ability costs {action.Cost}");
-                game.AddMana(game.Alice, mana[..1]);
+                using (game.Game.EnterScope()) game.Alice.EmptyManaPool();
             }
-            else game.AddMana(game.Alice, mana);
+            KeywordLines.Give(game, game.Alice, KeywordLines.Mana(printedMana));
             (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue($"{row.Name}'s ability is activated for {action.Cost}");
             game.Alice.ManaPool.Total.Should().Be(0, $"{row.Name}'s ability costs {action.Cost}");
             if (action.Cost.Contains("{T}", StringComparison.Ordinal)) ((Permanent)card).IsTapped.Should().BeTrue();

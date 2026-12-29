@@ -1,4 +1,6 @@
 using FluentAssertions;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
@@ -35,7 +37,10 @@ public sealed class ReanimationAuraCardGames
         _ => Play(name, 2, whole: false),
     });
 
-    internal static bool Selects(CardEntity card) =>
+    internal static bool Selects(CardEntity card) => Reanimates(card)
+        || CreatureAuraEnchantGame.HasOrdinaryDefinition(card) && PrintedLines.Of(card).Any(line => AttachedChange(line.Text).Success);
+
+    internal static bool Reanimates(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities.Any(
             ability => ability is TriggeredAbilityDef { Effect: EffectDef.ReanimateAndAttach { TargetSlot: null } }) == true;
 
@@ -83,12 +88,26 @@ public sealed class ReanimationAuraCardGames
         return host;
     }
 
+    private static Match AttachedChange(string text) => Regex.Match(text,
+        @"^Enchanted creature gets ([+-]\d+)/([+-]\d+) and doesn't untap during its controller's untap step\.$",
+        RegexOptions.CultureInvariant);
+
     internal static async Task PlayStaticLine(string card, bool skipUntap = false, int seats = 2)
     {
         using var game = TableFor(seats);
         var host = AttachToBattlefieldHost(game, card);
-        host.Power.Should().Be(skipUntap ? 3 : 1);
-        host.Toughness.Should().Be(skipUntap ? 3 : 2);
+        if (skipUntap)
+        {
+            var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(card)!)
+                .Select(line => AttachedChange(line.Text)).Single(match => match.Success);
+            host.Power.Should().Be(2 + int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture));
+            host.Toughness.Should().Be(2 + int.Parse(printed.Groups[2].Value, CultureInfo.InvariantCulture));
+        }
+        else
+        {
+            host.Power.Should().Be(1);
+            host.Toughness.Should().Be(2);
+        }
         if (!skipUntap) return;
         game.Script(host.Controller!).QueueYesNo(false);
         await game.RunTurnAsync(host.Controller!);

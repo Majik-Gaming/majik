@@ -86,6 +86,15 @@ public sealed partial class ActivationConditionControlGuardTests
 
     private static readonly Regex ConditionalRestriction = new(@"Activate only\b[^.]*\bif\b", RegexOptions.Compiled);
 
+    private static IEnumerable<string> BespokeScenarios() => ManaLines.Select(row => (string)row[0])
+        .Concat(BattlefieldLines.Select(row => (string)row[0]))
+        .Concat(GraveyardLines.Select(row => (string)row[0]))
+        .Concat(ReleaseLines.Select(row => (string)row[0]))
+        .Append("Falkenrath Pit Fighter")
+        .Append("Sungold Sentinel")
+        .Append("Skarrgan Hellkite")
+        .Append("Hall of Oracles");
+
     [Fact]
     public void EveryImplementedCatalogOccurrenceHasAScenario()
     {
@@ -94,14 +103,7 @@ public sealed partial class ActivationConditionControlGuardTests
             .SelectMany(card => PrintedLines.Of(card)
                 .Where(line => ConditionalRestriction.IsMatch(line.Text) && !NotAboutAPlayer.Contains(card.Name))
                 .Select(_ => card.Name));
-        var scenarios = ManaLines.Select(row => (string)row[0])
-            .Concat(BattlefieldLines.Select(row => (string)row[0]))
-            .Concat(GraveyardLines.Select(row => (string)row[0]))
-            .Concat(ReleaseLines.Select(row => (string)row[0]))
-            .Append("Falkenrath Pit Fighter")
-            .Append("Sungold Sentinel")
-            .Append("Skarrgan Hellkite")
-            .Append("Hall of Oracles");
+        var scenarios = BespokeScenarios().Concat(GeneratedRestrictionLines().Select(row => row.Card));
         scenarios.Should().BeEquivalentTo(cards);
     }
 

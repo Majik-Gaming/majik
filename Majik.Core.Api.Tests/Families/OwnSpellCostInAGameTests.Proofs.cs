@@ -1,8 +1,11 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
@@ -93,7 +96,7 @@ public sealed partial class OwnSpellCostInAGameTests
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Boards.ContainsKey(card.Name) || History.ContainsKey(card.Name) || Attacks.ContainsKey(card.Name) || Special.Contains(card.Name)
-        || ControlledSubtypePresenceReductionInAGameTests.Plays(card, line)
+        || HasPrintedFact(card, line) || ControlledSubtypePresenceReductionInAGameTests.Plays(card, line)
         || AttackedOpponentsReductionLineGames.LineGame.CanPlay(card.Name);
 
     private static readonly OwnSpellCostFamily Reader = new();
@@ -105,12 +108,14 @@ public sealed partial class OwnSpellCostInAGameTests
         AttackedOpponentsReductionLineGames.LineGame.CanPlay(card)
             ? AttackedOpponentsReductionLineGames.LineGame.Play(card, lines)
             : Boards.ContainsKey(card) || History.ContainsKey(card) || Attacks.ContainsKey(card) || Special.Contains(card)
+                || HasPrintedFact(EmbeddedCardRepository.Shared.GetByName(card)!)
                 ? Play(card) : ControlledSubtypePresenceReductionInAGameTests.LineGame.Play(card, lines));
 
     public static TheoryData<string> Cards()
     {
         var rows = new TheoryData<string>();
-        foreach (var card in Boards.Keys.Concat(History.Keys).Concat(Attacks.Keys).Concat(Special))
+        var generated = GeneratedCardInventory.Names.Where(name => HasPrintedFact(EmbeddedCardRepository.Shared.GetByName(name)!));
+        foreach (var card in Boards.Keys.Concat(History.Keys).Concat(Attacks.Keys).Concat(Special).Concat(generated).Distinct())
             rows.Add(card);
         return rows;
     }
@@ -159,6 +164,23 @@ public sealed partial class OwnSpellCostInAGameTests
             Less(0);
             await MakeFact(game, history.Event);
             Less(history.Savings);
+            return;
+        }
+
+        if (PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!)
+            .Select(line => ReadPrintedFact(line.Text)).FirstOrDefault(fact => fact is not null) is { } printedFact)
+        {
+            Less(0);
+            if (printedFact.OpponentGraveyard is { } threshold)
+            {
+                for (var i = 0; i < threshold; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+                foreach (var opponent in game.Players.Skip(1))
+                    for (var i = 1; i < threshold; i++) game.Place(opponent, "Forest", ZoneType.Graveyard);
+                Less(0);
+                game.Place(game.Players[^1], "Forest", ZoneType.Graveyard);
+            }
+            else await MakeFact(game, "cast");
+            Less(printedFact.Savings);
             return;
         }
 
@@ -244,6 +266,27 @@ public sealed partial class OwnSpellCostInAGameTests
             default:
                 throw new InvalidOperationException($"No cost game for {name}.");
         }
+    }
+
+    private sealed record PrintedFact(int Savings, int? OpponentGraveyard);
+
+    private static bool HasPrintedFact(CardEntity card, PrintedLine? line = null) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null && (line is null
+            ? PrintedLines.Of(card).Any(printed => HasPrintedFact(card, printed))
+            : ReadPrintedFact(line.Text) is not null);
+
+    private static PrintedFact? ReadPrintedFact(string words)
+    {
+        var match = Regex.Match(words, @"^This spell costs \{(?<saves>\d+)\} less to cast if (?<condition>.+)\.$",
+            RegexOptions.CultureInvariant);
+        if (!match.Success) return null;
+        var savings = int.Parse(match.Groups["saves"].Value, CultureInfo.InvariantCulture);
+        var condition = match.Groups["condition"].Value;
+        if (condition == "you've cast another spell this turn") return new(savings, null);
+        var graveyard = Regex.Match(condition, @"^an opponent has (?<count>[a-z]+) or more cards in their graveyard$",
+            RegexOptions.CultureInvariant);
+        return graveyard.Success && CardCount.Read(graveyard.Groups["count"].Value + " cards", extended: true) is { } count
+            ? new(savings, count) : null;
     }
 
     private static string Quote(TestGame game, Card spell, Players.Player? caster = null)

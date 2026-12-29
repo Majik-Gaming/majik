@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DrawnFromDreams", "name": "Drawn from Dreams",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 7, "destinations": ["Hand", "Hand"],
+      "remainder": "RandomBottom"
+    }}
+  }]}
+}
