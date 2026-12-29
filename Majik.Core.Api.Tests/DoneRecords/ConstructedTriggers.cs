@@ -67,6 +67,7 @@ internal static class ConstructedTriggers
         ["Channel"] = "#6319", ["Cycling"] = "#6319", ["Embalm"] = "#6319", ["Eternalize"] = "#6319",
         ["Scavenge"] = "#6319", ["Transmute"] = "#6319", ["Unearth"] = "#6319",
         ["Convoke"] = "#6320", ["Affinity"] = "#6320", ["Delve"] = "#6320", ["Improvise"] = "#6320",
+        ["Assist"] = "#6320",
         ["Flashback"] = "#6320", ["Spectacle"] = "#6320", ["Fuse"] = "#6320",
         ["Enchant"] = "#6321", ["Protection"] = "#6321", ["Bloodthirst"] = "#6321", ["Sunburst"] = "#6321",
         ["Madness"] = "#6321",

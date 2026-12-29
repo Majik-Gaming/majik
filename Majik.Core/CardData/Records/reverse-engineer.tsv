@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reverse Engineer	hash	88e7f14d3ad7eb52	
+Reverse Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Reverse Engineer	1	family:convoke(improvise)	Improvise
+Reverse Engineer	2	family:draw-cards(3)	Draw three cards.

@@ -226,7 +226,7 @@ public static class HeritageReclamationFactory
             // card was chosen/exiled (the printed text doesn't gate the draw on
             // the exile). Empty library flags the state-based draw-from-empty
             // loss (CR 704.5c / CR 120.3); same simplification as
-            // TreasureCruiseFactory's draw loop.
+            // the shared draw instruction.
             await Fx.DrawCardsAsync(rc.YouOf(caster), 1, rc).ConfigureAwait(false);
         });
 }

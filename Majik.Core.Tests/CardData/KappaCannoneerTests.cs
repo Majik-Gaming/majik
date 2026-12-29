@@ -19,7 +19,7 @@ public class KappaCannoneerTests
     [Fact]
     public void KappaCannoneer_Identity()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
 
         kappa.Name.Should().Be("Kappa Cannoneer");
         kappa.ManaCost.Should().Be("{5}{U}");
@@ -56,23 +56,12 @@ public class KappaCannoneerTests
     public void KappaCannoneer_HasImproviseAndWardKeywordMarkers()
     {
         using var game = new TestGame();
-        var kappa = game.Game.CreateCard(game.Alice, KappaCannoneerFactory.CardName);
+        var kappa = game.Game.CreateCard(game.Alice, "Kappa Cannoneer");
         var keywords = kappa.Abilities.OfType<KeywordAbility>().ToList();
 
         keywords.Should().Contain(k => k.Keyword == "Improvise",
             "CR 702.127 — Improvise marker");
         keywords.Should().Contain(k => k.Keyword == "Ward",
             "CR 702.21 — Ward marker");
-    }
-
-    [Fact]
-    public void KappaCannoneer_BuildWardEffect_ExposesPrinted4Cost()
-    {
-        var kappa = KappaCannoneerFactory.Create(_alice);
-        var ward = KappaCannoneerFactory.BuildWardEffect(kappa);
-
-        ward.Source.Should().BeSameAs(kappa);
-        ward.Cost.Generic.Should().Be(4,
-            "Ward {4} — 4 generic");
     }
 }

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Arc Reactor	hash	b55e88cfccb73786	
+Arc Reactor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Arc Reactor	1	family:convoke(improvise)	Improvise
+Arc Reactor	2	family:enters-tapped(this)	This artifact enters tapped.
+Arc Reactor	3	family:tap-for-mana(CCC)	{T}: Add {C}{C}{C}.

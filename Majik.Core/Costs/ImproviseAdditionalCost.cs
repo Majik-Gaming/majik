@@ -164,7 +164,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
     /// <summary>
     /// Convenience: enumerate untapped artifacts the caster currently
     /// controls. Mirrors the bot's selection-source helper used by
-    /// <see cref="Majik.Core.Players.Agents.ImproviseAltCostProbe"/>.
+    /// <see cref="TotalCostPayments"/>.
     /// Returned in battlefield-iteration order.
     /// </summary>
     public static IReadOnlyList<Permanent> AvailableArtifacts(Player caster)

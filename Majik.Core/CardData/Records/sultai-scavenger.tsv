@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sultai Scavenger	hash	bc326ba30b4ed4b5	
+Sultai Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Bird Warrior 3/3
+Sultai Scavenger	1	family:convoke(delve)	Delve
+Sultai Scavenger	2	family:combat-keyword(flying)	Flying
