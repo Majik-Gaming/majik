@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Counterspell", "name": "Counterspell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

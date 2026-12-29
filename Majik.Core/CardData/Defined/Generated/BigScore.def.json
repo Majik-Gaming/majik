@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BigScore", "name": "Big Score",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1}]}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {"effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Treasure"}, "join": "And"}
+    ]}}
+  }]}
+}

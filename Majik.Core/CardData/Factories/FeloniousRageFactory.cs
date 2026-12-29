@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// clause shared with <see cref="SearingBloodFactory"/> — except here the
 /// death trigger creates a token (CR 111 / CR 701.39-style mint via
 /// <see cref="TokenFactory.CreateOnBattlefield"/>) rather than dealing
-/// damage. The token half mirrors <see cref="NoviceInspectorFactory"/>'s
+/// damage. The token half mirrors Novice Inspector's
 /// Detective flavour (the token IS a Detective).
 ///
 /// Card shape comes from the embedded JSON (<c>felonious-rage.json</c>) via

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Flashfreeze", "name": "Flashfreeze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target red or green spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasColor", "color": "Red"},
+          {"$type": "HasColor", "color": "Green"}
+        ]}}
+      }]
+    }
+  }]}
+}

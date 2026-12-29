@@ -40,6 +40,8 @@ internal sealed class Table
 
     private static readonly AsyncLocal<int> Floor = new();
 
+    internal static int MinimumSeats => Math.Max(2, Floor.Value);
+
     private readonly TestGame _game;
 
     private Table(TestGame game, Variant variant)

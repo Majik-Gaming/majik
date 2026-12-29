@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why a named factory (no template covers it)
 /// The base spell is the exact "counter target spell unless its controller
-/// pays {2}" shape of <see cref="MiscalculationFactory"/> /
+/// pays {2}" shape of Miscalculation /
 /// Mana Leak (Mana Leak charges {3}; Make Disappear charges
 /// {2}). The "unless pay" rider is not bound by any single spell template, so
 /// it gets a named factory.
@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/>.
 /// - <b>Counter target spell unless its controller pays {2}</b> — same
-///   "auto-pay-if-able" posture as <see cref="MiscalculationFactory"/> /
+///   "auto-pay-if-able" posture as Miscalculation /
 ///   Mana Leak / Quench: at resolution
 ///   the engine checks whether the target spell's controller has {2} available;
 ///   if yes, it is spent automatically and the counter no-ops (CR 118.4 —
@@ -73,7 +73,7 @@ public static class MakeDisappearFactory
     /// <summary>
     /// Build the resolve-time <see cref="SpellDefinition"/> for Make Disappear's
     /// "counter target spell unless its controller pays {2}" effect. Mirrors
-    /// <see cref="MiscalculationFactory.BuildSpellDefinition"/> /
+    /// Miscalculation /
     /// Mana Leak.
     /// </summary>
     /// <param name="targetResolver">Resolves the raw target token to a live engine object.</param>

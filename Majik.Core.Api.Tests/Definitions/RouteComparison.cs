@@ -13,6 +13,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Spells;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -84,7 +85,7 @@ internal static partial class RouteComparison
     {
         var prepareCopyTarget = after.Faces.Any(face =>
             face.Spell?.Effect is EffectDef.CopySpell { Subject: SpellCopySubject.Target });
-        var prepareCounterTarget = after.Faces.Any(face => CounterSpellGame.OffersCounterPayment(face.Spell?.Effect));
+        var prepareCounterTarget = after.Faces.Any(face => CountersStackObject(face.Spell?.Effect));
         var aimAtSource = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Any(ability => ability.When is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } });
@@ -103,6 +104,15 @@ internal static partial class RouteComparison
         }
         return new(differences, [.. first.NotPlayed.Select(n => $"as built: {n}").Concat(second.NotPlayed.Select(n => $"definition: {n}"))]);
     }
+
+    private static bool CountersStackObject(EffectDef? effect) => effect switch
+    {
+        EffectDef.CounterSpell => true,
+        EffectDef.MayPay payment => CountersStackObject(payment.Then) || CountersStackObject(payment.Otherwise),
+        EffectDef.Modal modal => modal.Modes.Any(mode => CountersStackObject(mode.Effect)),
+        EffectDef.Sequence sequence => sequence.Steps.Any(CountersStackObject),
+        _ => false,
+    };
 
     // The lines of these states that the other side's states do not have.
     private static string Lines(IEnumerable<string> states, IEnumerable<string> others, string side)
@@ -494,6 +504,7 @@ internal static partial class RouteComparison
             Player player => player.Name,
             Permanent permanent => $"{permanent.Name}({permanent.Controller?.Name})",
             ICard card => card.Name,
+            ISpell { Card: { } card } spell => $"{card.Name}({spell.Controller?.Name})",
             _ => target.GetType().Name,
         };
 
@@ -510,6 +521,8 @@ internal static partial class RouteComparison
                 var script = Game.Script(player);
                 text.Append($"\n{player.Name} was asked {script.YesNoAsked.Count} times and offered in the library: ")
                     .AppendJoin("; ", script.LibraryPicksSeen.Select(p => string.Join(",", p.Candidates.Select(c => c.Name).Order(StringComparer.Ordinal))));
+                text.Append($"\n{player.Name} was asked to pay: ")
+                    .AppendJoin("; ", script.PaymentsAsked.Select(request => $"{request.Mana.ToBraceString()} for {request.Source?.Name}"));
             }
             text.Append("\nevents: ").AppendJoin(", ", _events.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => $"{e.Key} {e.Value}"));
             if (Subject.Zone == ZoneType.Battlefield && Subject.Controller is { } controller)

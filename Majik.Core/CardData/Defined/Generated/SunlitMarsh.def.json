@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SunlitMarsh", "name": "Sunlit Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Swamp"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

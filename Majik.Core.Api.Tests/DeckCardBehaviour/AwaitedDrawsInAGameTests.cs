@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
@@ -19,11 +20,10 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>CR 121.6, 614.11. Each draw can suspend play for the player who would draw.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Checks when each draw replacement is offered and how resolution resumes after the player's choice.")]
 public sealed class AwaitedDrawsInAGameTests
 {
     [Theory]
-    [InlineData("Pearl of Wisdom", 2)]
-    [InlineData("Of One Mind", 2)]
     [InlineData("Hallowed Moonlight", 1)]
     [InlineData("Visions of Beyond", 1)]
     public async Task LegacySpellFactoriesOfferEachReplacement(string name, int count)
@@ -35,8 +35,6 @@ public sealed class AwaitedDrawsInAGameTests
         // body itself while resolving the spell on the real stack.
         var effects = name switch
         {
-            "Pearl of Wisdom" => PearlOfWisdomFactory.BuildResolveEffect(game.Alice),
-            "Of One Mind" => OfOneMindFactory.BuildResolveEffect(game.Alice),
             "Hallowed Moonlight" => HallowedMoonlightFactory.BuildResolveEffect(game.Alice, game.Services.Replacements),
             "Visions of Beyond" => VisionsOfBeyondFactory.BuildResolveEffect(game.Alice, game.Players),
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
@@ -45,6 +43,22 @@ public sealed class AwaitedDrawsInAGameTests
         await game.ResolveAsync();
 
         replacement.Asked.Should().Equal(Enumerable.Repeat(game.Alice, count));
+    }
+
+    [Theory]
+    [InlineData("Pearl of Wisdom")]
+    [InlineData("Of One Mind")]
+    public async Task CostReducedDrawSpellsOfferEachReplacement(string name)
+    {
+        using var game = NewGame();
+        var replacement = AddReplacement(game);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "{2}{U}");
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        replacement.Asked.Should().Equal(game.Alice, game.Alice);
     }
 
     [Fact]
@@ -235,8 +249,12 @@ public sealed class AwaitedDrawsInAGameTests
     }
 
     // A castable body with the legacy gift hook, isolated from the gift
-    // factories' separate targeting and admission gaps.
-    private sealed class CardGiftSpell() : Sorcery("Of One Mind", "2U"), ICardDrawGiftClause
+    // factories' separate targeting and admission gaps. It borrows the name of a drawing spell that the cast-time
+    // lookup still binds, whichever of these has no definition yet.
+    private static readonly string StillLookedUp = new[] { "Brainstorm", "Consider", "Opt" }
+        .First(name => NamedCardFactory.DeclaredDefinitionOf(name) is null);
+
+    private sealed class CardGiftSpell() : Instant(StillLookedUp, "2U"), ICardDrawGiftClause
     {
         public string Description => "a card";
     }

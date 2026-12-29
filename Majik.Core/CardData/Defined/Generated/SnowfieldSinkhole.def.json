@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SnowfieldSinkhole", "name": "Snowfield Sinkhole",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Swamp"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

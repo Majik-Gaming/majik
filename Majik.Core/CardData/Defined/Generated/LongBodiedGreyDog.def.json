@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LongBodiedGreyDog", "name": "Long-Bodied Grey Dog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "tapped": true}
+      }
+    ]
+  }]}
+}

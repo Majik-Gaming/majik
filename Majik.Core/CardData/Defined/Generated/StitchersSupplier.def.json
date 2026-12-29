@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "StitchersSupplier", "name": "Stitcher's Supplier",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 3}
+    }]
+  }]}
+}

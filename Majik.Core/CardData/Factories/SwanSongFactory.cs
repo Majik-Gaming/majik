@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Instant {U}, blue.
-/// - <see cref="NegateFactory"/>-shape counter with a three-type filter
+/// - Negate-shape counter with a three-type filter
 ///   (enchantment / instant / sorcery). CR 608.2b: if the chosen target is
 ///   none of those at resolution, neither the counter nor the token happens
 ///   (applied defensively at resolve time).

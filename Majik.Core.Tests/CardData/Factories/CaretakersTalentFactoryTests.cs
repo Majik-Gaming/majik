@@ -130,7 +130,7 @@ public class CaretakersTalentFactoryTests
         async Task EnterAToken()
         {
             using (game.Game.EnterScope())
-                ImperiousPerfectFactory.CreateElfWarriorToken(alice, game.Services.Zones);
+                TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, []), alice, game.Services.Zones);
             await game.ResolveAsync();
         }
 
