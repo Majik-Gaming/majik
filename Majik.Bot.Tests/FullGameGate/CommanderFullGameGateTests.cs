@@ -35,6 +35,25 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ADeckWithMultiplayerCyclingDamageAndDiscardFinishesAtFourSeats()
+    {
+        var deck = Tasigur with
+        {
+            List = Tasigur.List.Select(row => row.Name switch
+            {
+                "Opt" => row with { Name = "Howler's Heavy" },
+                "Bake into a Pie" => row with { Name = "Runaway Boulder" },
+                "Wary Watchdog" => row with { Name = "Rotting Rats" },
+                _ => row,
+            }).ToArray(),
+        };
+
+        CommanderAdmission.Problems(deck, Core.CardData.EmbeddedCardRepository.Shared, seats: 3).Should().BeEmpty();
+        using var faults = FullGameGateRunner.CaptureHandlerFaults();
+        await CheckGameAsync(Table(deck, seats: 4), seed: 0);
+    }
+
+    [Fact]
     public async Task ReachingTheTurnCapDoesNotCountAsFinishing()
     {
         using var faults = FullGameGateRunner.CaptureHandlerFaults();

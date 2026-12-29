@@ -16,6 +16,7 @@ namespace Majik.Core.Tests.Multiplayer;
 /// <c>MAJIK_UPDATE_THREE_SEAT_TABLE=1</c> and review the diff. It also fails
 /// when a proof names a line the table does not have, and when the unproved
 /// rows of a wording that keeps a list differ from <see cref="UnprovedThreeSeatLines"/>.
+/// A card with a complete record needs a proof for every multiplayer wording.
 /// </summary>
 [Trait("Category", "Guard")]
 public class ThreeSeatTableTests(ITestOutputHelper output)
@@ -143,6 +144,17 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
         ThreeSeatTable.Proofs().Select(g => g.Key).Where(k => !known.Contains(k))
             .Select(k => $"{k.Card} line {k.Line} ({OpponentWording.Name(k.Wording)})")
             .Should().BeEmpty("a three-seat proof must name a line of an implemented card and the wording that line uses");
+    }
+
+    [Fact]
+    [Trait("ReleaseCohort", "check")]
+    public void CardsWithCompleteRecords_HaveNoUnprovedThreeSeatLines()
+    {
+        var unproved = ThreeSeatTable.Rows()
+            .Where(row => row.Tests.Count == 0 && CardRecords.UnprovedOf(row.Card) is null)
+            .Select(row => $"{row.Card} line {row.Line} ({OpponentWording.Name(row.Wording)}): {row.Text}");
+
+        unproved.Should().BeEmpty("a card with a complete record must be playable at three or more seats");
     }
 
     public static TheoryData<OpponentWordings> ListedWordings() => new(UnprovedThreeSeatLines.Listed.Keys);
