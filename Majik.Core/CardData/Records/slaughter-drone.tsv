@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slaughter Drone	hash	b014781e8bed2636	
+Slaughter Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Eldrazi Drone 2/2
+Slaughter Drone	1	family:devoid(devoid)	Devoid
+Slaughter Drone	2	family:self-keyword-grant({C};Deathtouch)	{C}: This creature gains deathtouch until end of turn.

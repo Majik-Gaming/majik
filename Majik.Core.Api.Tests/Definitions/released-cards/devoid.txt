@@ -1,0 +1,27 @@
+# Devoid cards are colorless and still cost colored mana.
+Blinding Drone
+Complete Disregard
+Consuming Sinkhole
+Deepfathom Skulker
+Forerunner of Slaughter
+Gravity Negator
+Havoc Sower
+Herald of Kozilek
+Horribly Awry
+Kozilek's Sentinel
+Kozilek's Shrieker
+Maw of Kozilek
+Molten Nursery
+Oblivion Strike
+Prophet of Distortion
+Reality Hemorrhage
+Sky Scourer
+Slaughter Drone
+Slip Through Space
+Snapping Voidcraw
+Stalking Drone
+Tide Drifter
+Turn Against
+Vestige of Emrakul
+Void Grafter
+Void Shatter

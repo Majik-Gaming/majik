@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tide Drifter	hash	a395d02ec8cf1e9f	
+Tide Drifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Eldrazi Drone 0/5
+Tide Drifter	1	family:devoid(devoid)	Devoid
+Tide Drifter	2	family:static-bonus(of other_colorless_creatures_you_control +0/+1)	Other colorless creatures you control get +0/+1.

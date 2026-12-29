@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kozilek's Sentinel	hash	367a421ff45ec949	
+Kozilek's Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Eldrazi Drone 1/4
+Kozilek's Sentinel	1	family:devoid(devoid)	Devoid
+Kozilek's Sentinel	2	family:triggered(watched-event;Whenever you cast a colorless spell^ ~ gets +1/+0 until end of turn.)	Whenever you cast a colorless spell, this creature gets +1/+0 until end of turn.

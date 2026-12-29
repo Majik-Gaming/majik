@@ -150,7 +150,9 @@ ability; other stacked objects are not carried (#5533).
 A face's colours are those of its mana cost and colour indicator, unless its text
 defines them ("[this] is all colors.", "[this] is colorless."; CR 604.3), which
 `PrintedFace.DefinedColors` reads for every build from a definition. Devoid is read
-as a keyword (`CardColors`).
+by `DevoidFamily` as the printed keyword of a single-face card, including an instant or sorcery.
+`CardColors` applies it in every zone before other layer-5 effects (CR 702.114a, 613.3).
+The printed mana cost still applies to casting and contributes to Commander color identity (CR 903.4).
 
 Changeling, and "[this] is every creature type", is a characteristic-defining ability (CR 604.3,
 702.73a): every build of the card gives it every creature type as its own subtypes (`Cards/Changeling`),

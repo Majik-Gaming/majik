@@ -44,6 +44,7 @@ internal sealed partial class PrintedModeOutcome
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
         ["Divination"] = new(["sorcery"], "blue", 0, 0, 3),
         ["Forest"] = new(["land", "basic"], "", 0, 0, 0),
+        ["Dryad Arbor"] = new(["land", "creature", "Forest", "Dryad"], "green", 1, 1, 0),
         ["Soldier Token"] = new(["creature", "Soldier"], "", 2, 2, 0),
         ["Shock"] = new(["instant"], "red", 0, 0, 1),
         ["Lightning Helix"] = new(["instant"], "red white", 0, 0, 2),

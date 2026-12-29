@@ -1,0 +1,6 @@
+card	line	proved by	text
+Void Grafter	hash	b8c69b2346e91c8c	
+Void Grafter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Eldrazi Drone 2/4
+Void Grafter	1	family:devoid(devoid)	Devoid
+Void Grafter	2	family:flash(this)	Flash
+Void Grafter	3	family:triggered(enters;When ~ enters^ another target creature you control gains hexproof until end of turn.)	When this creature enters, another target creature you control gains hexproof until end of turn.
