@@ -1,0 +1,6 @@
+card	line	proved by	text
+Brimstone Trebuchet	hash	8740498d82075983	
+Brimstone Trebuchet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact Creature — Wall 1/3
+Brimstone Trebuchet	1	family:combat-keyword(defender;reach)	Defender, reach
+Brimstone Trebuchet	2	family:simple-activation(opponent-damage;{T}: This creature deals 1 damage to each opponent.)	{T}: This creature deals 1 damage to each opponent.
+Brimstone Trebuchet	3	family:triggered(watched-event;Whenever a Knight you control enters^ untap ~.)	Whenever a Knight you control enters, untap this creature.

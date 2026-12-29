@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soratami Mirror-Guard	hash	f22c86e939258106	
+Soratami Mirror-Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Moonfolk Wizard 3/1
+Soratami Mirror-Guard	1	family:combat-keyword(flying)	Flying
+Soratami Mirror-Guard	2	family:simple-activation(restrict-combat;{2}%2C Return a land you control to its owner's hand: Target creature with power 2 or less can't be blocked this turn.)	{2}, Return a land you control to its owner's hand: Target creature with power 2 or less can't be blocked this turn.

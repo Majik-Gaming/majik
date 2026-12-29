@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glimmerbell	hash	a1cbba6bb4281c15	
+Glimmerbell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elemental Jellyfish 1/3
+Glimmerbell	1	family:combat-keyword(flying)	Flying
+Glimmerbell	2	family:simple-activation(untap-source;{1}{U}: Untap this creature.)	{1}{U}: Untap this creature.

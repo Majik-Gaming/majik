@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -114,6 +115,10 @@ internal static partial class TargetedDamageActivationGame
     internal static async Task PlayLine(TestGame game, Player you, Permanent source, string line, Twist twist = Twist.None)
     {
         var printed = Printed.Of(line);
+        // The stock permanents also fire an optional source untap. Its own line game plays that choice.
+        game.Services.Triggers.AddAbilitySuppression(new object(), ability => ability is TriggeredAbility
+            { Source: var bearer, Program: TriggerProgram.FrameProgram { Frame: { Optional: true, Effect: EffectDef.Untap { Who: Affected.ThisObject } } } }
+            && ReferenceEquals(bearer, source));
         // An unrestricted ability is activated on another player's turn, so a reading with a restriction shows.
         var foeTurn = printed.Timing.Length == 0;
         var foe = game.Players.First(p => !ReferenceEquals(p, you));

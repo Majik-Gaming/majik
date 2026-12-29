@@ -207,7 +207,7 @@ Gargantuan Leech	reduction	no	-
 Gargos, Vicious Watcher	reduction	no	-
 Gate Colossus	reduction	no	-
 Gathering Stone	reduction	no	-
-Gearseeker Serpent	reduction	no	-
+Gearseeker Serpent	reduction	yes	yes
 Geist of Saint Thalia	reduction	yes	yes
 Geist-Fueled Scarecrow	increase	no	-
 Geistlight Snare	reduction	yes	yes
@@ -504,7 +504,7 @@ Starfield Mystic	reduction	yes	yes
 Starnheim Aspirant	reduction	yes	yes
 Starnheim Courser	reduction	yes	yes
 Static Snare	reduction	no	-
-Steelfin Whale	reduction	no	-
+Steelfin Whale	reduction	yes	yes
 Stenn, Paranoid Partisan	reduction	no	-
 Stinkdrinker Daredevil	reduction	yes	yes
 Stoic Rebuttal	reduction	yes	yes

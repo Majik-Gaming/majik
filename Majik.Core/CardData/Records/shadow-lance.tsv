@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shadow Lance	hash	f5d318e55460d61a	
+Shadow Lance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Shadow Lance	1	family:enchant-creature(creature)	Enchant creature
+Shadow Lance	2	family:static-bonus(enchanted first strike)	Enchanted creature has first strike.
+Shadow Lance	3	family:simple-activation(turn-change;{1}{B}: Enchanted creature gets +2/+2 until end of turn.)	{1}{B}: Enchanted creature gets +2/+2 until end of turn.

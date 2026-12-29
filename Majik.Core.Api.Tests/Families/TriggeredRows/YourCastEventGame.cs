@@ -134,9 +134,12 @@ internal static class CastSpells
         ["a Kobold"] = Of("{R}", CardType.Creature, CardSubtype.Kobold),
         ["a Merfolk"] = Of("{1}{U}", CardType.Creature, CardSubtype.Merfolk),
         ["a Myr"] = Of("{2}", CardType.Creature, CardSubtype.Myr),
+        ["a Pirate"] = Of("{1}{U}", CardType.Creature, CardSubtype.Pirate),
+        ["a Turtle"] = Of("{1}{U}", CardType.Creature, CardSubtype.Turtle),
         ["a Villain"] = Of("{1}{B}", CardType.Creature, CardSubtype.Villain),
         ["a white permanent"] = Of("{1}{W}", CardType.Creature, CardSubtype.Bear),
         ["a creature or Spacecraft"] = Of("{1}{G}", CardType.Creature, CardSubtype.Bear),
+        ["an artifact or creature"] = Relic,
         ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
     };
 

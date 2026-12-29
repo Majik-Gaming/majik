@@ -30,10 +30,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 
-    /// <summary>A card written by hand is not built from the frame, so these games cannot play its departure line: it is
-    /// proved by its own.</summary>
+    /// <summary>Departure and source-untap games use the frame. A handwritten factory's own trigger needs its own proof.</summary>
     internal static bool PlaysLine(CardEntity card, PrintedLine line) =>
-        !Departure().IsMatch(line.Text) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        (!Departure().IsMatch(line.Text) && !(line.Text.Contains("untap ", StringComparison.Ordinal)
+            && SelfReference.Normalise(line.Text, card).EndsWith("untap ~.", StringComparison.Ordinal)))
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         || !EmbeddedCardRepository.HasFactory(card.Name);
 
     // Another permanent's departure, or the host's: never "when this creature dies".

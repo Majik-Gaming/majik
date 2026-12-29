@@ -9,7 +9,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         ref object? aim, IEnumerable<object>? ranked)
     {
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
-        if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate))
+        if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
+                or EffectDef.RestrictCombat { HasInstructionValue: true }))
             return null;
 
         object? best = null;
@@ -22,6 +23,6 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             bestValue = value;
         }
         if (bestValue <= 0 && request.MinTargets == 0) return [];
-        return best is null || bestValue == 0 && effect is EffectDef.Regenerate ? null : [best];
+        return best is null || bestValue == 0 && effect is EffectDef.Regenerate or EffectDef.RestrictCombat ? null : [best];
     }
 }

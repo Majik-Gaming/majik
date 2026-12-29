@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arni, Humble Scribe	hash	10b81d89e5bd1566	
+Arni, Humble Scribe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Wizard 3/2
+Arni, Humble Scribe	1	family:triggered(watched-event;Whenever another nontoken creature you control enters^ untap ~.)	Whenever another nontoken creature you control enters, untap Arni.
+Arni, Humble Scribe	2	family:activated-loot(;1;1)	{T}: Draw a card, then discard a card.

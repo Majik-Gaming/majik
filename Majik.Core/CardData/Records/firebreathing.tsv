@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firebreathing	hash	b8b40ba52b11a913	
+Firebreathing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Firebreathing	1	family:enchant-creature(creature)	Enchant creature
+Firebreathing	2	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.

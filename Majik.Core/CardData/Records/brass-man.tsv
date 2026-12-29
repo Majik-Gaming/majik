@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brass Man	hash	af4521c49cf1443b	
+Brass Man	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Construct 1/3
+Brass Man	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Brass Man	2	family:triggered(watched-event;At the beginning of your upkeep^ you may pay {1}. If you do^ untap ~.)	At the beginning of your upkeep, you may pay {1}. If you do, untap this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akki Coalflinger	hash	d62b697f3f826caf	
+Akki Coalflinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Goblin Shaman 2/2
+Akki Coalflinger	1	family:combat-keyword(first strike)	First strike
+Akki Coalflinger	2	family:simple-activation(turn-change;{R}%2C {T}: Attacking creatures gain first strike until end of turn.)	{R}, {T}: Attacking creatures gain first strike until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battered Golem	hash	fa839e3cb09172ea	
+Battered Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 3/2
+Battered Golem	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Battered Golem	2	family:triggered(watched-event;Whenever an artifact enters^ you may untap ~.)	Whenever an artifact enters, you may untap this creature.
