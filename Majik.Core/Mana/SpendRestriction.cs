@@ -63,7 +63,7 @@ public class SpendRestriction : IEquatable<SpendRestriction>
     /// <summary>What a restriction built from data restricts to: restrictions of equal data are equal, so the mana of
     /// two such sources groups together in a payment search.</summary>
     private SpendOnlyDef? Data { get; init; }
-    internal CostSpellFilter? SpellFilter => Data is { AbilitiesOf: null, AnyAbility: false } ? Data.Spells : null;
+    internal CostSpellFilter? SpellFilter => Data is { AbilitiesOf: null, AnyAbility: false, Words: null } ? Data.Spells : null;
 
     private sealed record ChosenTypeRule(
         Func<ISpell, CardSubtype?, bool> Spell,

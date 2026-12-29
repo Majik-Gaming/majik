@@ -28,7 +28,6 @@ public static class LandsBuiltByDefinition
     /// <summary>The land names, ordinal.</summary>
     public static readonly IReadOnlySet<string> Names = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Barbarian Ring",
         "Blast Zone",
         "Blinkmoth Well",
         "Cabal Coffers",

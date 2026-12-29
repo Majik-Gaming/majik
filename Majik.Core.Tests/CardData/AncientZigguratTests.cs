@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.CardData;
 ///   "{T}: Add one mana of any color. Spend this mana only to cast a creature
 ///    spell."
 ///
-/// Mirrors <see cref="DelightedHalflingFactory"/>: the "any color" mana
+/// Mirrors Delighted Halfling: the "any color" mana
 /// ability (CR 106.1b) is modeled as five <see cref="ManaAbility"/> instances
 /// (one per WUBRG); the mana picker can satisfy any single colour pip via this
 /// land. The "spend only to cast a creature spell" usage restriction is a v1

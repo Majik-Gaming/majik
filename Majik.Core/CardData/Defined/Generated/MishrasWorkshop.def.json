@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MishrasWorkshop", "name": "Mishra's Workshop",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}{C}"],
+      "spendOnly": {"spells": {"$type": "Type", "value": "Artifact"}, "words": "cast artifact spells"}
+    }]
+  }]}
+}

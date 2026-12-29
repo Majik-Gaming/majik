@@ -8,7 +8,6 @@ AbradedBluffsFactory
 AbueloAncestralEchoFactory
 AdelineResplendentCatharFactory
 AetherChannelerFactory
-AetherHubFactory
 AetherVialFactory
 AftermathAnalystFactory
 AgadeemTheUndercryptFactory
@@ -229,7 +228,6 @@ GemstoneMineFactory
 GenesisChamberFactory
 GeralfsMessengerFactory
 GibberingDescentFactory
-GildedGooseFactory
 GlaringFleshrakerFactory
 GlassCasketFactory
 GlasspoolShoreFactory

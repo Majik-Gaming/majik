@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// - "Add one mana of any color among legendary creatures and planeswalkers
 ///   you control" is modelled as five <see cref="ManaAbility"/> instances
 ///   (one per WUBRG) — same shape as <see cref="MoxOpalFactory"/> /
-///   <see cref="DelightedHalflingFactory"/>. Each ability's
+///   Delighted Halfling. Each ability's
 ///   <c>canActivateCheck</c> ANDs <c>!IsTapped</c> with a live scan of
 ///   the controller's battlefield: at least one Permanent must be (Legendary
 ///   AND (Creature OR Planeswalker)) AND its colour identity (derived from

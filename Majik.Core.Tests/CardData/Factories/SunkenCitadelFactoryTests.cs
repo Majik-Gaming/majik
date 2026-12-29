@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// "choose a color as this enters" resolution, CR 614.12, plus an unconditional
 /// ETB-tapped replacement registered when a <see cref="ReplacementBus"/> is
 /// supplied, CR 614.1c), with the restricted double-mana ability following the
-/// <see cref="EldraziTempleFactory"/> spend-restriction posture (CR 106.4 data,
+/// Eldrazi Temple spend-restriction posture (CR 106.4 data,
 /// payment-gate deferred).
 ///
 /// Covers:

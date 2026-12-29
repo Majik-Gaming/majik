@@ -1,0 +1,157 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The corners of the mana cards that had hand-written factories, as the shared abilities play them: what limited
+/// mana is refused, what a price refuses, and when a condition or a count is read.
+/// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+public sealed class OlderManaLandsInAGameTests
+{
+    // CR 106.6: "Spend this mana only to cast artifact spells."
+    [Fact]
+    public async Task MishrasWorkshop_ItsManaCastsNoCreature()
+    {
+        using var game = new TestGame();
+        var workshop = (Permanent)game.Place(game.Alice, "Mishra's Workshop");
+        var courser = game.Place(game.Alice, "Centaur Courser", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        await Tap(game, workshop, "CCC");
+
+        (await game.CastAsync(game.Alice, courser)).Should().BeFalse();
+
+        courser.Zone.Should().Be(ZoneType.Hand);
+        game.Alice.ManaPool.Units.Count(unit => unit.Restriction != null).Should().Be(3);
+    }
+
+    // CR 105.2c, 106.6: Nest Invader is a green Eldrazi, so it is no colorless Eldrazi spell.
+    [Fact]
+    public async Task EldraziTemple_ItsManaCastsNoColoredEldrazi()
+    {
+        using var game = new TestGame();
+        var temple = (Permanent)game.Place(game.Alice, "Eldrazi Temple");
+        var invader = game.Place(game.Alice, "Nest Invader", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        await Tap(game, temple, "CC");
+
+        (await game.CastAsync(game.Alice, invader)).Should().BeFalse();
+
+        invader.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // CR 702.73a, 106.6: Skeletal Changeling is every creature type and black, so no colorless Eldrazi either.
+    [Fact]
+    public async Task EldraziTemple_ItsManaPaysNoAbilityOfAColoredEldrazi()
+    {
+        using var game = new TestGame();
+        var temple = (Permanent)game.Place(game.Alice, "Eldrazi Temple");
+        var changeling = (Permanent)game.Place(game.Alice, "Skeletal Changeling");
+        var regenerate = changeling.Abilities.OfType<ActivatedAbility>().Single();
+        game.AddMana(game.Alice, "B");
+        await Tap(game, temple, "CC");
+
+        (await game.ActivateAsync(game.Alice, regenerate)).Should().BeFalse();
+
+        game.AddMana(game.Alice, "C");
+        (await game.ActivateAsync(game.Alice, regenerate)).Should().BeTrue("other mana pays it");
+    }
+
+    // CR 602.5b: the threshold is a restriction on activating, so it is not read again as the ability resolves.
+    [Fact]
+    public async Task BarbarianRing_DealsItsDamageWhenTheGraveyardEmptiesAfterActivation()
+    {
+        using var game = new TestGame();
+        var ring = (Permanent)game.Place(game.Alice, "Barbarian Ring");
+        var fillers = Enumerable.Range(0, 7)
+            .Select(_ => game.Place(game.Alice, "Mountain", ZoneType.Graveyard)).ToList();
+        game.AddMana(game.Alice, "R");
+        game.Script(game.Alice).QueueTargets(new object[] { game.Bob });
+        (await game.ActivateAsync(game.Alice, ring.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        foreach (var card in fillers) game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile);
+        game.Alice.Zones.Graveyard.GetCards().Should().ContainSingle("only the Ring is left there");
+
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(18);
+    }
+
+    // CR 701.21a: "Sacrifice a Desert" offers no other land.
+    [Fact]
+    public async Task RamunapRuins_OnlyDesertsPayTheSacrifice()
+    {
+        using var game = new TestGame();
+        var ruins = (Permanent)game.Place(game.Alice, "Ramunap Ruins");
+        var desert = game.Place(game.Alice, "Desert");
+        var mountain = game.Place(game.Alice, "Mountain");
+        game.AddMana(game.Alice, "RRCC");
+        List<string> offered = [];
+        game.Script(game.Alice).QueueChoice(candidates =>
+        {
+            offered = [.. candidates.OfType<ICard>().Select(c => c.Name)];
+            return [candidates.OfType<ICard>().First(c => c.Name == "Desert")];
+        });
+
+        (await game.ActivateAsync(game.Alice, ruins.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+
+        offered.Should().BeEquivalentTo("Ramunap Ruins", "Desert");
+        desert.Zone.Should().Be(ZoneType.Graveyard);
+        mountain.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 107.14, 118.3: one energy counter pays for one of the two lands.
+    [Fact]
+    public async Task AetherHub_TwoOfThemShareTheirControllersEnergy()
+    {
+        using var game = new TestGame();
+        var first = (Permanent)game.Place(game.Alice, "Aether Hub");
+        var second = (Permanent)game.Place(game.Alice, "Aether Hub");
+        game.Alice.GainEnergy(1);
+
+        await Tap(game, first, "R");
+        await Tap(game, second, "R");
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("R")));
+        (second.IsTapped, game.Alice.EnergyCounters).Should().Be((false, 0));
+    }
+
+    [Fact]
+    public async Task MagusOfTheCoffers_WithNoSwampStillTakesItsPriceAndAddsNothing()
+    {
+        using var game = new TestGame();
+        var magus = (Permanent)game.Place(game.Alice, "Magus of the Coffers");
+        magus.ClearSummoningSickness();
+        game.AddMana(game.Alice, "CC");
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(
+            magus, magus.Abilities.OfType<ManaAbility>().Single()))).Should().BeTrue();
+
+        (magus.IsTapped, game.Alice.ManaPool.IsEmpty).Should().Be((true, true));
+    }
+
+    // CR 302.6.
+    [Fact]
+    public async Task MagusOfTheCoffers_ThatJustArrivedCannotTap()
+    {
+        using var game = new TestGame();
+        var magus = (Permanent)await game.EnterAsync(game.Alice, "Magus of the Coffers");
+        game.Place(game.Alice, "Swamp");
+        game.AddMana(game.Alice, "CC");
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(
+            magus, magus.Abilities.OfType<ManaAbility>().Single()))).Should().BeFalse();
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("CC")));
+    }
+
+    private static Task<bool> Tap(TestGame game, Permanent source, string output) =>
+        game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, source.EffectiveAbilities
+            .OfType<ManaAbility>().Single(a => a.ManaGenerated == ManaCost.Parse(output))));
+}

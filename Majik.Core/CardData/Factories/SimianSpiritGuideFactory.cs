@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>Majik.Core/CardData/Cards/simian-spirit-guide.json</c> via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built
 ///   through <see cref="CardDefinitionFactory"/> — same data-driven
-///   identity route as <see cref="DelightedHalflingFactory"/>.
+///   identity route as Delighted Halfling.
 /// - "Exile this card from your hand: Add {R}" is a mana ability
 ///   (CR 605.1a — it could add mana and has no target; it doesn't use
 ///   the stack). It is attached in C# rather than via the JSON ability

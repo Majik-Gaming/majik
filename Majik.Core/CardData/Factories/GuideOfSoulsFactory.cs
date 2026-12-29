@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CannotBlock rider.
 /// - <b>Single-arg dispatcher path</b> attaches the ETB trigger
 ///   structurally (no <see cref="TriggerManager"/> registration, same
-///   posture as <see cref="AetherHubFactory.Create(Player)"/>) and the
+///   posture as Aether Hub) and the
 ///   activated ability. The energy cost gate is always live — energy
 ///   is on <see cref="Player"/> (player-scoped resource) so the
 ///   activation check works cleanly without external runtime services;
@@ -76,7 +76,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggerManager"/>. Tests fire the trigger by invoking
 ///   the effect directly. A 2-arg
 ///   <c>Create(owner, eventBus, triggers)</c> overload (mirroring
-///   <see cref="AetherHubFactory.Create(Player, TriggerManager?)"/>)
+///   Aether Hub)
 ///   is not shipped here because the dispatcher path is the production
 ///   single-card construction site; bus-driven firing follows the same
 ///   pattern when needed.

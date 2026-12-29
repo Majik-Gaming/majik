@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the Lotus / Mox cycle).
 /// - "Add one mana of any color" is modeled as five
 ///   <see cref="ManaAbility"/> instances (one per WUBRG) — same shape as
-///   <see cref="MoxOpalFactory"/> and <see cref="DelightedHalflingFactory"/>.
+///   <see cref="MoxOpalFactory"/> and Delighted Halfling.
 /// - Each ability uses the (source, controller, manaGenerated, canActivateCheck,
 ///   additionalCostPayer) constructor: <c>canActivateCheck</c> ANDs
 ///   <c>!IsTapped</c> with "Lotus Petal is still on the battlefield" so the

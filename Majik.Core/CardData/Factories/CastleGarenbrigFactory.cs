@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Spend-restriction posture (v1 data, payment-gate deferred)
 /// "Spend this mana only to cast creature spells or activate abilities of
 /// creatures." The engine ships a <see cref="SpendRestriction"/> primitive
-/// (see <see cref="CavernOfSoulsFactory"/> / <see cref="EldraziTempleFactory"/>),
+/// (see <see cref="CavernOfSoulsFactory"/> / Eldrazi Temple),
 /// but its <c>ManaAbility</c> overloads that carry a restriction take a
 /// <i>fixed</i> generated cost with no <c>additionalCostPayer</c>, and the
 /// payment-gate enforcement (filtering tagged pool entries when paying a
@@ -141,7 +141,7 @@ public static class CastleGarenbrigFactory
         // abilities of creatures") is documented but not stamped — the
         // restriction-carrying ManaAbility overload is incompatible with
         // the additionalCostPayer overload, and the payment gate is
-        // deferred engine-wide (see class xmldoc + EldraziTempleFactory).
+        // deferred engine-wide (see class xmldoc + Eldrazi Temple).
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(
             source: land,
