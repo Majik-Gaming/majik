@@ -100,7 +100,6 @@ Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
-Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
 Conduit of Ruin	TriggerManager	Factory:owner/name/args	-	-
 Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-

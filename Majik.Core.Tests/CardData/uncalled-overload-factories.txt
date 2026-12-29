@@ -117,7 +117,6 @@ CindervinesFactory
 CivicWayfinderFactory
 CliffhavenVampireFactory
 CoalitionRelicFactory
-CoilingOracleFactory
 ColdsteelHeartFactory
 ConcealedCourtyardFactory
 ConclaveTribunalFactory

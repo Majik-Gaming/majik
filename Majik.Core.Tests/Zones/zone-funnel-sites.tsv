@@ -10,7 +10,6 @@ hand-add	CardData/Factories/BuriedRuinFactory.cs	1
 hand-add	CardData/Factories/CadaverImpFactory.cs	1
 hand-add	CardData/Factories/ChannelLandCycleFactory.cs	1
 hand-add	CardData/Factories/CodexShredderFactory.cs	1
-hand-add	CardData/Factories/CoilingOracleFactory.cs	1
 hand-add	CardData/Factories/ColossalSkyturtleFactory.cs	1
 hand-add	CardData/Factories/CuriousCadaverFactory.cs	1
 hand-add	CardData/Factories/DarkConfidantFactory.cs	1
