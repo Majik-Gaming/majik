@@ -311,7 +311,7 @@ public sealed partial class CharacteristicsInAGameTests
             .GetByName(printed.Name)!.OracleText ?? ""))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
         }
         else if (mayCopy && printed.Toughness == 0)
         {
@@ -332,7 +332,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (card is Permanent { IsPhasedOut: true })
             {
                 asEntered.Should().NotBeNull($"{printed.Name} entered before phasing out");
-                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed));
+                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
                 return;
             }
 
@@ -342,8 +342,9 @@ public sealed partial class CharacteristicsInAGameTests
             // CR 111.10j, 613.4b: a card whose own enters ability put a Cursed Role on it
             // (Cursed Courtier) has base power and toughness 1/1 from then on.
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
-            Matches(Snapshot(t, card), printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed));
+            var snapshot = Snapshot(t, card);
+            Matches(snapshot, printed, stackX: null, where: "on the battlefield", counters: counters,
+                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped));
         }
         else
         {
@@ -1155,7 +1156,7 @@ public sealed partial class CharacteristicsInAGameTests
     // ── printed vs observed ─────────────────────────────────────────────
 
     // CR 611.3a and 613.4c: a static bonus affects its own source when the source is in the printed group.
-    private static (int Power, int Toughness) OwnStaticBonus(Printed printed)
+    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool tapped)
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
         var family = new StaticBonusFamily();
@@ -1163,11 +1164,9 @@ public sealed partial class CharacteristicsInAGameTests
         var (power, toughness) = (0, 0);
         foreach (var line in PrintedLines.Of(row))
         {
-            // The characteristics fixture starts with an empty graveyard.
             if (conditional.Read(row, line.Text) is { } conditionalReading
                 && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
-                && ConditionPhrases.Condition(parts.Condition, row) is ConditionDef.GraveyardCount
-                    { Comparison: ConditionDef.CountComparison.None })
+                && HoldsOnCastingTurn(StaticClause.ReadCondition(parts.Condition, row), tapped))
             {
                 power += bonus.Power;
                 toughness += bonus.Toughness;
@@ -1185,6 +1184,15 @@ public sealed partial class CharacteristicsInAGameTests
         }
         return (power, toughness);
     }
+
+    // The cast fixture reads the creature on its controller's turn outside combat, with an empty graveyard.
+    private static bool HoldsOnCastingTurn(ConditionDef? condition, bool tapped) => condition switch
+    {
+        ConditionDef.YourTurn or ConditionDef.StaticStatus { Status: StaticStatusKind.NeitherAttackingNorBlocking }
+            or ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.None } => true,
+        ConditionDef.SourceTapState state => state.Tapped == tapped,
+        _ => false,
+    };
 
     // Whether the card as printed, alone and on its caster's side, is in a group.
     private static bool Holds(ObjectFilter filter, Printed printed) => filter switch

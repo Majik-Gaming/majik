@@ -62,6 +62,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
             ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
+            ObjectFilter.InAnotherTurn => "new ObjectFilter.InAnotherTurn()",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",

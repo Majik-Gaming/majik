@@ -118,6 +118,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
             if (condition is ConditionDef.GraveyardCount graveyard)
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
+            StaticSourceConditionGame.PrepareFalse(game, card, condition.AsFilter());
             var before = Read(original ?? card);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),

@@ -98,16 +98,22 @@ public static class BlockLegality
     public static bool CanBlock(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects) =>
         Refusal(blocker, attacker, effects) is null;
 
+    // CR 509.1b. A bot can ask after a proposed attack has changed flying or reach.
+    internal static bool CanBlock(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects,
+        bool attackerFlying, bool blockerCanBlockFlying) =>
+        Refusal(blocker, attacker, effects, attackerFlying, blockerCanBlockFlying) is null;
+
     /// <summary>The first thing that forbids the pair, or null. The restriction between the two (CR 509.1b) is returned as the
     /// rule itself: its words are written by <see cref="BlockRefusal.Describe"/> when the refusal is reported, not here.</summary>
-    internal static BlockRefusal? Refusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects)
+    internal static BlockRefusal? Refusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects,
+        bool? attackerFlying = null, bool? blockerCanBlockFlying = null)
     {
         var fx = effects ?? blocker.ActiveEffects ?? attacker.ActiveEffects;
         var single = default(DeclarationAnswers);
         return BlockerRefusal(blocker, fx, ref single)
             ?? (CannotBeBlocked(attacker, fx, ref single)
                 ? new BlockRefusal("attacker can't be blocked")
-                : PairRefusal(blocker, attacker, fx, ref single));
+                : PairRefusal(blocker, attacker, fx, ref single, attackerFlying, blockerCanBlockFlying));
     }
 
     // CR 509.1a–b — the part of Refusal that is about the blocker alone, whatever it would block, and the part about the
@@ -143,17 +149,18 @@ public static class BlockLegality
 
     // The part about the two together, for a blocker and an attacker the two parts above let through.
     private static BlockRefusal? PairRefusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? fx,
-        ref DeclarationAnswers answers)
+        ref DeclarationAnswers answers, bool? attackerFlying = null, bool? blockerCanBlockFlying = null)
     {
         if (AttackerProtectedFrom(attacker, blocker, fx)) return new("attacker has protection from the blocker");
         if (EvasionForbids(blocker, attacker, fx, ref answers) is { } evasion) return evasion;
-        if (CombatAbilities.HasFlying(attacker) && !CombatAbilities.CanBlockFlying(blocker))
+        var flies = attackerFlying ?? CombatAbilities.HasFlying(attacker);
+        if (flies && !(blockerCanBlockFlying ?? CombatAbilities.CanBlockFlying(blocker)))
             return new("attacker has flying; blocker lacks flying or reach");
 
         // CR 509.1b — "This creature can block only creatures with flying" (Brazen Borrower, Shacklegeist, Pinnacle
         // Emissary's Drone token). The symmetric counterpart to the flyer check above: such a blocker may be declared only
         // against a flying attacker.
-        if (CombatAbilities.CanBlockOnlyCreaturesWithFlying(blocker) && !CombatAbilities.HasFlying(attacker))
+        if (CombatAbilities.CanBlockOnlyCreaturesWithFlying(blocker) && !flies)
             return new("blocker can block only creatures with flying; attacker has no flying");
 
         // CR 509.1b — a restriction between the two ("can't be blocked by F", "can't be blocked except by F", "can't

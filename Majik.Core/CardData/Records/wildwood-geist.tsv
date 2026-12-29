@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildwood Geist	hash	3cdc82d5a2df694b	
+Wildwood Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spirit 3/3
+Wildwood Geist	1	family:conditional-self-static(during;+2/+2;;during your turn;)	During your turn, this creature gets +2/+2.

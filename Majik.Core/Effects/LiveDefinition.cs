@@ -141,7 +141,7 @@ internal static class LiveDefinition
             or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
-            or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
+            or ObjectFilter.InYourTurn or ObjectFilter.InAnotherTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
             or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed
             or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown or ObjectFilter.YouHoldTheBlessing
@@ -275,6 +275,7 @@ internal static class LiveDefinition
         ObjectFilter.ExactPt f => obj is Permanent creature && creature.IsEffectivelyCreature()
             && creature.GetEffectivePower() == f.Power && creature.GetEffectiveToughness() == f.Toughness,
         ObjectFilter.InYourTurn => scope.Effects?.ActivePlayer is { } active && ReferenceEquals(active, scope.You),
+        ObjectFilter.InAnotherTurn => scope.Effects?.ActivePlayer is { } active && !ReferenceEquals(active, scope.You),
         ObjectFilter.NoSpellCastByYouThisTurn => scope.You is { SpellsCastThisTurn: 0 },
         ObjectFilter.NonlandEntriesForYou f => scope.You is { Game: { } seated } entrant
             && seated.Services.TurnState.NonlandEntriesOf(entrant) >= f.AtLeast,

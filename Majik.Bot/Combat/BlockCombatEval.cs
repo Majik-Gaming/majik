@@ -12,17 +12,18 @@ internal static class BlockCombatEval
     internal const int MaxBlockPlans = 50;
 
     internal static IReadOnlyList<BlockPlan> ForecastPlans(
-        Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, int limit = MaxBlockPlans)
+        Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, int limit = MaxBlockPlans,
+        StaticCombatPolicy.Projection? combat = null)
     {
         var services = defender.Game?.Services;
         var request = new BlockRequest(defender, attackers, blockers, services?.Effects, services?.AttackRestrictions);
-        return EnumeratePlans(attackers, blockers, request, limit: limit);
+        return EnumeratePlans(attackers, blockers, request, limit: limit, combat: combat);
     }
 
     public static IReadOnlyList<BlockPlan> EnumeratePlans(
         IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers,
         BlockRequest? request = null, bool includeGreedy = false, IReadOnlyList<Permanent>? lifeAttackers = null,
-        int limit = MaxBlockPlans)
+        int limit = MaxBlockPlans, StaticCombatPolicy.Projection? combat = null)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var plans = new List<BlockPlan>();
@@ -56,7 +57,7 @@ internal static class BlockCombatEval
         {
             foreach (var blocker in eligibleBlockers)
             {
-                if (!BlockLegality.CanBlock(blocker, attacker, request?.Effects)) continue;
+                if (!CanBlock(blocker, attacker)) continue;
                 Add(new BlockPlan([new(blocker, attacker)]));
                 if (++attempts == limit) goto done;
             }
@@ -68,11 +69,11 @@ internal static class BlockCombatEval
             for (var i = 0; i < eligibleBlockers.Count; i++)
             {
                 var first = eligibleBlockers[i];
-                if (!BlockLegality.CanBlock(first, attacker, request?.Effects)) continue;
+                if (!CanBlock(first, attacker)) continue;
                 for (var j = i + 1; j < eligibleBlockers.Count; j++)
                 {
                     var second = eligibleBlockers[j];
-                    if (!BlockLegality.CanBlock(second, attacker, request?.Effects)) continue;
+                    if (!CanBlock(second, attacker)) continue;
                     Add(new BlockPlan([new(first, attacker), new(second, attacker)]));
                     if (++attempts == limit) goto done;
                 }
@@ -83,8 +84,12 @@ internal static class BlockCombatEval
         if (reserve > 0) Add(greedy);
         return plans;
 
+        bool CanBlock(Permanent blocker, Permanent attacker) =>
+            combat?.CanBlock(blocker, attacker, request?.Effects) ?? BlockLegality.CanBlock(blocker, attacker, request?.Effects);
+
         void Add(BlockPlan plan)
         {
+            if (combat is not null && plan.Blockers.Any(block => !CanBlock(block.Blocker, block.Attacker))) return;
             if (request?.Check(plan) is null && seen.Add(PlanKey(plan))) plans.Add(plan);
         }
     }
@@ -109,12 +114,13 @@ internal static class BlockCombatEval
 
         var sharedDamage = candidates.Any(plan => plan.Blockers.Count > 1
             && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
+        var statics = attackers.FirstOrDefault()?.Controller is { } active ? StaticCombatPolicy.For(active) : null;
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage, lifeAttackers);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage, lifeAttackers, statics);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage, lifeAttackers);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage, lifeAttackers, statics);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -156,10 +162,11 @@ internal static class BlockCombatEval
         int defenderLife,
         ArchetypeWeights weights,
         bool sharedDamage,
-        IReadOnlySet<Permanent>? lifeAttackers)
+        IReadOnlySet<Permanent>? lifeAttackers,
+        StaticCombatPolicy? statics)
     {
-        var (through, attackersLost, blockersLost) = sharedDamage
-            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities)
+        var (through, attackersLost, blockersLost) = sharedDamage || statics is not null
+            ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
         var totalAttackPower = (sharedDamage && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
@@ -221,21 +228,64 @@ internal static class BlockCombatEval
     internal static (int Through, double AttackersLost, double BlockersLost) ProjectDamage(
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
         Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
+        StaticCombatPolicy.Projection? combat = null)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
         var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
-            (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness())
+            (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness() + (combat?.SizeDelta(c).Toughness ?? 0))
             - c.MarkedDamage);
         var through = 0;
-        if (remaining.Keys.Any(StrikesFirst)) DamageStep(first: true);
+        var initialCombat = combat;
+        HashSet<Permanent>? firstStrikers = null;
+        HashSet<Permanent>? departed = null;
+        var hasEarlyStep = false;
+        foreach (var creature in remaining.Keys)
+        {
+            if (!StrikesEarly(creature)) continue;
+            hasEarlyStep = true;
+            if (combat is null) break;
+            (firstStrikers ??= []).Add(creature);
+        }
+        if (hasEarlyStep)
+        {
+            DamageStep(first: true);
+            if (combat is not null) AfterEarlyDamage();
+        }
         DamageStep(first: false);
         return (through, Lost(attackers), Lost(blockers));
 
+        void AfterEarlyDamage()
+        {
+            // Finish state-based actions before evaluating characteristics for the regular step (CR 704.3, 510.4).
+            while (true)
+            {
+                var previousLosses = departed?.Count ?? 0;
+                foreach (var creature in remaining.Keys)
+                    if (IsLethal(creature)) (departed ??= []).Add(creature);
+                if (departed is null || departed.Count == previousLosses) return;
+                var previous = combat!;
+                var next = previous.Without(departed);
+                foreach (var creature in remaining.Keys)
+                    if (!departed.Contains(creature))
+                        remaining[creature] += next.SizeDelta(creature).Toughness - previous.SizeDelta(creature).Toughness;
+                combat = next;
+            }
+        }
+
+        bool IsLethal(Permanent creature) => remaining[creature] <= 0
+            && (combat is null || !Has(creature, "Indestructible") || ProjectedToughness(creature) <= 0);
+
+        int ProjectedToughness(Permanent creature) =>
+            boosted is not null && boosted.TryGetValue(creature, out var stats)
+                ? stats.Toughness + combat!.SizeDelta(creature).Toughness - initialCombat!.SizeDelta(creature).Toughness
+                : creature.GetEffectiveToughness() + combat!.SizeDelta(creature).Toughness;
+
         double Lost(IEnumerable<Permanent> creatures)
-            => creatures.Where(c => remaining[c] <= 0).Sum(c => PermanentWorth.CombatLoss(c, abilities));
+            => creatures.Where(c => departed?.Contains(c) == true || IsLethal(c))
+                .Sum(c => PermanentWorth.CombatLoss(c, abilities));
 
         void DamageStep(bool first)
         {
@@ -244,7 +294,7 @@ internal static class BlockCombatEval
             if (projection is null) AssignBlockers();
             foreach (var attacker in attackers)
                 if (DealsDamage(attacker)) Assign(attacker, blockersByAttacker[attacker],
-                    spill: !blockersByAttacker.Contains(attacker) || CombatAbilities.HasTrample(attacker));
+                    spill: !blockersByAttacker.Contains(attacker) || Tramples(attacker));
             if (projection is not null) AssignBlockers();
             foreach (var (creature, amount) in dealt)
                 remaining[creature] -= amount;
@@ -255,19 +305,19 @@ internal static class BlockCombatEval
                     if (DealsDamage(blocker)) Assign(blocker, attackersByBlocker[blocker], spill: false);
             }
 
-            bool Alive(Permanent creature) => remaining[creature] > 0
-                || projection is not null && CombatAbilities.HasIndestructible(creature);
+            bool Alive(Permanent creature) => departed?.Contains(creature) != true
+                && (combat is not null ? !IsLethal(creature)
+                    : remaining[creature] > 0 || projection is not null && Has(creature, "Indestructible"));
 
             bool DealsDamage(Permanent creature)
-                => Alive(creature) && (first ? StrikesFirst(creature)
-                    : !CombatAbilities.HasFirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature));
+                => Alive(creature) && (Has(creature, "Double strike")
+                    || (combat is null ? Has(creature, "First strike") : firstStrikers?.Contains(creature) == true) == first);
 
             void Assign(Permanent source, IEnumerable<Permanent> recipients, bool spill)
             {
-                var power = boosted is not null && boosted.TryGetValue(source, out var stats)
-                    ? stats.Damage : source.CombatDamagePower();
+                var power = Damage(source);
                 if (power == 0) return;
-                var deathtouch = CombatAbilities.HasDeathtouch(source);
+                var deathtouch = Has(source, "Deathtouch");
                 foreach (var recipient in recipients.Where(Alive)
                              .OrderBy(c => remaining[c] - assigned.GetValueOrDefault(c)))
                 {
@@ -278,7 +328,7 @@ internal static class BlockCombatEval
                     if (projection is not null && damage > 0)
                     {
                         var actual = projection.Replace(source, recipient, damage);
-                        if (deathtouch && actual > 0 && !CombatAbilities.HasIndestructible(recipient))
+                        if (deathtouch && actual > 0 && !Has(recipient, "Indestructible"))
                             actual = Math.Max(actual, remaining[recipient]);
                         dealt[recipient] = dealt.GetValueOrDefault(recipient) + actual;
                     }
@@ -294,7 +344,19 @@ internal static class BlockCombatEval
             }
         }
 
-        static bool StrikesFirst(Permanent c) => CombatAbilities.HasFirstStrike(c) || CombatAbilities.HasDoubleStrike(c);
+        int Damage(Permanent source)
+        {
+            if (boosted is null || !boosted.TryGetValue(source, out var stats))
+                return combat?.Damage(source) ?? source.CombatDamagePower();
+            return combat is not null && !ReferenceEquals(combat, initialCombat)
+                ? Math.Max(0, stats.Damage + combat.Damage(source) - initialCombat!.Damage(source)) : stats.Damage;
+        }
+
+        bool StrikesEarly(Permanent creature) => combat is null ? CombatAbilities.HasFirstOrDoubleStrike(creature)
+            : combat.Has(creature, "First strike") || combat.Has(creature, "Double strike");
+        bool Tramples(Permanent creature) => combat is null ? CombatAbilities.HasTrample(creature)
+            : combat.Has(creature, "Trample") || combat.Has(creature, "Trample over planeswalkers");
+        bool Has(Permanent c, string keyword) => combat?.Has(c, keyword) ?? CombatAbilities.HasKeyword(c, keyword);
     }
 
     internal static string PlanKey(BlockPlan plan)

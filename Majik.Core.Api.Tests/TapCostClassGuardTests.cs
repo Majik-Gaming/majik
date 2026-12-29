@@ -152,6 +152,7 @@ public sealed class TapCostClassGuardTests
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
         new("Larder Zombie", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Shao Jun", ["Memnite", "Memnite"], ["Memnite"]),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
         new("Siege Zombie", ["Memnite", "Memnite"], ["Memnite"]),
         new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),

@@ -115,6 +115,12 @@ A token's name is derived, not passed (Rule 111.4): a `TokenFactory.TokenSpec` w
 
 Token creation reads an ability in quotation marks against the bearer the instruction describes. The typed ability belongs to that batch's creation specification and is bound before each token enters (CR 111.3). A copy binds the same specification to its own bearer (CR 707.2). Sacrifice mana abilities use the normal payment path without a tap cost, so a tapped or newly created Spawn can pay during casting (CR 302.6 and 605.3a).
 
+## Static conditions during combat
+
+A static bonus reads its condition as its first layer applies. The same recipients carry through its later parts (CR 611.3a, 613.6). A turn condition follows the source's current controller. A combat condition follows the current declaration, including creatures put onto the battlefield attacking (CR 109.5, 508.4c). A creature that loses its bonus keeps its marked damage until cleanup and dies if the damage is lethal (CR 514.2, 704.5g).
+
+The bots can project attack and block flags on a detached public board and run it through the layer engine. The current attack declaration still sets the legal attackers. A creature that gains flying by attacking has that flying when blockers are proposed (CR 508.1c, 509.1b).
+
 ## Phased status and battlefield membership
 
 Ordinary battlefield reads use `CardsView`, `GetCards`, `Count` and `ContainsCard`. These reads and `Game.TryGet` only see permanents present under the rules (CR 702.26b–d). Copying a game, reversing a payment, clearing damage and removing an owner's objects on departure use the internal `RetainedCardsView` (CR 514.2, 702.26k, 734.1, 800.4a). It includes phased-out permanents in their original order. Use `Game.TryGetRetained` when game maintenance follows an identity through phasing, such as preserving a source's linked exile records (CR 607.2a, 702.26d).

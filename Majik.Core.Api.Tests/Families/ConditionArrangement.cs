@@ -26,6 +26,7 @@ internal static class ConditionArrangement
     /// and how to take one away again so that it is false.</summary>
     public static Action Satisfy(TestGame game, Player player, Permanent bearer, ObjectFilter filter)
     {
+        if (StaticSourceConditionGame.Satisfy(game, bearer, filter) is { } restore) return restore;
         switch (filter)
         {
             case ObjectFilter.GraveyardQuantity count:

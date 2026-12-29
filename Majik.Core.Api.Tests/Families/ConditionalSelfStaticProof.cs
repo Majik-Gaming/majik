@@ -90,8 +90,9 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed))!;
         if (condition is ConditionDef.GraveyardCount graveyard)
             GraveyardCountArrangement.PrepareFalse(game, scene.You, graveyard);
-        var before = Read(card);
         var filter = condition.AsFilter();
+        StaticSourceConditionGame.PrepareFalse(game, card, filter);
+        var before = Read(card);
         Action? undo = null;
         if (filter is ObjectFilter.EnteredThisTurn)
         {

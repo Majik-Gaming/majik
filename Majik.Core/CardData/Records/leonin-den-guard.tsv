@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Den-Guard	hash	c8e3e3b9480dc73f	
+Leonin Den-Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Soldier 1/3
+Leonin Den-Guard	1	family:conditional-self-static(first;+1/+1;vigilance;this creature is equipped;)	As long as this creature is equipped, it gets +1/+1 and has vigilance.

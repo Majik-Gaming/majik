@@ -1130,7 +1130,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         int removed;
         do
         {
-            var stats = pump.Project([.. attacks.Select(attack => attack.Attacker)]);
+            var stats = pump.Project([.. attacks.Select(attack => attack.Attacker)], out var combat);
             HashSet<ICard>? reservedReturns = null;
             removed = attacks.RemoveAll(attack =>
             {
@@ -1141,8 +1141,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 var losing = false;
                 foreach (var blocker in defender.Zones.Battlefield.CardsView.Creatures())
                 {
-                    if (!BlockLegality.CanBlock(blocker, attack.Attacker, request.Effects)) continue;
-                    if (!DefenderWinsTrade(attack.Attacker, blocker, damage, toughness))
+                    if (!(combat?.CanBlock(blocker, attack.Attacker, request.Effects)
+                        ?? BlockLegality.CanBlock(blocker, attack.Attacker, request.Effects))) continue;
+                    if (!(combat?.DefenderWinsTrade(attack.Attacker, blocker, damage, toughness)
+                        ?? DefenderWinsTrade(attack.Attacker, blocker, damage, toughness)))
                         return !GraveyardReturnPolicy.AllowAttack(attack.Attacker, false, ref reservedReturns);
                     losing = true;
                 }
