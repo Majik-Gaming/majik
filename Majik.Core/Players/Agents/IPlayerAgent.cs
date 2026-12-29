@@ -76,7 +76,7 @@ public interface IPlayerAgent
     void NotifyActionReversed(string reason);
 
     /// <summary>Explain why an effect could not offer a cast. No cast was attempted (CR 601.3).</summary>
-    void NotifyCastUnavailable(string reason) { }
+    void NotifyCastUnavailable(string reason);
 
     /// <summary>
     /// CR 734.1 — when the engine reverses this agent's cast, ask the same

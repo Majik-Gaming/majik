@@ -40,6 +40,8 @@ public abstract class StubAgent : IPlayerAgent
 
     void IPlayerAgent.NotifyActionReversed(string reason) { }
 
+    void IPlayerAgent.NotifyCastUnavailable(string reason) { }
+
     Task<PriorityAction> IPlayerAgent.ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) =>
         throw NotAnswered(nameof(IPlayerAgent.ChoosePriorityActionAsync));
 
