@@ -1,0 +1,6 @@
+card	line	proved by	text
+Avalanche Riders	hash	5df8f270fc9f3db3	
+Avalanche Riders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Nomad 2/2
+Avalanche Riders	1	family:combat-keyword(haste)	Haste
+Avalanche Riders	2	family:echo({3}{R})	Echo {3}{R}
+Avalanche Riders	3	family:triggered(watched-event;When ~ enters^ destroy target land.)	When this creature enters, destroy target land.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vug Lizard	hash	e8fb35b7295d9da2	
+Vug Lizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Lizard 3/4
+Vug Lizard	1	family:landwalk(mountainwalk)	Mountainwalk
+Vug Lizard	2	family:echo({1}{R}{R})	Echo {1}{R}{R}

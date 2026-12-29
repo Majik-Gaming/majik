@@ -73,6 +73,7 @@ internal static class LegalActionEnumerator
             {
                 case var _ when LandPlayPreference.CardIn(action) is { } land:
                     if (!SeatCardView.Of(self, land).MayKnowFace) continue;
+                    if (action is PriorityAction.PlayLand && !LandPlayPreference.Survives(land, self)) continue;
                     // Keep one land candidate for search, with the same preference as the engine bot.
                     if (landIndex >= 0)
                     {

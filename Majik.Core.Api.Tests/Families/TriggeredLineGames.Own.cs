@@ -19,7 +19,9 @@ internal static partial class TriggeredLineGames
         {
             if (own.ChangesUnnamed(permanent)) continue;
             snap.States.Should().ContainKey(permanent, $"{permanent.Name} is not named");
-            snap.States[permanent].Should().Be(was, $"{permanent.Name} is not named");
+            var (power, toughness) = own.UnnamedStatChange(permanent, moment.Named, firings);
+            snap.States[permanent].Should().Be(was with { Power = was.Power + power, Toughness = was.Toughness + toughness },
+                $"{permanent.Name} is not named");
         }
     }
 }
