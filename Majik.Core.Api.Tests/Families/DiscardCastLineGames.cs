@@ -27,7 +27,12 @@ public sealed class DiscardCastLineGames
 
     public static IPlaysLine LineGame => new CardLineGame(Play);
 
-    public static TheoryData<string> Cards() => [.. new DiscardCastFamily().PlayedCards().Where(CardFilter.Current.Lists)];
+    public static TheoryData<string> Cards()
+    {
+        // ReleaseCardTheory applies the cohort selection after it reads the available rows.
+        var filter = CardFilter.IsReleaseCheck ? CardFilter.Unfiltered : CardFilter.Current;
+        return [.. new DiscardCastFamily().PlayedCards().Where(filter.Lists)];
+    }
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

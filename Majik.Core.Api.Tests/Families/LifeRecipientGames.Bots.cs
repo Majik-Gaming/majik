@@ -106,6 +106,7 @@ public sealed partial class LifeRecipientGames
         var you = game.Alice;
         game.Place(you, name);
         var creature = game.Place(you, "Savannah Lions", ZoneType.Hand);
+        for (var i = 0; i < 3; i++) game.Place(you, "Plains");
         game.SetTurn(you);
         game.AddMana(you, "2W");
         var bot = Bot(you, client, 23);
@@ -113,6 +114,12 @@ public sealed partial class LifeRecipientGames
 
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(creature, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        await game.ResolveAsync();
+
+        game.SetTurn(you, turn: 2);
+        game.AddMana(you, "2W");
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
     }
 
     private static IPlayerAgent Bot(Player player, bool client, int seed) =>

@@ -299,6 +299,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             });
         var moved = false;
         var movedWithoutTargeting = false;
+        // CR 603.3d, 601.2c: the bounce can itself trigger an ability with optional targets.
+        // Decline those targets while the bounce is still on the stack to measure the entry alone.
+        t.TargetAnswer = prompt => moved && bounce.Zone == ZoneType.Stack
+            && prompt.TargetsView is { MinTargets: 0 } ? new ChooseTargetsCommand([]) : null;
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
             || rules.Contains("exile target tapped creature ", StringComparison.Ordinal)

@@ -6,6 +6,8 @@ Blood-Toll Harpy
 Caustic Hound
 Centaur Peacemaker
 Centaur Safeguard
+Conciliator's Duelist
+Crushing Disappointment
 Deathcurse Ogre
 Deathgreeter
 Demon's Horn
@@ -15,6 +17,7 @@ Golem's Heart
 Grazing Gladehart
 Healing Hands
 Heroes' Reunion
+Hope Charm
 Howling Banshee
 Judge of Currents
 Kraken's Eye
@@ -25,8 +28,12 @@ Mournful Zombie
 Mycoid Shepherd
 Natural Spring
 Orzhov Guildmage
+Primal Command
 Rabid Bloodsucker
+Recumbent Bliss
 Renewed Faith
+Risky Shortcut
+Selkie Hedge-Mage
 Shattered Angel
 Skirsdag Supplicant
 Skystreamer

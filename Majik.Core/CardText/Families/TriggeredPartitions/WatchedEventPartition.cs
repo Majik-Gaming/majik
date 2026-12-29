@@ -72,12 +72,12 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ? TriggerProduct.ReadOwnMay(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session) : null;
         var optional = own is null && effect.StartsWith(MayWords, StringComparison.Ordinal);
         var words = optional ? effect[MayWords.Length..] : effect;
+        var optionalGain = optional && words.StartsWith("gain ", StringComparison.Ordinal);
         var referent = trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true }
             && condition is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
                 ? Referent.Source : trigger.Referent;
         var body = new Phrase(words, phrase.Card, referent);
-        var read = own ?? (optional && words.StartsWith("gain ", StringComparison.Ordinal)
-                ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
+        var read = own ?? (optionalGain ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
             ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, body)
             ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
@@ -85,8 +85,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var on = TriggerProduct.EventOf(trigger);
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
-        if (read is null || optional && read is EffectDef.GainLife
-                && !words.StartsWith("gain ", StringComparison.Ordinal) || on?.AcceptsInstruction(read) == false
+        if (read is null || optional && read is EffectDef.GainLife && !optionalGain
+            || on?.AcceptsInstruction(read) == false
             && TriggerProduct.InstructionOf(read)?.UsesControllerAlone(read) != true
             && !ControlledCreatureGroupCountersRow.IsPlacement(read)) return null;
         var targets = session.Targets.ToArray();

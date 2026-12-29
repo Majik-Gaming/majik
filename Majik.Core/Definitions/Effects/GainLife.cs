@@ -36,7 +36,11 @@ public abstract partial record EffectDef
         internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Amount is QuantityDef.Fixed amount ? $"gain {DefinitionLiterals.Number(amount.Value)} life" : "gain life";
 
-        internal int Forecast(EffectContext context, Player self)
+        internal override bool OnlyGainsInVain(Player self, EffectContext? resolving) => resolving is not null
+            ? Forecast(resolving, self) <= 0
+            : Who is null or Drawers.You && self.PreviewLifeGain(1) <= 0;
+
+        private int Forecast(EffectContext context, Player self)
         {
             var amount = Amount.Evaluate(context);
             if (Who is null or Drawers.You)

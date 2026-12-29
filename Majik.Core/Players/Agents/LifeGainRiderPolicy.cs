@@ -45,16 +45,6 @@ internal static class LifeGainRiderPolicy
             ? ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(self).CheapestTotal)
             : 0;
 
-    internal static bool OnlyGainsInVain(EffectDef effect, Player self, EffectContext? resolving) => effect switch
-    {
-        EffectDef.GainLife { Who: null or Drawers.You } gain => resolving is null
-            ? self.PreviewLifeGain(1) <= 0 : gain.Forecast(resolving, self) <= 0,
-        EffectDef.GainLife gain => resolving is not null && gain.Forecast(resolving, self) <= 0,
-        EffectDef.Sequence sequence =>
-            sequence.Steps.All(step => OnlyGainsInVain(step, self, resolving)),
-        _ => false,
-    };
-
     internal static EffectDef.GainLife? InstructionFor(EffectDef? effect, int slot)
     {
         if (effect is EffectDef.GainLife { Who: Drawers.Target target } gain && target.Slot == slot) return gain;

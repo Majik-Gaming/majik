@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -88,28 +89,32 @@ public sealed partial class LifeRecipientGames
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task PeacemakerChangesEveryoneBeforeAnnouncingAGain(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task PeacemakerChangesEveryoneStillPlayingBeforeAnnouncingAGain(int seats, bool someoneLeft)
     {
         const string name = "Centaur Peacemaker";
         using var table = TestGame.AtLeastSeats(seats);
         using var game = new TestGame(definitions: ReadCard(name));
         var recipient = game.Players.Last();
         game.Place(recipient, "Boon Reflection");
+        var departed = someoneLeft ? game.Players[2] : null;
+        if (departed is not null)
+            using (game.Game.EnterScope()) game.Game.Leave([departed], LeaveReason.Conceded);
         game.SetTurn(game.Bob);
         var before = game.Players.ToDictionary(seat => seat, seat => seat.LifeTotal);
         var changes = game.Record<LifeChangedEvent>();
         game.Services.EventBus.Subscribe<LifeChangedEvent>(_ =>
         {
             foreach (var seat in game.Players)
-                Assert.Equal(before[seat] + (seat == recipient ? 8 : 4), seat.LifeTotal);
+                Assert.Equal(before[seat] + (seat == departed ? 0 : seat == recipient ? 8 : 4), seat.LifeTotal);
         });
 
         await game.EnterAsync(game.Alice, name);
         await game.ResolveAsync();
 
-        Assert.Equal(game.Players.Skip(1).Append(game.Alice), changes.Select(change => change.Player));
+        Assert.Equal(game.Players.Skip(1).Append(game.Alice).Where(seat => seat != departed), changes.Select(change => change.Player));
     }
 
     [Theory]

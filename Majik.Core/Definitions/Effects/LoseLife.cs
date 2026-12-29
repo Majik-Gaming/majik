@@ -2,7 +2,6 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -111,10 +110,11 @@ public abstract partial record EffectDef
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return ValueTask.CompletedTask;
-            if (Who == LifeLosers.EachPlayer)
+            if (Who is LifeLosers.EachPlayer or LifeLosers.EachOpponent)
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
-                Fx.ChangeLifeTogether(context.Controller, seats, -amount);
+                var recipients = Who == LifeLosers.EachPlayer ? seats : ContextOpponents.Of(seats, context.Controller).ToArray();
+                Fx.ChangeLifeTogether(context.Controller, recipients, -amount);
                 return ValueTask.CompletedTask;
             }
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
@@ -130,16 +130,6 @@ public abstract partial record EffectDef
                 {
                     if (target is Player player) Fx.LoseLife(player, amount);
                 }
-            else
-            {
-                // CR 119.3, 614.1: prepare every loss against the same position and announce after all writes.
-                var pending = ContextOpponents.Of(ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller)
-                    .Select(opponent => (Opponent: opponent, Amount: opponent.PrepareLifeLoss(amount))).ToArray();
-                var losses = new List<LifeChangedEvent>(pending.Length);
-                foreach (var (opponent, lossAmount) in pending)
-                    if (opponent.CommitLifeLoss(lossAmount) is { } loss) losses.Add(loss);
-                foreach (var loss in losses) loss.Player.AnnounceLifeChange(loss);
-            }
             return ValueTask.CompletedTask;
         }
     }

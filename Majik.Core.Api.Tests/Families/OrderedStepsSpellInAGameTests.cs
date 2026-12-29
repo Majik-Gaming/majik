@@ -49,7 +49,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
             "Break Down", "Broadside Barrage", "Broken Bond", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
-            "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths",
+            "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths", "Crushing Disappointment",
             "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
@@ -70,7 +70,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Pillage", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Quarrel's End", "Rabbit Response", "Ray of Dissolution", "Read the Bones",
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
-            "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
+            "Rise of the Ants", "Risky Research", "Risky Shortcut", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
             "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
@@ -95,7 +95,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches));
     }
 
-    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
+    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
         + @"|^create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
@@ -119,8 +119,15 @@ public sealed partial class OrderedStepsSpellInAGameTests
             if (clause.Groups["d"].Success)
                 events.AddRange(Enumerable.Repeat($"draw {caster.Name}", Count(Group("d"))));
             else if (clause.Groups["t"].Success)
-                events.AddRange((Group("t") == "each" ? game.Players.Skip(1) : [target])
-                    .Select(player => $"life {player.Name} -{Group("l")}"));
+            {
+                IEnumerable<Player> recipients = Group("t") switch
+                {
+                    "each player" => game.Players,
+                    "each opponent" => game.Players.Skip(1),
+                    _ => [target],
+                };
+                events.AddRange(recipients.Select(player => $"life {player.Name} -{Group("l")}"));
+            }
             else if (clause.Groups["em"].Success)
                 events.AddRange(game.Players.SelectMany(player => Enumerable.Repeat($"mill {player.Name}", 2)));
             else if (Group("k") is "discard" or "mill")

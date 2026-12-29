@@ -1,0 +1,5 @@
+card	line	proved by	text
+Conciliator's Duelist	hash	a271f3c8dfe73659	
+Conciliator's Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{B}{B} Creature — Kor Warlock 4/3
+Conciliator's Duelist	1	family:triggered(watched-event;When ~ enters^ draw a card. Each player loses 1 life.)	When this creature enters, draw a card. Each player loses 1 life.
+Conciliator's Duelist	2	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ exile up to one target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, exile up to one target creature. Return that card to the battlefield under its owner's control at the beginning of the next end step.

@@ -147,7 +147,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
-    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
+    [GeneratedRegex(@"^(?<who>each opponent |each player (?=loses )|you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
         + @"|(?<life>gains?|loses?) (?<n>\d+) life|(?<look>scry|surveil) (?<n>\d+))$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
 
@@ -197,7 +197,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
             if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
             if (Part().Match(part) is not { Success: true } m) return TriggeredEffectGame.Reading(trigger, effect);
-            var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
+            var who = m.Groups["who"].Value.ToLowerInvariant();
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
             if (verb.StartsWith("draw", StringComparison.Ordinal)) words = words with { Draws = words.Draws + n };
@@ -206,7 +206,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             else if (m.Groups["look"].Success)
                 words = words with { Looks = [.. words.Looks, $"{m.Groups["look"].Value.ToLowerInvariant()} {n}"] };
             else if (m.Groups["life"].Value.StartsWith("gain", StringComparison.OrdinalIgnoreCase)) words = words with { Gains = words.Gains + n };
-            else if (theirs) words = words with { Loses = words.Loses + n };
+            else if (who == "each opponent ") words = words with { Loses = words.Loses + n };
+            else if (who == "each player ") words = words with { Loses = words.Loses + n, YouLose = words.YouLose + n };
             else words = words with { YouLose = words.YouLose + n };
         }
 

@@ -65,8 +65,19 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
         var text = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!;
+        if (text.Contains("target Aura", StringComparison.Ordinal))
+        {
+            using var scope = game.Game.EnterScope();
+            foreach (var player in game.Players)
+            {
+                var host = player.Zones.Battlefield.CardsView.OfType<Permanent>().Single(body => body.Name == "Grizzly Bears");
+                ((Permanent)game.Place(player, "Pacifism")).AttachTo(host);
+            }
+        }
         if (text.Contains("target land creature", StringComparison.Ordinal))
             foreach (var player in game.Players) game.Place(player, "Dryad Arbor");
+        if (text.Contains(PrintedModeOutcome.CreatureSearch, StringComparison.Ordinal))
+            game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
         if (text.Contains("all Spirits", StringComparison.Ordinal))
             foreach (var player in game.Players) game.Place(player, "Drogskol Shieldmate");
         if (text.Contains("target Cleric", StringComparison.Ordinal))
@@ -208,6 +219,11 @@ public sealed class ModalSpellInAGameTests
         }
         if (chosen.Any(mode => mode.Text.Contains("multicolored permanent", StringComparison.Ordinal)))
             game.Place(game.Bob, "Watchwolf");
+        if (words.Any(word => word.StartsWith(PrintedModeOutcome.CreatureSearch, StringComparison.Ordinal)))
+        {
+            var creature = game.Alice.Zones.Library.CardsView.Single(card => card.Name == "Grizzly Bears");
+            game.Script(game.Alice).QueueLibraryPick(options => options.Single(card => ReferenceEquals(card, creature)));
+        }
         foreach (var mode in chosen.Where(mode => mode.Text.StartsWith("Counter target ", StringComparison.Ordinal)))
         {
             if (mode.Text == "Counter target activated or triggered ability.")
