@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stingscourger	hash	d60f0f7b1803e7fc	
+Stingscourger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/2
+Stingscourger	1	family:echo({3}{R})	Echo {3}{R}
+Stingscourger	2	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When this creature enters, return target creature an opponent controls to its owner's hand.

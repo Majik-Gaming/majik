@@ -11,10 +11,12 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal static class ActivationCostRows
 {
+    internal static bool IsFixedMana(CostDef cost) => cost is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost);
+
     internal static readonly IReadOnlyList<ActivationCostRow> All =
     [
         // Fixed mana, hybrid included. An {X} cost has no row (CR 107.3a).
-        new("mana", static cost => cost is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost)),
+        new("mana", IsFixedMana),
         new("tap", static cost => cost is CostDef.TapSelf),
         new("sacrifice-source", static cost => cost is CostDef.SacrificeSelf),
         // One permanent of a printed noun: "a creature" may be the source, "another creature" may not (CR 701.21a).

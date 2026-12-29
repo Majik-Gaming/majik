@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Patrol	hash	5624837f382e4c06	
+Goblin Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 2/1
+Goblin Patrol	1	family:echo({R})	Echo {R}

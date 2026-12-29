@@ -1,0 +1,40 @@
+using Majik.Core.CardText;
+using Majik.Core.Costs;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>The ability's controller sacrifices its source, while it is still that object and under
+    /// their control (CR 400.7, 701.21a).</summary>
+    public sealed record SacrificeSource(Affected.ThisObject Object) : EffectDef, IUnpaidArm
+    {
+        internal override string? SelfWords => Object.PrintedReference;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            $"new EffectDef.SacrificeSource({Object.SourceIn(writer)})";
+
+        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) => SourceIn(writer);
+
+        // A source that left, or that another player took, may still be paid for. Then nothing is at stake (CR 400.7, 701.21a).
+        PaymentOffer IUnpaidArm.OfferToAvoid(Player payer, ManaCost mana, IReadOnlyList<ICost>? other, EffectContext context)
+        {
+            var source = context.SourceCard ?? throw new InvalidOperationException("Only an ability of a card sacrifices its source.");
+            return PaymentOffer.SacrificeUnless(payer, mana, source, otherCosts: other) with
+            {
+                AtStake = context.Resolution.SourceIsStillThatPermanent(source)
+                    && ReferenceEquals(source.Controller, context.Controller) ? source : null,
+            };
+        }
+
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            if (context.SourceCard is { } source)
+                await Fx.SacrificeIfYouControlAsync(context.Resolution, source, context.Controller).ConfigureAwait(false);
+        }
+    }
+}

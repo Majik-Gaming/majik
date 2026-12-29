@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pit Raptor	hash	ee156afaed627372	
+Pit Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Bird Mercenary 4/3
+Pit Raptor	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Pit Raptor	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {2}{B}{B}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {2}{B}{B}.
