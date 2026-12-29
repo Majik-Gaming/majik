@@ -8,7 +8,9 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -164,6 +166,54 @@ public sealed partial class QualifiedSearchBoundaryTests
         await concession!.WaitAsync(HangGuard.Bound);
         departing.IsInGame.Should().BeFalse();
         found.Should().HaveCount(casterLeaves ? 0 : name == "Cultivate" ? 2 : 1);
+        shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartureDuringSplitEntryOnlyStopsTheDepartingPlayersSearch(bool casterLeaves)
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Cultivate"], Battlefield: ["Forest", "Forest", "Forest"],
+            Library: Enumerable.Repeat("Wastes", 12).ToArray()), new Seat(), new Seat(), new Seat());
+        using var live = table.Facade;
+        var source = table.In(table.Alice, ZoneType.Hand, "Cultivate");
+        live.Game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card.Owner == table.Alice && move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Battlefield,
+            (move, _) => move,
+            async (move, _, ctx) => await ctx.Decisions.MayAsync(table.Alice, ctx.Game, "Prevent this entry?",
+                BotIntent.None, sourceName: null, ctx.Ct) ? null : move));
+        var departing = casterLeaves ? table.Alice : table.Bob;
+        PromptDto? abandoned = null;
+        Task? concession = null;
+        table.CancelPrompt = prompt => ReferenceEquals(prompt, abandoned);
+        table.Observe = prompt =>
+        {
+            if (concession is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseYesNoCommand))) return;
+            abandoned = prompt;
+            concession = live.ConcedeAsync(departing.Id);
+        };
+        var revealed = new List<ICard>();
+        var hand = new List<ICard>();
+        var shuffles = new List<LibraryShuffledEvent>();
+        live.EventBus.Subscribe<CardRevealedEvent>(e => revealed.Add(e.Card));
+        live.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.ToZone == ZoneType.Hand && revealed.Contains(e.Card)) hand.Add(e.Card);
+        });
+        live.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+        {
+            if (e.Player == table.Alice && e.Reason != "game-start") shuffles.Add(e);
+        });
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
+
+        table.Problems.Should().BeEmpty();
+        concession.Should().NotBeNull();
+        await concession!.WaitAsync(HangGuard.Bound);
+        departing.IsInGame.Should().BeFalse();
+        revealed.Should().HaveCount(2);
+        hand.Should().Equal(casterLeaves ? [] : [revealed[1]]);
         shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
     }
 
