@@ -195,6 +195,15 @@ public static class CombatAbilities
             .Select(k => k.Arg!.Value);
     }
 
+    /// <summary>How many instances of a keyword the permanent has (CR 613.1f, 702.25b). Reading it allocates nothing.</summary>
+    internal static int KeywordInstances(Permanent bearer, string keyword) =>
+        bearer.ActiveEffects?.CountKeywordInstances(bearer, keyword)
+            ?? Printed(bearer, keyword);
+
+    // Its own method, so that the closure is made only here.
+    private static int Printed(Permanent bearer, string keyword) =>
+        bearer.Abilities.OfType<KeywordAbility>().Count(k => string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
+
     private static bool Has(Permanent? creature, string keyword, string? alternate = null)
     {
         if (creature == null) return false;

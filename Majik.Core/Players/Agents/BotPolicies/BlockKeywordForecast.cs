@@ -15,7 +15,7 @@ internal static class BlockKeywordForecast
     }
 
     internal static int RampageBonus(Permanent attacker, int blockers) =>
-        blockers > 1 && CombatAbilities.HasKeyword(attacker, Rampage.Keyword)
+        blockers > 1 && CombatAbilities.KeywordInstances(attacker, Rampage.Keyword) > 0
             ? Rampage.Bonus(CombatAbilities.KeywordValues(attacker, Rampage.Keyword).Sum(value => (long)value), blockers)
             : 0;
 
@@ -29,5 +29,5 @@ internal static class BlockKeywordForecast
     }
 
     internal static bool CanChangeCombat(Permanent attacker) =>
-        CombatAbilities.HasKeyword(attacker, Flanking.Keyword) || CombatAbilities.HasKeyword(attacker, Rampage.Keyword);
+        Flanking.InstancesOn(attacker) > 0 || CombatAbilities.KeywordInstances(attacker, Rampage.Keyword) > 0;
 }

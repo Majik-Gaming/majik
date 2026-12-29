@@ -1,11 +1,14 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -67,5 +70,57 @@ public sealed class RampageCombatInAGameTests(ITestOutputHelper output)
         attacker.GetEffectiveToughness().Should().Be(30);
 
         string Fingerprint() => StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+    }
+
+    // CR 506.4, 509.4, 702.23b: rampage and the rest of combat count the same creatures, whatever happened in response.
+    [Theory]
+    [InlineData("nothing", 8)]
+    [InlineData("removed from combat", 6)]
+    [InlineData("phased out", 6)]
+    [InlineData("no longer a creature", 6)]
+    [InlineData("other controller", 6)]
+    [InlineData("left", 6)]
+    [InlineData("another one put blocking", 10)]
+    [InlineData("rampage lost", 8)]
+    [InlineData("attacker removed from combat", 4)]
+    public async Task TheCountIsTheListOfBlockersAsItResolves(string response, int power)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Wastes"]), bob: new(Deck: ["Wastes"]));
+        var attacker = (Permanent)game.Place(game.Alice, "Frost Giant");
+        attacker.ClearSummoningSickness();
+        var blockers = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Bob, "Ornithopter")).ToArray();
+        var late = (Permanent)game.Place(game.Bob, "Ornithopter");
+        var changed = blockers[0];
+        var resolved = new List<int>();
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(e =>
+        {
+            if (e.StackObject is TriggeredAbility { KeywordName: "Rampage" }) resolved.Add(attacker.GetEffectivePower());
+        });
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([.. blockers.Select(b => new BlockerDeclaration(b, attacker))]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, context =>
+        {
+            var combat = context.Combat!;
+            var effects = game.Services.Effects;
+            switch (response)
+            {
+                case "removed from combat": CombatStatus.RemoveFromCombat(changed); break;
+                case "phased out": PhaseGroups.Apply([changed], []); break;
+                case "no longer a creature": effects.Register(TypeEffects.NotACreature(changed)); break;
+                case "other controller": effects.Register(ControlEffects.Gain(changed, game.Alice)); break;
+                case "left": game.Leave(changed, ZoneType.Graveyard); break;
+                case "another one put blocking": combat.PutBlocking(late, attacker); break;
+                case "rampage lost": effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(attacker)); break;
+                case "attacker removed from combat": CombatStatus.RemoveFromCombat(attacker); break;
+            }
+
+            game.CheckStateBasedActions();
+            combat.LiveBlockerCount(attacker).Should().Be(combat.BlockersOf(attacker).Count);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        resolved.Should().Equal(power);
     }
 }

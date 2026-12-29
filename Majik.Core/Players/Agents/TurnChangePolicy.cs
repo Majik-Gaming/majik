@@ -23,8 +23,8 @@ namespace Majik.Core.Players.Agents;
 ///   <item>A change that only takes power ("-2/-0") is used once blocks are declared, on a creature that would deal
 ///   its combat damage to the bot or its creatures.</item>
 ///   <item>Any other change is gone at cleanup, so no permanent, card or life is paid for it.</item>
-///   <item>One that costs only mana or a tap waits until it matters in combat: evasion for a creature that can
-///   attack, haste for one that arrived this turn, everything else once blocks are declared (CR 509.1h).</item>
+///   <item>One that costs only mana or a tap waits until it matters in combat: evasion and flanking for a creature that
+///   attacks, haste for one that arrived this turn, everything else once blocks are declared (CR 509.1h).</item>
 /// </list>
 /// A cost that taps other permanents is judged by <see cref="TapCostPolicy"/>, and one that sacrifices a chosen
 /// permanent by <see cref="CreatureSacrificeActivationPolicy"/>: that one does pay for a change that wins, or with
@@ -36,8 +36,6 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class TurnChangePolicy
 {
-    private static readonly string[] Evasion = ["Flying", "Fear", "Intimidate", "Menace"];
-
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
@@ -302,6 +300,8 @@ public static class TurnChangePolicy
         && (combat.IsUnblocked(creature) && combat.DefendingPlayerOf(creature) == self
             || combat.BlockersOf(creature).Concat(combat.AttackersBlockedBy(creature)).Any(other => other.Controller == self));
 
+    private static bool ActsBeforeBlocks(string keyword) => KeywordGrants.Has(keyword, KeywordGrants.Use.BeforeBlocks);
+
     private static bool Dies(Permanent creature, int toughness) =>
         toughness < 0 && (creature.GetEffectiveToughness() + toughness <= 0
             || !CombatAbilities.HasIndestructible(creature) && creature.GetEffectiveToughness() + toughness <= creature.MarkedDamage);
@@ -312,10 +312,10 @@ public static class TurnChangePolicy
         var gained = change.Keywords.Where(k => !CombatAbilities.HasKeyword(creature, k)).ToList();
         if (game.CurrentPhase == StepStateType.DeclareBlockers)
             return game.Combat?.IsAttackingOrBlocking(creature) == true
-                && (change.Power != 0 || change.Toughness != 0 || gained.Any(k => !Evasion.Contains(k) && k is not ("Haste" or "Vigilance" or "Reach")));
+                && (change.Power != 0 || change.Toughness != 0 || gained.Any(k => !ActsBeforeBlocks(k) && k is not ("Haste" or "Vigilance" or "Reach")));
         if (game.Self != game.ActivePlayer) return false;
         if (game.CurrentPhase == StepStateType.DeclareAttackers)
-            return game.Combat?.IsAttacking(creature) == true && gained.Any(Evasion.Contains);
+            return game.Combat?.IsAttacking(creature) == true && gained.Any(ActsBeforeBlocks);
         if (tapped || !game.CanPrepareForCombat) return false;
         if (gained.Contains("Haste") && creature.HasSummoningSickness && !creature.IsTapped && creature.GetEffectivePower() + change.Power > 0) return true;
         return CombatDeclarationRules.AttackerReason(creature, game.Self, effects) is null
