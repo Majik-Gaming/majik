@@ -10,5 +10,5 @@
 8. Run `BotPolicyDispatchGuardTests` to check registration, position collisions, and policy state.
 9. Bringing over a line written for the old chains: `.Where(a => X.WorthActivating(a, ctx))` in `HeuristicBotAgent` and its `case` in `LegalActionEnumerator` become one `ActivationCheck`, a line in `Holds` a `CastHold`, and `if (X.Pick(...) is { } picks) return picks` a `TargetChoice`.
 
-`StaticSpellPrice` compares a permanent's tax against the bot's hand and cards currently revealed to it.
+`StaticSpellPrice` holds a tax while its price on the bot's own hand is more than its body and its price on the opponents' hands, estimated from their size and what they have shown.
 `PlaySpellDiscountFirst` can sequence a permanent before a spell it discounts when the bot can fund both prices.

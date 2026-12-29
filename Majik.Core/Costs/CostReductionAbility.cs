@@ -327,18 +327,27 @@ public static class CostReduction
     {
         ArgumentNullException.ThrowIfNull(canPay);
         stopped = false;
-        // CR 601.2f — a cost that reduces the total pays for that much more X.
-        if (additional is not null) upTo += additional.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
+        // CR 601.2f: what reduces the total by more than its fixed part pays for that much more X. With an X past every
+        // mana value a modifier names (CR 202.3e) all of them apply, and from there the total only grows with X.
+        const int past = 1000;
+        var far = LeastMana(Total(past));
+        upTo += Math.Max(0, (LeastMana(Total(past + 1)) - far) * past - far);
         for (var x = Math.Clamp(upTo, 0, maximum); x >= 0; x--)
         {
             if (!IsXAllowed(card, caster, x, alternative)) continue;
-            var answer = canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer));
+            var answer = canPay(Total(x));
             if (answer == ManaAffordability.Payable) return x;
             if (answer != ManaAffordability.Stopped) continue;
             stopped = true;
             break;
         }
         return null;
+
+        ManaCost Total(int x) =>
+            TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer);
+
+        // CR 107.4f: life can pay a Phyrexian symbol.
+        static int LeastMana(ManaCost total) => total.CheapestTotal - total.PhyrexianPips.Count;
     }
 
     // CR 202.3e, 601.2f: as X grows a discount can switch on. Between those

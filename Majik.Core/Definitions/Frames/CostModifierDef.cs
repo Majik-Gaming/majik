@@ -18,6 +18,8 @@ internal enum CostKeyword { None, Affinity, Undaunted }
 /// ({2}{U}); what the cost does not require of a colour comes off its generic part (CR 118.7b-c).</summary>
 public readonly record struct CostPips(int White = 0, int Blue = 0, int Black = 0, int Red = 0, int Green = 0)
 {
+    internal int Total => White + Blue + Black + Red + Green;
+
     internal CostPips Add(CostPips other, int times) => new(White + other.White * times, Blue + other.Blue * times,
         Black + other.Black * times, Red + other.Red * times, Green + other.Green * times);
 }
@@ -97,7 +99,8 @@ public sealed record CostModifierDef(
             || ReferenceEquals(context.Caster, you) || context.Caster.Game?.AreOpponents(context.Caster.Id, you.Id) == false))
             return false;
         if (Condition == CostCondition.OutsideCastersTurn && ReferenceEquals(context.Caster, context.RequireActivePlayer())) return false;
-        if (From is { } from && context.Spell.Zone != from
+        // CR 109.5, 404.2: "your graveyard" holds the cards you own; one cast from another player's isn't from it.
+        if (From is { } from && (context.Spell.Zone != from || !ReferenceEquals(context.Spell.Owner, context.Source.Controller))
             || MinimumManaValue is { } minimum && Rules.SpellManaValue.With(context.Spell, context.X) < minimum)
             return false;
         if (Requirement is { } requirement && (context.Source is not Permanent permanent
