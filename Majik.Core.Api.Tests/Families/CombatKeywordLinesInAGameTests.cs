@@ -18,6 +18,7 @@ using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -155,6 +156,12 @@ public sealed class CombatKeywordLinesInAGameTests
                 // CR 704.5f. A creature whose size counts permanents starts with one of them when it would have no toughness.
                 if (placed.GetEffectiveToughness() <= 0 && CountedSizeGame.Fodder(Name) is { } fodder)
                     game.Place(You(game), fodder.Card, fodder.Zone);
+                // The separate restriction proof tests both sides of "unless". Here the card must
+                // be allowed to enter combat so its printed keyword can make the difference.
+                if (NamedCardFactory.DeclaredDefinitionOf(Name) is { } definition)
+                    foreach (var rule in definition.Faces[0].Abilities.OfType<RuleEffects.StaticCombatRule>())
+                        if (rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.GraveyardQuantity count) })
+                            GraveyardCountArrangement.Enable(game, placed.Controller!, count.Condition);
                 AnswerOtherLines(game, placed);
                 Crew(game, placed);
                 return placed;

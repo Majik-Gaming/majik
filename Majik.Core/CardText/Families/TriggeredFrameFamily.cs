@@ -25,7 +25,7 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
     // A final quote has its own full stop (CR 111.3). The instruction reader owns its contents and punctuation.
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^\r\n—]+)(?:\.|(?<=[""']))$")]
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?(?: [0-9]+)?) — )?(?<body>(?:When|Whenever|At) [^\r\n—]+)(?:\.|(?<=[""']))$")]
     private static partial Regex Printed();
 
     // CR 107.3m and 608.2h: the effect must define X.

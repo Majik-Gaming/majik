@@ -4,9 +4,17 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
+using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -73,25 +81,30 @@ public sealed class GraveyardCountConditionInAGameTests
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
-    public async Task ATriggeredAbilityAsksWhenItFiresAndAgainWhenItResolves(int seats, bool keepSeventh)
+    [InlineData(2, false, true)]
+    [InlineData(4, true, true)]
+    public async Task ATriggeredAbilityAsksWhenItFiresAndAgainWhenItResolves(int seats, bool keepLast, bool descend = false)
     {
         using var game = NewGame(seats);
-        const string line = "When this creature enters, if there are seven or more cards in your graveyard, draw a card.";
+        var line = descend
+            ? "Descend 4 — When this creature enters, if there are four or more permanent cards in your graveyard, draw a card."
+            : "When this creature enters, if there are seven or more cards in your graveyard, draw a card.";
         var creature = Creature(game, game.Alice, line, ZoneType.Hand);
-        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        for (var i = 0; i < (descend ? 3 : 6); i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        if (descend) game.Place(game.Alice, "Opt", ZoneType.Graveyard);
         GraveyardCountArrangement.Move(game, game.Alice, creature, ZoneType.Battlefield);
         game.Services.Triggers.PendingCount.Should().Be(0);
 
         game.Leave(creature, ZoneType.Hand);
-        var seventh = game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        var last = game.Place(game.Alice, "Forest", ZoneType.Graveyard);
         GraveyardCountArrangement.Move(game, game.Alice, creature, ZoneType.Battlefield);
         game.Services.Triggers.PendingCount.Should().Be(1);
-        if (!keepSeventh) GraveyardCountArrangement.Move(game, game.Alice, seventh, ZoneType.Exile);
+        if (!keepLast) GraveyardCountArrangement.Move(game, game.Alice, last, ZoneType.Exile);
 
         game.Place(game.Alice, "Island", ZoneType.Library);
         var before = game.Alice.Zones.Hand.Count;
         await game.ResolveAsync();
-        game.Alice.Zones.Hand.Count.Should().Be(before + (keepSeventh ? 1 : 0));
+        game.Alice.Zones.Hand.Count.Should().Be(before + (keepLast ? 1 : 0));
     }
 
     [Theory]
@@ -191,10 +204,142 @@ public sealed class GraveyardCountConditionInAGameTests
     private static TestGame NewGame(int seats) =>
         new(carol: seats == 4 ? new TestSeat() : null, dave: seats == 4 ? new TestSeat() : null);
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TheAttackIsJudgedAgainstItsDefendingPlayersGraveyard(int seats)
+    {
+        using var game = NewGame(seats);
+        const string text = "This creature can't attack unless defending player has seven or more cards in their graveyard.";
+        var row = new CardEntity { Name = "Fixture Forager", TypeLine = "Creature — Human", OracleText = text };
+        var family = new ConditionalCombatRestrictionFamily();
+        var reading = family.Read(row, text);
+        reading.Should().NotBeNull();
+        var frame = family.DefineOn(row, reading!)!.Value.Single();
+        var printed = CardDefinition.Creature(row.Name, "{2}", 3, 3).WithAbility(frame).Build();
+        var attacker = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(printed, game.Alice));
+        for (var i = 0; i < 7; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        for (var i = 0; i < 6; i++) game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        LegalAgainst(game.Bob).Should().BeFalse();
+
+        var seventh = game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        LegalAgainst(game.Bob).Should().BeTrue();
+        if (seats == 4) LegalAgainst(game.Players[2]).Should().BeFalse();
+
+        GraveyardCountArrangement.Move(game, game.Bob, seventh, ZoneType.Exile);
+        LegalAgainst(game.Bob).Should().BeFalse();
+
+        bool LegalAgainst(Player defender)
+        {
+            var eligible = CombatDeclarationRules.EligibleAttackers(game.Alice, game.Players, game.Services.Effects);
+            var request = new AttackRequest(game.Alice, eligible, game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+            return request.Check(new CombatPlan([new(attacker, defender)])) is null;
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheSeventhCardAfterDeclarationDoesNotUndoABlock(int seats)
+    {
+        var deck = new TestSeat(Deck: ["Island", "Island", "Island"]);
+        using var game = new TestGame(deck, deck, carol: seats == 4 ? deck : null, dave: seats == 4 ? deck : null);
+        var ink = (Permanent)game.Place(game.Alice, "Cephalid Inkmage");
+        ink.ClearSummoningSickness();
+        var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var blocks = game.Record<CreatureBlocksEvent>();
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(ink, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(wall, ink)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            blocks.Should().ContainSingle(block => block.Blocker == wall && block.BlockedAttacker == ink);
+            game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        game.Bob.LifeTotal.Should().Be(20);
+        game.Alice.Zones.Graveyard.Count.Should().Be(7);
+    }
+
+    [Fact]
+    public void AnOpponentsGraveyardMustReachTheCountByItself()
+    {
+        using var game = NewGame(4);
+        const string line = "This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.";
+        var creature = Creature(game, game.Alice, line);
+        for (var i = 0; i < 10; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        for (var i = 0; i < 9; i++) game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        game.Place(game.Players[2], "Forest", ZoneType.Graveyard);
+        StaticBonusProof.Stats(creature).Should().Be((3, 5));
+
+        var tenth = game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        StaticBonusProof.Stats(creature).Should().Be((7, 9));
+        GraveyardCountArrangement.Move(game, game.Bob, tenth, ZoneType.Exile);
+        StaticBonusProof.Stats(creature).Should().Be((3, 5));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void TenAttackRestrictionsShareOneGraveyardCountPerChange(int cards)
+    {
+        using var game = NewGame(2);
+        var attackers = Enumerable.Range(0, 10)
+            .Select(_ => (Permanent)game.Place(game.Alice, "Deep-Sea Terror")).ToArray();
+        for (var i = 0; i < cards; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        var effects = game.Services.Effects;
+        var reads = effects.SharedCountsTaken;
+        Restricted().Should().Be(cards >= 7 ? 0 : 10);
+        effects.SharedCountsTaken.Should().BeInRange(reads, reads + 1);
+        reads = effects.SharedCountsTaken;
+        AllocationMeasurement.MeasureBytes(() => _ = Restricted()).AtMost(0);
+        effects.SharedCountsTaken.Should().Be(reads);
+
+        var last = game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        Restricted().Should().Be(cards >= 7 ? 0 : 10);
+        effects.SharedCountsTaken.Should().Be(reads + 1);
+        GraveyardCountArrangement.Move(game, game.Alice, last, ZoneType.Exile);
+        Restricted().Should().Be(cards >= 7 ? 0 : 10);
+        effects.SharedCountsTaken.Should().Be(reads + 2);
+
+        int Restricted()
+        {
+            var count = 0;
+            foreach (var attacker in attackers)
+                if (effects.HasRestriction(attacker, CombatRestriction.CannotAttack)) count++;
+            return count;
+        }
+    }
+
+    [Fact]
+    public void ACountReadAsAnotherPlayerKeepsThatPlayersGraveyardInTheProjection()
+    {
+        using var game = NewGame(2);
+        using var scope = game.Game.EnterScope();
+        var condition = ConditionPhrases.Condition("there is an artifact card in your graveyard", null)!;
+        var filter = ObjectFilter.For(game.Bob.Ref, condition.AsFilter());
+        var definition = CardDefinition.Creature("Fixture Forager", "{4}", 3, 5)
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.SourceMatching(filter),
+                new LayerPart.PtModify(PtFormula.Of(2, 2))))).Build();
+        var creature = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        game.Place(game.Alice, "Mind Stone", ZoneType.Graveyard);
+        ProjectedPower().Should().Be(3);
+        game.Place(game.Bob, "Mind Stone", ZoneType.Graveyard);
+        ProjectedPower().Should().Be(5);
+
+        int? ProjectedPower() => LegacyBoard.DuringManaPayment(
+            game.Game, ManaPaymentState.Start(game.Alice), Sublayer.PtModify).View[creature.Ref].Power;
+    }
+
     private static Permanent Creature(TestGame game, Player you, string line, ZoneType zone = ZoneType.Battlefield)
     {
         var row = new CardEntity { Name = "Fixture Forager", TypeLine = "Creature — Human", OracleText = line };
-        WholeLineFamily family = line.StartsWith("When ", StringComparison.Ordinal) ? new TriggeredLineFamily()
+        WholeLineFamily family = line.StartsWith("When ", StringComparison.Ordinal)
+            || line.Contains(" — When ", StringComparison.Ordinal) ? new TriggeredLineFamily()
             : new ConditionalSelfStaticFamily();
         var reading = family.Read(row, PrintedLines.Of(row)[1]);
         reading.Should().NotBeNull();

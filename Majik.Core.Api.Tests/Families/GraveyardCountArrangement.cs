@@ -20,6 +20,7 @@ internal static class GraveyardCountArrangement
 
     internal static Action Enable(TestGame game, Player you, ConditionDef.GraveyardCount condition)
     {
+        you = GraveyardOwner(game, you, condition);
         if (condition.Comparison == ConditionDef.CountComparison.None)
         {
             var group = condition.Cards;
@@ -45,8 +46,13 @@ internal static class GraveyardCountArrangement
     internal static void PrepareFalse(TestGame game, Player you, ConditionDef.GraveyardCount condition)
     {
         var count = condition.Comparison == ConditionDef.CountComparison.None ? 1 : condition.Count - 1;
-        Setup(game, you, condition, count);
+        Setup(game, GraveyardOwner(game, you, condition), condition, count);
     }
+
+    private static Player GraveyardOwner(TestGame game, Player you, ConditionDef.GraveyardCount condition) =>
+        condition.ReadsAnOpponent
+            ? game.Players.First(player => player.IsInGame && Majik.Core.CardData.ContextOpponents.AreOpposed(you, player))
+            : you;
 
     private static Card[] Setup(TestGame game, Player you, ConditionDef.GraveyardCount condition, int count, int start = 0)
     {
@@ -66,7 +72,7 @@ internal static class GraveyardCountArrangement
         var scope = new LiveScope(null, you, null);
         var noun = filter is ObjectFilter.And(ObjectFilter.OwnedByTheController, var rest) ? rest
             : filter is ObjectFilter.OwnedByTheController ? ObjectFilter.Any : filter;
-        return Types.Append("Desert").First(name =>
+        return Types.Append("Desert").Append("Mardu Woe-Reaper").First(name =>
             LiveDefinition.Matches(noun, scope, (Card)game.Game.CreateCard(you, name)));
     }
 

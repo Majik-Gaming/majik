@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windwright Mage	hash	01c9ef70a8b6999e	
+Windwright Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B} Artifact Creature — Human Wizard 2/2
+Windwright Mage	1	family:combat-keyword(lifelink)	Lifelink
+Windwright Mage	2	family:conditional-self-static(last;;flying;an artifact card is in your graveyard;)	This creature has flying as long as an artifact card is in your graveyard.

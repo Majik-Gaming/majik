@@ -1,5 +1,7 @@
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -9,13 +11,15 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record ConditionDef
 {
-    public enum GraveyardWording { There, Contracted, YouHave }
+    public enum GraveyardWording { There, Contracted, YouHave, CardsFirst, AnOpponentHas }
 
     /// <summary>A comparison of a graveyard quantity at the moment it is asked (CR 109.5, 207.2c, 603.4, 611.3a).</summary>
     public sealed record GraveyardCount(Quantity Measure, CountComparison Comparison, int Count,
         GraveyardWording Wording = GraveyardWording.There, bool AndOr = false) : ConditionDef
     {
         public Quantity Measure { get; } = CardsOf(Measure) is { } cards && IsCardGroup(cards.Filter)
+            && (Wording != GraveyardWording.AnOpponentHas || cards.Filter is ObjectFilter.OwnedByTheController
+                or ObjectFilter.And(ObjectFilter.OwnedByTheController, _))
             ? Measure : throw new ArgumentException("A graveyard count needs a group of cards described by owner and type.", nameof(Measure));
 
         internal ZoneSelector Cards => CardsOf(Measure)!;
@@ -40,8 +44,33 @@ public abstract partial record ConditionDef
 
         internal override ObjectFilter AsFilter() => new ObjectFilter.GraveyardQuantity(this);
 
-        internal bool Meets(in LiveScope scope) =>
-            scope.You is not null && Matches(LiveDefinition.EvaluateInPass(Measure, scope));
+        internal bool ReadsAnOpponent => Wording == GraveyardWording.AnOpponentHas;
+
+        internal bool Meets(in LiveScope scope)
+        {
+            if (scope.You is not { } controller) return false;
+            if (!ReadsAnOpponent) return Matches(LiveDefinition.EvaluateInPass(Measure, scope));
+
+            // CR 102.2, 109.5: each opposing player's graveyard is measured separately.
+            if (controller.Game?.Players is not { } players) return false;
+            for (var i = 0; i < players.Count; i++)
+            {
+                var opponent = players[i];
+                if (opponent.IsInGame && ContextOpponents.AreOpposed(controller, opponent)
+                    && Matches(LiveDefinition.EvaluateInPass(Measure, scope with { You = opponent }))) return true;
+            }
+            return false;
+        }
+
+        internal bool Meets(EffectScope scope, ObjectRef affected)
+        {
+            if (!ReadsAnOpponent) return Matches(Measure.Evaluate(scope, affected));
+
+            foreach (var player in scope.View.Board.Players)
+                if (scope.View.Board.IsOpposingController(scope.You, player.Ref)
+                    && Matches(Measure.Evaluate(scope with { You = player.Ref }, affected))) return true;
+            return false;
+        }
 
         internal override bool Holds(EffectContext context) => Meets(context.Scope);
 

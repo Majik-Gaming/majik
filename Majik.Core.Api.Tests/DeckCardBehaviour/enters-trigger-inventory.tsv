@@ -1,5 +1,4 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
-A.I.M. Synthoids	no-effect
 Abominable Treefolk	no-effect
 Accelerated Evolution	no-effect
 Acid Web Spider	unmeasured
@@ -66,7 +65,6 @@ Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
 Cryptic Annelid	no-effect
 Cursed Courtier	lost
-Cybernetic Specialist	no-effect
 Daring Waverider	no-effect
 Dawnfeather Eagle	no-effect
 Daybreak Charger	no-effect
@@ -107,7 +105,6 @@ Finch Formation	no-effect
 Flame-Kin Zealot	no-effect
 Flensing Raptor	unmeasured
 Food Coma	duration
-Foul Watcher	no-effect
 Fourth Bridge Prowler	no-effect
 Free Borg Revolutionaries	no-effect
 Friendly Ghost	no-effect
@@ -325,7 +322,6 @@ Windshaper Planetar	unmeasured
 Wispweaver Angel	no-effect
 Witching Well	no-effect
 Wood Elves	no-effect
-Wurmwall Sweeper	no-effect
 Yavimaya Iconoclast	no-effect
 Yeva's Forcemage	no-effect
 Zealous Conscripts	no-effect

@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Ancient One	hash	c455d23bed2cc0ea	
+The Ancient One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Legendary Creature — Spirit God 8/8
+The Ancient One	1	family:conditional-combat-restriction(attack-block-unless;there are eight or more permanent cards in your graveyard)	Descend 8 — The Ancient One can't attack or block unless there are eight or more permanent cards in your graveyard.
+The Ancient One	2	family:activated-loot({2}{U}{B};0;1;;When you discard a card this way%2C target player mills cards equal to its mana value.)	{2}{U}{B}: Draw a card, then discard a card. When you discard a card this way, target player mills cards equal to its mana value.

@@ -41,6 +41,11 @@ internal sealed record World(string Label, Thing[]? Yours = null, Thing[]? Their
     public bool HostArtifact { get; init; }
     public bool Poisoned { get; init; }
     public bool TheyArePoisoned { get; init; }
+    public int YourGraveyard { get; init; }
+    public int TheirGraveyard { get; init; }
+    public bool Lessons { get; init; }
+    public bool Instants { get; init; }
+    public int YourCardTypes { get; init; }
 
     /// <summary>Who is the monarch: "you", "they" or nobody (CR 726.1).</summary>
     public string Monarch { get; init; } = "";
@@ -110,6 +115,20 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         new("max speed") { Speed = 4 },
     ];
 
+    private static readonly World[] GraveyardWorlds =
+    [
+        .. Enumerable.Range(1, 8).Select(n => new World($"you have {n} cards in your graveyard") { YourGraveyard = n }),
+        .. Enumerable.Range(1, 8).Select(n => new World($"they have {n} cards in their graveyard") { TheirGraveyard = n }),
+        .. Enumerable.Range(1, 4).Select(n => new World($"you have {n} Lessons in your graveyard") { YourGraveyard = n, Lessons = true }),
+        new("eight instants in your graveyard") { YourGraveyard = 8, Instants = true },
+        new("three card types in your graveyard") { YourGraveyard = 2, YourCardTypes = 3 },
+        new("four card types in your graveyard") { YourGraveyard = 3, YourCardTypes = 4 },
+    ];
+
+    internal static IEnumerable<World> WorldsFor(IEnumerable<LineReading> readings) =>
+        readings.Any(reading => reading.Parameters.Contains(" graveyard", StringComparison.Ordinal))
+            ? Worlds.Concat(GraveyardWorlds) : Worlds;
+
     /// <summary>The conditions a reading could be taken for, beside the printed ones.</summary>
     private static readonly string[] Neighbours =
     [
@@ -144,9 +163,12 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         ? Faced(face, node)
         : new()
         {
-            Name = node.Self == "This creature" ? "Fixture Bird" : node.Self!,
+            Name = PrintedSubject(node) == "This creature" ? "Fixture Bird" : PrintedSubject(node),
             TypeLine = "Creature — Bird",
         };
+
+    private static string PrintedSubject(LineReading node) =>
+        node.Self!.Split(" — ", StringSplitOptions.None)[^1];
 
     // A card of two faces whose creature face, named as the reading names it, prints the reading.
     private CardEntity Faced(string face, LineReading node)
@@ -168,14 +190,16 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts["face"] = node.Rest ?? "";
-        scene.Facts["answers"] = Worlds.Select(world => Line(world, Expected(node.Parameters, Fixture(world), world))).ToArray();
+        scene.Facts["worlds"] = WorldsFor([node]).ToArray();
+        scene.Facts["answers"] = ((World[])scene.Facts["worlds"]!)
+            .Select(world => Line(world, Expected(node.Parameters, Fixture(world), world))).ToArray();
     }
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var entity = Host(node);
         var observed = new List<string>();
-        foreach (var world in Worlds)
+        foreach (var world in (World[])scene.Facts["worlds"]!)
         {
             using var game = new TestGame();
             var def = CardDefinition.Creature(entity.Name, "{4}", HostPower, HostPower).WithSubtype(CardSubtype.Bird);
@@ -235,7 +259,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
             .Select(p => p[(p.IndexOf(';') + 1)..]).Distinct(StringComparer.Ordinal);
 
     private static string[] Answers(string parameters) =>
-        [.. Worlds.Select(world => Line(world, Expected(parameters, Fixture(world), world)))];
+        [.. Worlds.Concat(GraveyardWorlds).Select(world => Line(world, Expected(parameters, Fixture(world), world)))];
 
     /// <summary>The fixture creature as the oracle sees it in a state.</summary>
     private static Thing Fixture(World world) =>
@@ -278,6 +302,8 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         @"^(you|defending player) controls? (another|an?) (untapped )?(.+?)(?: with power (\d+) or (greater|less))?$");
 
     private static readonly Regex OnTheBattlefield = new(@"^there is an? (\w+) on the battlefield$");
+    private static readonly Regex Graveyard = new(
+        @"^(there are|defending player has|an opponent has) (\w+) or more (cards|Lesson cards|permanent cards|card types among cards) in (?:your|their) graveyard$");
 
     internal static bool Holds(string condition, Thing host, World world)
     {
@@ -297,6 +323,17 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
 
         if (OnTheBattlefield.Match(condition) is { Success: true } anywhere)
             return world.Mine.Concat(world.Opponents).Append(host).Any(t => t.Is(anywhere.Groups[1].Value));
+        if (Graveyard.Match(condition) is { Success: true } graveyard)
+        {
+            var count = graveyard.Groups[3].Value switch
+            {
+                "card types among cards" => world.YourCardTypes > 0 ? world.YourCardTypes : Math.Min(world.YourGraveyard, 1),
+                "Lesson cards" => world.Lessons ? world.YourGraveyard : 0,
+                "permanent cards" => world.Lessons || world.Instants ? 0 : world.YourGraveyard - (world.YourCardTypes == 4 ? 1 : 0),
+                _ => graveyard.Groups[1].Value == "there are" ? world.YourGraveyard : world.TheirGraveyard,
+            };
+            return count >= Array.IndexOf(Numbers, graveyard.Groups[2].Value);
+        }
         if (PowerTest.Match(condition) is { Success: true } power)
             return Compare(host.Power, int.Parse(power.Groups[1].Value, CultureInfo.InvariantCulture), power.Groups[2].Value);
         if (CounterTest.Match(condition) is { Success: true } counters)
@@ -363,8 +400,15 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         var effects = game.Services.Effects;
         // At more than two seats every other player has the same, so the answer is one for every defender.
         var others = game.Players.Where(p => !ReferenceEquals(p, you)).ToArray();
+        var graveyardCard = world.Lessons ? "Introduction to Prophecy" : world.Instants ? "Opt" : "Forest";
+        for (var i = 0; i < world.YourGraveyard; i++)
+            game.Place(you, world.YourCardTypes > 0 && i == 0 ? "Ornithopter" : world.YourCardTypes == 4 && i == 2 ? "Opt" : graveyardCard,
+                Core.Zones.ZoneType.Graveyard);
         foreach (var other in others)
+        {
+            for (var i = 0; i < world.TheirGraveyard; i++) game.Place(other, "Forest", Core.Zones.ZoneType.Graveyard);
             foreach (var thing in world.Opponents) Place(game, other, thing, you);
+        }
         Permanent[] mine = [.. world.Mine.Select(thing => Place(game, you, thing, others[0]))];
         if (world.HostSubtype.Length > 0)
             effects.Register(TypeEffects.AddSubtype(host, Enum.Parse<CardSubtype>(world.HostSubtype)));

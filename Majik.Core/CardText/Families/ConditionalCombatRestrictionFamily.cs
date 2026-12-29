@@ -98,23 +98,32 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
 
     private static LineReading? Parse(string bare, CardEntity card, bool attackOnly)
     {
+        // A label such as Threshold only names the ability (CR 207.2c).
+        const string dash = " — ";
+        var label = bare.IndexOf(dash, StringComparison.Ordinal);
+        var prefix = label >= 0 ? bare[..(label + dash.Length)] : "";
+        if (label >= 0)
+        {
+            if (attackOnly || TriggeredFrameFamily.IsRestrictingWord(bare[..label])) return null;
+            bare = bare[prefix.Length..];
+        }
         if (bare.EndsWith(BareWords, StringComparison.Ordinal))
-            return !attackOnly && Own(bare[..^BareWords.Length], card) is { } alone ? new(FamilyName, Bare, Self: alone) : null;
+            return !attackOnly && Own(bare[..^BareWords.Length], card) is { } alone
+                ? new(FamilyName, Bare, Self: prefix + alone) : null;
         foreach (var form in Conditional)
         {
             var at = bare.IndexOf(form.Words, StringComparison.Ordinal);
             if (at <= 0 || (attackOnly && !form.Defending) || Own(bare[..at], card) is not { } self) continue;
             var condition = bare[(at + form.Words.Length)..^1];
             return ReadCondition(condition, card, form.Defending) is null
-                ? null : new(FamilyName, $"{form.Name};{condition}", Self: self);
+                ? null : new(FamilyName, $"{form.Name};{condition}", Self: prefix + self);
         }
         return null;
     }
 
-    /// <summary>The condition of a form. "Defending player controls X" and "defending player is Y" are read as "you control
-    /// X" and "you're Y", and only where the form takes a defending player.</summary>
+    /// <summary>A condition about the defending player is read as the same question addressed to that player.</summary>
     internal static PrintedCondition? ReadCondition(string words, CardEntity? card, bool defendingForm) =>
-        ReadAnyCondition(words, card, defendingForm) is { Condition: not ConditionDef.GraveyardCount } read
+        ReadAnyCondition(words, card, defendingForm) is { } read
         && LiveDefinition.Supports(read.Condition.AsFilter(), inAttackRule: true) ? read : null;
 
     // A condition only the live game reads (the hands, the turn's damage) is no rule's: a static restriction is built on a filter the layer
@@ -127,6 +136,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         var rest = words[Defender.Length..];
         var mine = rest.StartsWith("controls ", StringComparison.Ordinal) ? $"you control {rest["controls ".Length..]}"
             : rest.StartsWith("is ", StringComparison.Ordinal) ? $"you're {rest["is ".Length..]}"
+            : rest.StartsWith("has ", StringComparison.Ordinal) && rest.EndsWith(" in their graveyard", StringComparison.Ordinal)
+                ? $"you have {rest[4..^"their graveyard".Length]}your graveyard"
             : null;
         return mine is not null && ConditionPhrases.Condition(mine, card) is { } theirs ? new PrintedCondition(theirs, Defender: true) : null;
     }
@@ -177,15 +188,17 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
 
     /// <summary>The frame of the reading, when the definition writer can spell its selector.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        Frame(reading) is { } frame && Write(frame) is not null ? new Seq<AbilityDef>([frame]) : null;
+        Frame(reading) is { } frame && Write(frame, new DefinitionSourceWriter(OwnName)) is not null
+            ? new Seq<AbilityDef>([frame]) : null;
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => Write(ability);
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        Write(ability, new DefinitionSourceWriter(cardName));
 
     // The whole frame or nothing: the selector and the prohibitions are written, and the call they make is checked to be
     // the frame.
-    private static AbilitySourceCall? Write(AbilityDef ability)
+    private static AbilitySourceCall? Write(AbilityDef ability, DefinitionSourceWriter writer)
     {
-        if (ability is RuleEffects.StaticAttackRule rule) return WriteAttackRule(rule);
+        if (ability is RuleEffects.StaticAttackRule rule) return WriteAttackRule(rule, writer);
         if (ability is not RuleEffects.StaticCombatRule { Affects: SourceSelector affects }) return null;
         var restrictions = new[] { AttackAndBlock, Attack, Block, Unblockable }.FirstOrDefault(set =>
             RuleEffects.StaticCombatRestrictions(affects, set).Equals(ability));
@@ -193,25 +206,26 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         var selector = affects switch
         {
             { Filter: ObjectFilter.AnyObject } => "Selector.Source",
-            { Filter: { } filter } when WriteFilter(filter) is { } written => $"Selector.SourceMatching({written})",
+            { Filter: { } filter } when WriteFilter(filter, writer) is { } written => $"Selector.SourceMatching({written})",
             _ => null,
         };
         if (selector is null) return null;
         var forbidden = string.Join(", ", restrictions.Select(r => $"CombatRestriction.{r}"));
         return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticCombatRestrictions({selector},\n            {forbidden}))",
-            "Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Effects", "Majik.Core.Rules", "Majik.Core.Targeting");
+            ["Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Effects", "Majik.Core.Rules", "Majik.Core.Targeting",
+                .. writer.Namespaces]);
     }
 
     // "Can't attack unless/if defending player C": the source, any defender, and the condition on the defending player.
-    private static AbilitySourceCall? WriteAttackRule(RuleEffects.StaticAttackRule rule)
+    private static AbilitySourceCall? WriteAttackRule(RuleEffects.StaticAttackRule rule, DefinitionSourceWriter writer)
     {
         if (rule.Definition is not { Affects: SourceSelector { Filter: ObjectFilter.AnyObject },
                 Parts: [LayerPart.Rule { Change: RuleChange.ForbidsAttack { Attacked: AttackedKinds.Any } forbids }] }
             || !RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, forbids.When).Equals(rule)
-            || WriteFilter(forbids.When) is not { } when) return null;
+            || WriteFilter(forbids.When, writer) is not { } when) return null;
         return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any,\n            {when}))",
-            "Majik.Core.Cards.Types", "Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Players", "Majik.Core.Targeting",
-            "Majik.Core.ValueObjects");
+            ["Majik.Core.Cards.Types", "Majik.Core.Effects", "Majik.Core.Layers", "Majik.Core.Players", "Majik.Core.Targeting",
+                "Majik.Core.ValueObjects", .. writer.Namespaces]);
     }
 
     // The filters the conditions make (ConditionDef.AsFilter over the noun family's terms).
@@ -245,7 +259,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         ObjectFilter.AnyOnTheBattlefield { Matching: var any } =>
             WriteFilter(any) is { } a ? $"ObjectFilter.OnTheBattlefield({a})" : null,
         ObjectFilter.ReadAs { Who: var who, Condition: var theirs } when who == PlayerRef.DefendingPlayer =>
-            WriteFilter(theirs) is { } a ? $"ObjectFilter.For(PlayerRef.DefendingPlayer, {a})" : null,
+            WriteFilter(theirs, writer) is { } a ? $"ObjectFilter.For(PlayerRef.DefendingPlayer, {a})" : null,
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => $"ObjectFilter.Is(CardSupertype.{supertype})",
         ObjectFilter.HasColor { Color: var color } => $"ObjectFilter.Is(ManaColor.{color})",
         ObjectFilter.ExactPt size => $"new ObjectFilter.ExactPt({size.Power}, {size.Toughness})",

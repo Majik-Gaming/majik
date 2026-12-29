@@ -62,7 +62,7 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
         Assert.NotEmpty(readings);
         var expected = new List<string>();
         var observed = new List<string>();
-        foreach (var world in ConditionalCombatRestrictionProof.Worlds)
+        foreach (var world in ConditionalCombatRestrictionProof.WorldsFor(readings))
         {
             using var game = Table.New(variant);
             var table = Table.Of(game);
@@ -187,7 +187,6 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("This creature can't block unless defending player controls an Island.")]
     [InlineData("This creature can't attack or block unless defending player controls an Island.")]
     [InlineData("This creature can't attack unless an opponent controls an Island.")]
-    [InlineData("This creature can't attack unless defending player has seven or more cards in their graveyard.")]
     [InlineData("This creature can't attack unless there are five or more Islands on the battlefield.")]
     [InlineData("This creature can't attack unless you control more creatures than defending player.")]
     [InlineData("This creature can't attack unless you control two or more other Wolves.")]

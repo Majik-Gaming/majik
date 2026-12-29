@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nimana Skitter-Sneak	hash	6d197ae38811755c	
+Nimana Skitter-Sneak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Rogue 3/4
+Nimana Skitter-Sneak	1	family:conditional-self-static(first;+1/+0;menace;an opponent has eight or more cards in their graveyard;)	As long as an opponent has eight or more cards in their graveyard, this creature gets +1/+0 and has menace.

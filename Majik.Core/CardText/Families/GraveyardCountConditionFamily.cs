@@ -9,6 +9,9 @@ public sealed class GraveyardCountConditionFamily : INodeFamily<GraveyardCount>
 {
     private const string OrMore = " or more ";
     private const string CardSuffix = " cards";
+    private const string OpponentHas = "An opponent has ";
+    private const string TheirGraveyard = "their graveyard";
+    private const string YourGraveyard = "your graveyard";
 
     public string Id => "condition.graveyard-count";
     public NodeKind Kind => NodeKind.Condition;
@@ -29,10 +32,24 @@ public sealed class GraveyardCountConditionFamily : INodeFamily<GraveyardCount>
         if (text.StartsWith("There are ", StringComparison.Ordinal)) return ReadPlural(text[10..], GraveyardWording.There);
         if (text.StartsWith("There is ", StringComparison.Ordinal)) return ReadSingular(text[9..], GraveyardWording.There);
         if (text.StartsWith("There's ", StringComparison.Ordinal)) return ReadSingular(text[8..], GraveyardWording.Contracted);
-        if (!text.StartsWith("You have ", StringComparison.Ordinal)) return null;
-        var words = text[9..];
-        return ReadSingular(words, GraveyardWording.YouHave) ?? ReadPlural(words, GraveyardWording.YouHave);
+        if (text.StartsWith("You have ", StringComparison.Ordinal))
+            return ReadHave(text[9..], GraveyardWording.YouHave);
+        if (text.StartsWith(OpponentHas, StringComparison.Ordinal) && text.EndsWith(" in " + TheirGraveyard, StringComparison.Ordinal))
+            return ReadHave(text[OpponentHas.Length..^TheirGraveyard.Length] + YourGraveyard, GraveyardWording.AnOpponentHas);
+
+        // CR 109.5: "an artifact card is in your graveyard" asks the same count as "there is an artifact card …".
+        var singular = text.IndexOf(" is in ", StringComparison.Ordinal);
+        if (singular > 0)
+            return ReadSingular(char.ToLowerInvariant(text[0]) + text[1..singular] + text[(singular + 3)..],
+                GraveyardWording.CardsFirst);
+        var plural = text.IndexOf(" are in ", StringComparison.Ordinal);
+        return plural > 0
+            ? ReadPlural(char.ToLowerInvariant(text[0]) + text[1..plural] + text[(plural + 4)..], GraveyardWording.CardsFirst)
+            : null;
     }
+
+    private static GraveyardCount? ReadHave(string words, GraveyardWording wording) =>
+        ReadSingular(words, wording) ?? ReadPlural(words, wording);
 
     private static GraveyardCount? ReadSingular(string words, GraveyardWording wording)
     {
@@ -74,13 +91,17 @@ public sealed class GraveyardCountConditionFamily : INodeFamily<GraveyardCount>
             GraveyardWording.Contracted => "There's ",
             _ => singular ? "There is " : "There are ",
         };
-        return node.Comparison switch
+        var counted = node.Comparison switch
         {
-            CountComparison.ACard => subject + SliceInfo.Article(noun) + " " + noun,
-            CountComparison.None => subject + "no " + noun,
-            CountComparison.AtLeast => subject + Number(node.Count) + OrMore + noun,
+            CountComparison.ACard => SliceInfo.Article(noun) + " " + noun,
+            CountComparison.None => "no " + noun,
+            CountComparison.AtLeast => Number(node.Count) + OrMore + noun,
             _ => throw new ArgumentException("This graveyard comparison has no printed form.", nameof(node)),
         };
+        if (node.ReadsAnOpponent) return OpponentHas + counted[..^YourGraveyard.Length] + TheirGraveyard;
+        if (node.Wording != GraveyardWording.CardsFirst) return subject + counted;
+        var at = counted.LastIndexOf(" in ", StringComparison.Ordinal);
+        return char.ToUpperInvariant(counted[0]) + counted[1..at] + (singular ? " is" : " are") + counted[at..];
     }
 
     private static string Number(int count) => count == 1 ? "one"
