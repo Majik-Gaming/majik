@@ -63,9 +63,9 @@ public abstract partial record ConditionDef : IDefinitionData
 
     /// <summary>Asked of a player who is casting <paramref name="spell"/> (CR 601.2b), which is no permanent yet; only a kind that
     /// <see cref="AsksOnlyPlayers"/> can be asked, and none of those reads the object.</summary>
-    internal bool HoldsFor(Player you, Card spell) =>
+    internal virtual bool HoldsFor(Player you, Card spell) =>
         AsksOnlyPlayers
-            ? LiveDefinition.Matches(AsFilter(), new LiveScope(null, you, you.Game?.Services.Effects), spell)
+            ? LiveDefinition.Matches(AsFilter(), new LiveScope(null, you, you.Game?.Services.Effects) { ProposedSpell = spell }, spell)
             : throw new NotSupportedException($"{GetType().Name} cannot be judged for a player alone.");
 
     /// <summary>Bind the filter once. At the event and at resolution, read it with the firing's controller and source object

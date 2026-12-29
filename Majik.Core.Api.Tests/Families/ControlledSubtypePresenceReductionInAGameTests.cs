@@ -21,7 +21,6 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(ControlledSubtypePresenceReductionFamily.FamilyName)]
 public sealed class ControlledSubtypePresenceReductionInAGameTests
 {
     private const string Lore = "Draconic Lore";

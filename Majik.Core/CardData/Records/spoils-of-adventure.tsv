@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spoils of Adventure	hash	3f0c074ef9e2f38e	
+Spoils of Adventure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{U} Instant
+Spoils of Adventure	1	family:own-spell-cost(This spell costs {1} less to cast for each creature in your party.)	This spell costs {1} less to cast for each creature in your party.
+Spoils of Adventure	2	family:ordered-steps-spell(you gain 3 life and draw three cards)	You gain 3 life and draw three cards.

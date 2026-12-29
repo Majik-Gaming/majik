@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -81,6 +82,8 @@ internal static class LiveDefinition
         Quantity.ManaValuesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.DistinctOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.Sum q => NeedsNoSource(q.A) && NeedsNoSource(q.B),
         Quantity.Product q => NeedsNoSource(q.A),
         Quantity.Negated q => NeedsNoSource(q.A),
@@ -125,7 +128,8 @@ internal static class LiveDefinition
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
             && Supports(f.Condition, inAttackRule, liveOnlyConditions),
         ObjectFilter.GraveyardQuantity count => Supports(count.Condition.Cards.Filter, inAttackRule, liveOnlyConditions),
-        ObjectFilter.ControlsGreatest => liveOnlyConditions,
+        ObjectFilter.AnyOpponentWith f => liveOnlyConditions && Supports(f.Condition, inAttackRule, liveOnlyConditions),
+        ObjectFilter.ControlsGreatest or ObjectFilter.LivePlayerCountAtLeast => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -198,6 +202,9 @@ internal static class LiveDefinition
         ObjectFilter.YouHoldTheBlessing => scope.You is { HasCitysBlessing: true },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
         // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
+        ObjectFilter.AnyOpponentWith condition => AnyOpponentWith(condition.Condition, scope, obj),
+        ObjectFilter.LivePlayerCountAtLeast count => scope.You is { } player
+            && (scope.ProposedSpell is { } spell ? count.Count.ForCast(player, spell) : count.Count.For(player)) >= count.Minimum,
         ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
         ObjectFilter.GraveyardQuantity count => count.Condition.Meets(scope),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
@@ -692,6 +699,18 @@ internal static class LiveDefinition
     }
 
     // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.
+    private static bool AnyOpponentWith(ObjectFilter condition, in LiveScope scope, Card subject)
+    {
+        if (scope.You is not { Game.Players: { } players } you) return false;
+        for (var i = 0; i < players.Count; i++)
+        {
+            var player = players[i];
+            if (player.IsInGame && ContextOpponents.AreOpposed(you, player)
+                && Matches(condition, scope with { You = player }, subject)) return true;
+        }
+        return false;
+    }
+
     private static bool YouControl(ObjectFilter matching, int atLeast, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
         scope.You is not null
         && (counts?.CountControlled(matching, atLeast, scope) ?? CountControlled(matching, atLeast, scope, out _)) >= atLeast;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Winged Words	hash	e820bee129ad1efc	
+Winged Words	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Winged Words	1	family:own-spell-cost(This spell costs {1} less to cast if you control a creature with flying.)	This spell costs {1} less to cast if you control a creature with flying.
+Winged Words	2	family:draw-cards(2)	Draw two cards.

@@ -90,6 +90,28 @@ public sealed class TurnState
     internal int CreaturesDeclaredAsAttackersBy(Player player) =>
         _attackersDeclaredBy.TryGetValue(player.Id, out var seen) ? seen.Count : 0;
 
+    /// <summary>CR 508.1, 508.4. Distinct declared attackers, even after a change of controller or another combat.</summary>
+    internal int DistinctCreaturesDeclaredAsAttackers()
+    {
+        var count = 0;
+        foreach (var (player, attackers) in _attackersDeclaredBy)
+        {
+            foreach (var attacker in attackers)
+            {
+                var seen = false;
+                foreach (var (earlier, others) in _attackersDeclaredBy)
+                {
+                    if (earlier == player) break;
+                    if (!others.Contains(attacker)) continue;
+                    seen = true;
+                    break;
+                }
+                if (!seen) count++;
+            }
+        }
+        return count;
+    }
+
     /// <summary>How many different opponents <paramref name="player"/> has attacked this turn (CR 508.6). One who has
     /// since left the game still counts (CR 800.4i).</summary>
     internal int OpponentsAttackedThisTurnBy(Player player) =>
@@ -234,7 +256,7 @@ public sealed class TurnState
     // Per-player count of cards discarded this turn (CR 701.9a). Driven by
     // DiscardedEvent (TurnDriver), published once per committed discard: by a
     // cost, an effect, the cleanup step or cycling, wherever the card goes.
-    // Read by CostAmount.CardsDiscarded and DiscardedThisTurnAlternativeCost.
+    // Read by QuantityDef.TurnCount and DiscardedThisTurnAlternativeCost.
     private readonly Dictionary<Guid, int> _discardsByPlayer = new();
 
     // Per-permanent set of references that entered the battlefield this turn.

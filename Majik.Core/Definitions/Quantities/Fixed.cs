@@ -8,6 +8,8 @@ public abstract partial record QuantityDef
     [Metadata.DefinitionScalar]
     public sealed record Fixed(int Value) : QuantityDef
     {
+        internal override bool CanReadForPlayer => true;
+        internal override int For(Players.Player you) => Value;
         internal override Game.DamageDivisionSpec DivideAtAnnouncement(int targetSlot) => new(Value, targetSlot);
 
         internal override int Evaluate(EffectContext context) => Value;

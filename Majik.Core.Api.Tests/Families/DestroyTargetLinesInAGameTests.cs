@@ -75,6 +75,7 @@ public sealed class DestroyTargetLinesInAGameTests
         return siblings.Length == 0 || siblings is [var sibling]
             && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+                || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || (UncounterableSibling.Is(card, sibling) || StormKeywordProofTests.ReadsStorm(card, sibling))
                     && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);

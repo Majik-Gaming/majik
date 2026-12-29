@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ghalta the Unstoppable	hash	375919c69dbaba72	
+Ghalta the Unstoppable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{G} Legendary Creature — Elder Dinosaur 8/8
+Ghalta the Unstoppable	1	family:own-spell-cost(This spell costs {X} less to cast, where X is the greatest power among creatures you control.)	This spell costs {X} less to cast, where X is the greatest power among creatures you control.
+Ghalta the Unstoppable	2	family:combat-keyword(trample)	Trample
+Ghalta the Unstoppable	3	family:static-bonus(other-creatures-you-control trample)	Other creatures you control have trample.

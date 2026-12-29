@@ -31,6 +31,19 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     // CR 508.6: a count of the turn's history, not of objects, so it is its own quantity and no CountNoun.
     private static readonly QuantityDef.OpponentsAttackedThisTurn Attacked = new();
 
+    private static readonly QuantityDef.PartySize Party = new();
+    private static readonly QuantityDef.Opponents Opponents = new();
+
+    private static readonly QuantityDef.TurnCount[] CountedTurnFacts =
+    [
+        new(QuantityDef.TurnFact.CreatureDeaths),
+        new(QuantityDef.TurnFact.Attackers),
+        new(QuantityDef.TurnFact.YourAttackers),
+        new(QuantityDef.TurnFact.CardsDrawn),
+        new(QuantityDef.TurnFact.CardsDiscarded),
+        new(QuantityDef.TurnFact.InstantOrSorcerySpellsCast),
+    ];
+
     [GeneratedRegex(@"^[1-9][0-9]?$")]
     private static partial Regex Printed();
 
@@ -53,6 +66,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
         var text = phrase.Text;
         if (Printing(text) is { } number) return number;
         if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
+        if (SharedQuantityWords.Read(text) is { } shared) return shared;
         if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
         var at = text.IndexOf(ForEach, StringComparison.Ordinal);
         return at > 0 && Printing(text[..at]) is { } each && Counted(text[(at + ForEach.Length)..], plural: false) is { } counted
@@ -63,9 +77,13 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     private static QuantityDef.Fixed? Printing(string text) =>
         Printed().IsMatch(text) ? new QuantityDef.Fixed(int.Parse(text, CultureInfo.InvariantCulture)) : null;
 
-    private static QuantityDef? Counted(string noun, bool plural)
+    internal static QuantityDef? Counted(string noun, bool plural)
     {
         if (noun == Attacked.CountedNoun(plural)) return Attacked;
+        if (noun == Party.CountedNoun(plural)) return Party;
+        if (noun == Opponents.CountedNoun(plural)) return Opponents;
+        foreach (var turn in CountedTurnFacts)
+            if (turn.CountedNoun(plural) == noun) return turn;
         return CountNoun.Read(noun, plural, asItResolves: true) is { } counted ? new QuantityDef.InView(counted) : null;
     }
 
@@ -75,6 +93,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     internal static string? CountedWords(QuantityDef amount)
     {
         if (amount == ControlledCommanderMaximum) return GreatestControlledCommanderWords;
+        if (SharedQuantityWords.Print(amount) is { } shared) return shared;
         var (counted, each) = amount is QuantityDef.Scaled scaled ? (scaled.Inner, (int?)scaled.Multiplier) : (amount, null);
         if (each is < 1 or > Largest) return null;
         if (counted.CountedNoun(plural: each is null) is not { } noun) return null;

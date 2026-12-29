@@ -11,6 +11,8 @@ public abstract partial record QuantityDef
 
         internal override int Evaluate(EffectContext context) => For(context.Controller);
 
+        internal override bool CanReadForPlayer => true;
+
         internal override int For(Players.Player you) => you.LifeGainedThisTurn;
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.LifeGainedThisTurn()";

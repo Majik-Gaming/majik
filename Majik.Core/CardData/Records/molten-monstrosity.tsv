@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molten Monstrosity	hash	6aad1e7e038d94bc	
+Molten Monstrosity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{R} Creature — Hellion 5/5
+Molten Monstrosity	1	family:own-spell-cost(This spell costs {X} less to cast, where X is the greatest power among creatures you control.)	This spell costs {X} less to cast, where X is the greatest power among creatures you control.
+Molten Monstrosity	2	family:combat-keyword(trample)	Trample

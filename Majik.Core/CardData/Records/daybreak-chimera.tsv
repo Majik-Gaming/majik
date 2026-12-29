@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daybreak Chimera	hash	0b908c504d02e2ad	
+Daybreak Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Chimera 3/3
+Daybreak Chimera	1	family:own-spell-cost(This spell costs {X} less to cast, where X is your devotion to white.)	This spell costs {X} less to cast, where X is your devotion to white.
+Daybreak Chimera	2	family:combat-keyword(flying)	Flying

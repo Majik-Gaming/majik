@@ -8,9 +8,11 @@ namespace Majik.Core.Definitions;
 public abstract partial record ConditionDef
 {
     /// <summary>A threshold on a turn or cast record, read when the frame asks for it (CR 608.2c, 614.12).</summary>
-    internal sealed record CountAtLeast(QuantityDef Count, int Minimum) : ConditionDef
+    public sealed record CountAtLeast(QuantityDef Count, int Minimum) : ConditionDef
     {
         internal override bool AsksTheSource => Count.NeedsCastValues;
+        internal override bool AsksOnlyPlayers => Count.CanReadForPlayer;
+        internal override bool HoldsFor(Player you, Card spell) => Count.ForCast(you, spell) >= Minimum;
 
         internal override bool Holds(EffectContext context) => Count.Evaluate(context) >= Minimum;
 
@@ -22,7 +24,8 @@ public abstract partial record ConditionDef
         internal override Func<Abilities.TriggeredAbility, bool> BindTriggerCheck() =>
             firing => firing.Source is Permanent source && Holds(source, firing.Controller);
 
-        internal override ObjectFilter AsFilter() =>
-            throw new NotSupportedException("A turn or cast count is a condition on a live game.");
+        internal override ObjectFilter AsFilter() => Count.CanReadForPlayer
+            ? new ObjectFilter.LivePlayerCountAtLeast(Count, Minimum)
+            : throw new NotSupportedException("This count needs a source or a resolving ability.");
     }
 }

@@ -115,7 +115,8 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             return ObjectFilter.HasCounters(kind.Counter);
         if (Colored().Match(noun) is { Success: true } colored)
             return ObjectFilter.Is(Enum.Parse<ManaColor>(colored.Groups["color"].Value, ignoreCase: true));
-        if (Sized().Match(noun) is not { Success: true } sized) return null;
+        if (Sized().Match(noun) is not { Success: true } sized)
+            return ComplexNoun(noun);
         var filter = ObjectFilter.Is(CardType.Creature) & new ObjectFilter.ExactPt(
             int.Parse(sized.Groups["power"].Value, CultureInfo.InvariantCulture),
             int.Parse(sized.Groups["toughness"].Value, CultureInfo.InvariantCulture));
@@ -144,8 +145,33 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
                 B: ObjectFilter.HasCardType { Type: CardType.Land },
             } => SnowLand,
             ObjectFilter.HasColor color => $"a {color.Color.ToString().ToLowerInvariant()} permanent",
-            _ => null,
+            _ => ComplexWords(filter),
         };
+    }
+
+    // Read compound type, keyword and counter qualifiers with the same noun that describes a sweep.
+    private static ObjectFilter? ComplexNoun(string noun)
+    {
+        var space = noun.IndexOf(' ', StringComparison.Ordinal);
+        if (space < 0) return null;
+        var article = noun[..space];
+        var words = noun[(space + 1)..];
+        if (!words.Contains(' ')) return null;
+        var each = article == "another" ? "each other " : "each ";
+        return AffectedGroupFamily.ReadSweepGroup(each + words) is { Filter: ZoneSelector group, ManaValue: null }
+            && ComplexWords(group.Filter) == noun ? group.Filter : null;
+    }
+
+    private static string? ComplexWords(ObjectFilter filter)
+    {
+        if (filter is not ObjectFilter.And
+            || filter is ObjectFilter.And { B: ObjectFilter.NotTheSource, A: not ObjectFilter.And }
+            || filter is ObjectFilter.And { B: ObjectFilter.IsTappedNow or ObjectFilter.PowerCompared }
+            || AffectedGroupFamily.PrintSweepGroup(new Affected.Each(Selector.Permanents(filter), distributive: true))
+                is not { } each || !each.StartsWith("each ", StringComparison.Ordinal)) return null;
+        var words = each[5..];
+        return words.StartsWith("other ", StringComparison.Ordinal) ? "another " + words[6..]
+            : $"{SliceInfo.Article(words)} {words}";
     }
 
     // "an Ashiok planeswalker": a planeswalker with that planeswalker type (CR 205.3j). "A creature or planeswalker"

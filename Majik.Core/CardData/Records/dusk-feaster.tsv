@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dusk Feaster	hash	d133357d31ec3ed2	
+Dusk Feaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Vampire 4/5
+Dusk Feaster	1	family:own-spell-cost(Delirium — This spell costs {2} less to cast if there are four or more card types among cards in your graveyard.)	Delirium — This spell costs {2} less to cast if there are four or more card types among cards in your graveyard.
+Dusk Feaster	2	family:combat-keyword(flying)	Flying

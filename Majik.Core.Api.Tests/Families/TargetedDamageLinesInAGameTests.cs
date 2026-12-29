@@ -52,7 +52,8 @@ public sealed class TargetedDamageLinesInAGameTests
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
-                || OwnCost.Read(card, sibling.RecordText) is not null));
+                || OwnCost.Read(card, sibling.RecordText) is not null
+                || OwnSpellCostInAGameTests.PlaysCost(card, sibling)));
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
@@ -105,12 +106,16 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Explosive Shot", 4, "{1}{R}", false },
         { "Fiery Finish", 7, "{4}{R}{R}", false },
         { "Flame Slash", 4, "{R}", false },
+        { "Inspired Fire", 4, "{3}{R}", true },
         { "Ragefire", 3, "{1}{R}", false },
         { "Repulsor Rays", 3, "{R}", false },
         { "Scattershot", 1, "{2}{R}", true },
         { "Scorching Shot", 5, "{R}{R}", false },
         { "Shivan Meteor", 13, "{3}{R}{R}", false },
         { "Spit Flame", 4, "{2}{R}", true },
+        { "Squash", 6, "{4}{R}", true },
+        { "Witchstalker Frenzy", 5, "{3}{R}", true },
+        { "Wrath of the Bloodmane", 4, "{2}{R}", true },
     };
 
     /// <summary>Every other recipient, and an announced X.</summary>

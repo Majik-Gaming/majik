@@ -18,6 +18,14 @@ public abstract partial record QuantityDef
         internal override int OnEntry(ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
             LiveDefinition.Evaluate(Expression, new LiveScope(source, you, source.ActiveEffects));
 
+        internal override bool CanReadForPlayer => LiveDefinition.NeedsNoSource(Expression);
+
+        internal override int For(Players.Player you) =>
+            LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects));
+
+        internal override int ForCast(Players.Player you, Cards.Card spell) =>
+            LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects) { ProposedSpell = spell });
+
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
         internal override string? CountedNoun(bool plural) => CardText.Families.CountNoun.Print(Expression, plural, asItResolves: true);

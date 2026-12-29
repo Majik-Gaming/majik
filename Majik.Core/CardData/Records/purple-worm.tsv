@@ -1,0 +1,5 @@
+card	line	proved by	text
+Purple Worm	hash	3b7e86e295b482d0	
+Purple Worm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Worm 8/7
+Purple Worm	1	family:own-spell-cost(This spell costs {2} less to cast if a creature died this turn.)	This spell costs {2} less to cast if a creature died this turn.
+Purple Worm	2	family:printed-mana-ward(Ward {2})	Ward {2}

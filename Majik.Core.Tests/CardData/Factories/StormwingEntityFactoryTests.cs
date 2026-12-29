@@ -2,7 +2,6 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -37,7 +36,7 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void StormwingEntity_Identity()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Name.Should().Be("Stormwing Entity");
         c.ManaCost.Should().Be("{3}{U}{U}");
@@ -55,7 +54,7 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void StormwingEntity_HasFlyingMarker()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Any(k => k.Keyword == "Flying")
@@ -69,7 +68,7 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void SingleArg_ShapeOnly_DoesNotWireProwess()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Abilities.OfType<TriggeredAbility>()
             .Where(t => t != null)
@@ -84,7 +83,7 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void HasEtbTrigger()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Abilities.OfType<TriggeredAbility>()
             .Any(t => t.Effects.Any(e => e.Description.Contains("scry", System.StringComparison.OrdinalIgnoreCase)))

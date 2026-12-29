@@ -343,6 +343,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static ObjectFilter? SweepModifier(string word)
     {
         if (word == "tapped") return ObjectFilter.Tapped;
+        if (word == "basic") return ObjectFilter.Is(CardSupertype.Basic);
         if (word.StartsWith("non-", StringComparison.Ordinal))
             return SubtypeOf(word["non-".Length..]) is { } subtype ? !ObjectFilter.Is(subtype) : null;
         if (!word.StartsWith("non", StringComparison.Ordinal)) return null;

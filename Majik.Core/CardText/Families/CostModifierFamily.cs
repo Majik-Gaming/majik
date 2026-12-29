@@ -55,7 +55,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     }
 
     private static CostModifierDef? ReadClause(string line) =>
-        ReadZoneReduction(line) ?? ReadSpellReduction(line) ?? ReadHistory(line) ?? ReadSpellsYouCast(line);
+        ReadSpellReduction(line) ?? OwnSpellCostFamily.One(line) ?? ReadHistory(line) ?? ReadSpellsYouCast(line);
 
     /// <summary>
     /// "&lt;Filter&gt; spells you cast cost {N} less to cast." and "Each spell you cast that's &lt;colors&gt; costs {N} less to
@@ -149,10 +149,11 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     public string Render(CostModifierDef node, IRenderer renderer)
     {
+        if (node is { Lifetime: ModifierLifetime.ThisSpell, Amount: null } && OwnSpellCostFamily.PrintClause(node) is { } own)
+            return own;
         if (RenderHistory(node) is { } history) return history;
         if (node is { Lifetime: ModifierLifetime.ThisSpell, Amount: not null })
         {
-            if (RenderZoneReduction(node) is { } zone) return zone;
             if (node.Amount is CostZoneAmount { Zone: ZoneType.Battlefield, AtLeast: null } board)
                 return RenderSpellReduction(node, board);
         }

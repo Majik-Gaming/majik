@@ -64,6 +64,11 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The number for <paramref name="you"/> where no instruction is resolving: a target phrase's
     /// bound, read as the targets are chosen (CR 601.2c) and again as the ability resolves (CR 608.2b).
     /// Only a number counted for a player has one.</summary>
+    internal virtual bool CanReadForPlayer => false;
+
+    // CR 601.2a, 601.2f: the proposed spell is already absent from its old zone.
+    internal virtual int ForCast(Players.Player you, Cards.Card spell) => For(you);
+
     internal virtual int For(Players.Player you) =>
         throw new NotSupportedException($"{GetType().Name} is not a number counted for a player.");
 }
