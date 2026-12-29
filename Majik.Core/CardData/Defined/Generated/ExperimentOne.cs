@@ -13,5 +13,7 @@ public static partial class ExperimentOne
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{G}", 1, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Ooze)
         .WithKeyword("Evolve")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.RemoveCounters(CounterType.PlusOnePlusOne, 2, "this creature")), default, new EffectDef.Regenerate(new Affected.ThisObject("it")), TimingDef.AnyTime));
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.RemoveCounters(CounterType.PlusOnePlusOne, 2, "this creature")),
+            default,
+            new EffectDef.Regenerate(new Affected.ThisObject("it")), TimingDef.AnyTime));
 }

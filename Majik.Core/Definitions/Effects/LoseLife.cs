@@ -4,6 +4,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 
@@ -29,6 +30,16 @@ public abstract partial record EffectDef
     public sealed record LoseLife : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
+        internal override bool HasInstructionValue => Amount is QuantityDef.Fixed;
+
+        internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
+            Who == LifeLosers.Target && candidate is Player player && Amount is QuantityDef.Fixed amount
+                ? LifeLossWorth.For(game.Self, player, amount.Value) : null;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Who == LifeLosers.EachOpponent && Amount is QuantityDef.Fixed amount
+                ? LifeLossWorth.ForOpponents(game, amount.Value) : 0;
 
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {

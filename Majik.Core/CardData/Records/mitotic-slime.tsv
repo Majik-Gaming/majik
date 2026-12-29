@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mitotic Slime	hash	271be32fdb36a967	
+Mitotic Slime	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Ooze 4/4
+Mitotic Slime	1	family:triggered(watched-event;When ~ dies^ create two 2/2 green Ooze creature tokens. They have "When this token dies^ create two 1/1 green Ooze creature tokens.")	When this creature dies, create two 2/2 green Ooze creature tokens. They have "When this token dies, create two 1/1 green Ooze creature tokens."

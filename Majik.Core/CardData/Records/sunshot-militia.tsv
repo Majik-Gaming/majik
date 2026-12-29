@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunshot Militia	hash	897edbd85b4a9297	
+Sunshot Militia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier 1/3
+Sunshot Militia	1	family:simple-activation(opponent-damage;Tap two untapped artifacts and/or creatures you control: This creature deals 1 damage to each opponent. Activate only as a sorcery.)	Tap two untapped artifacts and/or creatures you control: This creature deals 1 damage to each opponent. Activate only as a sorcery.

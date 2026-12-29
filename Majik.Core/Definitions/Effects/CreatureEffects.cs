@@ -7,9 +7,11 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -113,12 +115,15 @@ public abstract partial record EffectDef
         /// <summary>The tokens are created with the static restriction "This token can't block" (CR 111.3, 509.1b).</summary>
         public bool CannotBlock { get; init; }
 
-        /// <summary>At most one triggered or activated ability that reads and writes no link (CR 607.2d). The definitions are
-        /// immutable: each token binds its own objects from them.</summary>
+        /// <summary>A numbered keyword the token is created with, separate from the text in its quote (CR 111.3).</summary>
+        public AbilityDef.Keyword? NumberedKeyword { get; init; }
+
+        /// <summary>The token's own quoted text. It reads and writes no link (CR 607.2d) and each token binds
+        /// its own runtime abilities.</summary>
         public Seq<FrameDef> Abilities
         {
             get => _abilities;
-            init => _abilities = value.Count == 0 || value is [TriggeredAbilityDef or ActivatedAbilityDef] && !value[0].Reads.Any()
+            init => _abilities = value.Count == 0 || value is [TriggeredAbilityDef or ActivatedAbilityDef or QuotedAbilityDef { CanBind: true }] && !value[0].Reads.Any()
                 && value[0].Sets is null
                 // CR 201.5a: a resolving effect gives a token no granter to name.
                 && value[0] is not TriggeredAbilityDef { NamesGranter: true }
@@ -157,13 +162,16 @@ public abstract partial record EffectDef
             if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
+            if (NumberedKeyword is { } keyword)
+            {
+                if (keyword is not { Value: { } value, Name: ToxicFamily.Keyword }) return null;
+                properties.Add(writer.Using("Majik.Core.CardText",
+                    $"NumberedKeyword = new AbilityDef.Keyword(ToxicFamily.Keyword) {{ Value = {DefinitionLiterals.Number(value)} }}"));
+            }
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.
-                // The slot holds a triggered or an activated ability, and each has its own writer.
-                var ability = Abilities[0] is ActivatedAbilityDef activated
-                    ? PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer)
-                    : TriggeredLineFamily.SourceOf((TriggeredAbilityDef)Abilities[0], writer);
+                var ability = Abilities[0].TokenAbilitySourceIn(writer);
                 if (ability is null) return null;
                 properties.Add($"Abilities = Seq.Of<FrameDef>({ability})");
             }
@@ -172,6 +180,11 @@ public abstract partial record EffectDef
             return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "
                 + $"{colors}, Seq.Of({string.Join(", ", Subtypes.Select(type => $"CardSubtype.{type}"))}), {keywords}){abilities}";
         }
+
+        internal override BotIntent Intent => Abilities is [QuotedAbilityDef] ? BotIntent.Token : base.Intent;
+
+        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
+            Abilities is [QuotedAbilityDef] ? "create the creature tokens" : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
@@ -240,16 +253,25 @@ public abstract partial record EffectDef
 
         // Null without allocating for a plain token: the closures are in a method of their own.
         private Func<Permanent, Players.Player, IEnumerable<IAbility>>? TokenAbilities() =>
-            Abilities is [var frame] ? BuilderOf(frame, Subtypes) : null;
+            Abilities is [var frame] ? BuilderOf(frame, Subtypes, NumberedKeyword) : null;
 
         // CR 707.2. The function closes over the definitions and the printed line only: the token keeps it, and a copy of the
         // game shares it.
-        private static Func<Permanent, Players.Player, IEnumerable<IAbility>> BuilderOf(FrameDef frame, Seq<CardSubtype> subtypes)
+        private static Func<Permanent, Players.Player, IEnumerable<IAbility>> BuilderOf(
+            FrameDef frame, Seq<CardSubtype> subtypes, AbilityDef.Keyword? numbered)
         {
-            if (frame is not ActivatedAbilityDef activated)
-                return (token, controller) => [((TriggeredAbilityDef)frame).Build(token, controller)];
-            var line = QuotedAbility.Render(frame, subtypes);
-            return (token, controller) => [activated.Bind(token, controller, line)];
+            if (frame is TriggeredAbilityDef trigger)
+                return (token, controller) => [trigger.Build(token, controller)];
+            if (frame is QuotedAbilityDef quote)
+            {
+                var printed = quote.ActivationText();
+                return numbered is null ? (token, controller) => quote.Bind(token, controller, printed)
+                    : (token, controller) => quote.Bind(token, controller, printed)
+                        .Prepend(new KeywordAbility(numbered.Name, token, controller, arg: numbered.Value));
+            }
+            var activation = (ActivatedAbilityDef)frame;
+            var line = QuotedAbility.Render(activation, subtypes);
+            return (token, controller) => [activation.Bind(token, controller, line)];
         }
     }
 

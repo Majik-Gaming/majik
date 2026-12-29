@@ -43,7 +43,9 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
         var exiles = after >= 0;
         if (exiles) body = body[..after];
         var creature = body.Contains(" creature tokens", StringComparison.Ordinal);
-        var printed = creature ? PrintedCohort.Read("Create three " + body.Replace("X/X", $"{X}/{X}", StringComparison.Ordinal) + ".") : null;
+        var replacement = body.Replace("X/X", $"{X}/{X}", StringComparison.Ordinal);
+        var quoted = creature ? QuotedTokenEvidence.Read("create three " + replacement) : null;
+        var printed = creature && quoted is null ? PrintedCohort.Read("Create three " + replacement + ".") : null;
         var before = Tokens(game).ToHashSet();
         var countsNewCreatures = words.EndsWith("the number of creatures on the battlefield", StringComparison.Ordinal);
         var expected = new List<(Player Caster, int Count)>();
@@ -65,7 +67,8 @@ internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
                 {
                     var owned = tokens.Where(card => ReferenceEquals(card.Owner, group.Key)).ToArray();
                     var count = group.Sum(batch => batch.Count);
-                    if (printed is not null) printed.Compare(group.Key, owned, count);
+                    if (quoted is not null) quoted.Check(group.Key, owned, count);
+                    else if (printed is not null) printed.Compare(group.Key, owned, count);
                     else
                     {
                         Assert.Equal(count, owned.Length);

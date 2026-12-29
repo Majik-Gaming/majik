@@ -415,6 +415,26 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
         read.All().Select(l => l.Card).Should().Contain(["Watery Grave", "Breeding Pool", "Sacred Foundry"]);
     }
 
+    /// <summary>Two changes that each read one line of an old card finish it on main together, with no definition, no record
+    /// and no test of it. It stays refused until it is released (docs/reference/card-data.md#releasable-check), so nothing
+    /// asks for its record and the merge queue does not stop.</summary>
+    [Fact]
+    public void ACardOnlyAMergeCompletes_WaitsForItsRelease()
+    {
+        var card = new CardEntity { Name = "Merge Probe", TypeLine = "Creature — Bird", OracleText = "Flying\nVigilance" };
+        FamilyCards.LinesRead(card).Should().BeEquivalentTo([1, 2]);
+        CardRecords.Judge(card, null).Should().NotBeNull("every game refuses a card with no record");
+
+        var claims = new HashSet<(string, int)>();
+        FamilyCards.Judge(card, null, claims, named: false).Should().Be(FamilyCards.Verdict.Unreleased);
+        FamilyCards.Judge(card, null, claims, named: true).Should().Be(FamilyCards.Verdict.Read,
+            "a card with a record, or one a test names, is claimed as its text builds it");
+        FamilyCards.Judge(new CardEntity { Name = card.Name, TypeLine = card.TypeLine, OracleText = "Flying\nWhistle." }, null, claims, named: true)
+            .Should().Be(FamilyCards.Verdict.Partly);
+        FamilyCards.IsRow(card).Should().BeFalse("nothing names this card");
+        FamilyCards.IsRow(Card("Adherent of Hope")).Should().BeTrue("it has no definition, and its record is kept");
+    }
+
     /// <summary>A citation in a done record stands for a card the line proof
     /// played: every claim's card is a row of that family's theory, no card
     /// listed as not holding yet is claimed, and no citation has a comma.</summary>

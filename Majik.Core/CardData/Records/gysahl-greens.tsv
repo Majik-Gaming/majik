@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gysahl Greens	hash	0ffb992ddcb2f1a2	
+Gysahl Greens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Gysahl Greens	1	family:fixed-creature-token-spell(Create a 2/2 green Bird creature token with "Whenever a land you control enters%2C this token gets +1/+0 until end of turn.".)	Create a 2/2 green Bird creature token with "Whenever a land you control enters, this token gets +1/+0 until end of turn."
+Gysahl Greens	2	family:flashback-keyword({6}{G})	Flashback {6}{G}

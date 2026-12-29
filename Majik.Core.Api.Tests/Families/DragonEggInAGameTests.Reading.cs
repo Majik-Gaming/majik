@@ -30,19 +30,27 @@ public sealed partial class DragonEggInAGameTests
         Assert.Contains(frame, RequiredCard.Definition("Dragon Egg").Faces[0].Abilities);
     }
 
-    // Read whole or not at all: any other quote leaves the line unread.
+    // Read whole or refuse the line.
     [Theory]
     [InlineData("\"Creatures you control get +1/+1.\"")]
     [InlineData("\"{T}: Add {R}.\"")]
-    [InlineData("\"{R}: Target creature gets +1/+0 until end of turn.\"")]
     [InlineData("\"{R}: This token gets +1/+0 until end of turn.\" and \"{R}: This token gets +1/+0 until end of turn.\"")]
     [InlineData("\"{R}: This token gets +1/+0 until end of turn, bravely.\"")]
     [InlineData("\"{R}: Dragon Egg gets +1/+0 until end of turn.\"")]
-    [InlineData("\"{R}: This creature gets +1/+0 until end of turn.\"")]
-    [InlineData("\"{R}: This token gets +1/+0 until end of turn. Activate only once each turn.\"")]
     [InlineData("\"When this token dies, create a 1/1 red Dragon creature token with 'When this token dies, create a 1/1 red Dragon creature token with \"flying.\"'.\"")]
     public void AnyOtherQuoteIsNotRead(string quote) =>
         Assert.Null(Read($"When this creature dies, create a 2/2 red Dragon creature token with flying and {quote}", Egg));
+
+    [Theory]
+    [InlineData("\"{R}: Target creature gets +1/+0 until end of turn.\"")]
+    [InlineData("\"{R}: This creature gets +1/+0 until end of turn.\"")]
+    [InlineData("\"{R}: This token gets +1/+0 until end of turn. Activate only once each turn.\"")]
+    public void OtherPermanentAbilitiesRoundTrip(string quote)
+    {
+        var line = $"When this creature dies, create a 2/2 red Dragon creature token with flying and {quote}";
+        var frame = Assert.IsType<TriggeredAbilityDef>(Read(line, Egg));
+        Assert.Equal(line, Grammar.Engine.Start().Render(NodeKind.Ability, frame));
+    }
 
     // The slot holds one triggered or activated frame with no link (CR 607.2d).
     [Fact]

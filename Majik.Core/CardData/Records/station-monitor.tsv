@@ -1,0 +1,4 @@
+card	line	proved by	text
+Station Monitor	hash	8cf7287b8fa530e5	
+Station Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Lizard Artificer 2/2
+Station Monitor	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ create a 1/1 colorless Drone artifact creature token with flying and "This token can block only creatures with flying.")	Whenever you cast your second spell each turn, create a 1/1 colorless Drone artifact creature token with flying and "This token can block only creatures with flying."

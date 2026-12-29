@@ -1,5 +1,6 @@
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -27,8 +28,11 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class ForestCountCharacteristicInAGameTests
 {
     private const string Elder = "Dungrove Elder";
+    private const string Wildcats = "Uktabi Wildcats";
 
-    public static bool Selects(CardEntity card) => card.Name == Elder;
+    public static bool Selects(CardEntity card) => card.Name is Elder or Wildcats;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(PlaySize);
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -212,16 +216,44 @@ public sealed class ForestCountCharacteristicInAGameTests
     }
 
     [Theory]
-    [InlineData("Kalonian Twingrove", true)]
-    [InlineData("Uktabi Wildcats", true)]
-    [InlineData("Dauntless Dourbark", false)]
-    public void IndependentForestCardsGetOnlyTheSupportedParagraph(string name, bool hasSizeReading)
+    [InlineData("Kalonian Twingrove", true, false)]
+    [InlineData(Wildcats, true, true)]
+    [InlineData("Dauntless Dourbark", false, false)]
+    public void IndependentForestCardsGetOnlyTheSupportedParagraph(string name, bool hasSizeReading, bool complete)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var family = new ForestCountCharacteristicFamily();
 
         Assert.Equal(hasSizeReading, PrintedLines.Of(card).Any(line => family.Read(card, line.RecordText) is not null));
-        Assert.Null(DefinitionGenerator.Generate(card).Card);
+        Assert.Equal(complete, DefinitionGenerator.Generate(card).Card is not null);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheWildcatsCountOnlyTheirControllersForests(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        await PlaySize(Wildcats);
+    }
+
+    private static async Task PlaySize(string name)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Forest");
+        var forest = game.Place(game.Alice, "Stomping Ground");
+        game.Place(game.Alice, "Forest");
+        var creature = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
+        Assert.Equal((2, 2), creature.CardPowerAndToughness());
+
+        game.AddMana(game.Alice, EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost!);
+        Assert.True(await game.CastAsync(game.Alice, creature));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal((2, 2), BoardSize(creature));
+
+        game.Leave(forest, ZoneType.Graveyard);
+        Assert.Equal((1, 1), BoardSize(creature));
     }
 
     [Theory]

@@ -20,7 +20,7 @@ public sealed class FixedCreatureTokenSpellFamily : SpellLineFamily
         grammar.Read<EffectDef>(NodeKind.Effect, words);
 
     private protected override bool Accepts(SpellDef spell) =>
-        spell is { Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens }
+        spell is { Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities: [] or [QuotedAbilityDef] } tokens }
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     private protected override string PartitionOfFrame(SpellDef spell) => "";

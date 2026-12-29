@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	opponent-damage	Baseline	passed	InstructionRowProofTests.SharedInstruction_Baseline	-
+spell-instruction	opponent-damage	ControlChange	passed	InstructionRowProofTests.SharedInstruction_ControlChange	-
+spell-instruction	opponent-damage	LastKnownInformation	passed	InstructionRowProofTests.SharedInstruction_Countered	-
+spell-instruction	opponent-damage	ThreeSeats	passed	InstructionRowProofTests.SharedInstruction_ThreeSeats	-
+spell-instruction	opponent-damage	Replacement	passed	InstructionRowProofTests.SharedInstruction_RestInPeace	-
+spell-instruction	opponent-damage	Copy	passed	InstructionRowProofTests.SharedInstruction_Copy	-

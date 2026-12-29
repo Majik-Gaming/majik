@@ -1,0 +1,40 @@
+# Tokens can use the abilities they were created with.
+Awakening Zone
+Basilica Shepherd
+Blight Mound
+Carrier Thrall
+Chocobo Racetrack
+Cleveland Booker, Empath
+Crawling Chorus
+Dance with Devils
+Devils' Playground
+Dread Drone
+Edgewall Pack
+Emrakul's Hatcher
+Experimental Confectioner
+Form a Posse
+Gysahl Greens
+Harried Spearguard
+Heroes of the Revel
+Kozilek's Predator
+Lassoed by the Law
+Mitotic Slime
+Mysidian Elder
+Nest Invader
+Nezumi Linkbreaker
+Pawn of Ulamog
+Pest Summoning
+Pestbrood Sloth
+Prickly Pair
+Professor of Zoomancy
+Queen Brahne
+Rapacious One
+Reef Worm
+Skittering Invasion
+Station Monitor
+Stinging Hivemaster
+Synapse Necromage
+Voracious Vermin
+Wanted Griffin
+Warehouse Tabby
+Wolf's Quarry

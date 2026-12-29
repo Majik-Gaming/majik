@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampire Warlord	hash	4cd55de1f73e2a58	
+Vampire Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Warrior 4/2
+Vampire Warlord	1	family:simple-activation(regenerate;Sacrifice another creature: Regenerate this creature.)	Sacrifice another creature: Regenerate this creature.

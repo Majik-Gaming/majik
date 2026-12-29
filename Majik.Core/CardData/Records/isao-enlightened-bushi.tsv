@@ -1,0 +1,6 @@
+card	line	proved by	text
+Isao, Enlightened Bushi	hash	1f9dcfeeafd7bb6f	
+Isao, Enlightened Bushi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Human Samurai 2/1
+Isao, Enlightened Bushi	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Isao, Enlightened Bushi	2	family:bushido(2)	Bushido 2
+Isao, Enlightened Bushi	3	family:simple-activation(regenerate;{2}: Regenerate target Samurai.)	{2}: Regenerate target Samurai.

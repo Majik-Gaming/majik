@@ -31,10 +31,13 @@ internal sealed partial class EventAmountTokensEffectGame : TriggeredEffectGame
             : trigger.EndsWith(ToOpponent, StringComparison.Ordinal) ? ToOpponent : null;
         if (ending is null) return null;
         var subject = trigger["Whenever ".Length..^ending.Length];
-        var creature = TriggeredCreatureToken.Read("create two " + effect[Prefix.Length..]);
+        var batch = "create two " + effect[Prefix.Length..];
+        var quoted = QuotedTokenEvidence.Read(batch);
+        var creature = quoted?.Token ?? TriggeredCreatureToken.Read(batch);
         var predefined = Predefined().Match(effect[Prefix.Length..]);
         if (creature is null && !predefined.Success) return null;
-        var evidence = new EventTokenEvidence(subject, creature, predefined.Groups["kind"].Value, predefined.Groups["tapped"].Success);
+        var evidence = new EventTokenEvidence(subject, creature, predefined.Groups["kind"].Value, predefined.Groups["tapped"].Success)
+        { Quote = quoted };
         var host = subject is "equipped creature" or "enchanted creature" ? subject : "~";
         return new(trigger, host, 0, 0, [], null, 0, []) { Own = this, OwnWords = effect, EventTokens = evidence };
     }
@@ -74,7 +77,8 @@ internal sealed partial class EventAmountTokensEffectGame : TriggeredEffectGame
         var created = Tokens(game).Where(token => !evidence.Before.Contains(token)).ToArray();
         Assert.Equal(damage * (words.Doubler == you ? 2 : 1), created.Length);
         SameSeats(was, now);
-        if (evidence.Creature is { } creature) creature.Compare(you, created, created.Length);
+        if (evidence.Quote is { } quote) quote.Check(you, created, created.Length);
+        else if (evidence.Creature is { } creature) creature.Compare(you, created, created.Length);
         var creaturesEnterTapped = evidence.Creature is not null && game.Players.Any(seat => seat != you
             && seat.Zones.Battlefield.CardsView.Any(card => card.Name == "Thalia, Heretic Cathar"));
         Assert.All(created, token =>
@@ -98,6 +102,7 @@ internal sealed partial class EventAmountTokensEffectGame : TriggeredEffectGame
 
 internal sealed record EventTokenEvidence(string Subject, TriggeredCreatureToken? Creature, string Kind, bool Tapped)
 {
+    internal QuotedTokenEvidence? Quote { get; init; }
     internal List<int> Hits { get; } = [];
     internal HashSet<Permanent> Before { get; set; } = [];
 }

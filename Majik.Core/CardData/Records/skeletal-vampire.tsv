@@ -1,0 +1,7 @@
+card	line	proved by	text
+Skeletal Vampire	hash	df4e1d001f9938fe	
+Skeletal Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Vampire Skeleton 3/3
+Skeletal Vampire	1	family:combat-keyword(flying)	Flying
+Skeletal Vampire	2	family:triggered(enters;When ~ enters^ create two 1/1 black Bat creature tokens with flying.)	When this creature enters, create two 1/1 black Bat creature tokens with flying.
+Skeletal Vampire	3	family:simple-activation(creature-token;{3}{B}{B}%2C Sacrifice a Bat: Create two 1/1 black Bat creature tokens with flying.)	{3}{B}{B}, Sacrifice a Bat: Create two 1/1 black Bat creature tokens with flying.
+Skeletal Vampire	4	family:simple-activation(regenerate;Sacrifice a Bat: Regenerate this creature.)	Sacrifice a Bat: Regenerate this creature.

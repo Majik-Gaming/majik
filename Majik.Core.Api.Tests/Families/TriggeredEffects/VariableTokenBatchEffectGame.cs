@@ -40,6 +40,8 @@ internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
         const string tapped = "tapped ";
         var entersTapped = body.StartsWith(tapped, StringComparison.Ordinal);
         if (entersTapped) body = body[tapped.Length..];
+        if (QuotedTokenEvidence.Read("create two " + body) is { } quote)
+            return new(amount, quote.Token, null, entersTapped) { Quote = quote };
         if (TriggeredCreatureToken.Read("create two " + body) is { } creatureToken)
             return new(amount, creatureToken, null, entersTapped);
         const string plural = " tokens";
@@ -62,7 +64,8 @@ internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
         var created = DeathTokenBatchEffectGame.Tokens(game).Where(permanent => !batch.Before.Contains(permanent)).ToHashSet();
         var count = batch.Amount?.Count(game, you, named.FirstOrDefault(), excluded: created) ?? words.EntryTokenX;
         var expected = count * firings * (words.Doubler == you ? 2 : 1);
-        if (batch.Creature is { } token) token.Compare(you, created, expected);
+        if (batch.Quote is { } quote) quote.Check(you, created.ToArray(), expected);
+        else if (batch.Creature is { } token) token.Compare(you, created, expected);
         else
         {
             Assert.Equal(expected, created.Count);
@@ -106,6 +109,7 @@ internal sealed class VariableTokenBatchEffectGame : TriggeredEffectGame
 internal sealed record VariableTriggerTokenBatch(CountedWords? Amount, TriggeredCreatureToken? Creature, string? Predefined, bool Tapped)
 {
     internal HashSet<Permanent> Before { get; set; } = [];
+    internal QuotedTokenEvidence? Quote { get; init; }
 }
 
 internal sealed partial record TriggeredWords

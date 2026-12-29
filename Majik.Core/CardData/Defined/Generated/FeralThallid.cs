@@ -15,5 +15,7 @@ public static partial class FeralThallid
         .WithSubtypes(CardSubtype.Fungus)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
             new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.Spore, 1)))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.RemoveCounters(CounterType.Spore, 3, "this creature")), default, new EffectDef.Regenerate(new Affected.ThisObject()), TimingDef.AnyTime));
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.RemoveCounters(CounterType.Spore, 3, "this creature")),
+            default,
+            new EffectDef.Regenerate(new Affected.ThisObject()), TimingDef.AnyTime));
 }

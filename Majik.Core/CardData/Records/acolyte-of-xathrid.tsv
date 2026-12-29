@@ -1,0 +1,4 @@
+card	line	proved by	text
+Acolyte of Xathrid	hash	2677210fa1e9620a	
+Acolyte of Xathrid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Cleric 0/1
+Acolyte of Xathrid	1	family:simple-activation(lose-life;{1}{B}%2C {T}: Target player loses 1 life.)	{1}{B}, {T}: Target player loses 1 life.

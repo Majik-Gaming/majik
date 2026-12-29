@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	regenerate	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	regenerate	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	regenerate	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	regenerate	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	regenerate	Replacement	passed	SharedInstructionInAGameTests.ARegenerationShieldSavesTheChosenTreefolkOnce	-
+simple-activation	regenerate	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Medicine Bag	hash	f09a7c1be528e26b	
+Medicine Bag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Medicine Bag	1	family:simple-activation(regenerate;{1}%2C {T}%2C Discard a card: Regenerate target creature.)	{1}, {T}, Discard a card: Regenerate target creature.

@@ -18,6 +18,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "Guard")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the text binder adds no second copy of the activations a card was built with")]
 public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
 {
     private const string Pump = "{R}: This creature gets +1/+0 until end of turn.";

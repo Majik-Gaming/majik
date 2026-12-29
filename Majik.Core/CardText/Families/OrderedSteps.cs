@@ -19,7 +19,7 @@ internal static partial class OrderedSteps
     private const string You = "you ";
 
     // The longer joiner first where one starts another.
-    [GeneratedRegex(@"\. Then |\. |, then |, and |, | and ")]
+    [GeneratedRegex(@"\. Then |\. |, then |, and |, | and |(?<="") (?=[A-Z])")]
     private static partial Regex Joiners();
 
     [GeneratedRegex(@"\b(?:it|its)\b")]
@@ -38,7 +38,7 @@ internal static partial class OrderedSteps
         or EffectDef.UntapChosen
         or EffectDef.DoubleCounters
         or EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed }
-        or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 }
+        or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities: [] or [QuotedAbilityDef] }
         or EffectDef.MayPutFromHand
             { MaximumCount: null, StampsEntry: false, EntersTappedAndAttacking: false, AdditionalCounters.Count: 0, HasteDuration: null };
 
@@ -54,8 +54,8 @@ internal static partial class OrderedSteps
         _ => throw new ArgumentOutOfRangeException(nameof(join), join, null),
     };
 
-    private static EffectDef.StepJoin JoinOf(string words) =>
-        Enum.GetValues<EffectDef.StepJoin>().Single(join => Words(join) == words);
+    private static EffectDef.StepJoin JoinOf(string words) => words == " " ? EffectDef.StepJoin.Sentence
+        : Enum.GetValues<EffectDef.StepJoin>().Single(join => Words(join) == words);
 
     /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null
@@ -72,8 +72,10 @@ internal static partial class OrderedSteps
     internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, IStepReader reader)
     {
         var (text, card) = (phrase.Text, phrase.Card);
-        if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
-        var cuts = Joiners().Matches(text);
+        if (text.Contains('(', StringComparison.Ordinal)) return null;
+        IList<Match> cuts = Joiners().Matches(text);
+        if (text.Contains('"', StringComparison.Ordinal))
+            cuts = cuts.Where(cut => OutsideQuote(text, cut.Index)).ToArray();
         if (cuts.Count is 0 or > MostJoins
             || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, phrase) is not null) return null;
 
@@ -155,6 +157,14 @@ internal static partial class OrderedSteps
             && (end == cuts.Count || text[cuts[end].Index] == '.');
     }
 
+    private static bool OutsideQuote(string text, int index)
+    {
+        var outside = true;
+        for (var i = 0; i < index; i++)
+            if (text[i] == '"') outside = !outside;
+        return outside;
+    }
+
     /// <summary>What "it" means after <paramref name="step"/> (CR 608.2c): the one object the step changed, or what it meant
     /// before a step that names no object. A target, a group, a card in a hand or library, or a new token gives no safe reading.</summary>
     internal static Referent Antecedent(EffectDef step, Referent before) => step is EffectDef.Draw or EffectDef.PlayersDraw
@@ -209,7 +219,11 @@ internal static partial class OrderedSteps
                 EffectDef.StepSubject.Shared => throw new InvalidOperationException("This instruction carries no subject."),
                 _ => words,
             };
-            if (i > 0) text.Append(Words(node.Joins[i - 1]));
+            if (i > 0)
+            {
+                var join = Words(node.Joins[i - 1]);
+                text.Append(text.Length > 0 && text[^1] == '"' && join.StartsWith('.') ? join[1..] : join);
+            }
             text.Append(i > 0 && node.Joins[i - 1] == EffectDef.StepJoin.Sentence ? SliceInfo.Sentence(words) : words);
         }
 
