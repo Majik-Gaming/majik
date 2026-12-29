@@ -1,0 +1,5 @@
+card	line	proved by	text
+Culling Drone	hash	ca5b5fffa276293c	
+Culling Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Eldrazi Drone 2/2
+Culling Drone	1	family:devoid(devoid)	Devoid
+Culling Drone	2	family:triggered-keyword(Ingest)	Ingest

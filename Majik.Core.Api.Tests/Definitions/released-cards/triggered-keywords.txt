@@ -1,10 +1,12 @@
-# Creatures return with persist, mentor smaller attackers, copy themselves with myriad, and grow with dethrone.
+# Creatures return with persist, mentor smaller attackers, copy themselves with myriad, grow with dethrone, and exile library cards with ingest.
 Barging Sergeant
+Benthic Infiltrator
 Blade Instructor
 Boros Challenger
 Broodbirth Viper
 Caller of the Pack
 Conclave Evangelist
+Culling Drone
 Dalek Squadron
 Enraged Revolutionary
 Goblin Banneret
@@ -18,12 +20,14 @@ Lingering Tormentor
 Marchesa's Emissary
 Marchesa's Infiltrator
 Marchesa's Smuggler
+Mist Intruder
 Parhelion Patrol
 Putrid Goblin
 Rendclaw Trow
 Restless Apparition
 Safehold Elite
 Scuzzback Marauders
+Sludge Crawler
 Sumala Rumblers
 Sunhome Stalwart
 Tabaxi Toucaneers
