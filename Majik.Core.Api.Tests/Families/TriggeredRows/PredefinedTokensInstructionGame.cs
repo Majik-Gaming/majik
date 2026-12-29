@@ -12,7 +12,7 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
     internal override bool MakesDamageCountedTokens(string words) =>
         words.StartsWith("create that many ", StringComparison.Ordinal);
 
-    internal override bool UsesOnlyController(string words) => PredefinedTokenWords.Read(words) is not null;
+    internal override bool IsControllerOnlyInstruction(string words) => PredefinedTokenWords.Read(words) is not null;
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head)

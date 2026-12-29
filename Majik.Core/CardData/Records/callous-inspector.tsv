@@ -1,0 +1,5 @@
+card	line	proved by	text
+Callous Inspector	hash	c95fac1ea45b07d5	
+Callous Inspector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Soldier 1/1
+Callous Inspector	1	family:combat-keyword(menace)	Menace
+Callous Inspector	2	family:triggered(watched-event;When ~ dies^ it deals 1 damage to you. Create a Clue token.)	When this creature dies, it deals 1 damage to you. Create a Clue token.

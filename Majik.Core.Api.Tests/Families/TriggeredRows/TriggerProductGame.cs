@@ -93,10 +93,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// <summary>Why these words cannot be played after this head, independent of the runtime product.</summary>
     internal virtual string? Excludes(TriggerEventGame at, string head, string words) => null;
 
-    internal virtual bool UsesOnlyController(string words) => false;
+    internal virtual bool IsControllerOnlyInstruction(string words) => false;
 
     internal virtual string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
-        UsesOnlyController(words) && at is (AttachedCombatDamageEventGame or EachStepEventGame or SelfCastEventGame
+        IsControllerOnlyInstruction(words) && at is (AttachedCombatDamageEventGame or EachStepEventGame or SelfCastEventGame
             or SelfAttackWithAnotherBearerEventGame or WatchedEntersOrAttacksEventGame or YourFirstMainPhaseEventGame)
                 ? null : at.Excludes(this, head, words);
 
