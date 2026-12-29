@@ -223,6 +223,32 @@ public sealed partial class QuotedTokenInAGameTests
         Assert.Equal(2, spawns.Count(spawn => spawn.IsPresentOnBattlefield));
     }
 
+    // CR 702.30a: Acridian's echo is {1}{G}. The Spawns entered first and only fill what the lands lack.
+    [Theory]
+    [InlineData(true, 2, 3)]
+    [InlineData(true, 1, 2)]
+    [InlineData(false, 2, 3)]
+    [InlineData(false, 1, 2)]
+    public async Task BothBotsPayEchoFromTheirLandsFirst(bool shipped, int forests, int spawnsLeft)
+    {
+        using var game = Table(4, "Emrakul's Hatcher");
+        var you = game.Alice;
+        game.Enter(you, "Emrakul's Hatcher");
+        await game.ResolveAsync();
+        var spawns = Tokens(game).ToArray();
+        for (var i = 0; i < forests; i++) game.Place(you, "Forest");
+        var acridian = game.Place(you, "Acridian");
+        game.SetAgent(you, shipped ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+        game.SetTurn(you);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, acridian.Zone);
+        Assert.Equal(spawnsLeft, spawns.Count(spawn => spawn.IsPresentOnBattlefield));
+        Assert.All(you.Zones.Battlefield.CardsView.OfType<Land>(), land => Assert.True(land.IsTapped));
+    }
+
     // CR 605.3a: the Spawn's ability has no {T}, so a tapped one counts when the bot looks for what it can cast.
     [Theory]
     [InlineData(true)]
