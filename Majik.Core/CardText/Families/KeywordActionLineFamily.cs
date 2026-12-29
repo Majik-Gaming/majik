@@ -212,13 +212,30 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
     }
 }
 
-/// <summary>Scry and surveil: the line about the permanent's own entry or death has a definition form, the triggered frame of
-/// the product (CR 603.2), which the triggered family writes. The other lines of the family have none.</summary>
-public abstract class LibraryLookLineFamily : KeywordActionLineFamily
+/// <summary>Scry and surveil as a spell paragraph or as a permanent's own entry or death trigger
+/// (CR 603.2, 608.2c, 701.22, 701.25).</summary>
+public abstract class LibraryLookLineFamily : KeywordActionLineFamily, IAbilitySourceWriter
 {
     private readonly LibraryOperation _operation;
 
     private protected LibraryLookLineFamily(string action, LibraryOperation operation) : base(action) => _operation = operation;
+
+    public override SpellDef? DefineSpell(LineReading reading)
+    {
+        if (reading is not { Self: null, Rest: null } || TryRender(reading) is not { } words) return null;
+        var phrase = new Phrase(SliceInfo.Lower(words[..^1])) { AsStep = true };
+        return Grammar.Engine.Start().Read<EffectDef.LibraryLook>(NodeKind.Effect, phrase) is { } instruction
+            ? new SpellDef(default, instruction) : null;
+    }
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
+    {
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.LibraryLook { Count: QuantityDef.Fixed { Value: > 0 } count } look }
+            || look.Operation != _operation || count.Value > Action.MaxAmount) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        return look.SourceIn(writer) is { } source
+            ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces]) : null;
+    }
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {

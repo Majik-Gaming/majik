@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   then scries 1 for the caster (CR 701.22).
 /// - Scry decision is sourced from the registered <see cref="IPlayerAgent"/>
 ///   when available; falls back to "all-bottom" when no agent is registered
-///   (same posture as <see cref="OptFactory"/> / <see cref="SerumVisionsFactory"/>).
+///   (same posture as <c>Opt</c> / <see cref="SerumVisionsFactory"/>).
 /// - Empty library: scry short-circuits (peek returns empty list) — no throw.
 /// </summary>
 [CardName("Dissolve")]
@@ -92,7 +92,7 @@ public static class DissolveFactory
                         // of the library or leave it on top. Decision sourced
                         // from the registered agent when available; otherwise
                         // the pre-agent default sends the peeked card to the
-                        // bottom (same fallback as OptFactory / SerumVisionsFactory).
+                        // bottom (same fallback as Opt / SerumVisionsFactory).
                         await ScryAction.RunAsync(caster, 1, ctx).ConfigureAwait(false);
                     }),
                 };

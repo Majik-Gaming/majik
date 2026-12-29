@@ -1,0 +1,4 @@
+# Removal and token spells can scry or surveil after their first instruction.
+Deadly Visit
+Guiding Bolt
+Muse's Encouragement

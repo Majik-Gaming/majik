@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///      from the caster's <see cref="IPlayerAgent.ChooseScryDecisionAsync"/>
 ///      (passed in as <paramref name="agent"/>); with no agent the peeked
 ///      card is sent to the bottom (pre-agent default, matching
-///      <see cref="OptFactory"/> / Preordain).
+///      <c>Opt</c> / Preordain).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Forced reveal-then-pick prompt UI</b>: the agent gets the creature
@@ -94,7 +94,7 @@ public static class HarshScrutinyFactory
     /// (intent <see cref="BotIntent.HandHate"/>) and the Scry 1 decision.
     /// When null, the pick falls back to the first creature card and the
     /// scry sends the peeked card to the bottom (pre-agent defaults — parity
-    /// with <see cref="DespiseFactory"/> / <see cref="OptFactory"/>).</param>
+    /// with <see cref="DespiseFactory"/> / <c>Opt</c>).</param>
     /// <param name="eventBus">Optional event bus for publishing
     /// <see cref="CardRevealedEvent"/> per revealed card. No-op when null.</param>
     public static SpellDefinition BuildSpellDefinition(

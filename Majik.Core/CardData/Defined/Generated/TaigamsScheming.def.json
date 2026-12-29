@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TaigamsScheming", "name": "Taigam's Scheming",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 5}}
+  }]}
+}

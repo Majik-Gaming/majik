@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deadly Visit	hash	129857c816a578cf	
+Deadly Visit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Deadly Visit	1	SpellParagraphsInAGameTests.TheFirstParagraphResolvesBeforeLookingAtTheLibrary, family:destroy-target(creature)	Destroy target creature.
+Deadly Visit	2	SpellParagraphsInAGameTests.TheFirstParagraphResolvesBeforeLookingAtTheLibrary, family:surveil(you;2)	Surveil 2.

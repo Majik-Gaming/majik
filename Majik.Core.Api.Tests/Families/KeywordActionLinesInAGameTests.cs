@@ -137,6 +137,8 @@ public sealed class KeywordActionLinesInAGameTests
         if ((row.OracleText ?? "").Contains("Target creature gets", StringComparison.Ordinal)
             || (row.OracleText ?? "").Contains("Return target creature to its owner's hand", StringComparison.Ordinal))
             targets.Add(game.Place(game.Bob, "Grizzly Bears"));
+        if ((row.OracleText ?? "").Contains("Destroy target creature", StringComparison.Ordinal))
+            targets.Add(game.Place(game.Bob, "Craw Wurm"));
 
         var land = row.TypeLine.Contains("Land", StringComparison.Ordinal);
         var card =game.Place(game.Alice, row.Name, way == Way.Dies ? ZoneType.Battlefield : ZoneType.Hand);

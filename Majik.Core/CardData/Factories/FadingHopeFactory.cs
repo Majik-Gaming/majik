@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///      the standard <see cref="ScryAction"/> pipeline — the registered
 ///      <see cref="IPlayerAgent"/> decides whether to bottom the peeked card;
 ///      with no agent registered the pre-agent default bottoms it (same
-///      posture as <see cref="OptFactory"/>).
+///      posture as <c>Opt</c>).
 /// </summary>
 [CardName("Fading Hope")]
 public static class FadingHopeFactory
@@ -123,7 +123,7 @@ public static class FadingHopeFactory
         // controller looks at the top card and may put it on the bottom.
         // Reuse the standard ScryAction N=1 pipeline so registered agents drive
         // the decision; with no agent the pre-agent default bottoms the card
-        // (same posture as OptFactory).
+        // (same posture as Opt).
         if (manaValue <= 3)
         {
             await ScryAction.RunAsync(caster, 1, ctx).ConfigureAwait(false);

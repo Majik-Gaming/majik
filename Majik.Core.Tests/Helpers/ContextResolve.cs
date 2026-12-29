@@ -1,7 +1,10 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Tests.Helpers;
 
@@ -16,6 +19,17 @@ namespace Majik.Core.Tests.Helpers;
 /// </summary>
 public static class ContextResolve
 {
+    /// <summary>Exercise a named spell's detached resolution, including the fallback when no agent is registered.</summary>
+    internal static void ResolveUntargetedSpell(string name, Player controller)
+    {
+        var card = NamedCardFactory.Create(name, controller);
+        var resolve = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared)!;
+        var spell = resolve(card, controller, null) ?? throw new InvalidOperationException($"{name} has no spell definition.");
+        var context = ResolutionContext.For(controller, AgentRegistry.Get(controller), game: null, chosenTargets: null);
+        var chosen = new ChosenSpellParams(null, null, [], PaymentPlan.Empty);
+        foreach (var effect in spell.EffectFactory(chosen)) effect.ExecuteAsync(context).AsTask().GetAwaiter().GetResult();
+    }
+
     /// <summary>
     /// Build a minimal live <see cref="GameContext"/> over <paramref name="players"/>
     /// with <paramref name="controller"/> as self / active player.
