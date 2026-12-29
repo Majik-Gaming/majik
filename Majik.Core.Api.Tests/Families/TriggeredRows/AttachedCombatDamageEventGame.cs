@@ -13,8 +13,16 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal override string? CannotChangeSource => "CR 201.5: the fixture is an attachment, and the hit identifies its bearer.";
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        head == Equipped || words != JoinedInstructionGame.LifeThenReturn
-            ? null : "CR 608.2b: the life gain with its optional return is proved for Equipment.";
+        head != Equipped && words == JoinedInstructionGame.LifeThenReturn
+            ? "CR 608.2b: the life gain with its optional return is proved for Equipment."
+            : MakesTokenCopies(then, words);
+
+    /// <summary>The attached events offer no copied token: the attachment is no creature and a copy could carry the
+    /// event (CR 111.3, 707.2).</summary>
+    internal static string? MakesTokenCopies(TriggerInstructionGame then, string words) =>
+        then.Id == "token-copy" || words == "populate" || then.Id == "instead-if" && words.Contains("copy", StringComparison.Ordinal)
+            ? "CR 707.2: no token copy is proved for an attached creature's damage."
+            : null;
 
     internal override bool NamesPlayer(string head) => true;
 

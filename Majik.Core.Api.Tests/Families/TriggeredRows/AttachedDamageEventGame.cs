@@ -18,8 +18,9 @@ internal sealed class AttachedDamageEventGame : TriggerEventGame
     internal override string? CannotChangeSource => "CR 201.5: the fixture is an attachment, and the hit identifies its bearer.";
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words != JoinedInstructionGame.LifeThenReturn
-            ? null : "CR 608.2b: the life gain with its optional return is proved for combat damage.";
+        words == JoinedInstructionGame.LifeThenReturn
+            ? "CR 608.2b: the life gain with its optional return is proved for combat damage."
+            : AttachedCombatDamageEventGame.MakesTokenCopies(then, words);
 
     internal override bool NamesPlayer(string head) => true;
 

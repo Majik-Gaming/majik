@@ -23,6 +23,7 @@ internal sealed class AttachedCombatDamageRow : TriggerEventRow
 internal sealed class AttachedDamageRow : TriggerEventRow
 {
     internal override string Id => "attached-damage";
+    internal override bool ReservesRecords => true;
 
     internal override TriggerOffer Offers(TriggerDef trigger) => AttachedCombatDamageRow.AttachedOffers;
 
