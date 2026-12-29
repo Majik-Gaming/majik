@@ -207,7 +207,9 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)WithDiscardCast()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
             .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
-            .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0])));
+            .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0]))
+            // Played paragraph by paragraph in SpellParagraphsInAGameTests, as LineGame says.
+            .Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium)));
 
     public static TheoryData<string> WithDiscardCast() => [.. Family.PlayedCards().Where(name =>
     {
