@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SupportiveParents", "name": "Supportive Parents",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Citizen"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "tap": false,
+      "materialCost": {"$type": "TapPermanents", "noun": "creatures", "count": 2}
+    }]
+  }]}
+}

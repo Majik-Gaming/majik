@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saruli Caretaker	hash	b16a239e3d43c528	
+Saruli Caretaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Dryad 0/3
+Saruli Caretaker	1	family:combat-keyword(defender)	Defender
+Saruli Caretaker	2	family:material-for-mana({T}%2C Tap an untapped creature you control: Add one mana of any color.)	{T}, Tap an untapped creature you control: Add one mana of any color.

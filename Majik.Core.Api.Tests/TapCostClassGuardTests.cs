@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -228,7 +229,9 @@ public sealed class TapCostClassGuardTests
             .Select(c => c.Name)
             .ToList();
 
-        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Should().BeEmpty(
+        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Where(name =>
+            NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability =>
+                ability is TapManaDef { MaterialCost: CostDef.TapPermanents })) != true).Should().BeEmpty(
             "a new card that taps untapped permanents as a cost is added to this guard");
     }
 

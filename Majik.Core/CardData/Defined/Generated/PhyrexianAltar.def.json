@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PhyrexianAltar", "name": "Phyrexian Altar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "tap": false,
+      "materialCost": {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }
+    }]
+  }]}
+}

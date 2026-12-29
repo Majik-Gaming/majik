@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HoldoutSettlement", "name": "Holdout Settlement",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "materialCost": {"$type": "TapPermanents", "noun": "creature", "count": 1}
+      }
+    ]
+  }]}
+}

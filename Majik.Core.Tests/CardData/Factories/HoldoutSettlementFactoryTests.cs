@@ -1,7 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Zones;
+using Majik.Core.Costs;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +13,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="HoldoutSettlementFactory"/>.
+/// Unit tests for <c>Holdout Settlement</c>.
 ///
 /// Oracle text (verified against Scryfall):
 ///   "{T}: Add {C}.
@@ -33,6 +34,13 @@ public class HoldoutSettlementFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
 
+    private Land CreateSource()
+    {
+        var source = (Land)NamedCardFactory.Create("Holdout Settlement", _alice);
+        source.SetZone(ZoneType.Battlefield);
+        return source;
+    }
+
     private Creature ReadyBear()
     {
         var bear = new Creature("Bear", "1G", 2, 2);
@@ -50,7 +58,7 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_Identity()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
 
         land.Name.Should().Be("Holdout Settlement");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -74,12 +82,12 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_HasColorlessManaAbility_ProducesC()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
 
         // The plain {C} ability is the one mana ability that is NOT a
-        // HoldoutSettlementManaAbility (those are the five coloured ones).
+        // ability with an extra cost (those are the five coloured ones).
         var colorless = land.Abilities.OfType<ManaAbility>()
-            .Single(a => a is not HoldoutSettlementManaAbility);
+            .Single(a => !a.HasAdditionalCost);
 
         colorless.CanActivate().Should().BeTrue("the land is untapped and {C} needs no other cost");
         var mana = colorless.Activate();
@@ -97,11 +105,11 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_ColorlessAbility_NeedsNoCreature()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
 
         // No creatures in play at all.
         var colorless = land.Abilities.OfType<ManaAbility>()
-            .Single(a => a is not HoldoutSettlementManaAbility);
+            .Single(a => !a.HasAdditionalCost);
 
         colorless.CanActivate().Should()
             .BeTrue("{T}: Add {C} has no tap-a-creature additional cost");
@@ -114,9 +122,9 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_HasFiveAnyColorManaAbilities()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
 
-        land.Abilities.OfType<HoldoutSettlementManaAbility>().Should().HaveCount(5);
+        land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Should().HaveCount(5);
     }
 
     [Theory]
@@ -127,10 +135,10 @@ public class HoldoutSettlementFactoryTests
     [InlineData("G")]
     public void HoldoutSettlement_HasOneAbilityPerColor(string colorPip)
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
 
-        land.Abilities.OfType<HoldoutSettlementManaAbility>()
-            .Should().ContainSingle(a => a.ColorPip == colorPip);
+        land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
+            .Should().ContainSingle(a => a.ManaGenerated.ToBraceString() == $"{{{colorPip}}}");
     }
 
     // -----------------------------------------------------------------------
@@ -140,12 +148,12 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_TapForBlue_TapsLandAndCreature_ProducesU()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
         var bear = ReadyBear();
 
-        var blue = land.Abilities.OfType<HoldoutSettlementManaAbility>()
-            .Single(a => a.ColorPip == "U");
-        blue.TapChoice.Target = bear;
+        var blue = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
+            .Single(a => a.ManaGenerated.ToBraceString() == "{" + "U" + "}");
+        ((ITapChoiceCost)blue.ExtraCost!.Component!).ChooseTapped([bear]);
 
         blue.CanActivate().Should().BeTrue();
         var mana = blue.Activate();
@@ -159,11 +167,11 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_FallsBack_ToFirstEligibleCreature_WhenNoTargetSet()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
         var bear = ReadyBear();
 
-        var green = land.Abilities.OfType<HoldoutSettlementManaAbility>()
-            .Single(a => a.ColorPip == "G");
+        var green = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
+            .Single(a => a.ManaGenerated.ToBraceString() == "{" + "G" + "}");
 
         // Target intentionally unset — deterministic first-eligible fallback.
         var mana = green.Activate();
@@ -179,9 +187,9 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_AnyColor_CannotActivate_WhenNoOtherCreature()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
 
-        var any = land.Abilities.OfType<HoldoutSettlementManaAbility>().First();
+        var any = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).First();
         any.CanActivate().Should().BeFalse(
             "the tap-an-untapped-creature cost cannot be paid without an eligible creature");
     }
@@ -189,25 +197,25 @@ public class HoldoutSettlementFactoryTests
     [Fact]
     public void HoldoutSettlement_AnyColor_CannotActivate_WhenLandTapped()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
         ReadyBear();
         land.Tap();
 
-        var any = land.Abilities.OfType<HoldoutSettlementManaAbility>().First();
+        var any = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).First();
         any.CanActivate().Should().BeFalse("the land itself must be untapped to pay {T}");
     }
 
     [Fact]
     public void HoldoutSettlement_AnyColor_CanTapACreatureThatJustArrived()
     {
-        var land = HoldoutSettlementFactory.Create(_alice);
+        var land = CreateSource();
         var sick = new Creature("Wurm", "5G", 5, 5);
         sick.SetOwner(_alice);
         sick.SetController(_alice);
         _alice.Zones.Battlefield.AddCard(sick);
         // Summoning sickness is the default on Permanent — do NOT clear.
 
-        var any = land.Abilities.OfType<HoldoutSettlementManaAbility>().First();
+        var any = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).First();
         any.CanActivate().Should().BeTrue(
             "CR 302.6 limits only {{T}} and {{Q}} costs of the creature itself");
     }

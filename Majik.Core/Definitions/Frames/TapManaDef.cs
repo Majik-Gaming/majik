@@ -151,6 +151,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     private ManaAbility BuildMaterial(Permanent source, Player controller, ManaCost mana, CostDef material, Action<Player> pay) =>
         new(source, controller, mana, ManaRead.Cost(() => source.IsPresentOnBattlefield && (!Tap || !source.IsTapped)), pay, tapsAsCost: Tap)
         {
+            SacrificeChoiceCost = ManaAbilityCosts.DeclaredFor(pay)?.Component as ISacrificeChoiceCost,
             RebuildFor = (copy, you) => BuildMaterial(copy, you, mana, material, MaterialPayer(copy, you, material)),
         };
 

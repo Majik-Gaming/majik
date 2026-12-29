@@ -1,7 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Zones;
+using Majik.Core.Costs;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +13,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="SurvivorsEncampmentFactory"/>.
+/// Unit tests for <c>Survivors' Encampment</c>.
 ///
 /// Survivors' Encampment (Hour of Devastation) is the functional twin of
 /// Holdout Settlement — a Land — Desert. Oracle text (verified against
@@ -33,6 +34,13 @@ public class SurvivorsEncampmentTests
 {
     private readonly Player _alice = new("Alice", 20);
 
+    private Land CreateSource()
+    {
+        var source = (Land)NamedCardFactory.Create("Survivors' Encampment", _alice);
+        source.SetZone(ZoneType.Battlefield);
+        return source;
+    }
+
     private Creature ReadyBear()
     {
         var bear = new Creature("Bear", "1G", 2, 2);
@@ -50,7 +58,7 @@ public class SurvivorsEncampmentTests
     [Fact]
     public void SurvivorsEncampment_Identity()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
 
         land.Name.Should().Be("Survivors' Encampment");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -75,10 +83,10 @@ public class SurvivorsEncampmentTests
     [Fact]
     public void SurvivorsEncampment_HasColorlessManaAbility()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
 
         land.Abilities.OfType<ManaAbility>()
-            .Where(m => m is not SpringleafDrumManaAbility)
+            .Where(m => !m.HasAdditionalCost)
             .Should().ContainSingle(m => m.ManaGenerated.Generic == 1
                 && m.ManaGenerated.White == 0
                 && m.ManaGenerated.Blue == 0
@@ -91,10 +99,10 @@ public class SurvivorsEncampmentTests
     [Fact]
     public void SurvivorsEncampment_ColorlessMana_TapsLand_NeedsNoCreature()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
 
         var colorless = land.Abilities.OfType<ManaAbility>()
-            .First(m => m is not SpringleafDrumManaAbility);
+            .First(m => !m.HasAdditionalCost);
 
         colorless.CanActivate().Should().BeTrue("the {C} ability needs only the land's own {T}");
         var mana = colorless.Activate();
@@ -110,9 +118,9 @@ public class SurvivorsEncampmentTests
     [Fact]
     public void SurvivorsEncampment_HasFiveAnyColorManaAbilities()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
 
-        land.Abilities.OfType<SpringleafDrumManaAbility>().Should().HaveCount(5);
+        land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Should().HaveCount(5);
     }
 
     [Theory]
@@ -123,21 +131,21 @@ public class SurvivorsEncampmentTests
     [InlineData("G")]
     public void SurvivorsEncampment_HasOneAnyColorAbilityPerColor(string colorPip)
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
 
-        land.Abilities.OfType<SpringleafDrumManaAbility>()
-            .Should().ContainSingle(a => a.ColorPip == colorPip);
+        land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
+            .Should().ContainSingle(a => a.ManaGenerated.ToBraceString() == $"{{{colorPip}}}");
     }
 
     [Fact]
     public void SurvivorsEncampment_TapForBlue_TapsLandAndCreature_ProducesU()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
         var bear = ReadyBear();
 
-        var blue = land.Abilities.OfType<SpringleafDrumManaAbility>()
-            .Single(a => a.ColorPip == "U");
-        blue.TapChoice.Target = bear;
+        var blue = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
+            .Single(a => a.ManaGenerated.ToBraceString() == "{" + "U" + "}");
+        ((ITapChoiceCost)blue.ExtraCost!.Component!).ChooseTapped([bear]);
 
         blue.CanActivate().Should().BeTrue();
         var mana = blue.Activate();
@@ -151,9 +159,9 @@ public class SurvivorsEncampmentTests
     [Fact]
     public void SurvivorsEncampment_AnyColor_CannotActivate_WhenNoOtherCreature()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
 
-        var any = land.Abilities.OfType<SpringleafDrumManaAbility>().First();
+        var any = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).First();
         any.CanActivate().Should().BeFalse(
             "the tap-an-untapped-creature cost cannot be paid without an eligible creature");
     }
@@ -161,25 +169,25 @@ public class SurvivorsEncampmentTests
     [Fact]
     public void SurvivorsEncampment_AnyColor_CannotActivate_WhenLandTapped()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
         ReadyBear();
         land.Tap();
 
-        var any = land.Abilities.OfType<SpringleafDrumManaAbility>().First();
+        var any = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).First();
         any.CanActivate().Should().BeFalse("the land itself must be untapped to pay {T}");
     }
 
     [Fact]
     public void SurvivorsEncampment_AnyColor_CanTapACreatureThatJustArrived()
     {
-        var land = SurvivorsEncampmentFactory.Create(_alice);
+        var land = CreateSource();
         var sick = new Creature("Wurm", "5G", 5, 5);
         sick.SetOwner(_alice);
         sick.SetController(_alice);
         _alice.Zones.Battlefield.AddCard(sick);
         // Summoning sickness is the default on Permanent — do NOT clear.
 
-        var any = land.Abilities.OfType<SpringleafDrumManaAbility>().First();
+        var any = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).First();
         any.CanActivate().Should().BeTrue(
             "CR 302.6 limits only {{T}} and {{Q}} costs of the creature itself");
     }

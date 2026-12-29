@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SkirkProspector", "name": "Skirk Prospector",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}"], "tap": false,
+      "materialCost": {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+        "count": 1, "noun": "a Goblin"
+      }
+    }]
+  }]}
+}

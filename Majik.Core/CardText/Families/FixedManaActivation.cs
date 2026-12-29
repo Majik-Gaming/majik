@@ -74,14 +74,15 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         Price is null ? null : new CostDef.Mana(Price), SacrificeSelf: Sacrifice is not null, Tap: Tap, OnceEachTurn: Once,
         MaterialCost: MaterialCost);
 
-    internal static string Write(TapManaDef mana)
+    internal static string Write(TapManaDef mana, string? material = null)
     {
         var options = string.Join(", ", mana.Outputs.Select(DefinitionLiterals.Literal));
         var price = mana.Price is null ? "" : $", new CostDef.Mana({DefinitionLiterals.Literal(mana.Price.Cost)})";
         return $"WithAbility(new TapManaDef(Seq.Of({options}){price}"
             + (mana.SacrificeSelf ? ", SacrificeSelf: true" : "")
             + (mana.Tap ? "" : ", Tap: false")
-            + (mana.OnceEachTurn ? ", OnceEachTurn: true" : "") + "))";
+            + (mana.OnceEachTurn ? ", OnceEachTurn: true" : "")
+            + (material is null ? "" : $", MaterialCost: {material}") + "))";
     }
 
     internal static string OutputOf(TapManaDef mana) => FixedManaOutputRow.ParametersOf(mana.Outputs.Select(LineText.Letters).ToArray());

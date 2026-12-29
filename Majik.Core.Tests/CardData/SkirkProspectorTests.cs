@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Costs;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -32,10 +32,17 @@ public class SkirkProspectorTests
 {
     private readonly Player _alice = new("Alice", 20);
 
+    private Creature CreateSource()
+    {
+        var source = (Creature)NamedCardFactory.Create("Skirk Prospector", _alice);
+        source.SetZone(ZoneType.Battlefield);
+        return source;
+    }
+
     [Fact]
     public void SkirkProspector_Is_GoblinCreature_1_1_AtCostR()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
 
         pros.Name.Should().Be("Skirk Prospector");
         pros.ManaCost.Should().Be("{R}");
@@ -65,7 +72,7 @@ public class SkirkProspectorTests
     [Fact]
     public void SkirkProspector_HasExactlyOneManaAbility()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
         pros.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
         pros.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "mana abilities (CR 605) don't use the activated-ability infrastructure");
@@ -74,7 +81,7 @@ public class SkirkProspectorTests
     [Fact]
     public void ManaAbility_CannotActivate_WhenNoGoblinsOnBattlefield()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
         // Prospector itself NOT on the battlefield yet — no Goblin to sac.
         var mana = pros.Abilities.OfType<ManaAbility>().Single();
         mana.CanActivate().Should().BeFalse(
@@ -84,7 +91,7 @@ public class SkirkProspectorTests
     [Fact]
     public void ManaAbility_CanActivate_WhenSelfIsOnlyGoblin()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
         _alice.Zones.Battlefield.AddCard(pros);
         pros.SetZone(ZoneType.Battlefield);
 
@@ -96,7 +103,7 @@ public class SkirkProspectorTests
     [Fact]
     public void Activation_SelfOnly_SacrificesSelf_AndAddsRedMana()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
         _alice.Zones.Battlefield.AddCard(pros);
         pros.SetZone(ZoneType.Battlefield);
 
@@ -121,7 +128,7 @@ public class SkirkProspectorTests
     [Fact]
     public void Activation_PrefersOtherGoblinOverSelf()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
         _alice.Zones.Battlefield.AddCard(pros);
         pros.SetZone(ZoneType.Battlefield);
 
@@ -153,7 +160,7 @@ public class SkirkProspectorTests
         // "Sacrifice a Goblin: Add {R}." has no {T} in the printed cost —
         // Prospector should NOT be tapped by the activation (when self is
         // not the sacrificed Goblin).
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
         _alice.Zones.Battlefield.AddCard(pros);
         pros.SetZone(ZoneType.Battlefield);
 
