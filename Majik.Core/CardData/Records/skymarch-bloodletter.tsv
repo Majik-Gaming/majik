@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skymarch Bloodletter	hash	ff2a40799310dd98	
+Skymarch Bloodletter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Soldier 2/2
+Skymarch Bloodletter	1	family:combat-keyword(flying)	Flying
+Skymarch Bloodletter	2	family:triggered(watched-event;When ~ enters^ target opponent loses 1 life and you gain 1 life.)	When this creature enters, target opponent loses 1 life and you gain 1 life.

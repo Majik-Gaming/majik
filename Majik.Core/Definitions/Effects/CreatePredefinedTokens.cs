@@ -27,6 +27,8 @@ public abstract partial record EffectDef
     public sealed record CreatePredefinedTokens(
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override Cards.BotIntent Intent =>
             Creator is null ? base.Intent : base.Intent | Cards.BotIntent.BenefitsTarget;
 

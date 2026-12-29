@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dakmor Ghoul	hash	c1f7a02f0c2dce18	
+Dakmor Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie 2/2
+Dakmor Ghoul	1	family:triggered(watched-event;When ~ enters^ target opponent loses 2 life and you gain 2 life.)	When this creature enters, target opponent loses 2 life and you gain 2 life.

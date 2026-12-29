@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daily Bugle Newspaper	hash	518d3fd911a86876	
+Daily Bugle Newspaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Daily Bugle Newspaper	1	family:joined-activation(;{2}%2C {T}: Draw a card%2C then discard a card. Create a Treasure token.)	{2}, {T}: Draw a card, then discard a card. Create a Treasure token.

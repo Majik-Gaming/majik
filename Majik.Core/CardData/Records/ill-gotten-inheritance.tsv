@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ill-Gotten Inheritance	hash	8ac5a6cfff4a0b8c	
+Ill-Gotten Inheritance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Ill-Gotten Inheritance	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 1 damage to each opponent and you gain 1 life.)	At the beginning of your upkeep, this enchantment deals 1 damage to each opponent and you gain 1 life.
+Ill-Gotten Inheritance	2	family:joined-activation(;{5}{B}%2C Sacrifice this enchantment: It deals 4 damage to target opponent and you gain 4 life.)	{5}{B}, Sacrifice this enchantment: It deals 4 damage to target opponent and you gain 4 life.

@@ -11,6 +11,8 @@ public abstract partial record EffectDef
     /// <summary>CR 109.5, 119.3 and 603.3a. The ability's controller gains the evaluated amount.</summary>
     public sealed record GainLife(QuantityDef Amount) : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         internal override BotIntent Intent => BotIntent.Heal;

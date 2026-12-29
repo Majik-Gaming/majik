@@ -20,6 +20,7 @@ internal sealed class EachStepEventGame : TriggerEventGame
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is ShareKeywordsInstructionGame or ThatPlayerDrawInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
             || words == SourceCountersInstructionGame.Active
+            || then is JoinedInstructionGame && JoinedInstructionGame.OnlyController(words)
             || then is (PlayersDiscardInstructionGame or MillTriggerInstructionGame) && words.StartsWith("that player ", StringComparison.Ordinal)
             ? null : "This event proves keyword sharing, the controller's top-card reveal and search, and counts, draws and discards for the player beginning the step.";
 

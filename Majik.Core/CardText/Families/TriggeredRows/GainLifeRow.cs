@@ -6,6 +6,7 @@ namespace Majik.Core.CardText.Families;
 internal sealed class GainLifeRow : TriggerInstructionRow
 {
     internal override string Id => "gain-life";
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: > 0 } };
 }

@@ -51,7 +51,6 @@ Birthing Ritual	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Birthing Ritual	ZoneService	Factory:owner/name/args	SultaiMidrange	-
 Blade of the Bloodchief	ReplacementBus	Factory:owner/name/args	-	-
 Blade of the Bloodchief	TriggerManager	Factory:owner/name/args	-	-
-Blood Artist	TriggerManager	Factory:owner/name/args	-	-
 Bloodbraid Marauder	TriggerManager	Factory:effects	-	-
 Bloodchief Ascension	TriggerManager	Factory:owner/name/args	-	-
 Bloodhall Priest	TriggerManager	Factory:owner/name/args	-	-
@@ -197,7 +196,6 @@ Favored Hoplite	ReplacementBus	Factory:owner/name/args	-	-
 Favored Hoplite	TriggerManager	Factory:owner/name/args	-	-
 Fblthp, the Lost	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Fear of Falling	TriggerManager	Factory:owner/name/args	-	-
-Fear of Lost Teeth	TriggerManager	Factory:owner/name/args	-	-
 Fear of Missing Out	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of the Dark	ContinuousEffectsService	Factory:owner/name/args	-	-
 Fear of the Dark	TriggerManager	Factory:owner/name/args	-	-
@@ -377,7 +375,6 @@ Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-
 Metalwork Colossus	ZoneService	Factory:owner/name/args	-	-
-Midnight Reaper	TriggerManager	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ContinuousEffectsService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
@@ -562,8 +559,6 @@ Skullcap Snail	TriggerManager	Factory:owner/name/args	-	-
 Skyclave Apparition	TriggerManager	Factory:owner/name/args	-	-
 Slickshot Show-Off	ContinuousEffectsService	Factory:owner/name/args	Prowess	-
 Slickshot Show-Off	TriggerManager	Factory:owner/name/args	Prowess	-
-Sling-Gang Lieutenant	TriggerManager	Factory:owner/name/args	-	-
-Sling-Gang Lieutenant	ZoneService	Factory:owner/name/args	-	-
 Sliver Legion	ContinuousEffectsService	Factory:owner/name/args	-	effect:SliverLegionAnthemEffect
 Sliver Legion	Players	Factory:owner/name/args	-	effect:SliverLegionAnthemEffect
 Slogurk, the Overslime	TriggerManager	Factory:owner/name/args	-	-

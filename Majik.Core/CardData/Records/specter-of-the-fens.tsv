@@ -1,0 +1,5 @@
+card	line	proved by	text
+Specter of the Fens	hash	3294f017a9323a29	
+Specter of the Fens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Specter 2/3
+Specter of the Fens	1	family:combat-keyword(flying)	Flying
+Specter of the Fens	2	family:joined-activation(;{5}{B}: Target opponent loses 2 life and you gain 2 life.)	{5}{B}: Target opponent loses 2 life and you gain 2 life.

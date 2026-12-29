@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderscape Master	hash	77787a7893ae0ad9	
+Thunderscape Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Wizard 2/2
+Thunderscape Master	1	family:joined-activation(;{B}{B}%2C {T}: Target player loses 2 life and you gain 2 life.)	{B}{B}, {T}: Target player loses 2 life and you gain 2 life.
+Thunderscape Master	2	family:pump-activation(group;{G}{G}%2C {T}: Creatures you control get +2/+2 until end of turn.)	{G}{G}, {T}: Creatures you control get +2/+2 until end of turn.
