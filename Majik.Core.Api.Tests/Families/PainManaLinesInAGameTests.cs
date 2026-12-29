@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
@@ -15,11 +16,11 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// majik.project#124 — the family of printed lines that are wholly
-/// "{T}: Add {X} or {Y}. This [land|artifact] deals 1 damage to you." (the
-/// pain lands and the Talismans): a mana ability whose resolution also has its
+/// "{T}: Add [mana]. This [land|artifact|creature] deals N damage to you." (the
+/// pain lands and the Talismans, Ancient Tomb): a mana ability whose resolution also has its
 /// source deal damage to its controller (CR 605.1a, 120.3). Every card with a
 /// definition that prints the line is played in a real game once for each
-/// colour: it adds exactly that mana, it is the source of 1 damage to its
+/// choice of mana: it adds exactly that mana, it is the source of N damage to its
 /// controller and to nobody else, and nothing uses the stack. The card's
 /// painless "{T}: Add {C}." is the tap-for-mana family's line. The citation
 /// is <c>family:tap-for-mana-and-damage(R or W;1)</c>.
@@ -40,10 +41,13 @@ public sealed class PainManaLinesInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task EveryPainManaLine_AddsOneOfItsColours_AndDealsItsControllerOneDamage(string name)
+    public async Task EveryPainManaLine_AddsOneOfItsChoices_AndDealsItsControllerItsDamage(string name)
     {
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
-        foreach (var colour in line.Parameters.Split(';')[0].Split(" or "))
+        var parts = line.Parameters.Split(';');
+        var choices = FixedManaOutputRow.Options(parts[0]);
+        var amount = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var colour in choices)
         {
             using var game = new TestGame();
             var card = (Permanent)game.Place(game.Alice, name);
@@ -59,8 +63,8 @@ public sealed class PainManaLinesInAGameTests
             var dealt = damage.Should().ContainSingle($"{name} deals damage once").Subject;
             dealt.SourceCard.Should().BeSameAs(card, $"{name} itself is the source of the damage (CR 120.3)");
             dealt.TargetPlayer.Should().Be(game.Alice, "the damage is dealt to its controller");
-            dealt.Amount.Should().Be(1);
-            (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((19, 20), "damage dealt to a player makes that player lose that much life (CR 120.3a)");
+            dealt.Amount.Should().Be(amount);
+            (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20 - amount, 20), "damage dealt to a player makes that player lose that much life (CR 120.3a)");
             game.Services.Stack.GetAll().Should().BeEmpty("a mana ability does not use the stack, whatever else it does (CR 605.1a, 605.3b)");
             card.Zone.Should().Be(ZoneType.Battlefield);
 
@@ -68,14 +72,14 @@ public sealed class PainManaLinesInAGameTests
             foreach (var again in card.Abilities.OfType<IManaAbility>().ToList())
                 await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(card, again));
             game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(mana));
-            game.Alice.LifeTotal.Should().Be(19);
+            game.Alice.LifeTotal.Should().Be(20 - amount);
         }
 
         // The card's other mana, if it prints any, deals no damage.
         using (var game = new TestGame())
         {
             var card = (Permanent)game.Place(game.Alice, name);
-            var printed = line.Parameters.Split(';')[0].Split(" or ").Select(ManaCost.Parse).ToList();
+            var printed = choices.Select(ManaCost.Parse).ToList();
             var painless = card.Abilities.OfType<ManaAbility>().FirstOrDefault(a => !printed.Contains(a.ManaGenerated));
             if (painless is not null)
             {
