@@ -1,0 +1,5 @@
+card	line	proved by	text
+Turn Against	hash	d49b106f77a5bd20	
+Turn Against	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Turn Against	1	family:devoid(devoid)	Devoid
+Turn Against	2	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.

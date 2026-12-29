@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oblivion Strike	hash	96d90a8c6d9d8de2	
+Oblivion Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Oblivion Strike	1	family:devoid(devoid)	Devoid
+Oblivion Strike	2	family:targeted-removal-spell(exile;target creature)	Exile target creature.

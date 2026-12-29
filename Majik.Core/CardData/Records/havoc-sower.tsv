@@ -1,0 +1,5 @@
+card	line	proved by	text
+Havoc Sower	hash	b26e684c50d82818	
+Havoc Sower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Eldrazi Drone 3/3
+Havoc Sower	1	family:devoid(devoid)	Devoid
+Havoc Sower	2	family:pump-until-end-of-turn(fixed-self-toughness;2;1;{1}{C})	{1}{C}: This creature gets +2/+1 until end of turn.

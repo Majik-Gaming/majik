@@ -1,0 +1,5 @@
+card	line	proved by	text
+Horribly Awry	hash	8efc6792f89176e0	
+Horribly Awry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Horribly Awry	1	family:devoid(devoid)	Devoid
+Horribly Awry	2	family:spell-instruction(counter;counter target creature spell with mana value 4 or less. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target creature spell with mana value 4 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
