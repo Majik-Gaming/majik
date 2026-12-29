@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sultai Skullkeeper	hash	23f42f36903ef7be	
+Sultai Skullkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Snake Shaman 2/1
+Sultai Skullkeeper	1	family:mill(you;2;this enters)	When this creature enters, mill two cards.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screeching Silcaw	hash	013e05b970c3c4c5	
+Screeching Silcaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/2
+Screeching Silcaw	1	family:combat-keyword(flying)	Flying
+Screeching Silcaw	2	family:triggered(watched-event;Metalcraft — Whenever ~ deals combat damage to a player^ if you control three or more artifacts^ that player mills four cards.)	Metalcraft — Whenever this creature deals combat damage to a player, if you control three or more artifacts, that player mills four cards.

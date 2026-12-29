@@ -164,7 +164,7 @@ internal static class ConditionArrangement
         };
     }
 
-    private static Action SetHand(TestGame game, Player player, int count)
+    internal static Action SetHand(TestGame game, Player player, int count)
     {
         var parked = player.Zones.Hand.GetCards().OfType<Card>().Skip(count).ToArray();
         var made = new List<Card>();

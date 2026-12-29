@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burrowing Razormaw	hash	61c3e156fb670ebc	
+Burrowing Razormaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Beast 4/2
+Burrowing Razormaw	1	family:mill(you;4;this dies)	When this creature dies, mill four cards.
