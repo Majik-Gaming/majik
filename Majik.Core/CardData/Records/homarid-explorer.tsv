@@ -1,0 +1,4 @@
+card	line	proved by	text
+Homarid Explorer	hash	6ebeaa71f6523728	
+Homarid Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Homarid Scout 3/3
+Homarid Explorer	1	family:triggered(watched-event;When ~ enters^ target player mills four cards.)	When this creature enters, target player mills four cards.

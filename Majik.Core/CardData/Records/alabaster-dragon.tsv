@@ -1,0 +1,5 @@
+card	line	proved by	text
+Alabaster Dragon	hash	6cc8d98c7e839a27	
+Alabaster Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Dragon 4/4
+Alabaster Dragon	1	family:combat-keyword(flying)	Flying
+Alabaster Dragon	2	family:triggered(watched-event;When ~ dies^ shuffle it into its owner's library.)	When this creature dies, shuffle it into its owner's library.

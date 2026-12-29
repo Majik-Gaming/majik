@@ -1,0 +1,5 @@
+card	line	proved by	text
+Doc Ock's Henchmen	hash	59923e2928dd48af	
+Doc Ock's Henchmen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Villain 2/1
+Doc Ock's Henchmen	1	family:flash(this)	Flash
+Doc Ock's Henchmen	2	family:triggered(watched-event;Whenever ~ attacks^ it connives.)	Whenever this creature attacks, it connives.

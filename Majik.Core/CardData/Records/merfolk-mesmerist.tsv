@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merfolk Mesmerist	hash	26233916a206efd0	
+Merfolk Mesmerist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 1/2
+Merfolk Mesmerist	1	family:simple-activation(players-mill;{U}%2C {T}: Target player mills two cards.)	{U}, {T}: Target player mills two cards.

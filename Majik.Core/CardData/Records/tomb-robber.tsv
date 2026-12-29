@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tomb Robber	hash	16a4d22ce14b15e3	
+Tomb Robber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Pirate 1/1
+Tomb Robber	1	family:combat-keyword(menace)	Menace
+Tomb Robber	2	family:simple-activation(keyword-action;{1}%2C Discard a card: This creature explores.)	{1}, Discard a card: This creature explores.

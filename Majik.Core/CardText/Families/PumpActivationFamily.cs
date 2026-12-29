@@ -113,7 +113,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
     private static bool Accepts(ActivatedAbilityDef frame, bool checkEarlier = true)
     {
         if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.CostsLess is not null
-            || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { } change
+            || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { Amount: null } change
             || change.Who is Affected.AttachedHost || TurnChangeRows.DurationFirst(frame.Effect)
             || checkEarlier && OwnedElsewhere(frame))
             return false;

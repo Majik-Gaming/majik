@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iceberg Cancrix	hash	70df22e2c0b5ae18	
+Iceberg Cancrix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Snow Creature — Crab 0/4
+Iceberg Cancrix	1	family:triggered(watched-event;Whenever another snow permanent you control enters^ you may have target player mill two cards.)	Whenever another snow permanent you control enters, you may have target player mill two cards.

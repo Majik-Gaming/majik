@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grinding Station	hash	7f5e0db6ca264b09	
+Grinding Station	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Grinding Station	1	family:simple-activation(players-mill;{T}%2C Sacrifice an artifact: Target player mills three cards.)	{T}, Sacrifice an artifact: Target player mills three cards.
+Grinding Station	2	family:triggered(watched-event;Whenever an artifact enters^ you may untap ~.)	Whenever an artifact enters, you may untap this artifact.

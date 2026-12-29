@@ -48,7 +48,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
 
     private static readonly string[] ExpectedLimited =
     [
-        "Boreal Centaur", "Darkthicket Wolf", "Frilled Oculus", "Frilled Sandwalla", "Frostwalla", "Ghor-Clan Bloodscale",
+        "Boreal Centaur", "Darkthicket Wolf", "Festerleech", "Frilled Oculus", "Frilled Sandwalla", "Frostwalla", "Ghor-Clan Bloodscale",
         "Knight of the Skyward Eye", "Kraven's Cats", "Mindful Biomancer", Rootwalla, "Setessan Griffin", "Snarling Wolf", "Stalking Drone",
         "Twinblade Slasher", "Viashino Slaughtermaster",
     ];

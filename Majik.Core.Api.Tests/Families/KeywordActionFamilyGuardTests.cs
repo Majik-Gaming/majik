@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Keywords;
 using Xunit;
 using Xunit.Abstractions;
@@ -70,16 +71,25 @@ public sealed class KeywordActionFamilyGuardTests(ITestOutputHelper output)
     [InlineData("When this land enters, surveil 1.", "family:surveil(you;1;this enters)")]
     [InlineData("When this creature enters or dies, mill three cards.", "family:mill(you;3;this enters or dies)")]
     [InlineData("When this creature enters, it explores.", "family:explore(it;1;this enters)")]
-    [InlineData("Amass Zombies 3.", "family:amass(you;3 Zombies)")]
     [InlineData("When this creature enters, amass Orcs 2.", "family:amass(you;2 Orcs;this enters)")]
     [InlineData("When this creature dies, amass Zombies 1.", "family:amass(you;1 Zombies;this dies)")]
     [InlineData("{2}{U}: Adapt 2.", "family:adapt(it;2;cost {2}{U})")]
-    [InlineData("Populate.", "family:populate(you;1)")]
     [InlineData("{2}{G}{W}: Populate.", "family:populate(you;1;cost {2}{G}{W})")]
     [InlineData("{1}{G}{W}, {T}: Populate.", "family:populate(you;1;cost {1}{G}{W} + {T})")]
     [InlineData("You may exert this creature as it attacks.", "family:exert(you;1;as it attacks)")]
     public void TheReader_TakesAWholeLine(string line, string citation) =>
         Cited(line).Should().Be(citation).And.NotContain(",");
+
+    /// <summary>A bare amass or populate is a spell's instruction, so the shared row reads it and no keyword reader does.</summary>
+    [Theory]
+    [InlineData("Amass Zombies 3.", "keyword-action;amass Zombies 3")]
+    [InlineData("Populate.", "keyword-action;populate")]
+    public void ABareAction_BelongsToTheSpellInstruction(string line, string parameters)
+    {
+        var spell = new CardEntity { Name = "Keyword Fixture", TypeLine = "Sorcery", OracleText = line };
+        Cited(line).Should().BeNull();
+        new InstructionSpellFamily().Read(spell, line).Should().Be(new LineReading(InstructionSpellFamily.FamilyName, parameters));
+    }
 
     private static string? Cited(string line)
     {

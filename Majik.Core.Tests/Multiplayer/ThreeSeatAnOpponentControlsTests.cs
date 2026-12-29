@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.Multiplayer;
 /// the card built by name in a real game and is claimed in
 /// <c>three-seat-proofs.tsv</c>.
 /// </summary>
-public class ThreeSeatAnOpponentControlsTests
+public partial class ThreeSeatAnOpponentControlsTests
 {
     private const OpponentWordings An = OpponentWordings.AnOpponent;
 
@@ -123,6 +123,7 @@ public class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Portable Hole", 1, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Ravenous Chupacabra", 1, An, "Grizzly Bears", false, Hit.Destroyed)]
     [ThreeSeatCase("Reflector Mage", 1, An, "Grizzly Bears", false, Hit.Returned)]
+    [ThreeSeatCase("Runaway Boulder", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
     [ThreeSeatCase("Seal Away", 2, An, "Grizzly Bears", true, Hit.Exiled)]
     [ThreeSeatCase("Static Prison", 1, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Stingscourger", 2, An, "Grizzly Bears", false, Hit.Returned)]

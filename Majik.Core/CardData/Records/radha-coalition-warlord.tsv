@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radha, Coalition Warlord	hash	845a987769bcab53	
+Radha, Coalition Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Legendary Creature — Elf Warrior 3/3
+Radha, Coalition Warlord	1	family:triggered(watched-event;Domain — Whenever ~ becomes tapped^ another target creature you control gets +X/+X until end of turn^ where X is the number of basic land types among lands you control.)	Domain — Whenever Radha becomes tapped, another target creature you control gets +X/+X until end of turn, where X is the number of basic land types among lands you control.

@@ -42,7 +42,7 @@ internal static class TapNouns
     }));
 
     /// <summary>A permanent the noun names; alternatives take turns, so "artifacts and/or creatures" gets one of each.</summary>
-    internal static Permanent Fodder(TestGame game, Player seat, string noun, int index)
+    internal static Permanent Fodder(TestGame game, Player seat, string noun, int index, bool startingToken = false)
     {
         var alternatives = Alternatives(noun);
         var words = alternatives[index % alternatives.Count];
@@ -65,8 +65,11 @@ internal static class TapNouns
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
         if (words.Contains("legendary")) definition.WithSupertype(CardSupertype.Legendary);
         if (words.Contains("snow")) definition.WithSupertype(CardSupertype.Snow);
-        var made = game.Place(seat, (Permanent)DefinitionBuild.Build(definition.Build(), seat));
-        return words.Any(word => word is "token" or "tokens")
+        var made = (Permanent)DefinitionBuild.Build(definition.Build(), seat);
+        var token = words.Any(word => word is "token" or "tokens");
+        if (token && startingToken) made.MarkAsToken();
+        game.Place(seat, made);
+        return token && !startingToken
             ? TokenFactory.CreateCopies(made, seat, 1, game.Services.Zones).Single()
             : made;
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fearsome Goblin Pair	hash	1e1ab1599acc1da4	
+Fearsome Goblin Pair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/R} Creature — Goblin Soldier 1/1
+Fearsome Goblin Pair	1	family:amass(you;4 Goblins;this dies)	When this creature dies, amass Goblins 4.

@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Players.Agents;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -195,7 +196,9 @@ public sealed class KeywordActionSeatsAndCopiesTests
         game.Script(game.Carol).QueueFromBattlefield(tokens => { offered = tokens; return tokens[0]; });
         game.AddMana(game.Carol, "2GW");
         var populate = guildmage.Abilities.OfType<ActivatedAbility>()
-            .Single(ability => ability.Effects.OfType<PopulateEffect>().Any());
+            .Single(ability => ability.Definition is ActivatedAbilityDef
+                { Effect: EffectDef.KeywordAction { Action: KeywordActionKind.Populate } }
+                || ability.Effects.OfType<PopulateEffect>().Any());
         (await game.ActivateAsync(game.Carol, populate)).Should().BeTrue();
         await game.ResolveAsync();
 

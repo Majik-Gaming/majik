@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -221,56 +222,25 @@ public class TheGooseMotherFactoryTests
             "another creature attacking does not trigger this ability.");
     }
 
-    [Fact]
-    public void TheGooseMother_AttackEffect_WithFood_SacrificesFoodAndDraws()
+    [Theory]
+    [InlineData(true, true, 1)]
+    [InlineData(true, false, 0)]
+    [InlineData(false, true, 0)]
+    public async Task AttackDrawsOnlyWhenTheControllerGivesUpFood(bool hasFood, bool pays, int draws)
     {
-        var c = TheGooseMotherFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var payer = game.Alice;
+        for (var i = 0; i < 3; i++) game.Place(payer, "Forest", ZoneType.Library);
+        var goose = Assert.IsAssignableFrom<Permanent>(game.Place(payer, "The Goose Mother"));
+        goose.ClearSummoningSickness();
+        var food = hasFood ? game.Place(payer, TokenFactory.CreateFood(payer)) : null;
+        game.Script(payer).QueueYesNo(pays);
+        game.Script(payer).QueueAttackers(new CombatPlan([new(goose, game.Bob)]));
 
-        // Stock the library so the draw has a card to take.
-        var top = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        top.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(top);
-        top.SetZone(ZoneType.Library);
+        await game.RunTurnAsync(payer);
 
-        var food = TokenFactory.CreateFood(_alice);
-        food.HasSubtype(CardSubtype.Food).Should().BeTrue();
-
-        var handBefore = _alice.Zones.Hand.GetCards().Count();
-
-        var attack = c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
-        // No agent registered → "you may" auto-takes the upside (sac + draw).
-        foreach (var e in attack.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(food,
-            "the Food was sacrificed (CR 701.16).");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(food);
-        _alice.Zones.Hand.GetCards().Count().Should().Be(handBefore + 1,
-            "If you do, draw a card (CR 120.2).");
-    }
-
-    [Fact]
-    public void TheGooseMother_AttackEffect_NoFood_DrawsNothing()
-    {
-        var c = TheGooseMotherFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-
-        var top = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        top.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(top);
-        top.SetZone(ZoneType.Library);
-
-        var handBefore = _alice.Zones.Hand.GetCards().Count();
-
-        var attack = c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
-        foreach (var e in attack.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Count().Should().Be(handBefore,
-            "no Food to sacrifice → \"If you do\" fails → no draw (CR 120.2).");
+        Assert.Equal(1 + draws, payer.Zones.Hand.Count);
+        if (food is not null) Assert.Equal(draws == 0, food.IsPresentOnBattlefield);
     }
 
     private List<Artifact> FoodTokens() =>

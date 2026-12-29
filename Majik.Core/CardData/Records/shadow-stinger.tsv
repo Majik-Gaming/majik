@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shadow Stinger	hash	e25c81dc0fb57309	
+Shadow Stinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Rogue 1/4
+Shadow Stinger	1	family:tap-cost-effect(grant;Tap another untapped Rogue you control;this;deathtouch)	Tap another untapped Rogue you control: This creature gains deathtouch until end of turn.
+Shadow Stinger	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player mills three cards.)	Whenever this creature deals combat damage to a player, that player mills three cards.

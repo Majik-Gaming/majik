@@ -1,0 +1,4 @@
+card	line	proved by	text
+Escaped Experiment	hash	8892f0e207f1db17	
+Escaped Experiment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Phyrexian Beast 2/1
+Escaped Experiment	1	family:triggered(watched-event;Whenever ~ attacks^ target creature an opponent controls gets -X/-0 until end of turn^ where X is the number of artifacts you control.)	Whenever this creature attacks, target creature an opponent controls gets -X/-0 until end of turn, where X is the number of artifacts you control.

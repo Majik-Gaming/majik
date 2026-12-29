@@ -561,6 +561,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
     {
         var name = subject.Shown;
         using var g = NewGame(subject.Variant);
+        Table.Sustain(g, subject.Name, You(g));
         var card = subject.Put(g);
         var blockers = Small(g, subject);
         Strengthen(g, card, atLeast: blockers.Count + 1);
@@ -891,6 +892,9 @@ public sealed partial class CombatKeywordLinesInAGameTests
         // CR 704.5f: Soramaro is as large as its caster's hand.
         if (name == "Soramaro, First to Dream")
             for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Wastes", ZoneType.Hand);
+        if (FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(name)!).Text
+            .Contains("can't attack or block unless you control three or more creatures", StringComparison.Ordinal))
+            for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Grizzly Bears");
         SupplySetupCounter(card);
         LetAttack(g, name);
         return card;

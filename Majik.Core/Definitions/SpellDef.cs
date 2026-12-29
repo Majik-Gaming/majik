@@ -21,7 +21,7 @@ public sealed record SpellDef : IDefinitionData
         KickedWording wording = KickedWording.Extra)
     {
         ArgumentNullException.ThrowIfNull(effect);
-        DefinitionTargets.RefuseRuntimeBound(targets);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect as EffectDef.PutIntoLibrary);
         if (effect is EffectDef.Modal && targets.Count > 0)
             throw new ArgumentException("A modal spell's targets belong to its modes (CR 700.2c).", nameof(targets));
         if (EffectDef.DivideDamage.In(effect) is { TargetSlot: var slot }
@@ -105,7 +105,8 @@ public sealed record SpellDef : IDefinitionData
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
                 TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
                     ? TargetRequest.For(spec, divided)
-                    : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue || effect is EffectDef.Fight
+                    : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue
+                        || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null
                         ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
@@ -124,8 +125,10 @@ public sealed record SpellDef : IDefinitionData
             for (var slot = 0; slot < option.Targets.Count; slot++)
             {
                 var spec = option.Targets[slot];
+                var prompt = CardText.Families.CountedTurnChangeFamily.TargetWords(option.Effect, spec);
                 requests.Add(TargetRequest.For(
-                    spec with { Min = 0}, option.Effect.Intent, printedMinTargets: spec.Min, modeIndex: mode)
+                    spec with { Min = 0, Description = prompt ?? spec.Description }, option.Effect.Intent,
+                    printedMinTargets: spec.Min, modeIndex: mode)
                     with { Effect = PromptEffect(option.Effect) ?? DoubleCountersPolicy.At(option.Effect, slot) });
             }
         }
@@ -141,7 +144,8 @@ public sealed record SpellDef : IDefinitionData
     }
 
     private static EffectDef? PromptEffect(EffectDef effect) =>
-        effect is EffectDef.Fight || TokenCopyPolicy.Judges(effect) ? effect : null;
+        effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
+            || TokenCopyPolicy.Judges(effect) ? effect : null;
 }
 
 /// <summary>The printed form of a spell's kicked part.</summary>

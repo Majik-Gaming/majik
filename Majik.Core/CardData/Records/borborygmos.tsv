@@ -1,0 +1,5 @@
+card	line	proved by	text
+Borborygmos	hash	377ba9c8e27abbba	
+Borborygmos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{G}{G} Legendary Creature — Cyclops 6/7
+Borborygmos	1	family:combat-keyword(trample)	Trample
+Borborygmos	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on each creature you control.)	Whenever Borborygmos deals combat damage to a player, put a +1/+1 counter on each creature you control.

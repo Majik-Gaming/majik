@@ -1,0 +1,5 @@
+card	line	proved by	text
+Avenging Angel	hash	290d262e4925621c	
+Avenging Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 3/3
+Avenging Angel	1	family:combat-keyword(flying)	Flying
+Avenging Angel	2	family:triggered(watched-event;When ~ dies^ you may put it on top of its owner's library.)	When this creature dies, you may put it on top of its owner's library.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Repeal	hash	88470c89187907d7	
+Mystic Repeal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Mystic Repeal	1	family:spell-instruction(put-into-library;put target enchantment on the bottom of its owner's library)	Put target enchantment on the bottom of its owner's library.

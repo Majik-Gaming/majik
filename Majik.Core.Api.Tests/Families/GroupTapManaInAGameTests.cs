@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -26,6 +27,8 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(GroupTapManaFamily.FamilyName);
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
+
     public static TheoryData<string> Cards() => Family.Cards();
 
     public static TheoryData<LineReading> Readings()
@@ -37,7 +40,7 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        "Brightcap Badger // Fungus Frolic", "Citanul Hierophants");
+        "Brightcap Badger // Fungus Frolic", "Citanul Hierophants", "Night of the Sweets' Revenge");
 
     [Theory]
     [InlineData("Creatures you control have \"{T}: Add {G}.\"", "{G};Creatures you control")]

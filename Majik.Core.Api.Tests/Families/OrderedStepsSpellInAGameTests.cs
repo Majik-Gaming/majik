@@ -484,12 +484,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
         game.Script(game.Alice).QueueSurveilDecision(new SurveilAction.SurveilDecision([], seen));
     }
 
-    private static TestGame NewGame(int seats = 2)
-    {
-        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 10)]);
-        if (seats >= 4) NodePilot.Table.Count();
-        return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
-    }
+    private static TestGame NewGame(int seats = 2) =>
+        NodePilot.Table.New(deck: [.. Enumerable.Repeat("Plains", 10)], atLeast: seats);
 
     private static List<string> Watch(TestGame game)
     {

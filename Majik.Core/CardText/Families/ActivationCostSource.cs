@@ -46,10 +46,16 @@ internal static class ActivationCostSource
         }
         if (cost is CostDef.ReturnPermanents returned)
             return $"new CostDef.ReturnPermanents({DefinitionLiterals.Number(returned.Count)}, {DefinitionLiterals.Literal(returned.Noun)})";
-        if (cost is not CostDef.Sacrifice { Group: null } other
+        if (cost is not CostDef.Sacrifice other || !other.ResolutionPrice().Supported
             || TargetSpecSource.WriteFilter(other.Filter) is not { } filter) return null;
         namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
-        return $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(other.Count)}, {DefinitionLiterals.Literal(other.Noun)})";
+        var group = "";
+        if (other.Group?.MinimumTotalPower is { } power)
+        {
+            namespaces.Add("Majik.Core.Costs");
+            group = $", new ObjectCostGroup(MinimumTotalPower: {DefinitionLiterals.Number(power)}, Range: new ObjectCostRange())";
+        }
+        return $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(other.Count)}, {DefinitionLiterals.Literal(other.Noun)}{group})";
     }
 
     private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)
@@ -58,6 +64,7 @@ internal static class ActivationCostSource
         if (self == CostDef.SacrificeSelf.ThisEnchantment) return "CostDef.SacrificeSelf.ThisEnchantment";
         if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
         if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
+        if (self == CostDef.SacrificeSelf.It) return "CostDef.SacrificeSelf.It";
         return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
             ? $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(reference, cardName)})"
             : null;

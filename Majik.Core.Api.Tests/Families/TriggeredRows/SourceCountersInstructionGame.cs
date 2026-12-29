@@ -22,6 +22,9 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
         _ => null,
     });
 
+    internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
+        words == Plain && at is not SelfCastEventGame ? null : base.ExcludedByEvent(at, head, words);
+
     internal override IReadOnlyList<string> Words => [Plain, Named, Attacked, Active];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

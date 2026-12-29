@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undying Beast	hash	a7fe954bdad72c69	
+Undying Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Beast 3/2
+Undying Beast	1	family:triggered(watched-event;When ~ dies^ put it on top of its owner's library.)	When this creature dies, put it on top of its owner's library.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screaming Phantom	hash	c46e80728bdffba0	
+Screaming Phantom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Spirit 2/2
+Screaming Phantom	1	family:combat-keyword(flying)	Flying
+Screaming Phantom	2	family:triggered(watched-event;Whenever ~ attacks^ mill a card.)	Whenever this creature attacks, mill a card.

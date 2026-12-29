@@ -52,6 +52,7 @@ internal static class ClientTargetRanking
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => threat ?? OpponentThreat.Weights(ctx, self));
         var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
+        var observed = TurnChangePolicy.ObserveTarget(request, ctx);
         var scored = request.LegalCandidates
             .Select(c =>
             {
@@ -61,11 +62,14 @@ internal static class ClientTargetRanking
                     && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)
                     score = lent;
                 if (effect.Polarity == TargetPolarity.Unknown
-                    && TurnChangePolicy.WorthOfATrade(request.Effect, c, self) is { } trade)
+                    && (observed is { } known
+                        ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
+                        : TurnChangePolicy.WorthOfATrade(request.Effect, c, self)) is { } trade)
                     score = trade;
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
-                if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
-                if (TurnChangePolicy.ServesNow(request, c, ctx)) score += 1000;
+                if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
+                    : TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
+                if (TurnChangePolicy.ServesNow(request, c, ctx, observed)) score += 1000;
                 if (graveyardReturn is { } back)
                     score = GraveyardReturnPolicy.Value(back, c, self);
                 return (candidate: c, score);

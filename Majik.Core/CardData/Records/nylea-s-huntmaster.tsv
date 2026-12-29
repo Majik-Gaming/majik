@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nylea's Huntmaster	hash	cdc8050865bdd5a4	
+Nylea's Huntmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur Shaman 4/3
+Nylea's Huntmaster	1	family:triggered(watched-event;When ~ enters^ target creature you control gets +X/+0 until end of turn^ where X is your devotion to green.)	When this creature enters, target creature you control gets +X/+0 until end of turn, where X is your devotion to green.

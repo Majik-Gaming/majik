@@ -14,5 +14,5 @@ public static partial class SkullProphet
         .WithAbility(new TapManaDef(Seq.Of("{B}", "{G}")))
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()),
             default,
-            new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(2)), TimingDef.AnyTime));
+            new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(2)), TimingDef.AnyTime));
 }

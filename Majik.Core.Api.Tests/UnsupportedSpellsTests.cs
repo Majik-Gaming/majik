@@ -131,7 +131,6 @@ public class UnsupportedSpellsTests
         ["Consult the Star Charts"] = 4406,
         ["Crime"] = 3730,
         ["Dead"] = 3730,
-        ["Dead of Winter"] = 4405,
         ["Decree of Pain"] = 4795,
         ["Desperate Ritual"] = 4407,
         ["Dig Through Time"] = 4795,

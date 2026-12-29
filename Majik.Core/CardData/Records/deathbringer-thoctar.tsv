@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deathbringer Thoctar	hash	a6d772b8813d347e	
+Deathbringer Thoctar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{R} Creature — Zombie Beast 3/3
+Deathbringer Thoctar	1	family:triggered(watched-event;Whenever another creature dies^ you may put a +1/+1 counter on ~.)	Whenever another creature dies, you may put a +1/+1 counter on this creature.
+Deathbringer Thoctar	2	family:targeted-damage-activation(any-target;Remove a +1/+1 counter from this creature: It deals 1 damage to any target.)	Remove a +1/+1 counter from this creature: It deals 1 damage to any target.

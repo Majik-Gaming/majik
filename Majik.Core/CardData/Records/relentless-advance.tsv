@@ -1,4 +1,4 @@
 card	line	proved by	text
 Relentless Advance	hash	2cb27cc44f3a0e6c	
 Relentless Advance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
-Relentless Advance	1	family:amass(you;3 Zombies)	Amass Zombies 3.
+Relentless Advance	1	family:spell-instruction(keyword-action;amass Zombies 3)	Amass Zombies 3.

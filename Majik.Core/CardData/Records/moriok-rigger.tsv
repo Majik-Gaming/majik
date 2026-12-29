@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moriok Rigger	hash	348fd909fcff92ea	
+Moriok Rigger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Rogue Rigger 2/2
+Moriok Rigger	1	family:triggered(watched-event;Whenever an artifact is put into a graveyard from the battlefield^ you may put a +1/+1 counter on ~.)	Whenever an artifact is put into a graveyard from the battlefield, you may put a +1/+1 counter on this creature.

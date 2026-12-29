@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angel of Fury	hash	c8a57dc607ad5c31	
+Angel of Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 3/5
+Angel of Fury	1	family:combat-keyword(flying)	Flying
+Angel of Fury	2	family:triggered(watched-event;When ~ dies^ you may shuffle it into its owner's library.)	When this creature dies, you may shuffle it into its owner's library.

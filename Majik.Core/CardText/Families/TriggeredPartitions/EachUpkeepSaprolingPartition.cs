@@ -12,7 +12,7 @@ internal sealed class EachUpkeepSaprolingPartition : TriggeredLinePartition
     internal override bool RequiresCreature => true;
     internal override bool Owns(TriggeredAbilityDef frame) => frame.When is TriggerDef.EachUpkeep
         && TriggerProduct.EventOf(frame.When)?.AcceptsInstruction(frame.Effect) != true
-        && TriggerProduct.InstructionOf(frame.Effect)?.UsesOnlyController != true;
+        && TriggerProduct.InstructionFor(frame)?.UsesControllerAlone(frame.Effect) != true;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

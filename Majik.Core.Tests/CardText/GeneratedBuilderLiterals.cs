@@ -25,7 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
-        HeldSubject, PrintedSearchName, ExileDurationSource,
+        HeldSubject, PrintedFilterName, ExileDurationSource,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -91,7 +91,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
-    private static readonly Call[] Named = Methods(typeof(ObjectFilter), nameof(ObjectFilter.Named), "name", Rule.PrintedSearchName);
+    private static readonly Call[] Named = Methods(typeof(ObjectFilter), nameof(ObjectFilter.Named), "name", Rule.PrintedFilterName);
     private static readonly Call[] TapChosenX = Methods(typeof(CostDef.TapPermanents), nameof(CostDef.TapPermanents.ChosenX), "noun", Rule.TapNoun);
     private static readonly Call[] Mana = Methods(typeof(CostListBuilder), nameof(CostListBuilder.Mana), "cost", Rule.ManaCost);
     private static readonly Call[] Target = Methods(typeof(TargetListBuilder), nameof(TargetListBuilder.Target), "phrase", Rule.TargetCreature);
@@ -166,7 +166,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PlainKeyword => IsPlainKeyword(value),
             Rule.KeywordFamily => EffectDef.ShareKeywords.SupportedFamily(value),
             Rule.FilterKeyword => Keywords.Contains(value),
-            Rule.PrintedSearchName => IsPrintedSearchName(CardAt(literal), value),
+            Rule.PrintedFilterName => IsPrintedFilterName(CardAt(literal), value),
             Rule.TargetCreature => value == "target creature",
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
             // CR 208.2a: the starred numbers as the card prints them.
@@ -390,18 +390,24 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 && line.RecordText.Contains(attackingName, StringComparison.Ordinal)));
     }
 
-    // A search operand comes from the same active reader as the definition. Only the exact printed name is data.
-    internal static bool IsPrintedSearchName(CardEntity? card, string value)
+    // A named filter comes from the same reader as the definition. Only its exact printed name is data (CR 201.2, 201.5).
+    internal static bool IsPrintedFilterName(CardEntity? card, string value)
     {
         if (card is null) return false;
         var reader = new TriggeredLineFamily();
         return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
-            && TriggeredLineFamily.Frame(reading) is { Effect: EffectDef.SearchForLands { Finds: var finds } }
-            && NamesOperand(finds));
+            && (TriggeredLineFamily.Frame(reading)?.Effect switch
+            {
+                EffectDef.SearchForLands { Finds: var finds } => NamesOperand(finds),
+                EffectDef.PutCounters { Who: Affected.Each { Filter: ZoneSelector group } } put
+                    when ControlledCreatureGroupCountersRow.IsPlacement(put) => NamesOperand(group.Filter),
+                _ => false,
+            }));
 
         bool NamesOperand(ObjectFilter filter) => filter switch
         {
             ObjectFilter.HasName named => named.Name == value,
+            ObjectFilter.And(var left, var right) => NamesOperand(left) || NamesOperand(right),
             ObjectFilter.Or(var left, var right) => NamesOperand(left) || NamesOperand(right),
             _ => false,
         };

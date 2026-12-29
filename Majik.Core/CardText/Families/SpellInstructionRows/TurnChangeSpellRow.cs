@@ -17,9 +17,9 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     internal override string Id => "turn-change";
 
     // What the row can't accept: "another target" says which object is excluded and a spell has none, opponents' groups,
-    // quoted abilities, counted or X sizes, and the other things that are gained.
+    // quoted abilities, unbound X sizes, and the other things that are gained.
     private static readonly string[] Refused =
-        ["nother ", "opponent", "\"", " for each ", "+X", "-X", "gain control", " base power"];
+        ["nother ", "opponent", "\"", "gain control", " base power"];
 
     // Every family is asked about every line, so a paragraph the row can't accept is turned down before it is read: it is
     // one sentence that ends or starts with the duration.
@@ -29,6 +29,7 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
         if (sentence.Contains(". ", StringComparison.Ordinal)
             || !sentence.EndsWith(" " + Lasts, StringComparison.Ordinal)
             && !sentence.StartsWith("Until end of turn, ", StringComparison.Ordinal)
+            && !CountedTurnChangeFamily.Candidate(sentence)
             || !paragraph.Contains(" get", StringComparison.Ordinal) && !paragraph.Contains(" gain", StringComparison.Ordinal))
             return false;
         foreach (var words in Refused)
@@ -43,14 +44,16 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     internal override bool Accepts(SpellDef spell) =>
         TurnChangeRows.Of(spell.Effect) is { } change
         // The two parts of one sentence print the duration in one place.
-        && Parts(spell.Effect).Select(part => part.DurationFirst).Distinct().Count() == 1
+        && Parts(spell.Effect is EffectDef.WhereX bound ? bound.Then : spell.Effect)
+            .Select(part => part.DurationFirst).Distinct().Count() == 1
         && (change.Who is Affected.Each { SourceReference: null } && spell.Targets.Count == 0
             || change.Who is Affected.Target
             && spell.Targets is [{ Max: <= MostTargets, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } }]);
 
     internal override string? Render(SpellDef spell)
     {
-        if (!TurnChangeRows.DurationFirst(spell.Effect)) return null;
+        if (spell.Effect is not EffectDef.WhereX { AmountPlacement: not null }
+            && !TurnChangeRows.DurationFirst(spell.Effect)) return null;
         var session = Grammar.Engine.Start();
         session.UseTargets([.. spell.Targets]);
         return TurnChangeRows.RenderWithLeadingDuration(spell.Effect, session);

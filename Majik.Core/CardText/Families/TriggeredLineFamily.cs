@@ -502,7 +502,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
         var printed = self is null ? line : Named(line, self);
         // The linked kicker lives on another printed line of this card (CR 702.33e).
-        var host = reading.Rest is { } linked ? card ?? LinkedKickerHost(linked, self) : Host(self);
+        var host = reading.Rest is { } linked ? card ?? LinkedKickerHost(linked, self)
+            : ControlledCreatureGroupCountersRow.HostFor(printed, self, card);
         if (reading.Rest is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
             && GraveyardTargetPhrase.DefinitionStart(printed) < 0)
             host = card ?? HostWithCastX(host);

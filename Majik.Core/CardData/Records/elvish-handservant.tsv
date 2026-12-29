@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Handservant	hash	a4ead3b4e5c15646	
+Elvish Handservant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Warrior 1/1
+Elvish Handservant	1	family:triggered(watched-event;Whenever a player casts a Giant spell^ you may put a +1/+1 counter on ~.)	Whenever a player casts a Giant spell, you may put a +1/+1 counter on this creature.

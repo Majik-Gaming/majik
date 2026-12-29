@@ -1,0 +1,4 @@
+card	line	proved by	text
+Klothys's Design	hash	57c06b57ae5b2732	
+Klothys's Design	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Sorcery
+Klothys's Design	1	family:spell-instruction(turn-change;creatures you control get +X/+X until end of turn%2C where X is your devotion to green)	Creatures you control get +X/+X until end of turn, where X is your devotion to green.

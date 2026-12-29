@@ -1,4 +1,5 @@
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -11,7 +12,7 @@ internal static class TargetSpecSource
 
     /// <param name="spec">The target spec.</param>
     /// <param name="filters">The writer of its filter, for a family that spells more terms than the battlefield ones here.</param>
-    internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters)
+    internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters, EffectDef? effect = null, int slot = 0)
     {
         if (spec.HasConflictingExactCount || spec.CountIsX && spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield })
             return null;
@@ -34,6 +35,17 @@ internal static class TargetSpecSource
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.AnyGraveyardCard) return "GraveyardTargetPhrase.AnyGraveyardCard";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
+        if (spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard } grave && !spec.CountIsX
+            && DefinitionTargets.IsLibraryTarget(effect, slot)
+            && GraveyardTargetPhrase.PrintForLibrary(spec) == spec.Description
+            && (filters is null ? WriteFilter(grave.Filter) : filters.Filter(grave.Filter)) is { } graveFilter)
+        {
+            filters?.Namespaces.Add("Majik.Core.Zones");
+            var graveRules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "TargetRules.None";
+            return "GraveyardTargetPhrase.DescribeForLibrary(new TargetSpec("
+                + $"Selector.CardsIn(ZoneType.Graveyard, {graveFilter}), {DefinitionLiterals.Number(spec.Min)}, "
+                + $"{DefinitionLiterals.Number(spec.Max)}, {graveRules}))";
+        }
         if (spec.EachOpponent)
             return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }
                 && TryWrite(spec with { SeatBinding = null }, filters) is { } basis ? $"{basis}.ForEachOpponent()" : null;

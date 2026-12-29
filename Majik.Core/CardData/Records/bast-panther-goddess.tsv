@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bast, Panther Goddess	hash	ed350a7b6e73cedd	
+Bast, Panther Goddess	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Legendary Creature — Cat God 4/4
+Bast, Panther Goddess	1	family:combat-keyword(reach;trample;indestructible)	Reach, trample, indestructible
+Bast, Panther Goddess	2	family:conditional-combat-restriction(attack-block-unless;you control three or more creatures)	Bast can't attack or block unless you control three or more creatures.
+Bast, Panther Goddess	3	family:triggered(watched-event;Whenever you attack^ target attacking creature gets +X/+X until end of turn^ where X is the number of creatures you control.)	Whenever you attack, target attacking creature gets +X/+X until end of turn, where X is the number of creatures you control.

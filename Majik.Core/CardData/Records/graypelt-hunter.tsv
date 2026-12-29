@@ -1,0 +1,5 @@
+card	line	proved by	text
+Graypelt Hunter	hash	b2486cd0912576fc	
+Graypelt Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Warrior Ally 2/2
+Graypelt Hunter	1	family:combat-keyword(trample)	Trample
+Graypelt Hunter	2	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on ~.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.

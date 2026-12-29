@@ -22,8 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Coverage (unique behaviour only — CardFactoryContractTests already asserts
 /// dispatch + well-formedness):
 /// - Identity: {B}{R} Enchantment shape.
-/// - ETB optional sacrifice → draw two: auto-takes the upside with no agent,
-///   sacrifices an eligible creature/enchantment, draws two (CR 117.5/120.2).
+/// - The entry trigger draws two when its controller sacrifices another creature or enchantment (CR 118.12a).
 /// - ETB "another" excludes Disturbing Mirth itself (CR 109.2): a lone
 ///   Disturbing Mirth on the battlefield finds nothing to sacrifice → no draw.
 /// - Self-sacrifice manifest-dread trigger fires on the live bus only when
@@ -60,69 +59,26 @@ public class DisturbingMirthFactoryTests
     // ETB — you may sacrifice another enchantment or creature; draw two
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void EtbEffect_SacrificesAnEligibleCreature_AndDrawsTwo()
+    [Theory]
+    [InlineData(null, true, 0)]
+    [InlineData("Grizzly Bears", true, 2)]
+    [InlineData("Honor of the Pure", true, 2)]
+    [InlineData("Grizzly Bears", false, 0)]
+    public async Task EntryBuysTwoCardsOnlyWithAnotherPermanent(string? name, bool pays, int draws)
     {
-        var mirth = DisturbingMirthFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(mirth);
-        mirth.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var payer = game.Alice;
+        for (var i = 0; i < 3; i++) game.Place(payer, "Forest", ZoneType.Library);
+        var fodder = name is null ? null : game.Place(payer, name);
+        game.Script(payer).QueueYesNo(pays);
 
-        // A creature on the battlefield is an eligible sacrifice.
-        var fodder = new Creature("Fodder", "{1}{B}", 1, 1);
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
+        var mirth = await game.EnterAsync(payer, "Disturbing Mirth");
+        await game.ResolveAsync();
 
-        // Stock the library so the draw two has cards to take.
-        for (int i = 0; i < 3; i++)
-        {
-            var c = new Card($"Stuffer-{i}", "{0}");
-            c.SetOwner(_alice);
-            _alice.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
-
-        var handBefore = _alice.Zones.Hand.GetCards().Count();
-
-        var etb = EtbTrigger(mirth);
-        // No agent registered → "you may" auto-takes the upside (sac + draw).
-        foreach (var e in etb.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(fodder,
-            "the eligible creature was sacrificed (CR 701.16).");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(fodder);
-        _alice.Zones.Hand.GetCards().Count().Should().Be(handBefore + 2,
-            "If you do, draw two cards (CR 120.2).");
-    }
-
-    [Fact]
-    public void EtbEffect_OnlyDisturbingMirth_DrawsNothing_AnotherExcludesSelf()
-    {
-        // Lone Disturbing Mirth on the battlefield — "another" (CR 109.2)
-        // excludes itself, so there is nothing eligible to sacrifice; the
-        // optional cost can't be paid → no draw (CR 120.2).
-        var mirth = DisturbingMirthFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(mirth);
-        mirth.SetZone(ZoneType.Battlefield);
-
-        for (int i = 0; i < 2; i++)
-        {
-            var c = new Card($"Stuffer-{i}", "{0}");
-            c.SetOwner(_alice);
-            _alice.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
-
-        var handBefore = _alice.Zones.Hand.GetCards().Count();
-
-        var etb = EtbTrigger(mirth);
-        foreach (var e in etb.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().Should().Contain(mirth,
-            "\"another\" excludes Disturbing Mirth — it cannot sacrifice itself (CR 109.2).");
-        _alice.Zones.Hand.GetCards().Count().Should().Be(handBefore,
-            "no other creature/enchantment → \"If you do\" fails → no draw (CR 120.2).");
+        Assert.True(mirth.IsPresentOnBattlefield);
+        Assert.Equal(draws, payer.Zones.Hand.Count);
+        if (fodder is not null)
+            Assert.Equal(draws == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, fodder.Zone);
     }
 
     // -----------------------------------------------------------------------

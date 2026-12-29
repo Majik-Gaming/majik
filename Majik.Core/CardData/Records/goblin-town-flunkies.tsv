@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin-town Flunkies	hash	668c6519aff417fb	
+Goblin-town Flunkies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Soldier 1/1
+Goblin-town Flunkies	1	family:combat-keyword(haste)	Haste
+Goblin-town Flunkies	2	family:amass(you;1 Goblins;this enters)	When this creature enters, amass Goblins 1.

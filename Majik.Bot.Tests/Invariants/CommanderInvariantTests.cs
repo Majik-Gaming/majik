@@ -82,6 +82,22 @@ public class CommanderInvariantTests
             .Should().BeEquivalentTo("commander-in-two-zones", "commander-in-no-zone");
     }
 
+    /// <summary>CR 702.26d: a commander that phases out has not left the battlefield.</summary>
+    [Fact]
+    public void APhasedOutCommander_IsStillInOneZone()
+    {
+        var (facade, _) = Table(3);
+        using var __ = facade;
+        var owner = facade.Seats[0];
+        var commander = (Permanent)owner.Zones.Command.GetCards().Single();
+        owner.Zones.Command.RemoveCard(commander);
+        owner.Zones.Battlefield.AddCard(commander);
+        commander.SetPhasedStatus(new PhasedStatus(owner.Id));
+
+        owner.Zones.Battlefield.GetCards().Should().BeEmpty();
+        new CommanderInvariant().Check(Context(facade)).Should().BeEmpty();
+    }
+
     [Fact]
     public void AGameWithoutCommanders_HasNothingToCheck()
     {

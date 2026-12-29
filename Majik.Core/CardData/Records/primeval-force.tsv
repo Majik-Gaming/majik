@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primeval Force	hash	c1e145b90e1496a8	
+Primeval Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G} Creature — Elemental 8/8
+Primeval Force	1	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice three Forests.)	When this creature enters, sacrifice it unless you sacrifice three Forests.

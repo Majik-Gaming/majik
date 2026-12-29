@@ -91,6 +91,7 @@ public abstract partial record EffectDef
     private static ValueTask Return(EffectContext context, IReadOnlyList<object> picks, ReturnTo to)
     {
         var you = context.Controller;
+        var place = to.LibraryDestination();
         List<ZoneMove>? moves = null;
         foreach (var pick in picks)
         {
@@ -99,9 +100,7 @@ public abstract partial record EffectDef
             {
                 ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield,
                     battlefield.UnderOwnersControl ? owner : you, battlefield.Tapped),
-                // CR 401.7: 0 is the top, the default is the bottom.
-                ReturnTo.LibraryBottom => new ZoneMove(card, ZoneType.Library, owner),
-                ReturnTo.LibraryTop => new ZoneMove(card, ZoneType.Library, owner) { LibraryIndex = 0 },
+                _ when place is not null => new ZoneMove(card, ZoneType.Library, owner) { LibraryIndex = place.Index(context) },
                 _ => new ZoneMove(card, ZoneType.Hand, owner),
             });
         }
@@ -109,7 +108,7 @@ public abstract partial record EffectDef
         if (moves is null) return ValueTask.CompletedTask;
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        return moves.Count > 1 && to is ReturnTo.LibraryTop or ReturnTo.LibraryBottom
+        return moves.Count > 1 && place is not null
             ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)
             : zones.MoveCardsToAsync(moves, context.Resolution);
     }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+A.I.M. Scientists	hash	9265db60b4268eb2	
+A.I.M. Scientists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Scientist Villain 3/3
+A.I.M. Scientists	1	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.
+A.I.M. Scientists	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

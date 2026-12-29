@@ -178,6 +178,21 @@ public class FullGameGateRunnerTests
     }
 
     [Fact]
+    public void AZoneDesync_WithAPhasedOutPermanent_IsFound()
+    {
+        using var game = new TestGame();
+        var opal = new Artifact("Mox Opal", "{0}");
+        game.Place(game.Alice, opal);
+        opal.SetPhasedStatus(new PhasedStatus(game.Alice.Id));
+        // Corrupt zone membership without moving the permanent or ending its phased status.
+        ((Zone)game.Bob.Zones.Stack).HoldAgain([opal]);
+
+        game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+        ZoneIntegrity.FindDuplicates(game.Players).Should().ContainSingle()
+            .Which.Signature.Should().Be("ZoneIntegrity|Mox Opal|Stack+*");
+    }
+
+    [Fact]
     public void AZoneDesync_OffTheStack_NamesBothZones_InAFixedOrder()
     {
         // Two non-Stack zones keep the exact pair, ordered by name so the scan

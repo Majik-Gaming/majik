@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kill-Zone Acrobat	hash	87c29f6b2a1bc38d	
+Kill-Zone Acrobat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Soldier 3/2
+Kill-Zone Acrobat	1	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature or artifact. If you do^ ~ gains flying until end of turn.)	Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, this creature gains flying until end of turn.

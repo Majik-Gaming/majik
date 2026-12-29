@@ -173,7 +173,7 @@ internal static partial class OrderedSteps
     // "You" does it: a following bare verb has the same subject.
     private static bool IsYours(EffectDef step) =>
         step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife { Who: LifeLosers.You }
-            or EffectDef.Discard or EffectDef.Mill { Who: Millers.You } or EffectDef.LibraryLook
+            or EffectDef.Discard or EffectDef.Mill { Who: Drawers.You } or EffectDef.LibraryLook
             or EffectDef.CreatePredefinedTokens or EffectDef.CreateCreatureTokens;
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(

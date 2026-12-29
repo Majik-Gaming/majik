@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rootrunner	hash	0f3c3fe8327f3542	
+Rootrunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Spirit 3/3
+Rootrunner	1	family:simple-activation(put-into-library;{G}{G}%2C Sacrifice this creature: Put target land on top of its owner's library.)	{G}{G}, Sacrifice this creature: Put target land on top of its owner's library.
+Rootrunner	2	family:soulshift(3)	Soulshift 3

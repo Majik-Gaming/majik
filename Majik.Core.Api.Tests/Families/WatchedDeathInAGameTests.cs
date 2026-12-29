@@ -112,6 +112,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             aimedLoss?.Arrange(game, you, words, () => source);
             var discard = words.Own as PlayersDiscardEffectGame;
             discard?.Arrange(game, you, words, () => source);
+            var mill = words.Own as MillTriggeredEffectGame;
+            mill?.Arrange(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             if (words.Pays is { } price) TriggeredLineGames.Fund(game, you, price);
             var counterTarget = words is { Counters: > 0, Subject: "target creature you control" }
@@ -125,7 +127,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
-            var before = aimedLoss is null && discard is null ? null : Snapshot.Of(game);
+            var before = aimedLoss is null && discard is null && mill is null ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
 
@@ -134,6 +136,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 var after = Snapshot.Of(game);
                 aimedLoss?.Check(game, you, words, [], before, after, firings);
                 discard?.Check(game, you, words, [], before, after, firings);
+                mill?.Check(game, you, words, [], before, after, firings);
             }
             if (discard is null)
                 you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
@@ -304,12 +307,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtypes(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
-            : CardDefinition.Creature("Fixture Source",
-                // And the colour: "another white creature" leaves a white source out.
+            : EventCounterGames.SourceDefinition(words,
+                // Match the source colour so "another" has a qualified object to leave out.
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}"
+                : words.Trigger.Contains("another blue ", StringComparison.Ordinal) ? "{U}"
                 : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
-                    ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
+                    ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                    // The board includes a 9-power Yargle. The source must be bigger to distinguish "other."
+                    : words.Boost?.CountsGreatestPower == true ? 10 : 3);
         var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
         if (words.TapsToPay is { } tap)
             subtypeWords = subtypeWords.Concat(TapNouns.Number(tap.Noun, plural: false).Split(' '));
@@ -317,10 +323,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             .Select(word => Enum.TryParse<CardSubtype>(word, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        // Give the source the counted subtype so "other" excludes a permanent the inclusive count would see.
+        if (words.Boost?.CreatureSubtype is { } countedSubtype && !subtypes.Contains(countedSubtype))
+            definition.WithSubtype(countedSubtype);
         // The source has what the noun says beside a creature, so "another" has something to leave out.
         if (words.Trigger.Contains("legendary", StringComparison.Ordinal)
             || words.Subject.Contains("other target legendary creature", StringComparison.Ordinal))
             definition.WithSupertype(CardSupertype.Legendary);
+        if (words.Trigger.Contains(" snow ", StringComparison.Ordinal)) definition.WithSupertype(CardSupertype.Snow);
         if (words.Trigger.Contains(" artifact", StringComparison.Ordinal)) definition.WithType(CardType.Artifact);
         if (words.Subject.Contains("other target enchantment", StringComparison.Ordinal)) definition.WithType(CardType.Enchantment);
         if (frame is not null) definition.WithAbility(frame);
