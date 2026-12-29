@@ -108,6 +108,7 @@ internal static class TargetControllerSpellGame
             foreach (var token in entered.Where(_ => debt.Tokens > 0))
             {
                 token.IsToken.Should().BeTrue();
+                token.Owner.Should().BeSameAs(player, "its creator owns it (CR 111.2)");
                 foreach (var subtype in debt.Token.Split(' '))
                     token.HasSubtype(Enum.Parse<CardSubtype>(subtype)).Should().BeTrue($"the token is a {debt.Token}");
                 if (debt.Size.Length == 0) continue;
@@ -308,12 +309,15 @@ internal static class TargetControllerSpellGame
             game.Services.Zones.MoveCard(target, ZoneType.Exile, ZoneType.Battlefield, controller);
         }
         before = new Before(game);
+        var hands = game.Players.Select(p => p.Zones.Hand.Count).ToList();
         await game.ResolveAsync();
         foreach (var player in game.Players)
         {
             before.Gained(player).Should().Be(0, "the new object was never the target (CR 400.7, 608.2b)");
             before.NewFor(player).Should().BeEmpty();
         }
+        // With its only target gone nothing of the spell happens, not even a later "Draw a card" (CR 608.2b).
+        game.Players.Select(p => p.Zones.Hand.Count).Should().Equal(hands);
         target.Zone.Should().Be(ZoneType.Battlefield);
     }
 }

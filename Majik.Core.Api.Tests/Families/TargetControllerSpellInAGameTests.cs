@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -8,7 +9,9 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -76,17 +79,40 @@ public sealed class TargetControllerSpellInAGameTests
         Tokens(game.Bob).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task BeastWithin_OnYourOwnPermanent_GivesYouTheBeast()
+    // "Its controller" is the caster for the caster's own permanent (CR 109.5).
+    [Theory]
+    [InlineData("Beast Within", "2G", "Mind Stone")]
+    [InlineData("Generous Gift", "2W", "Grizzly Bears")]
+    [InlineData("Sip of Hemlock", "4BB", "Grizzly Bears")]
+    [InlineData("Nature's Claim", "G", "Mind Stone")]
+    [InlineData("Cleansing Wildfire", "1R", "Plains")]
+    public async Task TheCastersOwnPermanent_PaysTheCaster(string name, string mana, string permanent)
     {
         using var game = Start();
-        var stone = game.Place(game.Alice, "Mind Stone");
-        await ScenarioKit.Cast(game, game.Alice, "Beast Within", "2G", stone);
+        var own = (Permanent)game.Place(game.Alice, permanent);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var debt = TargetControllerSpellGame.Owed(TargetControllerSpellGame.ParagraphOf(row));
+        await ScenarioKit.Cast(game, game.Alice, name, mana, own);
+        if (debt.SearchesTapped is not null) TargetControllerSpellGame.Searches(game, game.Alice);
+        var power = own is Creature creature ? creature.GetEffectivePower() : 0;
+        var before = new TargetControllerSpellGame.Before(game);
         await game.ResolveAsync();
 
-        stone.Zone.Should().Be(ZoneType.Graveyard);
-        Tokens(game.Alice).Should().ContainSingle().Which.Name.Should().Be("Beast Token");
-        Tokens(game.Bob).Should().BeEmpty();
+        own.Zone.Should().Be(ZoneType.Graveyard);
+        TargetControllerSpellGame.Paid(game, before, debt, game.Alice, power);
+    }
+
+    [Fact]
+    public async Task CleansingWildfire_DrawsForItsCaster_AfterTheLandIsGone()
+    {
+        using var game = Start();
+        var land = game.Place(game.Bob, "Plains");
+        game.Script(game.Bob).QueueYesNo(false);
+        await ScenarioKit.Cast(game, game.Alice, "Cleansing Wildfire", "1R", land);
+        var hands = (game.Alice.Zones.Hand.Count, game.Bob.Zones.Hand.Count);
+        await game.ResolveAsync();
+
+        (game.Alice.Zones.Hand.Count, game.Bob.Zones.Hand.Count).Should().Be((hands.Item1 + 1, hands.Item2));
     }
 
     // CR 701.19c: the shield is not used and the permanent is destroyed.
@@ -109,17 +135,20 @@ public sealed class TargetControllerSpellInAGameTests
 
     // CR 701.23a, 608.2d: the controller may search, and chooses not to, or finds nothing.
     [Theory]
-    [InlineData("Path to Exile", "W", false)]
-    [InlineData("Assassin's Trophy", "BG", false)]
-    [InlineData("Path to Exile", "W", true)]
-    [InlineData("Assassin's Trophy", "BG", true)]
-    public async Task TheSearch_IsTheControllersChoice_AndMayFindNothing(string name, string mana, bool searches)
+    [InlineData("Path to Exile", "W", "Grizzly Bears", false)]
+    [InlineData("Assassin's Trophy", "BG", "Grizzly Bears", false)]
+    [InlineData("Cleansing Wildfire", "1R", "Seat of the Synod", false)]
+    [InlineData("Path to Exile", "W", "Grizzly Bears", true)]
+    [InlineData("Assassin's Trophy", "BG", "Grizzly Bears", true)]
+    public async Task TheSearch_IsTheControllersChoice_AndMayFindNothing(string name, string mana, string permanent,
+        bool searches)
     {
         // With "searches", the library holds no basic land.
         using var game = Start(searches ? ["Grizzly Bears", "Hill Giant", "Shock"] : ScenarioKit.Library);
-        var target = game.Place(game.Bob, "Grizzly Bears");
+        var target = game.Place(game.Bob, permanent);
         var library = game.Bob.Zones.Library.GetCards().ToList();
         game.Script(game.Bob).QueueYesNo(searches);
+        var shuffles = game.Record<LibraryShuffledEvent>();
         await ScenarioKit.Cast(game, game.Alice, name, mana, target);
         await game.ResolveAsync();
 
@@ -127,6 +156,10 @@ public sealed class TargetControllerSpellInAGameTests
         game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
         game.Bob.Zones.Library.GetCards().Should().BeEquivalentTo(library, "nothing was taken");
         game.Script(game.Alice).YesNoAsked.Should().BeEmpty("the search is the controller's");
+        // CR 701.23a: a search that finds nothing still looks and still shuffles; a declined one does neither.
+        shuffles.Should().HaveCount(searches ? 1 : 0);
+        // The searcher is shown their library though nothing in it may be taken.
+        game.Script(game.Bob).LibraryPicksSeen.Should().HaveCount(searches ? 1 : 0);
     }
 
     [Fact]
@@ -177,12 +210,14 @@ public sealed class TargetControllerSpellInAGameTests
 
     // CR 608.2h: the power is the creature's as it was exiled, with everything that then modified it.
     [Theory]
-    [InlineData("Giant Growth", "G", 5)]
-    [InlineData(null, "", 2)]
-    public async Task SwordsToPlowshares_ReadsThePowerAsTheCreatureLeft(string? response, string mana, int gained)
+    [InlineData("Grizzly Bears", "Giant Growth", "G", 5)]
+    [InlineData("Grizzly Bears", null, "", 2)]
+    [InlineData("Wall of Omens", null, "", 0)]
+    public async Task SwordsToPlowshares_ReadsThePowerAsTheCreatureLeft(string creature, string? response, string mana,
+        int gained)
     {
         using var game = Start();
-        var bear = game.Place(game.Bob, "Grizzly Bears");
+        var bear = game.Place(game.Bob, creature);
         await ScenarioKit.Cast(game, game.Alice, "Swords to Plowshares", "W", bear);
         if (response is not null) await ScenarioKit.Cast(game, game.Bob, response, mana, bear);
         var life = (game.Alice.LifeTotal, game.Bob.LifeTotal);
@@ -271,6 +306,30 @@ public sealed class TargetControllerSpellInAGameTests
         stone.Zone.Should().Be(ZoneType.Graveyard);
         (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((life.Item1, life.Item2 - lost));
         if (!prevented) damage.Should().ContainSingle().Which.SourceCard.Should().BeSameAs(smash);
+    }
+
+    // The second sentence pays the target's controller, so no bot aims the removal at its own permanent for it.
+    [Theory]
+    [InlineData("Pongify", "U", true)]
+    [InlineData("Pongify", "U", false)]
+    [InlineData("Swords to Plowshares", "W", true)]
+    [InlineData("Swords to Plowshares", "W", false)]
+    [InlineData("Beast Within", "2G", true)]
+    [InlineData("Beast Within", "2G", false)]
+    public async Task ABot_RemovesAFoesPermanent(string name, string mana, bool client)
+    {
+        using var game = Start();
+        game.Place(game.Alice, "Serra Angel");
+        var theirs = game.Place(game.Bob, "Grizzly Bears");
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent());
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        theirs.Zone.Should().NotBe(ZoneType.Battlefield);
     }
 
     private static TestGame Start(IReadOnlyList<string>? library = null)

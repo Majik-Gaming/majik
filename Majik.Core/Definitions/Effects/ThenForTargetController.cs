@@ -37,7 +37,9 @@ public abstract partial record EffectDef
 
         internal override TriggerOffer EventAmountNeeds => First.EventAmountNeeds | Rider.EventAmountNeeds;
 
-        internal override BotIntent Intent => First.Intent | Rider.Intent;
+        // A target request says what happens to the target; the rider is done to its controller (CR 608.2c), so a life
+        // gain or a token there must not turn a bot's removal on its own side.
+        internal override BotIntent Intent => First.Intent;
         internal override IEnumerable<LinkDef> Links => First.Links.Concat(Rider.Links);
         internal override string? SelfWords => First.SelfWords ?? Rider.SelfWords;
         internal override bool ReadsAnnouncedX => First.ReadsAnnouncedX || Rider.ReadsAnnouncedX;
