@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -17,6 +18,10 @@ internal sealed class ExploreRow : TriggerInstructionRow
     // CR 603.2: the controlled-creature entry pair keeps its own proof.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => condition is null
         && (trigger is TriggerDef.BecomesTapped
+            || trigger is TriggerDef.Sacrifices && effect is EffectDef.ExploreTriggeringPermanent { Count: 1, Who: Affected.ThisObject }
+            || trigger is TriggerDef.ObjectEnters { OrSelf: true, OneOrMore: false, Whose: TriggerPlayer.You,
+                What: ObjectFilter.HasCardType { Type: CardType.Creature } }
+                && effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.TriggeringPermanent { PrintedReference: "that creature" } }
             || trigger is TriggerDef.EntersSelf or TriggerDef.EntersOrDiesSelf or TriggerDef.CombatDamageSelf or TriggerDef.DiesSelf
                 && effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.ThisObject }
             || trigger is TriggerDef.DiesSelf

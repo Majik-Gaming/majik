@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ravenous Leucrocota	hash	91252ea3493e124e	
+Ravenous Leucrocota	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 2/4
+Ravenous Leucrocota	1	family:combat-keyword(vigilance)	Vigilance
+Ravenous Leucrocota	2	family:simple-activation(keyword-action;{6}{G}: Monstrosity 3.)	{6}{G}: Monstrosity 3.

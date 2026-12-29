@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nessian Asp	hash	5a21464f221a2ff6	
+Nessian Asp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Snake 4/5
+Nessian Asp	1	family:combat-keyword(reach)	Reach
+Nessian Asp	2	family:simple-activation(keyword-action;{6}{G}: Monstrosity 4.)	{6}{G}: Monstrosity 4.

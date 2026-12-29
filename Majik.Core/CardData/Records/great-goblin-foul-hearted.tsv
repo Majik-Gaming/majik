@@ -1,0 +1,5 @@
+card	line	proved by	text
+Great Goblin, Foul-Hearted	hash	4c1eb34ff9d8f37e	
+Great Goblin, Foul-Hearted	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Legendary Creature — Goblin Noble 3/3
+Great Goblin, Foul-Hearted	1	family:triggered(watched-event;Whenever ~ enters or attacks^ amass Goblins 3.)	Whenever Great Goblin enters or attacks, amass Goblins 3.
+Great Goblin, Foul-Hearted	2	family:static-bonus(of Armies_you_control trample)	Armies you control have trample.

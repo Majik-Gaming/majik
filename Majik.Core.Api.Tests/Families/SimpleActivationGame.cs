@@ -322,6 +322,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
 
@@ -407,6 +408,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Fights) ArrangeFight();
         if (_printed.SharedInstruction is { } instruction)
         {
+            instruction.Keyword?.Arrange(_game, _you);
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
             {
@@ -755,7 +757,8 @@ internal sealed partial class SimpleActivationGame
         {
             var (before, after) = (_before[seat], Look(seat));
             var yours = ReferenceEquals(seat, _you);
-            var drawn = yours ? draws ?? _printed.Draws : 0;
+            var action = _printed.SharedInstruction?.Keyword;
+            var drawn = yours ? (draws ?? _printed.Draws) + (action?.Game.HandCards(action.Count, _libraries[seat]) ?? 0) : 0;
             if (_observeInstruction is null)
                 after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
@@ -881,7 +884,9 @@ internal sealed partial class SimpleActivationGame
             var scried = yours && _printed.Scry > 0 ? Math.Min(seen ?? _printed.Scry, before.Length) : 0;
             var surveilled = yours && _printed.Surveil > 0 ? Math.Min(seen ?? _printed.Surveil, before.Length) : 0;
             var milled = yours || _printed.EachPlayerMills ? Math.Min(_printed.Mill, before.Length) : 0;
-            var drawn = yours ? Math.Min(draws, before.Length) : 0;
+            var instructionCards = ReferenceEquals(seat, _instructionPlayer ?? _you)
+                && _printed.SharedInstruction?.Keyword is { } action ? action.Game.LibraryCards(action.Count, before) : 0;
+            var drawn = Math.Min((yours ? draws : 0) + instructionCards, before.Length);
             var gone = drawn + surveilled + milled;
             var expected = before.Skip(gone + scried).Concat(before.Skip(gone).Take(scried));
             if (yours && !redirected && _printed.Graveyard is { } returning)
@@ -893,6 +898,15 @@ internal sealed partial class SimpleActivationGame
             foreach (var card in before.Skip(drawn).Take(surveilled + milled))
                 card.Zone.Should().Be(exiled ? ZoneType.Exile : ZoneType.Graveyard, $"a card of {seat.Name} left their library");
         }
+    }
+
+    internal void SourceChangedController(Player controller)
+    {
+        if (_printed.SharedInstruction?.Keyword is not { Target: null, Game.UsesSubjectsController: true } action) return;
+        _instructionPlayer = controller;
+        action.Arrange(_game, controller);
+        _libraries[controller] = controller.Zones.Library.GetCards().ToArray();
+        _observeInstruction = action.Watch(_game, controller, _source, chosen: null);
     }
 
     /// <summary>The instruction happened for the players the words name, and for no one else.</summary>

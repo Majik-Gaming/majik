@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 
@@ -44,6 +45,7 @@ public static class PopulateAction
     {
         ArgumentNullException.ThrowIfNull(player);
 
+        if (!player.IsInGame) return [];
         var tokens = CreatureTokensOf(player).ToList();
         var chosen = tokens.Count switch
         {
@@ -52,9 +54,11 @@ public static class PopulateAction
             _ => await ChooseAsync(player, tokens, decisions, ct).ConfigureAwait(false),
         };
 
-        IReadOnlyList<Permanent> made = chosen is null ? [] : await TokenFactory.CreateCopiesAsync(chosen, player,
+        if (!player.IsInGame) return [];
+        IReadOnlyList<Permanent> made = chosen is { IsPresentOnBattlefield: true, IsToken: true } && chosen.Controller == player && chosen.IsEffectivelyCreature()
+            ? await TokenFactory.CreateCopiesAsync(chosen, player,
             context ?? ResolutionContext.For(player, null, null, null, ct),
-            zones: player.Game?.Services.Zones ?? ZoneServiceRegistry.Get(player)).ConfigureAwait(false);
+            zones: player.Game?.Services.Zones ?? ZoneServiceRegistry.Get(player)).ConfigureAwait(false) : [];
         player.Bus?.Publish(new KeywordActionEvent(KeywordActionFamilies.Populate, player, 1, made));
         return made;
     }
@@ -63,14 +67,15 @@ public static class PopulateAction
     public static IEnumerable<Permanent> CreatureTokensOf(Player player) =>
         player.Zones.Battlefield.GetCards().Creatures().Where(p => p.IsToken);
 
-    private static async ValueTask<Permanent> ChooseAsync(
+    private static async ValueTask<Permanent?> ChooseAsync(
         Player player, List<Permanent> tokens, IDecisions? asking, CancellationToken ct)
     {
         var decisions = asking ?? PlayerDecisions.Of(player);
         if (!decisions.IsSeated(player)) return tokens[0];
+        var choices = new CreatureActionChoices(tokens, Copy: true);
         var picked = await decisions.Ask(new ChooseOne<ICard>(
-            player, new DecisionContext(DecisionReason.FromBattlefield) { Intent = BotIntent.Token }, tokens), ct)
+            player, new DecisionContext(DecisionReason.FromBattlefield) { Intent = BotIntent.Token }, choices), ct)
             .ConfigureAwait(false);
-        return (Permanent)picked!;
+        return picked as Permanent;
     }
 }

@@ -586,10 +586,11 @@ internal static partial class TriggeredLineGames
 
     private static Snap Capture(TestGame game, TriggeredWords words)
     {
-        words.Own?.Observe(game);
+        var seats = Snapshot.Of(game);
+        words.Own?.Observe(game, seats);
         var states = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .ToDictionary(p => p, p => Read(game, p, words));
-        return new(states, Snapshot.Of(game),
+        return new(states, seats,
             // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
             [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count,
             words.TapsToPay is null ? null : states.Keys.Where(p => p.IsTapped).ToArray(),
@@ -1155,7 +1156,7 @@ internal static partial class TriggeredLineGames
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
             ? caster.Zones.Library.GetCards().Take(ThatPlayerDrawEffectGame.Cards(words.OwnWords!)).ToArray()
-            : you.Zones.Library.GetCards().Take(words.Draws).ToArray();
+            : you.Zones.Library.GetCards().Take(words.Draws + (words.Own?.DrawsFor(words) ?? 0)).ToArray();
         var draws = game.Record<CardDrawnEvent>();
         var pending = game.Services.Triggers.PendingCount;
         var aimedAt = CastAtTargetGame.IsTargetingHead(words.Trigger)

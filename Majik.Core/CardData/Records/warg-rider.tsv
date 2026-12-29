@@ -1,0 +1,6 @@
+card	line	proved by	text
+Warg Rider	hash	40266de290a6226e	
+Warg Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Orc Warrior 4/3
+Warg Rider	1	family:combat-keyword(menace)	Menace
+Warg Rider	2	family:static-bonus(of other_Orcs_and_Goblins_you_control menace)	Other Orcs and Goblins you control have menace.
+Warg Rider	3	family:triggered(watched-event;At the beginning of combat on your turn^ amass Orcs 2.)	At the beginning of combat on your turn, amass Orcs 2.

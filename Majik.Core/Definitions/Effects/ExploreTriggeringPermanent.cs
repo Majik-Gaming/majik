@@ -14,6 +14,8 @@ public abstract partial record EffectDef
     {
         private static readonly Affected EventObject = new Affected.TriggeringPermanent();
 
+        internal override string? SelfWords => Who?.SelfWords;
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             var who = Who?.SourceIn(writer) ?? (Who is null && Count != 1 ? "null" : null);
