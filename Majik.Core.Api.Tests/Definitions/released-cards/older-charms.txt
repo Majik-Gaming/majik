@@ -1,0 +1,4 @@
+# These spells use their printed modes and target choices.
+Bant Charm
+Esper Charm
+Kolaghan's Command

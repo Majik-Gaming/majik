@@ -154,7 +154,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^Create (?<n>a|two) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?(?<haste>\. It gains haste until end of turn)?$")]
     private static partial Regex Tokens();
 
-    [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard a card)?$")]
+    [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard (?<discard>a|two|three|four) cards?)?$")]
     private static partial Regex Draw();
 
     [GeneratedRegex(@"^(?:[Yy]ou )?[Gg]ain (?<n>\d+) life$")]
@@ -197,6 +197,7 @@ internal sealed partial class PrintedModeOutcome
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (FollowOpponentSacrifice(words)) return;
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
+        if (FollowLibraryBottom(words, picks, offered, ref slot)) return;
         if (words == "It can't be regenerated") return;
         // The permission to play them shows nothing on the table.
         if (words is "You may play those cards until your next end step"
@@ -407,7 +408,7 @@ internal sealed partial class PrintedModeOutcome
         else if (Draw().Match(words) is { Success: true } draw)
         {
             FromLibrary(You, Number(draw.Groups["n"].Value));
-            if (words.EndsWith("discard a card", StringComparison.Ordinal)) Discard(You, 1);
+            if (draw.Groups["discard"].Success) Discard(You, Number(draw.Groups["discard"].Value));
         }
         else if (Gain().Match(words) is { Success: true } gain)
         {
@@ -586,11 +587,13 @@ internal sealed partial class PrintedModeOutcome
         // CR 704.5d: a token that left the battlefield is nowhere.
         _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);
         CompleteGroupTapOutcome();
+        CheckLibraryBottom(context);
         var actual = _game.Players.SelectMany(player =>
                 new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile }.SelectMany(zone =>
                     player.Zones.GetZone(zone).GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => Live(player, zone, card))))
             .Order(StringComparer.Ordinal);
-        string.Join("\n", actual).Should().Be(string.Join("\n", _rows.Select(Line).Order(StringComparer.Ordinal)), $"{context}: {string.Join(" / ", _words)}");
+        string.Join("\n", actual).Should().Be(string.Join("\n", _rows.Where(row => row.Zone != ZoneType.Library)
+            .Select(Line).Order(StringComparer.Ordinal)), $"{context}: {string.Join(" / ", _words)}");
         foreach (var player in _game.Players)
             (player.LifeTotal, player.Zones.Library.Count).Should().Be((_life[player], _library[player]), $"{context}: {string.Join(" / ", _words)} ({player.Name})");
     }

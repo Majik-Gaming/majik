@@ -144,7 +144,6 @@ non-static card lambda	CardData/Factories/BanditsTalentFactory.cs	6
 non-static card lambda	CardData/Factories/BaneOfBalaGedFactory.cs	1
 class test: Enchantment	CardData/Factories/BanishingLightFactory.cs	1
 non-static card lambda	CardData/Factories/BannerOfKinshipFactory.cs	5
-non-static card lambda	CardData/Factories/BantCharmFactory.cs	4
 non-static card lambda	CardData/Factories/BaralChiefOfComplianceFactory.cs	2
 non-static card lambda	CardData/Factories/BarbarianRingFactory.cs	2
 non-static card lambda	CardData/Factories/BaskingBroodscaleFactory.cs	2
@@ -586,7 +585,6 @@ non-static card lambda	CardData/Factories/EnigmaDrakeFactory.cs	1
 non-static card lambda	CardData/Factories/EnsnaringBridgeFactory.cs	2
 non-static card lambda	CardData/Factories/EnsoulArtifactFactory.cs	1
 non-static card lambda	CardData/Factories/EphemerateFactory.cs	2
-non-static card lambda	CardData/Factories/EsperCharmFactory.cs	4
 non-static card lambda	CardData/Factories/EsperSentinelFactory.cs	3
 CardDef.Instant(string, string)	CardData/Factories/EssenceScatterFactory.cs	1
 non-static card lambda	CardData/Factories/EssenceScatterFactory.cs	2
@@ -980,7 +978,6 @@ non-static card lambda	CardData/Factories/IrencragFeatFactory.cs	1
 non-static card lambda	CardData/Factories/IridescentVinelasherFactory.cs	1
 non-static card lambda	CardData/Factories/IsochronScepterFactory.cs	2
 non-static card lambda	CardData/Factories/ItThatBetraysFactory.cs	2
-non-static card lambda	CardData/Factories/IzzetCharmFactory.cs	4
 non-static card lambda	CardData/Factories/IzzetStaticasterFactory.cs	1
 class test: Creature	CardData/Factories/JaceTheMindSculptorFactory.cs	1
 non-static card lambda	CardData/Factories/JaceTheMindSculptorFactory.cs	4
@@ -1036,8 +1033,6 @@ non-static card lambda	CardData/Factories/KnightOfTheEbonLegionFactory.cs	2
 non-static card lambda	CardData/Factories/KnightOfTheReliquaryFactory.cs	2
 non-static card lambda	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
 CardDef.Sorcery(string, string)	CardData/Factories/KodamasReachFactory.cs	1
-class test: Creature	CardData/Factories/KolaghansCommandFactory.cs	1
-non-static card lambda	CardData/Factories/KolaghansCommandFactory.cs	5
 non-static card lambda	CardData/Factories/KonaRescueBeastieFactory.cs	2
 non-static card lambda	CardData/Factories/KorFirewalkerFactory.cs	2
 class test: Creature	CardData/Factories/KorOutfitterFactory.cs	1

@@ -73,6 +73,11 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => Then?.Intent ?? (Otherwise is CounterSpell ? BotIntent.Counter : BotIntent.None);
 
+        internal override double ModeWorth(ModeJudge.View view) =>
+            Form == PaymentForm.Unless && Then is null && Otherwise is CounterSpell counter
+                ? counter.ModeWorth(view)
+                : base.ModeWorth(view);
+
         internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords;
 
         internal override bool ReadsAnnouncedX =>

@@ -882,10 +882,6 @@ new ReplacementBus	CardData/Factories/EntersAsCopyGeneralizedTests.cs	12
 new ZoneService	CardData/Factories/EntersAsCopyGeneralizedTests.cs	12
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EphemerateFactoryTests.cs	1
 new Player	CardData/Factories/EphemerateFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EsperCharmTests.cs	2
-new EventBus	CardData/Factories/EsperCharmTests.cs	1
-new Player	CardData/Factories/EsperCharmTests.cs	2
-new Stack	CardData/Factories/EsperCharmTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EsperPanoramaFactoryTests.cs	9
 new Player	CardData/Factories/EsperPanoramaFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EtchedChampionFactoryTests.cs	2
@@ -4500,10 +4496,8 @@ new StateBasedActions	CardData/IntoTheFloodMawTests.cs	1
 new ZoneService	CardData/IntoTheFloodMawTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/IntroductionToProphecyTests.cs	1
 new Player	CardData/IntroductionToProphecyTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/IzzetCharmTests.cs	8
-new EventBus	CardData/IzzetCharmTests.cs	1
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/IzzetCharmTests.cs	7
 new Player	CardData/IzzetCharmTests.cs	2
-new Stack	CardData/IzzetCharmTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/JaceTheMindSculptorFactoryTests.cs	22
 new EventBus	CardData/JaceTheMindSculptorFactoryTests.cs	2
 new Player	CardData/JaceTheMindSculptorFactoryTests.cs	2
@@ -4559,8 +4553,6 @@ new TriggerManager	CardData/KikiJikiMirrorBreakerTests.cs	1
 new ZoneService	CardData/KikiJikiMirrorBreakerTests.cs	1
 new Player	CardData/KindredCardTypeTests.cs	7
 new Player	CardData/KodamasReachTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/KolaghansCommandTests.cs	4
-new Player	CardData/KolaghansCommandTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/KrangMasterMindTests.cs	6
 new ContinuousEffectsService	CardData/KrangMasterMindTests.cs	1
 new EventBus	CardData/KrangMasterMindTests.cs	1
