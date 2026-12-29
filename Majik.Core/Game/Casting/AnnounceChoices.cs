@@ -424,7 +424,17 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
                     largestTargetCount = Math.Min(largestTargetCount, Targeting.TargetEvaluator.Candidates(request.Spec, ctx, chooser)
                         .Distinct(ReferenceEqualityComparer.Instance).Count());
         }
-        if (largestTargetCount < int.MaxValue)
+        if (costBeingPaid.HasX && SharedPaymentX.TryLargest(card, caster, ctx, definition, alternativeCost,
+            mergedAdditional, out var shared, largestTargetCount))
+        {
+            number = number with
+            {
+                Max = shared ?? (largestTargetCount < int.MaxValue ? largestTargetCount : null),
+                Suggested = shared,
+                UseGivenBounds = true,
+            };
+        }
+        else if (largestTargetCount < int.MaxValue)
         {
             var most = largestTargetCount;
             var mana = new ManaAvailability(PaymentContext.For(caster));

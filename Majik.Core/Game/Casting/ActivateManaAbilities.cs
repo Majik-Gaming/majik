@@ -24,6 +24,14 @@ namespace Majik.Core.Game.Casting;
 /// </summary>
 internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, CastStageContext>, ICastStage
 {
+    async Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct)
+    {
+        var helper = await Assist.PrepareAsync(proposal, context, ct).ConfigureAwait(false);
+        return await RunAsync(helper is null ? proposal : proposal with { Assisting = helper }, context, ct)
+            .ConfigureAwait(false);
+    }
+
     protected override CastProposal Activated(CastProposal proposal, ProducedMana mana) => proposal with { Mana = mana };
 
     protected override void Recheck(CastProposal proposal, CastStageContext context)
@@ -55,7 +63,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         if (!total.PaidAnotherWay.IsEmpty)
             total = await ChooseManaRemainderAsync(total, card, context, paymentContext, ct).ConfigureAwait(false);
 
-        var cost = total;
+        var cost = proposal.Assisting is null ? total
+            : await Assist.PlanCasterManaAsync(proposal, context, total, paymentContext, ct).ConfigureAwait(false);
         var plan = PaymentPlan.Empty;
         if (payment is null)
         {
@@ -86,6 +95,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             Total = total,
             Context = paymentContext,
             ToPay = cost.WithComponents(additional),
+            BeforeAssist = proposal.Assisting is null ? null : total.ManaToPay,
             Plan = plan,
         }, cost);
     }
@@ -125,7 +135,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             ? AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana).Any()
             : CanPay(proposal, context, total);
 
-    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total)
+    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total, bool allowAssist = true)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         var spend = total.Spend;
@@ -139,6 +149,19 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         return false;
 
         bool CanFinish(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
+        {
+            if (WithCaster(left, already)) return true;
+            if (!allowAssist || left.PlainGeneric == 0 || !Assist.Has(card)) return false;
+            foreach (var helper in context.Game.AllPlayers)
+            {
+                if (helper == caster || !helper.IsInGame) continue;
+                var share = Assist.MostAvailable(helper, total, left.PlainGeneric);
+                if (share > 0 && WithCaster(Assist.Remaining(left, share), already)) return true;
+            }
+            return false;
+        }
+
+        bool WithCaster(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
         {
             if (context.Mana.CanPayOrAnnounceManually(Matched(total, left), spend)) return true;
             // CR 601.2g-h — some objects, each paying for one mana, leave what

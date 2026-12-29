@@ -1,0 +1,33 @@
+# Spells you can pay for with cards, artifacts, or another player's help.
+Arc Reactor
+Barricade Breaker
+Bastion Inventor
+Bring Down
+Charging Binox
+Death Rattle
+Empty the Pits
+Enraged Giant
+Fen Hauler
+Foundry Assembler
+Freejam Regent
+Herald of Anguish
+Hooting Mandrills
+Lava-Field Overlord
+Magma Hellion
+Maverick Thopterist
+Organic Extinction
+Out of Bounds
+Play of the Game
+Reverse Engineer
+Shambling Attendants
+Sibsig Muckdraggers
+Sly Requisitioner
+Spellweaver Duo
+Sultai Scavenger
+Sweatworks Brawler
+Synth Infiltrator
+Tasigur's Cruelty
+Tombstalker
+Universal Surveillance
+Will of the Naga
+Wind-Kin Raiders

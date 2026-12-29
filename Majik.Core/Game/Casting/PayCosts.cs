@@ -18,6 +18,14 @@ namespace Majik.Core.Game.Casting;
 /// and what the spell keeps of its payment.</summary>
 internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, ICastStage
 {
+    async Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct)
+    {
+        if (proposal.Assisting is not null)
+            proposal = await Assist.PayAsync(proposal, context, ct).ConfigureAwait(false);
+        return await RunAsync(proposal, context, ct).ConfigureAwait(false);
+    }
+
     /// <summary>The dry run: 601.2g's has shown the total can be paid.</summary>
     public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) => proposal;
 
@@ -37,6 +45,18 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
 
     protected override CastProposal Paid(CastProposal proposal, PaymentReceipt receipt)
     {
+        if (proposal.Assistance is { } help)
+        {
+            var triggers = help.SpendTriggers;
+            if (receipt.SpendTriggers is { } casterTriggers && triggers is not null)
+                triggers = [.. triggers, .. casterTriggers];
+            receipt = receipt with
+            {
+                Spent = [.. help.Spent, .. receipt.Spent],
+                SpendTriggers = triggers ?? receipt.SpendTriggers,
+                CastRiders = help.CastRiders.AddRange(receipt.CastRiders),
+            };
+        }
         if (proposal.Payment is { } payment)
         {
             StampWhatWasSpent(proposal, receipt);

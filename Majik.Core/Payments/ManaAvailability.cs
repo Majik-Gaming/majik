@@ -285,6 +285,9 @@ internal sealed class ManaAvailability
         {
             var capacity = pool.Total + sources.Sum(s => s.Abilities.Max(a => a.ManaGenerated.TotalValue));
             if (capacity < cost.CheapestTotal - cost.PhyrexianPips.Count) return ManaAffordability.Impossible;
+            if ((spend.HasTapChoices || spend.Tapped is not null)
+                && MissingRequiredType(cost, pool, options))
+                return ManaAffordability.Impossible;
         }
 
         if (cost.PhyrexianPips.Count != 0)
@@ -292,6 +295,36 @@ internal sealed class ManaAvailability
 
         var payable = Search(cost, spend, options, 0, new(0, 1), out var stop, limit);
         return Answer(cost, payable, stop, limit);
+    }
+
+    // CR 601.2g-h: even reserving every eligible tap for mana cannot supply
+    // a missing required type. Count all alternative outputs independently,
+    // an upper bound; only the ordered search can accept a payment.
+    private static bool MissingRequiredType(ManaCost cost, ManaCounts pool,
+        IReadOnlyList<IReadOnlyList<IManaAbility>> sources)
+    {
+        var (white, blue, black, red, green, colorless, snow) =
+            (cost.White - pool.White, cost.Blue - pool.Blue, cost.Black - pool.Black,
+                cost.Red - pool.Red, cost.Green - pool.Green, cost.Colorless - pool.Colorless, cost.Snow - pool.SnowTotal);
+        if (Enough()) return false;
+        foreach (var abilities in sources)
+        {
+            foreach (var ability in abilities)
+            {
+                var output = ProjectedManaAbility.CountsOf(ability);
+                white -= output.White;
+                blue -= output.Blue;
+                black -= output.Black;
+                red -= output.Red;
+                green -= output.Green;
+                colorless -= output.Colorless;
+                snow -= output.SnowTotal;
+            }
+            if (Enough()) return false;
+        }
+        return true;
+
+        bool Enough() => white <= 0 && blue <= 0 && black <= 0 && red <= 0 && green <= 0 && colorless <= 0 && snow <= 0;
     }
 
     private ManaAffordability SearchPhyrexian(ManaCost cost, ManaSpendContext spend, ManaCounts pool,

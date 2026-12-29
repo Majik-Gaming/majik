@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -46,6 +47,10 @@ internal static class EngineXChoice
     internal static int LargestX(GameContext ctx, ICard source, IAlternativeCost? alternative, int upTo = int.MaxValue)
     {
         var cast = ctx.Stack.FindCast(source);
+        if (ctx.SpellDefinitions?.Invoke(source, ctx.Self) is { XInManaCost: true } definition
+            && SharedPaymentX.TryLargest(source, ctx.Self, ctx, definition, alternative,
+                cast?.Additional ?? definition.AdditionalCostsOrEmpty, out var shared, upTo, allowAssist: false))
+            return shared ?? 0;
         var spend = Majik.Core.Game.CastSpend.ForChoosingX(source, ctx.Self, cast);
         var untapped = ctx.Self.Zones.Battlefield.GetCards()
             .OfType<Permanent>()

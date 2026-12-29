@@ -115,8 +115,9 @@ public static class TotalCostPayments
     [
         new("Delve", "CR 702.66a", "exile", "cards from your graveyard", FromGraveyard: true,
             (spell, caster) => GraveyardExileCostPolicy.LeastValuableFirst(
-                caster.Zones.Graveyard.GetCards().Where(c => !ReferenceEquals(c, spell))),
-            _ => true,
+                caster.Zones.Graveyard.GetCards().Where(c => !ReferenceEquals(c, spell)))
+                .OrderBy(DelveResourceRank).ToArray(),
+            card => DelveResourceRank(card) == 0,
             (spell, chosen) => new DelveCost(spell, chosen)),
         new("Improvise", "CR 702.126a", "tap", "untapped artifacts you control", FromGraveyard: false,
             (_, caster) => CheapestToTapFirst(ImproviseAdditionalCost.AvailableArtifacts(caster)),
@@ -372,8 +373,16 @@ public static class TotalCostPayments
             parts);
     }
 
+    // Preserve cards the caster can still use from the graveyard first,
+    // then creatures they can bring back (CR 702.34, 702.138, 702.180).
+    internal static int DelveResourceRank(ICard card) =>
+        card is Card { PrintedEscape: not null } or Card { RuntimeEscapeCost: not null }
+            or Card { PrintedFlashback: not null } or Card { RuntimeFlashbackCost: not null } or Card { PrintedHarmonize: not null }
+            ? 2
+            : CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature) ? 1 : 0;
+
     // Tapping it costs a bot nothing: it has no ability to activate, and it is
-    // not a creature that could attack this turn.
+    // not a creature that could attack or block.
     private static bool TappingCostsNothing(ICard card) =>
         card is Permanent p && TapRank(p) == 0;
 
@@ -382,12 +391,12 @@ public static class TotalCostPayments
             .OrderBy(t => TapRank(t.p)).ThenBy(t => t.index)
             .Select(t => (ICard)t.p).ToList();
 
-    // 0: nothing lost by tapping it. 1: an attacker or an ability's source.
+    // 0: nothing lost by tapping it. 1: an attacker, blocker or ability's source.
     // 2: a mana source (tapping it for mana pays as much or more).
     internal static int TapRank(Permanent p)
     {
         if (p.Abilities.OfType<IManaAbility>().Any()) return 2;
-        if (p.IsEffectivelyCreature() && !p.HasSummoningSickness) return 1;
+        if (p.IsEffectivelyCreature()) return 1;
         return p.Abilities.OfType<IActivatedAbility>().Any() ? 1 : 0;
     }
 
