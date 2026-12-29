@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heartfire	hash	213b2c7207ee2f30	
+Heartfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Heartfire	1	family:printed-sacrifice-cost(a creature or planeswalker)	As an additional cost to cast this spell, sacrifice a creature or planeswalker.
+Heartfire	2	family:damage-to-any-target(4)	Heartfire deals 4 damage to any target.

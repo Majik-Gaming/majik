@@ -760,15 +760,19 @@ public sealed partial class CharacteristicsInAGameTests
         if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
-        var spare = Enumerable.Repeat("Wastes", Math.Max(ScenarioKit.RequiredDiscardCount(text),
-            text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal) ? 1 : 0));
-        // The reminder text of Equip ("Attach to target creature you control") is no target of the spell: a Convoke Equipment
-        // given a creature to tap would be cast a mana short (CR 702.51a).
+        var costs = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<CastWayDef>().SelectMany(way => way.Costs).ToArray() ?? [];
+        var material = costs.Select(RequiredCastPaymentFixture.MaterialFor)
+            .OfType<RequiredCastPaymentFixture.Material>().ToArray();
+        IEnumerable<string> ForPrice(ZoneType zone) => material.Where(item => item.Origin == zone)
+            .SelectMany(item => Enumerable.Repeat(item.Name, item.Count));
+        var spare = costs.Length > 0 ? ForPrice(ZoneType.Hand) : Enumerable.Repeat("Wastes",
+            Math.Max(ScenarioKit.RequiredDiscardCount(text),
+                text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal) ? 1 : 0));
+        // Equip reminder text does not make a target for a spell with Convoke (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
-        var printedSacrifice = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
-            .OfType<PrintedSacrificeDef>().Any() == true;
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
-            || printedSacrifice || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
+            || costs.Length == 0 && text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
@@ -812,7 +816,8 @@ public sealed partial class CharacteristicsInAGameTests
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
+                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
+                Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)

@@ -1,0 +1,60 @@
+# Spells that charge their required printed payments before anyone can respond.
+Abjure
+Altar's Reap
+Bankrupt in Blood
+Blood Divination
+Bone Splinters
+Collateral Damage
+Corrupted Conviction
+Crop Rotation
+Demon of Catastrophes
+Deprive
+Devour in Flames
+Disappearing Act
+Electric Revelation
+Familiar's Ruse
+Fear of Exposure
+Fear of Isolation
+Fiery Conclusion
+Final Flare
+Final Vengeance
+Gaze of Justice
+Goblin Grenade
+Guardian of the Great Door
+Harrow
+Headless Skaab
+Heartfire
+Incendiary Sabotage
+Kuldotha Rebirth
+Laughing Mad
+Lethal Sting
+Magma Rift
+Magmatic Insight
+Makeshift Mauler
+Mardu Outrider
+Merciless Resolve
+Phyrexian Tribute
+Pirate's Pillage
+Quarrel's End
+Raze
+Reckless Abandon
+Relentless Skaabs
+Ruthless Disposal
+Scarscale Ritual
+Shard Volley
+Shared Discovery
+Shrapnel Blast
+Skaab Goliath
+Skulltap
+Spontaneous Combustion
+Stitched Drake
+Trash for Treasure
+Village Rites
+Vivisection
+Warlord's Elite
+Waste Away
+Weigh Down
+Wicked Reward
+Wild Guess
+Withering Boon
+Worthy Cost

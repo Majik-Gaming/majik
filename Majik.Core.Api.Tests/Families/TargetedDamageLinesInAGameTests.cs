@@ -52,7 +52,8 @@ public sealed class TargetedDamageLinesInAGameTests
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
-                || OwnCost.Read(card, sibling.RecordText) is not null));
+                || OwnCost.Read(card, sibling.RecordText) is not null
+                || FamilyRegistry.Reader<PrintedSacrificeCostFamily>().Read(card, sibling) is not null));
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
@@ -294,6 +295,7 @@ public sealed class TargetedDamageLinesInAGameTests
             var cycles = game.Record<CardCycledEvent>();
             var shuffles = game.Record<LibraryShuffledEvent>();
             var cycling = card.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition is CyclingDef { Quality.Count: > 0 });
+            ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
             game.AddMana(game.Alice, SpellLines.Mana(cost));
 
             if (!instant)

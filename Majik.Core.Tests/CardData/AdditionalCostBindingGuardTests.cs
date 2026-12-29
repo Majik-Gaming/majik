@@ -64,14 +64,27 @@ public sealed class AdditionalCostBindingGuardTests
         var factory = new ScryfallCardFactory(Repo);
         var caster = new Player("Alice", 20);
         if (NamedCardFactory.DeclaredDefinitionOf(name) is { Faces: [var face] } printed
-            && face.Abilities.OfType<PrintedSacrificeDef>().SingleOrDefault() is { } declared)
+            && face.Abilities.OfType<CastWayDef>().SingleOrDefault() is { } cast)
         {
-            var parsedCost = AdditionalCostSentence.Parse(clause, null).Should().ContainSingle().Which;
+            var legacy = AdditionalCostSentence.Parse(clause, null);
             var actual = SpellDefinitionResolverFactory.Create(Repo)!(DefinitionBuild.Build(printed, caster), caster, null)!
-                .AdditionalCostsOrEmpty.Should().ContainSingle().Which;
-            foreach (var cost in new[] { parsedCost, actual })
-                cost.Should().BeAssignableTo<IObjectSelectionCost>().Which.Selection
-                    .Matches(declared.Cost.Filter, declared.Cost.Count, null, declared.Cost.Group).Should().BeTrue();
+                .AdditionalCostsOrEmpty;
+            legacy.Should().NotBeNull();
+            legacy!.Count.Should().Be(cast.Costs.Count);
+            actual.Count.Should().Be(cast.Costs.Count);
+            for (var i = 0; i < cast.Costs.Count; i++)
+            {
+                if (cast.Costs[i] is CostDef.Sacrifice sacrifice)
+                {
+                    foreach (var cost in new[] { legacy[i], actual[i] })
+                        cost.Should().BeAssignableTo<IObjectSelectionCost>().Which.Selection
+                            .Matches(sacrifice.Filter, sacrifice.Count, null, sacrifice.Group).Should().BeTrue();
+                }
+                else if (actual[i] is ITapChoiceCost tap)
+                    legacy[i].Should().BeAssignableTo<ITapChoiceCost>().Which.Requirement.Should().Be(tap.Requirement);
+                else
+                    actual[i].Description.Should().Be(legacy[i].Description);
+            }
             return;
         }
 

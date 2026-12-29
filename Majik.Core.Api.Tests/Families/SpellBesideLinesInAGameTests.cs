@@ -229,6 +229,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         var card = you.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == row.Name);
         game.Place(you, card, ZoneType.Graveyard);
         var board = arrange(game, [you], game.Players[^1]);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.AddMana(you, SpellLines.Mana(cost));
         CastOption way;
         using (game.Game.EnterScope())
@@ -256,7 +257,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         game.Place(you, card, ZoneType.Hand);
         game.SetTurn(you);
         await TargetedRemovalSpellGame.Board(game, you, LineText.IsA(row, "Instant"));
-        var payment = ScenarioKit.SupplyPrintedSacrifice(game, you, row);
+        var payment = ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         var words = TargetedRemovalSpellGame.Parts(reading).Words;
         var named = TargetedRemovalSpellGame.Named(game, you, words);
         // The attack comes from one seat: what only an attacker is may be no one else's.
@@ -286,7 +287,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         var foe = game.Players[^1];
         var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == row.Name);
         game.Place(game.Alice, card, ZoneType.Hand);
-        var payment = ScenarioKit.SupplyPrintedSacrifice(game, game.Alice, row);
+        var payment = ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         game.AddMana(game.Alice, SpellLines.Mana(row.ManaCost));
         (await game.CastAsync(game.Alice, card, foe)).Should().BeTrue();
         await game.ResolveAsync();

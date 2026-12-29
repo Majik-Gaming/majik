@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Rules;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
@@ -86,6 +87,7 @@ internal static class TargetedDamageSpellGame
         var combatOther = combat ? PutInCombat(game, victim, blocker: toughness > 2,
             seats.First(p => p != victimSeat && (variant != Variant.ThreeSeats || p != caster))) : null;
         var hits = game.Record<DamageDealtEvent>();
+        var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
         var before = Snapshot.Of(game);
         var victimRef = victim.Ref;
         ObjectRef? source = null;
@@ -123,6 +125,8 @@ internal static class TargetedDamageSpellGame
             (request.Description, request.MinTargets, request.MaxTargets).Should().Be(
                 (combat ? "target attacking or blocking creature" : "target creature", 1, 1));
             var candidates = combatOther is null ? bystanders.Prepend(victim) : new[] { victim, combatOther };
+            if (!combat && payment is Permanent { } paid && paid.HasType(CardType.Creature))
+                candidates = candidates.Append(paid);
             request.LegalCandidates.Should().BeEquivalentTo(candidates,
                 "a creature of any seat and no player (CR 115.1a, 115.4)");
             await game.ResolveAsync();
@@ -182,6 +186,7 @@ internal static class TargetedDamageSpellGame
         var hits = game.Record<DamageDealtEvent>();
 
         var spell = game.Place(you, name, ZoneType.Hand);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.AddMana(you, Mana(row));
         (await game.CastAsync(you, spell, wall)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         var first = wall.Ref;
@@ -196,6 +201,7 @@ internal static class TargetedDamageSpellGame
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         if (attacker is not null) LiveAttack.Block(wall, attacker);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.AddMana(you, Mana(row));
         (await game.CastAsync(you, spell, wall)).Should().BeTrue("the card in its new zone is a new object, cast as a new spell");
         await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);

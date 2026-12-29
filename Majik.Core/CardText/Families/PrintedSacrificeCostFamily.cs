@@ -2,15 +2,16 @@ using Majik.Core.CardData;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One required sacrifice paid when the spell is cast (CR 118.8, 601.2h, 701.21a).</summary>
+/// <summary>Mandatory cast payments in the order printed on the face (CR 118.8, 601.2h).</summary>
 public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySourceWriter
 {
+    // Keep existing line citations and their sacrifice-noun parameters.
     public const string FamilyName = "printed-sacrifice-cost";
-    private const string Prefix = "As an additional cost to cast this spell, sacrifice ";
+    private const string Prefix = "As an additional cost to cast this spell, ";
+    private const string Sacrifice = "sacrifice ";
 
     public PrintedSacrificeCostFamily() : base(FamilyName, "CR 118.8", "CR 601.2h", "CR 701.21a") =>
         Info = Info with
@@ -25,53 +26,59 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
     {
         if (card is null || !LineText.HasOneFace(card) || card.Faces.Count != 0
             || !text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith('.')) return null;
-        var noun = text[Prefix.Length..^1];
-        // The existing payment parser finds one required sentence. Do not claim a different occurrence.
-        return AdditionalCostSentence.Find(card.OracleText) == "sacrifice " + noun && CostOf(noun) is not null
-            ? new LineReading(Name, noun) : null;
+        var clause = text[Prefix.Length..^1];
+        if (AdditionalCostSentence.Find(card.OracleText) != clause) return null;
+        var costs = CastCostRows.ReadRequired(clause);
+        return costs.Count > 0 && Render(costs) == clause
+            ? new LineReading(Name, ParametersOf(clause, costs)) : null;
     }
 
-    internal static CostDef.Sacrifice? CostOf(string noun) => noun switch
+    internal static CostDef.Sacrifice? CostOf(string noun) => CastCostRows.ReadSacrifice(noun);
+
+    internal static Seq<CostDef> CostsOf(string parameters) =>
+        CostOf(parameters) is { } sacrifice ? Seq.Of<CostDef>(sacrifice) : CastCostRows.ReadRequired(parameters);
+
+    private static string ParametersOf(string clause, Seq<CostDef> costs) =>
+        costs is [CostDef.Sacrifice] ? clause[Sacrifice.Length..] : clause;
+
+    private static string Render(Seq<CostDef> costs) => string.Join(" and ", costs.Select(CastCostRows.Print));
+
+    protected override string? PrintLine(LineReading reading)
     {
-        "a permanent" => Costs.Permanent,
-        "a nonland permanent" => Costs.Nonland,
-        "an artifact or creature" => Costs.ArtifactOrCreature,
-        _ => null,
-    };
-
-    // Compile only the closed set of wordings the line proof plays. The legacy payment route
-    // must charge the same operation and must pick the same objects.
-    private static class Costs
-    {
-        internal static readonly CostDef.Sacrifice? Permanent = Checked(new CostDef.Sacrifice(ObjectFilter.Any, 1, "a permanent"));
-        internal static readonly CostDef.Sacrifice? Nonland = Read("a nonland permanent");
-        internal static readonly CostDef.Sacrifice? ArtifactOrCreature = Read("an artifact or creature");
-
-        private static CostDef.Sacrifice? Read(string noun) => Checked(Grammar.Engine.Start()
-            .Read<CostDef.Sacrifice>(NodeKind.Cost, new Phrase("Sacrifice " + noun)));
-
-        private static CostDef.Sacrifice? Checked(CostDef.Sacrifice? cost) =>
-            cost is not null && AdditionalCostSentence.Parse("sacrifice " + cost.Noun, null) is [IObjectSelectionCost paid]
-                && paid.Selection.Action == ObjectCostAction.Sacrifice
-                && paid.Selection.Matches(cost.Filter, cost.Count, source: null, cost.Group)
-                ? cost : null;
+        if (reading is not { Self: null, Rest: null } || CostsOf(reading.Parameters) is not { Count: > 0 } costs)
+            return null;
+        var clause = Render(costs);
+        return ParametersOf(clause, costs) == reading.Parameters ? Prefix + clause + "." : null;
     }
-
-    protected override string? PrintLine(LineReading reading) =>
-        reading is { Self: null, Rest: null } && CostOf(reading.Parameters) is not null
-            ? Prefix + reading.Parameters + "." : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading is { Family: FamilyName, Self: null, Rest: null } && CostOf(reading.Parameters) is { } cost
-            ? Seq.Of<AbilityDef>(new PrintedSacrificeDef(cost))
-            : null;
+        reading.Family == FamilyName && PrintLine(reading) is not null
+            ? Seq.Of<AbilityDef>(new CastWayDef(CostsOf(reading.Parameters))) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not PrintedSacrificeDef sacrifice) return null;
+        if (ability is not CastWayDef cast) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
-        return ActivationCostSource.Write(sacrifice.Cost, cardName, namespaces) is { } cost
-            ? AbilitySourceCall.Needing($"WithAbility(new PrintedSacrificeDef({cost}))", [.. namespaces])
-            : null;
+        var parts = cast.Costs.Select(cost => Write(cost, cardName, namespaces)).ToArray();
+        return parts.Any(part => part is null) ? null
+            : AbilitySourceCall.Needing($"WithAbility(new CastWayDef(Seq.Of<CostDef>({string.Join(", ", parts)})))", [.. namespaces]);
+    }
+
+    private static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
+    {
+        if (cost is CostDef.ExileGraveyardCards exile)
+        {
+            var count = DefinitionLiterals.Number(exile.Count);
+            if (exile.Type is not { } type) return $"new CostDef.ExileGraveyardCards({count})";
+            namespaces.Add("Majik.Core.Cards.Types");
+            return $"new CostDef.ExileGraveyardCards({count}, CardType.{type})";
+        }
+        if (cost is CostDef.PutCounters put)
+        {
+            namespaces.Add("Majik.Core.Counters");
+            return $"CostDef.PutCounters.OnControlledCreature({PutCountersEffectFamily.SourceOf(put.Counter)}, "
+                + $"{DefinitionLiterals.Number(put.Count)})";
+        }
+        return ActivationCostSource.Write(cost, cardName, namespaces);
     }
 }

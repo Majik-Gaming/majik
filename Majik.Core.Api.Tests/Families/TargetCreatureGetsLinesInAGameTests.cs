@@ -74,6 +74,7 @@ public sealed class TargetCreatureGetsLinesInAGameTests
             foreach (var land in KeywordLines.LandsFor(row.ManaCost)) game.Place(game.Alice, land);
             var wurm = (Permanent)game.Place(game.Alice, Big);
             var beside = (Permanent)game.Place(game.Alice, Big);
+            ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
             var script = game.Script(game.Alice);
             script.QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));
             script.QueueTargets([wurm]);
@@ -166,6 +167,7 @@ public sealed class TargetCreatureGetsLinesInAGameTests
     private static Card Castable(TestGame game, CardEntity row)
     {
         var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+        ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost));
         return card;
     }

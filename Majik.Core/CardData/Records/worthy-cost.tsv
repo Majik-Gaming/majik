@@ -1,0 +1,5 @@
+card	line	proved by	text
+Worthy Cost	hash	d172db0fc2f2b2e2	
+Worthy Cost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Worthy Cost	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Worthy Cost	2	family:targeted-removal-spell(exile;target creature or planeswalker)	Exile target creature or planeswalker.

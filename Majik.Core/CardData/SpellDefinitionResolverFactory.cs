@@ -155,13 +155,14 @@ public static class SpellDefinitionResolverFactory
             : EnchantOf(face) is { } enchant ? AuraEnchant.Definition(enchant.Words) : null;
         for (var i = 0; i < face.Abilities.Count; i++)
         {
-            if (face.Abilities[i] is not PrintedSacrificeDef sacrifice) continue;
+            if (face.Abilities[i] is not CastWayDef cast) continue;
 
-            // CR 118.8, 118.9d: the announced face has this cost for every way of casting it.
+            // CR 118.8, 118.9d: all ways of casting this face include its required payments.
             definition ??= Game.Casting.CastDefinitions.OrPermanent(card, null);
-            return definition is null ? null : definition with
+            if (definition is null) return null;
+            definition = definition with
             {
-                AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, sacrifice.Cost.AsAdditionalCost()],
+                AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, .. cast.Costs.Select(cost => cost.AsAdditionalCost())],
             };
         }
         return definition;

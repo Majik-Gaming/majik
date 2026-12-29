@@ -7,6 +7,7 @@ namespace Majik.Core.Definitions;
 public enum CounterRecipient
 {
     Source,
+    ControlledCreature,
 }
 
 public abstract partial record CostDef
@@ -14,6 +15,13 @@ public abstract partial record CostDef
     /// <summary>CR 601.2h, 602.2b. Place the counters once, as part of the locked cost.</summary>
     public sealed record PutCounters(CounterType Counter, int Count, CounterRecipient Recipient, string PrintedReference) : CostDef
     {
+        public static PutCounters OnControlledCreature(CounterType counter, int count) =>
+            new(counter, count, CounterRecipient.ControlledCreature, "a creature you control");
+
+        internal override IAdditionalCost AsAdditionalCost() =>
+            Count == 1 && Recipient == CounterRecipient.ControlledCreature && Counter == CounterType.MinusOneMinusOne
+                ? new MinusCounterOnCreatureAdditionalCost() : base.AsAdditionalCost();
+
         internal override ICost Bind(CostContext context) => Recipient switch
         {
             CounterRecipient.Source => new AddCounterCost(context.Permanent, Counter, Count),

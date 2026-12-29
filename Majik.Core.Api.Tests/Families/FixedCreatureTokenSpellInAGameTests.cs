@@ -89,8 +89,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
             || ReboundKeywordProofTests.ReadsRebound(card, line))
-        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
-            is EffectDef.CreateCreatureTokens { Fate: not null };
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { } face
+            && (face.Spell?.Effect is EffectDef.CreateCreatureTokens { Fate: not null } || face.Abilities.OfType<CastWayDef>().Any());
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>
         string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
@@ -130,6 +130,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
         using var game = Table.New();
         var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+        ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         game.AddMana(game.Alice, Costs.GetValueOrDefault(name) ?? SpellLines.Mana(row.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(spell))).Should().BeTrue();
         Tokens(game).Should().BeEmpty();

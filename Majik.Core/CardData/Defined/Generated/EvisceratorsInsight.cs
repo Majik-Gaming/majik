@@ -11,7 +11,7 @@ public static partial class EvisceratorsInsight
     public const string CardName = "Eviscerator's Insight";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{B}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature"))))
         .WithAbility(new FlashbackDef(Seq.Of<CostDef>(new CostDef.Mana("{4}{B}"))))
         .Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(2)));
 }

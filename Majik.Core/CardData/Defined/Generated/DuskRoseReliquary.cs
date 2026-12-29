@@ -12,7 +12,7 @@ public static partial class DuskRoseReliquary
     public const string CardName = "Dusk Rose Reliquary";
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{W}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature"))))
         .WithAbility(new PrintedManaWardDef(new CostDef.Mana("{2}")))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this artifact"),
             new EffectDef.Exile(new Affected.Target(0)) { UntilSourceLeaves = "this artifact" },

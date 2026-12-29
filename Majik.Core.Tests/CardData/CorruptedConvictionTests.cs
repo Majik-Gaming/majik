@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="CorruptedConvictionFactory"/> — Instant {B}.
+/// Tests for <c>Corrupted Conviction</c> — Instant {B}.
 ///
 /// "As an additional cost to cast this spell, sacrifice a creature.
 ///  Draw two cards."
@@ -49,7 +49,7 @@ public class CorruptedConvictionTests
     [Fact]
     public void Identity_InstantManaCostB()
     {
-        var card = CorruptedConvictionFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Corrupted Conviction", _alice);
 
         card.Name.Should().Be("Corrupted Conviction");
         card.ManaCost.Should().Be("{B}");
@@ -65,10 +65,10 @@ public class CorruptedConvictionTests
     [Fact]
     public void SpellDefinition_DeclaresSacrificeACreatureCost_NoTargets()
     {
-        var def = CorruptedConvictionFactory.BuildSpellDefinition(_alice);
+        var def = RequiredCastDefinitionTest.Build("Corrupted Conviction", _alice);
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeACreatureAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Corrupted Conviction prints 'As an additional cost to cast this spell, sacrifice a creature.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -86,7 +86,7 @@ public class CorruptedConvictionTests
         var top2 = SeedLibraryCard(_alice, "Top2");
         SeedLibraryCard(_alice, "Top3");
 
-        foreach (var e in CorruptedConvictionFactory.BuildResolveEffect(_alice)) e.Execute();
+        RequiredCastDefinitionTest.Resolve("Corrupted Conviction", _alice);
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(2)
             .And.Contain(new[] { top1, top2 });
@@ -102,7 +102,7 @@ public class CorruptedConvictionTests
     {
         var only = SeedLibraryCard(_alice, "Only");
 
-        foreach (var e in CorruptedConvictionFactory.BuildResolveEffect(_alice)) e.Execute();
+        RequiredCastDefinitionTest.Resolve("Corrupted Conviction", _alice);
 
         _alice.Zones.Hand.GetCards().Should().ContainSingle()
             .Which.Should().BeSameAs(only);

@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -18,7 +17,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="TrashForTreasureFactory"/> — Sorcery {2}{R} (FDN / MH2).
+/// Tests for <c>Trash for Treasure</c> — Sorcery {2}{R} (FDN / MH2).
 ///
 /// "As an additional cost to cast this spell, sacrifice an artifact.
 ///  Return target artifact card from your graveyard to the battlefield."
@@ -40,7 +39,7 @@ public class TrashForTreasureTests
     [Fact]
     public void Identity_NameTypeAndManaCost()
     {
-        var card = TrashForTreasureFactory.Create(_alice);
+        var card = (Sorcery)NamedCardFactory.Create("Trash for Treasure", _alice);
 
         card.Name.Should().Be("Trash for Treasure");
         card.Should().BeOfType<Sorcery>();
@@ -62,10 +61,10 @@ public class TrashForTreasureTests
     [Fact]
     public void SpellDefinition_DeclaresSacArtifactAdditionalCost()
     {
-        var def = TrashForTreasureFactory.BuildSpellDefinition(_alice);
+        var def = RequiredCastDefinitionTest.Build("Trash for Treasure", _alice);
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeAnArtifactAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Trash for Treasure prints 'As an additional cost to cast this spell, sacrifice an artifact.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -84,10 +83,7 @@ public class TrashForTreasureTests
         alice.Zones.Graveyard.AddCard(solRing);
         solRing.SetZone(ZoneType.Graveyard);
 
-        foreach (var fx in TrashForTreasureFactory.BuildResolveEffect(alice))
-        {
-            fx.Execute();
-        }
+        RequiredCastDefinitionTest.Resolve("Trash for Treasure", alice, solRing);
 
         solRing.Zone.Should().Be(ZoneType.Battlefield,
             "the targeted artifact card was reanimated to the caster's battlefield (CR 701.20)");
@@ -109,10 +105,7 @@ public class TrashForTreasureTests
         alice.Zones.Graveyard.AddCard(bear);
         bear.SetZone(ZoneType.Graveyard);
 
-        foreach (var fx in TrashForTreasureFactory.BuildResolveEffect(alice))
-        {
-            fx.Execute();
-        }
+        RequiredCastDefinitionTest.Resolve("Trash for Treasure", alice);
 
         bear.Zone.Should().Be(ZoneType.Graveyard,
             "Grizzly Bears is a non-artifact creature — predicate filters it out");
@@ -124,10 +117,7 @@ public class TrashForTreasureTests
     {
         var alice = new Player("Alice", 20);
 
-        foreach (var fx in TrashForTreasureFactory.BuildResolveEffect(alice))
-        {
-            fx.Execute();
-        }
+        RequiredCastDefinitionTest.Resolve("Trash for Treasure", alice);
 
         alice.Zones.Battlefield.GetCards().Should().BeEmpty();
         alice.LifeTotal.Should().Be(20);
@@ -148,10 +138,7 @@ public class TrashForTreasureTests
         alice.Zones.Graveyard.AddCard(sigil);
         sigil.SetZone(ZoneType.Graveyard);
 
-        foreach (var fx in TrashForTreasureFactory.BuildResolveEffect(alice))
-        {
-            fx.Execute();
-        }
+        RequiredCastDefinitionTest.Resolve("Trash for Treasure", alice, sigil);
 
         sigil.Zone.Should().Be(ZoneType.Battlefield, "the artifact card was the reanimation target");
         bear.Zone.Should().Be(ZoneType.Graveyard, "the non-artifact creature stays in the graveyard");
@@ -168,7 +155,7 @@ public class TrashForTreasureTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var card = TrashForTreasureFactory.Create(alice);
+        var card = (Sorcery)NamedCardFactory.Create("Trash for Treasure", alice);
         alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 
@@ -186,7 +173,7 @@ public class TrashForTreasureTests
         var ctx = new GameContext(
             alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
 
-        var def = TrashForTreasureFactory.BuildSpellDefinition(alice);
+        var def = RequiredCastDefinitionTest.Build("Trash for Treasure", alice);
 
         var act = async () => await flow.CastAsync(alice, card, def, agent, ctx);
 

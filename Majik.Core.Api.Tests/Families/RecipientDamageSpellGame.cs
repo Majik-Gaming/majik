@@ -161,6 +161,7 @@ internal static class RecipientDamageSpellGame
         var (caster, copier) = variant == Variant.Copy ? (table.Owner, table.You) : (table.You, (Player?)null);
         if (sorcery || variant == Variant.Copy) game.SetTurn(caster);
         var (placed, legal) = await SetBoard(game, shape, caster);
+        ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
         var victimSeat = game.Players.First(p => !ReferenceEquals(p, caster));
         object target = victim == APlayer ? victimSeat : placed[(victimSeat, victim)];
         var hits = game.Record<DamageDealtEvent>();
@@ -254,6 +255,7 @@ internal static class RecipientDamageSpellGame
 
         var spell = game.Place(you, name, ZoneType.Hand);
         if (IsX(reading)) game.Script(you).QueueX(ChosenX);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.AddMana(you, ManaFor(face));
         (await face.CastAsync(game, you, spell, permanent)).Should().BeTrue($"{name} is cast");
         var first = permanent.Ref;
@@ -267,6 +269,7 @@ internal static class RecipientDamageSpellGame
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         if (IsX(reading)) game.Script(you).QueueX(ChosenX);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.AddMana(you, ManaFor(face));
         (await face.CastAsync(game, you, spell, permanent)).Should().BeTrue("the card in its new zone is a new object");
         await game.ResolveAsync();

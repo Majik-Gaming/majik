@@ -12,7 +12,7 @@ public static partial class FanaticalOffering
     public const string CardName = "Fanatical Offering";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{B}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature"))))
         .Spell(static _ => { },
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)),
                 new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Map))) { Joins = Seq.Of(EffectDef.StepJoin.And) });

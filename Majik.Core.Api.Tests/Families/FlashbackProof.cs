@@ -272,7 +272,8 @@ public sealed class FlashbackProofTests(ITestOutputHelper output)
         var table = Table.Of(game);
         var caster = table.You;
         game.SetTurn(caster);
-        var printed = FlashbackOracleParser.TryParse(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText)!;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printed = FlashbackOracleParser.TryParse(row.OracleText)!;
         var card = (Card)game.Place(caster, name, ZoneType.Graveyard);
 
         // Something for every spell to target.
@@ -285,8 +286,9 @@ public sealed class FlashbackProofTests(ITestOutputHelper output)
         if (card.HasType(CardType.Instant))
             LiveAttack.Declare(table.Foe, caster, (Permanent)game.Place(table.Foe, "Hill Giant"));
 
-        CounterSpellGame.Offer(game, caster, table.Foe, EmbeddedCardRepository.Shared.GetByName(name)!.OracleText);
+        CounterSpellGame.Offer(game, caster, table.Foe, row.OracleText);
         var fodder = FlashbackProof.Provide(game, caster, printed.Parts);
+        ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
         var mana = printed.ManaCost.IsZero ? printed.ManaCost : ManaCost.Parse(FlashbackProof.Plain(printed.ManaCost.ToBraceString()));
         if (mana.HasX) mana = mana.WithX(FlashbackProof.X);
         if (!mana.IsZero) game.AddMana(caster, mana.ToBraceString());

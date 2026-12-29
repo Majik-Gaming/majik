@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wicked Reward	hash	d10226e87c7dcb72	
+Wicked Reward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Wicked Reward	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Wicked Reward	2	family:target-creature-gets(+4/+2)	Target creature gets +4/+2 until end of turn.

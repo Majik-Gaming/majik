@@ -79,7 +79,9 @@ public sealed class PermanentNoun
         var alternatives = new List<Alternative>();
         var phrases = EitherColor.Match(text) is { Success: true } either
             ? [$"{either.Groups["a"].Value} {either.Groups["noun"].Value}", $"{either.Groups["b"].Value} {either.Groups["noun"].Value}"]
-            : text.Split(OrWords, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            : text.Contains(", and/or ", StringComparison.Ordinal)
+                ? text.Replace(", and/or ", ", ", StringComparison.Ordinal).Split(", ")
+                : text.Split(OrWords, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         foreach (var part in phrases)
         {
             var colors = new List<ManaColor>();
