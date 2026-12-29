@@ -115,10 +115,12 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (ReadAction(text) is not { } action) return null;
+        if (ReadAction(text) is not { } action || !Claims(action)) return null;
         var kind = Shapes.Where(s => s.Action == Name).Select(s => s.Shape.Match(text)).FirstOrDefault(m => m.Success)?.Groups["kind"];
         return new LineReading(Name, Parameters(action), kind is { Success: true } ? kind.Value : null);
     }
+
+    private protected virtual bool Claims(KeywordActionLine action) => true;
 
     /// <summary>The parameters of a citation: the citation of the line, inside the parentheses.</summary>
     private string Parameters(KeywordActionLine action) => action.Citation[$"{CardRecords.FamilyProofPrefix}{Name}(".Length..^1];
@@ -294,15 +296,14 @@ public sealed class AdaptFamily() : FixedKeywordActionLineFamily(KeywordActionFa
 
 public sealed class PopulateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Populate);
 
-/// <summary>The historical fixed-action citations deliver the same instruction as the shared row.</summary>
+/// <summary>The historical trigger and activation citations deliver the shared row's instruction.</summary>
 public abstract class FixedKeywordActionLineFamily : KeywordActionLineFamily
 {
-    private static readonly AdaptFamily Adapt = new();
-    private static readonly PopulateFamily Populate = new();
+    private static readonly IReadOnlyList<FixedKeywordActionLineFamily> ActivationFamilies = [new AdaptFamily(), new PopulateFamily()];
 
     private protected FixedKeywordActionLineFamily(string action) : base(action) { }
 
-    internal static bool ReadsActivation(string line) => Adapt.ReadAction(line) is not null || Populate.ReadAction(line) is not null;
+    internal static bool ReadsActivation(string line) => ActivationFamilies.Any(family => family.ReadAction(line) is not null);
 
     internal static ActivatedAbilityDef? ReadActivation(string words)
     {
@@ -313,13 +314,8 @@ public abstract class FixedKeywordActionLineFamily : KeywordActionLineFamily
                 TriggerOffer.Source | TriggerOffer.SourcePermanent));
     }
 
-    public override SpellDef? DefineSpell(LineReading reading)
-    {
-        if (TryRender(reading) is not { } words || ReadAction(words) is not { Trigger.Length: 0, Cost.Length: 0 }) return null;
-        var session = Grammar.Engine.Start();
-        return InstructionRows.Read(new Phrase(LineText.Bare(words)[..^1]), session, InstructionHost.Spell, TriggerOffer.Source)
-            is { } effect ? new SpellDef(default, effect) : null;
-    }
+    // An unframed action is the keyword-action row of InstructionSpellFamily.
+    private protected override bool Claims(KeywordActionLine action) => action.Trigger.Length > 0 || action.Cost.Length > 0;
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {

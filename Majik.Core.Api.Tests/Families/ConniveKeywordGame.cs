@@ -17,6 +17,11 @@ internal sealed partial class ConniveKeywordGame : FixedKeywordGame
     internal override bool UsesSubjectsController => true;
     internal override IReadOnlyList<string> TriggerWords => ["this creature connives", "target creature you control connives"];
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head)
+        : at is SelfCyclesEventGame && words.StartsWith("this creature ", StringComparison.Ordinal)
+            ? at.CannotChangeSource : null;
+
     internal override void Arrange(TestGame game, Player you, int count)
     {
         for (var i = 0; i < 8 * count; i++) game.Place(you, "Forest", ZoneType.Library);

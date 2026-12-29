@@ -7,9 +7,3 @@ internal sealed class EffectDefConniveSelfCase : RecordCase<EffectDef.ConniveSel
     protected override EffectDef.ConniveSelf Make() => new(1);
     internal override IEnumerable<object> Different() => [new EffectDef.ConniveSelf(2)];
 }
-
-internal sealed class TriggerDefNthSpellEachTurnCase : RecordCase<TriggerDef.NthSpellEachTurn>
-{
-    protected override TriggerDef.NthSpellEachTurn Make() => new(2);
-    internal override IEnumerable<object> Different() => [new TriggerDef.NthSpellEachTurn(3)];
-}

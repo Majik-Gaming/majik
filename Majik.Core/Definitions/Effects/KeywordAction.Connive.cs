@@ -22,6 +22,8 @@ internal sealed class ConniveKeywordCase : KeywordActionCase<KeywordActionKind.C
     internal override string NumberedSuffix => Singular;
     internal override InstructionHost Hosts => InstructionHost.Trigger | InstructionHost.Activation;
     internal override bool TakesTarget(string description) => description is "target creature you control" or "target Hero you control";
+    internal override bool DrawsForController(EffectDef.KeywordAction effect) =>
+        effect.Subject is Affected.ThisObject or Affected.Target;
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session)
     {

@@ -17,8 +17,9 @@ internal sealed class ExploreInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words => ["it explores", "it explores, then it explores again", Target, Entrant, Source];
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        (words == Entrant ? at is WatchedEntryEventGame && head.StartsWith("Whenever this creature or another creature you control", StringComparison.Ordinal)
-            || at is BecomesTappedEventGame
+        words == Entrant && at is BecomesTappedEventGame
+            ? "CR 603.2: the self-tap event names the source and supplies no separate permanent as 'that creature'."
+        : (words == Entrant ? at is WatchedEntryEventGame && head.StartsWith("Whenever this creature or another creature you control", StringComparison.Ordinal)
             : at is BecomesTappedEventGame || at is SelfDeathEventGame && words == Target
                 || at is SacrificeEventGame && words == Source
                 || at is SelfEntryEventGame or SelfEntryOrDeathEventGame or SelfCombatDamageEventGame or SelfDeathEventGame && words != Target) ? null

@@ -21,6 +21,7 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal virtual string? Prefix => null;
     internal virtual string? Suffix => null;
     internal virtual string? NumberedSuffix => null;
+    internal virtual bool DrawsForController(EffectDef.KeywordAction effect) => false;
     internal abstract EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session);
     internal abstract bool Matches(EffectDef.KeywordAction effect);
     internal virtual bool TakesTarget(string description) => false;
@@ -84,6 +85,10 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.KeywordAction action && (KeywordActionCase.Of(action.Action).Hosts & host) != 0
         && (host != InstructionHost.Spell || action.Subject is null or Affected.Target);
+
+    // CR 702.29a: the cycled card was in hand. It has no last known battlefield controller for a keyword action.
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is not TriggerDef.SelfCycles || effect is not EffectDef.KeywordAction { Subject: Affected.ThisObject };
 
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.KeywordAction action
         ? KeywordActionCase.Of(action.Action).Needs(action) : TriggerOffer.None;
