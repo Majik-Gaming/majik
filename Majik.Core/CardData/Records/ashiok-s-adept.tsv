@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashiok's Adept	hash	102b0a4b8244fd04	
+Ashiok's Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Wizard 1/3
+Ashiok's Adept	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ each opponent discards a card.)	Heroic — Whenever you cast a spell that targets this creature, each opponent discards a card.

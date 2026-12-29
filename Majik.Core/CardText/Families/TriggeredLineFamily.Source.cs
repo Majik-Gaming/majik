@@ -207,7 +207,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectHitsAPlayer t => writer.Filter(t.What) is { } filter
             ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : $", TriggerPlayer.{t.To}")})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
-        TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
+        TriggerDef.EachUpkeep upkeep => upkeep.NamesEachPlayer
+            ? "new TriggerDef.EachUpkeep(NamesEachPlayer: true)" : "new TriggerDef.EachUpkeep()",
         TriggerDef.SelfCounterState t => writer.Using("Majik.Core.Counters",
             $"new TriggerDef.SelfCounterState({PutCountersEffectFamily.SourceOf(t.Counter)}, {t.AtLeast}, {writer.Self(t.PrintedReference)})"
             + (t.SaysHas ? " { SaysHas = true }" : "")),

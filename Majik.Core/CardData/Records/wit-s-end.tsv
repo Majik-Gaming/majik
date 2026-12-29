@@ -1,4 +1,4 @@
 card	line	proved by	text
 Wit's End	hash	bba01884e61d775a	
-Wit's End	0	-	{5}{B}{B} Sorcery
-Wit's End	1	-	Target player discards their hand.
+Wit's End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Sorcery
+Wit's End	1	family:spell-instruction(players-discard;target player discards their hand)	Target player discards their hand.

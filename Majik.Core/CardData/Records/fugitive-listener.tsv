@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fugitive Listener	hash	e85cca21c5e7ec1d	
+Fugitive Listener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — El-Aurian Scout 3/1
+Fugitive Listener	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.

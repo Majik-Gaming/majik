@@ -39,13 +39,23 @@ public sealed class DiscardUnlessReadingTests
     [InlineData("Draw three cards. Then discard two cards unless they discard an artifact card.")]
     [InlineData("Target player draws three cards. Then that player discards two cards unless you discard a land card.")]
     [InlineData("Target player discards two cards unless they discard a land card at random.")]
-    [InlineData("Target player discards two cards at random.")]
     [InlineData("Sacrifice it unless you discard a land card.")]
     public void OtherWordsAreNotRead(string paragraph)
     {
         var (family, card) = Family.Of(paragraph);
 
         family.Read(card, paragraph).Should().BeNull();
+    }
+
+    [Fact]
+    public void APlainRandomDiscardUsesTheSharedDiscardRow()
+    {
+        const string paragraph = "Target player discards two cards at random.";
+        var (family, card) = Family.Of(paragraph);
+        var reading = family.Read(card, paragraph);
+        reading.Should().NotBeNull();
+        InstructionSpellFamily.PartitionOf(reading!).Should().Be("players-discard");
+        family.TryRender(reading!).Should().Be(paragraph);
     }
 
     private sealed class WholeLineFamilyRead

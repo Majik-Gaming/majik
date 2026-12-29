@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dementia Bat	hash	f4199ffb65c4be0d	
+Dementia Bat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Phyrexian Bat 2/2
+Dementia Bat	1	family:combat-keyword(flying)	Flying
+Dementia Bat	2	family:simple-activation(players-discard;{4}{B}%2C Sacrifice this creature: Target player discards two cards.)	{4}{B}, Sacrifice this creature: Target player discards two cards.

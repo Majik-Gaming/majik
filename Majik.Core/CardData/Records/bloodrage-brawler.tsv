@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodrage Brawler	hash	ce5968f24996f8fc	
+Bloodrage Brawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Minotaur Warrior 4/3
+Bloodrage Brawler	1	family:triggered(watched-event;When ~ enters^ discard a card.)	When this creature enters, discard a card.

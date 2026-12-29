@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slavering Nulls	hash	6b04c6f85325d1e8	
+Slavering Nulls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Zombie 2/1
+Slavering Nulls	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ if you control a Swamp^ you may have that player discard a card.)	Whenever this creature deals combat damage to a player, if you control a Swamp, you may have that player discard a card.

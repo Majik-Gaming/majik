@@ -16,6 +16,7 @@ internal sealed class PlayerCountConditionGame : TriggerConditionGame
     {
         "you have a card in hand" => new(CountSubject.You, CountMeasure.Hand, CountComparison.ACard, 1),
         "you have no cards in hand" => new(CountSubject.You, CountMeasure.Hand, CountComparison.None, 0),
+        "that player has no cards in hand" => new(CountSubject.ThatPlayer, CountMeasure.Hand, CountComparison.None, 0),
         "you have three or fewer cards in hand" => new(CountSubject.You, CountMeasure.Hand, CountComparison.AtMost, 3),
         "you have five or more cards in hand" => new(CountSubject.You, CountMeasure.Hand, CountComparison.AtLeast, 5),
         "you have seven or more cards in hand" => new(CountSubject.You, CountMeasure.Hand, CountComparison.AtLeast, 7),

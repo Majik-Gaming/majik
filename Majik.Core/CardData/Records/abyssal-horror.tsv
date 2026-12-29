@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abyssal Horror	hash	60c13523f761ab4f	
+Abyssal Horror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Horror 2/2
+Abyssal Horror	1	family:combat-keyword(flying)	Flying
+Abyssal Horror	2	family:triggered(watched-event;When ~ enters^ target player discards two cards.)	When this creature enters, target player discards two cards.

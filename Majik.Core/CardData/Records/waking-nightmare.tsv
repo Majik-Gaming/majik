@@ -1,0 +1,4 @@
+card	line	proved by	text
+Waking Nightmare	hash	06571a1dd1cf35c9	
+Waking Nightmare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery — Arcane
+Waking Nightmare	1	family:spell-instruction(players-discard;target player discards two cards)	Target player discards two cards.
