@@ -235,6 +235,32 @@ public sealed partial class StaticPlayerFactsInAGameTests
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CombatThatTakesTheMonarchyAlsoTakesAwayTheRegentsProtection(int seats)
+    {
+        using var game = Table(seats);
+        var land = (Permanent)game.Place(game.Alice, "Forest");
+        var regent = Build(game, "Dawnglade Regent", ZoneType.Hand);
+        using var scope = game.Game.EnterScope();
+        game.MoveOntoBattlefield(game.Alice, regent);
+        game.Game.Monarch.Should().BeNull();
+        Targetability.CanTarget(land, game.Bob, null).Should().BeTrue();
+
+        await game.ResolveAsync();
+        game.Game.Monarch.Should().BeSameAs(game.Alice);
+        Targetability.CanTarget(land, game.Bob, null).Should().BeFalse();
+
+        var attacker = game.Place(game.Bob, new Creature("Monarch Fixture", "", 1, 1));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        await game.RunTurnAsync(game.Bob);
+        game.Game.Monarch.Should().BeSameAs(game.Bob);
+        Targetability.CanTarget(land, game.Bob, null).Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData("As long as you've drawn two or more cards this turn, Fixture Drake gets +2/-0.")]
     [InlineData("Hellbent — Fixture Drake has menace as long as you have no cards in hand.")]
     [InlineData("As long as an opponent has three or more poison counters, Fixture Drake has double strike.")]

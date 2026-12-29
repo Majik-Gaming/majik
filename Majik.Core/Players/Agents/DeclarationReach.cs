@@ -64,7 +64,7 @@ internal static class DeclarationReach
         return true;
     }
 
-    private static bool CountsPermanents(ContinuousEffectDef effect) =>
+    internal static bool CountsPermanents(ContinuousEffectDef effect) =>
         FilterOf(effect.Affects) is not { } filter || Counts(filter)
         || effect.Parts.Any(part => FormulaOf(part) is { } formula && (Counts(formula.Power) || Counts(formula.Toughness))
             || PaymentCharacteristicStability.StaticAbilitiesOf(part).Any(granted => CountsPermanents(granted.Effect)));

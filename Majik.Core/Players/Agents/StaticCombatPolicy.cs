@@ -15,12 +15,13 @@ namespace Majik.Core.Players.Agents;
 internal sealed class StaticCombatPolicy
 {
     [Flags]
-    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, PlayerDamage = 16 }
+    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, Group = 8, PlayerDamage = 16 }
 
     private readonly LegacyCapture _capture;
     private readonly Player _active;
     private readonly bool _turnChanges;
     private readonly bool _readsBlocking;
+    private readonly bool _readsDeclarations;
     private readonly bool _separate;
     private readonly bool _readsPlayerDamage;
     private readonly bool _readsTurnHistory;
@@ -30,6 +31,7 @@ internal sealed class StaticCombatPolicy
     private CharacteristicsView? _engaged;
     private BoardPlayer[]? _nextTurnPlayers;
     private bool? _countsPermanents;
+    private Dictionary<HashSet<ObjectRef>, CharacteristicsView>? _departures;
     private readonly Dictionary<Permanent, IReadOnlySet<string>> _liveKeywords = new(ReferenceEqualityComparer.Instance);
 
     private StaticCombatPolicy(LegacyCapture capture, Player active, bool turnChanges, Facts facts, bool separate)
@@ -38,6 +40,7 @@ internal sealed class StaticCombatPolicy
         _readsBlocking = (facts & Facts.Blocks) != 0;
         _readsPlayerDamage = (facts & Facts.PlayerDamage) != 0;
         _readsTurnHistory = (active.Game!.Services.Effects.PlayerFactReads & (GrantMutation.Draws | GrantMutation.SpellsCast)) != 0;
+        _readsDeclarations = (facts & (Facts.Declared | Facts.Blocks)) != 0;
     }
 
     /// <summary>The layer passes this forecast has run: what its cost is made of.</summary>
@@ -51,7 +54,7 @@ internal sealed class StaticCombatPolicy
             {
                 SourceSelector source => FactsOf(source.Filter),
                 AttachedToSelector attachment => FactsOf(attachment.Filter),
-                ZoneSelector group => FactsOf(group.Filter),
+                ZoneSelector group => FactsOf(group.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
                 _ => Facts.None,
             }
             : Facts.None;
@@ -82,7 +85,11 @@ internal sealed class StaticCombatPolicy
         var turnChanges = !ReferenceEquals(active, effects.ActivePlayer);
         var facts = Facts.None;
         foreach (var effect in effects.RegisteredEffects) facts |= FactsOf(effect);
-        if (facts == Facts.Turn && !turnChanges) return null;
+        var needsDeclaration = (facts & (Facts.Declared | Facts.Blocks)) != 0 || turnChanges && (facts & Facts.Turn) != 0;
+        var needsPlayerDamage = (facts & Facts.PlayerDamage) != 0
+            && StaticGroupPolicy.HasEarlyDamage(game.Players, active, turnChanges);
+        if (!needsDeclaration && !needsPlayerDamage && ((facts & Facts.Group) == 0
+            || !StaticGroupPolicy.NeedsDepartureForecast(effects.RegisteredEffects, game.Players, active, turnChanges))) return null;
         var capture = LegacyBoard.CaptureForCombat(game);
         return new(capture, active, turnChanges, facts,
             separate && DeclarationReach.EndsAtItsOwnPermanent(capture));
@@ -104,7 +111,7 @@ internal sealed class StaticCombatPolicy
 
     private CharacteristicsView Idle => _idle ??= _turnChanges ? Pass(_capture.Board.Objects) : Before;
 
-    private CharacteristicsView Attacking => _attacking ??= Everyone(blocks: false);
+    private CharacteristicsView Attacking => _attacking ??= _readsDeclarations ? Everyone(blocks: false) : Idle;
 
     private CharacteristicsView Engaged => _engaged ??= Everyone(blocks: true);
 
@@ -173,6 +180,16 @@ internal sealed class StaticCombatPolicy
         return CombatAbilities.HasVigilance(attacker);
     }
 
+    // No characteristic asks who attacks or blocks: only who has left tells two of these boards apart.
+    private CharacteristicsView WithoutDeclarations(HashSet<ObjectRef> departed)
+    {
+        _departures ??= new(HashSet<ObjectRef>.CreateSetComparer());
+        if (_departures.TryGetValue(departed, out var known)) return known;
+        var left = Pass(_capture.Board.Objects.Where(row => !departed.Contains(row.Ref)));
+        _departures.Add(departed, left);
+        return left;
+    }
+
     private CharacteristicsView Pass(IEnumerable<BoardObject> objects, bool turn = true, IEnumerable<BoardPlayer>? players = null)
     {
         Passes++;
@@ -204,7 +221,7 @@ internal sealed class StaticCombatPolicy
         internal Projection AfterDamage(StaticPlayerPolicy.DamageFacts? damage)
         {
             if (damage is not { Changed: true }) return this;
-            var view = own ?? policy.PassOf(attackers, blocks);
+            var view = own ?? (policy._readsDeclarations ? policy.PassOf(attackers, blocks) : policy.Idle);
             return new(policy, attackers, blocks, policy.Pass(view.Board.Objects, players: view.Board.Players.Select(damage.Apply)));
         }
 
@@ -217,6 +234,8 @@ internal sealed class StaticCombatPolicy
                 policy._countsPermanents ??= DeclarationReach.CountsPermanents(policy._capture);
                 if (policy._countsPermanents == false && !DeclarationReach.ReachesOthers(policy._capture, refs)) return this;
             }
+            if (own is null && !policy._readsDeclarations)
+                return new(policy, attackers, blocks, policy.WithoutDeclarations(refs));
             var rows = own is null ? policy.Declared(attackers, blocks, out _) : (IEnumerable<BoardObject>)own.Board.Objects;
             var left = rows.Where(row => !refs.Contains(row.Ref)).ToList();
             // The last attacker left is attacking alone from here on (CR 506.5).

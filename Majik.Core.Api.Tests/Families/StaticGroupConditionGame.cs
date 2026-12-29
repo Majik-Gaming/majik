@@ -1,0 +1,51 @@
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
+using Majik.Core.Targeting;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Change the source facts separately from the recipient fixtures (CR 109.5, 611.3a).</summary>
+internal static class StaticGroupConditionGame
+{
+    internal static bool Holds(TestGame game, Permanent source, ObjectFilter filter)
+    {
+        if (filter.ReadsOnlyPlayerFacts)
+            return LiveDefinition.Matches(filter, new LiveScope(source, source.Controller, game.Services.Effects), source);
+        var view = LegacyBoard.CaptureForCombat(game.Game).Compute();
+        var scope = new EffectScope(view, source.Ref, source.Controller!.Ref);
+        return view.Board.Find(source.Ref) is { } row && filter.Matches(scope, row, view[source.Ref]);
+    }
+
+    internal static async Task Verify(TestGame game, Permanent source, ObjectFilter filter, Action<string> check)
+    {
+        var playerFact = StaticPlayerConditionGame.Handles(filter);
+        if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, source.Controller!, filter);
+        else StaticSourceConditionGame.PrepareFalse(game, source, filter);
+        check("the group checks the source's starting state");
+        if (Holds(game, source, filter)) return;
+        if (playerFact)
+        {
+            var undo = await StaticPlayerConditionGame.Enable(game, source.Controller!, source, filter);
+            Enabled();
+            await undo();
+        }
+        else
+        {
+            var undo = ConditionArrangement.Satisfy(game, source.Controller!, source, filter);
+            Enabled();
+            undo();
+        }
+        if (playerFact) Holds(game, source, filter).Should().BeFalse();
+        check("the source returns to its previous state");
+
+        void Enabled()
+        {
+            Holds(game, source, filter).Should().BeTrue();
+            check("the source meets the printed condition");
+        }
+    }
+}

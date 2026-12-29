@@ -129,6 +129,8 @@ A static bonus reads its condition as its first layer applies. The same recipien
 
 The bots can project attack and block flags on a detached public board and run it through the layer engine. The current attack declaration still sets the legal attackers. A creature that gains flying by attacking has that flying when blockers are proposed (CR 508.1c, 509.1b).
 
+A static bonus can select a union of battlefield groups with one predicate. A permanent in several arms receives the bonus once from that ability. A projected layer pass checks a source-wide condition before scanning the recipients. A power or toughness change can select by a keyword already determined in layer 6 (CR 611.3a, 613.1f–g, 613.6).
+
 Player conditions use the source's current controller, including the controller of an Aura (CR 109.5, 611.3a). The projected board carries public totals such as hand size and the turn's draw and cast counts. A poison threshold is checked against each opposing player in the game. Apply the changes from the first combat damage step together before evaluating the bonus for regular damage (CR 122.1f, 510.2, 510.4, 800.4a).
 
 ## Phased status and battlefield membership

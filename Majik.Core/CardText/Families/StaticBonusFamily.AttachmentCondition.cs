@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Majik.Core.CardData;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -29,22 +28,18 @@ public sealed partial class StaticBonusFamily
         foreach (var (guard, body) in StaticClause.SplitGuard(clause))
         {
             var conditionFirst = guard.Placement == StaticClause.Placement.First;
-            if (Shape.Match(conditionFirst ? SliceInfo.Sentence(body) : body) is not { Success: true } match
+            if (StaticClause.MatchGroupBonus(body) is not { Success: true } match
+                || StaticClause.ReadGroupParts(match) is not { } parts
                 || StaticClause.ReadPlayerCondition(guard.Words)?.AsFilter() is not { } filter) continue;
-            var change = StaticClause.ReadChange(match);
-            if (change is null && match.Groups["power"].Success) continue;
-            var names = match.Groups["gets"].Success ? match.Groups["gets"].Value : match.Groups["has"].Value;
-            var keywords = names.Length == 0 ? ImmutableArray<string>.Empty : KeywordsOf(names);
-            if (keywords is null) continue;
             var subject = match.Groups["subject"].Value;
-            var amount = change?.ToString();
-            if (match.Groups["additional"].Success) amount = "an additional " + amount;
-            var printedSubject = conditionFirst ? SliceInfo.Lower(subject) : subject;
-            var written = $"{printedSubject} creature {StaticClause.PrintBonus(amount, keywords.Value)}";
+            var equipment = subject == (conditionFirst ? "equipped creature" : "Equipped creature");
+            if (!equipment && subject != (conditionFirst ? "enchanted creature" : "Enchanted creature")) continue;
+            var text = StaticClause.PrintBonus(parts.Size?.ToString(), parts.Keywords, additional: match.Groups["additional"].Success);
+            var written = $"{subject} {text}";
             var printed = StaticClause.WithLabel(guard.Print(written, "."), label);
-            if (printed != line) continue;
+            if (written + "." != body || printed != line) continue;
             if (found is not null) return null;
-            found = new Parts(SliceInfo.Lower(subject), change?.Values, keywords.Value)
+            found = new Parts(equipment ? Equipped : Enchanted, parts.Size?.Values, parts.Keywords)
             {
                 AttachmentCondition = filter,
                 AttachmentPrinted = printed,

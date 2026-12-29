@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battering Sliver	hash	dc90bcf6dbf052de	
+Battering Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Sliver 4/4
+Battering Sliver	1	family:static-bonus(group-clause All Sliver creatures have trample.)	All Sliver creatures have trample.

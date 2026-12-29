@@ -267,10 +267,11 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
         var view = scope.View;
         var objects = view.Board.Objects;
         var filter = Filter;
-        if (Zone == ZoneType.Battlefield && filter is ObjectFilter.And(ObjectFilter.SourceMatches(var guard), var members))
+        // CR 611.3a: a condition on the source is the same for every recipient in this pass.
+        if (filter is ObjectFilter.And(ObjectFilter.SourceMatches(var condition), var members))
         {
-            // CR 613.6. This guard asks the source exactly once for the group selected in this pass.
-            if (view.Board.Find(scope.Source) is not { } source || !SourceSelector.Admits(guard, scope, source)) return [];
+            if (view.Board.Find(scope.Source) is not { } source || !SourceSelector.Admits(condition, scope, source))
+                return Array.Empty<ObjectRef>();
             filter = members;
         }
         // Only the objects of the zone are looked at: a board is mostly libraries.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lavaleaper	hash	154600e895a0f200	
+Lavaleaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 4/4
+Lavaleaper	1	family:static-bonus(group-clause All creatures have haste.)	All creatures have haste.
+Lavaleaper	2	family:tapped-for-mana(APlayerTaps;basic-land;mana;produced;plain)	Whenever a player taps a basic land for mana, that player adds one mana of any type that land produced.

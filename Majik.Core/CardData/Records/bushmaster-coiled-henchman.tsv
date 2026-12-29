@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bushmaster, Coiled Henchman	hash	d67ba1b15bdb8a37	
+Bushmaster, Coiled Henchman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Snake Human Villain 2/1
+Bushmaster, Coiled Henchman	1	family:combat-keyword(deathtouch)	Deathtouch
+Bushmaster, Coiled Henchman	2	family:static-bonus(group-clause Each other creature you control with a +1/+1 counter on it has deathtouch.)	Each other creature you control with a +1/+1 counter on it has deathtouch.

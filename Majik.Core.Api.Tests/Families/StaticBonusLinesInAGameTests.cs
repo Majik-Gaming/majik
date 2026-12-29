@@ -125,7 +125,7 @@ public sealed class StaticBonusLinesInAGameTests
             else ordinary.Add(line);
         }
         // A card with a line for any group is played with all its lines at once: their groups can overlap.
-        if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) PlayAnyGroup(name, variant, ordinary);
+        if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) await PlayAnyGroup(name, variant, ordinary);
         else foreach (var line in ordinary) await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
     }
 
@@ -180,7 +180,7 @@ public sealed class StaticBonusLinesInAGameTests
     }
 
     // Any group the shared reader reads: a permanent for each way of holding or lacking its terms (CR 109.5, 611.3a).
-    private static void PlayAnyGroup(string name, Variant variant, IReadOnlyList<FoundLine> lines)
+    private static async Task PlayAnyGroup(string name, Variant variant, IReadOnlyList<FoundLine> lines)
     {
         using var game = Table.New(variant);
         var table = Table.Of(game);
@@ -190,7 +190,7 @@ public sealed class StaticBonusLinesInAGameTests
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
             IEnumerable<AbilityDef> abilities = Family.Define(new LineReading(Family.Name, line.Parameters))!;
             var defined = (AbilityDef.Static)abilities.Single();
-            return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
+            return new StaticBonusGroupWorld.Line(parts.Group ?? (ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords, parts.GroupCondition);
         })]);
         world.Expect(false, "the source has yet to enter");
 
@@ -199,6 +199,9 @@ public sealed class StaticBonusLinesInAGameTests
             ? CreatureAuraEnchantGame.PlaceSource(game, table, name)
             : table.Arrive(name);
         source.Controller.Should().BeSameAs(table.You);
+        world.Source = source;
+        foreach (var guard in world.Conditions)
+            await StaticGroupConditionGame.Verify(game, source, guard, reason => world.Expect(true, reason));
         world.Expect(true, $"{name} gives each group exactly what its lines say");
         world.Later("a permanent that comes later has it too");
         world.ExpectSource(source);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prava of the Steel Legion	hash	08c5d644f682ae6b	
+Prava of the Steel Legion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Cat Soldier 1/4
+Prava of the Steel Legion	1	family:static-bonus(group-clause During your turn%2C creature tokens you control get +1/+4.)	During your turn, creature tokens you control get +1/+4.
+Prava of the Steel Legion	2	family:simple-activation(creature-token;{3}{W}: Create a 1/1 white Soldier creature token.)	{3}{W}: Create a 1/1 white Soldier creature token.
+Prava of the Steel Legion	3	family:partner(this)	Partner

@@ -22,10 +22,6 @@ public sealed partial class StaticBonusFamily
 
     private const string Of = "of";
 
-    private static readonly Regex GroupShape = new(
-        @"^(?<subject>.+?) (?:get (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and have (?<gets>[a-z ,]+))?|have (?<has>[a-z ,]+))\.$",
-        RegexOptions.CultureInvariant);
-
     private static readonly Regex GroupParameters = new(
         @"^of (?<group>[A-Za-z0-9_'+/\-]+)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
         RegexOptions.CultureInvariant);
@@ -33,19 +29,12 @@ public sealed partial class StaticBonusFamily
     private LineReading? ReadGroupOf(string line, CardEntity card)
     {
         if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
-            || GroupShape.Match(line) is not { Success: true } m
+            || StaticClause.MatchGroupBonus(line) is not { Success: true } m
             || AffectedGroupFamily.ReadDeclarationGroup(m.Groups["subject"].Value) is not { } group
             || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not { } phrase) return null;
 
-        var keywordText = m.Groups["gets"].Success ? m.Groups["gets"].Value : m.Groups["has"].Success ? m.Groups["has"].Value : null;
-        ImmutableArray<string> keywords = [];
-        if (keywordText is not null)
-        {
-            if (KeywordsOf(keywordText) is not { } read) return null;
-            keywords = read;
-        }
-        var size = StaticClause.ReadChange(m);
-        if (m.Groups["power"].Success && size is null) return null;
+        if (StaticClause.ReadGroupParts(m) is not { } parts) return null;
+        var (size, keywords) = parts;
         var subject = $"{Of} {phrase.Replace(' ', '_')}";
         var numbers = size is { } pt ? $" {pt}" : "";
         var granted = keywords.IsEmpty ? "" : " " + string.Join('|', keywords);
@@ -97,19 +86,21 @@ public sealed partial class StaticBonusFamily
     }
 
     // The same effect for the definition the reader makes and the one the writer recognises (CR 611.3a, 613.6).
-    private static ContinuousEffectDef GroupEffect(ZoneSelector group, (int Power, int Toughness)? change, IEnumerable<string> keywords)
+    private static ContinuousEffectDef GroupEffect(ZoneSelector group, (int Power, int Toughness)? change,
+        IEnumerable<string> keywords, ObjectFilter? condition = null)
     {
         List<LayerPart> parts = [];
         if (change is { } c) parts.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         var names = keywords.ToArray();
         if (names.Length > 0) parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords(names)));
-        return ContinuousEffectDef.Of(group, [.. parts]);
+        return ContinuousEffectDef.Of(StaticClause.Affects(group, condition), [.. parts]);
     }
 
     // The static ability of a group: exactly the effect Define makes from some reading.
-    private static AbilitySourceCall? WriteGroup(ContinuousEffectDef effect)
+    private static AbilitySourceCall? WriteGroup(ContinuousEffectDef effect, string cardName)
     {
-        if (effect.Affects is not ZoneSelector group || effect.Duration != DurationDef.WhileAbilityExists) return null;
+        if (effect.Affects is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } group
+            || effect.Duration != DurationDef.WhileAbilityExists) return null;
         (int Power, int Toughness)? change = null;
         ImmutableArray<string> keywords = [];
         foreach (var part in effect.Parts)
@@ -131,10 +122,13 @@ public sealed partial class StaticBonusFamily
         }
         if (change is null && keywords.IsEmpty) return null;
         if (keywords.Distinct(StringComparer.Ordinal).Count() != keywords.Length) return null;
-        if (AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not { } phrase
-            || AffectedGroupFamily.ReadDeclarationGroup(phrase) != group
-            || !GroupTerms.Reads(group.Filter, !keywords.IsEmpty)
-            || TargetSpecSource.WriteFilter(group.Filter) is not { } filter) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        var filter = AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is { } phrase
+            && AffectedGroupFamily.ReadDeclarationGroup(phrase) == group
+            && GroupTerms.Reads(group.Filter, !keywords.IsEmpty)
+            ? TargetSpecSource.WriteFilter(group.Filter) : null;
+        filter ??= WriteLiveGroupFilter(group.Filter, !keywords.IsEmpty, writer);
+        if (filter is null) return null;
 
         List<string> parts = [];
         if (change is { } c)
@@ -143,6 +137,6 @@ public sealed partial class StaticBonusFamily
             parts.Add($"\n            new LayerPart.Abilities(AbilityChange.AddKeywords({string.Join(", ", keywords.Select(DefinitionLiterals.Literal))}))");
         return AbilitySourceCall.Needing(
             $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),{string.Join(",", parts)})))",
-            ["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting", .. TargetSpecSource.NamespacesOf(filter)]);
+            ["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting", .. TargetSpecSource.NamespacesOf(filter), .. writer.Namespaces]);
     }
 }

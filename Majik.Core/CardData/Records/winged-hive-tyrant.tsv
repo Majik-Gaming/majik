@@ -1,0 +1,5 @@
+card	line	proved by	text
+Winged Hive Tyrant	hash	8cbc6d8e7922c8e2	
+Winged Hive Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Tyranid 4/4
+Winged Hive Tyrant	1	family:combat-keyword(flying;haste)	Flying, haste
+Winged Hive Tyrant	2	family:static-bonus(group-clause The Will of the Hive Mind — Other creatures you control with counters on them have flying and haste.)	The Will of the Hive Mind — Other creatures you control with counters on them have flying and haste.

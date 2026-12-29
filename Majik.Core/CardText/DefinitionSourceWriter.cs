@@ -87,8 +87,9 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 $"new ObjectFilter.ExactPt({DefinitionLiterals.Number(pt.Power)}, {DefinitionLiterals.Number(pt.Toughness)})",
             ObjectFilter.WithKeyword k => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(k.Keyword)})",
             ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
-            ObjectFilter.WithCounters { Kind: { } kind } => Using("Majik.Core.Counters",
-                $"ObjectFilter.HasCounters({Families.PutCountersEffectFamily.SourceOf(kind)})"),
+            ObjectFilter.WithCounters { Kind: { } kind, AtLeast: var atLeast } => Using("Majik.Core.Counters",
+                $"ObjectFilter.HasCounters({Families.PutCountersEffectFamily.SourceOf(kind)}"
+                + (atLeast == 1 ? ")" : $", {DefinitionLiterals.Number(atLeast)})")),
             ObjectFilter.LowerPowerThanSource => "ObjectFilter.PowerLessThanSource",
             ObjectFilter.HigherPowerThanSource => "ObjectFilter.PowerGreaterThanSource",
             ObjectFilter.PowerCompared p =>

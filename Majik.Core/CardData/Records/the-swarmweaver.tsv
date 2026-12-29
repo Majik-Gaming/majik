@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Swarmweaver	hash	acf24af540eab309	
+The Swarmweaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Legendary Artifact Creature — Scarecrow 2/3
+The Swarmweaver	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 black and green Insect creature tokens with flying.)	When The Swarmweaver enters, create two 1/1 black and green Insect creature tokens with flying.
+The Swarmweaver	2	family:static-bonus(group-clause Delirium — As long as there are four or more card types among cards in your graveyard%2C Insects and Spiders you control get +1/+1 and have deathtouch.)	Delirium — As long as there are four or more card types among cards in your graveyard, Insects and Spiders you control get +1/+1 and have deathtouch.

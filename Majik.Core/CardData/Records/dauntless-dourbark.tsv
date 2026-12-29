@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauntless Dourbark	hash	b188e5675aec28ef	
+Dauntless Dourbark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Treefolk Warrior */*
+Dauntless Dourbark	1	family:counted-size(each the number of Forests you control plus the number of Treefolk you control)	Dauntless Dourbark's power and toughness are each equal to the number of Forests you control plus the number of Treefolk you control.
+Dauntless Dourbark	2	family:conditional-self-static(last;;trample;you control another Treefolk;)	This creature has trample as long as you control another Treefolk.

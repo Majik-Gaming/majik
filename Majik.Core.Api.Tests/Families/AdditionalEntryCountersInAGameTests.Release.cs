@@ -32,7 +32,8 @@ public sealed partial class AdditionalEntryCountersInAGameTests
         var frame = Assert.IsType<StaticAdditionalEntryCountersDef>(Assert.Single(Family.Define(line.Reading)!.Value));
         var words = line.Parameters.Split(';')[0];
         var match = words.Contains("Dragon", StringComparison.Ordinal) ? "Shivan Dragon"
-            : words.Contains("Wolf", StringComparison.Ordinal) ? "Young Wolf" : "Grizzly Bears";
+            : words.Contains("Wolf", StringComparison.Ordinal) ? "Young Wolf"
+            : words.Contains("Warrior", StringComparison.Ordinal) ? "Elvish Warrior" : "Grizzly Bears";
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var owner = game.Alice;
         var opponent = game.Players[^1];
