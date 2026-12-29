@@ -24,6 +24,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("private searches across save and replay, player departures, and controller changes")]
 public sealed partial class QualifiedSearchBoundaryTests
 {
     private const string Kirk = "Captain Kirk, Boldly Going";

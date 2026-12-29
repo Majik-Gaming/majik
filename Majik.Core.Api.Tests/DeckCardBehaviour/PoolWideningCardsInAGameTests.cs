@@ -544,6 +544,8 @@ public sealed class PoolWideningCardsInAGameTests
             game.Alice.Zones.Library.GetCards().Last().Should().BeSameAs(hidden);
             var shuffles = game.Record<LibraryShuffledEvent>();
             var reveals = game.Record<CardRevealedEvent>();
+            var decisions = new DecisionLog();
+            decisions.Attach(game.Game);
             var script = game.Script(game.Alice);
             game.AddMana(game.Alice, mana);
             script.QueueLibraryPick(cards => cards.Contains(hidden) ? hidden : cards.FirstOrDefault());
@@ -551,8 +553,20 @@ public sealed class PoolWideningCardsInAGameTests
             Assert.True(await game.CastAsync(game.Alice, tutor));
             await game.ResolveAsync();
 
-            if (limit == 0) script.LibraryPicksSeen.Should().BeEmpty();
-            else script.LibraryPicksSeen.SelectMany(pick => pick.Candidates).Should().NotContain(hidden);
+            var looks = decisions.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>()
+                .Where(choice => choice.Context.Reason == DecisionReason.LibrarySearch).ToArray();
+            if (limit == 0)
+            {
+                script.LibraryPicksSeen.Should().BeEmpty();
+                looks.Should().BeEmpty();
+            }
+            else
+            {
+                script.LibraryPicksSeen.SelectMany(pick => pick.Candidates).Should().NotContain(hidden);
+                foreach (var look in looks)
+                    look.Shown.Should().NotBeNull().And.HaveCount(4).And.NotContain(hidden);
+                if (name == "Vampiric Tutor") looks.Should().ContainSingle();
+            }
             hidden.Zone.Should().Be(ZoneType.Library);
             reveals.Should().BeEmpty();
             shuffles.Should().ContainSingle();
