@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the target spell has <see cref="CardType.Creature"/>; if not, the
 ///   whole spell does nothing — no counter, no draw (CR 608.2b illegal-
 ///   target check, same defensive-resolve posture as
-///   <see cref="AnnulFactory"/> / <see cref="NegateFactory"/>).
+///   Annul / Negate).
 /// - Counter: <see cref="OracleSpellBinder.RemoveFromStack"/> + graveyard
 ///   zone-move (CR 701.5).
 /// - Draw: the spell's controller draws 1 card from the top of their
@@ -56,7 +56,7 @@ public static class ExcludeFactory
     /// CR 608.2b: if the chosen target is no longer a creature spell at
     /// resolution time the entire effect does nothing — the counter does
     /// not fire and the caster does not draw. This mirrors the defensive
-    /// posture of <see cref="AnnulFactory"/> and <see cref="NegateFactory"/>.
+    /// posture of Annul and Negate.
     ///
     /// CR 121.1: drawing is a simple top-of-library move. Empty library
     /// flags <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> and the

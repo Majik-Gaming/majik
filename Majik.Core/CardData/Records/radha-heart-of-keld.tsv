@@ -1,0 +1,6 @@
+card	line	proved by	text
+Radha, Heart of Keld	hash	9ded26745ddeccb7	
+Radha, Heart of Keld	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Elf Warrior 3/3
+Radha, Heart of Keld	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, Radha has first strike.
+Radha, Heart of Keld	2	family:standing-zone-play(look-and-land)	You may look at the top card of your library any time, and you may play lands from the top of your library.
+Radha, Heart of Keld	3	family:simple-activation(turn-change;{4}{R}{G}: Radha gets +X/+X until end of turn%2C where X is the number of lands you control.)	{4}{R}{G}: Radha gets +X/+X until end of turn, where X is the number of lands you control.

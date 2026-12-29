@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ExcavationMole", "name": "Excavation Mole",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Mole"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 3}
+      }
+    ]
+  }]}
+}

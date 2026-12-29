@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Skystreamer", "name": "Skystreamer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Assist"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 4, "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

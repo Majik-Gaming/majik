@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "PlatypusBear", "name": "Platypus-Bear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/U}", "types": ["Creature"], "subtypes": ["Platypus", "Bear"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Lesson"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "ACard", "count": 1
+        }}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Honor Troll	hash	80f156662970e2cd	
+Honor Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Troll Druid 2/3
+Honor Troll	1	family:combat-keyword(vigilance)	Vigilance
+Honor Troll	2	family:life-gain-replacement(add;1)	If you would gain life, you gain that much life plus 1 instead.
+Honor Troll	3	family:conditional-self-static(last;+2/+1;;you have 25 or more life;)	This creature gets +2/+1 as long as you have 25 or more life.

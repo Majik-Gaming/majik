@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temporal Cascade	hash	f7f688eb7af19df3	
+Temporal Cascade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Sorcery
+Temporal Cascade	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Each player shuffles their hand and graveyard into their library|spell-instruction~Each player draws seven cards)	Choose one — • Each player shuffles their hand and graveyard into their library. • Each player draws seven cards.
+Temporal Cascade	2	family:optional-cast-price(Entwine {2})	Entwine {2}

@@ -17,7 +17,7 @@ internal static partial class StaticClause
             case "during turns other than yours":
                 return new ConditionDef.StaticStatus(StaticStatusKind.OtherTurn);
         }
-        if (ConditionPhrases.Condition(words, card) is { } shared) return shared;
+        if (ConditionPhrases.Condition(words, card, asStaticBonus: true) is { } shared) return shared;
 
         var verb = words.IndexOf(" is ", StringComparison.Ordinal);
         string? status = null;

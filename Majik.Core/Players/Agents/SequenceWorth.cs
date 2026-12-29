@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Services;
 
 namespace Majik.Core.Players.Agents;
 
@@ -21,13 +22,15 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     }
 
     private static bool Targets(EffectDef step) => step is
-        EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.LoseLife { Who: LifeLosers.Target }
+        EffectDef.PlayersDraw { Who: Drawers.Target } or EffectDef.GainLife { Who: Drawers.Target }
+        or EffectDef.LoseLife { Who: LifeLosers.Target }
         or EffectDef.PutCounters { Who: Affected.Target } or EffectDef.DealDamage { Recipient: Affected.Target }
         or EffectDef.Destroy { Who: Affected.Target };
 
     private static bool Supports(EffectDef step) => step is EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.PlayersDraw { Who: Drawers.Target, Count: QuantityDef.Fixed }
-        or EffectDef.Discard or EffectDef.GainLife { Amount: QuantityDef.Fixed }
+        or EffectDef.Discard
+        or EffectDef.GainLife { Amount: QuantityDef.Fixed, Who: null or Drawers.You or Drawers.Target or Drawers.Each }
         or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
         or EffectDef.PutCounters { Who: Affected.ThisObject or Affected.Target }
         or EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed }
@@ -43,6 +46,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     private int _life = game.Self.LifeTotal;
     private int _worth;
     private bool _failed;
+    private bool _everyoneLoses;
     private Dictionary<Player, int>? _otherLife;
     private Func<DamageIntent, DamageIntent?>? _damagePreview;
 
@@ -56,7 +60,29 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             if (projection._failed) return int.MinValue;
         }
         return projection._life <= 0 || projection._library == 0 && projection._library < game.Self.Zones.Library.Count
-            ? int.MinValue : projection._worth;
+            ? int.MinValue : projection._worth + projection.LifeWorth();
+    }
+
+    // CR 704.3, 704.5a: life totals are judged once, after the last step. A loss for each player that ends below the bot's
+    // own total is weighed as LifeLossWorth.ForEveryone weighs it alone: at low life only an opponent's end is worth it.
+    private readonly int LifeWorth()
+    {
+        var own = _life - _you.LifeTotal;
+        if (_otherLife is null) return own;
+        var (others, finishes) = (0, false);
+        foreach (var (player, life) in _otherLife)
+        {
+            var lost = player.LifeTotal - life;
+            if (!ContextOpponents.AreOpposed(_you, player)) others -= lost;
+            else if (OpponentThreat.TakesTheLastLife(player, lost))
+            {
+                finishes = true;
+                others += SacrificeGain.Win;
+            }
+            else others += lost;
+        }
+        if (_everyoneLoses && own < 0 && !finishes && LifeLossRule.IsLow(_you)) others = Math.Min(others, 0);
+        return own + others;
     }
 
     internal void Add(EffectDef.Draw step)
@@ -74,9 +100,15 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     internal void Add(EffectDef.GainLife step)
     {
         if (step.Amount is not QuantityDef.Fixed gain) return;
-        var gained = _you.PreviewLifeGain(gain.Value);
-        _life += gained;
-        _worth += gained;
+        if (step.Who is null or Drawers.You)
+            GainLife(_you, gain.Value);
+        else if (step.Who is Drawers.Each group)
+        {
+            foreach (var player in ApnapOrdering.Players(game))
+                if (LifeGainRiderPolicy.Includes(group, _you, player)) GainLife(player, gain.Value);
+        }
+        else if (step.Who is Drawers.Target && target is Player recipient)
+            GainLife(recipient, gain.Value);
     }
 
     internal void Add(EffectDef.LoseLife step)
@@ -88,7 +120,12 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         {
             foreach (var opponent in ContextOpponents.Of(game.AllPlayers, _you)) LoseLife(opponent, loss.Value);
         }
-        else if (target is Player recipient)
+        else if (step.Who == LifeLosers.EachPlayer)
+        {
+            _everyoneLoses = true;
+            foreach (var player in ApnapOrdering.Players(game)) LoseLife(player, loss.Value);
+        }
+        else if (step.Who == LifeLosers.Target && target is Player recipient)
             LoseLife(recipient, loss.Value);
     }
 
@@ -167,17 +204,26 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
     {
         if (amount <= 0 || recipient.HasLost || recipient.Replacements?.Prohibits(new LifeLossIntent(recipient, amount)) == true)
             return;
+        ChangeLife(recipient, -amount);
+    }
+
+    private void GainLife(Player recipient, int amount)
+    {
+        // CR 614.6: a gain can be replaced with a loss.
+        var change = recipient.PreviewLifeGain(amount);
+        if (change < 0) LoseLife(recipient, -change);
+        else ChangeLife(recipient, change);
+    }
+
+    private void ChangeLife(Player recipient, int change)
+    {
         if (recipient == _you)
         {
-            _life -= amount;
-            _worth -= amount;
+            _life += change;
             return;
         }
         _otherLife ??= [];
-        var before = _otherLife.GetValueOrDefault(recipient, recipient.LifeTotal);
-        _otherLife[recipient] = before - amount;
-        _worth += !ContextOpponents.AreOpposed(_you, recipient) ? -amount
-            : before > 0 && amount >= before ? SacrificeGain.Win : amount;
+        _otherLife[recipient] = _otherLife.GetValueOrDefault(recipient, recipient.LifeTotal) + change;
     }
 
     private void Damage(object recipient, int amount)

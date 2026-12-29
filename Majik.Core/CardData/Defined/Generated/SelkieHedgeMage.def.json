@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "SelkieHedgeMage", "name": "Selkie Hedge-Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G/U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 3},
+        "if": {"$type": "YouControlAtLeast", "count": 2,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Forest"}
+        },
+        "optional": true
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target tapped creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsTappedNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }],
+        "if": {"$type": "YouControlAtLeast", "count": 2,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Island"}
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

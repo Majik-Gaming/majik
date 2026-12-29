@@ -1,0 +1,5 @@
+card	line	proved by	text
+Borrowed Grace	hash	6c76354c8280f382	
+Borrowed Grace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Borrowed Grace	1	family:optional-cast-price(Escalate {1}{W})	Escalate {1}{W}
+Borrowed Grace	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;pump-until-end-of-turn~Creatures you control get +2/+0 until end of turn|pump-until-end-of-turn~Creatures you control get +0/+2 until end of turn)	Choose one or both — • Creatures you control get +2/+0 until end of turn. • Creatures you control get +0/+2 until end of turn.

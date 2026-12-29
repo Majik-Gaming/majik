@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BelligerentGuest", "name": "Belligerent Guest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}
+      }
+    ]
+  }]}
+}

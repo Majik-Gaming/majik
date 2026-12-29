@@ -18,28 +18,6 @@ internal static class Rebound
     // Definitions, grants and factories supply typed markers. Printed metadata alone is a label.
     internal static bool Has(ICard card) => KeywordMarkers.HasFactoryMarker(card, Keyword);
 
-    // CR 702.88a, 702.27a. Only a resolving spell that can rebound carries these choices.
-    internal sealed record Move : ZoneMoveIntent
-    {
-        internal Move(ZoneMoveIntent original, Player caster, bool buybackCompetes) : base(original)
-        {
-            Caster = caster;
-            BuybackCompetes = buybackCompetes;
-        }
-
-        internal Player Caster { get; }
-        internal bool BuybackCompetes { get; }
-        internal bool Rebounded { get; init; }
-    }
-
-    internal static readonly IReplacementEffect<ZoneMoveIntent> ExileOnResolution = new LambdaReplacement<ZoneMoveIntent>(
-        static (move, _) => move is Move { FromZone: ZoneType.Stack, ToZone: ZoneType.Graveyard },
-        static (move, _) => (Move)move with { ToZone = ZoneType.Exile, Rebounded = true }, tag: Keyword);
-
-    internal static readonly IReplacementEffect<ZoneMoveIntent> ReturnForBuyback = new LambdaReplacement<ZoneMoveIntent>(
-        static (move, _) => move is Move { BuybackCompetes: true, FromZone: ZoneType.Stack, ToZone: ZoneType.Graveyard },
-        static (move, _) => move with { ToZone = ZoneType.Hand }, tag: "Buyback");
-
     internal static void Register(Player caster, Card card, ObjectRef source, int? transforms, ObjectRef exiled)
     {
         if (!caster.IsInGame || caster.Game?.Services.Triggers is not { } triggers) return;

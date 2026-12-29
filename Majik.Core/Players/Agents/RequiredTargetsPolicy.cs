@@ -67,6 +67,10 @@ public static class RequiredTargetsPolicy
         if (effect is EffectDef.Fight fight) return FightPolicy.HasGoodPair(fight, spec, chooser, ctx);
         if (effect is EffectDef.ThenForTargetController rider && (uint)rider.Slot < (uint)slots
             && LifeGainRiderPolicy.HasWinningTarget(effect, rider.Slot, spec(rider.Slot), chooser, ctx)) return true;
+        if (effect is EffectDef.GainLife { Who: Drawers.Target gainTarget, Amount: QuantityDef.Fixed amount }
+            && (uint)gainTarget.Slot < (uint)slots)
+            return TargetEvaluator.Candidates(spec(gainTarget.Slot), ctx, chooser).OfType<Player>()
+                .Any(player => LifeGainRiderPolicy.Worth(ctx.Self, player, amount.Value) > 0);
         var changes = Changes(effect);
         foreach (var change in changes)
         {

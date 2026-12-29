@@ -1939,7 +1939,7 @@ Cards implemented through generic or bespoke templates without a named factory. 
 - Malevolent Rumble — `Bespoke/MalevolentRumblePatternTemplate` + `MalevolentRumbleFactory` (named-factory parallel: `Create(owner)` ships the Sorcery {1}{G} shape, `BuildResolveEffect(caster)` mirrors the template's reveal-4 / first-permanent-to-hand / rest-to-graveyard / `TokenFactory.CreateEldraziSpawn` body; `NamedCardFactory` dispatches the printed name to the factory so bot-deck loaders / shape-only fixtures bypass the Scryfall round-trip).
 - Fetch lands cycle (10 of them) — `OracleLandActivatedAbilityBinder`
 - Generic utility-land activated abilities — `CardData/LandActivatedAbilityBinder` (wired in `GameFacade.BindCardAbilities` after `OracleLandActivatedAbilityBinder`, before `ManlandBinder`). Lands are never routed through their `[CardName]` factory in prod (the factory instance-swap is gated on `!shell.HasType(Land)`), so these abilities were DEAD in real games; this binder makes them fire on the live table (v1-deferrals #12). Binds **26 utility lands** by verb family from oracle text: **scry** (Castle Vantress), **draw** (Sea Gate Wreckage / Castle Locthwain / Agna Qel'a / Bonders' Enclave / Memorial to Genius / Roadside Reliquary), **+1/+1 counter** (Gavony Township each-creature, Cave of Temptation target-creature), **token** (Castle Ardenvale 1/1 Human), **damage** (Ramunap Ruins each-opponent, Barbarian Ring any-target), **gain life** (Phyrexia's Core), **return from graveyard** (Buried Ruin), **return to hand** (Riptide Laboratory), **destroy target land** (Ghost Quarter / Field of Ruin / Tectonic Edge / Demolition Field / Encroaching Wastes), **Panorama search** (Bant/Esper/Grixis/Jund/Naya Panorama + Bountiful/Twisted Landscape). DEFERRED (need engine primitives): Channel family (Boseiju/Otawara/Takenuma/Eiganjo/Sokenzan — discard-from-hand activation), creature-land quoted granted abilities (Den of the Bugbear/Raging Ravine/Hive of the Eye Tyrant/Crawling Barrens), count-linked/attack-rider tokens (Treasure Vault/Dalkovan Encampment/Mirrex), Vault of the Archangel mass keyword grant, Desert combat-step timing. Tests: `Majik.Core.Api.Tests/LandActivatedAbilityBinderPipelineTests.cs`.
-- Shock lands (Overgrown Tomb + cycle starts) — `Effects/ShockLandReplacement`
+- Shock lands (Overgrown Tomb + cycle starts) — `Effects/PayLifeOrEntersTappedReplacement`
 - Sacred Foundry, Steam Vents — shock-land binding
 - Undying creatures (Young Wolf, Strangleroot Geist, Butcher Ghoul, Geralf's Messenger) — `Keywords/UndyingFactory`
 - Ashiok, Dream Render — loyalty-ability binder (mill -1)
@@ -1994,7 +1994,7 @@ Cards under `Majik.Core/CardData/Cards/*.json`:
 | Cast-from-exile | Done | `Costs/CastFromExileAlternativeCost.cs` (suspend resolution) |
 | Cast-from-graveyard (Lurrus) | Done (TBD PR) | `Costs/GraveyardCastAlternativeCost.cs` + `CardData/Factories/LurrusOfTheDreamDenFactory.cs` (per-turn gate, mv ≤ 2, permanent-only) |
 | Adventure (CR 715) | Done (TBD PR) | `Costs/AdventureAlternativeCost.cs` + `CardData/Adventures/AdventureSpec.cs` + `Card.AdventureSpec`. Cast-as-Adventure from hand routes through `SpellCastFlow` with the Adventure mana cost (sorcery-speed gate enforced for sorcery Adventures via `IsLegalInContext`); on resolve `Spell.PostResolutionZoneOverride = Exile` re-routes the card to exile (CR 715.3d) instead of the printed-type default (battlefield for creatures), and `AdventureAlternativeCost.OnResolved` stamps a runtime exile-cast grant via `Card.GrantRuntimeExileCast` so the owner may cast the creature face from exile via `ExileCastAlternativeCost` for the printed cost. Bonecrusher Giant / Murderous Rider / Embereth Shieldbreaker factories rewired through this surface. |
-| Sacrifice-self | Done | `Costs/SacrificeAnotherCreatureCost.cs`, `SacrificeCreatureCost.cs`, `SacrificeBasicLandCost.cs` |
+| Sacrifice-self | Done | `Costs/SacrificeAnotherCreatureCost.cs`, `SacrificeCreatureCost.cs`, (removed: `CostDef.Sacrifice`) |
 | Discard-self | Done | `Costs/DiscardSelfCost.cs` |
 | Remove-counter | Done | `Costs/RemovePlusOnePlusOneCounterCost.cs` |
 | Cycling | Done | `Keywords/CyclingFactory.cs` (CR 702.32 — primitive activated-from-hand builder, takes `ICost` cycle cost so mana / pay-life / sac-rider all route through one builder; publishes `Events/CardCycledEvent` on resolve for CR 702.32d "Whenever a player cycles" triggers; legacy `Keywords/CyclingAbility.cs` stack-bypass MVP retained for its existing tests) |
@@ -2028,7 +2028,7 @@ Cards under `Majik.Core/CardData/Cards/*.json`:
 | Name-targeted activated suppression (Pithing Needle) | Done (#189) | `Effects/PithingNeedleStaticEffect.cs` |
 | ETB-trigger suppression (Torpor Orb) | Done | `Effects/TorporOrbStaticEffect.cs` |
 | Effective land mana abilities derive from L4 | Done (#155) | `Effects/EffectiveManaAbilities.cs` |
-| Shock-land ETB choice | Done | `Effects/ShockLandReplacement.cs` |
+| Shock-land ETB choice | Done | `Effects/PayLifeOrEntersTappedReplacement.cs` |
 | Conditional ETB-tapped | Done | `Effects/ConditionalEntersTappedReplacement.cs`, `EntersTappedReplacement.cs` |
 | Enters-with-counters replacement | Done | `Effects/EntersWithCountersReplacement.cs` |
 | Vehicle crew | Done | `Effects/VehicleCrewEffect.cs` |

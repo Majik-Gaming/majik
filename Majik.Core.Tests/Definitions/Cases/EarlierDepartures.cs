@@ -87,7 +87,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Servo Schematic", DepartureFirings.Dies),
         new("Solemn Simulacrum", DepartureFirings.Dies),
         new("Star Pupil", DepartureFirings.Dies),
-        new("Stitcher's Supplier", DepartureFirings.Dies),
         new("Terrarion", DepartureFirings.Dies),
         new("Unstoppable Slasher", DepartureFirings.Dies),
         new("Vengeful Bloodwitch", DepartureFirings.Dies),

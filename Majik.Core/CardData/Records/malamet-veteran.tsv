@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malamet Veteran	hash	42319405a89a659f	
+Malamet Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Cat Warrior 5/4
+Malamet Veteran	1	family:combat-keyword(trample)	Trample
+Malamet Veteran	2	family:triggered(watched-event;Descend 4 — Whenever ~ attacks^ if there are four or more permanent cards in your graveyard^ put a +1/+1 counter on target creature.)	Descend 4 — Whenever this creature attacks, if there are four or more permanent cards in your graveyard, put a +1/+1 counter on target creature.

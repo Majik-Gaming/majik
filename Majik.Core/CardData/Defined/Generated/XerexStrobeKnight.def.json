@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "XerexStrobeKnight", "name": "Xerex Strobe-Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White", "Blue"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "SpellsCast"}, "minimum": 2}
+        }
+      }
+    ]
+  }]}
+}

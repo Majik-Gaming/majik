@@ -1,0 +1,5 @@
+card	line	proved by	text
+Solar Tide	hash	bdb3a61170453679	
+Solar Tide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Solar Tide	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;group-removal~Destroy all creatures with power 2 or less|group-removal~Destroy all creatures with power 3 or greater)	Choose one — • Destroy all creatures with power 2 or less. • Destroy all creatures with power 3 or greater.
+Solar Tide	2	family:optional-cast-price(Entwine—Sacrifice two lands.)	Entwine—Sacrifice two lands.

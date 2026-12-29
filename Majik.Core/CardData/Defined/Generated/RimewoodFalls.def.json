@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RimewoodFalls", "name": "Rimewood Falls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Island"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

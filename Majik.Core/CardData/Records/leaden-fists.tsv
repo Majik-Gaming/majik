@@ -1,0 +1,6 @@
+card	line	proved by	text
+Leaden Fists	hash	107cf4c207d077cb	
+Leaden Fists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Leaden Fists	1	family:flash(this)	Flash
+Leaden Fists	2	family:enchant-creature(creature)	Enchant creature
+Leaden Fists	3	family:enchanted-pt-and-untap-restriction(+3/+3)	Enchanted creature gets +3/+3 and doesn't untap during its controller's untap step.

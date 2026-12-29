@@ -99,7 +99,7 @@ internal static class SurvivalBlocks
         {
             harm += OpponentThreat.HarmOf(attacker, damage);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
-        }, boosted: boosted, combat: combat?.WithBlocks(plan));
+        }, boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: player);
         return harm.Kills(player) || through.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value));
     }
 

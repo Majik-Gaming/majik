@@ -1,0 +1,5 @@
+card	line	proved by	text
+Impossible Inferno	hash	ab0b8098f782f779	
+Impossible Inferno	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Impossible Inferno	1	family:targeted-damage(spell;6;creature)	Impossible Inferno deals 6 damage to target creature.
+Impossible Inferno	2	family:spell-instruction(conditioned;delirium — If there are four or more card types among cards in your graveyard%2C exile the top card of your library. You may play it until the end of your next turn)	Delirium — If there are four or more card types among cards in your graveyard, exile the top card of your library. You may play it until the end of your next turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guul Draz Specter	hash	cec5b81d868dd580	
+Guul Draz Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Specter 2/2
+Guul Draz Specter	1	family:combat-keyword(flying)	Flying
+Guul Draz Specter	2	family:conditional-self-static(last;+3/+3;;an opponent has no cards in hand;)	This creature gets +3/+3 as long as an opponent has no cards in hand.
+Guul Draz Specter	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player discards a card.)	Whenever this creature deals combat damage to a player, that player discards a card.

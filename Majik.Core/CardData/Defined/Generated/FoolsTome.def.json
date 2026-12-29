@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "FoolsTome", "name": "Fool's Tome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "None", "count": 0}
+      }
+    }]
+  }]}
+}

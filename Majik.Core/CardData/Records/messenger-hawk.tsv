@@ -1,0 +1,6 @@
+card	line	proved by	text
+Messenger Hawk	hash	2779a846557c5acf	
+Messenger Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/B} Creature — Bird Scout 1/2
+Messenger Hawk	1	family:combat-keyword(flying)	Flying
+Messenger Hawk	2	family:clue(you;1;this enters)	When this creature enters, create a Clue token.
+Messenger Hawk	3	family:conditional-self-static(last;+2/+0;;you've drawn two or more cards this turn;)	This creature gets +2/+0 as long as you've drawn two or more cards this turn.

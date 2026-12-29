@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AltarOfBone", "name": "Altar of Bone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Creature"},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Scuttlegator", "name": "Scuttlegator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Crab", "Turtle", "Crocodile"],
+      "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}{G/U}{G/U}"}],
+        "effect": {"$type": "KeywordAction", "action": "Adapt", "subject": "ThisObject", "amount": 3}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters", "kind": {
+          "name": "+1/+1"
+        }}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

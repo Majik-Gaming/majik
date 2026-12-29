@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bloodcrazed Socialite	hash	91da8d63fb329a53	
+Bloodcrazed Socialite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Vampire 3/3
+Bloodcrazed Socialite	1	family:combat-keyword(menace)	Menace
+Bloodcrazed Socialite	2	family:blood(you;1;this enters)	When this creature enters, create a Blood token.
+Bloodcrazed Socialite	3	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice a Blood token. If you do^ it gets +2/+2 until end of turn.)	Whenever this creature attacks, you may sacrifice a Blood token. If you do, it gets +2/+2 until end of turn.

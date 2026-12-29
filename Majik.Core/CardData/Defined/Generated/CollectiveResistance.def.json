@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "CollectiveResistance", "name": "Collective Resistance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Escalate",
+      "costs": [{"$type": "Mana", "cost": "{G}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 3,
+      "modes": [
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Target creature gains hexproof and indestructible until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Hexproof"}, {"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

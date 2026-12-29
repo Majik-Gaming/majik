@@ -1,0 +1,7 @@
+card	line	proved by	text
+Soaring Hope	hash	a2c875461823ee19	
+Soaring Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment — Aura
+Soaring Hope	1	family:enchant-creature(creature)	Enchant creature
+Soaring Hope	2	family:enters-gain-life(3)	When this Aura enters, you gain 3 life.
+Soaring Hope	3	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Soaring Hope	4	family:simple-activation(put-into-library;{W}: Put this Aura on top of its owner's library.)	{W}: Put this Aura on top of its owner's library.

@@ -155,7 +155,7 @@ public sealed class SacrificeAGoblinAdditionalCost : SacrificeOneAdditionalCost
 /// <see cref="SacrificeAnArtifactAdditionalCost"/>. Used by Shard Volley
 /// (CR 601.2f). Any land qualifies — basic or nonbasic — so the filter is
 /// the broad <see cref="CardType.Land"/> type (CR 305), not a basic-land
-/// subtype like <see cref="SacrificeBasicLandCost"/>.
+/// subtype.
 ///
 /// Picks the first eligible land the caster controls on the battlefield
 /// (deterministic v1 — same posture as the sibling sacrifice-picker costs

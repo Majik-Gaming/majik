@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rabid Bloodsucker	hash	fbee85b48f24cbd3	
+Rabid Bloodsucker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire 3/2
+Rabid Bloodsucker	1	family:combat-keyword(flying)	Flying
+Rabid Bloodsucker	2	family:triggered(watched-event;When ~ enters^ each player loses 2 life.)	When this creature enters, each player loses 2 life.

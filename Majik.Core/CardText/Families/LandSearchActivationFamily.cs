@@ -74,6 +74,8 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
     {
         if (frame is not { Effect: EffectDef.SearchForLands search, Targets.Count: 0 }
             || LandSearchSource.Sought(search) is not { } sought) return null;
+        // No cost row reads "Pay N life": the fetch lands' family reads and prints that line whole.
+        if (frame.Costs.Any(static cost => cost is CostDef.Life)) return null;
         var renderer = Grammar.Engine.Start();
         var costs = frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)).ToArray();
         // No card prints a search with an X in its cost, so no game proves what paying it would mean.

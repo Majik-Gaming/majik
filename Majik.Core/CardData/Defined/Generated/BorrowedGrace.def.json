@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "BorrowedGrace", "name": "Borrowed Grace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Escalate",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Creatures you control get +2/+0 until end of turn.", "targets": [],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Creatures you control get +0/+2 until end of turn.", "targets": [],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

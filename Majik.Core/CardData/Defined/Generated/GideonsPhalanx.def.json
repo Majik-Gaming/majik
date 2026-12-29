@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "GideonsPhalanx", "name": "Gideon's Phalanx",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 2, "toughness": 2,
+        "colors": ["White"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+      }},
+      {
+        "effect": {"$type": "Conditional",
+          "condition": {"$type": "GraveyardCount",
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Instant"},
+                  {"$type": "HasCardType", "type": "Sorcery"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 2, "andOr": true
+          },
+          "then": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        "join": "Paragraph"
+      }
+    ]}}
+  }]}
+}

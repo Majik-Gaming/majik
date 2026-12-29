@@ -36,6 +36,7 @@ internal sealed record CastOption(
     internal bool PricedPermission { get; init; }
 
     internal bool SpendsOtherPermanents { get; init; }
+    internal bool HasOptionalPrice => Additional?.Any(cost => cost is OptionalCastPayment) == true;
 
     // Keep the face and additional-cost kinds already used by replay. A
     // permission-backed cast at the mana cost or a newly offered alternative
@@ -192,7 +193,7 @@ internal static class CastOptions
             foreach (var option in FromHand(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
-                foreach (var way in OffspringVariants(option))
+                foreach (var way in ExtraVariants(option))
                     if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
             }
         }
@@ -201,7 +202,7 @@ internal static class CastOptions
             foreach (var option in FromGraveyard(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
-                foreach (var way in OffspringVariants(option))
+                foreach (var way in ExtraVariants(option))
                     if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
             }
         }
@@ -212,7 +213,7 @@ internal static class CastOptions
         foreach (var option in Permitted(self, ctx))
         {
             if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
-            foreach (var way in OffspringVariants(option))
+            foreach (var way in ExtraVariants(option))
                 if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
         }
     }
@@ -239,7 +240,6 @@ internal static class CastOptions
             if (free is null)
             {
                 yield return option;
-                foreach (var way in OffspringVariants(option)) yield return way;
                 continue;
             }
             var price = option.Alternative switch
@@ -253,11 +253,56 @@ internal static class CastOptions
             };
             if (price is not null)
             {
-                var freeWay = option with { Alternative = price };
-                yield return freeWay;
-                foreach (var way in OffspringVariants(freeWay)) yield return way;
+                yield return option with { Alternative = price };
             }
         }
+    }
+
+    // All routes announce their optional costs here (CR 118.9d, 601.2b).
+    internal static IEnumerable<CastOption> Variants(CastOption option)
+    {
+        yield return option;
+        foreach (var paid in ExtraVariants(option)) yield return paid;
+    }
+
+    internal static IEnumerable<CastOption> ExtraVariants(CastOption option)
+    {
+        var offspring = OffspringVariants(option);
+        if (option.Kind is SuspendKind or MorphKind
+            || option.Card is not Card card || option.Alternative is FaceDownCastCost) return offspring;
+
+        var face = OptionalCastPriceDef.FaceOf(card, option.SelectedFace);
+        return face is not null && OptionalCastPriceDef.Of(face) is { } price
+            ? PaidVariants(option, card, offspring, price, face.Spell?.Effect as EffectDef.Modal) : offspring;
+    }
+
+    private static IEnumerable<CastOption> PaidVariants(CastOption option, Card card, IEnumerable<CastOption> offspring,
+        OptionalCastPriceDef price, EffectDef.Modal? modal)
+    {
+        foreach (var way in offspring) yield return way;
+        var max = price.Kind == OptionalPriceKind.Escalate && modal is not null ? modal.Max - 1 : 1;
+        for (var times = 1; times <= max; times++)
+        {
+            var payment = new OptionalCastPayment(card.Ref, price, times);
+            var kind = price.Kind.ToString();
+            var id = kind.ToLowerInvariant();
+            var label = payment.Description;
+            if (price.Kind == OptionalPriceKind.Escalate)
+            {
+                id += "-" + (times + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                label += $" for {times + 1} modes";
+            }
+            yield return option with
+            {
+                Id = Suffix(option.Id, id), Kind = kind, Label = $"{option.Label}, {label}",
+                Additional = [.. option.Additional ?? [], payment],
+            };
+        }
+
+        static string Suffix(string id, string suffix) =>
+            id.EndsWith(PlayPermissions.TopHasteWaySuffix, StringComparison.Ordinal)
+                ? $"{id[..^PlayPermissions.TopHasteWaySuffix.Length]}-{suffix}{PlayPermissions.TopHasteWaySuffix}"
+                : $"{id}-{suffix}";
     }
 
     // CR 118.8, 118.9d and 702.175b. A caster may select each linked payment once,
@@ -698,7 +743,7 @@ internal static class CastOptions
                 escape.AlternativeManaCost, EscapeLabel(card.Name, escape), escape, Additional: null);
         }
 
-        foreach (var option in Granted(concrete, self, ctx)) yield return option;
+        foreach (var option in GrantedBase(concrete, self, ctx, forecastOwnManaGrant: false)) yield return option;
     }
 
     private static string EscapeLabel(string name, EscapeAlternativeCost escape)
@@ -714,7 +759,12 @@ internal static class CastOptions
     /// granted cast: the offer and the bot's probes both read it. Fuse is the
     /// hand's alone (CR 702.102a).
     /// </summary>
-    internal static IEnumerable<CastOption> Granted(Card card, Player self, GameContext ctx, bool forecastOwnManaGrant = false)
+    internal static IEnumerable<CastOption> Granted(Card card, Player self, GameContext ctx, bool forecastOwnManaGrant = false) =>
+        OptionalCastPriceDef.FaceOf(card) is { } face && OptionalCastPriceDef.Of(face) is not null
+            ? GrantedBase(card, self, ctx, forecastOwnManaGrant).SelectMany(Variants)
+            : GrantedBase(card, self, ctx, forecastOwnManaGrant);
+
+    private static IEnumerable<CastOption> GrantedBase(Card card, Player self, GameContext ctx, bool forecastOwnManaGrant)
     {
         var liveFlashback = ContinuousEffectsService.HasStaticFlashbackProvider(self);
         if ((!forecastOwnManaGrant && !liveFlashback && card is

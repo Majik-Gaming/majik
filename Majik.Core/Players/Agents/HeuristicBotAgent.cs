@@ -304,11 +304,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             new PriorityAction.CastSpell(card, [], AlternativeCost: alt), view => Holds(view, card, alt)));
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
-        return new PriorityAction.CastSpell(
-            best.Card,
-            Array.Empty<object>(),
-            AlternativeCost: best.Alt,
-            AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
+        return CastHold.PreferredOffer(CoreBotPolicies.CastHoldList.Engine, best.Card, best.Alt, ctx)
+            ?? new PriorityAction.CastSpell(best.Card, [], AlternativeCost: best.Alt,
+                AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,

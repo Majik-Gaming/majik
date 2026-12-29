@@ -69,7 +69,7 @@ public static class MysticalDisputeFactory
     /// wired + the target-conditional cost-reduction ability attached. The
     /// resolve-time SpellDefinition (counter-unless-pay-{3}) is built on
     /// demand via <see cref="BuildSpellDefinition"/> — mirrors the shape of
-    /// Mana Leak / <see cref="NegateFactory"/>.
+    /// Mana Leak / Negate.
     /// </summary>
     public static Instant Create(Player owner)
     {

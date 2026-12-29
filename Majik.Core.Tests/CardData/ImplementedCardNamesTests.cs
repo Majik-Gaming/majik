@@ -18,7 +18,7 @@ public class ImplementedCardNamesTests
     public void All_IncludesFactoryBackedNames()
     {
         ImplementedCardNames.All.Should().Contain("Dovin's Veto",
-            "DovinsVetoFactory carries [CardName(\"Dovin's Veto\")]");
+            "Dovin's Veto is registered by its packed definition");
         ImplementedCardNames.All.Should().Contain("Path to Exile",
             "Path to Exile is built from its definition");
     }

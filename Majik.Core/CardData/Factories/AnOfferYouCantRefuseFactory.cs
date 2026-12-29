@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Noncreature gate: at resolution, if the target spell has type Creature
 ///   (<see cref="CardType.Creature"/>) the effect does nothing — neither
 ///   counter nor Treasures (CR 608.2b). Same defensive posture as
-///   <see cref="NegateFactory"/>: the filter is applied at resolve time
+///   Negate: the filter is applied at resolve time
 ///   rather than at choose-time.
 ///
 /// ## Rules citations

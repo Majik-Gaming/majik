@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MycoidShepherd", "name": "Mycoid Shepherd",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}{W}", "types": ["Creature"], "subtypes": ["Fungus"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 5, "atLeast": true}
+        ]},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "GainLife", "amount": 5},
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Merfolk Windrobber	hash	e38c17315ae5269b	
+Merfolk Windrobber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Rogue 1/1
+Merfolk Windrobber	1	family:combat-keyword(flying)	Flying
+Merfolk Windrobber	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player mills a card.)	Whenever this creature deals combat damage to a player, that player mills a card.
+Merfolk Windrobber	3	family:simple-activation(draw;Sacrifice this creature: Draw a card. Activate only if an opponent has eight or more cards in their graveyard.)	Sacrifice this creature: Draw a card. Activate only if an opponent has eight or more cards in their graveyard.

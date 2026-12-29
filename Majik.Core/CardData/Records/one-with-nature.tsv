@@ -1,0 +1,5 @@
+card	line	proved by	text
+One with Nature	hash	f7b1ed34758e3bbe	
+One with Nature	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+One with Nature	1	family:enchant-creature(creature)	Enchant creature
+One with Nature	2	family:triggered(watched-event;Whenever enchanted creature deals combat damage to a player^ you may search your library for a basic land card^ put that card onto the battlefield tapped^ then shuffle.)	Whenever enchanted creature deals combat damage to a player, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.

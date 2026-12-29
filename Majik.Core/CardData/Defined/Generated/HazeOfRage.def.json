@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HazeOfRage", "name": "Haze of Rage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "OptionalCastPriceDef", "kind": "Buyback", "costs": [{"$type": "Mana", "cost": "{2}"}]},
+      {"$type": "Keyword", "name": "Storm"}
+    ],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

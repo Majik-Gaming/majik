@@ -9,6 +9,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -30,6 +31,15 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
         Arrange(game, casters, foe, words, fixture: false);
+
+    private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words)
+    {
+        var board = Arrange(game, casters, foe, words);
+        // CR 601.2c: the separate damage paragraph announces a target even when the graveyard rider won't apply.
+        if (!SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)) return board;
+        return board with { Chosen = [Put(game, foe, "Ancient Brontodon")] };
+    }
 
     private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, bool fixture)
     {
@@ -57,10 +67,17 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
         if (words.Contains("create a 4/4 white Angel creature token", StringComparison.OrdinalIgnoreCase))
         {
             var flying = words.Contains("with flying", StringComparison.OrdinalIgnoreCase);
-            return new(() => string.Join("/", game.Players.Select(player => player.Zones.Battlefield.CardsView
-                    .OfType<Permanent>().Count(card => card.IsToken && card.HasSubtype(CardSubtype.Angel)
-                        && card.GetEffectivePower() == 4 && card.GetEffectiveToughness() == 4
-                        && CombatAbilities.HasKeyword(card, "Flying") == flying))),
+            // CR 608.2c: the original can exile the copy's token, so observe each token on its entry.
+            var createdBy = new List<Player>();
+            game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true } card
+                    && card.HasSubtype(CardSubtype.Angel) && card.GetEffectivePower() == 4
+                    && card.GetEffectiveToughness() == 4 && CombatAbilities.HasKeyword(card, "Flying") == flying
+                    && card.Controller is { } caster)
+                    createdBy.Add(caster);
+            });
+            return new(() => string.Join("/", game.Players.Select(player => createdBy.Count(caster => caster == player))),
                 string.Join("/", game.Players.Select(player => enabled ? casters.Count(caster => caster == player) : 0)));
         }
 

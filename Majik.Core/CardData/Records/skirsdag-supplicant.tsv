@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skirsdag Supplicant	hash	355d4d08aa2ee1a6	
+Skirsdag Supplicant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Cleric 2/3
+Skirsdag Supplicant	1	family:simple-activation(lose-life;{B}%2C {T}%2C Discard a card: Each player loses 2 life.)	{B}, {T}, Discard a card: Each player loses 2 life.

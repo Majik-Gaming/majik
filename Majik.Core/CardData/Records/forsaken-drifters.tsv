@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forsaken Drifters	hash	ea6a0b022c1ad624	
+Forsaken Drifters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 4/2
+Forsaken Drifters	1	family:mill(you;4;this dies)	When this creature dies, mill four cards.

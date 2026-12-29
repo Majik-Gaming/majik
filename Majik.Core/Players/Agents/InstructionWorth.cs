@@ -62,16 +62,17 @@ public static class InstructionWorth
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
-        return ValuedActivationGain(concrete, game);
+        return ValuedActivationGain(concrete, effect, game);
     }
 
     // Keep the source-capturing sacrifice forecast off the path of abilities this policy does not judge.
-    private static int? ValuedActivationGain(ActivatedAbility ability, GameContext game)
+    private static int? ValuedActivationGain(ActivatedAbility ability, EffectDef effect, GameContext game)
     {
         var source = ability.Source as Permanent;
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
-        var price = selfSacrifice && source is not null ? SacrificeTradePolicy.CostOfGivingUp(source) : 0;
+        var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
+        if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
             price += CreatureSacrificeActivationPolicy.PointsPerCard;

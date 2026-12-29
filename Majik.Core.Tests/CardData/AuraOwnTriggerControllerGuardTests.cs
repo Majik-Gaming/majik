@@ -33,6 +33,8 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // Scry uses the Aura's controller (CR 109.5, 603.3a).
         // AttachedAttackInAGameTests.AqueousFormScriesForItsControllerWhenAnOpponentsCreatureAttacks.
         ["Aqueous Form"] = "the Aura's controller",
+        // Search uses the Aura's controller when the enchanted creature hits a player.
+        ["One with Nature"] = "the Aura's controller",
         // Draw and life loss or a Treasure. AStolenAuraGoadsAndRewardsItsCurrentController
         // plays the generated triggers under the Aura's new controller.
         ["Coercive Impetus"] = "the Aura's controller",
@@ -47,6 +49,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // the real-game AuraSpellsInAGameTests Curiosity tests).
         ["Curiosity"] = "the Aura's controller",
         // The departure games change the Aura's controller and leave the host's controller in place.
+        ["Dying Wail"] = "the player chosen by the Aura's controller",
         ["Elephant Guide"] = "the Aura's controller",
         ["Failed Conversion"] = "the Aura's controller",
         ["Griffin Guide"] = "the Aura's controller",

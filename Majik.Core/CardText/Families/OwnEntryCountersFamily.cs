@@ -205,8 +205,6 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
         var condition = frame.Condition switch
         {
             null => "null",
-            ConditionDef.CountAtLeast check when check.Count.SourceIn(writer) is { } term =>
-                $"new ConditionDef.CountAtLeast({term}, {DefinitionLiterals.Number(check.Minimum)})",
             ConditionDef.YouAttackedWithAtLeast check =>
                 $"new ConditionDef.YouAttackedWithAtLeast({DefinitionLiterals.Number(check.Creatures)})",
             { } check => writer.Condition(check),

@@ -379,7 +379,8 @@ public class PriorityPolicy
             PriorityAction.CastSpell cs =>
                 ScoreCastSpell(cs.Card, cs.AlternativeCost, ctx, self, current)
                 + (cs.AdditionalCosts?.OfType<Majik.Core.Costs.KickerAdditionalCost>()
-                    .Sum(k => _weights.Tempo * k.KickerCost.TotalValue) ?? 0),
+                    .Sum(k => _weights.Tempo * k.KickerCost.TotalValue) ?? 0)
+                + PaidModeChoice.PriorityBonus(cs.AdditionalCosts),
 
             PriorityAction.ActivateAbility aa =>
                 // CR 602 — activated abilities. Mana abilities are already

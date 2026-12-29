@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WaywardSoul", "name": "Wayward Soul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "where": {"position": "Top"}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thresher Lizard	hash	2c8488f235700810	
+Thresher Lizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard 3/2
+Thresher Lizard	1	family:conditional-self-static(last;+1/+2;;you have one or fewer cards in hand;)	This creature gets +1/+2 as long as you have one or fewer cards in hand.

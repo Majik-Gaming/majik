@@ -58,7 +58,7 @@ public sealed class NoFullPassInsideAPassGuardTests
                 ("an opponent controls", new ObjectFilter.ControlledByAnOpponent()),
                 ("an opponent controls a creature", new ObjectFilter.AnyOpponentWith(
                     ObjectFilter.YouControlA(ObjectFilter.Is(CardType.Creature)))),
-                ("you've cast an instant or sorcery spell this turn", new ObjectFilter.LivePlayerCountAtLeast(
+                ("you've cast an instant or sorcery spell this turn", new ObjectFilter.TurnCountAtLeast(
                     new QuantityDef.TurnCount(QuantityDef.TurnFact.InstantOrSorcerySpellsCast), 1)),
                 ("you've gained life this turn", new ObjectFilter.LiveLifeGainedAtLeast(1)),
                 ("controls the greatest power", ObjectFilter.YouControlAGreatestPowerCreature),

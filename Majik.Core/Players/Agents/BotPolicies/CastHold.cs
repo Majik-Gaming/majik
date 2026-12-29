@@ -10,6 +10,16 @@ internal abstract class CastHold(int engine, int client = 0, int beforeAttackers
 {
     internal abstract bool Holds(ref CastHoldQuestion cast);
 
+    internal virtual PriorityAction.CastSpell? PreferOffer(ICard card, IAlternativeCost? alternative, GameContext game) => null;
+
+    internal static PriorityAction.CastSpell? PreferredOffer(ImmutableArray<CastHold> rules,
+        ICard card, IAlternativeCost? alternative, GameContext game)
+    {
+        foreach (var rule in rules)
+            if (rule.PreferOffer(card, alternative, game) is { } offer) return offer;
+        return null;
+    }
+
     // The pre-attackers window opens a cast if any situational rule has a use for it.
     internal static bool All(ImmutableArray<CastHold> rules, CastHoldQuestion cast)
     {

@@ -10,6 +10,7 @@ internal static class ActivationCostSource
     /// when the cost has no spelling in a definition.</summary>
     internal static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
     {
+        if (cost is CostDef.RandomDiscard random) return $"new CostDef.RandomDiscard({DefinitionLiterals.Number(random.Count)})";
         if (cost is CostDef.Mana mana) return $"new CostDef.Mana({DefinitionLiterals.Literal(mana.Cost)})";
         if (cost is CostDef.Life life) return $"new CostDef.Life({DefinitionLiterals.Number(life.Amount)})";
         if (cost is CostDef.LifeForCommanderIdentity) return "new CostDef.LifeForCommanderIdentity()";

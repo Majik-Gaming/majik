@@ -1,0 +1,5 @@
+card	line	proved by	text
+Capsize	hash	68e40316f179d2ab	
+Capsize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Capsize	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Capsize	2	family:spell-instruction(return-to-hand;return target permanent to its owner's hand)	Return target permanent to its owner's hand.

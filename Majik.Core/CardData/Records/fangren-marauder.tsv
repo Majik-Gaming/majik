@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fangren Marauder	hash	d23400fb93408d9c	
+Fangren Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Beast 5/5
+Fangren Marauder	1	family:triggered(watched-event;Whenever an artifact is put into a graveyard from the battlefield^ you may gain 5 life.)	Whenever an artifact is put into a graveyard from the battlefield, you may gain 5 life.

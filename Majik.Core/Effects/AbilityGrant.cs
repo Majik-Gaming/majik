@@ -211,7 +211,9 @@ internal sealed class AbilityGrant
         ObjectFilter.SourceCounters or ObjectFilter.WithCounters => GrantMutation.Counters,
         ObjectFilter.WithKeyword => GrantMutation.Keywords,
         ObjectFilter.IsTappedNow => GrantMutation.Tapped,
-        ObjectFilter.NoSpellCastByYouThisTurn => GrantMutation.SpellsCast,
+        ObjectFilter.TurnCountAtLeast { CanProject: true } or ObjectFilter.NoSpellCastByYouThisTurn
+            or ObjectFilter.PlayerCount or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheBlessing
+            or ObjectFilter.YouHoldTheCrown => Majik.Core.Players.Agents.StaticPlayerPolicy.Reads(filter),
         ObjectFilter.NonlandEntriesForYou or ObjectFilter.EnteredThisTurn => GrantMutation.Entries,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
             or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent

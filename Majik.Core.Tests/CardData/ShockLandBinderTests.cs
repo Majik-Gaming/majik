@@ -21,7 +21,7 @@ public class ShockLandBinderTests
         // is to enter TAPPED, paying nothing — NOT to silently auto-pay 2 life
         // untapped (the latter was the reported live-play bug). Interactive
         // entry paths carry a ResolutionContext and use the async move, which
-        // genuinely prompts (see ShockLandReplacementTests async cases).
+        // genuinely prompts (see PayLifeOrEntersTappedReplacementTests async cases).
         var bus = new ReplacementBus();
         var sacredFoundry = new Land("Sacred Foundry") { Owner = _alice, Zone = ZoneType.Hand };
         ShockLandBinder.Bind(sacredFoundry,

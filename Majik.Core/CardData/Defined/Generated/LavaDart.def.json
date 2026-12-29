@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LavaDart", "name": "Lava Dart",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardSubtype", "subtype": "Mountain"},
+      "count": 1, "noun": "a Mountain"
+    }]}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

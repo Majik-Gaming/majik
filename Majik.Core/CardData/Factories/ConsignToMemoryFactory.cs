@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (e.g. an activated ability), or is a coloured spell, the effect does
 ///   nothing for it. Filter is applied defensively at resolve time rather
 ///   than at choose-time (<see cref="TargetRequest.LegalCandidates"/> left
-///   empty) — same posture as <see cref="NegateFactory"/>'s creature gate.
+///   empty) — same posture as Negate's creature gate.
 /// - Colour check uses <see cref="CardColors.GetColors"/> (CR 105): a spell
 ///   is "colorless" iff its derived colour set is empty (no W/U/B/R/G
 ///   coloured pips and no hybrid/Phyrexian pips contributing colours).

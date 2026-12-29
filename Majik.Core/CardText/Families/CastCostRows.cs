@@ -26,7 +26,14 @@ internal static class CastCostRows
         if (part.StartsWith("sacrifice ", StringComparison.Ordinal))
             return ReadSacrifice(part["sacrifice ".Length..]);
         if (part.StartsWith("discard ", StringComparison.Ordinal))
-            return ReadDiscard(part["discard ".Length..]);
+        {
+            const string random = " at random";
+            var words = part["discard ".Length..];
+            return words.EndsWith(random, StringComparison.Ordinal)
+                ? ReadDiscard(words[..^random.Length]) is { Filter: null, Count: var countAtRandom }
+                    ? new CostDef.RandomDiscard(countAtRandom) : null
+                : ReadDiscard(words);
+        }
         if (part.Length > "exile  from your graveyard".Length && part.EndsWith(" from your graveyard", StringComparison.Ordinal)
             && part.StartsWith("exile ", StringComparison.Ordinal)
             && Counted(part["exile ".Length..^" from your graveyard".Length]) is var (count, noun))

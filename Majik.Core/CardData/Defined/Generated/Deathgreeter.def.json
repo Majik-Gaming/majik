@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Deathgreeter", "name": "Deathgreeter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies", "another": true
+      },
+      "effect": {"$type": "GainLife", "amount": 1},
+      "optional": true
+    }]
+  }]}
+}

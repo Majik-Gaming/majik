@@ -70,6 +70,42 @@ public sealed class SuspendDefinitionsInAGameTests
         }
     }
 
+    // CR 603.4: the condition is checked at entry and again when the trigger resolves.
+    [Trait("ReleaseCohort", "check")]
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, false)]
+    public async Task NantukoShamanChecksItsControllersLandsAtBothTimes(int seats, bool tappedBefore, bool tapInResponse)
+    {
+        using var game = Table.New(atLeast: seats, deck: ScenarioKit.Library);
+        var own = (Permanent)game.Place(game.Alice, "Forest");
+        var opposing = (Permanent)game.Place(game.Bob, "Forest");
+        using (game.Game.EnterScope())
+        {
+            opposing.Tap();
+            if (tappedBefore) own.Tap();
+        }
+        var hand = game.Alice.Zones.Hand.Count;
+        var added = game.Record<Majik.Core.Domain.DomainEvents.StackObjectAddedEvent>();
+        var shaman = await game.EnterAsync(game.Alice, "Nantuko Shaman");
+        if (tapInResponse)
+            game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+            {
+                game.Services.Stack.Top.Should().BeOfType<TriggeredAbility>().Which.Source.Should().BeSameAs(shaman);
+                own.Tap();
+                return PriorityAction.Pass;
+            });
+        await game.ResolveAsync();
+
+        added.Count(e => e.StackObject is TriggeredAbility trigger && ReferenceEquals(trigger.Source, shaman))
+            .Should().Be(tappedBefore ? 0 : 1);
+        (game.Alice.Zones.Hand.Count - hand).Should().Be(tappedBefore || tapInResponse ? 0 : 1);
+    }
+
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline)]
     public async Task EveryReadingPlaysItsWholeCostAndCountsDown()
@@ -220,8 +256,8 @@ public sealed class SuspendDefinitionsInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var expected = SuspendOracleParser.TryParse(row.OracleText)!;
         var alice = new Seat(Hand: [name],
-            Battlefield: ["Plains", "Plains", "Island", "Island", "Swamp", "Mountain", "Mountain", "Forest", "Wastes",
-                "Grizzly Bears"], Wastes: 32);
+            Battlefield: ["Plains", "Plains", "Island", "Island", "Swamp", "Mountain", "Mountain", "Wastes",
+                .. Enumerable.Repeat("Forest", Math.Max(1, expected.AlternativeManaCost.Green)), "Grizzly Bears"], Wastes: 32);
         var bob = new Seat(Hand: interaction == Interaction.Counterspell ? ["Counterspell"] : [],
             Battlefield: [Tax, "Hill Giant", "Sol Ring", "Island", "Island", "Island"], Wastes: 32);
         var table = seats switch

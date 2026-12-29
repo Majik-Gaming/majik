@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thalakos Mistfolk	hash	1e7070db28d9e047	
+Thalakos Mistfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Thalakos Illusion 2/1
+Thalakos Mistfolk	1	family:combat-keyword(shadow)	Shadow
+Thalakos Mistfolk	2	family:simple-activation(put-into-library;{U}: Put this creature on top of its owner's library.)	{U}: Put this creature on top of its owner's library.

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "KeldonMegaliths", "name": "Keldon Megaliths",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}, "TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this land"
+        },
+        "targets": [{"description": "any target"}],
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "None", "count": 0}
+        },
+        "flavorWord": "Hellbent"
+      }
+    ]
+  }]}
+}

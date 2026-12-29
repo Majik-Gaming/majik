@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   {1}</b> — mirrors the "unless pay" pattern from
 ///   Spell Pierce (N=2, noncreature) / Mana Leak
 ///   (N=3, any spell), specialized here to N=1 with an instant-OR-sorcery
-///   type filter (the <see cref="NegateFactory"/> defensive-resolve-time-filter
+///   type filter (the Negate defensive-resolve-time-filter
 ///   posture). At resolution (<see cref="BuildDefinition"/>):
 ///   1. CR 608.2b — if the target is not an instant or sorcery spell at
 ///      resolution time, the effect does nothing for it.

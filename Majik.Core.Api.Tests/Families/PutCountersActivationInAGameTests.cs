@@ -100,6 +100,14 @@ public sealed class PutCountersActivationInAGameTests
         if (rule == Rule.Doubled) game.Place(game.Alice, size ? "Hardened Scales" : "Doubling Season");
         if (rule == Rule.Prohibited) game.Place(game.Alice, "Solemnity");
 
+        if (frame.Timing.If is ConditionDef.CountAtLeast
+            { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.InstantOrSorcerySpellsCast } })
+        {
+            var instant = game.Place(game.Alice, "Shock", ZoneType.Hand);
+            game.AddMana(game.Alice, "R");
+            (await game.CastAsync(game.Alice, instant, game.Bob)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
         var named = new List<Permanent>();
         var sacrificed = Arrange(game, source, frame, named);
         Permanent target = mine;
@@ -185,7 +193,14 @@ public sealed class PutCountersActivationInAGameTests
     // "Each other ..." leaves the source out, and a group asked for something the source has not got does too.
     private static Permanent[] Group(string words, Permanent source, Permanent mine, Permanent other) =>
         words.Contains("each other ", StringComparison.Ordinal) || words.Contains("control with ", StringComparison.Ordinal)
-            || source is not Creature ? [mine, other] : [source, mine, other];
+            || source is not Creature || ExcludesSourceBySubtype(words, source) ? [mine, other] : [source, mine, other];
+
+    private static bool ExcludesSourceBySubtype(string words, Permanent source)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(words, @"each ([A-Z][a-z]+) you control");
+        return match.Success && Enum.TryParse<Majik.Core.Cards.Types.CardSubtype>(match.Groups[1].Value, out var subtype)
+            && !CurrentCharacteristics.HasSubtype(source, subtype);
+    }
 
     private static void Qualify(Permanent creature, string words)
     {

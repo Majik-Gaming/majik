@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crushing Disappointment	hash	891ecdd556b484d8	
+Crushing Disappointment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Crushing Disappointment	1	family:ordered-steps-spell(each player loses 2 life. You draw two cards)	Each player loses 2 life. You draw two cards.

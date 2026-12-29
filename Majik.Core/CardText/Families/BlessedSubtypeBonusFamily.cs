@@ -25,8 +25,10 @@ public sealed class BlessedSubtypeBonusFamily : WholeLineFamily, IAbilitySourceW
     }
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        card is { Faces.Count: 0 } && LineText.HasOneFace(card) && LineText.IsA(card, "Creature")
-            && LineText.Bare(text) == Printed ? new LineReading(Name, "Saproling +2/+2") : null;
+        ReadsClause(LineText.Bare(text), card) ? new LineReading(Name, "Saproling +2/+2") : null;
+
+    internal static bool ReadsClause(string text, CardEntity? card) =>
+        text == Printed && card is { Faces.Count: 0 } && LineText.HasOneFace(card) && LineText.IsA(card, "Creature");
 
     protected override string? PrintLine(LineReading reading) =>
         reading is { Parameters: "Saproling +2/+2", Self: null, Rest: null } ? Printed : null;

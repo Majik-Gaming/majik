@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snooping Newsie	hash	da7a552df6bfce92	
+Snooping Newsie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Human Rogue 2/2
+Snooping Newsie	1	family:mill(you;2;this enters)	When this creature enters, mill two cards.
+Snooping Newsie	2	family:conditional-self-static(first;+1/+1;lifelink;there are five or more mana values among cards in your graveyard;)	As long as there are five or more mana values among cards in your graveyard, this creature gets +1/+1 and has lifelink.

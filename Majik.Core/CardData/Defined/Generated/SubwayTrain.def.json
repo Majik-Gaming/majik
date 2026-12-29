@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SubwayTrain", "name": "Subway Train",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{G}"},
+          "then": {"$type": "SearchForLands",
+            "finds": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardSupertype", "supertype": "Basic"}
+            ]},
+            "to": "IntoYourHand"
+          }
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

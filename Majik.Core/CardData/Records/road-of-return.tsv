@@ -1,0 +1,5 @@
+card	line	proved by	text
+Road of Return	hash	4cdb5d29ba2dfccb	
+Road of Return	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Sorcery
+Road of Return	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;graveyard-return-spell~Return target permanent card from your graveyard to your hand|spell-instruction~Put your commander into your hand from the command zone)	Choose one — • Return target permanent card from your graveyard to your hand. • Put your commander into your hand from the command zone.
+Road of Return	2	family:optional-cast-price(Entwine {2})	Entwine {2}
