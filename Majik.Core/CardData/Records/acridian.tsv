@@ -1,0 +1,4 @@
+card	line	proved by	text
+Acridian	hash	fc19da5a67139dcb	
+Acridian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 2/4
+Acridian	1	family:echo({1}{G})	Echo {1}{G}

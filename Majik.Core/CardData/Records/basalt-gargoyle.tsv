@@ -1,0 +1,6 @@
+card	line	proved by	text
+Basalt Gargoyle	hash	2fcf61ed303eebd0	
+Basalt Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Gargoyle 3/2
+Basalt Gargoyle	1	family:combat-keyword(flying)	Flying
+Basalt Gargoyle	2	family:echo({2}{R})	Echo {2}{R}
+Basalt Gargoyle	3	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{R})	{R}: This creature gets +0/+1 until end of turn.

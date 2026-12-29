@@ -125,6 +125,7 @@ public class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Reflector Mage", 1, An, "Grizzly Bears", false, Hit.Returned)]
     [ThreeSeatCase("Seal Away", 2, An, "Grizzly Bears", true, Hit.Exiled)]
     [ThreeSeatCase("Static Prison", 1, An, "Grizzly Bears", false, Hit.Exiled)]
+    [ThreeSeatCase("Stingscourger", 2, An, "Grizzly Bears", false, Hit.Returned)]
     [ThreeSeatCase("Tidebinder Mage", 1, An, "Grizzly Bears", false, Hit.Tapped)]
     [ThreeSeatCase("Witch Enchanter // Witch-Blessed Meadow", 1, An, "Memnite", false, Hit.Destroyed)]
     [ThreeSeatCase("Abominable Treefolk", 3, An, "Grizzly Bears", false, Hit.Held)]

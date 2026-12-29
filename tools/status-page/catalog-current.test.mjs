@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { downloadPublication, reports, verifyPublication, writeRevision } from './catalog-current.mjs';
+import { downloadPublication, PreviousCatalog, reports, verifyPublication, writeRevision } from './catalog-current.mjs';
 
 const sha = 'a'.repeat(40);
 const other = 'b'.repeat(40);
@@ -93,4 +93,16 @@ test('downloads without using cached copies and detects deployment during the re
     if (address.pathname.endsWith('/summary.tsv')) throw new Error('network unavailable');
     return respond(address);
   }), /summary\.tsv.*network unavailable/);
+});
+
+test('recognizes the previous publication before it tries to download the two new reports', async t => {
+  const { download } = await fixture(t);
+  const previous = reports.filter(name => name !== 'needs.tsv' && name !== 'parts.tsv');
+  const check = (published, files) => downloadPublication('https://example.invalid/catalog/', download, sha, address => {
+    assert.match(address.pathname, /revision\.json$/);
+    return new Response(JSON.stringify({ sha: published, files }));
+  });
+  await assert.rejects(check(other, previous), PreviousCatalog);
+  await assert.rejects(check(sha, previous), /needs\.tsv.*missing/);
+  await assert.rejects(check(other, previous.slice(1)), /published .* expected/);
 });

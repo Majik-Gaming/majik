@@ -31,6 +31,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Players/Agents/BotLifePolicy.cs", "TryAutoSelectSources")] = (1, AutoPay),  // #3885: the Phyrexian life the bot's payment would need
         [("Majik.Core/Players/Agents/HeuristicBotAgent.cs", "TryAutoSelectSources")] = (1, AutoPay), // choose sources that can supply more than one pip
         [("Majik.Core/Players/Agents/CastJudge.cs", "CanAutoPay")] = (1, AutoPay),                 // whether one automatic budget can fund a grant and the follow-up cast
+        [("Majik.Core/Players/Agents/LandPlayPreference.cs", "CanPayWithAnySource")] = (1, AnySource), // a bot keeps a land in hand while no source can pay what it asks as it enters (CR 118.12a)
         [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // Can the bot pay for a card in hand, alone and together with the offer?
         [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // What can the bot still cast after the chosen Treasure is gone?
         [("Majik.Core/Players/Agents/WardPricePolicy.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // Can the bot pay a ward beside the spell it aims?

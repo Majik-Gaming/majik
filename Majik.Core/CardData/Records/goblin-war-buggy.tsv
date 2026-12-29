@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin War Buggy	hash	2bd0d58de4a96962	
+Goblin War Buggy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/2
+Goblin War Buggy	1	family:combat-keyword(haste)	Haste
+Goblin War Buggy	2	family:echo({1}{R})	Echo {1}{R}

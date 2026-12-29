@@ -1,0 +1,5 @@
+card	line	proved by	text
+Breeding Pit	hash	72ec6f4efe93d492	
+Breeding Pit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Breeding Pit	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {B}{B}.)	At the beginning of your upkeep, sacrifice this enchantment unless you pay {B}{B}.
+Breeding Pit	2	family:triggered(your-end-step-token;At the beginning of your end step^ create a 0/1 black Thrull creature token.)	At the beginning of your end step, create a 0/1 black Thrull creature token.

@@ -13,6 +13,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Majik.Core.Tokens;
@@ -37,8 +38,11 @@ public sealed partial class PutCountersOnTargetProofTests
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
             var source = game.Game.CreateCard(game.Alice, name);
-            var printed = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice).Should().ContainSingle(name).Which;
-            var generated = source.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(name).Which;
+            static bool IsCounterTrigger(TriggeredAbility ability) =>
+                ability.Program is TriggerProgram.FrameProgram { Frame.Effect: EffectDef.PutCounters };
+
+            var printed = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice).Where(IsCounterTrigger).Should().ContainSingle(name).Which;
+            var generated = source.Abilities.OfType<TriggeredAbility>().Where(IsCounterTrigger).Should().ContainSingle(name).Which;
             printed.Program.Should().NotBeNull().And.Be(generated.Program, name);
         }
     }

@@ -94,6 +94,22 @@ public sealed class ManaPaymentExchangeableTokenTests
         counted.Should().BeLessThan(each);
     }
 
+    // CR 702.30a. In a game with an echo card every permanent keeps the upkeep it came under control in.
+    [Fact]
+    public async Task TreasuresAreStillCountedInAGameWithEcho()
+    {
+        static async Task<(bool, long)> With(string card)
+        {
+            using var game = new TestGame(new TestSeat(Deck: [card]));
+            game.SetTurn(game.Alice);
+            await game.BeginStepAsync(Majik.Core.StateMachine.StepStateType.Upkeep);
+            FillMarkBoard(game);
+            return Ask(game, "{4}{G}{G}");
+        }
+
+        (await With("Mogg War Marshal")).Should().Be(await With("Grizzly Bears"));
+    }
+
     // CR 613.1f. Each Treasure has the same two grants from the same sources, so which one left says nothing.
     [Theory]
     [InlineData(true, "Goldspan Dragon")]
@@ -141,12 +157,17 @@ public sealed class ManaPaymentExchangeableTokenTests
     private static TestGame MarkBoard(out Permanent[] treasures)
     {
         var game = new TestGame();
+        treasures = FillMarkBoard(game);
+        return game;
+    }
+
+    private static Permanent[] FillMarkBoard(TestGame game)
+    {
         Attach(game, "All That Glitters", (Permanent)game.Place(game.Alice, "Grizzly Bears"));
         ((Permanent)game.Place(game.Alice, "Whisperer of the Wilds")).ClearSummoningSickness();
         game.Place(game.Alice, "Forest");
         game.Place(game.Alice, "Forest");
-        treasures = Treasures(game, 2);
-        return game;
+        return Treasures(game, 2);
     }
 
     private static ICard[] Sources(TestGame game) => Sources(game.Alice);
@@ -411,6 +432,8 @@ public sealed class ExchangeableTokenStateTests
         if (type == typeof(Guid)) return new Guid(1, 0, 0, new byte[8]);
         if (type == typeof(TrackedObject)) return TrackedObject.Of(host)!;
         if (type == typeof(Majik.Core.Players.Player)) return game.Bob;
+        // PermanentState._controlHistory: who controlled it before.
+        if (type == typeof(object)) return new[] { game.Bob };
         if (type == typeof(Majik.Core.Players.Player[])) return new[] { game.Bob };
         if (type == typeof(List<TrackedObject>)) return new List<TrackedObject> { TrackedObject.Of(host)! };
         if (type == typeof(CounterCollection))

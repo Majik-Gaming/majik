@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Marshal	hash	679299bd0304e5b9	
+Goblin Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Goblin Warrior 3/3
+Goblin Marshal	1	family:echo({4}{R}{R})	Echo {4}{R}{R}
+Goblin Marshal	2	family:triggered(watched-event;When ~ enters or dies^ create two 1/1 red Goblin creature tokens.)	When this creature enters or dies, create two 1/1 red Goblin creature tokens.
