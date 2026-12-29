@@ -1,0 +1,132 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Globalization;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>A discovered case within the shared instruction. Its record carries only the arguments particular to the action.</summary>
+internal abstract class KeywordActionCase : ITriggeredPartition
+{
+    internal static ImmutableArray<KeywordActionCase> All { get; } = TriggeredLinePartition.Discover<KeywordActionCase>();
+    private static readonly FrozenDictionary<Type, KeywordActionCase> ByKind = All.ToFrozenDictionary(row => row.Kind);
+
+    internal static KeywordActionCase Of(KeywordActionKind kind) => ByKind[kind.GetType()];
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+    internal abstract Type Kind { get; }
+    internal abstract InstructionHost Hosts { get; }
+    internal virtual string? Prefix => null;
+    internal virtual string? Suffix => null;
+    internal virtual string? NumberedSuffix => null;
+    internal virtual bool DrawsForController(EffectDef.KeywordAction effect) => false;
+    internal abstract EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session);
+    internal abstract bool Matches(EffectDef.KeywordAction effect);
+    internal virtual bool TakesTarget(string description) => false;
+    internal abstract string Render(EffectDef.KeywordAction effect, IRenderer renderer);
+    internal abstract ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context);
+    internal virtual int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
+        Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) => 0;
+    internal virtual int? TargetValue(EffectDef.KeywordAction effect, Game.GameContext game, object candidate) => null;
+    internal virtual string Source(KeywordActionKind action, DefinitionSourceWriter writer) => $"new KeywordActionKind.{Kind.Name}()";
+    internal virtual TriggerOffer Needs(EffectDef.KeywordAction effect) => effect.Subject?.AsAntecedent switch
+    {
+        Referent.Source when effect.Subject?.SelfWords is "it" or "he" or "she" or "they" => TriggerOffer.Source | TriggerOffer.It,
+        Referent.Source => TriggerOffer.Source,
+        Referent.TriggeringPermanent => TriggerOffer.Object,
+        _ => TriggerOffer.None,
+    };
+
+    protected static int FixedNumber(ReadOnlySpan<char> words) =>
+        int.TryParse(words, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : -1;
+
+    protected static Affected? ReadSubject(string subject, Phrase phrase, Grammar.Session session)
+    {
+        if (subject is "it" or "he" or "she" or "they" && phrase.Referent is Referent.Source or Referent.DepartedSource)
+            return new Affected.ThisObject(subject);
+        if (subject is "it" or "that creature" && phrase.Referent == Referent.TriggeringPermanent)
+            return new Affected.TriggeringPermanent(subject);
+        var target = SliceInfo.Lower(subject);
+        if (target.StartsWith("target ", StringComparison.Ordinal))
+            return session.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = target });
+        if (subject == WholeLineFamily.OwnName || !SelfReference.IsWholeReference(subject, phrase.Card)) return null;
+        return new Affected.ThisObject(subject.StartsWith("This ", StringComparison.Ordinal) ? SliceInfo.Lower(subject) : subject);
+    }
+
+    protected static string SubjectWords(Affected? subject, IRenderer renderer) =>
+        subject?.InstructionWords(renderer) ?? throw new InvalidOperationException("The action needs a named subject.");
+}
+
+internal abstract class KeywordActionCase<TKind> : KeywordActionCase where TKind : KeywordActionKind
+{
+    internal sealed override Type Kind => typeof(TKind);
+}
+
+/// <summary>One exposed row for keyword actions, regardless of which action the record holds.</summary>
+internal sealed class KeywordActionRow : TriggerInstructionRow
+{
+    internal override string Id => "keyword-action";
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.KeywordAction),
+        KeywordActionCase.All.Aggregate((InstructionHost)0, (hosts, action) => hosts | action.Hosts),
+        [.. KeywordActionCase.All.Select(c => c.Prefix).OfType<string>().Distinct(StringComparer.Ordinal)])
+    {
+        AdditionalSuffixes = [.. KeywordActionCase.All.Select(c => c.Suffix).OfType<string>().Distinct(StringComparer.Ordinal)],
+        NumberedSuffixes = [.. KeywordActionCase.All.Select(c => c.NumberedSuffix).OfType<string>().Distinct(StringComparer.Ordinal)],
+    };
+
+    internal override bool Records(EffectDef effect) => effect is EffectDef.KeywordAction;
+    internal override bool ReservesLegacyRecords => false;
+    internal override bool Matches(EffectDef effect) => false;
+    internal override bool MatchesExposed(EffectDef effect) =>
+        effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).Matches(action);
+
+    internal override bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
+        effect is EffectDef.KeywordAction action && (KeywordActionCase.Of(action.Action).Hosts & host) != 0
+        && (host != InstructionHost.Spell || action.Subject is null or Affected.Target);
+
+    // CR 702.29a: the cycled card was in hand. It has no last known battlefield controller for a keyword action.
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is not TriggerDef.SelfCycles || effect is not EffectDef.KeywordAction { Subject: Affected.ThisObject };
+
+    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.KeywordAction action
+        ? KeywordActionCase.Of(action.Action).Needs(action) : TriggerOffer.None;
+
+    internal override TriggerOffer Needs(EffectDef effect, InstructionHost host) => host == InstructionHost.Trigger
+        ? Needs(effect) : Needs(effect) & ~(TriggerOffer.NewToken | TriggerOffer.Once);
+
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        effect is EffectDef.KeywordAction { Subject: Affected.Target } action
+            ? One(targets, ZoneType.Battlefield) && targets[0] is
+                { Min: 1, CountIsX: false, MaximumQuantity: null, EachOpponent: false,
+                    Description: var description } && KeywordActionCase.Of(action.Action).TakesTarget(description)
+            : targets.Count == 0;
+
+    internal override int? TargetSlot(EffectDef effect) => effect is EffectDef.KeywordAction { Subject: Affected.Target target }
+        ? target.Slot : null;
+
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
+    {
+        var start = session.Targets.Count;
+        EffectDef.KeywordAction? found = null;
+        IReadOnlyList<TargetSpec>? targets = null;
+        foreach (var action in KeywordActionCase.All)
+        {
+            if (!InstructionRows.Starts(phrase.Text, action.Prefix)
+                && !InstructionRows.Ends(phrase.Text, action.Suffix, action.NumberedSuffix)) continue;
+            var trial = Grammar.Engine.Start(phrase.Card);
+            if (start > 0) trial.UseTargets(session.Targets);
+            if (action.Read(phrase, trial) is not { } read || !action.Matches(read)) continue;
+            if (found is not null) return null;
+            found = read;
+            targets = trial.Targets;
+        }
+        if (targets is not null)
+            for (var i = start; i < targets.Count; i++) session.DeclareTarget(targets[i]);
+        return found;
+    }
+
+    internal override string? Render(EffectDef effect, IRenderer renderer) => effect is EffectDef.KeywordAction action
+        && KeywordActionCase.Of(action.Action) is { } row && row.Matches(action) ? row.Render(action, renderer) : null;
+}

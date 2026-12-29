@@ -167,11 +167,14 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal virtual InstructionExposure? Exposure => null;
     internal virtual bool MatchesExposed(EffectDef effect) => Matches(effect);
     internal virtual bool AcceptsHost(InstructionHost host, IReadOnlyList<TargetSpec> targets) => true;
+    internal virtual bool AcceptsHost(EffectDef effect, InstructionHost host, IReadOnlyList<TargetSpec> targets) =>
+        AcceptsHost(host, targets);
     internal virtual int? TargetSlot(EffectDef effect) => null;
     internal virtual EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) => Read(phrase, session);
 
     /// <summary>What this effect reads from the event, by its own words (<see cref="Named"/>).</summary>
     internal virtual TriggerOffer Needs(EffectDef effect) => TriggerOffer.None;
+    internal virtual TriggerOffer Needs(EffectDef effect, InstructionHost host) => Needs(effect);
 
     /// <summary>An instruction proved with the controller alone, including on events with narrower operand proofs.</summary>
     internal virtual bool UsesOnlyController => false;

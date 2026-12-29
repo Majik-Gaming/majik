@@ -40,6 +40,7 @@ public abstract partial record Affected
     internal sealed record TriggeringPermanent(string? PrintedReference = null) : Affected
     {
         internal override Referent AsAntecedent => Referent.TriggeringPermanent;
+        internal override string InstructionWords(IRenderer renderer) => PrintedReference ?? base.InstructionWords(renderer);
 
         internal override bool OnlyWhileACreature => false;
 

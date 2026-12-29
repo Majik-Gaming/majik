@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seeker of Sunlight	hash	3e65962f25027aab	
+Seeker of Sunlight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Merfolk Scout 1/1
+Seeker of Sunlight	1	family:simple-activation(keyword-action;{2}{G}: This creature explores. Activate only as a sorcery.)	{2}{G}: This creature explores. Activate only as a sorcery.

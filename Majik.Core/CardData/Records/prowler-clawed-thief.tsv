@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prowler, Clawed Thief	hash	9bc63b5cab1241e7	
+Prowler, Clawed Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Legendary Creature — Human Rogue Villain 2/3
+Prowler, Clawed Thief	1	family:combat-keyword(menace)	Menace
+Prowler, Clawed Thief	2	family:triggered(watched-event;Whenever another Villain you control enters^ ~ connives.)	Whenever another Villain you control enters, Prowler connives.

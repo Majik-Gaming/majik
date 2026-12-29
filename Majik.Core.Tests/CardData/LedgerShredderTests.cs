@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -52,7 +51,7 @@ public class LedgerShredderTests
     [Fact]
     public void LedgerShredder_Identity_BirdAdvisor_1_3_AtCost1U()
     {
-        var ls = LedgerShredderFactory.Create(_alice);
+        var ls = (Creature)NamedCardFactory.Create("Ledger Shredder", _alice);
 
         ls.Name.Should().Be("Ledger Shredder");
         ls.ManaCost.Should().Be("{1}{U}");
@@ -79,7 +78,7 @@ public class LedgerShredderTests
     [Fact]
     public void LedgerShredder_HasFlying_AndOneTriggeredAbility()
     {
-        var ls = LedgerShredderFactory.Create(_alice);
+        var ls = (Creature)NamedCardFactory.Create("Ledger Shredder", _alice);
 
         CombatAbilities.HasFlying(ls).Should().BeTrue();
         ls.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();

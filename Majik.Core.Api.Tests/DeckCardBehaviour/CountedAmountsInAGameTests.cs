@@ -169,6 +169,7 @@ public sealed class CountedAmountsInAGameTests
         ["Nishoba Brawler"] = (3, 3),
         ["Revenant"] = (1, 1),
         ["Seraph of the Masses"] = (8, 8),
+        ["Wayfaring Temple"] = (8, 8),
         ["Serpent of the Endless Sea"] = (0, 0),    // no Island on the battlefield
         ["Snow Villiers"] = (8, 3),
         ["Soulsurge Elemental"] = (8, 1),

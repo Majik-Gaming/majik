@@ -47,6 +47,7 @@ public record DiscardRule(int Count)
     /// <summary>The wording a person sees.</summary>
     public string? Prompt { get; init; }
 
+    internal sealed record WithReceipt(int Count, List<DiscardReceipt> Receipt) : DiscardRule(Count);
     internal sealed record ForReflexive(int Count, EffectDef.WhenYouDo Frame, ICard Source) : DiscardRule(Count);
 
     /// <summary>The wording of the question of <see cref="InsteadKind"/>.</summary>
@@ -204,7 +205,8 @@ public static class DiscardChoice
                 {
                     var remaining = Eligible(seat, rule).Where(c => !picked.Contains(c)).ToList();
                     if (remaining.Count == 0) return null;
-                    IReadOnlyList<ICard> options = remaining;
+                    IReadOnlyList<ICard> options = rule is DiscardRule.WithReceipt
+                        ? new Players.Agents.BotPolicies.CreatureActionChoices.Discards(remaining) : remaining;
                     if (rule is DiscardRule.ForReflexive(var _, var reflexive, var source) && rc.Game is { } game)
                         options = new DiscardReflexivePolicy.Choices(remaining, reflexive.Condition,
                             DiscardReflexivePolicy.Reward(reflexive, game, seat, source));
@@ -218,7 +220,8 @@ public static class DiscardChoice
             }
             foreach (var card in picked) chosen.Add(new Answered<ICard>(player, card));
         }
-        return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
+        return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost,
+            receipt: (rule as DiscardRule.WithReceipt)?.Receipt);
     }
 
     /// <summary>
@@ -253,6 +256,15 @@ public static class DiscardChoice
         return discarded.Select(static d => d.Answer).ToList();
     }
 
+    /// <summary>CR 701.9c. The discard and the characteristics known as it happened.</summary>
+    internal static async Task<IReadOnlyList<DiscardReceipt>> DiscardWithReceiptAsync(
+        ResolutionContext context, Player player, int count)
+    {
+        List<DiscardReceipt> receipt = [];
+        await EachAsync(context, [player], new DiscardRule.WithReceipt(count, receipt)).ConfigureAwait(false);
+        return receipt;
+    }
+
     /// <summary><see cref="DiscardAsync(ResolutionContext, Player, DiscardRule, IEventBus?, IDecisions?)"/>
     /// of <paramref name="count"/> cards the player chooses.</summary>
     public static Task<IReadOnlyList<ICard>> DiscardAsync(
@@ -267,23 +279,26 @@ public static class DiscardChoice
     /// the hand since they were chosen are not discarded.
     /// </summary>
     private static IReadOnlyList<Answered<ICard>> Carry(
-        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null)
+        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null, List<DiscardReceipt>? receipt = null)
     {
-        var tried = new List<Answered<ICard>>();
-        if (chosen.Count == 0) return tried;
+        var tried = receipt is null ? new List<Answered<ICard>>() : null;
+        if (chosen.Count == 0) return tried ?? [];
         using (ZoneService.SimultaneouslyIn(chosen.Select(static c => c.Player).Distinct()))
         {
             foreach (var (player, card) in chosen)
             {
                 if (player.HasLost || card.Zone != ZoneType.Hand) continue;
-                Fx.DiscardCard(player, card, wasCost: asCost, bus, source: source);
-                tried.Add(new Answered<ICard>(player, card));
+                Fx.DiscardCard(player, card, wasCost: asCost, bus, forCycling: false, source, receipt);
+                tried?.Add(new Answered<ICard>(player, card));
             }
         }
 
+        if (receipt is not null)
+            return [.. receipt.Select(static entry => new Answered<ICard>(entry.Discard.Player, entry.Discard.Card))];
+
         // CR 614.6 — a discard a replacement turned into nothing leaves the card in hand. The cards have moved
         // once the scope above has closed, unless a wider one still holds them.
-        return tried.Where(static d => d.Answer.Zone != ZoneType.Hand
+        return tried!.Where(static d => d.Answer.Zone != ZoneType.Hand
             || ZoneServiceRegistry.Get(d.Player)?.IsMovingSimultaneously == true).ToList();
     }
 }

@@ -16,6 +16,7 @@ internal sealed class ExploreEffectGame : TriggeredEffectGame
     internal override TriggeredWords? Read(string trigger, string effect) => effect switch
     {
         "it explores" or "it explores, then it explores again" or "he explores" or "she explores" or "they explore"
+            or "~ explores" or "this creature explores" or "that creature explores"
             => new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect },
         Target => new(trigger, "target creature you control", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect },
         _ => null,

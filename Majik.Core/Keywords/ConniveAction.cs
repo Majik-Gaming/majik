@@ -2,11 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
-using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
 
@@ -23,31 +21,11 @@ public static class ConniveAction
         // CR 800.4a — the controller may have conceded at the draw replacement.
         if (controller.HasLost) return;
 
-        // CR 701.50a, 701.50d. Choose all discards before moving any cards.
-        var decisions = PlayerDecisions.Of(controller);
-        var chosen = new List<ICard>();
-        for (var i = 0; i < n; i++)
-        {
-            var hand = controller.Zones.Hand.GetCards().Where(c => !chosen.Contains(c)).ToList();
-            if (hand.Count == 0) break; // nothing left to discard.
-
-            // The controller picks which card to discard; the last card in
-            // hand (the just-drawn-card preference) when nobody is seated.
-            var pick = hand[^1];
-            if (decisions.IsSeated(controller))
-            {
-                pick = (await decisions.Ask(new ChooseOne<ICard>(
-                    controller, new DecisionContext(DecisionReason.FromHand) { Intent = BotIntent.Discard }, hand)
-                {
-                    Suggested = hand[^1],
-                }).ConfigureAwait(false))!;
-            }
-            chosen.Add(pick);
-        }
-
-        // CR 701.9a, 614.6. A redirected discard still counts. A prevented one stays in hand.
-        DiscardChoice.Together(chosen);
-        var nonlands = chosen.Count(pick => pick.Zone != ZoneType.Hand && !CurrentCharacteristics.HasType(pick, CardType.Land));
+        // CR 701.9c, 701.50d: count what was discarded. Cards redirected to a hidden zone without a public
+        // reveal have no characteristics for this instruction to check.
+        var discarded = await DiscardChoice.DiscardWithReceiptAsync(context, controller, n).ConfigureAwait(false);
+        if (controller.HasLost) return;
+        var nonlands = discarded.Count(static card => card.KnownNonland);
         if (nonlands > 0 && TrackedObject.OnBattlefield(target, subject) is { } permanent)
             CountersService.Add(permanent, CounterType.PlusOnePlusOne, nonlands, replacements: null, putBy: controller);
 
