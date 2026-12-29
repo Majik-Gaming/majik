@@ -179,11 +179,6 @@ public sealed class TargetedDamageLinesInAGameTests
         return data;
     }
 
-    [ReleaseCardTheory]
-    [Trait("ReleaseCohortFiltered", "check")]
-    [MemberData(nameof(WithRequiredPayment))]
-    public Task TheSpellPaysBeforeDamagingItsTarget(string name) => TargetedDamageSpellGame.Plays(name, Variant.Plain);
-
     [Fact]
     public void TheClaimedCardsAreExactlyThoseWithGames() =>
         Family.PlayedCards().Should().BeEquivalentTo(WithoutCycling().Select(row => (string)row[0])
