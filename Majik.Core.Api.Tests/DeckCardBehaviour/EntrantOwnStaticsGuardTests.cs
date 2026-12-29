@@ -14,6 +14,30 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "Guard")]
 public sealed class EntrantOwnStaticsGuardTests(Xunit.Abstractions.ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DevoidEntryReadsAnotherColorlessCreatureOfTheEnteringController(bool hasAlly)
+    {
+        using var game = new TestGame(playersGame: true);
+        game.Place(game.Bob, "Ornithopter");
+        if (hasAlly) game.Place(game.Alice, "Ornithopter");
+        var entrant = (Permanent)game.Place(game.Alice, "Eldrazi Aggressor", ZoneType.Hand);
+        using var scope = game.Game.EnterScope();
+        var move = new ZoneMoveIntent(entrant, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+
+        var before = LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Colors | CharacteristicSet.Abilities);
+        Assert.NotNull(before);
+        Assert.Empty(before.Colors);
+        Assert.Equal(hasAlly, before.HasKeyword("Haste"));
+
+        await game.Services.Zones.MoveCardAsync(entrant, ZoneType.Hand, ZoneType.Battlefield,
+            Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, game.Context(game.Alice), null), game.Alice);
+        var after = LegacyBoard.Capture(game.Game).Compute()[entrant.Ref];
+        Assert.Empty(after.Colors);
+        Assert.Equal(hasAlly, after.HasKeyword("Haste"));
+    }
+
     [Fact]
     public async Task PlayableDefinitionsWithEntryStaticsAgreeWithTheirArrivedObject()
     {

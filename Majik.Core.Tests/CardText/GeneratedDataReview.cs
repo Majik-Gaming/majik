@@ -20,22 +20,22 @@ namespace Majik.Core.Tests.CardText;
 internal static class GeneratedDataReview
 {
     [Flags]
-    private enum ReferenceScope { Card = 0, Token = 1, Attachment = 2, Bearer = 4 }
+    private enum ReferenceScope { Card = 0, Attachment = 1, Bearer = 2 }
 
     internal static IReadOnlyList<string> Problems(CardEntity row, CardDefinition definition)
     {
         var problems = new List<string>();
         var station = PrintedLines.IsStation(row.OracleText);
-        Visit(definition, null, "", ReferenceScope.Card);
+        Visit(definition, null, "", ReferenceScope.Card, token: null);
         return problems;
 
-        void Visit(object? value, object? owner, string member, ReferenceScope scope)
+        void Visit(object? value, object? owner, string member, ReferenceScope scope, EffectDef.CreateCreatureTokens? token)
         {
             switch (value)
             {
                 case null: return;
                 case string text:
-                    if (!Allows(row, owner!, member, text, scope))
+                    if (!Allows(row, owner!, member, text, scope, token))
                         problems.Add($"{owner!.GetType().Name}.{member}: unexpected literal '{text}'");
                     return;
                 case CounterType counter when counter == CounterType.Charge
@@ -49,7 +49,7 @@ internal static class GeneratedDataReview
             if (DefinitionValues.Components(type) is not null)
             {
                 foreach (var item in DefinitionValues.Items(type, value) ?? [])
-                    Visit(item, owner, member, scope);
+                    Visit(item, owner, member, scope, token);
                 return;
             }
             var shape = DefinitionSchema.Shared.Get(type);
@@ -59,15 +59,16 @@ internal static class GeneratedDataReview
                 var name = shape.Members[i].Name;
                 var child = value switch
                 {
-                    EffectDef.CreateCreatureTokens when name == nameof(EffectDef.CreateCreatureTokens.Abilities) =>
-                        scope | ReferenceScope.Token,
                     ContinuousEffectDef continuous when continuous.Affects == Selector.AttachedTo
                         && name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Attachment,
                     AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Attachment) =>
                         scope | ReferenceScope.Bearer,
                     _ => scope,
                 };
-                Visit(parts[i], value, name, child);
+                var childToken = value is EffectDef.CreateCreatureTokens creation
+                    && name == nameof(EffectDef.CreateCreatureTokens.Abilities)
+                    ? creation : token;
+                Visit(parts[i], value, name, child, childToken);
             }
         }
     }
@@ -76,7 +77,7 @@ internal static class GeneratedDataReview
         .Where(field => field.IsStatic && field.FieldType == typeof(CounterType))
         .Select(field => ((CounterType)field.GetValue(null)!).Name).ToHashSet(StringComparer.Ordinal);
 
-    private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope) => (owner, member) switch
+    private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) => (owner, member) switch
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
         (CardDefinition, nameof(CardDefinition.DefinitionKey)) => text == "definition:" + row.Name,
@@ -119,33 +120,33 @@ internal static class GeneratedDataReview
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
             ActivatedFrameFamily.IsAbilityWord(text) || HasPrintedLabel(row, text),
         (EffectDef.Exile, nameof(EffectDef.Exile.UntilSourceLeaves)) =>
-            text is SelfReference.Mark or "it" || NamedSource(row, text, scope),
+            text is SelfReference.Mark or "it" || NamedSource(row, text, scope, token),
         (ObjectFilter.HasName, "Name") => IsPrintedSearchName(row, text),
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
             IsPrintedVoteWord(row, text),
         (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
         (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
-            text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope),
+            text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope, token),
         (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
-            text == SelfReference.Mark || Source(row, text, scope),
-        (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope),
+            text == SelfReference.Mark || Source(row, text, scope, token),
+        (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope, token),
         (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
             or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
-            or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope),
+            or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope, token),
         _ => false,
     };
 
-    private static bool Source(CardEntity row, string text, ReferenceScope scope) =>
+    private static bool Source(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
         text.ToLowerInvariant() is "it" or "its" or "they" or "their" or "he" or "she"
-        || NamedSource(row, text, scope);
+        || NamedSource(row, text, scope, token);
 
-    private static bool NamedSource(CardEntity row, string text, ReferenceScope scope) =>
-        scope.HasFlag(ReferenceScope.Token) && text is "This token" or "this token"
+    private static bool NamedSource(CardEntity row, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) =>
+        token is not null && IsTokenSelfReference(row, text, token.Named)
         || scope.HasFlag(ReferenceScope.Bearer) && text == "this creature"
         || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
             || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));

@@ -30,8 +30,6 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
         ["connive"] = NotBuiltFromADefinition,
         ["proliferate"] = NotBuiltFromADefinition,
-        ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
-            + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };
 
     [Theory, ExpectsContainedFault]
