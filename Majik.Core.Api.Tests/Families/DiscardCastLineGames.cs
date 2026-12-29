@@ -27,7 +27,7 @@ public sealed class DiscardCastLineGames
 
     public static IPlaysLine LineGame => new CardLineGame(Play);
 
-    public static TheoryData<string> Cards() => [.. new DiscardCastFamily().PlayedCards().Where(CardFilter.Current.Lists)];
+    public static TheoryData<string> Cards() => new DiscardCastFamily().Cards();
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
