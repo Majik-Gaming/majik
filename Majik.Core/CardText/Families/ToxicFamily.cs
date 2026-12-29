@@ -14,7 +14,7 @@ namespace Majik.Core.CardText;
 /// </remarks>
 public sealed class ToxicFamily : WholeLineFamily
 {
-    private const string Keyword = "Toxic";
+    internal const string Keyword = "Toxic";
 
     public ToxicFamily() : base("toxic", "CR 702.164a", "CR 702.164b", "CR 702.164c", "CR 207.2") =>
         Info = Info with { Item = "Majik-Gaming/majik#4891" };

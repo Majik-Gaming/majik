@@ -270,7 +270,7 @@ public sealed class TokensTogetherInAGameTests
         moves.Should().HaveCount(2);
         moves[0].Simultaneous.Should().NotBeNull().And.BeSameAs(moves[1].Simultaneous);
         moves[0].ArrivedCard.Abilities.OfType<KeywordAbility>().Should().Contain(
-            ability => ability.Keyword == "toxic" && ability.Arg == 1);
+            ability => ability.Keyword == ToxicFamily.Keyword && ability.Arg == 1);
     }
 
     [Fact]
