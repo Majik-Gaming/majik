@@ -144,7 +144,9 @@ internal sealed class PutIntoLibraryRow : TriggerInstructionRow
     {
         var target = move.Who as Affected.Target;
         var spec = target is null ? null : renderer.Target(target.Slot);
-        var subject = spec?.Description ?? (move.Who as Affected.ThisObject)?.PrintedReference;
+        var subject = spec is { Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
+            ? GraveyardTargetPhrase.PrintForLibrary(spec)
+            : spec?.Description ?? (move.Who as Affected.ThisObject)?.PrintedReference;
         if (subject is null) return null;
         var library = move.SaysYourLibrary ? Yours : Owners;
         var position = move.Where.Position switch

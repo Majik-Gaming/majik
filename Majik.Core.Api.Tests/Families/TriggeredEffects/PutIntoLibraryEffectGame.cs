@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -59,6 +60,17 @@ internal sealed class PutIntoLibraryEffectGame : TriggeredEffectGame
         Snapshot was, Snapshot now, int firings)
     {
         SameSeats(was, now);
-        _arrangements.GetValue(game, _ => throw new InvalidOperationException("The resolution was not observed.")).Check!(firings);
+        var arrangement = _arrangements.GetValue(game, _ => throw new InvalidOperationException("The resolution was not observed."));
+        if (firings > 0 && words.OwnWords!.StartsWith("put up to one other target ", StringComparison.Ordinal)
+            && arrangement.Source() is { Zone: ZoneType.Graveyard, IsToken: false } departed)
+        {
+            // The departed card satisfies the graveyard noun. Only "other" makes it ineligible (CR 115.1c, 400.7e).
+            var requests = game.Script(you).TargetRequestsSeen;
+            Assert.NotEmpty(requests);
+            var request = requests[^1];
+            Assert.Contains(arrangement.Chosen[0], request.LegalCandidates);
+            Assert.DoesNotContain(departed, request.LegalCandidates);
+        }
+        arrangement.Check!(firings);
     }
 }

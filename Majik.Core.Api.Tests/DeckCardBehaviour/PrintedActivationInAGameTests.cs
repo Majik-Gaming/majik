@@ -199,7 +199,9 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                     ?? (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
                         || RegenerateSelfFamily.IsLine(row, p.Text)
                         || (usesEndOfTurn && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))
-                        ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(p, row, out _) : null)))
+                        ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(p, row, out _) : null)
+                    ?? (SimpleActivationFamily.ReadSharedFrame(row, p) is { Effect: EffectDef.PutIntoLibrary } placement
+                        ? placement : null)))
                 .Where(p => p.Frame is not null).ToList();
             if (expected.Count == 0 || game.Game.CreateCard(game.Alice, row.Name) is not Permanent source) continue;
             // #4558 omits crew only for an undefined star. Still compare all other activations

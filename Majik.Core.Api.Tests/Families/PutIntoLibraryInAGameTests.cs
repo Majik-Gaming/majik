@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -268,6 +269,63 @@ public sealed partial class PutIntoLibraryInAGameTests
 
         Assert.Equal(1, asks);
         Assert.Equal(new ICard[] { top, next, first, second, rest }, owner.Zones.Library.GetCards());
+    }
+
+    [Fact]
+    public async Task OwnersPrivatelyOrderTheirOwnArrivalsInApnapOrder()
+    {
+        using var seats = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var bob = game.Bob;
+        Card[] alices = [game.Place(alice, "Grizzly Bears"), game.Place(alice, "Hill Giant")];
+        Card[] bobs = [game.Place(bob, "Grizzly Bears"), game.Place(bob, "Hill Giant")];
+        var spec = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 4, 4, TargetRules.None)
+            { Description = "four target creatures" };
+        var fixture = CardDefinition.Instant("Two libraries fixture", "{U}").Spell(targets => targets.Target(spec),
+            new EffectDef.PutIntoLibrary(new Affected.Target(0, Distributive: true), LibraryPlace.Top)).Build();
+        var spell = game.Place(alice, DefinitionBuild.Build(fixture, alice), ZoneType.Hand);
+        var asked = new List<Player>();
+        game.Script(alice).QueueChoice(cards => Order(alice, alices, cards));
+        game.Script(bob).QueueChoice(cards => Order(bob, bobs, cards));
+        game.SetTurn(alice);
+        game.AddMana(alice, "U");
+        game.Script(alice).QueueTargets([.. bobs, .. alices]);
+        Assert.True(await game.CastAsync(alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { alice, bob }, asked);
+        Assert.Equal(alices.Reverse(), alice.Zones.Library.GetCards());
+        Assert.Equal(bobs.Reverse(), bob.Zones.Library.GetCards());
+
+        IReadOnlyList<object> Order(Player owner, Card[] expected, IReadOnlyList<object> cards)
+        {
+            asked.Add(owner);
+            Assert.Equal(expected, cards);
+            return [expected[1], expected[0]];
+        }
+    }
+
+    [Fact]
+    public async Task RootrunnerPutsTheLandOnTopAndReturnsASpiritThroughSoulshift()
+    {
+        const string name = "Rootrunner";
+        using var game = WithCard(name);
+        var source = (Permanent)game.Place(game.Alice, name);
+        var land = game.Place(game.Bob, "Forest");
+        var next = game.Place(game.Bob, "Island", ZoneType.Library);
+        var spirit = SoulshiftLinesInAGameTests.Spirit(game, game.Alice, "A Spirit with mana value three", 3);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "GG");
+        game.Script(game.Alice).QueueTargets([land]);
+        game.Script(game.Alice).QueueTargets([spirit]);
+        game.Script(game.Alice).QueueYesNo(true);
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(ZoneType.Hand, spirit.Zone);
+        Assert.Equal(new ICard[] { land, next }, game.Bob.Zones.Library.GetCards());
     }
 
     private static void Move(TestGame game, Card card, ZoneType destination)

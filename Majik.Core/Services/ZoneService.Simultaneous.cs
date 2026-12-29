@@ -1299,8 +1299,10 @@ public partial class ZoneService
         public async ValueTask ChooseLibraryOrderAsync(ResolutionContext resolution, int? index)
         {
             if (_moves is not { Count: > 1 }) return;
-            var arrivals = _moves.Where(e => e.Order == 0 && e.Move.Intent.ToZone == ZoneType.Library && e.IsCurrent)
-                .Select(e => e.Move.Card).GroupBy(card => card.Owner);
+            var orders = _moves.Where(e => e.Order == 0 && e.Move.Intent.ToZone == ZoneType.Library && e.IsCurrent)
+                .Select(e => e.Move.Card).Where(card => card.Owner is not null).GroupBy(card => card.Owner!)
+                .Where(group => group.Count() > 1).ToDictionary(group => group.Key, group => (IReadOnlyList<ICard>)group.ToArray());
+            if (orders.Count == 0) return;
             var prompt = index switch
             {
                 null => "Order the cards put on the bottom of your library",
@@ -1308,24 +1310,18 @@ public partial class ZoneService
                 _ => "Order the cards put into your library",
             };
             var game = _moves[0].Move.Card.Owner?.Game;
-            var inTurnOrder = game is null ? arrivals : ApnapOrdering.By(arrivals, group => group.Key,
-                game.Players, game.Services.Effects.ActivePlayer);
-            List<IReadOnlyList<ICard>>? orders = null;
-            foreach (var group in inTurnOrder)
-            {
-                if (group.Key is not { } owner) continue;
-                IReadOnlyList<ICard> cards = group.ToList();
-                if (cards.Count < 2) continue;
-                if (resolution.DecisionsOf(owner) is { } decisions && decisions.IsSeated(owner))
-                    cards = await decisions.Ask(new ChooseOrder<ICard>(owner,
-                        new DecisionContext(DecisionReason.ReorderLibrary, prompt)
-                        {
-                            View = resolution.Game,
-                            Intent = BotIntent.LibraryReorder,
-                        }, cards), resolution.Ct).ConfigureAwait(false);
-                (orders ??= []).Add(cards);
-            }
-            _libraryOrder = orders;
+            var players = game?.Players ?? orders.Keys.ToArray();
+            var answers = await resolution.Decisions.AskInApnapOrder<IReadOnlyList<ICard>>(players, game?.Services.Effects.ActivePlayer,
+                (owner, _) =>
+                orders.TryGetValue(owner, out var cards) && resolution.DecisionsOf(owner) is not null
+                    ? new ChooseOrder<ICard>(owner, new DecisionContext(DecisionReason.ReorderLibrary, prompt)
+                    {
+                        View = resolution.Game,
+                        Intent = BotIntent.LibraryReorder,
+                    }, cards)
+                    : null, resolution.Ct).ConfigureAwait(false);
+            foreach (var answer in answers) orders[answer.Player] = answer.Answer;
+            _libraryOrder = orders.Values.ToList();
         }
 
         private PreparedMove? Prepare(Entry entry)

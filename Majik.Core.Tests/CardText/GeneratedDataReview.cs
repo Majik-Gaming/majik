@@ -171,7 +171,7 @@ internal static class GeneratedDataReview
         // Some fixed prompt labels also carry independent count and division restrictions.
         if (text.Length == 0 || CountIndependentTargets.Contains(target with { Min = 1, Max = 1 }) || FixedTargets.Contains(target))
             return true;
-        if (GraveyardTargetPhrase.Print(target) == text || StackTargetPhrase.Print(target) == text
+        if (GraveyardTargetPhrase.PrintForLibrary(target) == text || StackTargetPhrase.Print(target) == text
             || SpellOrPermanentTargetPhrase.Print(target) == text) return true;
         try { return TargetPhraseFamily.Print(target) == text; }
         catch (InvalidOperationException) { return false; }
