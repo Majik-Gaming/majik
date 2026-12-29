@@ -98,7 +98,7 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
         // Any factory of one card the generator can write: the cards of this route are replaced one slice after another.
         var factory = ReplaceFactoriesCommand.HandWritten().GroupBy(card => card.TypeName).Where(file => file.Count() == 1)
             .Select(file => file.Single()).First(card => EmbeddedCardRepository.Shared.GetByName(card.Card) is { } row
-                && row.Name == card.Card && DefinitionGenerator.GenerateReplacing(row, card.Registration!).Card is not null);
+                && row.Name == card.Card && DefinitionGenerator.GenerateReplacing(row).Card is not null);
         var name = factory.Card;
         var relative = $"Majik.Core/CardData/Factories/{factory.TypeName}.cs";
         var source = File.ReadAllText(Path.Combine(RepositoryRoot(), relative));
