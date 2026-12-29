@@ -35,7 +35,7 @@ public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTok
 
         EffectDef? ReadPart(int from, int to)
         {
-            var words = phrase with { Text = Create + body[from..to] };
+            var words = phrase with { Text = Create + body[from..to], IsTokenListItem = true };
             var part = (EffectDef?)grammar.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, words)
                 ?? grammar.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, words);
             return part is not null && EffectDef.CreateTokensTogether.Supports(part) ? part : null;

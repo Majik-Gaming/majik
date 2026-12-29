@@ -167,7 +167,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (match.Groups["keywords"] is { Success: true } printed)
         {
             const string toxic = "toxic ";
-            if (!split && printed.ValueSpan.StartsWith(toxic, StringComparison.Ordinal)
+            if (phrase.IsTokenListItem && !split && printed.ValueSpan.StartsWith(toxic, StringComparison.Ordinal)
                 && ToxicFamily.TryValue(printed.ValueSpan[toxic.Length..], out var value))
                 numbered = new AbilityDef.Keyword(ToxicFamily.Keyword) { Value = value };
             else

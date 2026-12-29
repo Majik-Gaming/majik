@@ -428,6 +428,32 @@ public sealed class ReadAheadEntryInAGameTests
             .Should().BeEquivalentTo([2, 1], "II was chosen for the first token and I for its copy");
     }
 
+    [Fact]
+    public async Task ASagaTokenCopiedWhenSpecimenCollectorDiesAsksForItsChapter()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Will of the Temur"],
+                Battlefield: ["Specimen Collector", .. Enumerable.Repeat("Island", 6)]),
+            new Seat(Battlefield: [War]));
+        table.PreferTargets.Add(table.In(table.Bob, ZoneType.Battlefield, War).InstanceId);
+        var asked = new List<Guid>();
+        table.Observe = prompt =>
+        {
+            var chapter = prompt.Label?.Contains("Read ahead", StringComparison.Ordinal) == true;
+            if (chapter) asked.Add(prompt.PlayerId);
+            table.ModeAnswer = chapter && asked.Count == 2 ? 1 : 0;
+        };
+
+        // The first copy's chapter I deals 2 to each creature. The Collector dies and copies that token.
+        await table.RunAsync(table.InMain(() => Cast(table, "Will of the Temur")));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal(table.Alice.Id, table.Alice.Id);
+        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(card => card.IsToken && card.SagaState is not null)
+            .Select(card => card.SagaState!.LoreCounters).Should().BeEquivalentTo([1, 2]);
+    }
+
     /// <summary>CR 614.12, 702.155a, 707.2. Jurati copies an artifact token as its combat hit resolves, x makes a token Saga an artifact: its controller chooses the copy's chapter.</summary>
     [Fact]
     public async Task ASagaTokenCopiedByACombatHit_AsksForItsChapter()
