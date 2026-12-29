@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drag to the Roots	hash	2aaafe84e05fb300	
+Drag to the Roots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Instant
+Drag to the Roots	1	family:own-spell-cost(Delirium — This spell costs {2} less to cast as long as there are four or more card types among cards in your graveyard.)	Delirium — This spell costs {2} less to cast as long as there are four or more card types among cards in your graveyard.
+Drag to the Roots	2	family:destroy-target(artifact or battle or creature or enchantment or planeswalker)	Destroy target nonland permanent.

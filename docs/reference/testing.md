@@ -80,6 +80,10 @@ refreshes the changed cards' inventories and runs their printed characteristics 
 and four seats, factory build and entry/leave checks, generated-definition checks, and per-card line-family proof rows and scenarios. It reports
 a check with no matching card and fails if a declared test produces no result. CI still runs the full suites.
 
+The cohort compares complete records with their named deck builds and checks the unread-keyword inventory for the
+release. It also reads the `@cards` rows in the covering-test tables whose recorded filtered time is at most three
+seconds. If a class declares per-card checks, the cohort selects those methods. Otherwise it selects the class.
+
 Declare a per-card release check with `[Trait("ReleaseCohortFiltered", "check")]`. Put the card name first in a
 `[ReleaseCardTheory]` row, or use `[SlicedTheory(CardRows = true)]` for a large API theory. A check with its own loop selects
 its rows with `CardFilter.ForReleaseChecks()` and reports an empty selection. `tools/release-cohort.sh --check` verifies the

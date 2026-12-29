@@ -115,7 +115,7 @@ public sealed class DiscardHistoryCostModifiersInAGameTests(ITestOutputHelper ou
     [Fact]
     public async Task ACycledCardCountsOnce_AndADiscardOnTop()
     {
-        using var game = new TestGame();
+        using var game = NodePilot.Table.New();
         Stock(game);
         var first = Hand(game, game.Alice, Hollow);
         var hollow = Hand(game, game.Alice, Hollow);

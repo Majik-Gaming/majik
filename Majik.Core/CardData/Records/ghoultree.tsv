@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghoultree	hash	56ff34b45c91eaa0	
+Ghoultree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G} Creature — Zombie Treefolk 10/10
+Ghoultree	1	family:own-spell-cost(This spell costs {1} less to cast for each creature card in your graveyard.)	This spell costs {1} less to cast for each creature card in your graveyard.

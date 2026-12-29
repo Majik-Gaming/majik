@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rumbleweed	hash	3a0add512a1a1386	
+Rumbleweed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{10}{G} Creature — Plant Elemental 8/8
+Rumbleweed	1	family:own-spell-cost(This spell costs {1} less to cast for each land card in your graveyard.)	This spell costs {1} less to cast for each land card in your graveyard.
+Rumbleweed	2	family:combat-keyword(reach;vigilance;trample)	Reach, vigilance, trample
+Rumbleweed	3	family:triggered(enters;When ~ enters^ other creatures you control get +3/+3 and gain trample until end of turn.)	When this creature enters, other creatures you control get +3/+3 and gain trample until end of turn.

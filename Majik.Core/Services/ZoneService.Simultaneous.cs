@@ -88,13 +88,13 @@ public partial class ZoneService
         bool WasToken, ICardObservation? Departure);
 
     /// <summary>A move made and not yet announced.</summary>
-    private readonly record struct Announcement(
+    internal readonly record struct Announcement(
         CardMovedEvent Moved,
         IReadOnlyList<(CounterType Type, int Amount)> EntryCounters,
         PermanentSacrificedEvent? Sacrifice = null, int? UnlockedDoor = null, Card.StackPowerSnapshot? StackPower = null,
         SettledEntry? Entry = null, ObjectRef? Result = null);
 
-    private readonly record struct SettledEntry(Permanent Entrant, ObjectRef Reference, Action<Permanent, ObjectRef> Notify);
+    internal readonly record struct SettledEntry(Permanent Entrant, ObjectRef Reference, Action<Permanent, ObjectRef> Notify);
 
     private readonly record struct PendingMove(
         ICard Card,
@@ -793,7 +793,7 @@ public partial class ZoneService
         {
             foreach (var occurrence in announcements) triggers.RegisterArrival(occurrence.Moved);
             foreach (var occurrence in announcements) triggers.MatchArrivals(occurrence.Moved, occurrence.Sacrifice);
-            triggers.ChooseDelayedOccurrences(announcements[0].Moved);
+            triggers.ChooseDelayedOccurrences(announcements);
         }
 
         try

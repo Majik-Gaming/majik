@@ -1,0 +1,6 @@
+card	line	proved by	text
+Avatar of Fury	hash	97b4efbb04438755	
+Avatar of Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Avatar 6/6
+Avatar of Fury	1	family:own-spell-cost(If an opponent controls seven or more lands^ this spell costs {6} less to cast.)	If an opponent controls seven or more lands, this spell costs {6} less to cast.
+Avatar of Fury	2	family:combat-keyword(flying)	Flying
+Avatar of Fury	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

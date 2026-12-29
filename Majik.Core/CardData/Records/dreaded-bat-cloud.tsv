@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dreaded Bat-Cloud	hash	68b4256c8943e029	
+Dreaded Bat-Cloud	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Bat 4/2
+Dreaded Bat-Cloud	1	family:own-spell-cost(This spell costs {3} less to cast if a creature died this turn.)	This spell costs {3} less to cast if a creature died this turn.
+Dreaded Bat-Cloud	2	family:combat-keyword(flying;deathtouch)	Flying, deathtouch

@@ -15,7 +15,7 @@ public abstract partial record ConditionDef
 
     /// <summary>A comparison of a graveyard quantity at the moment it is asked (CR 109.5, 207.2c, 603.4, 611.3a).</summary>
     public sealed record GraveyardCount(Quantity Measure, CountComparison Comparison, int Count,
-        GraveyardWording Wording = GraveyardWording.There, bool AndOr = false) : ConditionDef
+        GraveyardWording Wording = GraveyardWording.There, bool AndOr = false, bool Total = false) : ConditionDef
     {
         public Quantity Measure { get; } = CardsOf(Measure) is { } cards && IsCardGroup(cards.Filter)
             && (Wording != GraveyardWording.AnOpponentHas || cards.Filter is ObjectFilter.OwnedByTheController
@@ -81,7 +81,8 @@ public abstract partial record ConditionDef
                 ? writer.Using("Majik.Core.Layers", $"new ConditionDef.GraveyardCount({measure}, ConditionDef.CountComparison.{Comparison}, "
                     + DefinitionLiterals.Number(Count)
                     + (Wording != GraveyardWording.There ? $", ConditionDef.GraveyardWording.{Wording}" : "")
-                    + (AndOr ? ", AndOr: true)" : ")"))
+                    + (AndOr ? ", AndOr: true" : "")
+                    + (Total ? ", Total: true)" : ")"))
                 : null;
     }
 }

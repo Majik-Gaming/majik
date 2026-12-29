@@ -40,7 +40,6 @@ Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Crippling Blight: line 2
 Cryptcaller Chariot: line 2
-Cryptic Serpent: line 1
 Cultivate: line 1
 Cunning Wish: line 1
 Curiosity: line 2
@@ -106,7 +105,6 @@ Heritage Druid: line 1
 Heritage Reclamation: line 1
 Hired Claw: line 2
 Holdout Settlement: line 2
-Hollow One: line 1
 Hope of Ghirapur: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
@@ -228,7 +226,6 @@ Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Stormwing Entity: line 1
 Sublime Archangel: line 3
 Swords to Plowshares: line 1
 Tameshi, Reality Architect: line 1

@@ -300,9 +300,9 @@ public sealed partial class CharacteristicsInAGameTests
         }
 
         await t.RunAsync(Alice, p => first.Activate(t, printed, p), maxTurns: 1);
-        t.Problems.Should().BeEmpty($"{printed.Name} is cast for exactly its printed cost");
+        t.Problems.Should().BeEmpty($"{printed.Name} is cast with lands that make its price here");
         first.WasAnswered(t, printed);
-        offered.Should().BeTrue($"{printed.Name} is offered with lands that make {printed.ManaCost}");
+        offered.Should().BeTrue($"{printed.Name} is offered with lands that make its price here");
         onStack.Should().NotBeNull($"{printed.Name} was on the stack");
         Matches(onStack!, printed, stackX: x, where: "on the stack");
 
@@ -378,7 +378,7 @@ public sealed partial class CharacteristicsInAGameTests
             return (ZoneType.Library, $"{printed.Name}'s own text shuffles it into its owner's library");
         if (text.Contains($"Exile {printed.Name}", StringComparison.Ordinal))
             return (ZoneType.Exile, $"{printed.Name}'s own text exiles it");
-        if (text.StartsWith("End the turn.", StringComparison.Ordinal))
+        if (row is not null && PrintedLines.Of(row).Any(line => line.Text == "End the turn."))
             return (ZoneType.Exile, $"ending the turn exiles {printed.Name} with the rest of the stack (CR 725.1b)");
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
@@ -815,12 +815,14 @@ public sealed partial class CharacteristicsInAGameTests
         var answer = SpellItAnswers(printed);
         string[] abilitySource = AnswersAnActivation(printed) ? [CounterAbilityGame.PumpSource, "Mountain"] : [];
         string[] recentTarget = NeedsRecentTarget(printed) ? ["Memnite"] : [];
+        string[] opposingHand = text.Contains("If an opponent has no cards in hand, this spell costs", StringComparison.Ordinal)
+            ? ["Wastes"] : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
-            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)
@@ -1074,13 +1076,19 @@ public sealed partial class CharacteristicsInAGameTests
         return me.Battlefield.Cards.Single(c => c.InstanceId == card.InstanceId);
     }
 
-    /// <summary>Basic lands that make exactly the printed cost with X = 1.</summary>
+    /// <summary>Lands that pay the card's price here, with X = 1.</summary>
     private static List<string> PayingLands(Printed printed)
     {
         var lands = KeywordLines.LandsFor(printed.ManaCost, x: 1).ToList();
+        var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        // This game casts in its own turn. Remove the printed generic and colored savings (CR 118.7).
+        const string ownTurn = "During your turn, this spell costs ";
+        if (oracle.StartsWith(ownTurn, StringComparison.Ordinal)
+            && oracle.IndexOf(" less to cast.", ownTurn.Length, StringComparison.Ordinal) is var end && end >= 0)
+            foreach (var saving in KeywordLines.LandsFor(oracle[ownTurn.Length..end], x: 1))
+                if (!lands.Remove(saving) && saving != "Wastes") lands.Remove("Wastes");
         // CR 305.6, 601.2f. For a domain reducer, fund its printed cost with
         // lands that have no basic land types so the test sees the printed price.
-        var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
         return oracle.Contains("less to cast for each basic land type among lands you control.", StringComparison.Ordinal)
             ? lands.Select(land => NotTheBasic.GetValueOrDefault(land, land)).ToList()
             : lands;
@@ -1104,16 +1112,22 @@ public sealed partial class CharacteristicsInAGameTests
     // CR 601.2f. What the card's own line takes off on this table: one opponent (CR 702.125a), Broodstar's one
     // artifact, and the artifact creature that fights for a card that needs a creature in combat (Lens Flare). Its price
     // one mana short is one below that.
-    private static int LoweredHere(Printed printed) =>
-        printed.Name == "Broodstar"
-            || (Repo.GetByName(printed.Name)?.OracleText ?? "").Split('\n').Any(line => line.StartsWith("Undaunted", StringComparison.Ordinal)
+    private static int LoweredHere(Printed printed, IReadOnlyList<string> lands)
+    {
+        var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        if (oracle.Contains("less to cast, where X is the number of differently named lands you control", StringComparison.Ordinal))
+            return lands.Distinct(StringComparer.Ordinal).Count();
+        return printed.Name == "Broodstar"
+            || oracle.Split('\n').Any(line => line.StartsWith("Undaunted", StringComparison.Ordinal)
                 || line.StartsWith("Affinity for artifacts", StringComparison.Ordinal) && NeedsCombatTarget(printed))
             ? 1 : 0;
+    }
 
     private static List<string> OneShort(Printed printed)
     {
         var lands = PayingLands(printed);
-        for (var removed = 0; removed <= LoweredHere(printed); removed++)
+        var shortage = 1 + LoweredHere(printed, lands);
+        for (var removed = 0; removed < shortage && lands.Count > 0; removed++)
         {
             var generic = lands.LastIndexOf("Wastes");
             lands.RemoveAt(generic >= 0 ? generic : lands.Count - 1);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Visions of Villainy	hash	b7c90a72d4977a21	
+Visions of Villainy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Visions of Villainy	1	family:own-spell-cost(This spell costs {1} less to cast if you control a Villain.)	This spell costs {1} less to cast if you control a Villain.
+Visions of Villainy	2	family:ordered-steps-spell(you draw two cards and lose 2 life)	You draw two cards and lose 2 life.

@@ -142,18 +142,11 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     public void SupportingShapesOutsideTheCompiledAndCaseWitnessesRoundTrip()
     {
         var spent = new Quantity.UnspentMana(ManaColor.Red);
-        var discarded = new CostAmount.CardsDiscarded();
-        var landTypes = new CostAmount.BasicLandTypes();
         object[] examples =
         [
             new ObjectCostGroup(Names: CostNames.Different, MinimumTotalPower: 4, Range: new(6)),
-            discarded,
-            landTypes,
-            new CostAmount.GraveyardCardTypes(),
-            new CostAmount.Both(discarded, landTypes),
-            new CostAmount.Sum(landTypes, discarded),
-            new CostAmount.SpellsCast(CostSpellHistory.InstantOrSorcery, AtLeast: 2),
-            new CostAmount.OpponentWithout(new(CostZoneScope.Own, CostZoneMeasure.Count, new CostSpellFilter.Monocolored())),
+            new CostAmount.SpellsCast(CostSpellHistory.Creature, Exactly: 0),
+            new QuantityDef.TurnCount(QuantityDef.TurnFact.CardsDiscarded),
             new RuleEffects.AttachmentBonus(2, 1, "Flying"),
             new AbilityChange.RemoveKeywordAbility("Flying"),
             new AbilityDef.Activated("{T}: Add {G}."),

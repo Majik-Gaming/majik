@@ -83,8 +83,10 @@ public sealed class PrintedSacrificeProofTests
     public Task TheCardPaysItsPrintedCost(string name) => PlayByName(name);
 
     [Fact, ProvesFamily(Id, Scenario.Baseline)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryWordingPaysAndItsRemovalFails()
     {
+        if (!FamilyCards.ReleaseUses(Family)) return;
         var proof = ProofRunner.For(Proof);
         Assert.Equal(3, proof.PoolReadings.Count);
         foreach (var reading in proof.PoolReadings)
