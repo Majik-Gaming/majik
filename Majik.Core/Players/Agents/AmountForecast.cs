@@ -1,0 +1,54 @@
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>A public observation before a choice. A null result means the amount is not available from this view.</summary>
+internal static class AmountForecast
+{
+    internal static int? For(QuantityDef amount, Player you, Card? spell = null, Permanent? source = null,
+        bool sacrificesSource = false)
+    {
+        if (amount.Printed is { } printed) return printed;
+        if (amount is QuantityDef.Scaled scaled)
+            return checked(For(scaled.Inner, you, spell, source, sacrificesSource) * scaled.Multiplier);
+        if (amount is QuantityDef.Negated negated)
+            return checked(-For(negated.Inner, you, spell, source, sacrificesSource));
+        if (amount is not QuantityDef.InView view)
+            return amount.CanReadForPlayer && !sacrificesSource ? amount.For(you) : null;
+
+        var expression = view.Expression;
+        var selector = expression switch
+        {
+            Quantity.CountOf count => count.Selector,
+            Quantity.GreatestPowerOf greatest => greatest.Selector,
+            Quantity.GreatestManaValueOf greatest => greatest.Selector,
+            Quantity.BasicLandTypesOf types => types.Selector,
+            Quantity.CardTypesOf types => types.Selector,
+            Quantity.ManaValuesOf values => values.Selector,
+            Quantity.DistinctOf distinct => distinct.Selector,
+            _ => null,
+        };
+        if (selector is not ZoneSelector zone
+            || zone.Zone is not (ZoneType.Battlefield or ZoneType.Graveyard)
+                && (zone.Zone != ZoneType.Hand || zone.Filter != ObjectFilter.OwnedByYou)
+            || source is null && !view.CanReadForPlayer) return null;
+        var scope = new LiveScope(source, you, you.Game?.Services.Effects) { ProposedSpell = spell };
+        var remove = 0;
+        if (sacrificesSource && source is not null)
+        {
+            // The priced object cannot contribute on the battlefield. A graveyard receipt depends on the actual move.
+            if (zone.Zone == ZoneType.Graveyard) return null;
+            if (zone.Zone == ZoneType.Battlefield && LiveDefinition.Matches(zone.Filter, scope, source))
+            {
+                if (expression is not Quantity.CountOf) return null;
+                remove = 1;
+            }
+        }
+        return LiveDefinition.Evaluate(expression, scope) - remove;
+    }
+}

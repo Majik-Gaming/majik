@@ -227,6 +227,9 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
             && EntersSelf.IsMatch(SelfAsTilde(name, line.RecordText))))
             board = [.. board, .. PartyLifeEffectGame.Members];
+        // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
+        if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
+            board = [.. board, "Walking Corpse", "Walking Corpse"];
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];

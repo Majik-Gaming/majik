@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloud of Darkness	hash	040f203182f51e2c	
+Cloud of Darkness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G}{G} Legendary Creature — Avatar 3/3
+Cloud of Darkness	1	family:combat-keyword(flying)	Flying
+Cloud of Darkness	2	family:triggered(watched-event;Particle Beam — When ~ enters^ target creature an opponent controls gets -X/-X until end of turn^ where X is the number of permanent cards in your graveyard.)	Particle Beam — When Cloud of Darkness enters, target creature an opponent controls gets -X/-X until end of turn, where X is the number of permanent cards in your graveyard.

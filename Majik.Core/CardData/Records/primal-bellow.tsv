@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primal Bellow	hash	d4c3b4342b9c20bd	
+Primal Bellow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Primal Bellow	1	family:spell-instruction(turn-change;target creature gets +1/+1 until end of turn for each Forest you control)	Target creature gets +1/+1 until end of turn for each Forest you control.

@@ -54,6 +54,7 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (CountedBoostWords.Of(words) is { } counted) return CountedBoostSpellBoard.Arrange(game, casters, foe, counted);
         var read = Change().Match(words);
         if (!read.Success) throw new InvalidOperationException($"The turn-change games do not know \"{words}\".");
         var who = read.Groups["who"].Value.Replace(" each", "", StringComparison.Ordinal);

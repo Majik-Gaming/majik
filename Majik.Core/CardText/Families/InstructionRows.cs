@@ -12,6 +12,8 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
     string? Suffix = null, ImmutableArray<Type> OtherRecords = default)
 {
+    internal bool TakesCountedTurnChange { get; init; }
+
     internal IEnumerable<Type> RecordTypes => OtherRecords.IsDefault ? [RecordType] : [RecordType, .. OtherRecords];
 }
 
@@ -53,6 +55,7 @@ internal static class InstructionRows
             // another clause after this suffix has no shared one-instruction reading.
             if (host == InstructionHost.Activation ? text.Contains(suffix, StringComparison.Ordinal)
                 : text.TrimEnd('.').EndsWith(suffix, StringComparison.Ordinal)) return true;
+            if (row.Exposure.TakesCountedTurnChange && CountedTurnChangeFamily.Candidate(text)) return true;
         }
         return false;
     }
@@ -68,7 +71,8 @@ internal static class InstructionRows
         foreach (var row in prefix)
             if (Starts(row, text) && TryRead(row)) return null;
         foreach (var row in Suffixes)
-            if (!prefix.Contains(row) && text.EndsWith(row.Exposure!.Suffix, StringComparison.Ordinal) && TryRead(row))
+            if (!prefix.Contains(row) && (text.EndsWith(row.Exposure!.Suffix, StringComparison.Ordinal)
+                || row.Exposure.TakesCountedTurnChange && CountedTurnChangeFamily.Candidate(text)) && TryRead(row))
                 return null;
         if (foundTargets is not null)
             for (var i = start; i < foundTargets.Count; i++) grammar.DeclareTarget(foundTargets[i]);

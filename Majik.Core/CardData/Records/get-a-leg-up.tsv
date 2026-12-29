@@ -1,4 +1,4 @@
 card	line	proved by	text
 Get a Leg Up	hash	e4f37b86b849c4a2	
-Get a Leg Up	0	-	{G} Instant
-Get a Leg Up	1	-	Until end of turn, target creature gets +1/+1 for each creature you control and gains reach.
+Get a Leg Up	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Get a Leg Up	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +1/+1 for each creature you control and gains reach)	Until end of turn, target creature gets +1/+1 for each creature you control and gains reach.

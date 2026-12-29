@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drana's Silencer	hash	fcd97ccd9b65f363	
+Drana's Silencer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Vampire Rogue 3/2
+Drana's Silencer	1	family:triggered(watched-event;When ~ enters^ target creature an opponent controls gets -X/-X until end of turn^ where X is the number of creatures in your party.)	When this creature enters, target creature an opponent controls gets -X/-X until end of turn, where X is the number of creatures in your party.

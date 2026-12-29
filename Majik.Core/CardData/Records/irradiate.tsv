@@ -1,0 +1,4 @@
+card	line	proved by	text
+Irradiate	hash	5d5b0995c03f7e69	
+Irradiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Irradiate	1	family:spell-instruction(turn-change;target creature gets -1/-1 until end of turn for each artifact you control)	Target creature gets -1/-1 until end of turn for each artifact you control.

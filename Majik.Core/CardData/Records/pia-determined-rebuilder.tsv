@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pia, Determined Rebuilder	hash	5ec8bbdd42d05eba	
+Pia, Determined Rebuilder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Artificer 2/2
+Pia, Determined Rebuilder	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When Pia enters, create a 1/1 colorless Thopter artifact creature token with flying.
+Pia, Determined Rebuilder	2	family:simple-activation(turn-change;{5}{R}: Target creature gets +X/+0 until end of turn%2C where X is the number of artifacts you control.)	{5}{R}: Target creature gets +X/+0 until end of turn, where X is the number of artifacts you control.

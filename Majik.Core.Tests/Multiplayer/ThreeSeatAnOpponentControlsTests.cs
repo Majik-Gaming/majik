@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.Multiplayer;
 /// the card built by name in a real game and is claimed in
 /// <c>three-seat-proofs.tsv</c>.
 /// </summary>
-public class ThreeSeatAnOpponentControlsTests
+public partial class ThreeSeatAnOpponentControlsTests
 {
     private const OpponentWordings An = OpponentWordings.AnOpponent;
 

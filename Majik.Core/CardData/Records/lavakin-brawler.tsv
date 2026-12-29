@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lavakin Brawler	hash	b54a34b6aea2ff25	
+Lavakin Brawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental Warrior 2/4
+Lavakin Brawler	1	family:triggered(watched-event;Whenever ~ attacks^ it gets +1/+0 until end of turn for each Elemental you control.)	Whenever this creature attacks, it gets +1/+0 until end of turn for each Elemental you control.

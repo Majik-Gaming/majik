@@ -165,14 +165,17 @@ internal static class EngineTargetRanking
         var self = ctx.Self;
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
+        var observed = TurnChangePolicy.ObserveTarget(request, ctx);
         return candidates.OrderByDescending(c =>
         {
-            if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
+            if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
+                : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
-            if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
-            if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx)) return score + 1000;
+            if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
+                : TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
+            if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, observed)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
         });
     }

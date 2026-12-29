@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eagle of the Great Shelf	hash	71362e7b42c4e507	
+Eagle of the Great Shelf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Soldier 2/5
+Eagle of the Great Shelf	1	family:combat-keyword(flying)	Flying
+Eagle of the Great Shelf	2	family:triggered(watched-event;Whenever ~ attacks^ it gets +1/+1 until end of turn for each other creature you control.)	Whenever this creature attacks, it gets +1/+1 until end of turn for each other creature you control.

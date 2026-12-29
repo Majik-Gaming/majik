@@ -20,11 +20,12 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     protected override CardEntity Host(LineReading node)
     {
         var printed = Family.TryRender(node) ?? "";
+        var cost = CountedBoostWords.Of(Words(node)) is null ? "{X}" : "{1}";
         if (node.Rest is not { } label)
             return new() { Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal",
-                ManaCost = "{X}", OracleText = printed };
+                ManaCost = cost, OracleText = printed };
         return new() { Name = $"{label} // Other Half", TypeLine = "Instant // Sorcery", Layout = "split",
-            Faces = [new(label, "{X}", "Instant", printed[(label.Length + 2)..]), new("Other Half", "{R}", "Sorcery", "")] };
+            Faces = [new(label, cost, "Instant", printed[(label.Length + 2)..]), new("Other Half", "{R}", "Sorcery", "")] };
     }
 
     public override void Arrange(LineReading node, Scene scene)

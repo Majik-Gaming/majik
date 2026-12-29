@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tuya Bearclaw	hash	6046c977da0a754a	
+Tuya Bearclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Human Warrior 2/2
+Tuya Bearclaw	1	family:triggered(watched-event;Whenever ~ attacks^ it gets +X/+X until end of turn^ where X is the greatest power among other creatures you control.)	Whenever Tuya Bearclaw attacks, it gets +X/+X until end of turn, where X is the greatest power among other creatures you control.
