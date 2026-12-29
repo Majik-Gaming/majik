@@ -221,6 +221,22 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 
     private static readonly string[] Decoys = ["Grizzly Bears", "Darksteel Citadel", "Forest", "Ornithopter", "Island"];
 
+    /// <summary>Two typecycling abilities are two kinds of cycling (CR 702.29e-f): the card shows cycling once.</summary>
+    [Theory]
+    [InlineData("Igneous Pouncer", "Swampcycling", "Mountaincycling")]
+    [InlineData("Pale Recluse", "Forestcycling", "Plainscycling")]
+    [InlineData("Valley Rannet", "Mountaincycling", "Forestcycling")]
+    public void ATwoTypeCyclerShowsCyclingOnceBesideEachType(string name, string first, string second)
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+
+        card.Abilities.OfType<KeywordAbility>().Select(marker => marker.Keyword)
+            .Where(keyword => keyword.EndsWith("cycling", StringComparison.OrdinalIgnoreCase))
+            .Should().BeEquivalentTo("Cycling", first, second);
+        card.Abilities.OfType<ActivatedAbility>().Should().HaveCount(2);
+    }
+
     [Fact]
     [Majik.Core.Api.Tests.Families.SecondEffects.SecondEffectCase]
     public async Task EmbalmStopsBeingOfferedWhenTheCardIsExiled()

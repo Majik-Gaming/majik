@@ -94,4 +94,30 @@ public sealed class TargetedMillSpellInAGameTests
         actions.Should().ContainSingle(evt => evt.Action == KeywordActionFamilies.Mill)
             .Which.Player.Should().NotBeSameAs(game.Alice);
     }
+
+    /// <summary>Milling the last card loses nobody the game (CR 701.17b, 704.5b), so a short library doesn't change whom
+    /// a bot names.</summary>
+    [Theory]
+    [InlineData("Tome Scour", true)]
+    [InlineData("Thought Scour", true)]
+    [InlineData("Tome Scour", false)]
+    [InlineData("Thought Scour", false)]
+    public async Task ABotDoesNotTakeMillingAShortLibraryForAWin(string name, bool client)
+    {
+        Assert.Equal(await Named(carolsLibrary: 12), await Named(carolsLibrary: 1));
+
+        async Task<string> Named(int carolsLibrary)
+        {
+            static TestSeat Seat(int cards) => new(Deck: Enumerable.Repeat("Wastes", cards).ToArray());
+            using var game = new TestGame(Seat(12), Seat(12), Seat(carolsLibrary), dave: Seat(12));
+            IPlayerAgent bot = client ? BotSeat.Create(game.Alice, "Default", seed: 1) : new HeuristicBotAgent();
+            game.SetAgent(game.Alice, bot);
+            var card = game.Place(game.Alice, name, ZoneType.Hand);
+            var actions = game.Record<KeywordActionEvent>();
+            game.AddMana(game.Alice, "U");
+            Assert.True(await game.CastAsync(game.Alice, card));
+            await game.ResolveAsync();
+            return Assert.Single(actions, evt => evt.Action == KeywordActionFamilies.Mill).Player.Name;
+        }
+    }
 }
