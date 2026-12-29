@@ -171,14 +171,7 @@ public abstract partial record EffectDef
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.
-                // The slot holds a triggered or an activated ability, and each has its own writer.
-                var ability = Abilities[0] switch
-                {
-                    QuotedAbilityDef quote => QuotedAbility.SourceOf(quote, writer),
-                    ActivatedAbilityDef activated => PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer),
-                    TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
-                    _ => null,
-                };
+                var ability = Abilities[0].TokenAbilitySourceIn(writer);
                 if (ability is null) return null;
                 properties.Add($"Abilities = Seq.Of<FrameDef>({ability})");
             }

@@ -16,6 +16,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 [PlaysFamily(SacrificeForManaFamily.FamilyName)]
 public sealed class QuotedTokenLifetimeTests(ITestOutputHelper output)
 {

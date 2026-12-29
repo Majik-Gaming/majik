@@ -27,6 +27,8 @@ public sealed record QuotedAbilityDef(Seq<AbilityDef> Abilities, TokenQuoteJoin 
         _ => false,
     });
 
+    internal override string? TokenAbilitySourceIn(DefinitionSourceWriter writer) => QuotedAbility.SourceOf(this, writer);
+
     internal override void Materialize(FrameBuildContext context)
     {
         foreach (var ability in Bind((Permanent)context.Card, context.Owner, ActivationText()))
