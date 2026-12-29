@@ -243,6 +243,9 @@ public sealed class EntersTriggerLookBackInventoryTests
         // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
         if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
             board = [.. board, "Walking Corpse", "Walking Corpse"];
+        // CR 603.4. The condition is true when the source arrives and remains true after it leaves.
+        var needsBlackPermanent = Regex.IsMatch(oracle, EntersSelf + ", if you control a black permanent,", EntersSelf.Options);
+        if (needsBlackPermanent) board = [.. board, "Walking Corpse"];
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
@@ -279,7 +282,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
-        if (trackGroupTap) t.PreferTargets.Add(t.Bob.Id);
+        if (trackGroupTap || needsBlackPermanent) t.PreferTargets.Add(t.Bob.Id);
         string? before = null, after = null;
         var newlyExiled = false;
         var exileBefore = new HashSet<Guid>();

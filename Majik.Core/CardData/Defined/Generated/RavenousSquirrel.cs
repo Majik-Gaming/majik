@@ -15,7 +15,8 @@ public static partial class RavenousSquirrel
         .WithSubtypes(CardSubtype.Squirrel)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.Sacrifices((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature))),
             new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1)))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}{G}"), new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}{G}"),
+                new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.GainLife(new QuantityDef.Fixed(1)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

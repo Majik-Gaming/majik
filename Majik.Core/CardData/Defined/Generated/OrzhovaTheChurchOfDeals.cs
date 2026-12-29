@@ -12,7 +12,8 @@ public static partial class OrzhovaTheChurchOfDeals
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
         .WithAbility(new TapManaDef(Seq.Of("{C}")))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{3}{W}{B}"), new CostDef.TapSelf()),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{3}{W}{B}"),
+                new CostDef.TapSelf()),
             Seq.Of(TargetSpec.Player()),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(1)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

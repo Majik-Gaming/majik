@@ -10,7 +10,9 @@ public static partial class NetworkTerminal
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{3}")
         .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}")))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.TapPermanents(1, "artifact", excludeSource: true)),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"),
+                new CostDef.TapSelf(),
+                new CostDef.TapPermanents(1, "artifact", excludeSource: true)),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.Discard(1))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, TimingDef.AnyTime));

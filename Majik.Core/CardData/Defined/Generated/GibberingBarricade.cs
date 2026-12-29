@@ -13,7 +13,8 @@ public static partial class GibberingBarricade
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{B}", 2, 4)
         .WithSubtypes(CardSubtype.Nightmare, CardSubtype.Wall)
         .WithKeyword("Defender")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{B}"), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{B}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.GainLife(new QuantityDef.Fixed(1)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

@@ -14,11 +14,15 @@ public static partial class BagelAndSchmear
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{1}")
         .WithSubtypes(CardSubtype.Food)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{W}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{W}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisArtifact),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 0, 1, new TargetRules()))),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.Sentence) }, TimingDef.Sorcery, "Share"))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisArtifact),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.GainLife(new QuantityDef.Fixed(3)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime, "Nosh"));

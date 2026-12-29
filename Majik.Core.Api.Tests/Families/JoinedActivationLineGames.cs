@@ -45,7 +45,7 @@ public sealed class JoinedActivationLineGames
         foreach (var line in lines)
         {
             await Play(name, line);
-            using var floor = TestGame.AtLeastSeats(4);
+            using var floor = Table.SeatAtLeast(4);
             await Play(name, line);
         }
     }
@@ -62,7 +62,7 @@ public sealed class JoinedActivationLineGames
         var line = Reader.TryRender(reading)!;
         var printed = Assert.IsType<JoinedInstructionObservation>(JoinedInstructionObservation.Read(Words(line)));
         var frame = Reader.From(reading);
-        using var game = new TestGame();
+        using var game = Table.New();
         var you = game.Alice;
         var source = (Permanent)game.Place(you, name);
         var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>().Where(ability => ability.Definition == frame));

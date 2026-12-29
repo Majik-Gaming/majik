@@ -10,7 +10,8 @@ public static partial class CollectorsVault
     public const string CardName = "Collector's Vault";
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{2}")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf()),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.TapSelf()),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.Discard(1),

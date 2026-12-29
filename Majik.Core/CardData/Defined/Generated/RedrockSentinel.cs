@@ -15,7 +15,9 @@ public static partial class RedrockSentinel
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.Golem)
         .WithKeyword("Defender")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf(), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.TapSelf(),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Treasure))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

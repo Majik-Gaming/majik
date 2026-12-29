@@ -12,7 +12,9 @@ public static partial class ArcaneSpyglass
     public const string CardName = "Arcane Spyglass";
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{4}")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf(), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.TapSelf(),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.PutCounters(new Affected.ThisObject("this artifact"), CounterType.Charge, 1))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime))

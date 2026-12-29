@@ -17,7 +17,8 @@ public static partial class LathrilBladeOfTheElves
         .WithKeyword("Menace")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, CardName[..7]),
             new EffectDef.CreateCreatureTokens(new QuantityDef.TriggeringCombatDamage(), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Elf, CardSubtype.Warrior), default)))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.TapPermanents(10, "Elves")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(),
+                new CostDef.TapPermanents(10, "Elves")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.Fixed(10)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(10)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

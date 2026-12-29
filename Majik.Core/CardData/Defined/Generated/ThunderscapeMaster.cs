@@ -14,7 +14,8 @@ public static partial class ThunderscapeMaster
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{R}{R}", 2, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Wizard)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{B}{B}"), new CostDef.TapSelf()),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{B}{B}"),
+                new CostDef.TapSelf()),
             Seq.Of(TargetSpec.Player()),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(2)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime))

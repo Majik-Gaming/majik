@@ -13,7 +13,8 @@ public static partial class GnawingZombie
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{B}", 1, 3)
         .WithSubtypes(CardSubtype.Zombie)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
             Seq.Of(TargetSpec.Player()),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(1)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

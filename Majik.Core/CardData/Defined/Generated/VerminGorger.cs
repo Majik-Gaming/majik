@@ -12,7 +12,8 @@ public static partial class VerminGorger
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{B}", 2, 2)
         .WithSubtypes(CardSubtype.Vampire)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Sacrifice((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other), 1, "another creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(),
+                new CostDef.Sacrifice((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other), 1, "another creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.Fixed(2)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

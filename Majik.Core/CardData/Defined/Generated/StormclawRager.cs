@@ -13,7 +13,8 @@ public static partial class StormclawRager
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{B}{R}", 2, 2)
         .WithSubtypes(CardSubtype.Ogre, CardSubtype.Warrior)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"), new CostDef.Sacrifice(((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Artifact)) & ObjectFilter.Other), 1, "another creature or artifact")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"),
+                new CostDef.Sacrifice(((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Artifact)) & ObjectFilter.Other), 1, "another creature or artifact")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.Sorcery));

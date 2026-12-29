@@ -13,7 +13,8 @@ public static partial class IntrudingSoulrager
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{U}{R}", 2, 2)
         .WithSubtypes(CardSubtype.Spirit)
         .WithKeyword("Vigilance")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Room), 1, "a Room")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Room), 1, "a Room")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.DealDamage(DamagedPlayers.Opponents, new QuantityDef.Fixed(2)) { PrintedSource = "this creature" },
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.Sentence) }, TimingDef.AnyTime));

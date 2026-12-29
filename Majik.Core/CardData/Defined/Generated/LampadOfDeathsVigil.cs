@@ -13,7 +13,8 @@ public static partial class LampadOfDeathsVigil
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{B}", 1, 3)
         .WithType(CardType.Enchantment)
         .WithSubtypes(CardSubtype.Nymph)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.Fixed(1)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

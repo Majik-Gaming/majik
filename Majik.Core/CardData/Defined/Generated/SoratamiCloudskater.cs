@@ -12,7 +12,8 @@ public static partial class SoratamiCloudskater
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{U}", 1, 1)
         .WithSubtypes(CardSubtype.Moonfolk, CardSubtype.Rogue)
         .WithKeyword("Flying")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.ReturnPermanents(1, "a land")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.ReturnPermanents(1, "a land")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.Discard(1))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, TimingDef.AnyTime));

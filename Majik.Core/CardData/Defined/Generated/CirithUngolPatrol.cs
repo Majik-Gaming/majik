@@ -13,7 +13,9 @@ public static partial class CirithUngolPatrol
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{B}", 4, 5)
         .WithSubtypes(CardSubtype.Orc, CardSubtype.Soldier)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.Sacrifice((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other), 1, "another creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"),
+                new CostDef.TapSelf(),
+                new CostDef.Sacrifice((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other), 1, "another creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Food))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, TimingDef.AnyTime));

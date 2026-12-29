@@ -14,7 +14,9 @@ public static partial class BlightKeeper
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{B}", 1, 1)
         .WithSubtypes(CardSubtype.Bat, CardSubtype.Imp)
         .WithKeyword("Flying")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{7}{B}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisCreature),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{7}{B}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisCreature),
             Seq.Of(TargetSpec.Opponent()),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(4)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(4)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

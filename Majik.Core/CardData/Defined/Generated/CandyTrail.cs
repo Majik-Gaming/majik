@@ -14,7 +14,9 @@ public static partial class CandyTrail
         .WithSubtypes(CardSubtype.Food, CardSubtype.Clue)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this artifact"),
             new EffectDef.LibraryLook(LibraryOperation.Scry, new QuantityDef.Fixed(2))))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisArtifact),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.GainLife(new QuantityDef.Fixed(3)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

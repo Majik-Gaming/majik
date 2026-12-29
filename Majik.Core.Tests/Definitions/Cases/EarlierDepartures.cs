@@ -50,6 +50,7 @@ internal sealed class EarlierDepartures : DepartureCase.Named
     private static IEnumerable<NamedDeparture> DiesOrEntersGraveyard() =>
     [
         new("Aetherworks Marvel", DepartureFirings.Dies),
+        new("Al Bhed Salvagers", DepartureFirings.Dies),
         new("Arcbound Ravager", DepartureFirings.Dies),
         new("Arcbound Stinger", DepartureFirings.Dies),
         new("Arcbound Worker", DepartureFirings.Dies),

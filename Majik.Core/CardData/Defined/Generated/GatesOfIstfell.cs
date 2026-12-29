@@ -11,7 +11,9 @@ public static partial class GatesOfIstfell
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
         .WithAbility(new EntersTappedDef())
         .WithAbility(new TapManaDef(Seq.Of("{W}")))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{W}{U}{U}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisLand),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{W}{U}{U}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisLand),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.GainLife(new QuantityDef.Fixed(2)),
                 new EffectDef.Draw(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

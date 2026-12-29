@@ -16,15 +16,21 @@ internal sealed class JoinedSeatChangesEffectGame : TriggeredEffectGame
         (effect.Contains("target ", StringComparison.Ordinal) || effect.Contains(" deals ", StringComparison.Ordinal))
         && JoinedInstructionObservation.Read(effect) is { SeatChangesOnly: true } expected
             ? new(trigger, "", 0, 0, [], null, 0, [])
-                { Own = this, OwnWords = effect, Draws = expected.Draws, Gains = expected.Gains }
+                { Own = this, OwnWords = effect, Draws = expected.Draws, Gains = expected.Gains, Looks = expected.Looks }
             : null;
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
-        var expected = JoinedInstructionObservation.Read(words.OwnWords!)!;
-        if (!expected.TargetsPlayer) return;
+        var phrase = words.OwnWords!;
+        if (JoinedInstructionObservation.Read(phrase) is not { TargetsPlayer: true }) return;
         var foe = InstructionGame.Opponent(game, you);
-        for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([foe]);
+        game.Script(you).OtherTargets = request =>
+        {
+            var opponentsOnly = phrase.Contains("target opponent", StringComparison.Ordinal);
+            var offered = request.LegalCandidates.OfType<Player>().ToHashSet();
+            Assert.True(offered.SetEquals(game.Players.Where(seat => seat.IsInGame && (!opponentsOnly || seat != you))));
+            return [foe];
+        };
     }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,

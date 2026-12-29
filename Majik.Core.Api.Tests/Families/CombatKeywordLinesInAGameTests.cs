@@ -167,8 +167,13 @@ public sealed partial class CombatKeywordLinesInAGameTests
                 // be allowed to enter combat so its printed keyword can make the difference.
                 if (NamedCardFactory.DeclaredDefinitionOf(Name) is { } definition)
                     foreach (var rule in definition.Faces[0].Abilities.OfType<RuleEffects.StaticCombatRule>())
+                    {
                         if (rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.GraveyardQuantity count) })
                             GraveyardCountArrangement.Enable(game, placed.Controller!, count.Condition);
+                        if (rule.Affects is SourceSelector { Filter: ObjectFilter.Not(ObjectFilter.PowerCompared { AtLeast: true } power) }
+                            && placed.GetEffectivePower() < power.Value)
+                            placed.Counters.Add(CounterType.PlusOnePlusOne, power.Value - placed.GetEffectivePower());
+                    }
                 AnswerOtherLines(game, placed);
                 Crew(game, placed);
                 return placed;

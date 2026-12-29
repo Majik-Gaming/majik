@@ -1,5 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -17,6 +18,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("seeded four-seat games play each bot's decisions through a turn")]
 public sealed class JoinedStackInstructionsInAGameTests
 {
     [Theory]

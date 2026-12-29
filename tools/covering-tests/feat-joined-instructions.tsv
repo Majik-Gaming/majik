@@ -3,3 +3,4 @@ Majik.Core/CardText/Families/JoinedInstructionSteps.cs	Majik.Core.Api.Tests	clas
 Majik.Core/Players/Agents/SequenceWorth.cs	Majik.Core.Api.Tests	class	JoinedStackInstructionsInAGameTests	-	Both bots use the projected value of joined steps
 Majik.Core.Api.Tests/Families/JoinedStackInstructionsInAGameTests.cs	Majik.Core.Api.Tests	class	JoinedStackInstructionsInAGameTests	-	Joined stack instructions in real games
 Majik.Core.Api.Tests/Families/JoinedActivationLineGames.cs	Majik.Core.Api.Tests	class	JoinedActivationLineGames	-	Every released joined activation plays its printed steps
+Majik.Core.Tests/Multiplayer/ThreeSeatJoinedInstructionGames.cs	Majik.Core.Tests	class	ThreeSeatJoinedInstructionGames	-	Released joined lines that name opponents in games of three seats

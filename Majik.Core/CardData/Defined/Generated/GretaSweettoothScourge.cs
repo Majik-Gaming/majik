@@ -20,7 +20,8 @@ public static partial class GretaSweettoothScourge
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{G}"), new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Food), 1, "a Food")),
             Seq.Of(TargetSpec.CreaturePermanent),
             new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), TimingDef.Sorcery))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"), new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Food), 1, "a Food")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Food), 1, "a Food")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Usual) }, TimingDef.AnyTime));

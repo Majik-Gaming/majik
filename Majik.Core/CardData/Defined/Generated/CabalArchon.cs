@@ -13,7 +13,8 @@ public static partial class CabalArchon
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{B}", 2, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Cleric)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{B}"), new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Cleric), 1, "a Cleric")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{B}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Cleric), 1, "a Cleric")),
             Seq.Of(TargetSpec.Player()),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(2)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

@@ -11,7 +11,8 @@ public static partial class VampireNeonate
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{B}", 0, 3)
         .WithSubtypes(CardSubtype.Vampire)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf()),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"),
+                new CostDef.TapSelf()),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.Fixed(1)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

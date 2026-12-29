@@ -13,7 +13,8 @@ public static partial class BloodHost
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{B}{B}", 3, 3)
         .WithSubtypes(CardSubtype.Vampire)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"), new CostDef.Sacrifice((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other), 1, "another creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"),
+                new CostDef.Sacrifice((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other), 1, "another creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1),
                 new EffectDef.GainLife(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

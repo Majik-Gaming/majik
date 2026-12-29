@@ -11,7 +11,8 @@ public static partial class VampiricRites
     public const string CardName = "Vampiric Rites";
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{B}")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.GainLife(new QuantityDef.Fixed(1)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

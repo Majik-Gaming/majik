@@ -39,6 +39,7 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
     }
 
     private protected override bool CouldWriteFrame(ActivatedAbilityDef frame) => frame.Effect is EffectDef.Instructions;
+    private protected override string CostSourceSeparator => ",\n                ";
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)

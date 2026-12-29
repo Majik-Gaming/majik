@@ -12,7 +12,8 @@ public static partial class DrownedRusalka
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{U}", 1, 1)
         .WithSubtypes(CardSubtype.Spirit)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{U}"), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{U}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Discard(1),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, TimingDef.AnyTime));

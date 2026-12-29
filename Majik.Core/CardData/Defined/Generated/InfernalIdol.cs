@@ -10,7 +10,9 @@ public static partial class InfernalIdol
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{3}")
         .WithAbility(new TapManaDef(Seq.Of("{B}")))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}{B}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}{B}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisArtifact),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)),
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Shared) }, TimingDef.AnyTime));

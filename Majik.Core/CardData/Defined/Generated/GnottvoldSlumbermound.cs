@@ -16,7 +16,9 @@ public static partial class GnottvoldSlumbermound
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
         .WithAbility(new EntersTappedDef())
         .WithAbility(new TapManaDef(Seq.Of("{R}")))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{3}{R}{G}{G}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisLand),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{3}{R}{G}{G}"),
+                new CostDef.TapSelf(),
+                CostDef.SacrificeSelf.ThisLand),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Land)), 1, 1, new TargetRules()))),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Destroy(new Affected.Target(0)),
                 new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Troll, CardSubtype.Warrior), Seq.Of("Trample")))) { Joins = Seq.Of(EffectDef.StepJoin.Sentence) }, TimingDef.AnyTime));

@@ -16,7 +16,8 @@ public static partial class AcademyElite
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{U}", 0, 0)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Wizard)
         .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.InView(Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery)))))))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{U}"), new CostDef.RemoveCounters(CounterType.PlusOnePlusOne, 1, "this creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{U}"),
+                new CostDef.RemoveCounters(CounterType.PlusOnePlusOne, 1, "this creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.Discard(1))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, TimingDef.AnyTime));

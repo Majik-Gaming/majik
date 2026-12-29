@@ -12,7 +12,8 @@ public static partial class DregRecycler
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{B}", 2, 2)
         .WithSubtypes(CardSubtype.Phyrexian, CardSubtype.Beast)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(),
+                new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.Fixed(1)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

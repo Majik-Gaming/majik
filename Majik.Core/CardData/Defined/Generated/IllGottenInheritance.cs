@@ -15,7 +15,8 @@ public static partial class IllGottenInheritance
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.DealDamage(DamagedPlayers.Opponents, new QuantityDef.Fixed(1)) { PrintedSource = "this enchantment" },
                 new EffectDef.GainLife(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{5}{B}"), CostDef.SacrificeSelf.ThisEnchantment),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{5}{B}"),
+                CostDef.SacrificeSelf.ThisEnchantment),
             Seq.Of(TargetSpec.Opponent()),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(4)) { PrintedSource = "it" },
                 new EffectDef.GainLife(new QuantityDef.Fixed(4)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));

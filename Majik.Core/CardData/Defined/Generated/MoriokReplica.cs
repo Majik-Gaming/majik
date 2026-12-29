@@ -12,7 +12,8 @@ public static partial class MoriokReplica
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}", 2, 2)
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.Warrior)
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"), CostDef.SacrificeSelf.ThisCreature),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{B}"),
+                CostDef.SacrificeSelf.ThisCreature),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)),
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Usual) }, TimingDef.AnyTime));

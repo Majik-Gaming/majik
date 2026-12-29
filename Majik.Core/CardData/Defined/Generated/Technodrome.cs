@@ -20,7 +20,8 @@ public static partial class Technodrome
         .WithKeyword("Trample")
         .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.SourceMatching(!ObjectFilter.PowerAtLeast(6)),
             CombatRestriction.CannotAttack, CombatRestriction.CannotBlock))
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) & ObjectFilter.Other), 1, "another artifact")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf(),
+                new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) & ObjectFilter.Other), 1, "another artifact")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1))) { Joins = Seq.Of(EffectDef.StepJoin.Sentence) }, TimingDef.AnyTime));

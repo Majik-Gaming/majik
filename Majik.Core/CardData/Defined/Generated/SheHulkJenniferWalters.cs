@@ -15,7 +15,8 @@ public static partial class SheHulkJenniferWalters
         .WithSupertype(CardSupertype.Legendary)
         .WithSubtypes(CardSubtype.Gamma, CardSubtype.Berserker, CardSubtype.Hero)
         .WithKeyword("Trample")
-        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{R}"), new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land")),
+        .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{R}"),
+                new CostDef.Sacrifice(ObjectFilter.Is(CardType.Land), 1, "a land")),
             default,
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
                 new EffectDef.PutCounters(new Affected.ThisObject(CardName[..8]), CounterType.PlusOnePlusOne, 1))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, TimingDef.AnyTime));
