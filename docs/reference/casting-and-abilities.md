@@ -180,6 +180,46 @@ casting and their fork coverage are tracked in #4868 and #4859.
 A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
 The trigger product reads this condition for the source's own entry when one fixed mana kicker is printed on that face. A token made by the instruction cannot meet that condition (CR 707.2), so the shared copy instruction can run without triggering itself.
 
+### Reading one instruction in several hosts
+
+A shared instruction extends `TriggerInstructionRow` in `CardText/Families/TriggeredRows/`. Give the row an
+`InstructionExposure` with its effect type, supported hosts and printed prefix or suffix. `InstructionRows` indexes the
+discovered rows. Reuse the effect's reader and renderer and describe which records and target layouts the games cover.
+
+The host reads the costs, timing or event and supplies the resulting context. A spell offers its identity as a damage source.
+An activation can offer the original permanent unless its cost necessarily removes it. A trigger offers the facts established
+by its event. A targeted instruction must also match the number and kind of announced targets. An unsupported combination
+leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
+existing claims. Joining an exposed instruction to others in one paragraph has its own admission and games.
+
+Use `InstructionGame` for an observation independent of the parser. Supply a `TriggerInstructionGame` and the spell or
+activation proof for each exposed host. Add a game when the frame changes what the instruction can see. For instance, prove
+that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves
+(CR 113.7a, 400.7, 608.2b, 608.2h). The games exercise the same record independently at two and four seats.
+
+"It" is read as the source. An event says whether it is; in an activation the costs do (`ActivatedLineFamily.ItIsTheSource`,
+CR 201.5): one names the source and none names another object.
+
+To add an instruction, for example "mill N cards":
+
+1. Find who reads the words in each host today: `SimpleInstructionRows` for an activation, `SpellInstructionRow` and the
+   other `SpellLineFamily` classes for a spell, `TriggerProduct.Instructions` for a trigger. An earlier owner answers first
+   and keeps its citations, so expose only the hosts that nobody reads.
+2. `CardText/Families/TriggeredRows/<Name>Row.cs` is the only reader file. Set `Id`, `Exposure`, `Records` and `Matches`.
+   Override `ReadExposed` when the grammar reads the words: `session.Read<EffectDef.Mill>(NodeKind.Effect, phrase with
+   { AsStep = true, Text = SliceInfo.Lower(phrase.Text) })`. The inherited one calls `Read`, which answers null for such a
+   row. A target also needs `Takes` and `TargetSlot`. An instruction that changes or names an object needs `Needs`.
+3. `Majik.Core.Api.Tests/Families/InstructionGames.cs`: accept the printed words in `InstructionGame.Read` and observe the
+   outcome in `Watch`, for every seat, from the words alone.
+4. One game for each exposed host. Trigger: `Families/TriggeredRows/<Name>InstructionGame.cs`. Spell: a `BoardSpellGame`
+   and its six cells in `InstructionRowProofTests`. Activation: its six cells in `SimpleActivationProofTests` and
+   `SharedInstructionInAGameTests`, and a changed number or recipient in `SimpleActivationProof.ParameterMutations`.
+   Until they exist `FamilyProofGuardTests` names the host, the row and the missing scenario.
+5. Bots: `HasInstructionValue` with `InstructionValue` or `InstructionTargetValue` on the effect record, worked out in
+   `Players/Agents/<Name>Worth.cs`. Without them the activation is judged by its costs and printed words as before.
+6. Compare the claims of the whole pool with `main`: none lost, none changed. Then
+   [release the cards that are whole](card-data.md#releasable-cards).
+
 An instant or sorcery that reads differently when kicked holds that reading as a second whole spell, `SpellDef.Kicked`, with its own targets and effect. `SpellDefinition.AsAnnounced` chooses between the two from the announced costs, before modes and targets, and is the only place that does (CR 601.2b, 601.2c, 702.33g): the cast, its dry run, a bound `SpellProgram` (a copy, a fork, a saved game) and the bot's offer ask it, and nothing asks again as the spell resolves. Another choice made at announcement that rewrites the spell (a second kicker, bargain, a promised gift, cleave, overload) extends that one method and replaces `Kicked` with a list of spells keyed by the choice; it does not add a second field beside it. A choice that only counts (multikicker) is a quantity of the effect, and a permanent's kick is a condition on the object it becomes.
 
 A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).
@@ -473,6 +513,8 @@ Max speed and a station symbol are one mechanism: `AbilityCondition` (CR 611.3a)
 Bots station through one judge, `StationPolicy`, asked by the heuristic bot, the client's bot and the search's action list: only while a symbol is above the counters; before combat only with a creature that cannot attack, unless the permanent becomes a creature that attacks now with at least that power; never a blocker needed to stay alive through every opponent's turn; the weakest creature that reaches the next symbol, otherwise the strongest. `StationRepeat` lets both bots station again in the same turn while the last one was paid. A tap cost whose creature's power counts says so in `TapRequirement.PowerCountsFor`.
 
 ## Paying mana (CR 601.2g–h, 605.3a)
+
+For sunburst, converge and conditions such as adamant, the engine's proposal pays attention to the mana the spell will count. It uses the locked cost and the ordinary proposal's mana ability cost tier, tapping the fewest sources that can provide the preferred payment. The payment view carries the measure, any printed threshold, and the proposal's result. Both bots use the same proposal and cap draws by the life and library cards they can spare.
 
 `ManaPaymentResolver` uses the same ordered activation plan for an offer, a payment proposal, a named-source answer and the bot. An occurrence records the chosen ability, mana spent on it, any objects it takes, and the mana it produces. `ManaPaymentState` projects those costs against the resources still available and reserves what the spell itself needs. A tap cost and a sacrifice can use one creature in that order. A second tap or a second sacrifice cannot reuse it. The compact suffix search applies to independent one-use sources. Repeatable and competing sources use the remaining resources and spend restrictions to prune the search.
 
@@ -833,7 +875,7 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 ### Several instructions in one line
 
-`OrderedSteps` (`CardText/Families`) is the one reader and renderer of "you draw two cards and lose 2 life" and "target player loses 3 life and you gain 3 life" (CR 608.2c). Each instruction is read by its own family; the reader finds the cuts ("and", ", then", a new sentence, "Then", list commas, at most six), and refuses a phrase that divides two ways. The result is an `EffectDef.Instructions`, a `Sequence` whose `Joins` and `Subjects` also hold the printed words; no game can show those words, so they are not fields of the `Sequence` that `pump-and-grant`'s mutation audit changes. A step must be on `OrderedSteps.Independent` (draw, gain life, lose life, each with a printed number): one that reads an earlier step ("if you do", "that much", "it") stays unread, and a new effect joins the list with a game. `EffectDef.LoseLife` (you, each opponent, a target player or opponent) is life loss, not damage (CR 119.3); its reader answers only for a step, so no single-instruction frame claims it. `ordered-steps-spell` claims such a paragraph of an instant or sorcery. A frame of another kind (a trigger, an activation) calls `OrderedSteps.Read` with its own phrase and grammar and prints with `OrderedSteps.Render`; it does not divide a line itself. No state-based action or trigger comes between the steps (CR 603.3, 704.3).
+`OrderedSteps` (`CardText/Families`) is the one reader and renderer of "you draw two cards and lose 2 life" and "target player loses 3 life and you gain 3 life" (CR 608.2c). Each instruction is read by its own family; the reader finds the cuts ("and", ", then", a new sentence, "Then", list commas, at most six), and refuses a phrase that divides two ways. The result is an `EffectDef.Instructions`, a `Sequence` whose `Joins` and `Subjects` also hold the printed words; no game can show those words, so they are not fields of the `Sequence` that `pump-and-grant`'s mutation audit changes. A step must be on `OrderedSteps.Independent` (draw, gain life, lose life, each with a printed number): one that reads an earlier step ("if you do", "that much", "it") stays unread, and a new effect joins the list with a game. `EffectDef.LoseLife` (you, each opponent, a target player or opponent) is life loss, not damage (CR 119.3); the same effect record is also available through the shared single-instruction row. `ordered-steps-spell` claims such a paragraph of an instant or sorcery. A frame of another kind (a trigger, an activation) calls `OrderedSteps.Read` with its own phrase and grammar and prints with `OrderedSteps.Render`; it does not divide a line itself. No state-based action or trigger comes between the steps (CR 603.3, 704.3).
 
 A spell paragraph can include one fixed divided-damage step and a separate pair of mandatory tap targets. The damage and tap steps declare their own slots, and a permanent can be in both groups (CR 115.3, 601.2c–d). Only the damage slot contributes to the division. Later instructions resolve in printed order whenever at least one target across the spell is still legal (CR 608.2b–c). A copy keeps the share for each announced position when either group is retargeted (CR 115.7f, 707.10).
 

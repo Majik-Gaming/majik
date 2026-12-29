@@ -65,20 +65,28 @@ public sealed class LifeManaLinesInAGameTests
         Assert.Equal(sacrifices, desert.Abilities.OfType<ActivatedAbility>().Count());
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Validates("Ramunap Ruins", 2)]
-    public async Task RamunapsSacrificeAbility_StillResolves_PaidByItsOwnLifeMana()
+    [Validates("Ramunap Ruins", 3)]
+    public async Task RamunapsSacrificeAbility_StillResolves_PaidByItsOwnLifeMana(int seats)
     {
-        using var game = new TestGame(carol: new());
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
         var mana = (Permanent)game.Place(game.Alice, "Ramunap Ruins");
         var damage = (Permanent)game.Place(game.Alice, "Ramunap Ruins");
         await Activate(game, game.Alice, mana, Paying(mana, "R"));
         game.AddMana(game.Alice, "RCC");
 
+        game.Script(game.Alice).QueueChoice(_ => [damage]);
         Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(damage.Abilities.OfType<ActivatedAbility>())));
+        Assert.Equal(ZoneType.Graveyard, damage.Zone);
+        Assert.All(game.Players.Skip(1), opponent => Assert.Equal(20, opponent.LifeTotal));
         await game.ResolveAsync();
 
-        Assert.Equal(new[] { 19, 18, 18 }, game.Players.Select(p => p.LifeTotal));
+        Assert.Equal(19, game.Alice.LifeTotal);
+        Assert.All(game.Players.Skip(1), opponent => Assert.Equal(18, opponent.LifeTotal));
     }
 
     public static TheoryData<string, int, string> Permanents

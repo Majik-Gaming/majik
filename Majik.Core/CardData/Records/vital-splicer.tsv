@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vital Splicer	hash	e19ca0a3c668d2d9	
+Vital Splicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Phyrexian Human Artificer 1/1
+Vital Splicer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 3/3 colorless Phyrexian Golem artifact creature token.)	When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
+Vital Splicer	2	family:simple-activation(regenerate;{1}: Regenerate target Golem you control.)	{1}: Regenerate target Golem you control.

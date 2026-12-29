@@ -88,10 +88,6 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) => PartitionOfTarget(frame.Targets[0]);
 
-    // CR 201.5: "it" is the source after a cost that names the source and no other object.
     private protected override bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>
-        words == It
-            ? frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.RemoveCounters)
-                && !frame.Costs.Any(c => c is CostDef.Sacrifice or CostDef.Discard)
-            : base.NamesTheSource(words, frame, card);
+        words == It ? ItIsTheSource(frame) : base.NamesTheSource(words, frame, card);
 }

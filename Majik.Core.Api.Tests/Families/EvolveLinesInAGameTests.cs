@@ -18,8 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(EvolveKeywordFamily.FamilyName, GroupEvolveGrantFamily.FamilyName,
-    CounterRegenerationFamily.FamilyName)]
+[PlaysFamily(EvolveKeywordFamily.FamilyName, GroupEvolveGrantFamily.FamilyName)]
 public sealed class EvolveLinesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -54,9 +53,6 @@ public sealed class EvolveLinesInAGameTests
                         recipient = TokenFactory.CreateCopies(recipient, game.Alice, 1, game.Services.Zones).Single();
                     await Grow(game, recipient);
                     break;
-                case CounterRegenerationFamily.FamilyName:
-                    await Regenerate(game, name, source, line.Reading);
-                    break;
             }
         }
     }
@@ -70,19 +66,27 @@ public sealed class EvolveLinesInAGameTests
         Assert.Equal(before + 1, creature.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
-    private static async Task Regenerate(TestGame game, string name, Permanent source, LineReading reading)
+    /// <summary>CR 118.3, 201.5, 701.19a — the counters grown pay for a shield on that creature, whether the line says
+    /// "this creature" or "it".</summary>
+    [Theory]
+    [InlineData("Experiment One")]
+    [InlineData("Feral Thallid")]
+    public async Task CountersOfTheCreatureBuyItsOwnShield(string name)
     {
-        var definition = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var family = FamilyRegistry.LineFamily(CounterRegenerationFamily.FamilyName);
-        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(family.DefineOn(definition, reading)!.Value));
-        var cost = Assert.IsType<CostDef.RemoveCounters>(Assert.Single(frame.Costs));
-        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), a => a.Definition == frame);
+        using var game = Table.New();
+        var source = (Permanent)game.Place(game.Alice, name);
+        var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var cost = Assert.IsType<CostDef.RemoveCounters>(Assert.Single(Assert.IsType<ActivatedAbilityDef>(ability.Definition).Costs));
         CountersService.Add(source, cost.Counter, cost.Count);
+        CountersService.Add(other, cost.Counter, cost.Count);
         game.SetTurn(game.Alice);
         Assert.True(await game.ActivateAsync(game.Alice, ability));
         await game.ResolveAsync();
         Assert.Equal(0, source.Counters.Count(cost.Counter));
+        Assert.Equal(cost.Count, other.Counters.Count(cost.Counter));
         Assert.Equal(1, source.RegenerationShieldCount);
+        Assert.Equal(0, other.RegenerationShieldCount);
+        Assert.False(await game.ActivateAsync(game.Alice, ability));
     }
-
 }

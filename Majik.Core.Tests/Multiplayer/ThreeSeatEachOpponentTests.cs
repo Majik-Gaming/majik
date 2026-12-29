@@ -623,6 +623,7 @@ public class ThreeSeatEachOpponentTests
     // ── Spells ──────────────────────────────────────────────────────────
 
     [Theory]
+    [ThreeSeatCase("Breath of Malfegor", 1, Each, "3BR", 5, 0)]
     [ThreeSeatCase("Boltwave", 1, Each, "R", 3, 0)]
     [ThreeSeatCase("Sizzle", 1, Each, "2R", 3, 0)]
     [ThreeSeatCase("Zof Consumption // Zof Bloodbog", 1, Each, "4BB", 4, 4)]
@@ -636,6 +637,21 @@ public class ThreeSeatEachOpponentTests
 
         BothOpponentsAreAt(20 - lost);
         Alice.LifeTotal.Should().Be(20 + gained);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Ruinous Rampage", 1, Each, 1)]
+    public async Task RampagesDamageModeHitsBothOpponents()
+    {
+        var spell = _game.Place(Alice, "Ruinous Rampage", ZoneType.Hand);
+        _game.AddMana(Alice, "1RR");
+        _game.Script(Alice).QueueMode(0);
+
+        (await _game.CastAsync(Alice, spell)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(17);
+        Alice.LifeTotal.Should().Be(20);
     }
 
     [Fact]
@@ -703,9 +719,14 @@ public class ThreeSeatEachOpponentTests
 
     [Theory]
     [ThreeSeatCase("Archers' Parapet", 2, Each, "1B", 1)]
+    [ThreeSeatCase("Bhaal's Invoker", 1, Each, "8", 4)]
     [ThreeSeatCase("Engine Rat", 2, Each, "5B", 2)]
+    [ThreeSeatCase("Legion Guildmage", 1, Each, "5R", 3)]
     [ThreeSeatCase("Nettle Drone", 2, Each, "", 1)]
+    [ThreeSeatCase("Panicked Altisaur", 2, Each, "", 2)]
+    [ThreeSeatCase("Shivan Gorge", 2, Each, "2R", 1)]
     [ThreeSeatCase("Thermo-Alchemist", 2, Each, "", 1)]
+    [ThreeSeatCase("Welder Automaton", 1, Each, "3R", 1)]
     public async Task AnActivatedAbility_HitsEachOpponent(string card, string mana, int lost)
     {
         var source = _game.Place(Alice, card);
@@ -715,6 +736,97 @@ public class ThreeSeatEachOpponentTests
         await _game.ResolveAsync();
 
         BothOpponentsAreAt(20 - lost);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Merciless Enforcers", 2, Each)]
+    public async Task EnforcersLifelinkGainsLifeForBothDamageRecipients()
+    {
+        var source = _game.Place(Alice, "Merciless Enforcers");
+        _game.AddMana(Alice, "3B");
+        (await _game.ActivateAsync(Alice, Activated(source))).Should().BeTrue();
+        await _game.ResolveAsync();
+        BothOpponentsAreAt(19);
+        Alice.LifeTotal.Should().Be(22);
+    }
+
+    [Theory]
+    [ThreeSeatCase("Crackling Perimeter", 1, Each, 1, "Boros Guildgate")]
+    [ThreeSeatCase("Siege Zombie", 1, Each, 1, "Grizzly Bears", "Grizzly Bears", "Grizzly Bears")]
+    [ThreeSeatCase("Sunshot Militia", 1, Each, 1, "Ornithopter", "Grizzly Bears")]
+    public async Task TappingPermanentsPaysForTheInstructionAgainstBothOpponents(string card, int lost, params string[] payment)
+    {
+        var source = _game.Place(Alice, card);
+        var tapped = payment.Select(name => (Permanent)_game.Place(Alice, name)).ToArray();
+        foreach (var permanent in tapped.Where(permanent => permanent.IsTapped)) permanent.Untap();
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueChoice(_ => tapped);
+
+        (await _game.ActivateAsync(Alice, Activated(source))).Should().BeTrue();
+        tapped.Should().OnlyContain(permanent => permanent.IsTapped);
+        await _game.ResolveAsync();
+        BothOpponentsAreAt(20 - lost);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Embraal Gear-Smasher", 1, Each)]
+    public async Task SacrificingAnArtifactDamagesBothOpponents()
+    {
+        var source = _game.Place(Alice, "Embraal Gear-Smasher");
+        var artifact = _game.Place(Alice, "Ornithopter");
+        _game.Script(Alice).QueueChoice(_ => [artifact]);
+        (await _game.ActivateAsync(Alice, Activated(source))).Should().BeTrue();
+        artifact.Zone.Should().Be(ZoneType.Graveyard);
+        await _game.ResolveAsync();
+        BothOpponentsAreAt(18);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Diregraf Captain", 3, OpponentWordings.TargetOpponent)]
+    public async Task LosingAnotherZombieDrainsTheChosenOpponent()
+    {
+        _game.Place(Alice, "Diregraf Captain");
+        var zombie = _game.Place(Alice, "Walking Corpse");
+        _game.Script(Alice).QueueTargets([Carol]);
+        _game.Leave(zombie, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        Carol.LifeTotal.Should().Be(19);
+        Bob.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Pierce Strider", 1, OpponentWordings.TargetOpponent)]
+    public async Task StriderDrainsTheChosenOpponentOnEntry()
+    {
+        var strider = _game.Place(Alice, "Pierce Strider", ZoneType.Hand);
+        _game.AddMana(Alice, "4");
+        _game.Script(Alice).QueueTargets([Carol]);
+        (await _game.CastAsync(Alice, strider)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        Carol.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(20);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Dubious Delicacy", 4, OpponentWordings.TargetOpponent)]
+    public async Task SacrificingTheDelicacyDrainsTheChosenOpponent()
+    {
+        var artifact = _game.Place(Alice, "Dubious Delicacy");
+        _game.AddMana(Alice, "2");
+        var drain = artifact.Abilities.OfType<IActivatedAbility>().Last();
+        (await _game.ActivateAsync(Alice, drain, Carol)).Should().BeTrue();
+        artifact.Zone.Should().Be(ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        Carol.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(20);
         Alice.LifeTotal.Should().Be(20);
     }
 

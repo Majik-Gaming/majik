@@ -1,4 +1,4 @@
 card	line	proved by	text
 Welding Jar	hash	d7dd444b16745ca0	
-Welding Jar	0	-	{0} Artifact
-Welding Jar	1	-	Sacrifice this artifact: Regenerate target artifact.
+Welding Jar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Welding Jar	1	family:simple-activation(regenerate;Sacrifice this artifact: Regenerate target artifact.)	Sacrifice this artifact: Regenerate target artifact.

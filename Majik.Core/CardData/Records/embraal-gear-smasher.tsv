@@ -1,0 +1,4 @@
+card	line	proved by	text
+Embraal Gear-Smasher	hash	4f16c03b8f10c1cd	
+Embraal Gear-Smasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/3
+Embraal Gear-Smasher	1	family:simple-activation(opponent-damage;{T}%2C Sacrifice an artifact: This creature deals 2 damage to each opponent.)	{T}, Sacrifice an artifact: This creature deals 2 damage to each opponent.

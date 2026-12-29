@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Definitions;
 
@@ -17,6 +18,16 @@ public abstract partial record EffectDef
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Regenerate({who})" : null;
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override BotIntent Intent => BotIntent.Protection;
+
+        internal override bool HasInstructionValue => true;
+
+        internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
+            candidate is Permanent permanent ? RegenerationWorth.For(game, permanent) : null;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Who is Affected.Each each ? RegenerationWorth.ForGroup(game, each, givesUp)
+            : Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
+                ? RegenerationWorth.For(game, permanent) : 0;
 
         internal override ValueTask Resolve(EffectContext context)
         {

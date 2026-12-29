@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prickly Pair	hash	d34d03a7048b1c4d	
+Prickly Pair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Plant Mercenary 2/2
+Prickly Pair	1	family:triggered(watched-event;When ~ enters^ create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.")	When this creature enters, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."

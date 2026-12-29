@@ -1,6 +1,10 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Combat;
+using Majik.Core.CardText.Families;
+using Majik.Core.Layers;
+using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText;
 
@@ -28,9 +32,9 @@ internal static class QuotedAbility
     /// so an apostrophe in a word is no quote. Negative when the phrase ends in no quote.</summary>
     internal static int OpeningOf(string text)
     {
-        if (text.Length == 0) return -1;
-        if (text[^1] == Quote) return text.IndexOf(Quote, StringComparison.Ordinal);
-        if (text[^1] != Inner) return -1;
+        var outer = text.IndexOf(Quote, StringComparison.Ordinal);
+        if (outer >= 0) return outer;
+        if (text.Length == 0 || text[^1] != Inner) return -1;
         var with = text.IndexOf($" with {Inner}", StringComparison.Ordinal);
         var and = text.IndexOf($" and {Inner}", StringComparison.Ordinal);
         if (with >= 0 && (and < 0 || with < and)) return with + " with ".Length;
@@ -42,14 +46,20 @@ internal static class QuotedAbility
     {
         head = join = quoted = "";
         var open = OpeningOf(text);
-        if (open <= 0 || text.Length < open + 2) return false;
+        if (open <= 0 || text.Length < open + 2 || text[open] != text[^1]) return false;
         quoted = text[(open + 1)..^1];
         if (quoted.Contains(Quote, StringComparison.Ordinal) || text[^1] == Inner && OpeningOf(quoted) >= 0) return false;
         var before = text[..open];
-        join = before.EndsWith(" with ", StringComparison.Ordinal) ? "with"
-            : before.EndsWith(" and ", StringComparison.Ordinal) ? "and" : "";
-        if (join.Length == 0) return false;
-        head = before[..^(join.Length + 2)];
+        (join, var length) = before switch
+        {
+            _ when before.EndsWith(" with ", StringComparison.Ordinal) => ("with", " with ".Length),
+            _ when before.EndsWith(" and ", StringComparison.Ordinal) => ("and", " and ".Length),
+            _ when before.EndsWith(". It has ", StringComparison.Ordinal) => ("It has", ". It has ".Length),
+            _ when before.EndsWith(". They have ", StringComparison.Ordinal) => ("They have", ". They have ".Length),
+            _ => ("", 0),
+        };
+        if (length == 0) return false;
+        head = before[..^length];
         return true;
     }
 
@@ -71,7 +81,119 @@ internal static class QuotedAbility
         }
     }
 
-    internal static string Render(FrameDef frame, Seq<CardSubtype> subtypes) => Print(frame, Token(subtypes));
+    internal static QuotedAbilityDef? ReadPermanent(string quoted, Seq<CardSubtype> subtypes,
+        string? name, CardType? extraType, bool legendary, TokenQuoteJoin join)
+    {
+        using var ownScope = LineReadingCache.Current is null ? LineReadingCache.Enter() : null;
+        var cache = LineReadingCache.Current!.TokenQuotes ??= [];
+        var key = (quoted, subtypes, name, extraType, legendary, join);
+        if (!cache.TryGetValue(key, out var read))
+            cache[key] = read = ReadTokenLine(quoted, subtypes, name, extraType, legendary, join);
+        return read;
+    }
+
+    private static QuotedAbilityDef? ReadTokenLine(string quoted, Seq<CardSubtype> subtypes,
+        string? name, CardType? extraType, bool legendary, TokenQuoteJoin join)
+    {
+        // A nested token quote returns to double delimiters when read as its own permanent line.
+        var open = OpeningOf(quoted);
+        var standalone = open >= 0 && quoted[open] == Inner
+            ? string.Concat(quoted.AsSpan(0, open), "\"", quoted.AsSpan(open + 1, quoted.Length - open - 2), "\"")
+            : quoted;
+        var type = (legendary ? "Legendary " : "") + "Token " + (extraType is { } extra ? extra + " " : "") + "Creature";
+        var bearer = new CardEntity
+        {
+            Name = name ?? TokenFactory.UnstatedName(subtypes),
+            TypeLine = $"{type} — {string.Join(' ', subtypes.Select(SubtypeNames.Printed))}",
+            OracleText = standalone,
+        };
+        var lines = PrintedLines.Of(bearer);
+        if (lines is not [_, var line] || line.Text != standalone
+            || DefinitionGenerator.ReadPermanentLine(bearer, line) is not { } read)
+            return null;
+        var reference = read.Reading.Self?.ToLowerInvariant() switch
+        {
+            "this token" => TokenQuoteReference.Token,
+            "this creature" => TokenQuoteReference.Creature,
+            _ => TokenQuoteReference.None,
+        };
+        if (read.Abilities is [TriggeredAbilityDef or ActivatedAbilityDef]) reference = TokenQuoteReference.None;
+        var ability = new QuotedAbilityDef(read.Abilities, join, reference);
+        return ability.CanBind && TryRender(ability) == quoted ? ability : null;
+    }
+
+    internal static string Render(QuotedAbilityDef ability) =>
+        TryRender(ability) ?? throw new InvalidOperationException("The quoted ability has no printed form.");
+
+    private static string? TryRender(QuotedAbilityDef ability)
+    {
+        if (ability.Abilities is [FrameDef frame] && frame is TriggeredAbilityDef or ActivatedAbilityDef)
+            return Print(frame, Token(default));
+
+        var noun = ability.Reference switch
+        {
+            TokenQuoteReference.Token => "token",
+            TokenQuoteReference.Creature => "creature",
+            _ => null,
+        };
+        if (noun is null) return null;
+        return ability.Abilities is [TapManaDef mana]
+            ? SacrificeForManaFamily.Print(mana, "this " + noun)
+            : BlockingRestrictionFamily.Print(ability.Abilities, "This " + noun);
+    }
+
+    internal static string? SourceOf(QuotedAbilityDef quote, DefinitionSourceWriter writer)
+    {
+        var sources = new List<string>(quote.Abilities.Count);
+        foreach (var ability in quote.Abilities)
+        {
+            var source = ability switch
+            {
+                TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
+                AbilityDef.Keyword marker => MarkerSource(marker, writer),
+                _ => NestedSource(ability, writer),
+            };
+            if (source is null) return null;
+            sources.Add(source);
+        }
+
+        var reference = quote.Reference == TokenQuoteReference.None ? "" : $", TokenQuoteReference.{quote.Reference}";
+        writer.Namespaces.Add("Majik.Core.Layers");
+        return $"new QuotedAbilityDef(Seq.Of<AbilityDef>({string.Join(", ", sources)}), TokenQuoteJoin.{quote.Join}{reference})";
+    }
+
+    private static string? MarkerSource(AbilityDef.Keyword marker, DefinitionSourceWriter writer)
+    {
+        var name = marker.Name switch
+        {
+            CombatAbilities.CantBlock => nameof(CombatAbilities.CantBlock),
+            CombatAbilities.Unblockable => nameof(CombatAbilities.Unblockable),
+            CombatAbilities.CanBlockOnlyFlying => nameof(CombatAbilities.CanBlockOnlyFlying),
+            _ => null,
+        };
+        return name is null ? null : writer.Using("Majik.Core.Combat", $"new AbilityDef.Keyword(CombatAbilities.{name})");
+    }
+
+    private static string? NestedSource(AbilityDef ability, DefinitionSourceWriter writer)
+    {
+        try
+        {
+            var call = AbilitySource.Write(writer.CardName, 0, ability, AbilitySource.Writers);
+            if (!call.Call.StartsWith("WithAbility(", StringComparison.Ordinal)) return null;
+            writer.Namespaces.UnionWith(call.Namespaces);
+            return call.Call["WithAbility(".Length..^1];
+        }
+        catch (NotSupportedException)
+        {
+            return ability is ActivatedAbilityDef activation ? LegacyActivationSource(activation, writer) : null;
+        }
+    }
+
+    internal static string? LegacyActivationSource(ActivatedAbilityDef activation, DefinitionSourceWriter writer) =>
+        PumpUntilEndOfTurnFamily.TokenActivationSource(activation, writer);
+
+    internal static string Render(FrameDef frame, Seq<CardSubtype> subtypes) =>
+        frame is QuotedAbilityDef quote ? Render(quote) : Print(frame, Token(subtypes));
 
     // The ability is printed inside quotes, so a quote of its own is a single one.
     private static string Print(FrameDef frame, CardEntity token) =>

@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
@@ -1096,29 +1097,18 @@ public static class TokenFactory
             IsToken = true,
             HasSummoningSickness = true,
         };
-        Permanent abilitySource = token;
-        // CR 111.10 — Eldrazi Spawn tokens are colourless creatures.
+        // CR 111.10, 605.1a. Spawn are colorless and pay by sacrificing their bearer without tapping.
         token.SetTokenColors(Array.Empty<ManaColor>());
-
-        // "Sacrifice this creature: Add {C}." — a sacrifice-cost (no-tap) mana
-        // ability. tapsAsCost:false so summoning sickness / a tapped state
-        // don't gate it; the additionalCostPayer performs the sacrifice
-        // (CR 701.16) inline. canActivateCheck guards against a second
-        // activation once the token has left the battlefield. Same pattern as
-        // Lotus Petal, minus the tap.
-        token.AddAbility(new ManaAbility(
-            source: token,
-            controller: controller,
-            manaGenerated: Majik.Core.ValueObjects.ManaCost.Parse("C"),
-            canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield),
-            additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(abilitySource),
-            tapsAsCost: false) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
+        token.AddAbility(SpawnMana.Plain(token, controller, ColorlessMana, canActivate: null));
 
         // CR 111.1-2 — a token is put onto the battlefield from no zone (#3933).
         ZoneService.PutNewObjectOntoBattlefield(token, controller, zones);
 
         return token;
     }
+
+    private static readonly TapManaDef SpawnMana = new(Seq.Of("{C}"), SacrificeSelf: true, Tap: false);
+    private static readonly ManaCost ColorlessMana = ManaCost.Parse("{C}");
 
     /// <summary>The abilities of a predefined token, bound to
     /// <paramref name="source"/>. An effect reads "you" and its targets from the

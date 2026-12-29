@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viashino Skeleton	hash	afa1d86c96b6e1f4	
+Viashino Skeleton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard Skeleton 2/1
+Viashino Skeleton	1	family:simple-activation(regenerate;{1}{B}%2C Discard a card: Regenerate this creature.)	{1}{B}, Discard a card: Regenerate this creature.

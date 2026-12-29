@@ -98,6 +98,17 @@ public static class SacrificeGain
         var fodder = eligible[0];
         if (concrete.Definition is ActivatedAbilityDef definition)
         {
+            if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
+                && InstructionWorth.OfActivation(concrete, new GameContext(self, players, self, 0, null, liveStack),
+                    permanent => payment.Takes(permanent, 1)) is { } instruction)
+            {
+                aim = instruction.Aim;
+                // Removing one player does not justify sacrificing a blocker that another can kill us through.
+                return aim is Player falling && instruction.Value >= Win
+                    && !EndsWell(falling, CardData.ContextOpponents.Of(players, self).ToList(), self)
+                    ? Win - 1 : instruction.Value;
+            }
+
             if (definition.Effect is EffectDef.Sequence
                 {
                     Steps: [EffectDef.Draw { Count: QuantityDef.SacrificedPower }, EffectDef.Discard discard]

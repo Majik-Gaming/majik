@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ragnar	hash	f8e105532c798c4d	
+Ragnar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Legendary Creature — Human Cleric 2/2
+Ragnar	1	family:simple-activation(regenerate;{G}{W}{U}%2C {T}: Regenerate target creature.)	{G}{W}{U}, {T}: Regenerate target creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Necrogen Censer	hash	c44c9e0c681b94e0	
+Necrogen Censer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Necrogen Censer	1	family:own-entry-counters(;;;;two;charge;it;)	This artifact enters with two charge counters on it.
+Necrogen Censer	2	family:simple-activation(lose-life;{T}%2C Remove a charge counter from this artifact: Target player loses 2 life.)	{T}, Remove a charge counter from this artifact: Target player loses 2 life.

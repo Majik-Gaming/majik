@@ -1,0 +1,4 @@
+card	line	proved by	text
+Onyx Goblet	hash	e049ab1ab1f5a07c	
+Onyx Goblet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact
+Onyx Goblet	1	family:simple-activation(lose-life;{T}: Target player loses 1 life.)	{T}: Target player loses 1 life.

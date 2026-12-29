@@ -174,6 +174,19 @@ public class ManaCost : IEquatable<ManaCost>
     public IReadOnlyList<ManaCost> HybridResolutions() =>
         _hybridResolutions ??= ResolveSpendColors(ResolveHybrid());
 
+    // Only payment searches see these tighter alternatives. The cast and
+    // the receipt keep the original symbols (CR 601.2f, 601.2h).
+    internal ManaCost WithPlanningResolutions(ManaCost[] resolutions)
+    {
+        if (Snow > 0 && Array.Exists(resolutions, resolution => resolution.Snow != Snow))
+            throw new ArgumentException("Planning resolutions must preserve the snow symbols (CR 107.4h).", nameof(resolutions));
+        var goal = (ManaCost)MemberwiseClone();
+        goal._hybridResolutions = Array.AsReadOnly(resolutions);
+        return goal;
+    }
+
+    internal bool HasPlanningResolutions => _hybridResolutions is System.Collections.ObjectModel.ReadOnlyCollection<ManaCost>;
+
     // A payment witness may use the expensive half of a two-brid pip. This bounds
     // units worth keeping during projection; affordability uses CheapestTotal.
     internal int MaximumManaPayment => Math.Max(MinimumTotal, TotalValue);
@@ -587,6 +600,15 @@ public class ManaCost : IEquatable<ManaCost>
     internal ManaCost TimesFixed(int count) => new(
         checked(Generic * count), checked(White * count), checked(Blue * count), checked(Black * count),
         checked(Red * count), checked(Green * count), xSymbols: 0, checked(Colorless * count), checked(Snow * count));
+
+    // After a named unit pays one symbol of an already resolved cost (CR 601.2h).
+    internal ManaCost WithoutSymbol(Payments.CostSymbol symbol) =>
+        new(Generic - (symbol.Kind == Payments.CostSymbolKind.Colored ? 0 : 1),
+            White - (symbol.Color == ManaColor.White ? 1 : 0), Blue - (symbol.Color == ManaColor.Blue ? 1 : 0),
+            Black - (symbol.Color == ManaColor.Black ? 1 : 0), Red - (symbol.Color == ManaColor.Red ? 1 : 0),
+            Green - (symbol.Color == ManaColor.Green ? 1 : 0), 0,
+            Colorless - (symbol.Kind == Payments.CostSymbolKind.Colorless ? 1 : 0),
+            Snow - (symbol.Kind == Payments.CostSymbolKind.Snow ? 1 : 0));
 
     /// <summary>#4094 — the mana in <paramref name="pool"/> as an amount, to
     /// spend with <see cref="RemainingAfterSpending"/>: each colour, its

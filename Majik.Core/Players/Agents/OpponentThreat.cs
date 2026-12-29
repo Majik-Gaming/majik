@@ -42,7 +42,7 @@ public static class OpponentThreat
 
         /// <summary>CR 704.5a — the life this takes is all
         /// <paramref name="player"/> has.</summary>
-        public bool TakesTheLastLife(Player player) => Life > 0 && Life >= player.LifeTotal;
+        public bool TakesTheLastLife(Player player) => OpponentThreat.TakesTheLastLife(player, Life);
 
         /// <summary>CR 704.5c — with the counters <paramref name="player"/>
         /// already has, these are enough.</summary>
@@ -51,6 +51,10 @@ public static class OpponentThreat
 
         public bool Kills(Player player) => TakesTheLastLife(player) || PoisonsOut(player);
     }
+
+    internal static bool TakesTheLastLife(Player player, int amount) => amount > 0 && amount >= player.LifeTotal;
+
+    internal static bool HasLessLife(Player player, Player other) => player.LifeTotal < other.LifeTotal;
 
     /// <summary>The threat <paramref name="opponent"/> is to
     /// <paramref name="self"/>. Always positive for a player still in the game.</summary>

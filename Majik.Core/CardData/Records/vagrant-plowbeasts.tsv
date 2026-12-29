@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vagrant Plowbeasts	hash	ade7c38a8bb5c820	
+Vagrant Plowbeasts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Creature — Beast 6/6
+Vagrant Plowbeasts	1	family:simple-activation(regenerate;{1}: Regenerate target creature with power 5 or greater.)	{1}: Regenerate target creature with power 5 or greater.

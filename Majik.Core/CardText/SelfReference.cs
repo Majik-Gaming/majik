@@ -133,6 +133,9 @@ public static class SelfReference
         if (before.EndsWith("named ", StringComparison.OrdinalIgnoreCase)) return false;
         if (shortened && NameContinuation.IsMatch(after)) return false;
         if (IsATypeWord(name) && (TypeModifier.IsMatch(before) || TypeNoun.IsMatch(after))) return false;
+        // CR 701.1: a name can also be a keyword action. A paragraph that opens with it and names a target next is the
+        // instruction ("Regenerate target creature."): after its own name a card needs a verb before the target.
+        if ((before.IsEmpty || before[^1] == '\n') && after.StartsWith(" target ", StringComparison.Ordinal)) return false;
 
         // CR 207.2c: an ability word labels the paragraph; it is outside the ability's
         // instruction, even when the label includes the source's name.

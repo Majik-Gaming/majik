@@ -56,6 +56,7 @@ public sealed class CountedAmountsInAGameTests
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
         ["Crusader of Odric"] = (8, 8),          // seven creatures and itself
         ["Earth Servant"] = (4, 5),              // Stomping Ground is the Mountain
+        ["Gatherer of Graces"] = (1, 2),        // no Aura
         ["Graceblade Artisan"] = (2, 3),         // no Aura
         ["Grim Strider"] = (3, 3),               // three cards in hand
         ["Liliana's Elite"] = (2, 2),            // one creature card
@@ -67,6 +68,7 @@ public sealed class CountedAmountsInAGameTests
         ["Myr Adapter"] = (1, 1),                // no Equipment
         ["Nim Grotesque"] = (5, 6),              // two artifacts
         ["Nim Lasher"] = (3, 1),                 // two artifacts
+        ["Nim Shambler"] = (4, 1),               // two artifacts
         ["Regal Bunnicorn"] = (9, 9),            // eight nonland permanents and itself
         ["Salvage Slasher"] = (1, 1),            // no artifact card
         ["Majestic Myriarch"] = (16, 16),       // twice seven creatures plus itself

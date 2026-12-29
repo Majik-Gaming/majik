@@ -185,12 +185,22 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         value.StartsWith("that ", StringComparison.Ordinal) && PermanentNoun.Parse(value["that ".Length..]) is not null
         || value.StartsWith("those ", StringComparison.Ordinal) && PermanentNoun.Parse(value["those ".Length..]) is not null;
 
-    // CR 111.3, 201.5: an ability a token is created with calls the token "this token". The words are data only there.
-    private static bool TokenSelfReference(LiteralExpressionSyntax literal, string value) =>
-        value is "This token" or "this token" && literal.Ancestors().OfType<AssignmentExpressionSyntax>().Any(assignment =>
+    // CR 111.3, 201.5: the ability can name its own token, including a name stated in the same token instruction.
+    private bool TokenSelfReference(LiteralExpressionSyntax literal, string value)
+    {
+        var assignment = literal.Ancestors().OfType<AssignmentExpressionSyntax>().FirstOrDefault(assignment =>
             assignment is { Left: IdentifierNameSyntax { Identifier.ValueText: nameof(EffectDef.CreateCreatureTokens.Abilities) },
                 Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax owner } }
             && NamesType(owner.Type, typeof(EffectDef.CreateCreatureTokens)));
+        if (assignment?.Parent is not InitializerExpressionSyntax initializer) return false;
+        return value is "This token" or "this token"
+            || initializer.Expressions.OfType<AssignmentExpressionSyntax>().Any(member => member is
+                {
+                    Left: IdentifierNameSyntax { Identifier.ValueText: nameof(EffectDef.CreateCreatureTokens.Named) },
+                    Right: LiteralExpressionSyntax tokenName,
+                } && tokenName.Token.ValueText == value)
+            && IsPrintedTokenName(CardAt(literal), value);
+    }
 
     // CR 201.5a: an ability an Aura or Equipment gives the object it is attached to calls that object "this creature".
     private static bool BearerReference(LiteralExpressionSyntax literal, string value) =>

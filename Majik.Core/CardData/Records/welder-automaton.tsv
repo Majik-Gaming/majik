@@ -1,0 +1,4 @@
+card	line	proved by	text
+Welder Automaton	hash	8dda9f9cc8334b76	
+Welder Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 2/1
+Welder Automaton	1	family:simple-activation(opponent-damage;{3}{R}: This creature deals 1 damage to each opponent.)	{3}{R}: This creature deals 1 damage to each opponent.

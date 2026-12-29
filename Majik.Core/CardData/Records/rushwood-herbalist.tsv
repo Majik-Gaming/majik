@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rushwood Herbalist	hash	48f8cd2fd68987f0	
+Rushwood Herbalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Spellshaper 2/2
+Rushwood Herbalist	1	family:simple-activation(regenerate;{G}%2C {T}%2C Discard a card: Regenerate target creature.)	{G}, {T}, Discard a card: Regenerate target creature.

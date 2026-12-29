@@ -1,0 +1,5 @@
+card	line	proved by	text
+Panicked Altisaur	hash	5561ebfcb4992155	
+Panicked Altisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dinosaur 4/5
+Panicked Altisaur	1	family:combat-keyword(reach)	Reach
+Panicked Altisaur	2	family:simple-activation(opponent-damage;{T}: This creature deals 2 damage to each opponent.)	{T}: This creature deals 2 damage to each opponent.

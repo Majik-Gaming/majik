@@ -106,6 +106,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
             var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
+            var aimedLoss = words.Own as TargetLifeLossEffectGame;
+            aimedLoss?.Arrange(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             if (words.Pays is { } price) TriggeredLineGames.Fund(game, you, price);
             var counterTarget = words is { Counters: > 0, Subject: "target creature you control" }
@@ -119,9 +121,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
+            var before = aimedLoss is null ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
 
+            if (before is not null) aimedLoss!.Check(game, you, words, [], before, Snapshot.Of(game), firings);
             you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
             you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
             if (counterTarget is not null && words.Counter is { } counter)
@@ -187,11 +191,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
-        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
-            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
+        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
+        {
+            const string selfCast = "When you cast this spell, ";
+            return line.StartsWith(selfCast, StringComparison.Ordinal)
+                && QuotedTokenEvidence.Read(line[selfCast.Length..]) is { } evidence
+                ? QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled)
+                : SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
+        }
         var you = game.Alice;
         if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
         {

@@ -16,6 +16,9 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public abstract partial record EffectDef : IDefinitionData
 {
+    // CR 601.2h. A spell instruction can care how its mana was paid.
+    internal virtual Payments.PaymentPreference? PaymentWish => null;
+
     private protected EffectDef() { }
 
     /// <summary>"Gets +p/+t until end of turn."</summary>
@@ -45,6 +48,11 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
+
+    /// <summary>A public board valuation for this instruction, shared by the bots.</summary>
+    internal virtual bool HasInstructionValue => false;
+    internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;
+    internal virtual int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) => 0;
 
     /// <summary>The public value of this instruction's nondraw results, measured against one card for
     /// <see cref="Players.Agents.DrawReplacementJudge"/>. Draws are counted separately (CR 121.6).</summary>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Queen Brahne	hash	f0780d9f5b69a43f	
+Queen Brahne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Noble 2/1
+Queen Brahne	1	family:prowess(prowess)	Prowess
+Queen Brahne	2	family:triggered(watched-event;Whenever ~ attacks^ create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell^ this token deals 1 damage to each opponent.")	Whenever Queen Brahne attacks, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."

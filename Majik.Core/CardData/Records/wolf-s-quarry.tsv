@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wolf's Quarry	hash	388f39d6762ff367	
+Wolf's Quarry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Wolf's Quarry	1	family:fixed-creature-token-spell(Create three 1/1 green Boar creature tokens with "When this token dies%2C create a Food token.".)	Create three 1/1 green Boar creature tokens with "When this token dies, create a Food token."

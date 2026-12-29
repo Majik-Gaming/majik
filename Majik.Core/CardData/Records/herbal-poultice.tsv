@@ -1,0 +1,4 @@
+card	line	proved by	text
+Herbal Poultice	hash	39fdb3f597f5682c	
+Herbal Poultice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Herbal Poultice	1	family:simple-activation(regenerate;{3}%2C Sacrifice this artifact: Regenerate target creature.)	{3}, Sacrifice this artifact: Regenerate target creature.

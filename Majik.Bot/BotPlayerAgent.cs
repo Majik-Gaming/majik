@@ -287,8 +287,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
         => WrapAsync(() =>
         {
+            if (CastManaDrawPolicy.Choose(ctx, request) is { } preferredPayment) return preferredPayment;
             if (request.FloatingManaPays) return Majik.Core.Payments.PaymentAnswer.Proposed;
-            if (CastManaDrawPolicy.PreferColors(ctx, _self, request) is { } colorful) return colorful;
             var cost = request.Cost.Match;
             Majik.Core.Mana.ManaSpendContext? spend = request.Cost.Spend;
             // CR 601.2g-h — a source the cost itself taps or sacrifices makes
@@ -301,11 +301,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
             var sources = NameSourcesWhenAutoPayCannot(
                 SpendManaTokensIfNeeded(_strategy.PickMana(ctx, _self, request.Mana), cost, spend, spent), cost, spend, spent);
             var preferred = sources.Count == 0 ? Majik.Core.Payments.PaymentAnswer.Proposed : request.AnswerFrom(sources);
-            if (request.Check(preferred) is null) return preferred;
-            if (request.Proposal is not null) return Majik.Core.Payments.PaymentAnswer.Proposed;
-            var payable = request.Context.Search.SelectSourcesAllowing(_self, cost, BotManaPolicy.MadeToBeSpent,
-                spent, spend);
-            return payable is null ? Majik.Core.Payments.PaymentAnswer.Cancelled : request.OrBackOut(request.AnswerFrom(payable));
+            return BotManaPolicy.CompletePayment(request, preferred);
         }, ct);
 
     /// <summary>The floating mana <paramref name="spend"/> may use (all of it

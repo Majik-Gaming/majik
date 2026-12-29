@@ -572,6 +572,14 @@ internal static partial class TriggeredLineGames
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
 
+        if (trigger.What is ObjectFilter.And { A: ObjectFilter.AnyObject, B: ObjectFilter.Not { A: ObjectFilter.IsAToken } })
+        {
+            var pending = game.Services.Triggers.PendingCount;
+            var token = SacrificeEventGame.Fodder(game, you, ObjectFilter.Token);
+            await SacrificeEventGame.Pay(game, you, token);
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), fire => fire.Source == source);
+            await game.ResolveAsync();
+        }
         var fodder = SacrificeEventGame.Fodder(game, you, trigger.What!);
         await SacrificeEventGame.Pay(game, you, fodder);
         if (sourceLeaves) Leave(game, source);

@@ -112,8 +112,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
 
     // The kinds of claimed instruction that the joined games play; another is refused until they play it.
     private static bool HasJoinedGames(EffectDef effect) => effect is
-        EffectDef.DealDamage { Amount: QuantityDef.Fixed or QuantityDef.X }
-        or EffectDef.Destroy
+        EffectDef.DealDamage { Amount: QuantityDef.Fixed or QuantityDef.X } damage && !FixedOpponentDamage.HasShape(damage)
+        || effect is EffectDef.Destroy
         or EffectDef.Exile
         or EffectDef.ReturnToOwnersHand
         or EffectDef.ModifyPt { Power: QuantityDef.Fixed or QuantityDef.Negated, Toughness: QuantityDef.Fixed or QuantityDef.Negated }

@@ -24,6 +24,7 @@ public sealed class TokensTogetherInAGameTests
     [Theory]
     [InlineData("create a 1/1 white Bird creature token with flying and vigilance and a 2/2 green Wolf creature token")]
     [InlineData("create a 1/1 green Snake creature token with \"When this token dies, create a 1/1 black Rat creature token.\" and a Treasure token")]
+    [InlineData("create a 1/1 green Pest creature token with \"When this token dies, you gain 1 life.\" and a Treasure token")]
     public void TheReaderKeepsKeywordConjunctionsAndQuotedPunctuationInTheirOwnClause(string words)
     {
         var grammar = Grammar.Engine.Start();

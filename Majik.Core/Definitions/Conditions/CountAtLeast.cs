@@ -12,6 +12,9 @@ public abstract partial record ConditionDef
     {
         internal override bool AsksTheSource => Count.NeedsCastValues;
 
+        internal Payments.PaymentPreference? PaymentWish(bool unless = false) =>
+            Count.PaymentWish is { } wish ? unless ? wish with { AtMost = Minimum - 1 } : wish with { AtLeast = Minimum } : null;
+
         internal override bool Holds(EffectContext context) => Count.Evaluate(context) >= Minimum;
 
         internal override bool Holds(Permanent source, Player you) => Count.OnSource(source, you) >= Minimum;

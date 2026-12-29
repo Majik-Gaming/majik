@@ -165,6 +165,9 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        if (InstructionWorth.ActivationGain(ability, ctx) is { } instruction)
+            return weights.HandSize * instruction / CreatureSacrificeActivationPolicy.PointsPerCard;
+
         if (RevealDamageActivationPolicy.Worth(ability, ctx) is { } reveal)
             return reveal ? weights.Tempo : 0;
 
