@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shambling Attendants	hash	b7a894737aee0344	
+Shambling Attendants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{B} Creature — Zombie 3/5
+Shambling Attendants	1	family:convoke(delve)	Delve
+Shambling Attendants	2	family:combat-keyword(deathtouch)	Deathtouch

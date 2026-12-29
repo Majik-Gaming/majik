@@ -115,12 +115,13 @@ public static class TotalCostPayments
     [
         new("Delve", "CR 702.66a", "exile", "cards from your graveyard", FromGraveyard: true,
             (spell, caster) => GraveyardExileCostPolicy.LeastValuableFirst(
-                caster.Zones.Graveyard.GetCards().Where(c => !ReferenceEquals(c, spell))),
-            _ => true,
+                caster.Zones.Graveyard.GetCards().Where(c => c is not Permanent { IsToken: true } && !ReferenceEquals(c, spell)))
+                .OrderBy(DelveResourceRank).ToArray(),
+            card => DelveResourceRank(card) == 0,
             (spell, chosen) => new DelveCost(spell, chosen)),
         new("Improvise", "CR 702.126a", "tap", "untapped artifacts you control", FromGraveyard: false,
-            (_, caster) => CheapestToTapFirst(ImproviseAdditionalCost.AvailableArtifacts(caster)),
-            TappingCostsNothing,
+            (_, caster) => CheapestToTapFirst(ImproviseAdditionalCost.AvailableArtifacts(caster), preserveBlockers: true),
+            card => card is Permanent permanent && TapRank(permanent, preserveBlockers: true) == 0,
             (spell, chosen) => new ImproviseAdditionalCost(spell, chosen.OfType<Permanent>().ToList())),
         new("Convoke", "CR 702.51a", "tap", "untapped creatures you control", FromGraveyard: false,
             (_, caster) => CheapestToTapFirst(ConvokeAdditionalCost.AvailableCreatures(caster)),
@@ -138,18 +139,30 @@ public static class TotalCostPayments
         ArgumentNullException.ThrowIfNull(spell);
         if (caster is not null && LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
             return Kinds.Where(kind => characteristics.HasKeyword(kind.Keyword)).ToList();
-        var keywords = spell.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
-        if (keywords.Count == 0) return [];
-        return Kinds.Where(kind => keywords.Any(k => string.Equals(k, kind.Keyword, StringComparison.OrdinalIgnoreCase))).ToList();
+        var abilities = spell.Abilities;
+        List<TotalCostPaymentKind>? found = null;
+        for (var kindIndex = 0; kindIndex < Kinds.Count; kindIndex++)
+        {
+            var kind = Kinds[kindIndex];
+            for (var i = 0; i < abilities.Count; i++)
+            {
+                if (abilities[i] is not KeywordAbility marker
+                    || !marker.Keyword.Equals(kind.Keyword, StringComparison.OrdinalIgnoreCase)) continue;
+                (found ??= []).Add(kind);
+                break;
+            }
+        }
+        return found is not null ? found : Array.Empty<TotalCostPaymentKind>();
     }
 
-    internal static bool HasConvoke(ICard spell, Player caster)
+    internal static bool HasConvoke(ICard spell, Player caster) => HasKind(spell, caster, "Convoke");
+
+    internal static bool HasKind(ICard spell, Player caster, string keyword)
     {
-        const string convoke = "Convoke";
         if (LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
-            return characteristics.HasKeyword(convoke);
+            return characteristics.HasKeyword(keyword);
         foreach (var ability in spell.Abilities)
-            if (ability is KeywordAbility marker && marker.Keyword.Equals(convoke, StringComparison.OrdinalIgnoreCase))
+            if (ability is KeywordAbility marker && marker.Keyword.Equals(keyword, StringComparison.OrdinalIgnoreCase))
                 return true;
         return false;
     }
@@ -236,13 +249,12 @@ public static class TotalCostPayments
     /// then with a tap of another permanent and a source made to be spent
     /// as well (<see cref="BotManaPolicy.MayTapOrSpend"/>).</param>
     internal static async Task<IReadOnlyList<IPaysPartOfTotal>> ChooseAsync(
-        ICard spell, Player caster, IPlayerAgent agent, GameContext ctx, TotalCost total,
+        ICard spell, Player caster, GameContext ctx, TotalCost total,
         IEnumerable<IAdditionalCost>? already, IAlternativeCost? alternative,
-        PaymentContext payment, CancellationToken ct)
+        PaymentContext payment, CancellationToken ct, IReadOnlySet<ObjectRef>? graveyardBeforeMana = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(agent);
         ArgumentNullException.ThrowIfNull(total);
 
         var result = new List<IPaysPartOfTotal>();
@@ -250,11 +262,12 @@ public static class TotalCostPayments
         if (kinds.Count == 0) return result;
 
         var carried = (already ?? []).OfType<IPaysPartOfTotal>().ToList();
-        var rest = Remaining(total.Mana, carried);
+        var rest = graveyardBeforeMana is null ? Remaining(total.Mana, carried) : total.ManaToPay;
         var used = new HashSet<ICard>(carried.SelectMany(p => p.PaidWith), ReferenceEqualityComparer.Instance);
         // A kind chosen already is a caller that names the payment itself.
         var toAsk = kinds.Where(kind =>
         {
+            if (graveyardBeforeMana is not null) return kind.FromGraveyard;
             var built = kind.Build(spell, []).GetType();
             return !carried.Any(p => p.GetType() == built);
         }).ToList();
@@ -269,11 +282,16 @@ public static class TotalCostPayments
             var candidates = Available(kind, spell, caster, used, total.Spend);
             var eligible = rest.PlainGeneric > 0 ? candidates
                 : candidates.Where(c => kind.Build(spell, [c]).ManaPaid(rest) >= 1).ToList();
-            var most = Math.Min(kind.Build(spell, eligible).ManaPaid(rest), Math.Max(0, candidates.Count - KeptBack(kind, alternative)));
+            var available = Math.Max(0, candidates.Count - KeptBack(kind, alternative));
+            if (graveyardBeforeMana is not null)
+                eligible = eligible.OfType<Card>().Where(c => !graveyardBeforeMana.Contains(c.Ref)).Cast<ICard>().ToList();
+            var most = Math.Min(kind.Build(spell, eligible).ManaPaid(rest), available);
             if (eligible.Count == 0 || most <= 0) continue;
 
-            var recommended = Recommend(spell, caster, total, alternative, payment, toAsk.Skip(at).ToList(),
-                rest, used, result.SelectMany(p => p.PaidWith).ToList(), candidates);
+            var recommended = graveyardBeforeMana is null
+                ? Recommend(spell, caster, total, alternative, payment, toAsk.Skip(at).ToList(),
+                    rest, used, result.SelectMany(p => p.PaidWith).ToList(), candidates)
+                : eligible.Where(kind.IsFree).Take(most).ToList();
             var request = new ChoiceRequest(
                 ChoiceKind.PickN,
                 $"{kind.Keyword}: choose up to {most} {kind.Objects} to {kind.Action}. "
@@ -289,7 +307,7 @@ public static class TotalCostPayments
                 PaysPartOfTotal = new TotalCostPaymentHint(recommended, kind, spell, rest),
             };
 
-            var picks = await Majik.Core.Decisions.AgentDecisions.Of(agent)
+            var picks = await payment.Decisions!
                 .Ask(Majik.Core.Decisions.DeclarativeChoice.Of(caster, ctx, request), ct).ConfigureAwait(false);
 
             // In the offered order, so the same answer always pays the same way.
@@ -372,22 +390,28 @@ public static class TotalCostPayments
             parts);
     }
 
-    // Tapping it costs a bot nothing: it has no ability to activate, and it is
-    // not a creature that could attack this turn.
+    // Keep cards with an ability that works in the graveyard (CR 113.6) longest,
+    // then creatures the caster can bring back.
+    internal static int DelveResourceRank(ICard card) =>
+        GraveyardHateActivationPolicy.HasGraveyardAbility(card) ? 2
+            : CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature) ? 1 : 0;
+
+    // A creature that cannot attack can convoke beside the mana reserved
+    // for the next spell. Improvise also accounts for its value as a blocker.
     private static bool TappingCostsNothing(ICard card) =>
         card is Permanent p && TapRank(p) == 0;
 
-    private static IReadOnlyList<ICard> CheapestToTapFirst(IEnumerable<Permanent> permanents) =>
+    private static IReadOnlyList<ICard> CheapestToTapFirst(IEnumerable<Permanent> permanents, bool preserveBlockers = false) =>
         permanents.Select((p, index) => (p, index))
-            .OrderBy(t => TapRank(t.p)).ThenBy(t => t.index)
+            .OrderBy(t => TapRank(t.p, preserveBlockers)).ThenBy(t => t.index)
             .Select(t => (ICard)t.p).ToList();
 
-    // 0: nothing lost by tapping it. 1: an attacker or an ability's source.
+    // 0: nothing lost by tapping it. 1: an attacker, blocker or ability's source.
     // 2: a mana source (tapping it for mana pays as much or more).
-    internal static int TapRank(Permanent p)
+    internal static int TapRank(Permanent p, bool preserveBlockers = false)
     {
         if (p.Abilities.OfType<IManaAbility>().Any()) return 2;
-        if (p.IsEffectivelyCreature() && !p.HasSummoningSickness) return 1;
+        if (p.IsEffectivelyCreature() && (preserveBlockers || !p.HasSummoningSickness)) return 1;
         return p.Abilities.OfType<IActivatedAbility>().Any() ? 1 : 0;
     }
 

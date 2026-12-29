@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bring Down	hash	e139f851efbb1789	
+Bring Down	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Bring Down	1	family:convoke(assist)	Assist
+Bring Down	2	family:targeted-removal-spell(destroy;target creature with power 4 or greater)	Destroy target creature with power 4 or greater.

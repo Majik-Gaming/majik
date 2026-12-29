@@ -105,7 +105,7 @@ public static class MarchOfWretchedSorrowFactory
     /// <summary>
     /// Build the reusable <see cref="MarchAdditionalCost"/> for this
     /// spell with the caller-selected hand cards. Mirrors
-    /// <see cref="KappaCannoneerFactory.BuildAdditionalCost"/> for
+    /// <see cref="Majik.Core.Costs.TotalCostPayments"/> for
     /// Improvise. Pass an empty list when the caster declines the
     /// optional cost (the spell still casts at full {X}{B}).
     /// </summary>

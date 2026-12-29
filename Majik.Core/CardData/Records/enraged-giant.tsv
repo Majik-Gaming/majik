@@ -1,0 +1,5 @@
+card	line	proved by	text
+Enraged Giant	hash	b7c6bafc820b7a84	
+Enraged Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Giant 4/4
+Enraged Giant	1	family:convoke(improvise)	Improvise
+Enraged Giant	2	family:combat-keyword(trample;haste)	Trample, haste

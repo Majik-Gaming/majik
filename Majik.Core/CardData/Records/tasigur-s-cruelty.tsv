@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tasigur's Cruelty	hash	f72ecf09405f949b	
+Tasigur's Cruelty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Sorcery
+Tasigur's Cruelty	1	family:convoke(delve)	Delve
+Tasigur's Cruelty	2	family:spell-instruction(players-discard;each opponent discards two cards)	Each opponent discards two cards.

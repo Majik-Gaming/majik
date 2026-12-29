@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tombstalker	hash	90687b6fb6d17cdb	
+Tombstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B}{B} Creature — Demon 5/5
+Tombstalker	1	family:combat-keyword(flying)	Flying
+Tombstalker	2	family:convoke(delve)	Delve

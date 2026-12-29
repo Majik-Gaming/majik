@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///   payment substitution is owned by
 ///   <see cref="Majik.Core.Costs.DelveCost"/> +
 ///   <see cref="SpellCastFlow"/>. Bot discovery via
-///   <see cref="Majik.Core.Players.Agents.DelveAltCostProbe"/>.
+///   <see cref="Majik.Core.Costs.TotalCostPayments"/>.
 /// - <b>Variable X</b>: <see cref="SpellDefinition.HasVariableX"/> is true
 ///   so <see cref="SpellCastFlow"/> prompts for an X choice, which the
 ///   effect reads from <see cref="ChosenSpellParams.X"/>.

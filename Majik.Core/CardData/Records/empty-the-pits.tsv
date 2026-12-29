@@ -1,0 +1,5 @@
+card	line	proved by	text
+Empty the Pits	hash	b021375a54a0435c	
+Empty the Pits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X}{B}{B}{B}{B} Instant
+Empty the Pits	1	family:convoke(delve)	Delve
+Empty the Pits	2	family:spell-instruction(variable-token-batch;create X tapped 2/2 black Zombie creature tokens)	Create X tapped 2/2 black Zombie creature tokens.

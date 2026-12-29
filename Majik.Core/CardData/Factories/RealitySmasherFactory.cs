@@ -96,7 +96,7 @@ public static class RealitySmasherFactory
     /// via <see cref="DiscardACardCost"/>; the mana portion is
     /// <see cref="ManaCost.Zero"/>. <see cref="WardEffect.Resolve"/> charges
     /// the discard when an opponent's spell targets Reality Smasher (same
-    /// posture as <see cref="KappaCannoneerFactory.BuildWardEffect"/>'s mana
+    /// posture as <see cref="Majik.Core.Keywords.WardEffect"/>'s mana
     /// ward).
     /// </summary>
     public static WardEffect BuildWardEffect(Creature card) =>

@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests;
 /// the command zone, a creature that cannot enter, an entry that is replaced).
 /// </summary>
 [Trait("NotAGuard", "plays named cards")]
+[WholeCards.OwnCardRows("one object of a simultaneous move goes elsewhere and the others still arrive together")]
 public sealed class MoveTogetherCardsInAGameTests
 {
     private static TestGame Table(int seats, string[] library, string[]? opponents = null, string[]? commanders = null)

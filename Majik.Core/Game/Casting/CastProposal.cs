@@ -119,7 +119,15 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// alone for a harness's cast.</summary>
     public TotalCost? ToPay { get; init; }
 
+    internal Assist.Helper? Assisting { get; init; }
+
+    internal ValueObjects.ManaCost? BeforeAssist { get; init; }
+
+    internal PaymentReceipt? Assistance { get; init; }
+
     public PaymentPlan Plan { get; init; } = PaymentPlan.Empty;
+
+    internal IReadOnlySet<ObjectRef>? GraveyardBeforeMana { get; init; }
 
     /// <summary>The mana abilities activated for it.</summary>
     public ProducedMana? Mana { get; init; }

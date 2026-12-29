@@ -100,7 +100,9 @@ public sealed class DelveCost : IPaysPartOfTotal
         var seen = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var c in Chosen)
         {
-            if (c == null) return false;
+            // CR 111.6 — a token can be in the graveyard before the next
+            // state-based check (CR 704.5d), but it never counts as a card.
+            if (c is null or Permanent { IsToken: true }) return false;
             if (c.Zone != ZoneType.Graveyard) return false;
             if (!ReferenceEquals(c.Owner, caster)) return false;
             if (!seen.Add(c)) return false;

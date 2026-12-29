@@ -1,0 +1,7 @@
+card	line	proved by	text
+Herald of Anguish	hash	62d132763f650fdd	
+Herald of Anguish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Demon 5/5
+Herald of Anguish	1	family:convoke(improvise)	Improvise
+Herald of Anguish	2	family:combat-keyword(flying)	Flying
+Herald of Anguish	3	family:triggered(watched-event;At the beginning of your end step^ each opponent discards a card.)	At the beginning of your end step, each opponent discards a card.
+Herald of Anguish	4	family:pump-activation(target;{1}{B}%2C Sacrifice an artifact: Target creature gets -2/-2 until end of turn.)	{1}{B}, Sacrifice an artifact: Target creature gets -2/-2 until end of turn.

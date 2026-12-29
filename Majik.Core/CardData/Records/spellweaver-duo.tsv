@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spellweaver Duo	hash	f145cd0b595e0269	
+Spellweaver Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Human Wizard 4/4
+Spellweaver Duo	1	family:convoke(assist)	Assist
+Spellweaver Duo	2	family:triggered(watched-event;When ~ enters^ you may return target tapped creature to its owner's hand.)	When this creature enters, you may return target tapped creature to its owner's hand.

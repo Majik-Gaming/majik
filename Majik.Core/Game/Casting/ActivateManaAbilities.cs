@@ -24,6 +24,20 @@ namespace Majik.Core.Game.Casting;
 /// </summary>
 internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, CastStageContext>, ICastStage
 {
+    Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct) =>
+        proposal.Payment is not null && proposal.Total is { Mana.PlainGeneric: > 0 } && Assist.Has(proposal.Card)
+            ? RunWithAssistAsync(proposal, context, ct)
+            : RunAsync(proposal, context, ct);
+
+    private async Task<CastProposal> RunWithAssistAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct)
+    {
+        var helper = await Assist.PrepareAsync(proposal, context, ct).ConfigureAwait(false);
+        return await RunAsync(helper is null ? proposal : proposal with { Assisting = helper }, context, ct)
+            .ConfigureAwait(false);
+    }
+
     protected override CastProposal Activated(CastProposal proposal, ProducedMana mana) => proposal with { Mana = mana };
 
     protected override void Recheck(CastProposal proposal, CastStageContext context)
@@ -47,7 +61,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
 
         // CR 702.51a / 702.66a / 702.126a — what pays part of the locked-in total.
         var parts = await TotalCostPayments.ChooseAsync(
-            card, caster, agent, ctx, proposal.Total!, proposal.Additional, alternative, paymentContext, ct).ConfigureAwait(false);
+            card, caster, ctx, proposal.Total!, proposal.Additional, alternative, paymentContext, ct).ConfigureAwait(false);
         var additional = proposal.Additional.AddRange(parts);
         var total = proposal.Total!.PaidWith(parts);
         if (parts.Count > 0) total = total.WithSpend(CastSpend.For(card, caster, alternative, additional, proposal.X));
@@ -55,7 +69,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         if (!total.PaidAnotherWay.IsEmpty)
             total = await ChooseManaRemainderAsync(total, card, context, paymentContext, ct).ConfigureAwait(false);
 
-        var cost = total;
+        var cost = proposal.Assisting is null ? total
+            : await Assist.PlanCasterManaAsync(proposal, context, total, paymentContext, ct).ConfigureAwait(false);
         var plan = PaymentPlan.Empty;
         if (payment is null)
         {
@@ -86,7 +101,13 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             Total = total,
             Context = paymentContext,
             ToPay = cost.WithComponents(additional),
+            BeforeAssist = proposal.Assisting is null ? null : total.ManaToPay,
             Plan = plan,
+            GraveyardBeforeMana = !plan.Activations.IsEmpty && cost.ManaToPay.PlainGeneric > 0
+                && !proposal.Additional.Exists(part => part is DelveCost)
+                && TotalCostPayments.HasKind(card, caster, "Delve")
+                ? caster.Zones.Graveyard.GetCards().OfType<Card>().Select(c => c.Ref).ToHashSet()
+                : null,
         }, cost);
     }
 
@@ -155,7 +176,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         return lowest;
     }
 
-    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total)
+    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total, bool allowAssist = true,
+        Func<Player, bool>? useHelper = null)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         var spend = total.Spend;
@@ -169,6 +191,19 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         return false;
 
         bool CanFinish(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
+        {
+            if (WithCaster(left, already)) return true;
+            if (!allowAssist || left.PlainGeneric == 0 || !Assist.Has(card)) return false;
+            foreach (var helper in context.Game.AllPlayers)
+            {
+                if (helper == caster || !helper.IsInGame || useHelper?.Invoke(helper) == false) continue;
+                var share = Assist.MostAvailable(helper, total, left.PlainGeneric, publicSources: useHelper is not null);
+                if (share > 0 && WithCaster(Assist.Remaining(left, share), already)) return true;
+            }
+            return false;
+        }
+
+        bool WithCaster(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
         {
             if (context.Mana.CanPayOrAnnounceManually(Matched(total, left), spend)) return true;
             // CR 601.2g-h — some objects, each paying for one mana, leave what
@@ -246,10 +281,6 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     {
         if (PartPaymentProblem(total) is { } why)
             throw new InvalidOperationException($"Cannot cast {card.Name}: {why}");
-        // The number delve exiles, for a permanent that counts them as it
-        // enters (Murktide Regent).
-        foreach (var part in total.PaidAnotherWay)
-            if (part is DelveCost delve && card is Card concrete) concrete.SetPendingDelveExiledCount(delve.ReductionAmount);
     }
 
     private static string? PartPaymentProblem(TotalCost total)

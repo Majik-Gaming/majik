@@ -119,7 +119,7 @@ public static class KeywordEnforcement
             Keywords.StormHelper.Keyword,
         ],
         [CostReduction] = ["Affinity"],
-        [TotalCostPayment] = ["Convoke"],
+        [TotalCostPayment] = ["Assist", "Convoke", "Delve", "Improvise"],
         [ProtectionRule] = ["Protection"],
         [CyclingAbility] = ["Cycling"],
         [EquipAbility] = ["Equip"],
@@ -168,6 +168,8 @@ public static class KeywordEnforcement
                 .Any(t => string.Equals(t.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
             CostReduction => card.Abilities.OfType<CostModifierAbility>()
                 .Any(r => string.Equals(r.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
+            TotalCostPayment when family.Equals(Game.Casting.Assist.Keyword, StringComparison.OrdinalIgnoreCase) =>
+                Game.Casting.Assist.Has(card),
             TotalCostPayment => TotalCostPayments.KindsOn(card)
                 .Any(kind => string.Equals(kind.Keyword, family, StringComparison.OrdinalIgnoreCase)),
             ProtectionRule => HasEveryQuality(card, keyword),

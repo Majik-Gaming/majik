@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the remainder go to the graveyard. The same dig-selection posture as the
 ///   shared
 ///   <see cref="Majik.Core.CardData.SpellTemplates.Templates.Library.LibrarySpellFactory"/>
-///   look-K helper / <see cref="DigThroughTimeFactory"/>: the deterministic
+///   look-K helper: the deterministic
 ///   first-K-to-hand pick (bots auto-pick; UI clients build the selector). When
 ///   fewer than 2X cards were looked at, you put as many as you can into your
 ///   hand (up to X) and the rest into the graveyard.
