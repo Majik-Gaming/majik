@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckValidation;
@@ -46,6 +47,12 @@ public sealed class LineZeroIsClaimedOnlyByTheCharacteristicsProof
             }
         }
         CharacteristicsInAGameTests.NotYet.Keys.Should().BeSubsetOf(CharacteristicsInAGameTests.AllCards());
+        var method = nameof(CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost);
+        Type[] halves = [typeof(CharacteristicsInAGameTests), typeof(CharacteristicsInAGameTestsSecondHalf)];
+        halves.SelectMany(type => ProofCases.Of(type.GetMethod(method)!, null, $"{type.Name}.{method}"))
+            .Select(row => (string)row[0]).OrderBy(card => card, StringComparer.Ordinal)
+            .Should().Equal(CharacteristicsInAGameTests.Claims(),
+                "the two characteristics theories must play each claimed card once");
         // #4334: no hand-edited count; one entry per card, sorted, each with its item.
         var keys = CharacteristicsInAGameTests.NotYet.Keys.ToList();
         keys.Should().Equal(keys.OrderBy(k => k, StringComparer.Ordinal), "one entry per card, sorted, so parallel edits merge");

@@ -26,3 +26,5 @@ Majik.TestSupport/CardFilter.cs	Majik.Core.Tests	class	CardFilterTests	1	Project
 Majik.TestSupport/CardFilter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ExceptionInventoryTests	1	Project item 354202753: the card filter
 Majik.TestSupport/GuardSweep.cs	Majik.Core.Tests	class	CardFilterTests	1	Project item 354202753: the card filter
 Majik.TestSupport/GuardSweep.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ExceptionInventoryTests	1	Project item 354202753: the card filter
+Majik.Core.Api.Tests/DeckValidation/CharacteristicsInAGameTests*.cs	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTests	-	Both halves use the same characteristics proof
+Majik.Core.Api.Tests/DeckValidation/CharacteristicsInAGameTests*.cs	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTestsSecondHalf	-	Both halves use the same characteristics proof
