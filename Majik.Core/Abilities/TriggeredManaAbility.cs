@@ -198,6 +198,6 @@ internal sealed record ManaFiring(Player Controller, Player Recipient, Player Ch
     IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider, bool DealsDamageToPayer = false)
 {
     internal IReadOnlyList<ManaUnit> Units(ManaCost output) =>
-        ManaUnit.Of(output, Source, Duration, Restriction, snow: ManaUnit.IsSnowSource(Card, Recipient.Game, Source),
-            treasure: ManaUnit.IsTreasureSource(Card, Source));
+        ManaUnit.Of(output, Source, Duration, Restriction, rider: null, snow: ManaUnit.IsSnowSource(Card, Recipient.Game, Source),
+            treasure: ManaUnit.IsTreasureSource(Card, Source), producer: Card, game: Recipient.Game);
 }

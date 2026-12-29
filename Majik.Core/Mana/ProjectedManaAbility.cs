@@ -58,7 +58,7 @@ internal sealed class ProjectedManaAbility(IManaAbility ability, ManaBundle bund
     {
         if (output is ProjectedManaAbility projected)
             return projected.Restricted ? new ProjectedManaAbility(projected.Ability, projected.Bundle, spend, projected.ChoiceIndex ?? 0) : projected;
-        return spend.Permits(output.SpendRestriction) ? output
+        return spend.Permits(SpendRestriction.ForAbilityOutput(output)) ? output
             : new ProjectedManaAbility(output, new ManaBundle(UnitsOf(output), []), spend, 0);
     }
 
@@ -150,7 +150,9 @@ internal sealed class ProjectedManaAbility(IManaAbility ability, ManaBundle bund
             if (selectedOutput != null && selectedOutput != output) continue;
             if (bundle.Choices.Count == 0 && bundle.Units.SequenceEqual(original))
             {
-                if (selectedOutput is null && (spend is null || spend.Value.Permits(ability.SpendRestriction)))
+                if (selectedOutput is null && (spend is null || (original.Count == 0
+                    ? spend.Value.Permits(SpendRestriction.ForAbilityOutput(ability))
+                    : original[0].CanSpendOn(spend.Value))))
                     yield return ability;
                 else if (includeFeeders && selectedOutput is null)
                     yield return new ProjectedManaAbility(ability, bundle, spend, output);

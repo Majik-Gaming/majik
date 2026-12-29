@@ -113,9 +113,13 @@ public sealed record ManaUnit(
     public static IReadOnlyList<ManaUnit> Of(
         ManaCost produced, ObjectRef source, ManaDuration lasts,
         SpendRestriction? restriction = null, ManaRider? rider = null, bool snow = false,
-        bool treasure = false)
+        bool treasure = false) => Of(produced, source, lasts, restriction, rider, snow, treasure, null, null);
+
+    internal static IReadOnlyList<ManaUnit> Of(ManaCost produced, ObjectRef source, ManaDuration lasts,
+        SpendRestriction? restriction, ManaRider? rider, bool snow, bool treasure, object? producer, Game.Game? game)
     {
         ArgumentNullException.ThrowIfNull(produced);
+        restriction = restriction?.ForProduction(source, producer, game);
         var units = new List<ManaUnit>(produced.White + produced.Blue + produced.Black + produced.Red + produced.Green + produced.Generic);
         Add(ManaColor.White, produced.White);
         Add(ManaColor.Blue, produced.Blue);

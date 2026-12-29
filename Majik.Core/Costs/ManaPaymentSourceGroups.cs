@@ -84,7 +84,8 @@ public sealed partial class ManaPaymentResolver
     private static List<SpendRestriction> RestrictionsOf(IEnumerable<IManaAbility> feeders, ManaPool opening) =>
         opening.Units.Select(u => u.Restriction)
             .Concat(feeders.SelectMany(ProjectedManaAbility.UnitsOf).Select(u => u.Restriction))
-            .Concat(feeders.Where(ManaPaymentState.HasVariableOutput).Select(a => ManaPaymentState.BaseAbility(a).SpendRestriction))
+            .Concat(feeders.Where(ManaPaymentState.HasVariableOutput)
+                .Select(a => SpendRestriction.ForAbilityOutput(ManaPaymentState.BaseAbility(a))))
             .OfType<SpendRestriction>().Distinct().ToList();
 
     // A token matched by identity may read what changes: its equal reads the same.
