@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SacredFoundry", "name": "Sacred Foundry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Plains"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

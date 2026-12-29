@@ -386,27 +386,7 @@ public static class OracleLandActivatedAbilityBinder
 
     private static async ValueTask FetchEffectAsync(Player controller, CardSubtype subtypeA, CardSubtype subtypeB, ResolutionContext ctx)
     {
-        // CR 701.19a / CR 701.19c — gather the legal candidates (lands whose
-        // subtypes include either of the two basics the fetchland names), let
-        // the controller's agent pick one, then route the chosen card to the
-        // battlefield via ZoneService so ETB triggers + ETB-tapped
-        // replacements fire on the tutored land (Underground Mortuary surveil,
-        // shock-land "may pay 2 life or enters tapped", bounce-land bounce,
-        // Amulet of Vigor untap).
-        //
-        // Pre-fix this method called FirstOrDefault + raw zone mutation:
-        //   * AgentRegistry was never consulted, so the engine silently
-        //     auto-picked the first match. The human user saw their fetchland
-        //     resolve without ever being asked which land to fetch — even
-        //     after PR #1003 wired AgentRegistry on the GameFacade. The
-        //     fetchland production path went through THIS binder, not through
-        //     FetchLandCycleFactory (which DOES consult the agent), so the
-        //     prompt never fired at the live table.
-        //   * Raw Library.RemoveCard / Battlefield.AddCard bypassed
-        //     ZoneService.MoveCard, so CardMovedEvent never published and no
-        //     ETB replacement / trigger ran on the tutored land.
-        //
-        // Both paths now match FetchLandCycleFactory.TutorLandToBattlefield.
+        // Rules 305.6 and 701.23b. Either basic land type qualifies, including on a nonbasic land.
         var candidates = controller.Zones.Library
             .GetCards()
             .Where(c => CurrentCharacteristics.HasType(c, CardType.Land)
@@ -421,23 +401,7 @@ public static class OracleLandActivatedAbilityBinder
 
         if (pick != null)
         {
-            // CR 603.6a / CR 614 — route the Library → Battlefield move through
-            // ZoneService when a live service is registered so the tutored land's
-            // CardMovedEvent fires (drives bounce-land bounce + Amulet of Vigor
-            // untap) and ETB-tapped replacements (shock lands paying 2 life,
-            // bounce/surveil lands always tapped) run. Falls back to raw zone
-            // mutation for the no-service test paths.
-            //
-            // Use the ASYNC move so the ResolutionContext (carrying the
-            // searching player's seat agent, threaded from the StackResolver)
-            // reaches a PROMPTING ETB replacement: a fetched shock land's "you
-            // may pay 2 life" must consult the agent (ShockLandReplacement
-            // .ReplaceAsync) exactly like the play-from-hand path. The sync
-            // MoveCard routes through ShockLandReplacement.Replace, which (per
-            // CR 614.1c) cannot await a prompt and silently declines (enters
-            // tapped) — THAT was the live bug: fetching a shock land never
-            // asked the human. FetchLandCycleFactory (test-only) already used
-            // the async move; the live binder path did not.
+            // Rules 603.6a and 614.12a. Await entry so replacements can ask the searcher and triggers see the move.
             var zones = ZoneServiceRegistry.Get(controller);
             if (zones != null)
             {
@@ -453,9 +417,7 @@ public static class OracleLandActivatedAbilityBinder
             }
         }
 
-        // CR 701.19c — "then shuffle." Route through the shared library-shuffle
-        // helper for parity with FetchLandCycleFactory. Shuffles whether or
-        // not a card was actually found.
+        // Rules 701.23b and 701.24a. An empty or declined search still shuffles.
         Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(controller, "fetch-land");
     }
 }

@@ -54,20 +54,15 @@ namespace Majik.Core.CardData.Factories;
 ///         the controller's life is reduced by 3 via
 ///         <see cref="Player.LoseLife"/> (CR 118.8) and the land enters
 ///         untapped. On a "no" / no-agent / agent-throw the land enters
-///         tapped (decline path matches <see cref="ShockLandCycleFactory"/>'s
-///         posture).</item>
+///         tapped.</item>
 ///     </list>
 /// - Single-arg dispatcher path: no <see cref="ReplacementBus"/> wired —
-///   the ETB replacement is omitted (shape-only posture matching
-///   <see cref="ShockLandCycleFactory"/>'s no-bus overload). The land
-///   enters untapped on that path; the full overload registers the
-///   replacement when the bus is supplied.
+///   this path omits the entry replacement. The full overload registers it when supplied with a bus.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Life-payment event provenance</b>: the 3-life payment runs through
 ///   <see cref="Player.LoseLife"/>, not a dedicated <c>LifePaidEvent</c>.
-///   "Whenever a player pays life" triggers don't see this payment — same
-///   simplification <see cref="ShockLandCycleFactory"/> takes.
+///   This life change does not fire a life-payment trigger.
 /// </summary>
 [CardName("Soporific Springs")]
 public static class SoporificSpringsFactory

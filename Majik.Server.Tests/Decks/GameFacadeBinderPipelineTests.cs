@@ -204,13 +204,12 @@ public class GameFacadeBinderPipelineTests
     }
 
     // -----------------------------------------------------------------------
-    // With repo + shock land: ShockLandBinder registers onto facade.Replacements
-    // so the ETB replacement fires when the card moves to the battlefield.
+    // The deck build registers a shock land’s entry replacement on the facade bus.
     // CR 614 — replacement effects modify how events would occur.
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GameFacade_Create_AttachesShockLandReplacement_WhenRepoAndShockEntityPresent()
+    public void GameFacade_Create_AttachesPayLifeOrEntersTappedReplacement_WhenRepoAndShockEntityPresent()
     {
         var repo = new FakeCardRepo();
         const string ShockOracleText =
@@ -239,16 +238,14 @@ public class GameFacadeBinderPipelineTests
         // Verify the replacement is wired: push a ZoneMoveIntent for Overgrown
         // Tomb moving from Hand → Battlefield through facade.Replacements and
         // check that the replacement fires (life deducted or EntersTapped flag set).
-        // ShockLandReplacement.Applies checks the intent zones, not card.Zone,
+        // PayLifeOrEntersTappedReplacement.Applies checks the intent zones, not card.Zone,
         // so we don't need internal Zone access here.
-        var alice = new Player("Alice", 20);
-        tomb.ChangeOwner(alice);
-
-        var intent = new ZoneMoveIntent(tomb, ZoneType.Hand, ZoneType.Battlefield, Controller: alice);
+        var alice = facade.Alice;
+        var placedTomb = alice.Zones.Library.CardsView.Single(card => card.Name == tomb.Name);
+        var intent = new ZoneMoveIntent(placedTomb, ZoneType.Hand, ZoneType.Battlefield, Controller: alice);
         var result = facade.Replacements.Apply(intent);
 
-        // The replacement fired (it's wired). On the sync path it can't prompt,
-        // so it applies the CR 614.1c "enters tapped, no payment" default.
+        // The synchronous replacement takes the unpaid result under Rule 614.1c.
         result.Should().NotBeNull("the replacement should not cancel the move");
         result!.EntersTapped.Should().BeTrue(
             "the wired shock replacement fired; the sync path can't prompt → enters tapped");
@@ -257,7 +254,7 @@ public class GameFacadeBinderPipelineTests
     }
 
     [Fact]
-    public void GameFacade_Create_AttachesShockLandReplacement_EntersTapped_WhenControllerAtLowLife()
+    public void GameFacade_Create_AttachesPayLifeOrEntersTappedReplacement_EntersTapped_WhenControllerAtLowLife()
     {
         var repo = new FakeCardRepo();
         const string ShockOracleText =
@@ -276,15 +273,14 @@ public class GameFacadeBinderPipelineTests
 
         var facade = GameFacade.Create("Alice", "Bob", deck, new List<ICard>(), cardRepo: repo);
 
-        // Controller at exactly 2 life — policy skips paying and enters tapped.
-        var alice = new Player("Alice", 2);
-        steamVents.ChangeOwner(alice);
-
-        var intent = new ZoneMoveIntent(steamVents, ZoneType.Hand, ZoneType.Battlefield, Controller: alice);
+        var alice = facade.Alice;
+        alice.LoseLife(18);
+        var placedVents = alice.Zones.Library.CardsView.Single(card => card.Name == steamVents.Name);
+        var intent = new ZoneMoveIntent(placedVents, ZoneType.Hand, ZoneType.Battlefield, Controller: alice);
         var result = facade.Replacements.Apply(intent);
 
         result.Should().NotBeNull();
-        alice.LifeTotal.Should().Be(2, "no life paid when controller is at 2 or below");
+        alice.LifeTotal.Should().Be(2, "the synchronous replacement cannot ask for payment");
         result!.EntersTapped.Should().BeTrue("land enters tapped when life was not paid");
     }
 

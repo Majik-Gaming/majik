@@ -12,22 +12,14 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Tests for the parametric cycle factories introduced when consolidating
-/// the per-card fetchland and horizon-land factory files.
-///
-/// Each cycle factory class wears multiple <c>[CardName("...", payload...)]</c>
-/// attributes; the source generator dispatches each printed name to the
-/// shared <c>Create(Player, string[])</c> overload with the args array
-/// shaped as <c>[name, ...payload]</c>.
-/// </summary>
+/// <summary>Fetch-land definitions and the hand-written Horizon land cycle.</summary>
 [Trait("Color", "C")]
 public class CycleFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
 
     // -----------------------------------------------------------------------
-    // Fetchland cycle — 10 members, dispatched via the shared factory
+    // Fetch land cycle — 10 shared definitions
     // -----------------------------------------------------------------------
 
     public static IEnumerable<object[]> AllFetchlands => new[]
@@ -55,13 +47,13 @@ public class CycleFactoryTests
         var ability = land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
 
         // CR 117.5 — fetchlands have a three-part real-card cost:
-        // {T}, Pay 1 life, Sacrifice this land. The factory must declare all
+        // {T}, Pay 1 life, Sacrifice this land. The definition must declare all
         // three as proper ICosts (not bury them in the effect closure) so
         // CostPayment runs them once and the stack-resolution effect does
         // only the tutor.
         var costTypes = ability.Costs.OfType<AdditionalCost>().Select(c => c.CostType).ToList();
         costTypes.Should().Contain(AdditionalCostType.Tap);
-        costTypes.Should().Contain(AdditionalCostType.PayLife);
+        ability.Costs.OfType<PayLifeCost>().Should().ContainSingle().Which.Amount.Should().Be(1);
         costTypes.Should().Contain(AdditionalCostType.Sacrifice);
     }
 
@@ -95,7 +87,7 @@ public class CycleFactoryTests
         var payer = new CostPayment();
         payer.PayCosts(alice, ability.Costs);
 
-        // Then the resolve closure tutors a matching land onto the battlefield.
+        // Resolve the installed effect to put the chosen land onto the battlefield.
         foreach (var eff in ability.Effects)
         {
             eff.Execute();
@@ -117,7 +109,7 @@ public class CycleFactoryTests
     [Fact]
     public async Task Fetchland_ActivatedThroughGameFlow_SacrificesSelfAndFetches()
     {
-        // End-to-end: the activation a game takes must keep the effect closure
+        // End-to-end: the activation a game takes must keep the effect
         // on the stack object, and the resolution must run it.
         using var game = new Majik.TestSupport.TestGame();
         var alice = game.Alice;

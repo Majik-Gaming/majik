@@ -32,10 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory"/>: a <see cref="Land"/> with the Forest
 ///   subtype and a single painless <see cref="ManaAbility"/> producing {G}
 ///   (CR 605.1a — mana abilities don't use the stack). The Forest subtype
-///   does <i>not</i> auto-attach an intrinsic {G} mana ability in this engine
-///   (printed oracle abilities are the source of truth — see
-///   <see cref="ShockLandCycleFactory"/>'s dual-subtype note), so the {G}
-///   mode is wired explicitly from the JSON, not from the subtype.
+///   wires the {G} mana ability explicitly from the printed definition.
 /// - <b>{T}: Add {W} or {B}. This land deals 1 damage to you.</b> — the
 ///   coloured "Add {W} or {B}" modal is split into two pain
 ///   <see cref="ManaAbility"/> instances (one per produced colour), exactly
@@ -77,10 +74,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the pain lands.
 /// - <b>Single-arg dispatcher path</b> — constructs without a
 ///   <see cref="ReplacementBus"/>; the reveal-or-tapped replacement is
-///   omitted (shape-only posture matching <see cref="ShockLandCycleFactory"/>
-///   and the check lands). The mana abilities are still
-///   attached. Lands enter untapped on this path; the full overload wires
-///   the replacement when the bus is supplied.
+///   omitted. This path attaches the mana abilities. The full overload registers the replacement.
 /// </summary>
 [CardName("Murmuring Bosk")]
 public static class MurmuringBoskFactory

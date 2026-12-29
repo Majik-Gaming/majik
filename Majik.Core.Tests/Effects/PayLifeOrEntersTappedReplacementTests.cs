@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.Effects;
 /// "auto-pay when life &gt; 2" posture silently spent the player's life with
 /// no prompt — that was the reported live-play bug.)
 /// </summary>
-public class ShockLandReplacementTests
+public class PayLifeOrEntersTappedReplacementTests
 {
     private static (Player alice, Land land, ReplacementBus bus) MakeWorld(int life = 20)
     {
@@ -32,7 +32,7 @@ public class ShockLandReplacementTests
         var alice = game.Alice;
         var land = game.Place(alice, new Land("Overgrown Tomb"), ZoneType.Hand);
         var bus = game.Services.Replacements;
-        bus.Register(new ShockLandReplacement(land));
+        bus.Register(new PayLifeOrEntersTappedReplacement(land, 2));
         return (alice, land, bus);
     }
 

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BloodCrypt", "name": "Blood Crypt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Mountain"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SteamVents", "name": "Steam Vents",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Island", "Mountain"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

@@ -39,7 +39,7 @@ namespace Majik.Core.Events;
 /// (the prod cast / ability-activation cost path — same seam that publishes
 /// <see cref="PermanentSacrificedEvent"/> for a sac cost), plus the shock-land
 /// "as it enters, you may pay 2 life" ETB
-/// (<see cref="Majik.Core.Effects.ShockLandReplacement"/>, which looks the bus
+/// (<see cref="Majik.Core.Effects.PayLifeOrEntersTappedReplacement"/>, which looks the bus
 /// up best-effort via <see cref="EventBusRegistry.Get(Player?)"/>). A pay-life
 /// cost paid WITHOUT a bus (direct-construction unit tests, the bus-less legacy
 /// <see cref="Majik.Core.Costs.ICost.Pay(Player)"/> path) still debits life but
