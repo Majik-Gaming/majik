@@ -95,7 +95,7 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
         Directory.GetFiles(_root, "balduvian-bears.json", SearchOption.AllDirectories).Should().BeEmpty();
         var generated = Path.Combine(_root, DefinitionOutput.DirectoryPath, GeneratedDefinitionTestFiles.FileName("BalduvianBears"));
         var fresh = DefinitionGenerator.GenerateReplacing(
-            EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!, typeof(ReplaceFactoriesCommandTests)).Card!;
+            EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!).Card!;
         File.ReadAllBytes(generated).Should().Equal(DefinitionOutput.Bytes(fresh, DefinitionOutput.ActiveForm));
         ReplaceFactoriesCommand.Apply(_root, Assess([card], claims: [])).Should().BeEmpty();
     }

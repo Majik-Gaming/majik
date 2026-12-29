@@ -35,15 +35,17 @@ public sealed class DefinitionCatalogTests
     }
 
     [Fact]
-    public void ClassKeyCollisionsIgnoreCase()
+    public void PackedKeysAndCompiledTypeNamesAreIndependent()
     {
         const string other = "Second Card";
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory"))));
-        Assert.Contains("WalkingBallistaFactory", error.Message);
+        var catalog = NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory")));
+        Assert.Equal(other, catalog.Find(other)!.Name);
+
+        var error = Assert.Throws<FormatException>(() =>
+            Pack(Card(other, "walkingballistafactory"), Card("Third Card", "WalkingBallistaFactory")));
+        Assert.Contains("class key", error.Message);
         Assert.Contains(other, error.Message);
-        Assert.Contains("Class key", error.Message);
-        Assert.Contains(Resource, error.Message);
+        Assert.Contains("Third Card", error.Message);
     }
 
     [Fact]

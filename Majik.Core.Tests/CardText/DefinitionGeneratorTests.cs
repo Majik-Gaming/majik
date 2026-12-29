@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Console.Commands;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -209,10 +210,21 @@ public sealed class DefinitionGeneratorTests
         DefinitionGenerator.ClassName(card).Should().Be(className);
 
     [Theory]
-    [InlineData("Card Definition")] // the type the generated file is written with
-    [InlineData("Definition Route")] // a hand-written class of the engine
-    public void AClassNameAnotherTypeHas_IsRefused_NotRenamed(string name) =>
-        Refused(Row(name)).Should().ContainSingle().Which.Should().Contain("class name");
+    [InlineData("Card Name")]
+    [InlineData("Definition")]
+    [InlineData("Tarmogoy'f")]
+    public void AReservedOrOccupiedDefinitionKeyIsRefused(string name) =>
+        Refused(Row(name)).Should().ContainSingle().Which.Should().Contain("definition key");
+
+    [Fact]
+    public void AnUnrelatedCompiledTypeDoesNotClaimADataKey()
+    {
+        var row = Row("Definition Route");
+        Written(row).ClassName.Should().Be("DefinitionRoute");
+        var export = GenerateDefinitionsCommand.Generate([row], DefinitionForm.CSharp);
+        export.Written.Should().BeEmpty();
+        export.Refused.Should().ContainSingle().Which.Reason.Should().Contain("export class name");
+    }
 
     [Fact]
     public void TheFile_IsTheSameEveryTime_AndCarriesNoRulesText()

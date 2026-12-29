@@ -41,7 +41,7 @@ public static partial class ReplaceFactoriesCommand
         """;
 
     /// <summary>One name a factory class registers.</summary>
-    internal sealed record HandWrittenCard(string Card, string TypeName, string? File, Type? Registration = null);
+    internal sealed record HandWrittenCard(string Card, string TypeName, string? File);
 
     /// <summary>What the command makes of one hand-written card. Admitted only with no reason.</summary>
     internal sealed record Assessment(
@@ -85,7 +85,7 @@ public static partial class ReplaceFactoriesCommand
         [.. GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
             .SelectMany(t => t.GetCustomAttributes<CardNameAttribute>(false)
-                .Select(a => new HandWrittenCard(a.Name, t.Name, null, t)))
+                .Select(a => new HandWrittenCard(a.Name, t.Name, null)))
             .OrderBy(c => c.Card, StringComparer.Ordinal)];
 
     /// <summary>Each card with every reason it cannot be replaced today; none when it can.</summary>
@@ -113,7 +113,7 @@ public static partial class ReplaceFactoriesCommand
         if (row is null || row.Name != card.Card) reasons.Add("no card of the pool has this name");
         else
         {
-            var result = DefinitionGenerator.GenerateReplacing(row, card.Registration ?? typeof(ReplaceFactoriesCommand));
+            var result = DefinitionGenerator.GenerateReplacing(row);
             generated = result.Card;
             reasons.AddRange(result.Refusals);
         }

@@ -513,8 +513,7 @@ public sealed partial class CopyTriggeringCastInAGameTests
 
     private static TestGame Table(int seats)
     {
-        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(CardName)!,
-            typeof(CopyTriggeringCastInAGameTests));
+        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(CardName)!);
         Assert.True(generated.Card is not null, $"{CardName} needs a writable definition: {string.Join(", ", generated.Refusals)}");
         var definitions = new Dictionary<string, Majik.Core.Definitions.CardDefinition> { [CardName] = generated.Card!.Definition };
         var seat = new TestSeat(Deck: ScenarioKit.Library);

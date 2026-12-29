@@ -33,11 +33,15 @@ public static partial class GenerateDefinitionsCommand
     [GeneratedRegex(@"line \d+")]
     private static partial Regex LineNumber();
 
+    private static readonly Lazy<HashSet<string>> ExportTypeNames = new(() =>
+        GeneratedCardInventory.HandWrittenTypes.Where(type => !type.IsNested)
+            .Select(type => type.Name.Split('`')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
     public static Task<int> RunAsync(string[] args) => Task.FromResult(Run(args, System.Console.Out));
 
     /// <summary>What the generator makes of these rows: the cards written and the cards refused.</summary>
     internal static (IReadOnlyList<GeneratedCard> Written, IReadOnlyList<(string Card, string Reason)> Refused) Generate(
-        IEnumerable<CardEntity> rows)
+        IEnumerable<CardEntity> rows, DefinitionForm form = DefinitionForm.Data)
     {
         var written = new List<GeneratedCard>();
         var refused = new List<(string, string)>();
@@ -47,6 +51,8 @@ public static partial class GenerateDefinitionsCommand
         {
             var result = DefinitionGenerator.Generate(row);
             if (result.Card is not { } card) refused.Add((row.Name, string.Join("; ", result.Refusals)));
+            else if (form == DefinitionForm.CSharp && ExportTypeNames.Value.Contains(card.ClassName))
+                refused.Add((row.Name, $"its export class name '{card.ClassName}' is another type's"));
             else if (!names.TryAdd(card.ClassName, card.Card))
                 refused.Add((row.Name, $"its class name '{card.ClassName}' is that of {names[card.ClassName]}"));
             else written.Add(card);
@@ -156,7 +162,7 @@ public static partial class GenerateDefinitionsCommand
         }
         rows.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
 
-        var (cards, refused) = Generate(rows);
+        var (cards, refused) = Generate(rows, files.Form);
         return Store(files, inventory, cards, refused, check, report, removeRefused: false) || missing > 0 ? 1 : 0;
     }
 
@@ -165,7 +171,7 @@ public static partial class GenerateDefinitionsCommand
     {
         var repo = EmbeddedCardRepository.Shared;
         var rows = inventory.Keys.ToLookup(name => repo.GetByName(name) is { } row && row.Name == name);
-        var (cards, refused) = Generate(rows[true].Select(name => repo.GetByName(name)!));
+        var (cards, refused) = Generate(rows[true].Select(name => repo.GetByName(name)!), files.Form);
         // A card that left the pool loses its file, like one that no longer generates.
         return Store(files, inventory, cards, [.. refused, .. rows[false].Select(name => (name, "it is no card of the pool"))],
             check, report, removeRefused: true) ? 1 : 0;

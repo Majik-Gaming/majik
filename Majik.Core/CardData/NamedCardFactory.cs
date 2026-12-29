@@ -40,21 +40,20 @@ public static partial class NamedCardFactory
     internal static DefinitionCatalog WithPack(DefinitionPack pack) =>
         new(pack, CompiledDefinitionOf, CompiledRegistrations(), CompiledDefinitionNames, GeneratedContextCardNames);
 
-    private static IEnumerable<(string Name, string Key, string Kind, string Origin)> CompiledRegistrations()
+    private static IEnumerable<(string Name, string Kind, string Origin)> CompiledRegistrations()
     {
         foreach (var name in CardNameAliases.Names)
-            yield return (name, "", "alias for", CardNameAliases.Resolve(name));
+            yield return (name, "alias for", CardNameAliases.Resolve(name));
         for (var offset = 0; offset < CompiledReservations.Length;)
         {
             var name = NextReservation(ref offset);
             var type = NextReservation(ref offset);
-            var dot = type.LastIndexOf('.');
-            yield return (name, type[(dot + 1)..], "compiled class", type);
+            yield return (name, "compiled class", type);
         }
         foreach (var name in ImplementedCardNames.InlineFallbackNames)
-            yield return (name, "", "inline fallback for", name);
+            yield return (name, "inline fallback for", name);
         foreach (var name in GeneratedJsonCardNames)
-            yield return (name, "", "legacy JSON registration for", name);
+            yield return (name, "legacy JSON registration for", name);
 
         static string NextReservation(ref int offset)
         {

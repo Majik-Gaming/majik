@@ -121,7 +121,7 @@ public sealed partial class CountDamageInAGameTests
     private static Permanent GeneratedCreature(TestGame game, string name)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var generated = DefinitionGenerator.GenerateReplacing(card, typeof(CountDamageInAGameTests)).Card;
+        var generated = DefinitionGenerator.GenerateReplacing(card).Card;
         return Assert.IsAssignableFrom<Permanent>(DefinitionBuild.Build(Assert.IsType<GeneratedCard>(generated).Definition, game.Alice));
     }
 }
