@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class BounceLandEntryInAGameTests
 {
     [Fact]
-    public async Task TwoLandsEnteringTogether_AndEachTriggerChoosesOnResolution()
+    public async Task TwoLandsEnteringTogether_AndEachTriggerReadsTheLandsOnResolution()
     {
         using var game = new TestGame(carol: new(), dave: new());
         var chancery = game.Place(game.Alice, "Azorius Chancery", ZoneType.Hand);
@@ -28,11 +28,7 @@ public sealed class BounceLandEntryInAGameTests
             lands.Should().BeEquivalentTo([chancery, aqueduct]);
             return aqueduct;
         });
-        game.Script(game.Alice).QueueFromBattlefield(lands =>
-        {
-            lands.Should().Equal([chancery]);
-            return chancery;
-        });
+        game.Script(game.Alice).QueueFromBattlefield(_ => throw new InvalidOperationException("one land is left: nothing to choose"));
 
         using (game.Game.EnterScope())
         {
@@ -47,7 +43,7 @@ public sealed class BounceLandEntryInAGameTests
         triggered.Select(e => e.Ability.Source).Should().BeEquivalentTo([chancery, aqueduct],
             "Rule 603.3b stacks both triggers");
         moves.Where(e => e.ToZone == ZoneType.Hand).Select(e => e.Card).Should().Equal([aqueduct, chancery],
-            "Rule 608.2d chooses again with only the remaining land");
+            "Rule 608.2d: the second trigger finds only the remaining land");
     }
 
     [Theory]
@@ -81,6 +77,7 @@ public sealed class BounceLandEntryInAGameTests
     {
         using var game = new TestGame(carol: new(), dave: new());
         var borrowed = ControlledNotOwned.Put(game, owner: game.Bob, controller: game.Alice, "Forest");
+        var island = game.Place(game.Alice, "Island");
         var source = await game.EnterAsync(game.Alice, "Gruul Turf");
         using (game.Game.EnterScope())
         {
@@ -89,7 +86,7 @@ public sealed class BounceLandEntryInAGameTests
         }
         game.Script(game.Alice).QueueFromBattlefield(lands =>
         {
-            lands.Should().Equal([source], "Rule 800.4a removes everything the departing player owns");
+            lands.Should().BeEquivalentTo([island, source], "Rule 800.4a removes everything the departing player owns");
             return source;
         });
 

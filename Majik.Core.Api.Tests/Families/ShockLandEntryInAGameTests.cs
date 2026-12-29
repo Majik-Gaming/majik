@@ -181,6 +181,40 @@ public sealed class ShockLandEntryInAGameTests
         game.Alice.LifeTotal.Should().Be(2);
     }
 
+    [Fact]
+    public async Task AnOpponentsEffectPutsItOntoTheBattlefield_ItsControllerIsAskedAndPays()
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, "Steam Vents", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueYesNo(true);
+        var asked = RecordEntryChoices(game);
+
+        using (game.Game.EnterScope())
+            await game.Services.Zones.MoveCardsToAsync([new(land, ZoneType.Battlefield, game.Alice)],
+                new ResolutionContext(game.Bob, null, game.Context(game.Bob), []));
+
+        asked.Should().Equal([game.Alice], "Rule 614.12a: the choice is the entering land's controller's, whoever moves it");
+        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((18, 20));
+        land.IsTapped.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PayingDoesNotUntapALandAnEffectPutsOntoTheBattlefieldTapped(bool pay)
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, "Steam Vents", ZoneType.Library);
+        game.Script(game.Alice).QueueYesNo(pay);
+
+        using (game.Game.EnterScope())
+            await game.Services.Zones.MoveCardsToAsync([new(land, ZoneType.Battlefield, game.Alice, EntersTapped: true)],
+                new ResolutionContext(game.Alice, null, game.Context(game.Alice), []));
+
+        land.IsTapped.Should().BeTrue("Rule 616.1: the payment only answers the land's own line");
+        game.Alice.LifeTotal.Should().Be(pay ? 18 : 20);
+    }
+
     private static List<Player> RecordEntryChoices(TestGame game)
     {
         var asked = new List<Player>();

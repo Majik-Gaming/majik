@@ -13,7 +13,7 @@
           {"$type": "HasCardSubtype", "subtype": "Swamp"},
           {"$type": "HasCardSubtype", "subtype": "Mountain"}
         ]},
-        "to": "OntoTheBattlefield", "fetchLandPresentation": true
+        "to": "OntoTheBattlefield"
       }
     }]
   }]}

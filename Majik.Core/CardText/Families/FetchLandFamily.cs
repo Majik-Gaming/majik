@@ -62,15 +62,12 @@ public sealed class FetchLandFamily() : WholeLineFamily("fetch-land", "CR 701.23
         Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Life(life), CostDef.SacrificeSelf.ThisLand), default,
         new EffectDef.SearchForLands(LandQuality.Of(false,
             [Enum.Parse<CardSubtype>(first), Enum.Parse<CardSubtype>(second)]),
-            FoundLandsGo.OntoTheBattlefield)
-        {
-            FetchLandPresentation = true,
-        }, TimingDef.AnyTime);
+            FoundLandsGo.OntoTheBattlefield), TimingDef.AnyTime);
 
     private LineReading? ReadingOf(ActivatedAbilityDef frame)
     {
         if (frame.Costs is not [CostDef.TapSelf, CostDef.Life { Amount: > 0 } life, CostDef.SacrificeSelf]
-            || frame.Effect is not EffectDef.SearchForLands { FetchLandPresentation: true, Finds: var finds }
+            || frame.Effect is not EffectDef.SearchForLands { Finds: var finds }
             || LandQuality.Words(finds) is not { } words) return null;
         var types = words[..^" card".Length];
         return ReadParts(Parameters.Match(types)) is { } parts && Frame(life.Amount, parts.First, parts.Second) == frame

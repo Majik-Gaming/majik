@@ -17,13 +17,10 @@ public sealed class LandEntersReturnALandFamily() : WholeLineFamily("land-enters
     protected override string? PrintLine(LineReading reading) => reading.Parameters == "you control" ? Line : null;
 
     // Rules 603.6a and 608.2d. There is no target. The trigger asks which land to return as it resolves,
-    // including the source if its controller controls that land even when it is the only one offered.
+    // the source included. A lone land is returned without a question, as for every other return.
     private static readonly TriggeredAbilityDef Frame = new(new TriggerDef.EntersSelf("this land"),
         new EffectDef.ReturnChosenToOwnersHand(new Affected.Each(
-            Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl)))
-        {
-            AskWhenForced = true,
-        });
+            Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl))));
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is not null && reading is { Self: null, Rest: null } ? Seq.Of<AbilityDef>(Frame) : null;

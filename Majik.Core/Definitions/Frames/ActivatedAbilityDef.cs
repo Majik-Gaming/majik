@@ -84,8 +84,7 @@ public sealed record ActivatedAbilityDef : FrameDef
         // Only a multipart cost can tap both the source and a chosen permanent.
         var cost = new CostContext(card, owner) { TapsSource = Costs.Count > 1 && Costs.Any(part => part is CostDef.TapSelf) };
         var effect = Effect;
-        var description = (effect as EffectDef.SearchForLands)?.StackDescription
-            ?? (labelOnly ? null : printedLine) ?? $"{card.Name}: ability";
+        var description = (labelOnly ? null : printedLine) ?? $"{card.Name}: ability";
         // A crew line is short: the effect reads with what it does (CR 702.122a).
         if (effect is EffectDef.BecomeCrewed && printedLine is not null) description = EffectDef.BecomeCrewed.TextOf(printedLine);
         var ability = new ActivatedAbility(

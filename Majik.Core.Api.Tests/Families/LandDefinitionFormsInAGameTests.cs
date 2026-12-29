@@ -88,6 +88,5 @@ public sealed class LandDefinitionFormsInAGameTests
         var shuffle = shuffled.Should().ContainSingle(
             "Rules 701.23b and 701.24a require the shuffle even when the search finds nothing").Which;
         shuffle.Player.Should().Be(game.Alice);
-        shuffle.Reason.Should().Be("fetch-land");
     }
 }

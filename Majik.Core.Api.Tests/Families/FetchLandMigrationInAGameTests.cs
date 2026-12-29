@@ -46,7 +46,7 @@ public sealed class FetchLandMigrationInAGameTests
         (await game.ActivateAsync(game.Alice, Activation(fetch))).Should().BeTrue();
         var stackAbility = game.Services.Stack.Top.Should().BeAssignableTo<IActivatedAbility>().Subject;
         StateSnapshotter.BuildActivatedAbilityDescription(stackAbility, game.Alice).Should()
-            .Be("Flooded Strand: search library for Plains or Island and put onto battlefield");
+            .Be("Flooded Strand: {T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.");
         await game.ResolveAsync();
 
         game.Alice.LifeTotal.Should().Be(remaining);
@@ -96,6 +96,37 @@ public sealed class FetchLandMigrationInAGameTests
         game.Script(game.Alice).LibraryPicksSeen.Should().BeEmpty();
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice,
             "Rules 101.2, 609.3 and 701.24a still carry out the unconditional shuffle");
+    }
+
+    [Fact]
+    public async Task WhoeverControlsItPaysAndSearchesTheirOwnLibrary()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Island"]), bob: new(Deck: ["Plains", "Swamp"]));
+        var fetch = ControlledNotOwned.Put(game, owner: game.Alice, controller: game.Bob, "Flooded Strand");
+        var shuffled = game.Record<LibraryShuffledEvent>();
+
+        (await game.ActivateAsync(game.Bob, Activation(fetch))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Graveyard.GetCards().Should().Equal([fetch], "Rule 701.21a: it goes to its owner's graveyard");
+        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20, 19));
+        game.Bob.Zones.Battlefield.GetCards().Select(card => card.Name).Should().Equal(["Plains"]);
+        game.Alice.Zones.Library.GetCards().Should().ContainSingle();
+        shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Bob);
+    }
+
+    [Theory]
+    [InlineData("Blood Moon", false)]
+    [InlineData("Urborg, Tomb of Yawgmoth", true)]
+    public async Task ALandTypeEffectTakesTheSearchOnlyWhenItReplacesTheTypes(string effect, bool canSearch)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Island"]));
+        var fetch = game.Place(game.Alice, "Flooded Strand");
+        await game.EnterAsync(game.Bob, effect);
+
+        (await game.ActivateAsync(game.Alice, Activation(fetch))).Should().Be(canSearch,
+            "Rule 305.7: a land set to a basic type loses its abilities, one that gains a type keeps them");
+        game.Alice.LifeTotal.Should().Be(canSearch ? 19 : 20);
     }
 
     [Fact]

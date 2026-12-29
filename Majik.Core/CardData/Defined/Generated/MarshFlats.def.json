@@ -13,7 +13,7 @@
           {"$type": "HasCardSubtype", "subtype": "Plains"},
           {"$type": "HasCardSubtype", "subtype": "Swamp"}
         ]},
-        "to": "OntoTheBattlefield", "fetchLandPresentation": true
+        "to": "OntoTheBattlefield"
       }
     }]
   }]}

@@ -53,7 +53,7 @@ public sealed class LandEntersReturnALandLinesInAGameTests
         {
             // Alone, it is the only land its controller controls: it returns itself.
             var alone = await Entered(name, played, _ => { }, offered => offered.Single());
-            alone.Offered.Should().Equal([name], $"{name} is the one land its controller controls as the ability resolves");
+            alone.Offered.Should().BeNull($"{name} is the one land its controller controls as the ability resolves: there is nothing to choose");
             alone.Refused.Should().Be(0);
             alone.Returned.Should().BeSameAs(alone.Land, $"{name} returns itself when it is the only land (CR 608.2d)");
 
