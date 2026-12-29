@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dalek Squadron	hash	45328686b22e9019	
+Dalek Squadron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Dalek 3/3
+Dalek Squadron	1	family:combat-keyword(menace)	Menace
+Dalek Squadron	2	family:triggered-keyword(Myriad)	Myriad

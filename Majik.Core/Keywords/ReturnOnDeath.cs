@@ -12,6 +12,8 @@ namespace Majik.Core.Keywords;
 /// <summary>CR 702.79a, 702.93a — persist and undying differ in which counter they check and put on.</summary>
 internal static class ReturnOnDeath
 {
+    internal const string PersistKeyword = "Persist";
+
     internal static TriggeredAbility Build(Permanent source, Player builtFor, string keyword, CounterType counter,
         ReplacementBus? replacements, TriggerIdentity? restored = null) =>
         new(restored, source, builtFor, ThisLeavesTheBattlefield.Dies,
@@ -28,7 +30,8 @@ internal static class ReturnOnDeath
     private static ValueTask Return(ResolutionContext context, Permanent source, CounterType counter, ReplacementBus? replacements)
     {
         // CR 400.7: another incarnation of the same card in the graveyard is a different object.
-        if (!context.SourceIsStillThatCard(source, ZoneType.Graveyard) || source.Owner is not { } owner)
+        // CR 111.8: a token that has left the battlefield cannot return.
+        if (source.IsToken || !context.SourceIsStillThatCard(source, ZoneType.Graveyard) || source.Owner is not { } owner)
             return ValueTask.CompletedTask;
 
         // CR 122.6, 614.1c: putting the counter on is part of entering, before the move is announced.

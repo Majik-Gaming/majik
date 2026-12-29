@@ -4,4 +4,4 @@ Vile Aggregate	0	-	{2}{R} Creature — Eldrazi Drone */5
 Vile Aggregate	1	-	Devoid
 Vile Aggregate	2	-	Vile Aggregate's power is equal to the number of colorless creatures you control.
 Vile Aggregate	3	family:combat-keyword(trample)	Trample
-Vile Aggregate	4	-	Ingest
+Vile Aggregate	4	family:triggered-keyword(Ingest)	Ingest

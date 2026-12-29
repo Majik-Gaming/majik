@@ -193,7 +193,7 @@ internal static partial class TargetedRemovalActivationGame
         picked.Zone.Should().Be(ZoneType.Battlefield, "nothing has resolved");
         if (twist == Twist.TargetBlinks)
         {
-            await Blinks(game, you, picked);
+            await Blinks(game, picked, printed.SacrificesSource ? source : null);
             return;
         }
 
@@ -215,7 +215,7 @@ internal static partial class TargetedRemovalActivationGame
     }
 
     // CR 400.7: what came back is a new object the ability does not remove; a token does not come back (CR 111.8).
-    private static async Task Blinks(TestGame game, Player you, Permanent picked)
+    private static async Task Blinks(TestGame game, Permanent picked, Permanent? sacrificedSource)
     {
         var card = (Card)picked;
         var controller = card.Controller!;
@@ -227,7 +227,9 @@ internal static partial class TargetedRemovalActivationGame
 
         var there = Permanents(game).Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(TargetedRemovalSpellGame.Id).ToList();
         await game.ResolveAsync();
-        Permanents(game).Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(TargetedRemovalSpellGame.Id).Should()
+        // An unrelated death trigger can return the permanent spent on the activation (CR 702.79a).
+        Permanents(game).Where(p => !ReferenceEquals(p, sacrificedSource) && !p.HasSubtype(CardSubtype.Aura))
+            .Select(TargetedRemovalSpellGame.Id).Should()
             .BeEquivalentTo(there, "the new object was never the target (CR 400.7)");
     }
 

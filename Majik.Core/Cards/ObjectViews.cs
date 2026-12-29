@@ -202,7 +202,7 @@ internal static class ObjectViews
     // current permanent or in the last known information for a named object.
     internal static (int? Power, int? Toughness) CreatureBodyOf(Card card, ObjectRef? reference)
     {
-        if (Of(card, reference) is ObjectSnapshot snapshot)
+        if (reference is { } named && named.CardId == card.Ref.CardId && LastSeen(card, named) is { } snapshot)
             return (snapshot.Status.Power, snapshot.Status.Toughness);
         return card is Permanent permanent ? permanent.CurrentCreatureBody() : (null, null);
     }

@@ -137,6 +137,7 @@ internal static class CountedSizeGame
         {
             if (ReferenceEquals(damage.Source, card)) dealt = card.GetEffectivePower();
         });
+        OtherLines.DeclineMyriad(game, game.Alice, game.Bob, [card]);
         var fought = await KeywordLines.Fight(game, game.Alice, [card]);
         fought.DealtBy(card, game.Bob).Should().Be(dealt, $"{name} deals the damage of its size");
     }

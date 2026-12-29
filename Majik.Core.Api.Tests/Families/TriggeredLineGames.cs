@@ -1340,6 +1340,7 @@ internal static partial class TriggeredLineGames
             payments.Attach(game.Game);
         }
         Target(game, you, words, targets, () => source, foe);
+        if (step == StepStateType.CombatDamage) OtherLines.DeclineMyriad(game, you, foe, attackers);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var attack = new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]);
         game.Script(you).QueueAttackers(_ =>

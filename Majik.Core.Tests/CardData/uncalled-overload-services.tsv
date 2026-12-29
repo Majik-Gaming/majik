@@ -349,8 +349,6 @@ Krenko, Tin Street Kingpin	ZoneService	Factory:owner/name/args	-	-
 Krosan Tusker	TriggerManager	Factory:owner/name/args	-	-
 Kroxa, Titan of Death's Hunger	TriggerManager	Factory:effects	-	-
 Kutzil's Flanker	TriggerManager	Factory:owner/name/args	-	-
-Legion Warboss	TriggerManager	Factory:owner/name/args	-	-
-Legion Warboss	ZoneService	Factory:owner/name/args	-	-
 Lembas	TriggerManager	Factory:owner/name/args	-	-
 Lembas	ZoneService	Factory:owner/name/args	-	-
 Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect

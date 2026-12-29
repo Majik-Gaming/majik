@@ -38,6 +38,18 @@ internal static class OtherLines
                 && ReferenceEquals(resolving.Controller, player) ? false : null;
     }
 
+    /// <summary>Decline the extra attackers before the printed combat-damage ability is played (CR 702.116a).</summary>
+    internal static void DeclineMyriad(TestGame game, Player controller, Player defender, IEnumerable<Permanent> attackers)
+    {
+        var firings = attackers.Sum(attacker => attacker.Abilities.OfType<TriggeredAbility>()
+            .Count(trigger => trigger.KeywordName == Myriad.Keyword));
+        if (firings == 0) return;
+        var otherOpponents = game.Players.Count(player => !player.HasLost && player != defender
+            && game.Game.AreOpponents(controller.Id, player.Id));
+        for (var i = 0; i < firings * otherOpponents; i++)
+            game.Script(controller).QueueYesNo(false);
+    }
+
     /// <summary>
     /// A probe that enters is something the card's other trigger may offer to copy. Only that offer, made by
     /// <paramref name="source"/> to its controller, is declined: any other question without an answer still fails.

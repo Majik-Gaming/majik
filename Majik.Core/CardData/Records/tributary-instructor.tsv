@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tributary Instructor	hash	66ed1a38bb6eed0a	
+Tributary Instructor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Merfolk Shaman 4/4
+Tributary Instructor	1	family:triggered-keyword(Mentor)	Mentor
+Tributary Instructor	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it dies^ draw a card.)	Whenever a creature you control with a +1/+1 counter on it dies, draw a card.

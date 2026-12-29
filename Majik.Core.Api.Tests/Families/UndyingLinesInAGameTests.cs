@@ -1,9 +1,10 @@
 using System.Collections.Frozen;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
@@ -19,16 +20,20 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Named cards play their printed death trigger on the definition, text and factory routes.</summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
-[CatalogOwner(typeof(UndyingFamily))]
-[PlaysFamily("undying")]
 public sealed partial class UndyingLinesInAGameTests
 {
     private const string Keyword = "Undying";
     private const string Ghoul = "Butcher Ghoul";
-    private static WholeLineFamily Family => FamilyRegistry.LineFamily("undying");
+    private static WholeLineFamily Family => FamilyRegistry.Reader<TriggeredKeywordFamily>();
     public static readonly IReadOnlyDictionary<string, string> NotYet = FrozenDictionary<string, string>.Empty;
 
-    public static TheoryData<string> Cards() => Family.Cards();
+    public static TheoryData<string> Cards()
+    {
+        var cards = new TheoryData<string>();
+        foreach (var line in Family.All().Where(line => line.Parameters == Keyword))
+            cards.Add(line.Card);
+        return cards;
+    }
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
@@ -41,6 +46,7 @@ public sealed partial class UndyingLinesInAGameTests
 
     private static async Task PlayNamedCard(string name, TestSeat? thirdSeat)
     {
+        Table.Count();
         using var game = new TestGame(carol: thirdSeat);
         OtherLines.Answer(game, EmbeddedCardRepository.Shared.GetByName(name)!);
         var bearer = (Permanent)game.Place(game.Alice, name);
@@ -119,13 +125,13 @@ public sealed partial class UndyingLinesInAGameTests
     {
         var occurrences = FamilyCards.PoolLines().SelectMany(row => row.Lines
             .Select(line => (row.Card, Line: line, Reading: Family.Read(row.Card, line.RecordText))))
-            .Where(row => row.Reading is not null).ToList();
+            .Where(row => row.Reading?.Parameters == Keyword).ToList();
 
         occurrences.Should().HaveCount(22);
         foreach (var (card, line, reading) in occurrences)
         {
             var citation = Family.Cite(reading!);
-            citation.Should().Be("family:undying(this)");
+            citation.Should().Be("family:triggered-keyword(Undying)");
             var uncited = Family.Uncite(citation, card);
             uncited.Should().Be(reading);
             Family.TryRender(uncited!).Should().Be(line.RecordText);

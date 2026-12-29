@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boros Challenger	hash	be4ec380e43ce578	
+Boros Challenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Soldier 2/3
+Boros Challenger	1	family:triggered-keyword(Mentor)	Mentor
+Boros Challenger	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{2}{R}{W})	{2}{R}{W}: This creature gets +1/+1 until end of turn.

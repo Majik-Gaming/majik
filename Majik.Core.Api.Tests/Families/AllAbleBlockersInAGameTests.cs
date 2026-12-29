@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Combat;
@@ -29,6 +30,29 @@ public sealed class AllAbleBlockersInAGameTests
     // Every card with a definition that prints the line holds. Nath's Elite, Nessian Boar and Shinen of Life's
     // Roar print it too, have no definition and stay refused for their other lines.
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static IPlaysLine LineGame => new CardLineGame((name, lines) =>
+    {
+        var game = new AllAbleBlockersInAGameTests();
+        foreach (var line in lines)
+        {
+            switch (line.Parameters)
+            {
+                case "all-able":
+                    game.ThePrintedLineRequiresEveryAbleCreature(name);
+                    break;
+                case "cant-block-alone":
+                    CannotBlockAlone(name);
+                    break;
+                case "cant-attack-or-block-alone":
+                    game.ItNeitherAttacksNorBlocksAlone(name);
+                    break;
+                default:
+                    throw new InvalidOperationException($"No combat declaration proof for {line.Parameters}.");
+            }
+        }
+        return Task.CompletedTask;
+    });
 
     private const string Lure = CombatAbilities.AllAbleBlockers;
 
@@ -242,11 +266,13 @@ public sealed class AllAbleBlockersInAGameTests
     }
 
     [Fact]
-    public void ACreatureThatCantBlockAloneNeedsAnotherAbleCreature()
+    public void ACreatureThatCantBlockAloneNeedsAnotherAbleCreature() => CannotBlockAlone("Mogg Flunkies");
+
+    private static void CannotBlockAlone(string name)
     {
         using var game = new TestGame();
         var lured = Put(game, game.Alice, "Taunting Elf");
-        var flunkies = Put(game, game.Bob, "Mogg Flunkies");
+        var flunkies = Put(game, game.Bob, name);
         var request = Request(game, game.Bob, lured);
         Assert.Equal(0, request.RequirementsToObey);
         Assert.NotNull(request.Check(Block(lured, flunkies)));

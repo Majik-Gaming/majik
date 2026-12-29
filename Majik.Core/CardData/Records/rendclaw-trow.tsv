@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rendclaw Trow	hash	bdd7b59752d7fd02	
+Rendclaw Trow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/G} Creature — Troll 2/2
+Rendclaw Trow	1	family:wither(this)	Wither
+Rendclaw Trow	2	family:triggered-keyword(Persist)	Persist

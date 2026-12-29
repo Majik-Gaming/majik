@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.Keywords;
 
 /// <summary>
 /// Tests for CR 702.79 — Persist keyword, implemented via
-/// <see cref="PersistFactory"/>. Mirror of the Undying / Modular shape tests.
+/// <see cref="KeywordTriggers"/>. Mirror of the Undying / Modular shape tests.
 ///
 /// Covers:
 ///   - Keyword marker attached ("Persist").
@@ -36,13 +36,13 @@ public class PersistTests
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
 
-    private static Creature MakePersistBeast(string name, Player owner,
-        ReplacementBus? replacements = null)
+    private static Creature MakePersistBeast(string name, Player owner)
     {
         var c = new Creature(name, "{2}", 2, 2, subtypes: new[] { CardSubtype.Beast });
         c.SetOwner(owner);
         c.SetController(owner);
-        PersistFactory.Build(c, replacements);
+        c.AddAbility(new KeywordAbility(ReturnOnDeath.PersistKeyword, c, owner));
+        c.AddAbility(KeywordTriggers.Build(ReturnOnDeath.PersistKeyword, c, owner));
         return c;
     }
 
@@ -113,7 +113,7 @@ public class PersistTests
     [Fact]
     public void Build_NullSource_Throws()
     {
-        var act = () => PersistFactory.Build(null!);
+        var act = () => KeywordTriggers.Build(ReturnOnDeath.PersistKeyword, null!, _alice);
         act.Should().Throw<ArgumentNullException>();
     }
 
@@ -256,8 +256,7 @@ public class PersistTests
         // CountersService.Add with the supplied bus. No -1/-1 counter
         // replacement exists today; this test pins the placeholder route so
         // future Hardened-Scales-equivalent bumps will be picked up.
-        var bus = _game.Services.Replacements;
-        var beast = MakePersistBeast("Persist Test", _alice, replacements: bus);
+        var beast = MakePersistBeast("Persist Test", _alice);
 
         PutOnBattlefield(_alice, beast);
         // Simulate death (raw zone-move, no need to spin the full pipeline).

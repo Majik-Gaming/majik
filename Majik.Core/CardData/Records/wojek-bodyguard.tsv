@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wojek Bodyguard	hash	c942393f086561f6	
+Wojek Bodyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 3/3
+Wojek Bodyguard	1	family:triggered-keyword(Mentor)	Mentor
+Wojek Bodyguard	2	family:combat-declaration(cant-attack-or-block-alone)	This creature can't attack or block alone.

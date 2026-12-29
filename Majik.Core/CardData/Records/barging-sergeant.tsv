@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barging Sergeant	hash	c6f20bb91d2f4487	
+Barging Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Minotaur Soldier 4/2
+Barging Sergeant	1	family:combat-keyword(haste)	Haste
+Barging Sergeant	2	family:triggered-keyword(Mentor)	Mentor

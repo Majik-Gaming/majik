@@ -123,78 +123,7 @@ public class LegionWarbossFactoryTests
         var req = trigger.TargetRequests[0];
         req.MinTargets.Should().Be(1);
         req.MaxTargets.Should().Be(1);
-        req.Description.Should().Contain("lesser power");
-    }
-
-    [Fact]
-    public void LegionWarboss_MentorTrigger_PutsCounterOnLesserPowerAttacker()
-    {
-        // Warboss (power 2) attacking alongside a 1/1 Goblin token — the
-        // 1-power attacker has lesser power and is a legal Mentor target.
-        var attackers = new List<Creature>();
-        var warboss = LegionWarbossFactory.Create(
-            _alice,
-            triggers: null,
-            attackingCreaturesSource: () => attackers);
-        warboss.SetZone(ZoneType.Battlefield);
-
-        var lesser = MakeCreature(_alice, "Goblin", 1, 1);
-        attackers.AddRange(new[] { warboss, lesser });
-
-        var trigger = GetMentorTrigger(warboss);
-        trigger.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { lesser } });
-        foreach (var e in trigger.Effects) e.Execute();
-
-        lesser.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
-            "CR 702.134 — a +1/+1 counter goes on the chosen lesser-power attacker.");
-    }
-
-    [Fact]
-    public void LegionWarboss_MentorTrigger_NoCounterWhenTargetPowerNotLesser()
-    {
-        // A 2-power attacker is NOT a legal Mentor target for a 2-power
-        // Warboss (CR 702.134a — strict "lesser power"). Resolution rechecks
-        // legality (CR 608.2b) and places no counter.
-        var attackers = new List<Creature>();
-        var warboss = LegionWarbossFactory.Create(
-            _alice,
-            triggers: null,
-            attackingCreaturesSource: () => attackers);
-        warboss.SetZone(ZoneType.Battlefield);
-
-        var equalPower = MakeCreature(_alice, "Equal", 2, 2);
-        attackers.AddRange(new[] { warboss, equalPower });
-
-        var trigger = GetMentorTrigger(warboss);
-        trigger.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { equalPower } });
-        foreach (var e in trigger.Effects) e.Execute();
-
-        equalPower.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0,
-            "power 2 is not strictly less than Warboss's power 2 — illegal target, no counter.");
-    }
-
-    [Fact]
-    public void LegionWarboss_MentorTrigger_NoCounterWhenChosenTargetNotAttacking()
-    {
-        // A lesser-power creature that is NOT attacking is not a legal Mentor
-        // target (CR 702.134 — "target attacking creature"). The resolve-time
-        // recheck (CR 608.2b) drops it.
-        var attackers = new List<Creature>();
-        var warboss = LegionWarbossFactory.Create(
-            _alice,
-            triggers: null,
-            attackingCreaturesSource: () => attackers);
-        warboss.SetZone(ZoneType.Battlefield);
-
-        var notAttacking = MakeCreature(_alice, "Bench", 1, 1);
-        attackers.Add(warboss); // notAttacking is NOT in the attackers list.
-
-        var trigger = GetMentorTrigger(warboss);
-        trigger.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { notAttacking } });
-        foreach (var e in trigger.Effects) e.Execute();
-
-        notAttacking.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0,
-            "the chosen creature isn't attacking — illegal Mentor target.");
+        req.Description.Should().Contain("power less than");
     }
 
     // -----------------------------------------------------------------------

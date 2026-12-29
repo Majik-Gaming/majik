@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Layers;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -9,11 +11,10 @@ namespace Majik.Core.Tests.CardText.Families;
 [Trait("NotAGuard", "Unit tests of the Undying reader and the shared valueless keyword writer")]
 public sealed class UndyingWriterTests
 {
-    private readonly UndyingFamily _family = new();
+    private readonly TriggeredKeywordFamily _family = new();
 
     [Theory]
     [InlineData("Undying Vengeance")]
-    [InlineData("Persist")]
     [InlineData("Undying 1")]
     [InlineData("Undying, flying")]
     [InlineData("Other creatures you control have undying.")]
@@ -22,9 +23,9 @@ public sealed class UndyingWriterTests
         _family.Read(Row("Fixture", text: text), text).Should().BeNull();
 
     [Theory]
-    [InlineData("Artifact")]
+    [InlineData("Sorcery")]
     [InlineData("Creature — Bird // Creature — Fish")]
-    public void RejectsNoncreaturesAndMultipleFaces(string types) =>
+    public void RejectsNonpermanentsAndMultipleFaces(string types) =>
         _family.Read(Row("Fixture", typeLine: types, text: "Undying"), "Undying").Should().BeNull();
 
     [Fact]
@@ -40,8 +41,28 @@ public sealed class UndyingWriterTests
     [InlineData("this;this")]
     public void RejectsUnknownParameters(string parameters)
     {
-        _family.Uncite($"family:undying({parameters})").Should().BeNull();
-        _family.Define(new LineReading("undying", parameters)).Should().BeNull();
+        _family.Uncite($"family:triggered-keyword({parameters})").Should().BeNull();
+        _family.Define(new LineReading(TriggeredKeywordFamily.FamilyName, parameters)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void UnrelatedLinesAreRejectedWithoutAllocating(int count)
+    {
+        var row = Row("Fixture", text: "Flying");
+        var printed = PrintedLines.Of(row).Single(item => item.Number == 1);
+        var misses = 0;
+        var action = () =>
+        {
+            misses = 0;
+            for (var i = 0; i < count; i++)
+                if (_family.Read(row, printed) is null) misses++;
+        };
+
+        AllocationMeasurement.MeasureBytes(action).AtMost(0);
+        misses.Should().Be(count);
     }
 
     [Fact]
@@ -50,8 +71,8 @@ public sealed class UndyingWriterTests
         const string text = "Undying (Reminder text)";
         var row = Row("Fixture", text: text);
         var reading = _family.Read(row, text);
-        reading.Should().Be(new LineReading("undying", "this"));
-        _family.Cite(reading!).Should().Be("family:undying(this)");
+        reading.Should().Be(new LineReading(TriggeredKeywordFamily.FamilyName, "Undying"));
+        _family.Cite(reading!).Should().Be("family:triggered-keyword(Undying)");
         _family.Uncite(_family.Cite(reading!), row).Should().Be(reading);
         _family.TryRender(reading!).Should().Be("Undying");
         _family.Define(reading!)!.Value.Should().ContainSingle().Which.Should().Be(new AbilityDef.Keyword("Undying"));

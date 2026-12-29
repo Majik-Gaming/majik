@@ -120,6 +120,35 @@ public sealed partial class CombatRestrictionProofTests
     private const string Spell = CombatRestrictionThisTurnFamily.SpellPartition;
     private const string Beside = CombatRestrictionThisTurnFamily.BesidePartition;
 
+    private static bool IsHasteAndUnblockableActivation(FoundLine line) =>
+        line.Parameters.StartsWith("beside;activated;", StringComparison.Ordinal)
+        && line.Text.EndsWith("gains haste until end of turn and can't be blocked this turn.", StringComparison.Ordinal);
+
+    private static async Task PlayHasteAndUnblockableActivation(string name, IReadOnlyList<FoundLine> lines)
+    {
+        using var game = Table.New(Variant.Plain);
+        var table = Table.Of(game);
+        var you = table.You;
+        game.SetTurn(you);
+        var source = table.Arrive(name);
+        var target = (Permanent)await game.EnterAsync(you, "Grizzly Bears");
+        var blocker = (Permanent)game.Place(table.Foe, "Hill Giant");
+        var line = Assert.Single(lines, IsHasteAndUnblockableActivation);
+        var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Label == line.Text);
+        Assert.False(CombatAbilities.HasHaste(target));
+        Assert.True(CombatRestrictionGames.Offered(game, blocker, target));
+
+        CombatRestrictionGames.PayMana(game, you, line.Text[..line.Text.IndexOf(':')]);
+        Assert.True(await game.ActivateAsync(you, activation, [target]));
+        await game.ResolveAsync();
+
+        Assert.True(CombatAbilities.HasHaste(target));
+        Assert.False(CombatRestrictionGames.Offered(game, blocker, target));
+        await game.RunTurnAsync(you);
+        Assert.False(CombatAbilities.HasHaste(target));
+        Assert.True(CombatRestrictionGames.Offered(game, blocker, target));
+    }
+
     private static bool PlaysReboundPump(string name) =>
         EmbeddedCardRepository.Shared.GetByName(name) is { } row
         && ReboundKeywordProofTests.HasPrintedRebound(row)
