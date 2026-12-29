@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -87,13 +88,17 @@ public sealed class LandSearchSeveralCardsInAGameTests
         });
         if (preventEntry)
         {
+            script.QueueYesNo(true);
             game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                 (move, _) => move.Card == wanted && move.ToZone == ZoneType.Battlefield,
-                (move, _) => move with { ToZone = ZoneType.Exile }, tag: "Exile the entrant"));
-            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
-                (move, _) => move.Card == wanted && move.ToZone == ZoneType.Battlefield,
-                (_, _) => null, tag: "Prevent entry"));
-            script.QueueReplacementOrder(1);
+                (move, _) => move,
+                async (move, _, context) =>
+                {
+                    sameName.Zone.Should().Be(ZoneType.Library);
+                    HiddenZoneReveals.IsPubliclyRevealed(sameName).Should().BeTrue();
+                    return await context.Decisions.MayAsync(player, context.Game, "Prevent this entry?",
+                        BotIntent.None, sourceName: null, context.Ct) ? null : move;
+                }));
         }
 
         var log = new List<string>();
@@ -115,6 +120,7 @@ public sealed class LandSearchSeveralCardsInAGameTests
         expected.Add("shuffle");
         log.Should().Equal(expected);
         script.LibraryPicksSeen.Should().HaveCount(count == 0 ? 1 : 2);
+        script.YesNoAsked.Should().HaveCount(preventEntry ? 1 : 0);
         wanted.Zone.Should().Be(count > 0 && !preventEntry ? ZoneType.Battlefield : ZoneType.Library);
         if (count > 0 && !preventEntry) ((Permanent)wanted).IsTapped.Should().BeTrue();
         sameName.Zone.Should().Be(count == 2 ? ZoneType.Hand : ZoneType.Library);

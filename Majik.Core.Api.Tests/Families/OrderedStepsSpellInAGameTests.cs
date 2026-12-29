@@ -190,8 +190,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var seats in new[] { 2, 4 })
         {
             using var game = NewGame(seats);
+            var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
+            var topSearch = IsTopSearch(text);
+            if (topSearch) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
             var events = Watch(game);
-            WatchTopSearch(game, Family.LinesOf(name)[0].Text, events);
+            WatchTopSearch(game, text, events);
             var damage = game.Record<DamageDealtEvent>();
             var countered = game.Record<SpellCounteredEvent>();
             var card = await Cast(game, name, Targets(name) ? game.Bob : null);
@@ -199,7 +202,6 @@ public sealed partial class OrderedStepsSpellInAGameTests
             events.Clear();
             await game.ResolveAsync();
 
-            var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
             var delayed = DelayedTokenStep(text);
             events.Should().Equal(Expected(delayed?.Immediate ?? text, game), "{0}: {1}", name, text);
             if (delayed is { } creation)
@@ -212,7 +214,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
             }
             if (!text.Contains(" damage ", StringComparison.Ordinal))
                 damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
-            card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(EmbeddedCardRepository.Shared.GetByName(name)!));
+            var destination = topSearch ? ZoneType.Exile
+                : ReboundKeywordProofTests.HandCastDestination(EmbeddedCardRepository.Shared.GetByName(name)!);
+            card.Zone.Should().Be(destination);
             countered.Should().HaveCount(text.StartsWith("Counter target ", StringComparison.Ordinal) ? 1 : 0, text);
             AssertChanges(game, text);
         }
