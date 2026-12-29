@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Correct name, type (Creature), subtypes Badger and Mole
 ///   (printed "Badger Mole", CR 205.3m; #4128), mana cost ({G}),
 ///   power/toughness (2/2).
-/// - <b>Earthbend 1 ETB</b> (CR 701.59 / 603.6a): an ETB
+/// - <b>Earthbend 1 ETB</b> (CR 701.66 / 603.6a): an ETB
 ///   <see cref="TriggeredAbility"/> with a unified
 ///   <see cref="TargetRequest"/> for "target land you control". On
 ///   resolution it routes the chosen land through
@@ -98,13 +98,13 @@ public static class BadgermoleCubFactory
             {
                 if (etbTrigger == null) return;
 
-                var chosen = etbTrigger.ChosenTargets;
+                var chosen = rc.Controller is null ? etbTrigger.ChosenTargets : rc.ChosenTargets;
                 if (chosen.Count == 0 || chosen[0].Count == 0) return;
 
                 // "target land you control" — any permanent whose types
                 // include Land, INCLUDING a Land Creature (Dryad Arbor) built
                 // as a Creature C# instance. Filter on the land TYPE, not the
-                // Land C# class (CR 701.59).
+                // Land C# class (CR 701.66).
                 if (chosen[0][0] is not Permanent land
                     || !CurrentCharacteristics.HasType(land, CardType.Land)) return;
                 // CR 608.2b — target must still be a land the controller
@@ -112,11 +112,12 @@ public static class BadgermoleCubFactory
                 if (!land.IsPresentOnBattlefield) return;
 
                 var controller = rc.You(abilitySource);
+                if (!ReferenceEquals(land.Controller, controller)) return;
 
-                // Earthbend 1 (CR 701.59). The live CES drives the animate
+                // Earthbend 1 (CR 701.66). The live CES drives the animate
                 // continuous effect; EarthbendAction falls back to the land's
                 // ActiveEffects when card.ActiveEffects is null.
-                EarthbendAction.Apply(land, controller, 1, abilitySource.ActiveEffects);
+                EarthbendAction.Apply(land, controller, 1, abilitySource.ActiveEffects, rc, rc.Source ?? abilitySource);
             });
 
         etbTrigger = new TriggeredAbility(

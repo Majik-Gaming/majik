@@ -46,6 +46,9 @@ public interface ITriggerCondition
 /// A firing needs its own executable origin to be carried.</summary>
 internal interface ICopiableRulesTrigger : ITriggerCondition;
 
+/// <summary>A delayed trigger that names the object made by a committed move (CR 400.7e).</summary>
+internal interface INamesCommittedArrival : ITriggerCondition;
+
 /// <summary>A trigger that records an actual firing. A legality query must leave
 /// that record alone, and reversing the action must undo it (CR 734.1).</summary>
 internal interface IRecordsTriggerFiring : ITriggerCondition
