@@ -132,9 +132,10 @@ public static class RoilingVortexFactory
                 {
                     // On the bus of the game this resolves in (a simulated
                     // copy has its own), never one captured at build.
-                    var controllerId = ctx.Controller.Id;
+                    // CR 102.3, 109.5: the ability controller's teammates are not opponents.
+                    var controller = ResolvingGame.PlayerFor(ctx, ctx.Controller);
                     ResolvingGame.Replacements(ctx)?.Register(
-                        new CantGainLife(p => p.Id != controllerId, untilEndOfTurn: true, source: abilitySource));
+                        new CantGainLife(p => ContextOpponents.AreOpposed(controller, p), untilEndOfTurn: true, source: abilitySource));
                     return ValueTask.CompletedTask;
                 }),
             });
