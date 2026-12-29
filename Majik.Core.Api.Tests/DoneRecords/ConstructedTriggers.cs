@@ -52,7 +52,7 @@ internal static class ConstructedTriggers
     {
         "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", CascadeHelper.Keyword, Demonstrate.Keyword,
         "Undying", "Persist", "Living weapon",
-        "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword,
+        "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword, Evolve.Keyword,
     };
 
     /// <summary>The keywords whose behaviour a later item compares. One not listed here fails.</summary>

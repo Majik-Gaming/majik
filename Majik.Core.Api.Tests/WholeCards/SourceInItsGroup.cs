@@ -24,9 +24,17 @@ internal static class SourceInItsGroup
 
     internal static void Check(string name, IReadOnlyList<FoundLine> lines)
     {
+        Check(name, lines, entered: false);
+        if (lines.Any(line => line.Text.Contains("that entered this turn", StringComparison.Ordinal)
+            || line.Text.Contains("that entered the battlefield this turn", StringComparison.Ordinal)))
+            Check(name, lines, entered: true);
+    }
+
+    private static void Check(string name, IReadOnlyList<FoundLine> lines, bool entered)
+    {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         using var game = new TestGame();
-        var source = (Permanent)game.Place(game.Alice, name);
+        var source = (Permanent)(entered ? game.Enter(game.Alice, name) : game.Place(game.Alice, name));
         var put = new CountedSizeGame.Put((Card)source, row, true, ZoneType.Battlefield, false, IsSource: true);
         var (power, toughness) = (0, 0);
         var given = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -40,7 +48,7 @@ internal static class SourceInItsGroup
             StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Other).Should().Be(Other.IsMatch(line.Text),
                 $"{name}: \"{line.Text}\" leaves its source out only when it says \"other\"");
             named.UnionWith(parts.Keywords);
-            if (!Holds(filter, put, game.Alice)) continue;
+            if (!Holds(filter, put, game.Alice, entered)) continue;
             power += parts.Change?.Power ?? 0;
             toughness += parts.Change?.Toughness ?? 0;
             given.UnionWith(parts.Keywords);
@@ -56,11 +64,12 @@ internal static class SourceInItsGroup
     }
 
     // Alone on the battlefield it does not attack, holds no counter, has nothing attached and is no token.
-    private static bool Holds(ObjectFilter filter, CountedSizeGame.Put put, Player you) => filter switch
+    private static bool Holds(ObjectFilter filter, CountedSizeGame.Put put, Player you, bool entered) => filter switch
     {
-        ObjectFilter.And(var a, var b) => Holds(a, put, you) && Holds(b, put, you),
-        ObjectFilter.Or(var a, var b) => Holds(a, put, you) || Holds(b, put, you),
-        ObjectFilter.Not(var inner) => !Holds(inner, put, you),
+        ObjectFilter.And(var a, var b) => Holds(a, put, you, entered) && Holds(b, put, you, entered),
+        ObjectFilter.Or(var a, var b) => Holds(a, put, you, entered) || Holds(b, put, you, entered),
+        ObjectFilter.Not(var inner) => !Holds(inner, put, you, entered),
+        ObjectFilter.EnteredThisTurn => entered,
         ObjectFilter.IsAttackingNow or ObjectFilter.WithCounters or ObjectFilter.WithAttached => false,
         ObjectFilter.WithKeyword keyword => Prints(put.Row, keyword.Keyword),
         _ => CountedSizeGame.Matches(filter, put, you),

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deathleaper, Terror Weapon	hash	8f1971ed3c3624e7	
+Deathleaper, Terror Weapon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Legendary Creature — Tyranid 3/3
+Deathleaper, Terror Weapon	1	family:flash(this)	Flash
+Deathleaper, Terror Weapon	2	family:combat-keyword(haste)	Haste
+Deathleaper, Terror Weapon	3	family:static-bonus(of creatures_you_control_that_entered_this_turn double strike)	Flesh Hooks — Creatures you control that entered this turn have double strike.
