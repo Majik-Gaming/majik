@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
@@ -21,6 +22,26 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class PrintedBlockingCapacityInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
+    {
+        foreach (var line in lines)
+        {
+            if (name == Werewolf)
+            {
+                await BlockWithWerewolf(transform: line.Text.StartsWith("Fibrous Entangler:", StringComparison.Ordinal));
+                continue;
+            }
+
+            if (line.Parameters == "unlimited")
+            {
+                await PlaysBlockingCapacity(name, 5, 5);
+                continue;
+            }
+            var additional = int.Parse(line.Parameters, System.Globalization.CultureInfo.InvariantCulture);
+            await PlaysBlockingCapacity(name, additional + 2, additional + 1);
+        }
+    });
 
     [Theory]
     [Validates("Avatar of Hope", 3)]
@@ -60,6 +81,9 @@ public sealed class PrintedBlockingCapacityInAGameTests
     [InlineData("Wall of Glare", 5, 5)]
     [InlineData("Watcher in the Web", 9, 8)]
     public async Task PrintedSelfPermissionCommitsDistinctPairs(string name, int attackers, int capacity)
+        => await PlaysBlockingCapacity(name, attackers, capacity);
+
+    private static async Task PlaysBlockingCapacity(string name, int attackers, int capacity)
     {
         var table = Battlefield(new Seat(Battlefield: [name]), attackers);
         using var facade = table.Facade;

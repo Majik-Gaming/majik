@@ -265,6 +265,7 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 
         using var game = new TestGame(alice: new(Deck: [.. deck]), bob: new(Deck: ["Wastes", "Wastes"]),
             carol: threeSeats ? new(Deck: ["Wastes", "Wastes"]) : null);
+        NodePilot.Table.Count();
         var (alice, bob) = (game.Alice, game.Bob);
         var bears = (Creature)game.Place(alice, "Grizzly Bears");
         var card = game.Place(alice, row.Name, family.Zone);

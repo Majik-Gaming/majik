@@ -307,6 +307,8 @@ Forbidden Orchard	2	target opponent	ThreeSeatOpponentTests.ForbiddenOrchard_TheT
 Forced Fruition	1	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoCastDraws	Whenever an opponent casts a spell, that player draws seven cards.
 Forlorn Flats	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Fractured Identity	1	each player	CopyCreatorsThreeSeatTests.AnyOfTheThreeSeatsCanBeTheOneWhoGetsNoCopy	Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it.
+Fractured Sanity	1	each opponent	FracturedSanityThreeSeatTests.CastingAndCyclingEachMillBothOpponents	Each opponent mills fourteen cards.
+Fractured Sanity	3	each opponent	FracturedSanityThreeSeatTests.CastingAndCyclingEachMillBothOpponents	When you cycle this card, each opponent mills four cards.
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Frilled Sparkshooter	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.

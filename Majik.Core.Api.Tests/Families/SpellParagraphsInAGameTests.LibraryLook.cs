@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -19,6 +20,10 @@ public sealed partial class SpellParagraphsInAGameTests
     private static readonly MillFamily Mill = new();
 
     private static KeywordActionLine? ReadLibraryLook(string text) => Scry.ReadAction(text) ?? Surveil.ReadAction(text);
+
+    internal static bool CreatesTokensBeforeLooking(CardEntity row) => Composes(row.Name)
+        && Lines(row.Name).Select(line => line.Text).ToArray() is [var first, var second]
+        && new FixedCreatureTokenSpellFamily().Read(row, first) is not null && ReadLibraryLook(second) is not null;
 
     private static Arranged? ArrangeLibraryAction(TestGame game, string instruction, Player you)
     {

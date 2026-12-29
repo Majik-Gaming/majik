@@ -61,10 +61,11 @@ public class CopiedDefinitionCardsGuardTests
             var face = definition.Faces[0];
             var aura = face.Printed.Subtypes.Contains(CardSubtype.Aura);
             var statics = face.Abilities.OfType<AbilityDef.Static>().ToList();
-            // CR 301.5c, 707.2: Equipment copies come unattached. Give an attached block-pair rule a host
+            // CR 301.5c, 707.2: Equipment copies come unattached. Give an attached blocking rule a host
             // so the guard can still require a live effect anchored on the copy.
             var needsEquippedHost = face.Printed.Subtypes.Contains(CardSubtype.Equipment)
-                && face.Abilities.OfType<RuleEffects.BlockPairRule>().Any(rule => rule.Definition.Affects is AttachedToSelector);
+                && face.Abilities.Any(ability => ability is RuleEffects.BlockPairRule { Definition.Affects: AttachedToSelector }
+                    or RuleEffects.BlockPermission { Definition.Affects: AttachedToSelector });
 
             // A token that's a copy.
             foreach (var except in new CopyExceptions?[]

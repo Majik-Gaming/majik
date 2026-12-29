@@ -117,8 +117,7 @@ public sealed class KeywordActionLinesInAGameTests
     private static async Task Play(CardEntity row, Way way, IReadOnlyList<FamilyLine> lines, bool onlyFamilyLines, bool emptyLibraries)
     {
         var library = emptyLibraries ? [] : Library;
-        using var game = new TestGame(new TestSeat(Deck: library), new TestSeat(Deck: library), new TestSeat(Deck: library));
-        NodePilot.Table.Count();
+        using var game = NodePilot.Table.New(deck: library, atLeast: 3);
         Creature? mine = null, theirs = null;
         var targets = new List<object>();
         foreach (var line in lines)

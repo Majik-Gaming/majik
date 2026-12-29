@@ -415,6 +415,7 @@ public sealed partial class SpellParagraphsInAGameTests
     private static TestGame Game(int seats, string name)
     {
         var deck = new[] { name, "Forest", "Forest", "Forest", "Forest", "Forest" };
+        Table.Count();
         return new(alice: new(Deck: deck), carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null, playersGame: true);
     }
 

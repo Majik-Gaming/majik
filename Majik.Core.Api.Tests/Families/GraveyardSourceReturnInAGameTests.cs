@@ -24,7 +24,7 @@ public sealed class GraveyardSourceReturnInAGameTests
         game.AddMana(game.Alice, "3");
         (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
 
-        await ScenarioKit.Cast(game, game.Bob, "Cremate", "B", temple);
+        await ScenarioKit.Cast(game, game.Bob, "Cling to Dust", "B", temple);
         using (game.Game.EnterScope())
             await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Alice));
         temple.Zone.Should().Be(ZoneType.Exile);

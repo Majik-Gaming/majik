@@ -9,6 +9,6 @@ internal sealed class GraveyardSourceReturnSecondEffects : ISecondEffectGames
         new(new("zone-ability", "source/graveyard return", "zone identity", ReadTime.Resolve),
             "Drownyard Temple", "family:zone-ability(graveyard;{3})", "ability[0].Effect.Who",
             new Affected.GraveyardSource(), typeof(GraveyardSourceReturnInAGameTests),
-            nameof(GraveyardSourceReturnInAGameTests.AGraveyardAbilityCannotReturnALaterObject), [4], ["Cremate"]),
+            nameof(GraveyardSourceReturnInAGameTests.AGraveyardAbilityCannotReturnALaterObject), [4], ["Cling to Dust"]),
     ];
 }

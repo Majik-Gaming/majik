@@ -117,7 +117,7 @@ public sealed class TapCostClassGuardTests
     /// <summary>A card with another tap cost: a board on which it can be paid,
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
-    private sealed record TapCard(string Name, string[] Payable, string[]? Short);
+    private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -152,6 +152,8 @@ public sealed class TapCostClassGuardTests
         new("Collation Trimatrix", ["Memnite", "Memnite"], ["Memnite"]),
         new("Crackling Perimeter", ["Boros Guildgate"], ["Forest"]),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
+        new("Deathless Ancient", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"],
+            ["Woodland Changeling", "Woodland Changeling"], ZoneType.Graveyard),
         new("Cryptbreaker", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Drowner of Secrets", [], null),
         new("Hair-Strung Koto", ["Memnite"], []),
@@ -250,8 +252,8 @@ public sealed class TapCostClassGuardTests
         {
             foreach (var (board, expected) in Boards(card))
             {
-                var t = Table(card.Name, board);
-                var source = (Permanent)t.In(t.Alice, ZoneType.Battlefield, card.Name);
+                var t = Table(card.Name, board, card.Zone);
+                var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
                 var ids = source.Abilities.OfType<ActivatedAbility>()
                     .Where(a => a.Costs.OfType<ITapChoiceCost>().Any())
                     .Select(a => a.Id)
@@ -302,6 +304,7 @@ public sealed class TapCostClassGuardTests
         if (card.Short is { } unpayable) yield return (unpayable, false);
     }
 
-    private static LiveTable Table(string card, string[] board) =>
-        LiveTable.Create(new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
+    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield) =>
+        LiveTable.Create(zone == ZoneType.Graveyard ? new Seat(Battlefield: board, Graveyard: [card])
+            : new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
 }

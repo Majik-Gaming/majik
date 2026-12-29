@@ -19,6 +19,8 @@ namespace Majik.Core.Tests.CardText;
 /// <summary>Checks the stored definition values after decoding, independently of the C# renderer.</summary>
 internal static class GeneratedDataReview
 {
+    private static readonly ZoneKeywordFamily ZoneKeywords = new();
+
     [Flags]
     private enum ReferenceScope { Card = 0, Attachment = 1, Bearer = 2 }
 
@@ -92,12 +94,15 @@ internal static class GeneratedDataReview
         (AbilityDef.Keyword, nameof(AbilityDef.Keyword.Name)) =>
             IsPlainKeyword(text) || IsProtection(text) || KeywordMarkers.IsIntrinsicCombatMarker(text)
             || text is KeywordMarkers.Uncounterable or KeywordMarkers.Uncopiable,
+        (ZoneKeywordDef zone, nameof(ZoneKeywordDef.Parameter)) =>
+            PrintedLines.Of(row).Any(line => ZoneKeywords.ReadKeywords(row, line.Text)?.Contains(zone.AsPrinted()) == true),
         (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
             or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
-            or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword)) => IsPlainKeyword(text),
+            or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
+            or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
         (ProtectionGrantDef, "Text") => ProtectionGrantDef.Read(text) is not null,

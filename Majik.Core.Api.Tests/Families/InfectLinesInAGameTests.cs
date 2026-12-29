@@ -172,5 +172,5 @@ public sealed class InfectLinesInAGameTests
         game.Bob.AddPoisonCounters(counters, byEffect: false);
     }
 
-    private static TestGame NewGame() => new(alice: new(Deck: KeywordLines.Library), bob: new(Deck: KeywordLines.Library));
+    private static TestGame NewGame() => NodePilot.Table.New(deck: KeywordLines.Library);
 }
