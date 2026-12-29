@@ -29,6 +29,15 @@ internal static class CountedBoostSpellBoard
             .Where(c => c.IsEffectivelyCreature()).ToArray();
         var changes = casters.Select((caster, index) => (caster, count: counted.Count(game, caster)
             + (index == 1 && counted.CountsGraveyardCards ? 1 : 0))).ToArray();
+        if (counted.CountsGraveyardCardTypes && changes is [var original, var copy])
+        {
+            // The copy resolves first. Its shrink can put a new card type into the original caster's graveyard.
+            var deaths = subjects.Where(creature => creature.Owner == original.caster && Reaches(creature, copy.caster)
+                && creature.GetEffectiveToughness() + copy.count * axes.Toughness <= 0);
+            var graveyard = original.caster.Zones.Graveyard.GetCards().Concat(deaths);
+            changes[0] = (original.caster, CountedBoostWords.DistinctCardTypes(graveyard));
+        }
+
         string Expected(Permanent creature)
         {
             var applied = changes.Where(c => Reaches(creature, c.caster)).ToArray();

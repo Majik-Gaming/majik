@@ -38,6 +38,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
 
     internal bool CountsGraveyardCards => Noun == "cards in your graveyard";
 
+    internal bool CountsGraveyardCardTypes => Noun == "card types among cards in your graveyard";
+
     internal bool CountsGreatestPower => Noun is "the greatest power among creatures you control"
         or "the greatest power among other creatures you control";
 
@@ -151,7 +153,7 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                 grave.Count(c => new[] { CardType.Artifact, CardType.Battle, CardType.Creature,
                     CardType.Enchantment, CardType.Land, CardType.Planeswalker }.Any(c.HasType)),
             "card in your graveyard" or "cards in your graveyard" => grave.Count(),
-            "card types among cards in your graveyard" => Enum.GetValues<CardType>().Count(t => grave.Any(c => c.HasType(t))),
+            "card types among cards in your graveyard" => DistinctCardTypes(grave),
             "basic land type among lands you control" or "basic land types among lands you control" =>
                 BasicTypes.Count(t => lands.Any(c => CurrentCharacteristics.HasSubtype(c, t))),
             "differently named lands you control" => lands.Select(c => c.Name).Distinct(StringComparer.Ordinal).Count(),
@@ -207,6 +209,9 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         static int OfSubtype(IEnumerable<Permanent> cards, CardSubtype type) =>
             cards.Count(c => CurrentCharacteristics.HasSubtype(c, type));
     }
+
+    internal static int DistinctCardTypes(IEnumerable<ICard> cards) =>
+        Enum.GetValues<CardType>().Count(type => cards.Any(card => card.HasType(type)));
 
     internal TurnChangeWords Change(TestGame game, Player you, Permanent? source = null)
     {
