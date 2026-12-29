@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cosmic Larva	hash	c79bd0768fcdedae	
+Cosmic Larva	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Beast 7/6
+Cosmic Larva	1	family:combat-keyword(trample)	Trample
+Cosmic Larva	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you sacrifice two lands.)	At the beginning of your upkeep, sacrifice this creature unless you sacrifice two lands.

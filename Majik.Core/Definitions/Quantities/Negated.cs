@@ -13,6 +13,7 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context) => -Inner.Evaluate(context);
 
         internal override int? Printed => -Inner.Printed;
+        internal override int? XMultiplier => Inner is X ? -1 : base.XMultiplier;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Inner.SourceIn(writer) is { } inner ? $"new QuantityDef.Negated({inner})" : null;

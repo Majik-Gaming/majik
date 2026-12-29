@@ -1571,6 +1571,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (frame.Effect is Definitions.EffectDef.Mill mill)
+            return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)
         {
             var amount = Math.Max(0, gain.Amount.Evaluate(new Definitions.EffectContext(context, gainSource)));
@@ -1627,6 +1629,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
             && ReturnsOnlySecondLegends(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (frame.Effect is Definitions.EffectDef.PutIntoLibrary placement
+            && placement.CostsItsController(new(context, Source as ICard)))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
         if (frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
@@ -1635,17 +1640,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
             return Source is Majik.Core.Cards.ICard chooser && own.HasACandidate(new(context, chooser))
                 ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
-        if (frame.OptionalCastCounters is not { } put) return offered;
-
-        // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
-        // A replacement that reduces the amount to zero still lets the controller choose.
-        if (Source is not Permanent bearer || !context.SourceIsStillThatPermanent(bearer)
-            || !CountersService.CanPut(new CounterAddIntent(bearer, put.Counter, put.Count)
-                { PutBy = controller, ByEffect = true })) return null;
-        if (bearer.Controller is { } current && current.Id != controller.Id
-            && controller.Game?.AreOpponents(controller.Id, current.Id) != false)
-            return offered with { Intent = BotIntent.BenefitsOpponent };
-        return offered;
+        return frame.Effect is Definitions.EffectDef.PutCounters put && put.Counter == Counters.CounterType.PlusOnePlusOne
+            ? CounterPlacementWorth.Offer(put, context, Source as ICard, offered)
+            : offered;
     }
 
     // Exiling and returning the controller's own permanent only costs them when it is a token (CR 111.7), goes to

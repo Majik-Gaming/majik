@@ -1,0 +1,4 @@
+card	line	proved by	text
+Legion Vanguard	hash	79b7a4973921b0f1	
+Legion Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Soldier 2/2
+Legion Vanguard	1	family:simple-activation(keyword-action;{1}%2C Sacrifice another creature: This creature explores.)	{1}, Sacrifice another creature: This creature explores.

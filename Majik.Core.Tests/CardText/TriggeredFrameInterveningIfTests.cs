@@ -76,9 +76,20 @@ public sealed class TriggeredFrameInterveningIfTests
         DefinitionGenerator.Readers.Should().NotContain(family => family.Read(Creature(), line) != null);
     }
 
+    [Fact]
+    public void AnOptionalCounterRetainsItsInterveningIf()
+    {
+        const string line = "Whenever this creature attacks, if you control a Mountain, you may put a +1/+1 counter on target creature.";
+        var frame = Read(line).Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.If.Should().Be(new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Mountain)));
+        frame.Optional.Should().BeTrue();
+        Render(frame).Should().Be(line);
+    }
+
     [Theory]
     // A condition with a word the condition families do not read: the whole line is refused, never read as unconditional.
     [InlineData("Whenever this creature attacks, if you control a creature that is blessed, it gets +1/+1 until end of turn.")]
+    [InlineData("Whenever this creature attacks, if you control a creature that is blessed, you may put a +1/+1 counter on target creature.")]
     [InlineData("Whenever this creature attacks, if an opponent has more life than you, it gets +1/+1 until end of turn.")]
     // CR 603.4: the condition is before the effect and after the event, nowhere else.
     [InlineData("Whenever this creature attacks, it gets +1/+1 until end of turn if you control a Mountain.")]
@@ -87,8 +98,6 @@ public sealed class TriggeredFrameInterveningIfTests
     [InlineData("If you control a Mountain, whenever this creature attacks, it gets +1/+1 until end of turn.")]
     // Two conditions are no one slot.
     [InlineData("Whenever this creature attacks, if you control a Mountain, if you control a Forest, it gets +1/+1 until end of turn.")]
-    // "May" asks its question as the ability resolves; the condition would be asked before it.
-    [InlineData("Whenever this creature attacks, if you control a Mountain, you may put a +1/+1 counter on target creature.")]
     // No effect after the condition.
     [InlineData("Whenever this creature attacks, if you control a Mountain.")]
     public void AConditionAnywhereElseOrWithAWordNoFamilyReads_IsNotRead(string line) => Read(line).Should().BeNull();

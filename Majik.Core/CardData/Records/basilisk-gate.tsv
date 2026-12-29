@@ -1,0 +1,5 @@
+card	line	proved by	text
+Basilisk Gate	hash	8730b5b4d77141a9	
+Basilisk Gate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Gate
+Basilisk Gate	1	family:tap-for-mana(C)	{T}: Add {C}.
+Basilisk Gate	2	family:simple-activation(turn-change;{2}%2C {T}: Target creature gets +X/+X until end of turn%2C where X is the number of Gates you control. Activate only as a sorcery.)	{2}, {T}: Target creature gets +X/+X until end of turn, where X is the number of Gates you control. Activate only as a sorcery.

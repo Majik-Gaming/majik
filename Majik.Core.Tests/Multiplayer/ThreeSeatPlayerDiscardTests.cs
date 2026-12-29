@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -61,6 +63,7 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
     [ThreeSeatCase("Rank Rat", 1, Foes, 0, 1, false)]
     [ThreeSeatCase("Ravenous Rats", 1, Target, 0, 0, true)]
     [ThreeSeatCase("Ripclaw Wrangler", 1, Foes, 0, 1, false)]
+    [ThreeSeatCase("Rotting Rats", 1, Each, 1, 1, false)]
     [ThreeSeatCase("Sibsig Icebreakers", 1, Each, 1, 1, false)]
     [ThreeSeatCase("Stony-Voiced Goblins", 1, Foes, 0, 1, false)]
     [ThreeSeatCase("Thoughtrender Lamia", 1, Foes, 0, 1, false)]
@@ -76,6 +79,29 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
         await _game.ResolveAsync();
         if (targeted) OfferedBothOpponents();
         Discarded(alice, bob, 1);
+    }
+
+    [Fact]
+    public async Task UnearthingRottingRatsDiscardsFromEachSeatAgain()
+    {
+        var rats = (Creature)_game.Place(_game.Alice, "Rotting Rats", ZoneType.Hand);
+        _game.AddMana(_game.Alice, "1B");
+        Assert.True(await _game.CastAsync(_game.Alice, rats));
+        await _game.ResolveAsync();
+        Discarded(1, 1, 1);
+
+        _game.Leave(rats, ZoneType.Graveyard);
+        _game.AddMana(_game.Alice, "1B");
+        // CR 702.84a: unearth returns the Rats and triggers their entry ability again.
+        var unearth = Assert.Single(rats.Abilities.OfType<ActivatedAbility>(), ability => ability.KeywordName == Unearth.Keyword);
+        Assert.True(await _game.ActivateAsync(_game.Alice, unearth));
+        await _game.ResolveAsync();
+        Assert.True(rats.IsPresentOnBattlefield);
+        Assert.True(CombatAbilities.HasHaste(rats));
+        Discarded(2, 2, 2);
+
+        await _game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(ZoneType.Exile, rats.Zone);
     }
 
     [Theory]

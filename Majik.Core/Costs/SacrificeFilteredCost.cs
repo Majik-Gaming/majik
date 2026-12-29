@@ -106,16 +106,22 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
     internal async ValueTask PayOnResolutionAsync(Player payer, Abilities.ResolutionContext resolution)
     {
         var (picks, paid) = Selection.Take(payer, Description, allowDefault: true);
-        var card = picks[0];
-        var snapshot = paid[0];
-        // CR 118.12, 400.7, 614.6: a redirect still pays, with the new identity given by the move.
+        // CR 118.11, 400.7j, 608.2h: capture all objects first. Replacements can redirect a move
+        // or leave an object without a destination, while the committed payment still counts.
         var moved = await Services.ZoneService.SacrificeForPaymentAsync(
-            Selection.PaymentBy(payer), card, snapshot.Object, resolution).ConfigureAwait(false);
-        _paid = moved is [{ Result: { } result, To: var destination }]
-            ? [snapshot with { Result = result, Destination = destination }]
-            : [];
+            Selection.PaymentBy(payer), picks, paid, resolution).ConfigureAwait(false);
+        if (paid.Length == 1)
+            _paid = moved is [{ Result: { } result, To: var destination }]
+                ? [paid[0] with { Result = result, Destination = destination }]
+                : paid;
+        else
+        {
+            var results = moved.ToDictionary(move => move.Original);
+            _paid = [.. paid.Select(snapshot => results.TryGetValue(snapshot.Object, out var move)
+                ? snapshot with { Result = move.Result, Destination = move.To } : snapshot)];
+        }
         _targets = picks.Cast<Permanent>().ToList();
-        Sacrificed = _paid.IsEmpty ? null : _targets[0];
+        Sacrificed = _targets.FirstOrDefault();
     }
 
     bool IAdditionalCost.Pay(Player caster)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tuktuk Grunts	hash	bece41db19c034ae	
+Tuktuk Grunts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Goblin Warrior Ally 2/2
+Tuktuk Grunts	1	family:combat-keyword(haste)	Haste
+Tuktuk Grunts	2	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on ~.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.

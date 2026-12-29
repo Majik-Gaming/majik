@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hoverstone Pilgrim	hash	0a864b6eee6a94da	
+Hoverstone Pilgrim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 2/5
+Hoverstone Pilgrim	1	family:combat-keyword(flying)	Flying
+Hoverstone Pilgrim	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Hoverstone Pilgrim	3	family:simple-activation(put-into-library;{2}: Put target card from a graveyard on the bottom of its owner's library.)	{2}: Put target card from a graveyard on the bottom of its owner's library.

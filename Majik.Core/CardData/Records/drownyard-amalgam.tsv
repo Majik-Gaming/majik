@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drownyard Amalgam	hash	73f25506a7e82668	
+Drownyard Amalgam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Zombie Horror 3/6
+Drownyard Amalgam	1	family:triggered(watched-event;When ~ enters^ target player mills three cards.)	When this creature enters, target player mills three cards.
+Drownyard Amalgam	2	family:simple-activation(restrict-combat;{2}{U}: This creature can't be blocked this turn.)	{2}{U}: This creature can't be blocked this turn.

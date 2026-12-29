@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selhoff Occultist	hash	c476c1ee85a98622	
+Selhoff Occultist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Rogue 2/3
+Selhoff Occultist	1	family:triggered(watched-event;Whenever ~ or another creature dies^ target player mills a card.)	Whenever this creature or another creature dies, target player mills a card.

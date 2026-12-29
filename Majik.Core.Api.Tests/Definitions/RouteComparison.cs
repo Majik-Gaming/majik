@@ -173,6 +173,16 @@ internal static partial class RouteComparison
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (row.OracleText?.Contains("second spell each turn", StringComparison.Ordinal) == true)
+                    await Game("an opponent casts their second spell", ZoneType.Battlefield, async (table, _) =>
+                    {
+                        var game = table.Game;
+                        game.SetTurn(game.Bob);
+                        await Casts(game, game.Bob, "Opt");
+                        await game.ResolveAsync();
+                        await Casts(game, game.Bob, "Lightning Bolt", game.Alice);
+                        return true;
+                    });
                 if (aimAtSource)
                     await Game("its controller casts a spell targeting it", ZoneType.Battlefield, async (table, subject) =>
                     {

@@ -13,7 +13,6 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal sealed class WhereXRow : TriggerInstructionRow
 {
-    private const string WhereX = ", where X is ";
 
     internal override string Id => "where-x";
 
@@ -34,11 +33,14 @@ internal sealed class WhereXRow : TriggerInstructionRow
         || trigger is TriggerDef.AttacksSelf { While: null } && condition is null;
 
     /// <summary>Whether the words may bind X: a "where X is" the row's own reader takes.</summary>
-    internal static bool MayBindX(string body) => body.Contains(WhereX, StringComparison.Ordinal);
+    internal static bool MayBindX(string body) => body.Contains(CountedSentence.WhereX, StringComparison.Ordinal);
 
     /// <summary>Whether the frame's X is the row's, and the pair is one of the product's.</summary>
     internal static bool Binds(TriggeredAbilityDef frame) =>
-        (frame.Effect is EffectDef.WhereX { Then: EffectDef.Instructions } || CountedAttackPumpRow.PumpOf(frame.Effect) is not null)
+        (frame.Effect is EffectDef.WhereX { Then: EffectDef.Instructions } || CountedAttackPumpRow.PumpOf(frame.Effect) is not null
+            || frame.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
+            && TurnChangeRows.Of(frame.Effect) is not null
+            && frame.Targets.All(t => !t.CountIsX && t.MaximumQuantity is null))
         && WatchedEventPartition.Matches(frame);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
@@ -46,21 +48,16 @@ internal sealed class WhereXRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        var at = phrase.Text.LastIndexOf(WhereX, StringComparison.Ordinal);
-        if (at < 0) return null;
-        var head = phrase.Text[..at];
-        // The count ends the line, and one sentence holds every instruction it binds.
-        if (head.Contains(". ", StringComparison.Ordinal) || head.Contains(WhereX, StringComparison.Ordinal)
-            || session.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(at + WhereX.Length)..] })
-                is not { } amount
-            || OrderedSteps.Read(phrase with { Text = head }, session, BoundXSteps.Counted) is not { } steps) return null;
-        var read = new EffectDef.WhereX(amount, steps);
+        if (CountedSentence.ReadWhereX(phrase, session) is not { } slot
+            || slot.Head.Contains(". ", StringComparison.Ordinal)
+            || OrderedSteps.Read(phrase with { Text = slot.Head }, session, BoundXSteps.Counted) is not { } steps) return null;
+        var read = new EffectDef.WhereX(slot.Amount, steps);
         return Matches(read) ? read : null;
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.WhereX { Then: EffectDef.Instructions bound } x
             && OrderedSteps.Render(bound, renderer, BoundXSteps.Counted) is { } words
-                ? words + WhereX + renderer.Render(NodeKind.Quantity, x.Amount) : null;
+                ? words + CountedSentence.WhereX + renderer.Render(NodeKind.Quantity, x.Amount) : null;
 
 }

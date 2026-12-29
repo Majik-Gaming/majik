@@ -72,6 +72,9 @@ internal abstract class BoardSpellGame : SpellRowGame
     /// <param name="casters">Who controls each spell that resolves, the caster of the card first.</param>
     private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
 
+    private protected virtual Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
+        CardEntity card, string words) => Arrange(game, casters, foe, words);
+
     // Mutants play on the original board and answer the original choices.
     internal virtual Board ArrangeFixture(Scene scene, string words) => Arrange(scene.Game, [scene.You], scene.Game.Bob, words);
 
@@ -228,7 +231,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             foe = owner;
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
-        var boards = lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words)).ToList();
+        var boards = lines.Select(line => line.Game.ArrangePrinted(game, casters, foe, row, line.Words)).ToList();
         if (destroysThenShrinks)
         {
             var victim = (Permanent)Put(game, foe, "Rumbling Baloth");

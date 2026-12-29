@@ -1,0 +1,6 @@
+card	line	proved by	text
+Orcish Siegemaster	hash	0ca02b8afebe773d	
+Orcish Siegemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Orc Soldier 0/5
+Orcish Siegemaster	1	family:combat-keyword(trample)	Trample
+Orcish Siegemaster	2	family:static-bonus(of other_Orcs_and_Goblins_you_control trample)	Other Orcs and Goblins you control have trample.
+Orcish Siegemaster	3	family:triggered(watched-event;Whenever ~ attacks^ it gets +X/+0 until end of turn^ where X is the greatest power among creatures you control.)	Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest power among creatures you control.

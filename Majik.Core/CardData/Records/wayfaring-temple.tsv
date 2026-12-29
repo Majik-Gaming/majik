@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wayfaring Temple	hash	a51957f6d9ab1914	
+Wayfaring Temple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Elemental */*
+Wayfaring Temple	1	family:counted-size(each the number of creatures you control)	Wayfaring Temple's power and toughness are each equal to the number of creatures you control.
+Wayfaring Temple	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ populate.)	Whenever this creature deals combat damage to a player, populate.

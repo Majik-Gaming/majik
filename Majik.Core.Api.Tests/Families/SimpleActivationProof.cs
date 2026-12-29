@@ -19,7 +19,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 {
     private const string Original = "original";
 
-    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil) (?<n>[0-9]+)")]
+    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity) (?<n>[0-9]+)")]
     private static partial Regex Numbered();
 
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
@@ -147,6 +147,20 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
                 : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
         }
+        else if (partition == PutIntoLibraryRow.Partition)
+        {
+            var move = effect.Contains("on top of ", StringComparison.Ordinal)
+                ? effect.Replace("on top of ", "on the bottom of ", StringComparison.Ordinal)
+                : effect.Replace("on the bottom of ", "on top of ", StringComparison.Ordinal);
+            if (move != effect) yield return With(costs + move);
+        }
+        else if (partition == MillInstructionRow.Partition)
+        {
+            yield return With(costs + Milled().Replace(effect, m => m.Groups["verb"].Value
+                + (m.Groups["n"].Value == "a card" ? " two cards" : " a card")));
+            if (effect.Contains("Target player", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Target player", "Target opponent", StringComparison.Ordinal));
+        }
         else if (partition == SimpleInstructionRows.PutOwnedCommander)
         {
             yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)
@@ -241,6 +255,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 match => $"{int.Parse(match.Groups[1].Value) + 1} {match.Groups[2].Value}");
             yield return With(costs + changed);
             if (effect.Contains("Target player", StringComparison.Ordinal))
+                if (effect.Contains("Target player", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target player", "Target opponent", StringComparison.Ordinal));
             if (effect.Contains("Target opponent", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target opponent", "Target player", StringComparison.Ordinal));
@@ -251,6 +266,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "keyword-action" && !Numbered().IsMatch(effect))
+            yield return With(costs + (effect.Contains(" explores.", StringComparison.Ordinal)
+                ? effect.Replace(" explores.", " connives.", StringComparison.Ordinal)
+                : Regex.Replace(effect, @" connives(?: [0-9]+)?\.", " explores.")));
         else if (effect.Contains("Draw a card", StringComparison.Ordinal))
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))

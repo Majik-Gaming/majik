@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tolarian Serpent	hash	f150ea6e86237c21	
+Tolarian Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Serpent 7/7
+Tolarian Serpent	1	family:triggered(watched-event;At the beginning of your upkeep^ mill seven cards.)	At the beginning of your upkeep, mill seven cards.

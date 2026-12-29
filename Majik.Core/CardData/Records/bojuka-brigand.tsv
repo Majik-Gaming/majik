@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bojuka Brigand	hash	0efca7774d501ca1	
+Bojuka Brigand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warrior Ally 1/1
+Bojuka Brigand	1	family:blocking-restriction(cant-block)	This creature can't block.
+Bojuka Brigand	2	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on ~.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.

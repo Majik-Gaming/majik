@@ -127,7 +127,6 @@ Kavu Predator: line 2
 Kessig Wolf Run: line 2
 Kodama's Reach: line 1
 Krosan Archer: line 2
-Ledger Shredder: line 2
 Leyline of Sanctity: line 1
 Leyline of Sanctity: line 2
 Leyline of the Guildpact: line 1

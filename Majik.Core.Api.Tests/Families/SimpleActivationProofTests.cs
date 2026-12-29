@@ -599,7 +599,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             var (game, table, source) = Open(name, variant);
             using var opened = game;
             var printed = PrintedActivation.Of(line);
-            var mills = printed.Mill > 0;
+            var mills = printed.Mill > 0 || printed.SharedInstruction is { } shared && MillInstructionGame.Read(shared.Words) is not null;
             // Each draw is replaced by nothing, once; the life gain is doubled and a look sees one more card, once
             // (CR 614.5); a milled card is exiled instead (CR 614.6).
             var replaced = 0;
@@ -722,7 +722,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (change != "return") { await game.ResolveAsync(); run.Check(); continue; }
                 game.Place(table.You, name);
             }
-            else if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+            else if (change == "control")
+            {
+                game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+                run.SourceChangedController(table.Foe);
+            }
             else
             {
                 game.Leave(source, ZoneType.Graveyard);
@@ -765,7 +769,14 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 var ability = run.Ability()!;
                 // A land that taps for mana would pay the cost itself.
                 var spent = missing == "tapped" || missing == "mana" && source is Land;
-                if (spent) source.Tap();
+                if (spent)
+                {
+                    // Tapping during setup is not a cost paid by the activation under test (CR 603.2).
+                    game.Services.Triggers.AddAbilitySuppression(run, trigger => trigger is TriggeredAbility
+                        { Definition.When: TriggerDef.BecomesTapped } && ReferenceEquals(trigger.Source, source));
+                    source.Tap();
+                    game.Services.Triggers.RemoveSourceSuppression(run);
+                }
                 if (missing == "counters")
                 {
                     foreach (var (counter, held) in source.Counters.All.ToArray()) source.Counters.Remove(counter, held);

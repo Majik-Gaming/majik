@@ -14,6 +14,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -232,7 +233,8 @@ public sealed partial class StaticGrantLinesInAGameTests
 
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
-        int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false);
+        int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false,
+        int LibraryToGraveyard = 0, int Discarded = 0);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
@@ -248,14 +250,15 @@ public sealed partial class StaticGrantLinesInAGameTests
         var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
             : Says("Saproling creature token") ? "Saproling" : "";
-        // "Draw a card, then discard a card": the hand ends as it was, and one card left the library for good.
-        var loots = Says("draw a card, then discard a card");
+        // The starting hand is empty. A loot or a connive draws the land on top and discards it.
+        var loots = Says("draw a card, then discard a card") || Says("it connives.");
         var lands = Says(WhereXInstructionGame.DrawThenLand);
         return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
-            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") || loots ? 1 : surveilled, token,
+            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
-            DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect));
+            DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
+            LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0);
     }
 
     // Makes the printed quote trigger on its bearer and resolves it.
@@ -264,9 +267,10 @@ public sealed partial class StaticGrantLinesInAGameTests
         var (you, foe) = (table.You, table.Foe);
         var candidate = IsPrivateCreatureLook(quote) ? StockPrivateLook(game, you) : null;
         var land = StockOtherBearer(game, you, foe, quote);
-        var library = you.Zones.Library.Count;
+        var library = you.Zones.Library.GetCards().ToArray();
+        var discards = game.Record<DiscardedEvent>();
         var looks = new List<string>();
-        game.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(e =>
         {
             if (e.Action.ToLowerInvariant() is "scry" or "surveil")
                 looks.Add($"{(e.Player == you ? "" : e.Player.Name + " ")}{e.Action.ToLowerInvariant()} {e.Amount}");
@@ -327,10 +331,11 @@ public sealed partial class StaticGrantLinesInAGameTests
         var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
         var entered = candidate?.Zone == ZoneType.Battlefield;
         return new(drawn, grown, you.LifeTotal - life,
-            library - you.Zones.Library.Count - drawn - (entered ? 1 : 0), string.Join(',', made),
+            library.Count(card => card.Zone == ZoneType.Exile), string.Join(',', made),
             other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
             string.Join(',', looks), entered, landEntered,
-            game.Services.Effects.HasRestriction(bearer, CombatRestriction.CannotBeBlocked));
+            game.Services.Effects.HasRestriction(bearer, CombatRestriction.CannotBeBlocked),
+            library.Count(card => card.Zone == ZoneType.Graveyard), discards.Count(discard => discard.Player == you));
     }
 
     private static Permanent? StockOtherBearer(TestGame game, Player you, Player foe, string quote)

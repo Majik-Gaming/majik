@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oath of the Ancient Wood	hash	b571434059b8c05c	
+Oath of the Ancient Wood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Oath of the Ancient Wood	1	family:triggered(watched-event;Whenever ~ or another enchantment you control enters^ you may put a +1/+1 counter on target creature.)	Whenever this enchantment or another enchantment you control enters, you may put a +1/+1 counter on target creature.

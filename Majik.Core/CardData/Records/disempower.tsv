@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disempower	hash	5fd5edba764ce894	
+Disempower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Disempower	1	family:spell-instruction(put-into-library;put target artifact or enchantment on top of its owner's library)	Put target artifact or enchantment on top of its owner's library.

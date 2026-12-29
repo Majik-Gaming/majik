@@ -172,7 +172,7 @@ public abstract partial record EffectDef
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),
-                    SacrificeBenefit = Price is CostDef.Sacrifice ? context : null,
+                    SacrificeBenefit = ResolutionCostWords.IsSacrifice(Price) ? context : null,
                 };
             // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
             // CR 118.5: even a price that evaluates to {0} must be acknowledged.
@@ -187,7 +187,7 @@ public abstract partial record EffectDef
             var bound = ChoosesX
                 ? context.WithX(paid.PaidObjects.Where(part => part.Action == ObjectCostAction.Tap).Sum(part => part.Objects.Length))
                 : context;
-            if (Price is CostDef.Sacrifice)
+            if (ResolutionCostWords.IsSacrifice(Price))
                 bound = bound.WithPaidObjects(paid.PaidObjects);
             await Then.Resolve(bound).ConfigureAwait(false);
         }

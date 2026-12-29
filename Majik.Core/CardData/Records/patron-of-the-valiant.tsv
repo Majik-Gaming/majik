@@ -1,0 +1,5 @@
+card	line	proved by	text
+Patron of the Valiant	hash	554c04df24d54aba	
+Patron of the Valiant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 4/4
+Patron of the Valiant	1	family:combat-keyword(flying)	Flying
+Patron of the Valiant	2	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each creature you control with a +1/+1 counter on it.)	When this creature enters, put a +1/+1 counter on each creature you control with a +1/+1 counter on it.

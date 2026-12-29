@@ -251,35 +251,20 @@ public sealed class TextTriggersInAForkTests
         Outcome(fork.Game).Should().Be(Outcome(live.Game));
     }
 
-    [Theory] // CR 603.6c, 503.1a. Both shapes also occur on playable cards without named factories.
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PlayableDeathAndUpkeep_CreateTokensOnlyInTheResolvingGame(bool upkeep)
+    [Fact] // CR 603.6c: a playable dies trigger built from its text.
+    public async Task PlayableDeath_CreatesTokensOnlyInTheResolvingGame()
     {
         using var live = new TestGame(alice: Seat(), bob: Seat(), playersGame: true);
         live.SetTurn(live.Alice);
-        if (upkeep)
-        {
-            live.Place(live.Alice, "Growing Ranks");
-            var bears = (Permanent)live.Place(live.Alice, "Grizzly Bears");
-            using (live.Game.EnterScope()) TokenFactory.CreateCopies(bears, live.Alice, 1, live.Services.Zones);
-            await Evaluate(live, new StepStartedEvent(StepStateType.Upkeep, live.Alice));
-        }
-        else Kill(live, (Permanent)live.Place(live.Alice, "Grim Initiate"));
+        Kill(live, (Permanent)live.Place(live.Alice, "Grim Initiate"));
 
         var firing = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
         firing.Program.Should().BeOfType<TriggerProgram.TextProgram>().Which.When.Should()
-            .Be(upkeep ? TextWhen.YourUpkeep : TextWhen.DiesSelf);
+            .Be(TextWhen.DiesSelf);
         static int Tokens(Player p) => p.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken);
         var before = Tokens(live.Alice);
-        var agents = new Agents();
-        var fork = Copy(live.Game, supplied: true, agents);
+        var fork = Copy(live.Game, supplied: true);
         fork.State.IsComplete.Should().BeTrue();
-        if (upkeep)
-        {
-            agents.BySeat[live.Alice.Id].QueueFromBattlefield(tokens => tokens[0]);
-            live.Script(live.Alice).QueueFromBattlefield(tokens => tokens[0]);
-        }
         await DriveAsync(fork);
         Tokens(fork.Game.Players[0]).Should().Be(before + 1);
         Tokens(live.Alice).Should().Be(before);

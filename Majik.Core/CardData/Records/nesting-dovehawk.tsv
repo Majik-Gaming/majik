@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nesting Dovehawk	hash	fcc78783a5096037	
+Nesting Dovehawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird 2/2
+Nesting Dovehawk	1	family:combat-keyword(flying)	Flying
+Nesting Dovehawk	2	family:triggered(watched-event;At the beginning of combat on your turn^ populate.)	At the beginning of combat on your turn, populate.
+Nesting Dovehawk	3	family:triggered(watched-event;Whenever a creature token you control enters^ put a +1/+1 counter on ~.)	Whenever a creature token you control enters, put a +1/+1 counter on this creature.

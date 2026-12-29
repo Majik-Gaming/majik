@@ -86,6 +86,7 @@ public sealed class EntersAsCopyInAGameTests
         expected.Should().NotBeEmpty("the table holds something every claim names");
         var offers = new List<IReadOnlyList<ICard>>();
         ICard? chosen = null;
+        game.Script(game.Alice).OtherOptionalAnswer = static () => false;
         game.Script(game.Alice).QueueFromPile(cards =>
         {
             offers.Add(cards);

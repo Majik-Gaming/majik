@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	put-into-library	Baseline	passed	InstructionRowProofTests.PutIntoLibrary_Baseline	-
+spell-instruction	put-into-library	ControlChange	passed	InstructionRowProofTests.PutIntoLibrary_ControlChange	-
+spell-instruction	put-into-library	LastKnownInformation	passed	InstructionRowProofTests.PutIntoLibrary_Countered	-
+spell-instruction	put-into-library	ThreeSeats	passed	InstructionRowProofTests.PutIntoLibrary_ThreeSeats	-
+spell-instruction	put-into-library	Replacement	passed	InstructionRowProofTests.PutIntoLibrary_RestInPeace	-
+spell-instruction	put-into-library	Copy	passed	InstructionRowProofTests.PutIntoLibrary_Copy	-

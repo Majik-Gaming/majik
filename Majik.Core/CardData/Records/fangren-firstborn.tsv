@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fangren Firstborn	hash	349daea316e80abc	
+Fangren Firstborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G}{G} Creature — Beast 4/2
+Fangren Firstborn	1	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on each attacking creature.)	Whenever this creature attacks, put a +1/+1 counter on each attacking creature.

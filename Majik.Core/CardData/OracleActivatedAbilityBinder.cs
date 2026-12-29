@@ -1479,6 +1479,8 @@ public static class OracleActivatedAbilityBinder
     {
         var m = KeywordActionAbilityRegex.Match(line);
         if (!m.Success) return null;
+        if (CardText.FixedKeywordActionLineFamily.ReadActivation(line) is { } frame)
+            return frame.Bind(bearer, controller, line);
         var costs = TryBuildCostList(m.Groups["cost"].Value, bearer, controller);
         if (costs == null) return null; // unsound cost token
         IEffect effect = m.Groups["n"].Success

@@ -65,13 +65,14 @@ public static class ExploreAction
                 controller,
                 new DecisionContext(DecisionReason.Explore, $"Keep {revealed.Name} on top of your library?")
                 {
-                    View = context.Game,
+                    View = context.Game?.AsSeenBy(controller),
                     Source = creature,
                 })
             {
                 Card = revealed,
             }, context.Ct).ConfigureAwait(false);
 
+        if (controller.HasLost) return;
         if (!keepOnTop)
         {
             MoveFromLibrary(revealed, controller, ZoneType.Graveyard, zoneSvc);

@@ -3,8 +3,7 @@ using Majik.Core.StateMachine;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Sacrifice [the source] unless you pay [fixed mana]" on entry or upkeep. Paying and
-/// sacrificing are alternatives in one resolution (CR 118.12a, 503.1a, 603.6a, 701.21a).</summary>
+/// <summary>"Sacrifice [the source] unless you pay or sacrifice" on entry, attack or upkeep (CR 118.12a, 701.21a).</summary>
 internal sealed class SacrificeUnlessRow : TriggerInstructionRow
 {
     private const string Sacrifice = "sacrifice ";
@@ -15,14 +14,18 @@ internal sealed class SacrificeUnlessRow : TriggerInstructionRow
         { Form: EffectDef.PaymentForm.Unless, Otherwise: EffectDef.SacrificeSource };
 
     internal override bool Matches(EffectDef effect) => Records(effect) && effect is EffectDef.MayPay
-        { Who: null, Then: null, Price: CostDef.Mana mana } && ActivationCostRows.IsFixedMana(mana);
+        { Who: null, Then: null } offer && IsPrice(offer.Price);
+
+    private static bool IsPrice(CostDef cost) => ActivationCostRows.IsFixedMana(cost)
+        || cost is CostDef.Sacrifice sacrifice && ResolutionCostWords.ReadsSacrifice(sacrifice);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         ((EffectDef.MayPay)effect).Otherwise is EffectDef.SacrificeSource { Object.PrintedReference: "it" }
             ? TriggerOffer.Source | TriggerOffer.It : TriggerOffer.Source;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        trigger is TriggerDef.EntersSelf or TriggerDef.YourStep { Step: StepStateType.Upkeep };
+        trigger is TriggerDef.EntersSelf or TriggerDef.YourStep { Step: StepStateType.Upkeep }
+        || trigger is TriggerDef.AttacksSelf { While: null } && ((EffectDef.MayPay)effect).Price is CostDef.Sacrifice;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
@@ -32,12 +35,16 @@ internal sealed class SacrificeUnlessRow : TriggerInstructionRow
         var self = phrase.Text[Sacrifice.Length..cut];
         if (self == "it" ? phrase.Referent != Referent.Source : !SelfReference.IsWholeReference(self, phrase.Card))
             return null;
-        return ResolutionCostWords.Read(phrase.Text[(cut + Unless.Length)..], phrase, session) is CostDef.Mana mana
-            ? new EffectDef.MayPay(mana, otherwise: new EffectDef.SacrificeSource(new Affected.ThisObject(self)),
+        return ResolutionCostWords.Read(phrase.Text[(cut + Unless.Length)..], phrase, session) is { } price && IsPrice(price)
+            ? new EffectDef.MayPay(price, otherwise: new EffectDef.SacrificeSource(new Affected.ThisObject(self)),
                 form: EffectDef.PaymentForm.Unless)
             : null;
     }
 
-    internal override string Render(EffectDef effect, IRenderer renderer) =>
-        $"{Sacrifice}{effect.SelfWords}{Unless}pay {renderer.Render(NodeKind.Cost, ((EffectDef.MayPay)effect).Price)}";
+    internal override string Render(EffectDef effect, IRenderer renderer)
+    {
+        var price = ((EffectDef.MayPay)effect).Price;
+        var words = renderer.Render(NodeKind.Cost, price);
+        return $"{Sacrifice}{effect.SelfWords}{Unless}" + (price is CostDef.Mana ? "pay " + words : SliceInfo.Lower(words));
+    }
 }

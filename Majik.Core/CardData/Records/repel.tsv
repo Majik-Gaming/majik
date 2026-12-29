@@ -1,0 +1,4 @@
+card	line	proved by	text
+Repel	hash	cca44a3db28fbe05	
+Repel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Repel	1	family:spell-instruction(put-into-library;put target creature on top of its owner's library)	Put target creature on top of its owner's library.

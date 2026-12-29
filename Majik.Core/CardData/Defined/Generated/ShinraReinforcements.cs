@@ -12,6 +12,6 @@ public static partial class ShinraReinforcements
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{B}", 2, 3)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Soldier)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(3)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(3)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(3)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }));
 }

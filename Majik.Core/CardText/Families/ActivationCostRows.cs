@@ -21,7 +21,7 @@ internal static class ActivationCostRows
         new("sacrifice-source", static cost => cost is CostDef.SacrificeSelf),
         // One permanent of a printed noun: "a creature" may be the source, "another creature" may not (CR 701.21a).
         new("sacrifice", static cost => cost is CostDef.Sacrifice { Count: 1, Group: null } sacrifice
-            && !IsAnotherNontokenCreature(sacrifice)),
+            && !IsAnotherNontokenCreature(sacrifice) && !SacrificeCostFamily.IsTypedToken(sacrifice)),
     ];
 
     // CR 111.1, 701.21a. The return frame pays this noun in its games.

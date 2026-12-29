@@ -1,0 +1,6 @@
+card	line	proved by	text
+Splinterfright	hash	c658702bb5a10b87	
+Splinterfright	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elemental */*
+Splinterfright	1	family:combat-keyword(trample)	Trample
+Splinterfright	2	family:counted-size(each the number of creature cards in your graveyard)	Splinterfright's power and toughness are each equal to the number of creature cards in your graveyard.
+Splinterfright	3	family:triggered(watched-event;At the beginning of your upkeep^ mill two cards.)	At the beginning of your upkeep, mill two cards.

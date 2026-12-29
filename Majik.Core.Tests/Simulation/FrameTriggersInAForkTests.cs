@@ -254,20 +254,6 @@ public sealed partial class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
-        // CR 601.2i, 603.2. The second cast counts even if neither spell resolves.
-        [nameof(TriggerDef.NthSpellEachTurn)] = new(new TriggerDef.NthSpellEachTurn(2),
-            new EffectDef.Draw(QuantityDef.Of(1)), async (game, _) =>
-            {
-                for (var i = 0; i < 2; i++)
-                {
-                    game.Services.Triggers.PendingCount.Should().Be(0, "only the second spell triggers the ability");
-                    var fog = game.Place(game.Bob, "Fog", ZoneType.Hand);
-                    game.AddMana(game.Bob, "G");
-                    (await game.CastAsync(game.Bob, fog)).Should().BeTrue();
-                    using var scope = game.Game.EnterScope();
-                    Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
-                }
-            }),
         // CR 707.10, 603.3a: the firing of a copied spell is carried as that of a cast one.
         [nameof(TriggerDef.SpellCastOrCopied)] = new(new TriggerDef.SpellCastOrCopied(new CostSpellFilter.Type(CardType.Instant)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>

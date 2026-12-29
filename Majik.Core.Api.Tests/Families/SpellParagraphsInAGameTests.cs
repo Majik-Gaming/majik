@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [OwnCardRows("the effects of several paragraphs happen in printed order")]
-public sealed class SpellParagraphsInAGameTests
+public sealed partial class SpellParagraphsInAGameTests
 {
     private const string DrawOne = "Draw a card.";
     private const string DrawX = "Draw X cards.";
@@ -118,6 +118,15 @@ public sealed class SpellParagraphsInAGameTests
             await ReturnsThenCastsFromHand(name, seats, choose: true, remove: true);
         }
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
+        else if (lines is [var explores, "You may play an additional land this turn."]
+            && FixedKeywordWords.Read(explores.TrimEnd('.')) is { Game: ExploreKeywordGame })
+        {
+            using var table = TestGame.AtLeastSeats(seats);
+            await AdditionalLandPlaySpellInAGameTests.PlayPermission(name);
+        }
+        else if (lines is [var returnLine, var amass]
+            && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
+            await ReturnsThenAmasses(name, seats, returnLine, action.Count);
         else if (Spells[name].Effect is EffectDef.InsteadIf
             or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
@@ -327,6 +336,9 @@ public sealed class SpellParagraphsInAGameTests
 
     /// <summary>Whether this class plays the card whole.</summary>
     internal static bool PlaysWhole(string card) => Spells.ContainsKey(card);
+
+    internal static bool FirstInstructionThenDraws(string name) =>
+        Composes(name) && Lines(name).Select(line => line.Text).ToArray() is [_, DrawOne];
 
     /// <summary>The cards whose spell several paragraphs make.</summary>
     internal static IEnumerable<string> Composed => Spells.Keys.Where(Composes).Order(StringComparer.Ordinal);

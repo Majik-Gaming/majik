@@ -1,0 +1,5 @@
+card	line	proved by	text
+Indebted Samurai	hash	7e4b63d7fb4f8dba	
+Indebted Samurai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Samurai 2/3
+Indebted Samurai	1	family:bushido(1)	Bushido 1
+Indebted Samurai	2	family:triggered(watched-event;Whenever a Samurai you control dies^ you may put a +1/+1 counter on ~.)	Whenever a Samurai you control dies, you may put a +1/+1 counter on this creature.

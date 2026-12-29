@@ -209,13 +209,12 @@ public sealed partial class TapCostRulesInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public void PartialTapReadingsStillLackACompleteProof(int seats)
+    public void ShadowStingerIsPlayableWithItsPrintedMill(int seats)
     {
         string[] names = ["Shadow Stinger"];
         var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
-        refused.Select(c => c.Name).Should().BeEquivalentTo(names);
-        refused.Should().OnlyContain(c => c.Summary == CardRecords.NotProvedSummary);
-        foreach (var name in names) CardImplementation.NotProved(name).Should().NotBeNull();
+        refused.Should().BeEmpty();
+        CardImplementation.NotProved(names[0]).Should().BeNull();
     }
 
     [Fact]

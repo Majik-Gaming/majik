@@ -1,0 +1,5 @@
+card	line	proved by	text
+Enter the Unknown	hash	6c757a00ad8a8acc	
+Enter the Unknown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Enter the Unknown	1	family:spell-instruction(keyword-action;target creature you control explores)	Target creature you control explores.
+Enter the Unknown	2	family:additional-land-play-this-turn(1)	You may play an additional land this turn.

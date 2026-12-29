@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bag End Porter	hash	8edd46d5eba85544	
+Bag End Porter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Dwarf 4/4
+Bag End Porter	1	family:triggered(watched-event;Whenever ~ attacks^ it gets +X/+X until end of turn^ where X is the number of legendary creatures you control.)	Whenever this creature attacks, it gets +X/+X until end of turn, where X is the number of legendary creatures you control.

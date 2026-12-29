@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fleeting Memories	hash	464c3d28ec4e2fa9	
+Fleeting Memories	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Fleeting Memories	1	family:investigate(you;1;this enters)	When this enchantment enters, investigate.
+Fleeting Memories	2	family:triggered(watched-event;Whenever you sacrifice a Clue^ target player mills three cards.)	Whenever you sacrifice a Clue, target player mills three cards.

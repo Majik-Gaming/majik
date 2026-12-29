@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
@@ -159,6 +160,16 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             {
                 ct.ThrowIfCancellationRequested();
                 return As<TAnswer, bool>(Task.FromResult(false));
+            }
+            if (decision is ChooseOne<ICard> { Options: CreatureActionChoices creatures })
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, ICard?>(Task.FromResult<ICard?>(creatures.Best()));
+            }
+            if (decision is ChooseOne<ICard> { Options: CreatureActionChoices.Discards discards } connive)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, ICard?>(Task.FromResult<ICard?>(discards.Best(connive.For)));
             }
             if (decision is ChooseOne<ICard> { Options: DiscardReflexivePolicy.Choices options } discard)
             {

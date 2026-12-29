@@ -6,7 +6,7 @@ namespace Majik.Core.CardText.Families;
 /// at resolution (CR 107.3a, 107.3c, 107.3m, 608.2h, 701.7a).</summary>
 internal static class TokenBatchCount
 {
-    internal const string WhereX = ", where X is ";
+    internal const string WhereX = CountedSentence.WhereX;
 
     internal static bool Starts(string text) => text.StartsWith("create X ", StringComparison.Ordinal)
         || text.StartsWith("Create X ", StringComparison.Ordinal);
@@ -14,12 +14,11 @@ internal static class TokenBatchCount
     internal static QuantityDef? Read(ref string text, Phrase phrase, IGrammar grammar)
     {
         if (!phrase.ReadsTokenBatchAmount || !Starts(text)) return null;
-        var at = text.LastIndexOf(WhereX, StringComparison.Ordinal);
-        if (at < 0) return QuantityDef.AnnouncedX;
-        if (grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = text[(at + WhereX.Length)..] })
-            is not { } count || CountedWords(count) is null) return null;
-        text = text[..at];
-        return count;
+        if (!text.Contains(WhereX, StringComparison.Ordinal)) return QuantityDef.AnnouncedX;
+        if (CountedSentence.ReadWhereX(phrase with { Text = text }, grammar) is not { } slot
+            || CountedWords(slot.Amount) is null) return null;
+        text = slot.Head;
+        return slot.Amount;
     }
 
     internal static string? CountedWords(QuantityDef count) =>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raffine's Informant	hash	95b8896caa988a1d	
+Raffine's Informant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/1
+Raffine's Informant	1	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.

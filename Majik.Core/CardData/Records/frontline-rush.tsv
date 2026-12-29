@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frontline Rush	hash	4406441b4077d710	
+Frontline Rush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Instant
+Frontline Rush	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create two 1/1 red Goblin creature tokens|spell-instruction~Target creature gets +X/+X until end of turn%2C where X is the number of creatures you control)	Choose one — • Create two 1/1 red Goblin creature tokens. • Target creature gets +X/+X until end of turn, where X is the number of creatures you control.
