@@ -237,8 +237,10 @@ internal sealed class StaticCombatPolicy
         internal bool DefenderWinsTrade(Permanent attacker, Permanent blocker, int attackDamage, int attackToughness)
         {
             var blocking = policy._readsBlocking ? WithBlocks(new BlockPlan([new(blocker, attacker)])) : this;
-            var blockDamage = blocking.Damage(blocker);
-            var blockToughness = blocker.GetEffectiveToughness() + blocking.SizeDelta(blocker).Toughness;
+            // CR 702.25a: flanking has resolved before damage. A blocker it leaves without toughness is gone and deals none.
+            var flanking = BlockKeywordForecast.FlankingLoss(attacker, blocker);
+            var blockDamage = Math.Max(0, blocking.Damage(blocker) - flanking);
+            var blockToughness = blocker.GetEffectiveToughness() + blocking.SizeDelta(blocker).Toughness - flanking;
             var attackFirst = Has(attacker, "First strike") || Has(attacker, "Double strike");
             var blockFirst = Has(blocker, "First strike") || Has(blocker, "Double strike");
             var firstIn = blockFirst ? blockDamage : 0;
