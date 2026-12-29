@@ -104,6 +104,8 @@ public class EventPayloadCoverageTests
         nameof(DungeonCompletedEvent),
         // CR 702.112b. The facade keeps the designation event in the engine.
         nameof(BecameRenownedEvent),
+        // CR 702.100b. The counter placement already has its own client event.
+        nameof(CreatureEvolvedEvent),
         // CR 701.37b. This designation event is an input to internal card triggers.
         nameof(BecameMonstrousEvent),
         // Internal inputs to the trigger manager; the combat payloads carry the block relationships.

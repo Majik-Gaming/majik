@@ -85,25 +85,40 @@ public static class CountersService
     /// <summary>Put counters on the selected permanents together (CR 608.2c, 122.6). Replacements apply to each
     /// recipient's placement (CR 614.16) and see the position before any recipient is changed. The group is
     /// committed in one layer change, and only then is each recipient's placement announced, once.</summary>
-    internal static void AddTogether(IReadOnlyList<object> group, CounterType type, int amount, Player putBy)
+    internal static long AddTogether(IReadOnlyList<object> group, CounterType type, int amount, Player putBy,
+        bool countOnCreatures = false)
     {
-        if (amount <= 0) return;
-        if (group.Count <= 1)
+        if (amount <= 0 || group.Count == 0) return 0;
+        if (group.Count == 1)
         {
-            if (group.Count == 1 && group[0] is Permanent target) Add(target, type, amount, putBy: putBy);
-            return;
+            if (group[0] is not Permanent target) return 0;
+            if (!countOnCreatures) return Add(target, type, amount, putBy: putBy);
+            var events = EventsFor(target);
+            var intent = new CounterAddIntent(target, type, amount) { ByEffect = true, PutBy = putBy };
+            if (Prepare(intent, (target.Controller ?? target.Owner)?.Replacements) is not { } placed) return 0;
+            var applied = Count(placed);
+            var before = placed.Target.Counters.Count(placed.Type);
+            Commit(placed);
+            AnnouncePlacement(placed, before, events);
+            return applied;
         }
 
         var placements = new List<(CounterAddIntent Intent, IEventBus? Events, int Before)>(group.Count);
+        long placedCount = 0;
         foreach (var affected in group)
         {
             if (affected is not Permanent target) continue;
             var intent = new CounterAddIntent(target, type, amount) { ByEffect = true, PutBy = putBy };
-            if (Prepare(intent, (target.Controller ?? target.Owner)?.Replacements) is { } placed)
-                placements.Add((placed, EventsFor(target), placed.Target.Counters.Count(placed.Type)));
+            if (Prepare(intent, (target.Controller ?? target.Owner)?.Replacements) is not { } placed) continue;
+            placements.Add((placed, EventsFor(target), placed.Target.Counters.Count(placed.Type)));
+            placedCount += Count(placed);
         }
 
         CommitTogether(group, placements);
+        return placedCount;
+
+        int Count(CounterAddIntent placed) => !countOnCreatures || placed.Type == type && placed.PutBy == putBy
+            && placed.Target.IsPresentOnBattlefield && placed.Target.IsEffectivelyCreature() ? placed.Amount : 0;
     }
 
     /// <summary>CR 701.10e. Snapshot the amounts across the entire group before offering any placements.

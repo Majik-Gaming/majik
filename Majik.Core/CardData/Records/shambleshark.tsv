@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shambleshark	hash	f66b3ac24ddfa11f	
+Shambleshark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Shark Crab 2/1
+Shambleshark	1	family:flash(this)	Flash
+Shambleshark	2	family:evolve(1)	Evolve

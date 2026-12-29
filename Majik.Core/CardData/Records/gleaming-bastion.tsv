@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gleaming Bastion	hash	dd6b391ccab15c7f	
+Gleaming Bastion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Gleaming Bastion	1	family:tap-for-mana(C)	{T}: Add {C}.
+Gleaming Bastion	2	family:recent-entry-mana({T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.)	{T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.

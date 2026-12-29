@@ -114,6 +114,7 @@ public static class ForceOfDespairFactory
         var victims = turnState.PermanentsEnteredThisTurn
             .OfType<Creature>()
             .Where(c => c.IsPresentOnBattlefield)
+            .Distinct()
             .ToList();
 
         var leaving = new List<ICard>();

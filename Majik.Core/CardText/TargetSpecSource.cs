@@ -163,6 +163,7 @@ internal static class TargetSpecSource
         ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: Cards.Types.CardSubtype.Aura } } =>
             "ObjectFilter.Enchanted",
         ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+        ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
         ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
