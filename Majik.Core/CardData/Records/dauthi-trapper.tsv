@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dauthi Trapper	hash	be3f1a7d33511d7e	
+Dauthi Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Dauthi Minion 1/1
+Dauthi Trapper	1	family:pump-activation(target;{T}: Target creature gains shadow until end of turn.)	{T}: Target creature gains shadow until end of turn.

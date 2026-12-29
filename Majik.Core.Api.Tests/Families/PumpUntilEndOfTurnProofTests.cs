@@ -127,7 +127,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTeam).Should().Be(41);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTrample).Should().Be(22);
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellFirstStrike).Should().Be(17);
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellGrant).Should().Be(42);
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellGrant).Should().Be(43);
         foreach (var (card, line, reading) in readings)
         {
             LineText.Prints(Reader.TryRender(reading!)!, line.RecordText, card).Should().BeTrue($"{card.Name}: {line.RecordText}");
@@ -138,7 +138,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             line => PumpUntilEndOfTurnProof.Partition(line.Reading), line => line.Card);
         claims[Enters].Should().BeEquivalentTo(Expected);
         claims[Team].Should().BeEquivalentTo(ExpectedTeam.Concat(
-            new[] { "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" }));
+            new[] { "Behind the Scenes", "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" }));
         claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
             new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Savage Knuckleblade", "Spitting Drake",
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));

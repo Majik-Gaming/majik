@@ -553,6 +553,31 @@ public sealed class CombatState
         return LiveBlocks().Where(b => b.Record.Attacker == self).Select(b => b.Creature).ToList();
     }
 
+    /// <summary>CR 400.7, 506.4. Count an attacker's recorded blockers in one battlefield scan.</summary>
+    internal int LiveBlockerCount(Permanent attacker)
+    {
+        if (!IsAttacking(attacker)) return 0;
+        var self = attacker.Ref;
+        HashSet<ObjectRef>? candidates = null;
+        foreach (var block in _data.Blocks)
+            if (block.Attacker == self) (candidates ??= []).Add(block.Blocker);
+        if (candidates is null) return 0;
+
+        var count = 0;
+        foreach (var player in _game.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Permanent { IsPresentOnBattlefield: true } blocker
+                    || !candidates.Remove(blocker.Ref)) continue;
+                count++;
+                if (candidates.Count == 0) return count;
+            }
+        }
+        return count;
+    }
+
     /// <summary>The attacking creatures <paramref name="blocker"/> is blocking
     /// that are still in combat, in attack order.</summary>
     public IReadOnlyList<Permanent> AttackersBlockedBy(Permanent blocker)

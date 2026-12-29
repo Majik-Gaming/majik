@@ -1,0 +1,11 @@
+# Spells and permanents can now grant more combat keywords.
+Behind the Scenes
+Dauthi Embrace
+Dauthi Trapper
+Herald of Hoofbeats
+Jabari's Banner
+Riding Red Hare
+Shadow Rift
+Sun Quan, Lord of Wu
+Thalakos Drifters
+Trespasser il-Vec

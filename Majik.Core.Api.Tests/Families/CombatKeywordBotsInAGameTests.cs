@@ -4,7 +4,9 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -30,8 +32,7 @@ public sealed class CombatKeywordBotsInAGameTests
         for (var i = 0; i < game.Players.Count; i++)
         {
             var player = game.Players[i];
-            game.SetAgent(player, (seed + i) % 2 == 0 ? new HeuristicBotAgent()
-                : new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed + i, PrioritySearchEnabled: false)));
+            game.SetAgent(player, Bot(player, client: (seed + i) % 2 != 0, seed + i));
         }
         var attacks = game.Record<CreatureAttacksEvent>();
         using var faults = EngineDiagnostics.Collect();
@@ -42,4 +43,49 @@ public sealed class CombatKeywordBotsInAGameTests
         Assert.Contains(attacks, attack => attack.Attacker == attacker);
         Assert.Single(game.Players, player => !player.HasLost);
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BothBotsKeepBlockersThatWouldDieWithoutTrading(bool client, bool rampage)
+    {
+        var seat = new TestSeat(Deck: ["Wastes"]);
+        using var game = new TestGame(seat, seat);
+        var attacker = (Permanent)game.Place(game.Alice, rampage ? "Frost Giant" : "Benalish Cavalry");
+        attacker.ClearSummoningSickness();
+        game.Place(game.Bob, rampage ? "Grizzly Bears" : "Typhoid Rats");
+        if (rampage) game.Place(game.Bob, "Runeclaw Bear");
+        game.SetAgent(game.Bob, Bot(game.Bob, client, 23));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+        var blocks = game.Record<CreatureBlocksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Empty(blocks);
+        Assert.Equal(20 - attacker.GetEffectivePower(), game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAimRemovalAtTheLegalCreature(bool client)
+    {
+        using var game = new TestGame();
+        var protectedCreature = game.Place(game.Bob, "Humble Budoka");
+        var other = game.Place(game.Bob, "Grizzly Bears");
+        var removal = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        game.SetAgent(game.Alice, Bot(game.Alice, client, 18));
+        game.AddMana(game.Alice, "1BB");
+        Assert.True(await game.CastAsync(game.Alice, removal));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, protectedCreature.Zone);
+        Assert.Equal(ZoneType.Graveyard, other.Zone);
+    }
+
+    private static IPlayerAgent Bot(Player player, bool client, int seed) =>
+        client ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
 }

@@ -59,6 +59,7 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
         new("Probe Sentinel", "{2}", 1, 3, "", Subtype: "Bear", Keyword: "Defender"),
         new("Probe Barrier", "{1}", 1, 4, "", Subtype: "Wall"),
         new("Probe Wisp", "{W}", 0, 1, "W", Subtype: "Spirit"),
+        new("Probe Rider", "{2}{W}", 2, 1, "W", Subtype: "Human", Keyword: "Horsemanship"),
     ];
 
     private static readonly string[] Kinds = ["by", "except", "block", "both"];
@@ -271,7 +272,13 @@ public sealed class BlockingPairProof : WholeLineProof<BlockingPairFamily>
                 permanent = (Permanent)game.Place(foe, (Permanent)DefinitionBuild.Build(def, foe));
                 if (probe.Name == "Probe Bear") bear = permanent;
             }
-            lines.Add(Line(probe, (Allowed(game, source, permanent), Allowed(game, permanent, source))));
+            var probeMayBlock = Allowed(game, source, permanent);
+            // CR 702.31b: make the probe's intrinsic evasion legal in this direction so it cannot hide the pair rule.
+            var mount = probe.Keyword == "Horsemanship" ? AbilityEffects.Grant(source, probe.Keyword) : null;
+            if (mount is not null) game.Services.Effects.Register(mount);
+            var sourceMayBlock = Allowed(game, permanent, source);
+            if (mount is not null) game.Services.Effects.Unregister(mount);
+            lines.Add(Line(probe, (probeMayBlock, sourceMayBlock)));
         }
         return [.. lines];
     }

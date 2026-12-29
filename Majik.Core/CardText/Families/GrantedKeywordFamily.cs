@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+using Majik.Core.Abilities;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
@@ -7,13 +7,6 @@ namespace Majik.Core.CardText.Families;
 /// the words are read here; what the keyword does is its own family (a keyword with a number, or a choice, is not read).</summary>
 public sealed class GrantedKeywordFamily : INodeFamily<AbilityDef.Keyword>
 {
-    private static readonly System.Collections.Frozen.FrozenSet<string> Plain = new[]
-    {
-        "flying", "first strike", "double strike", "deathtouch", "haste", "hexproof", "indestructible", "lifelink", "menace",
-        "reach", "trample", "vigilance", "shroud", "fear", "intimidate", "defender", "shadow", "infect", "wither",
-        "islandwalk", "swampwalk", "forestwalk", "mountainwalk", "plainswalk", "flanking", "melee",
-    }.ToFrozenSet(StringComparer.Ordinal);
-
     private static readonly string[] ProtectionQualities = ["white", "blue", "black", "red", "green",
         "creatures", "artifacts", "enchantments", "lands", "planeswalkers", "instants", "sorceries"];
 
@@ -30,7 +23,7 @@ public sealed class GrantedKeywordFamily : INodeFamily<AbilityDef.Keyword>
         Form = ProofForm.Scenarios,
     };
 
-    internal static bool IsPlain(string text) => Plain.Contains(text);
+    internal static bool IsPlain(string text) => KeywordGrants.IsPlain(text);
 
     public AbilityDef.Keyword? Read(Phrase phrase, IGrammar grammar)
     {

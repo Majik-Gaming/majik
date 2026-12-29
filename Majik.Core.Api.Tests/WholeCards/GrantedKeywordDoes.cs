@@ -73,6 +73,17 @@ internal static class GrantedKeywordDoes
                 feared.Attacked(holder).Should().BeTrue(why);
                 feared.Blocked(colourless, holder).Should().BeFalse($"{why} (CR 702.13b)");
                 break;
+            case "horsemanship":
+                ColorEvasionProof.CheckOffer(game, other, holder, Blocker("Grizzly Bears"))
+                    .Should().BeFalse($"{why} (CR 702.31b)");
+                await ColorEvasionProof.Fight(game, controller, other, holder, Blocker("Wei Scout"), mayBlock: true);
+                break;
+            case "skulk":
+                var power = holder.GetEffectivePower();
+                var larger = SkulkBlocker(power + 1);
+                ColorEvasionProof.CheckOffer(game, other, holder, larger).Should().BeFalse($"{why} (CR 702.118b)");
+                await ColorEvasionProof.Fight(game, controller, other, holder, SkulkBlocker(power), mayBlock: true);
+                break;
             case "vigilance":
                 (await Attack(game, holder)).Attacked(holder).Should().BeTrue(why);
                 holder.IsTapped.Should().BeFalse($"{why} (CR 702.20b)");
@@ -144,5 +155,9 @@ internal static class GrantedKeywordDoes
         }
 
         Task<KeywordLines.Fought> Attack(TestGame g, Permanent attacker) => KeywordLines.Fight(g, controller, [attacker]);
+
+        Permanent SkulkBlocker(int power) =>
+            game.Place(other, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature("Fixture blocker", "{0}", power, 5), other));
     }
 }

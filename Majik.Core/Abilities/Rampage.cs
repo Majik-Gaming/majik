@@ -33,11 +33,14 @@ internal static class Rampage
             || context.Game?.Combat is not { } combat)
             return ValueTask.CompletedTask;
 
-        var beyondFirst = combat.BlockersOf(attacker).Count - 1;
-        if (beyondFirst <= 0 || value == 0) return ValueTask.CompletedTask;
+        var bonus = Bonus(value, combat.LiveBlockerCount(attacker));
+        if (bonus == 0) return ValueTask.CompletedTask;
 
-        var amount = new QuantityDef.Fixed((int)Math.Min(int.MaxValue, (long)beyondFirst * value));
+        var amount = new QuantityDef.Fixed(bonus);
         return new EffectDef.ModifyPt(Bearer, amount, amount, DurationDef.UntilEndOfTurn)
             .Resolve(new EffectContext(context, attacker));
     }
+
+    internal static int Bonus(long value, int blockers) =>
+        (int)Math.Min(int.MaxValue, Math.Max(0, blockers - 1) * Math.Min(value, int.MaxValue));
 }

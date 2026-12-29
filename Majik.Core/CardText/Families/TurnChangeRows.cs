@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
@@ -9,12 +10,8 @@ namespace Majik.Core.CardText.Families;
 /// Anything not named here is refused.</summary>
 internal static class TurnChangeRows
 {
-    /// <summary>The keywords whose granted marker is all the engine needs to honour them.</summary>
-    internal static ImmutableArray<string> Keywords { get; } =
-    [
-        "Deathtouch", "Double strike", "Fear", "First strike", "Flying", "Haste", "Hexproof", "Indestructible", "Intimidate",
-        "Lifelink", "Menace", "Reach", "Shroud", "Trample", "Vigilance",
-    ];
+    /// <summary>Fixed keyword grants that this instruction can build and print.</summary>
+    internal static ImmutableArray<string> Keywords { get; } = KeywordGrants.Names(KeywordGrants.Use.Turn);
 
     /// <summary>A fixed power and toughness change, a grant of <see cref="Keywords"/>, or the two in that order about the
     /// same object or group. Null for any other effect.</summary>

@@ -8,6 +8,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
@@ -50,7 +51,7 @@ internal static class ConstructedTriggers
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", Demonstrate.Keyword, "Undying", "Persist", "Living weapon",
+        "Prowess", "Exalted", "Melee", "Bushido", Rampage.Keyword, "Soulshift", "Storm", Demonstrate.Keyword, "Undying", "Persist", "Living weapon",
         "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword,
     };
 
@@ -153,7 +154,7 @@ internal static class ConstructedTriggers
                 readings[i] = new(parameter, amount);
             }
             else if (!piece.Equals(name, StringComparison.OrdinalIgnoreCase)
-                || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name))
+                || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name) || name == Flanking.Keyword)
                 || LaterKeywords.ContainsKey(name) || BattlefieldActivations.Contains(name) || name is "Evoke" or "Equip")
             {
                 return $"unsupported keyword in a Ward list: {piece}";
@@ -195,6 +196,7 @@ internal static class ConstructedTriggers
         var checkedCycling = false;
         var checkedOffspring = false;
         var squadOrdinal = 0;
+        var flankingOrdinal = 0;
         for (var position = 1; position < lines.Count; position++)
         {
             var line = lines[position];
@@ -340,6 +342,17 @@ internal static class ConstructedTriggers
                     {
                         Marker(name, value);
                         KeywordTrigger(name, value);
+                    }
+                    else if (name == Flanking.Keyword)
+                    {
+                        // CR 702.25a: the combat rule creates its triggers when a blocker is assigned.
+                        // Match each printed marker and the instance that the block event will read.
+                        if (Marker(name, value))
+                        {
+                            if (card is Permanent bearer && ++flankingOrdinal <= Flanking.InstancesOn(bearer))
+                                Count(found.Compared, "flanking rule instance");
+                            else Report("the combat rule cannot find the printed flanking instance");
+                        }
                     }
                     else if (name == Station.Keyword)
                     {
