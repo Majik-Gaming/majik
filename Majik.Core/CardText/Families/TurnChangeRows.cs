@@ -32,8 +32,8 @@ internal static class TurnChangeRows
         var (power, toughness) = (0, 0);
         if (pump is not null)
         {
-            var p = bound is null ? Number(pump.Power) : CountedTurnChangeFamily.Factor(pump.Power);
-            var t = bound is null ? Number(pump.Toughness) : CountedTurnChangeFamily.Factor(pump.Toughness);
+            var p = bound is null ? Number(pump.Power) : pump.Power.XMultiplier;
+            var t = bound is null ? Number(pump.Toughness) : pump.Toughness.XMultiplier;
             if (pump.Duration != DurationDef.UntilEndOfTurn || p is null || t is null || p == 0 && t == 0) return null;
             (power, toughness) = (p.Value, t.Value);
         }

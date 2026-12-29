@@ -51,7 +51,7 @@ public sealed class CountedTurnChangeFamily : INodeFamily<EffectDef>
             if (pump.Who is Affected.Target target && renderer.Target(target.Slot) is
                 { CountIsX: true } or { MaximumQuantity: QuantityDef.X } or { Filter.ReadsAnnouncedX: true }) return null;
             if (amount is QuantityDef.Scaled || !BoundAxis(pump.Power) || !BoundAxis(pump.Toughness)
-                || Factor(pump.Power) == 0 && Factor(pump.Toughness) == 0) return null;
+                || pump.Power.XMultiplier == 0 && pump.Toughness.XMultiplier == 0) return null;
             // The attack-history row retains its own records, games and citation.
             if (CountedAttackPumpRow.PumpOf(new EffectDef.WhereX(amount, parts)) is not null) return null;
         }
@@ -68,21 +68,9 @@ public sealed class CountedTurnChangeFamily : INodeFamily<EffectDef>
         return printed == phrase.Text || SliceInfo.Sentence(printed) == phrase.Text ? effect : null;
     }
 
-    internal static EffectDef.ModifyPt? Pump(EffectDef effect) => effect switch
-    {
-        EffectDef.ModifyPt pump => pump,
-        EffectDef.Sequence { Steps: [EffectDef.ModifyPt pump, EffectDef.GrantKeywords] } => pump,
-        _ => null,
-    };
-
-    internal static int? Factor(QuantityDef axis) => axis switch
-    {
-        QuantityDef.X => 1,
-        QuantityDef.Negated { Inner: QuantityDef.X } => -1,
-        QuantityDef.Scaled { Inner: QuantityDef.X } scaled => scaled.Multiplier,
-        _ when axis.Printed == 0 => 0,
-        _ => null,
-    };
+    internal static EffectDef.ModifyPt? Pump(EffectDef effect) =>
+        effect is EffectDef.Sequence { Steps: [EffectDef.ModifyPt pump, EffectDef.GrantKeywords] }
+            ? pump : effect as EffectDef.ModifyPt;
 
     private static bool BoundAxis(QuantityDef axis) =>
         axis is QuantityDef.X or QuantityDef.Negated { Inner: QuantityDef.X } || axis.Printed == 0;
