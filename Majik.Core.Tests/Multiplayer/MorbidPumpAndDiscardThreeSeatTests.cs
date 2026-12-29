@@ -29,7 +29,6 @@ public sealed class MorbidPumpAndDiscardThreeSeatTests
     }
 
     [Fact]
-    [ExpectsContainedFault]
     [ThreeSeatProof("Groundling Pouncer", 1, OpponentWordings.AnOpponent)]
     public async Task TheThirdSeatsFlyerAllowsThePouncerToPump()
     {

@@ -104,7 +104,13 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
             .Where(row => NamedCardFactory.DeclaredDefinitionOf(row.Card.Name)?.Faces[0].Abilities.OfType<CastWayDef>().Any() == true
                 && row.Lines.Any(line => Family.Read(row.Card, line) is not null))
             .Select(row => row.Card.Name);
-        played.Should().BeEquivalentTo(Unlocked.Concat(Standalone).Concat(IndependentlyProved).Concat(composed).Union(paid));
+        var convoke = new ConvokeKeywordFamily();
+        var convoked = FamilyCards.PoolLines()
+            .Where(row => row.Lines.Count == 2 && NamedCardFactory.DeclaredDefinitionOf(row.Card.Name) is not null
+                && row.Lines.Any(line => convoke.Read(row.Card, line) is not null)
+                && row.Lines.Any(line => Family.Read(row.Card, line) is not null))
+            .Select(row => row.Card.Name);
+        played.Should().BeEquivalentTo(Unlocked.Concat(Standalone).Concat(IndependentlyProved).Concat(composed).Union(paid).Union(convoked));
         foreach (var partition in new[] { One, More })
             Proof().CardsIn(partition).Should().NotBeEmpty(partition);
         CardPlayability.RefusedIn(played, EmbeddedCardRepository.Shared).Should().BeEmpty();

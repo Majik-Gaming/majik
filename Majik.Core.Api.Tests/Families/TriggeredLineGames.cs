@@ -1412,15 +1412,16 @@ internal static partial class TriggeredLineGames
         }
     }
 
+    private static readonly SelfCountBonusFamily SelfCountBonus = new();
+
     private static (int Power, int Toughness) LandBonusPerLand(string name)
     {
         if (EmbeddedCardRepository.Shared.GetByName(name) is not { } row) return default;
-        var family = FamilyRegistry.Reader<SelfCountBonusFamily>();
         var power = 0;
         var toughness = 0;
         foreach (var line in PrintedLines.Of(row))
         {
-            if (family.Read(row, line)?.Parameters is not { } parameters) continue;
+            if (SelfCountBonus.Read(row, line)?.Parameters is not { } parameters) continue;
             var perLand = Regex.Match(parameters, @"^([+-][0-9])/([+-][0-9]) land you control$", RegexOptions.CultureInvariant);
             if (!perLand.Success) continue;
             power += StaticBonusFamily.Number(perLand.Groups[1].Value);
