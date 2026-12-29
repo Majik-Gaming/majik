@@ -209,7 +209,15 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             revealed.Should().ContainSingle(because).Which.Card.Should().BeSameAs(subject);
 
         var handBefore = alice.Zones.Hand.GetCards().ToList();
-        await game.ResolveAsync();
+        var returnsSource = reading.Zone == ZoneType.Graveyard && reading.PaysWithItself == ZoneType.Graveyard
+            && reading.Effect.StartsWith("Return this card from your graveyard", StringComparison.Ordinal);
+        if (returnsSource)
+        {
+            // CR 603.3: when the card enters, its other abilities wait until the return has resolved.
+            using var scope = game.Game.EnterScope();
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(alice));
+        }
+        else await game.ResolveAsync();
         game.Services.Stack.Count.Should().Be(0, because);
         // CR 602.5b — once each turn, whatever mana is there; again next turn.
         if (reading.Riders.Contains("once each turn"))

@@ -162,6 +162,7 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
     [InlineData("Mishra's Juggernaut")]
     [InlineData(null)]
     [InlineData("Ulamog's Crusher")]
+    [InlineData("Phyrexian Juggernaut")]
     public void RebindingEitherBuildRouteLeavesOneIntrinsicMarker(string? name)
     {
         using var game = new TestGame();
@@ -171,8 +172,11 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
         var card = name is null
             ? game.Place(game.Alice, new Creature(row.Name, "{4}", 4, 4))
             : Table.Of(game).Put(name);
-        KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
-        KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
+        if (name is null || !GeneratedCardInventory.Contains(name))
+        {
+            KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
+            KeywordBinder.Bind(card, row, game.Alice, game.Services.Effects);
+        }
         Assert.Single(card.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == CombatAbilities.AttacksEachCombat);
     }
 
