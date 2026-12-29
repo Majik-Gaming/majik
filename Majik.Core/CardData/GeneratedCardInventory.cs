@@ -25,6 +25,9 @@ internal static class GeneratedCardInventory
     /// <summary>The engine's types. No generated definition is among them, so each <c>[CardName]</c> is written by hand.</summary>
     internal static ImmutableArray<Type> HandWrittenTypes => Compiled.Value.Types;
 
+    internal static Type? HandWrittenTypeFor(string name) =>
+        Compiled.Value.Registrations.FirstOrDefault(registration => registration.Name == name).Type;
+
     internal static IEnumerable<string> RegisteredNames()
     {
         var packed = NamedCardFactory.PackedNames;

@@ -30,7 +30,8 @@ namespace Majik.Core.Tests.Effects;
 public sealed class DamageFunnelScanTests
 {
     private static readonly Regex Mark = new(@"\.(?:TakeDamage|MarkDamage)\(");
-    private static readonly Regex LoseLife = new(@"\.LoseLife\(");
+    // A definition can respond to combat damage with a separate life-loss instruction (CR 119.3, 120.3).
+    private static readonly Regex LoseLife = new(@"(?<!\bEffectDef)\.LoseLife\(");
     private static readonly Regex DamageWord = new(@"damage", RegexOptions.IgnoreCase);
     // Only the generated draw selector is unrelated to damage. Keep other uses of the enum and the rest of the line.
     private static readonly Regex DrawGroup = new(@"\bnew Drawers\.Each\(DamagedPlayers\.(?:Each|Opponents)\)");
@@ -45,6 +46,12 @@ public sealed class DamageFunnelScanTests
     [InlineData("var group = DamagedPlayers.Opponents;", true)]
     public void OnlyTheDrawGroupIsIgnored(string code, bool damage) =>
         MentionsDamage(code).Should().Be(damage);
+
+    [Theory]
+    [InlineData("new EffectDef.LoseLife(LifeLosers.You, amount)", false)]
+    [InlineData("player.LoseLife(amount)", true)]
+    public void SeparatesAnExecutableLifeLossCallFromADefinition(string code, bool call) =>
+        LoseLife.IsMatch(code).Should().Be(call);
 
     private static bool MentionsDamage(string line) => DamageWord.IsMatch(DrawGroup.Replace(line, ""));
 
