@@ -63,7 +63,7 @@ public class SpendRestriction : IEquatable<SpendRestriction>
     /// <summary>What a restriction built from data restricts to: restrictions of equal data are equal, so the mana of
     /// two such sources groups together in a payment search.</summary>
     private SpendOnlyDef? Data { get; init; }
-    internal CostSpellFilter? SpellFilter => Data is { AbilitiesOf: null } ? Data.Spells : null;
+    internal CostSpellFilter? SpellFilter => Data is { AbilitiesOf: null, AnyAbility: false } ? Data.Spells : null;
 
     private sealed record ChosenTypeRule(
         Func<ISpell, CardSubtype?, bool> Spell,
@@ -115,24 +115,48 @@ public class SpendRestriction : IEquatable<SpendRestriction>
 
     internal static SpendRestriction For(SpendOnlyDef only)
     {
-        if (only.AbilitiesOf is not { } of) return ForCreatureSpell(only.Spells);
-        Func<ManaSpendContext, bool> source = of switch
+        if (only is { AbilitiesOf: null, AnyAbility: false, Words: null }) return ForCreatureSpell(only.Spells);
+        Func<ManaSpendContext, bool>? abilities = null;
+        if (only.AnyAbility) abilities = static _ => true;
+        else if (only.AbilitiesOf is { } of)
         {
-            CostSpellFilter.Subtype(var subtype) => spend => spend.SourceHasSubtype(subtype),
-            CostSpellFilter.Type(var type) => spend => spend.SourceHasType(type),
-            _ => throw new ArgumentException("Abilities are of a card type or a subtype.", nameof(only)),
-        };
-        return new SpendRestriction($"{Named(only.Spells)} spells or abilities of {Named(of)}s",
-            spell => Matches(only.Spells, spell),
-            // CR 109.2 — an ability of a Dragon is one of a permanent.
-            spend => spend.AbilitySourceIsPermanent && source(spend)) { Data = only };
+            Func<ManaSpendContext, bool> source = OfSource(of);
+            // CR 109.2 — "abilities of Dragons" are those of a permanent; "of Dragon sources" reaches any zone.
+            abilities = only.AnySource
+                ? spend => spend.AbilitySource is not null && source(spend)
+                : spend => spend.AbilitySourceIsPermanent && source(spend);
+        }
 
-        static string Named(CostSpellFilter filter) => filter switch
+        var label = only.Words is { } words ? PrintedSpendRestriction.LabelOf(words)
+            : $"{Named(only.Spells)} spells or abilities of {Named(only.AbilitiesOf)}s";
+        return new SpendRestriction(label, spell => Matches(only.Spells, spell), abilities) { Data = only };
+
+        static string Named(CostSpellFilter? filter) => filter switch
         {
             CostSpellFilter.Subtype(var subtype) => subtype.ToString(),
             CostSpellFilter.Type(var type) => type.ToString(),
-            _ => throw new ArgumentException("Spells are of a card type or a subtype.", nameof(filter)),
+            _ => throw new ArgumentException("Without printed words, spells and abilities are of a card type or a subtype.", nameof(filter)),
         };
+    }
+
+    /// <summary>The filter of a spell as a test of an ability's source, as it is or last was (CR 608.2h).</summary>
+    private static Func<ManaSpendContext, bool> OfSource(CostSpellFilter filter)
+    {
+        switch (filter)
+        {
+            case CostSpellFilter.Subtype(var subtype): return spend => spend.SourceHasSubtype(subtype);
+            case CostSpellFilter.Type(var type): return spend => spend.SourceHasType(type);
+            case CostSpellFilter.Supertype(var supertype): return spend => spend.SourceHasSupertype(supertype);
+            case CostSpellFilter.Color { Value: ManaColor.Colorless }: return static spend => spend.SourceColorCount == 0;
+            case CostSpellFilter.Multicolored: return static spend => spend.SourceColorCount >= 2;
+            case CostSpellFilter.Both(var left, var right):
+                var (first, second) = (OfSource(left), OfSource(right));
+                return spend => first(spend) && second(spend);
+            case CostSpellFilter.Either(var left, var right, _):
+                var (one, other) = (OfSource(left), OfSource(right));
+                return spend => one(spend) || other(spend);
+            default: throw new ArgumentException("Abilities are of a card type, subtype, supertype or colour count.", nameof(filter));
+        }
     }
 
     private static bool Matches(CostSpellFilter filter, ISpell spell)

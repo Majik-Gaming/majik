@@ -39,10 +39,17 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 
     private const string CountedHead = "{T}: Choose a color. Add an amount of mana of that color equal to ";
     private const string VariableHead = "{T}: Add X mana of any one color, where X is ";
+    private const string EachHead = "{T}: Add ";
     private const string BattlefrontSuffix = ";" + LineText.Battlefront;
 
     /// <summary>One mana of any color restricted to casting a creature spell of a named creature type.</summary>
     public const string CreatureSpellMana = "any color for a named creature type";
+
+    /// <summary>Mana with a "Spend this mana only to …" sentence (CR 106.6).</summary>
+    public const string LimitedMana = "limited mana";
+
+    /// <summary>One mana of a type for each permanent counted (CR 608.2h).</summary>
+    public const string ManaForEach = "one mana for each permanent";
 
     private const string RestrictedParameters = "any color;";
     private const string RestrictedHead = "{T}: Add one mana of any color. Spend this mana only to cast ";
@@ -51,7 +58,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     {
         Item = "Majik-Gaming/majik#6516",
         Form = ProofForm.Scenarios,
-        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, CreatureSpellMana],
+        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, CreatureSpellMana,
+            LimitedMana, ManaForEach],
         Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana }
             .Select(partition => new ScenarioExclusion(Scenario.LastKnownInformation,
                 "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
@@ -75,6 +83,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         reading.Parameters == "any color" ? AnyColorMana
         : ReadCount(reading.Parameters) is not null ? CountedColorMana
         : RestrictedSubtype(reading.Parameters) is not null ? CreatureSpellMana
+        : Limited(reading.Parameters) is not null ? LimitedMana
+        : CountedManaOutput.Read(reading.Parameters) is not null ? ManaForEach
         : FixedManaOutputRow.IsAnyOneColor(reading.Parameters) ? AnyOneColorMana
         : FixedManaOutputRow.IsChoice(reading.Parameters) ? ChoiceOfColours
         : FixedManaOutputRow.IsBundle(reading.Parameters) ? FixedMana
@@ -84,7 +94,15 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// colours for "any color"; the five colours, each as many times over, for "3 of any one color". Empty for
     /// parameters the family does not read.</summary>
     public static IReadOnlyList<string> OptionsOf(string parameters) =>
-        RestrictedSubtype(parameters) is not null ? AnyColor : FixedManaOutputRow.Options(parameters);
+        RestrictedSubtype(parameters) is not null ? AnyColor
+        : FixedManaOutputRow.Options(Limited(parameters)?.Output ?? parameters);
+
+    private static (string Output, SpendOnlyDef Only, bool Uncounterable)? Limited(string parameters)
+    {
+        var cut = parameters.IndexOf(";cast ", StringComparison.Ordinal);
+        return cut > 0 && SpendLimitPhrase.Read(parameters[(cut + 1)..].Replace("%2C", ",", StringComparison.Ordinal)) is { } limit
+            ? (parameters[..cut], limit.Only, limit.Uncounterable) : null;
+    }
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         printed.Face is null ? ReadLine(text, card) : null;
@@ -104,11 +122,15 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
             var words = text[VariableHead.Length..^1];
             return words == CountQuantityFamily.GreatestControlledCommanderWords ? new LineReading(Name, words) : null;
         }
-        if (text.StartsWith(RestrictedHead, StringComparison.Ordinal))
-        {
-            return text.EndsWith('.') && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype
-                ? new LineReading(Name, RestrictedParameters + subtype) : null;
-        }
+        if (text.StartsWith(RestrictedHead, StringComparison.Ordinal) && text.EndsWith('.')
+            && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype)
+            return new LineReading(Name, RestrictedParameters + subtype);
+        if (SpendLimitPhrase.Split(text, out var line, out var limit))
+            return SpendLimitPhrase.Read(limit) is not null && FixedManaOutputRow.From(Shape.Match(line)) is { } limited
+                ? new LineReading(Name, limited + ";" + limit.Replace(",", "%2C", StringComparison.Ordinal)) : null;
+        if (text.StartsWith(EachHead, StringComparison.Ordinal) && text.EndsWith('.')
+            && CountedManaOutput.Read(text[EachHead.Length..^1]) is { } each)
+            return new LineReading(Name, each.Print());
         return FixedManaOutputRow.From(Shape.Match(text)) is { } output ? new LineReading(Name, output) : null;
     }
 
@@ -121,6 +143,11 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                 + CountedHead + CountQuantityFamily.CountedWords(count) + ".";
         if (RestrictedSubtype(p) is { } subtype)
             return $"{RestrictedHead}{LineText.Article(subtype.ToString())} {subtype} creature spell.";
+        if (Limited(p) is { } limited)
+            return FixedManaOutputRow.Print(limited.Output) is { } mana
+                && SpendLimitPhrase.WordsOf(limited.Only, limited.Uncounterable) is { } words
+                ? $"{{T}}: Add {mana}.{SpendLimitPhrase.Sentence(words)}" : null;
+        if (CountedManaOutput.Read(p) is { } each) return EachHead + each.Print() + ".";
         return FixedManaOutputRow.Print(p) is { } output ? $"{{T}}: Add {output}." : null;
     }
 
@@ -129,6 +156,10 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Self is not null || reading.Rest is not null || TryRender(reading) is null ? null : Seq.Of<AbilityDef>(
             ReadCount(reading.Parameters) is { } count ? CountedFrame(count)
+                : CountedManaOutput.Read(reading.Parameters) is { } each ? new TapManaDef(default, Counted: each.Define())
+                : Limited(reading.Parameters) is { } limited ? new TapManaDef(
+                    new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)), SpendOnly: limited.Only,
+                    Rider: limited.Uncounterable ? new ManaRiderDef.SpellCantBeCountered() : null)
                 : new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)),
                     SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype
                         ? new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(subtype)) : null));
@@ -161,7 +192,24 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// of outputs, or with more to it than the outputs, is another shape.</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Price: null, DamageToController: 0, HoldsSource: false } tap) return null;
+        if (ability is not TapManaDef { Price: null, MaterialCost: null, DamageToController: 0, HoldsSource: false } tap) return null;
+        if (tap.Counted is { } perPermanent && CountedManaOutput.Of(perPermanent) is { } each)
+            return tap == new TapManaDef(default, Counted: perPermanent)
+                ? each.Write(cardName, argument => $"WithAbility(new TapManaDef(default, {argument}))") : null;
+        if (tap.SpendOnly is { } only && !(only is { AbilitiesOf: null, AnyAbility: false, Words: null }
+                && tap.Rider is null && tap.Outputs.Select(LineText.Letters).SequenceEqual(AnyColor)))
+        {
+            var limit = SpendLimitPhrase.WordsOf(only, tap.Rider is not null);
+            var parameters2 = FixedManaOutputRow.ParametersOf(tap.Outputs.Select(LineText.Letters).ToList()) + ";" + limit;
+            if (limit is null || SpendLimitPhrase.Arguments(tap) is not { } arguments
+                || Define(new LineReading(Name, parameters2.Replace(",", "%2C", StringComparison.Ordinal))) is not { } again
+                || !tap.Equals(again[0])) return null;
+            return AbilitySourceCall.Needing(
+                $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal))}){arguments}))",
+                "Majik.Core.Cards.Types");
+        }
+
+        if (tap.Rider is not null) return null;
         if (tap.Counted is { Amount: var count })
         {
             if (tap != CountedFrame(count) || CountQuantityFamily.CountedWords(count) is not { } words || ReadCount(words) != count)

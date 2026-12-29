@@ -32,6 +32,16 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             ActivationCondition: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(Seq.Of("{C}{C}"), ActivationCondition: new ConditionDef.YouControlAtLeast(5, ObjectFilter.Is(CardType.Land))),
         new TapManaDef(Seq.Of("{C}{C}"), ActivationCondition: new ConditionDef.YouControlAtLeast(4, ObjectFilter.Is(CardType.Land))),
+        new TapManaDef(Seq.Of("{R}", "{W}"), MaterialCost: new CostDef.Life(1)),
+        new TapManaDef(Seq.Of("{R}", "{W}"), MaterialCost: new CostDef.Life(2)),
+        new TapManaDef(Seq.Of("{R}"), MaterialCost: new CostDef.Energy(1)),
+        new TapManaDef(Seq.Of("{G}"), SpendOnly: new SpendOnlyDef(new CostSpellFilter.Type(CardType.Artifact),
+            Words: "cast artifact spells")),
+        new TapManaDef(Seq.Of("{G}"), MaterialCost: new CostDef.Life(1), SpendOnly: new SpendOnlyDef(
+            new CostSpellFilter.Supertype(CardSupertype.Legendary), Words: "cast a legendary spell"),
+            Rider: new ManaRiderDef.SpellCantBeCountered()),
+        new TapManaDef(default, new CostDef.Mana("{2}"), Counted: new(new QuantityDef.InView(
+            Majik.Core.Layers.Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature)))), ManaColor.Black)),
         new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
@@ -44,6 +54,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         _ when ability.PostCostOutput is RecentEntrantPowerTapOutput recent => Recent(recent.Type, recent.Amount),
         _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {ability.ManaGenerated.ToBraceString()}",
         { Component: { } cost } => $"{cost.Description}: {ability.ManaGenerated.ToBraceString()}",
+        { Life: > 0 and var life } => $"pay {life} life: {ability.ManaGenerated.ToBraceString()}",
+        { Energy: > 0 and var energy } => $"pay {energy} energy: {ability.ManaGenerated.ToBraceString()}",
         { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
         _ => ability.ManaGenerated.ToBraceString(),
     };
@@ -59,13 +71,16 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
     private static string[] Expected(TapManaDef frame) => frame.Set is { } set ? ExpectedOfSet(set) :
         frame.Counted is { Type: { } color } power && ManaRead.GreatestEntrantPower(power.Amount) is { } maximum
             ? [Recent(color, maximum)] :
-        frame.Counted is { } counted ? (counted.Type.HasValue ? ["{0}"] : ["{0}", "{0}", "{0}", "{0}", "{0}"]) :
+        frame.Counted is { } counted ? (counted.Type.HasValue
+            ? [(frame.Price is { } paid ? paid.Cost + ":" : "") + "{0}"] : ["{0}", "{0}", "{0}", "{0}", "{0}"]) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
             .Select(output => (frame.Price is { } price ? price.Cost + ":" : "") + (frame.SacrificeSelf ? "sacrificing: " : "")
                 + (frame.MaterialCost switch
                 {
                     CostDef.Sacrifice sacrifice => $"sacrifice {sacrifice.Noun}: ",
                     CostDef.TapPermanents tap => $"tap {tap.Object}: ",
+                    CostDef.Life life => $"pay {life.Amount} life: ",
+                    CostDef.Energy energy => $"pay {energy.Amount} energy: ",
                     _ => "",
                 })
                 + (frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output))];

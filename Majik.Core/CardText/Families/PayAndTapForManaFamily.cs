@@ -37,14 +37,19 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (!text.StartsWith('{') || text.StartsWith("{T}", StringComparison.Ordinal)) return null;
+        var paysResource = text.StartsWith("{T}, Pay ", StringComparison.Ordinal);
+        if (!text.StartsWith('{') || text.StartsWith("{T}", StringComparison.Ordinal) && !paysResource) return null;
         if (PairsShape.Match(text) is { Success: true } pairs && SubtypeOf(pairs.Groups["type"].Value) is { } subtype)
             return new LineReading(Name, "1;" + AnyTwo + subtype);
-        if (FixedManaActivation.Read(text, card) is not { Price: { } price } read) return null;
-        if (read is { Price: "{1}", Tap: true, Sacrifice: null, Once: false } && LegacyMana.IsMatch(read.Output))
+        if (FixedManaActivation.Read(text, card) is not { } read) return null;
+        if (paysResource != read.MaterialCost is CostDef.Life or CostDef.Energy) return null;
+        var price = read.Price ?? (paysResource ? text["{T}, ".Length..text.IndexOf(FixedManaActivation.Add, StringComparison.Ordinal)] : null);
+        if (price is null) return null;
+        if (read is { Price: "{1}", Tap: true, Sacrifice: null, Once: false, Limit: null } && LegacyMana.IsMatch(read.Output))
             return new LineReading(Name, "1;" + read.Output);
+        var limit = read.Limit is null ? "" : ";" + read.Limit.Replace(",", "%2C", StringComparison.Ordinal);
         return card is null || FixedManaActivation.IsPermanent(card)
-            ? new LineReading(Name, $"{price};{read.Output};{(read.Tap ? "tap" : "")};{(read.Once ? "once" : "")}", read.Sacrifice)
+            ? new LineReading(Name, $"{price};{read.Output};{(read.Tap ? "tap" : "")};{(read.Once ? "once" : "")}{limit}", read.Sacrifice)
             : null;
     }
 
@@ -54,9 +59,11 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
         var parts = reading.Parameters.Split(';');
         if (parts is ["1", var output] && LegacyMana.IsMatch(output) && reading.Self is null)
             return new FixedManaActivation(output, "{1}", true, null, false);
-        if (parts is [var price, var mana, "" or "tap", "" or "once"] && FixedManaActivation.IsPrice(price))
-            return new FixedManaActivation(mana, price, parts[2] == "tap", reading.Self, parts[3] == "once");
-        return null;
+        if (parts is not ([_, _, "" or "tap", "" or "once"] or [_, _, "" or "tap", "" or "once", _])) return null;
+        var resource = FixedManaActivation.ReadResource(parts[0]);
+        if (resource is null && !FixedManaActivation.IsPrice(parts[0])) return null;
+        return new FixedManaActivation(parts[1], resource is null ? parts[0] : null, parts[2] == "tap", reading.Self,
+            parts[3] == "once", resource, parts.Length == 5 ? parts[4].Replace("%2C", ",", StringComparison.Ordinal) : null);
     }
 
     private static CardSubtype? SubtypeOf(string name) =>
@@ -86,8 +93,15 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Price: { } price, DamageToController: 0, HoldsSource: false } tap) return null;
-        if (tap.SpendOnly is { AbilitiesOf: CostSpellFilter.Subtype(var subtype) })
+        if (ability is not TapManaDef { DamageToController: 0, HoldsSource: false } tap
+            || tap.Price is null && tap.MaterialCost is not (CostDef.Life or CostDef.Energy)) return null;
+        if (tap.Counted is { } counted)
+            return tap.Price is { } paid && CountedManaOutput.Of(counted) is { } output
+                && tap == new FixedManaActivation(output.Print(), paid.Cost, true, null, false).Define()
+                ? output.Write(cardName, argument => $"WithAbility(new TapManaDef(default, "
+                    + $"new CostDef.Mana({DefinitionLiterals.Literal(paid.Cost)}), {argument}))")
+                : null;
+        if (tap.Price is { } price && tap.SpendOnly is { AbilitiesOf: CostSpellFilter.Subtype(var subtype), Words: null })
         {
             var written = $"new CostSpellFilter.Subtype(CardSubtype.{subtype})";
             return Define(new LineReading(Name, "1;" + AnyTwo + subtype)) is { } pairs && tap.Equals(pairs[0])

@@ -233,11 +233,13 @@ public class ManaAbility : IManaAbility
     }
 
     internal ManaAbility(Cards.Permanent source, Player owner, CountedTapAmount countedOutput,
-        SpendRestriction? restriction, ManaDuration lasts)
-        : this(source, owner, countedOutput.Fixed is { } read ? FixedTapPreview(source, owner, read)
-                : static () => ManaCost.Zero,
+        SpendRestriction? restriction, ManaDuration lasts, Action<Player>? additionalCostPayer = null)
+        : this(source, owner, countedOutput.Preview
+                ?? (countedOutput.Fixed is { } read ? FixedTapPreview(source, owner, read) : static () => ManaCost.Zero),
             canActivateCheck: null, printedManaGenerated: null, spendRestriction: restriction)
     {
+        _additionalCostPayer = additionalCostPayer;
+        ExtraCost = ManaAbilityCosts.DeclaredFor(additionalCostPayer);
         _countedTapOutput = countedOutput.Fixed;
         PostCostOutput = countedOutput.Greatest switch
         {

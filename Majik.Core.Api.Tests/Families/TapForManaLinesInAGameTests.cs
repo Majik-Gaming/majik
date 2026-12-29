@@ -97,7 +97,12 @@ public sealed class TapForManaLinesInAGameTests
                 await BeaconManaInAGameTests.PlaysCountedLine(name, variant);
         }
 
-        var printed = lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) != TapForManaFamily.CreatureSpellMana)
+        foreach (var line in lines.Where(l => PricedManaGames.Plays(l.Text)
+            && TapForManaFamily.PartitionOf(l.Reading) != TapForManaFamily.CreatureSpellMana))
+            await PricedManaGames.Play(name, line.Text, variant);
+
+        var printed = lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) != TapForManaFamily.CreatureSpellMana
+                && !PricedManaGames.Plays(l.Text))
             .SelectMany(Options).ToList();
         if (printed.Count == 0) return;
         printed.Should().OnlyHaveUniqueItems($"{name} prints each choice once");
