@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// Behavioural verification of the Earthbend activated-ability wiring in
 /// <see cref="LandActivatedAbilityBinder"/> — the production path for Ba Sing
-/// Se's "{2}{G}, {T}: Earthbend 2. Activate only as a sorcery." (CR 701.59).
+/// Se's "{2}{G}, {T}: Earthbend 2. Activate only as a sorcery." (CR 701.66).
 ///
 /// Lands are NEVER routed through their [CardName] factory in prod (the factory
 /// instance-swap is gated on !shell.HasType(Land)), so the binder is the only
@@ -112,7 +112,7 @@ public class EarthbendBinderTests
         candidates.Should().Contain(new object[] { land, myForest },
             "Ba Sing Se itself and the controller's other land are both legal — 'target land you control'");
         candidates.Should().NotContain(oppForest,
-            "a land an opponent controls is not a legal Earthbend target (CR 701.59 — 'land you control')");
+            "a land an opponent controls is not a legal Earthbend target (CR 701.66 — 'land you control')");
     }
 
     // -----------------------------------------------------------------------
@@ -130,21 +130,20 @@ public class EarthbendBinderTests
         ability.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { target } });
         ability.Resolve();
 
-        // CR 701.59a/b — Earthbend 2: 0/0 + two +1/+1 counters = 2/2.
+        // CR 701.66a — Earthbend 2: 0/0 + two +1/+1 counters = 2/2.
         target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
 
         var chars = effects.Compute(target);
         chars.Types.Should().Contain(CardType.Creature, "Earthbend grants the Creature type");
-        chars.Types.Should().Contain(CardType.Land, "the land is still a land (CR 701.59a)");
+        chars.Types.Should().Contain(CardType.Land, "the land is still a land (CR 701.66a)");
         chars.Keywords.Should().Contain("Haste");
 
         var cc = chars.Should().BeOfType<CreatureCharacteristics>().Subject;
         cc.Power.Should().Be(2, "0/0 base + two +1/+1 counters = 2/2");
         cc.Toughness.Should().Be(2);
 
-        // Step 3 — the return-tapped delayed trigger is attached to the target.
-        target.Abilities.OfType<TriggeredAbility>()
-            .Should().HaveCount(1, "the 'when it dies or is exiled, return it tapped' delayed trigger");
+        _game.Leave(target, ZoneType.Graveyard);
+        _game.Services.Triggers.PendingCount.Should().Be(1, "the land's death triggers its return");
     }
 
     [Fact]

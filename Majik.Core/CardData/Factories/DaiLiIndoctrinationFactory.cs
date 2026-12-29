@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="DespiseFactory"/>, re-pointed at a <i>nonland permanent</i>
 ///     filter (CR 701.16 reveal + agent pick via
 ///     <see cref="IPlayerAgent.ChooseFromHandAsync"/>).
-///   - Mode 1 is <b>Earthbend 2</b> (CR 701.59) routed through the shared
+///   - Mode 1 is <b>Earthbend 2</b> (CR 701.66) routed through the shared
 ///     <see cref="EarthbendAction.Apply(Permanent, Player, int, ContinuousEffectsService?)"/>
 ///     keyword action (same one driving <see cref="BadgermoleCubFactory"/> /
 ///     <see cref="NahiriTheHarbingerFactory"/>).
@@ -56,11 +56,11 @@ namespace Majik.Core.CardData.Factories;
 ///   anything that is a permanent type and not a land) via the agent (intent
 ///   <see cref="BotIntent.HandHate"/>, deterministic first-legal fallback),
 ///   and that opponent discards the chosen card (Hand → Graveyard).
-/// - <b>Mode 1 — Earthbend 2</b> (CR 701.59): "target land you control"
-///   request; on resolution the chosen land is animated into a 0/0 Elemental
+/// - <b>Mode 1 — Earthbend 2</b> (CR 701.66): "target land you control"
+///   request; on resolution the chosen land is animated into a 0/0
 ///   creature with haste that's still a land, gets two +1/+1 counters
 ///   (→ a 2/2), and a delayed "return tapped on death/exile" trigger is
-///   attached — all via <see cref="EarthbendAction.Apply(Permanent, Player, int, ContinuousEffectsService?)"/>.
+///   registered — all via <see cref="EarthbendAction.Apply(Permanent, Player, int, ContinuousEffectsService?)"/>.
 ///   The live <see cref="ContinuousEffectsService"/> drives the animate layer;
 ///   when none is wired (shape-only test path) the counters + return trigger
 ///   still apply.
@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Rules citations
 /// - CR 700.2d — "Choose one —" modal spell (pick exactly one mode).
 /// - CR 701.16 — reveal a hand / "that player discards that card".
-/// - CR 701.59 — Earthbend N (animate land, N +1/+1 counters, return-tapped).
+/// - CR 701.66 — Earthbend N (animate land, N +1/+1 counters, return-tapped).
 /// - CR 608.2b — a target illegal at resolution is skipped (each mode guards).
 ///
 /// ## Deferred (v1 gaps)
@@ -92,7 +92,7 @@ public static class DaiLiIndoctrinationFactory
     public const int ModeDiscard   = 0;
     public const int ModeEarthbend = 1;
 
-    /// <summary>CR 701.59 — Earthbend <b>2</b>.</summary>
+    /// <summary>CR 701.66 — Earthbend <b>2</b>.</summary>
     public const int EarthbendAmount = 2;
 
     /// <summary>Printed mode labels, in oracle order.</summary>
@@ -234,7 +234,7 @@ public static class DaiLiIndoctrinationFactory
     private static bool IsNonlandPermanentCard(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsNonlandPermanentCard(card);
 
     // -----------------------------------------------------------------------
-    // Mode 1: Earthbend 2 (CR 701.59)
+    // Mode 1: Earthbend 2 (CR 701.66)
     // -----------------------------------------------------------------------
 
     private static IEffect BuildEarthbendEffect(
@@ -250,13 +250,13 @@ public static class DaiLiIndoctrinationFactory
                 var slot = p.Targets[ModeEarthbend];
                 if (slot.Count == 0) return;
 
-                // CR 608.2b — target must still be a land on the battlefield.
-                if (resolver(slot[0]) is not Land land) return;
-                if (!land.IsPresentOnBattlefield) return;
+                // CR 608.2b, 701.66a. Check the current land type and control.
+                var controller = rc.YouOf(caster);
+                if (resolver(slot[0]) is not Permanent { IsPresentOnBattlefield: true } land
+                    || !CurrentCharacteristics.HasType(land, CardType.Land)
+                    || !ReferenceEquals(land.Controller, controller)) return;
 
-                // CR 701.59 — Earthbend 2. The live CES drives the animate
-                // continuous effect; EarthbendAction falls back to the land's
-                // ActiveEffects when continuousEffects is null.
-                EarthbendAction.Apply(land, caster, EarthbendAmount, ResolvingGame.Effects(rc, continuousEffects));
+                EarthbendAction.Apply(land, controller, EarthbendAmount,
+                    ResolvingGame.Effects(rc, continuousEffects), rc, rc.SourceCard as Card);
             });
 }
