@@ -120,7 +120,7 @@ internal sealed partial class JoinedInstructionObservation
         return () => check(1);
     }
 
-    internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target)
+    internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target, int tokenMultiplier = 1)
     {
         var trace = new List<Trace>();
         var tokens = new List<Permanent>();
@@ -184,7 +184,7 @@ internal sealed partial class JoinedInstructionObservation
                     if (target is not null) expected.Add(new("destroy", target, 1));
                     break;
                 case "token":
-                    for (var i = 0; i < part.Count; i++) expected.Add(new("token", you, 1));
+                    for (var i = 0; i < part.Count * tokenMultiplier; i++) expected.Add(new("token", you, 1));
                     break;
                 default:
                     foreach (var seat in Players(game, you, target, part.Who)) expected.Add(new(part.Kind, seat, part.Count));
@@ -197,7 +197,7 @@ internal sealed partial class JoinedInstructionObservation
             Assert.Equal(Enumerable.Range(0, firings).SelectMany(_ => expected), trace);
             var next = 0;
             foreach (var part in Enumerable.Range(0, firings).SelectMany(_ => _parts).Where(part => part.Kind == "token"))
-                for (var i = 0; i < part.Count; i++)
+                for (var i = 0; i < part.Count * tokenMultiplier; i++)
                 {
                     var token = tokens[next++];
                     Assert.Same(you, token.Owner);

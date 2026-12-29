@@ -48,7 +48,8 @@ internal sealed class JoinedSeatChangesEffectGame : TriggeredEffectGame
     {
         if (_tokens.TryGetValue(game, out var trace))
             trace.Check = JoinedInstructionObservation.Read(words.OwnWords!)!.WatchFirings(game, trace.You,
-                Assert.IsAssignableFrom<Permanent>(trace.Source()), InstructionGame.Opponent(game, trace.You));
+                Assert.IsAssignableFrom<Permanent>(trace.Source()), InstructionGame.Opponent(game, trace.You),
+                tokenMultiplier: words.Doubler == trace.You ? 2 : 1);
     }
 
     internal override int[] DamageTo(TestGame game, Player you, TriggeredWords words)
