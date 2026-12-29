@@ -8,8 +8,10 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
@@ -131,6 +133,8 @@ public sealed class RampageProofTests(ITestOutputHelper output)
     {
         var table = Table.Of(game);
         var blockers = Enumerable.Range(0, 3).Select(_ => Body(game, table.Foe)).ToArray();
+        if (CombatAbilities.HasFlying(attacker))
+            foreach (var blocker in blockers) game.Services.Effects.Register(AbilityEffects.Grant(blocker, "Reach"));
         if (remaining != blockers.Length)
             game.Script(table.You).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
             {

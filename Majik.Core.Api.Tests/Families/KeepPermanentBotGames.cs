@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -12,6 +13,24 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class KeepPermanentBotGames
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASpareIslandKeepsDrifterIlDal(bool clientBot)
+    {
+        using var game = new TestGame(playersGame: true);
+        var you = game.Alice;
+        var source = game.Place(you, "Drifter il-Dal");
+        var island = (Permanent)game.Place(you, "Island");
+        game.SetAgent(you, clientBot ? BotSeat.Create(you, "Default", 1, "heuristic") : new HeuristicBotAgent());
+        game.SetTurn(you);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.True(island.IsTapped);
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
+    }
+
     [Theory]
     [InlineData("Archway Commons", false)]
     [InlineData("Archway Commons", true)]
