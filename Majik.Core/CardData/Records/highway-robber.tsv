@@ -1,0 +1,4 @@
+card	line	proved by	text
+Highway Robber	hash	1fa6f2d5510e4ddf	
+Highway Robber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Human Mercenary 2/2
+Highway Robber	1	family:triggered(watched-event;When ~ enters^ target opponent loses 2 life and you gain 2 life.)	When this creature enters, target opponent loses 2 life and you gain 2 life.

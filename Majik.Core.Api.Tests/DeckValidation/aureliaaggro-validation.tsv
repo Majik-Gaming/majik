@@ -189,7 +189,7 @@ Thraben Inspector	1	PredefinedTokenCardsInAGameTests.AnInspectorThatEnters_Inves
 Volcanic Hammer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
 Volcanic Hammer	1	family:damage-to-any-target(3)	Volcanic Hammer deals 3 damage to any target.
 Voldaren Epicure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Vampire 1/1
-Voldaren Epicure	1	PredefinedTokenCardsInAGameTests.VoldarenEpicure_Entering_DamagesTheOpponentAndCreatesABlood	When this creature enters, it deals 1 damage to each opponent. Create a Blood token.
+Voldaren Epicure	1	PredefinedTokenCardsInAGameTests.VoldarenEpicure_Entering_DamagesTheOpponentAndCreatesABlood, family:triggered(watched-event;When ~ enters^ it deals 1 damage to each opponent. Create a Blood token.)	When this creature enters, it deals 1 damage to each opponent. Create a Blood token.
 Walking Ballista	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X} Artifact Creature — Construct 0/0
 Walking Ballista	1	EldraziTronCreaturesInAGameTests.WalkingBallista_CastForX_EntersWithXCounters_AndIsAnXByXCreature, EldraziTronCreaturesInAGameTests.WalkingBallista_CastForZero_EntersWithNoCounters_AndDiesAsAZeroZero	This creature enters with X +1/+1 counters on it.
 Walking Ballista	2	EldraziTronCreaturesInAGameTests.WalkingBallista_FourMana_PutsACounterOnIt_OnlyWhenFourCanBePaid	{4}: Put a +1/+1 counter on this creature.

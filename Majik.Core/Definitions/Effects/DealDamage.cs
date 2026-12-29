@@ -29,6 +29,8 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this);

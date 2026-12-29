@@ -12,6 +12,8 @@ public abstract partial record EffectDef
     /// <summary>As this resolves, its controller chooses cards from their hand to discard (CR 608.2c–d, 701.9a–b).</summary>
     public sealed record Discard : ResultAction
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         public Discard(int count)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);

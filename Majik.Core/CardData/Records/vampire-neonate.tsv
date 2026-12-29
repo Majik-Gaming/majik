@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampire Neonate	hash	985ea7453f2ad426	
+Vampire Neonate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire 0/3
+Vampire Neonate	1	family:joined-activation(;{2}%2C {T}: Each opponent loses 1 life and you gain 1 life.)	{2}, {T}: Each opponent loses 1 life and you gain 1 life.

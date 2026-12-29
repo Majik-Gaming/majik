@@ -1,0 +1,5 @@
+card	line	proved by	text
+Biomechan Engineer	hash	5444c41719d65067	
+Biomechan Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Insect Artificer 2/2
+Biomechan Engineer	1	family:lander(you;1;this enters)	When this creature enters, create a Lander token.
+Biomechan Engineer	2	family:joined-activation(;{8}: Draw two cards and create a 2/2 colorless Robot artifact creature token.)	{8}: Draw two cards and create a 2/2 colorless Robot artifact creature token.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soratami Cloudskater	hash	12401380c8b0952a	
+Soratami Cloudskater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Moonfolk Rogue 1/1
+Soratami Cloudskater	1	family:combat-keyword(flying)	Flying
+Soratami Cloudskater	2	family:joined-activation(;{2}%2C Return a land you control to its owner's hand: Draw a card%2C then discard a card.)	{2}, Return a land you control to its owner's hand: Draw a card, then discard a card.

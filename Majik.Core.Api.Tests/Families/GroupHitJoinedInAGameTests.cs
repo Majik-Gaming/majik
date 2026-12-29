@@ -177,7 +177,8 @@ public sealed partial class GroupHitJoinedInAGameTests
     }
 
     private static TestGame Seats(int seats) =>
-        new(alice: new(Deck: ScenarioKit.Library), carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        new(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
+            carol: seats == 4 ? new(Deck: ScenarioKit.Library) : null, dave: seats == 4 ? new(Deck: ScenarioKit.Library) : null);
 
     private static Permanent Officer(TestGame game, string name, CardSubtype subtype = CardSubtype.Officer)
     {
