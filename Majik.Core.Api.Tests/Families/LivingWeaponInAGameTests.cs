@@ -136,7 +136,7 @@ public sealed partial class LivingWeaponInAGameTests
     [GeneratedRegex(@"^Equipped creature gets \+(\d+)/\+([1-9]\d*) for each (Plains|Island|Swamp|Mountain|Forest) you control\.$")]
     private static partial Regex CountsBasicLands();
 
-    private static (string Land, int Power, int Toughness)? BasicLandBonus(CardEntity card)
+    internal static (string Land, int Power, int Toughness)? BasicLandBonus(CardEntity card)
     {
         foreach (var printed in PrintedLines.Of(card))
             if (CountsBasicLands().Match(printed.Text) is { Success: true } match)

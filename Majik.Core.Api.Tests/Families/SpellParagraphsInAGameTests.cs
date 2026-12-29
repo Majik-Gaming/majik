@@ -103,7 +103,11 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
         else if (lines is [ShrinkAll, CastUpToThree]) await ShrinksThenCastsFromHand(name, seats);
-        else if (lines is [DestroyCreature, ShrinkAll]) await PlayDestroyThenShrink(name, seats);
+        else if (lines is [DestroyCreature, ShrinkAll])
+        {
+            await DestroysThenShrinks(name, seats, leaves: false);
+            await DestroysThenShrinks(name, seats, leaves: true);
+        }
         else if (lines is [var first, var second] && first.StartsWith("Return up to ", StringComparison.Ordinal)
             && second.StartsWith("You may cast a spell with mana value ", StringComparison.Ordinal))
         {
@@ -146,12 +150,6 @@ public sealed class SpellParagraphsInAGameTests
 
     // CR 608.2b–c: the other creatures still have their original size when the
     // target is destroyed. If it is gone, even the untargeted shrink is skipped.
-    internal static async Task PlayDestroyThenShrink(string name, int seats)
-    {
-        await DestroysThenShrinks(name, seats, leaves: false);
-        await DestroysThenShrinks(name, seats, leaves: true);
-    }
-
     private static async Task DestroysThenShrinks(string name, int seats, bool leaves)
     {
         using var game = Game(seats, name);
@@ -312,9 +310,7 @@ public sealed class SpellParagraphsInAGameTests
     private static TestGame Game(int seats, string name)
     {
         var deck = new[] { name, "Forest", "Forest", "Forest", "Forest", "Forest" };
-        var game = new TestGame(alice: new(Deck: deck), carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null, playersGame: true);
-        Table.Count();
-        return game;
+        return new(alice: new(Deck: deck), carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null, playersGame: true);
     }
 
     private static Card InHand(TestGame game, string name)

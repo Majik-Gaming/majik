@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -8,6 +9,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("NotAGuard", "These games play both faces and the countered Adventure path in api-tests.")]
+[OwnCardRows("Whether the creature can be cast from exile after its Adventure resolves or is countered.")]
 public sealed class ReleasedAdventuresInAGameTests
 {
     public static TheoryData<string, int> Cards()
