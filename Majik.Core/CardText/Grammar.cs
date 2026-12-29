@@ -161,8 +161,10 @@ public sealed class Grammar
         {
             var found = new List<(string Family, TNode Node, List<TargetSpec> Declared)>();
             var mark = _targets.Count;
-            foreach (var entry in _grammar._entries.Where(e => e.Family.Kind == kind && typeof(TNode).IsAssignableFrom(e.Family.NodeType)))
+            for (var i = 0; i < _grammar._entries.Count; i++)
             {
+                var entry = _grammar._entries[i];
+                if (entry.Family.Kind != kind || !typeof(TNode).IsAssignableFrom(entry.Family.NodeType)) continue;
                 var node = entry.Read(phrase, this);
                 // A trial declares no target for good: what the family that read declared is kept and declared again below.
                 if (node is TNode read) found.Add((entry.Family.Id, read, _targets.GetRange(mark, _targets.Count - mark)));

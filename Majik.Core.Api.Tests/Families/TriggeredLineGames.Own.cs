@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -8,7 +9,8 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class TriggeredLineGames
 {
     // A slice's own effect judges the seats and what it names; every other permanent is as it was.
-    private static void CompareOwn(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings)
+    private static void CompareOwn(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings,
+        IReadOnlySet<ICard>? sacrificed)
     {
         var own = words.Own!;
         own.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
@@ -17,7 +19,7 @@ internal static partial class TriggeredLineGames
                 $"scries and surveils after '{words.Trigger}'");
         foreach (var (permanent, was) in moment.States.Where(state => !moment.Named.Contains(state.Key)))
         {
-            if (own.ChangesUnnamed(permanent)) continue;
+            if (sacrificed?.Contains(permanent) == true || own.ChangesUnnamed(permanent)) continue;
             snap.States.Should().ContainKey(permanent, $"{permanent.Name} is not named");
             var (power, toughness) = own.UnnamedStatChange(permanent, moment.Named, firings);
             snap.States[permanent].Should().Be(was with { Power = was.Power + power, Toughness = was.Toughness + toughness },

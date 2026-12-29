@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit of the Aldergard	hash	491bea43dde9b6b6	
+Spirit of the Aldergard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Snow Creature — Bear Spirit 0/4
+Spirit of the Aldergard	1	family:triggered(watched-event;When ~ enters^ search your library for a snow land card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, search your library for a snow land card, reveal it, put it into your hand, then shuffle.
+Spirit of the Aldergard	2	family:self-count-bonus(+1/+0 other snow permanent you control)	This creature gets +1/+0 for each other snow permanent you control.

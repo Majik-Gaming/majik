@@ -321,6 +321,8 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private QualifiedLibrarySearchObserver? _search;
+    private IReadOnlyList<ICard> _searchWitnesses = [];
 
     internal void ObserveTurnChangeNow()
     {
@@ -405,6 +407,11 @@ internal sealed partial class SimpleActivationGame
         if (_printed.SharedInstruction is { } instruction)
         {
             if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
+            if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
+            {
+                _search = new QualifiedLibrarySearchObserver(instruction.Words);
+                _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
+            }
             _instructionTarget = instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
@@ -653,6 +660,7 @@ internal sealed partial class SimpleActivationGame
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
+        if (_activated) QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
         _sourceZone = _source.Zone;
         if (_taps.Length > 0 && _activated)
         {
@@ -735,6 +743,7 @@ internal sealed partial class SimpleActivationGame
             var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
+                    + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard
                 && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;
@@ -844,6 +853,12 @@ internal sealed partial class SimpleActivationGame
         {
             var yours = ReferenceEquals(seat, _you);
             var before = _libraries[seat];
+            if (yours && _search is not null)
+            {
+                seat.Zones.Library.GetCards().Select(card => card.InstanceId)
+                    .Should().BeEquivalentTo(before.Except(_searchWitnesses).Select(card => card.InstanceId), _line);
+                continue;
+            }
             var scried = yours && _printed.Scry > 0 ? Math.Min(seen ?? _printed.Scry, before.Length) : 0;
             var surveilled = yours && _printed.Surveil > 0 ? Math.Min(seen ?? _printed.Surveil, before.Length) : 0;
             var milled = yours || _printed.EachPlayerMills ? Math.Min(_printed.Mill, before.Length) : 0;

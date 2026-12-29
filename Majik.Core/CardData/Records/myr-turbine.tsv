@@ -1,0 +1,5 @@
+card	line	proved by	text
+Myr Turbine	hash	b9c34405c7c96c46	
+Myr Turbine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Myr Turbine	1	family:simple-activation(creature-token;{T}: Create a 1/1 colorless Myr artifact creature token.)	{T}: Create a 1/1 colorless Myr artifact creature token.
+Myr Turbine	2	family:simple-activation(search-library;{T}%2C Tap five untapped Myr you control: Search your library for a Myr creature card%2C put it onto the battlefield%2C then shuffle.)	{T}, Tap five untapped Myr you control: Search your library for a Myr creature card, put it onto the battlefield, then shuffle.

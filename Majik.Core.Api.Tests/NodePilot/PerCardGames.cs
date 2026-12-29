@@ -76,7 +76,11 @@ public sealed class PerCardGames(ITestOutputHelper output)
         using var scene = new Scene(variant == Variant.ThreeSeats ? 3 : 2);
         // What the card's other lines do when it leaves is their own games' (CR 603.2).
         Families.OtherLines.SilenceOwnEvents(scene.Game);
-        if (variant == Variant.Copy) scene.Game.UseRiotCounterForUnscriptedEntry();
+        if (variant == Variant.Copy)
+        {
+            scene.Game.UseRiotCounterForUnscriptedEntry();
+            Families.OtherLines.DeclineUnscriptedEntrySearch(scene.Game);
+        }
         AbilityRun? run = null;
         try
         {

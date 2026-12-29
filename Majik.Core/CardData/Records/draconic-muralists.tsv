@@ -1,0 +1,4 @@
+card	line	proved by	text
+Draconic Muralists	hash	2820a56390d1d362	
+Draconic Muralists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Dragon Bard 4/3
+Draconic Muralists	1	family:triggered(watched-event;When ~ dies^ you may search your library for a Dragon card^ reveal it^ put it into your hand^ then shuffle.)	When this creature dies, you may search your library for a Dragon card, reveal it, put it into your hand, then shuffle.

@@ -26,8 +26,9 @@ internal sealed class SelfCastEventGame : TriggerEventGame
     internal override bool ItNamesSource => true;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is OptionalTopRevealLifeLossInstructionGame || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
-            : "CR 601.2i, 707.10: this row proves the top-card reveal and the spell copying itself with its original targets.";
+        then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
+            || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
+            : "CR 601.2i, 707.10: this row proves a search, the top-card reveal, and copying the spell with its original targets.";
 
     internal override void Prepare(CardDefinitionBuilder fixture) => fixture.WithKeyword("Flash");
 
@@ -65,24 +66,37 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         return Assert.IsType<Spell>(game.Services.Stack.Top);
     }
 
-    internal static Task PlayReading(TestGame game, TriggeredAbilityDef? frame, bool sourceLeaves)
+    internal static Task PlayReading(TestGame game, TriggeredAbilityDef? frame, bool sourceLeaves, string? search = null)
     {
         var fixture = CardDefinition.Artifact("Fixture Self-Cast", "{1}");
         if (frame is not null) fixture.WithAbility(frame);
         var card = game.Place(game.Alice, (Card)DefinitionBuild.Build(fixture.Build(), game.Alice), ZoneType.Hand);
-        return Play(game, game.Alice, card, sourceLeaves, copyTrigger: false);
+        return Play(game, game.Alice, card, sourceLeaves, copyTrigger: false, search);
     }
 
-    internal static Task PlayCard(TestGame game, Table table, string name)
+    internal static Task PlayCard(TestGame game, Table table, string name, string? search = null)
     {
         // The third-seat variant casts permanent spells on that seat's main phase (CR 117.1a).
         game.SetTurn(table.You);
         var card = game.Place(table.Owner, name, ZoneType.Hand);
-        return Play(game, table.You, card, sourceLeaves: false, copyTrigger: table.Variant == Variant.Copy);
+        return Play(game, table.You, card, sourceLeaves: false, copyTrigger: table.Variant == Variant.Copy, search);
     }
 
-    private static async Task Play(TestGame game, Player you, Card source, bool sourceLeaves, bool copyTrigger)
+    private static async Task Play(TestGame game, Player you, Card source, bool sourceLeaves, bool copyTrigger, string? search)
     {
+        Action<int>? checkSearch = null;
+        if (search is not null)
+        {
+            var observer = new QualifiedLibrarySearchObserver(search);
+            observer.Arrange(game, you);
+            checkSearch = observer.Watch(game, you);
+            if (search.StartsWith("you may ", StringComparison.Ordinal))
+            {
+                game.Script(you).QueueYesNo(true);
+                if (copyTrigger) game.Script(you).QueueYesNo(true);
+            }
+        }
+
         var copies = game.Record<SpellCopiedEvent>();
         var original = await Cast(game, you, source);
         if (sourceLeaves)
@@ -96,6 +110,11 @@ internal sealed class SelfCastEventGame : TriggerEventGame
             Assert.NotNull(OntoTheStack.TryCopyTrigger(game.Services.Stack, entry, you, game.Services.EventBus));
         }
         await game.ResolveAsync();
+        if (checkSearch is not null)
+        {
+            checkSearch(copyTrigger ? 2 : 1);
+            return;
+        }
         Assert.Equal(copyTrigger ? 2 : 1, copies.Count);
         Assert.All(copies, copy => Assert.Same(you, copy.Spell.Controller));
         Assert.Equal(copies.Count, you.Zones.Battlefield.CardsView

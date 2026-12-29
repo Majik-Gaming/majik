@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mycosynth Wellspring	hash	c17b088be3909085	
+Mycosynth Wellspring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Mycosynth Wellspring	1	family:triggered(watched-event;When ~ enters or is put into a graveyard from the battlefield^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this artifact enters or is put into a graveyard from the battlefield, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.

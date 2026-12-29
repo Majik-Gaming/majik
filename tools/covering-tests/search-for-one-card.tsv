@@ -1,0 +1,12 @@
+Majik.Core/CardText/Families/TriggeredRows/SearchInstructionRow.cs	Majik.Core.Api.Tests	class	Families.QualifiedLibrarySearchGames	-	A qualified search uses the same choice and shuffle across its hosts
+Majik.Core/CardText/Families/LibrarySearchQuality.cs	Majik.Core.Api.Tests	class	Families.QualifiedLibrarySearchGames	-	CR 701.23: only the named qualities and counts are admitted
+Majik.Core.Api.Tests/Families/QualifiedLibrarySearchGames.cs	Majik.Core.Api.Tests	class	Families.QualifiedLibrarySearchGames	-	Private picks and reveal before the move, with one shuffle
+Majik.Core.Api.Tests/Families/QualifiedLibrarySearchObserver.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	The same observation supplies the whole-card proof
+Majik.Core.Api.Tests/Families/TriggeredRows/SearchInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Compose the search with watched events
+Majik.Core.Api.Tests/Families/TriggeredEffects/QualifiedLibrarySearchEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Play the library-only search and distinguish it from two-zone searches
+Majik.Core.Api.Tests/Families/QualifiedLibrarySearchSpellGame.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Spell searches follow spell controllers and copies
+Majik.Core.Api.Tests/Families/InstructionRowProofTests.Search.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	Spell searches follow spell controllers and copies
+Majik.Core.Api.Tests/Families/SimpleActivationProofTests.Search.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	A resolving search belongs to the activator
+Majik.Core.Api.Tests/Families/QualifiedLibrarySearchReplayGames.cs	Majik.Core.Api.Tests	class	Families.QualifiedSearchBoundaryTests	-	The searcher's private choice survives save and replay
+Majik.Core.Tests/Definitions/Cases/LibrarySearchDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Death searches fire once on a copy that goes to the graveyard
+Majik.Core/Players/Agents/SearchWorth.cs	Majik.Core.Api.Tests	class	Families.QualifiedLibrarySearchBotGames	-	Both bots judge access before paying

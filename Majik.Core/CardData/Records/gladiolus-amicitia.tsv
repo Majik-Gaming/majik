@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gladiolus Amicitia	hash	599034d1f7c18577	
+Gladiolus Amicitia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{G} Legendary Creature — Human Warrior 6/6
+Gladiolus Amicitia	1	family:triggered(watched-event;When ~ enters^ search your library for a land card^ put it onto the battlefield tapped^ then shuffle.)	When Gladiolus Amicitia enters, search your library for a land card, put it onto the battlefield tapped, then shuffle.
+Gladiolus Amicitia	2	family:triggered(land-enters;Landfall — Whenever a land you control enters^ another target creature you control gets +2/+2 and gains trample until end of turn.)	Landfall — Whenever a land you control enters, another target creature you control gets +2/+2 and gains trample until end of turn.

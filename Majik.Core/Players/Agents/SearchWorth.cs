@@ -1,0 +1,39 @@
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Values a search before paying for it using only the library size and public search restrictions.</summary>
+internal static class SearchWorth
+{
+    internal static int Gain(Player player, EffectDef.SearchForLands search)
+    {
+        var limit = player.Game?.Services.Effects.LibrarySearchLimit(player) ?? int.MaxValue;
+        var reachable = Math.Min(limit, player.Zones.Library.Count);
+        if (reachable == 0) return 0;
+        var ramps = LandQuality.Words(search.Finds) is not null;
+        var perCard = search.To switch
+        {
+            FoundLandsGo.OntoTheBattlefield => ramps ? 9 : 6,
+            FoundLandsGo.OntoTheBattlefieldTapped => ramps ? 8 : 5,
+            _ => CreatureSacrificeActivationPolicy.PointsPerCard,
+        };
+        return Math.Min(reachable, search.Count) * perCard;
+    }
+
+    internal static GameContext? PickView(GameContext? game, bool toBattlefield, bool qualified)
+    {
+        if (toBattlefield)
+            return game?.ForLibraryDistribution(new Decisions.LibraryDistributionPick(false, []) { ToBattlefield = true });
+        return qualified ? game?.ForQualifiedSearchPick() : game;
+    }
+}
+
+internal sealed class HoldEmptyLibrarySearch() : CastHold(86, 86)
+{
+    internal override bool Holds(ref CastHoldQuestion cast) =>
+        cast.Definition?.Effect is EffectDef.SearchForLands { Zones: Zones.SearchZones.Library } search
+        && SearchWorth.Gain(cast.Self, search) == 0;
+}
