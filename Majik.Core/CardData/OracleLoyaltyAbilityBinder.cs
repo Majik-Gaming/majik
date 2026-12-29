@@ -112,6 +112,12 @@ public static class OracleLoyaltyAbilityBinder
                 built.Add(new LoyaltyAbility(permanent, loyaltyChange, async rc =>
                     await Fx.DrawCardsAsync(controller, count, rc).ConfigureAwait(false)));
             }
+            else if (!EachOpponentLoses.IsMatch(body) && CreateTreasure.Match(body) is { Success: true } treasure)
+            {
+                var count = WordToInt(treasure.Groups["n"].Value);
+                built.Add(new LoyaltyAbility(permanent, loyaltyChange, rc =>
+                    TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, controller, count, rc, entersTapped: false)));
+            }
             else
             {
                 built.Add(new LoyaltyAbility(permanent, loyaltyChange, BuildEffect(body, controller, allPlayers)));
@@ -175,14 +181,6 @@ public static class OracleLoyaltyAbilityBinder
         // change still fires. A future slice will thread AllPlayers through.
         if (EachOpponentLoses.IsMatch(body))
             return () => { };
-
-        // "Create N Treasure token(s)."
-        var mTreasure = CreateTreasure.Match(body);
-        if (mTreasure.Success)
-        {
-            var n = WordToInt(mTreasure.Groups["n"].Value);
-            return () => TokenFactory.CreatePredefined(PredefinedToken.Treasure, controller, n);
-        }
 
         // "You gain N life."
         var mLife = YouGainLife.Match(body);
