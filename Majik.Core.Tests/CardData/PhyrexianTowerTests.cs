@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Zones;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -22,16 +22,14 @@ namespace Majik.Core.Tests.CardData;
 /// - {T} + sacrifice cannot be activated when controller has no other
 ///   creature on the battlefield.
 /// </summary>
-public class PhyrexianTowerTests
+public class PhyrexianTowerTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
 
-    private Land CreateSource()
-    {
-        var source = (Land)NamedCardFactory.Create("Phyrexian Tower", _alice);
-        source.SetZone(ZoneType.Battlefield);
-        return source;
-    }
+    public void Dispose() => _game.Dispose();
+
+    private Land CreateSource() => (Land)_game.Place(_alice, "Phyrexian Tower");
 
     // -----------------------------------------------------------------------
     // Card identity
@@ -83,10 +81,7 @@ public class PhyrexianTowerTests
     {
         var land = CreateSource();
         var fodder = new Creature("Grizzly Bears", "1G", 2, 2);
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, fodder);
 
         var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
         sacAbility.SacrificeChoiceCost!.ChoosePermanents([fodder]);
@@ -117,10 +112,7 @@ public class PhyrexianTowerTests
     {
         var land = CreateSource();
         var fodder = new Creature("Grizzly Bears", "1G", 2, 2);
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, fodder);
         land.Tap();
 
         var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();

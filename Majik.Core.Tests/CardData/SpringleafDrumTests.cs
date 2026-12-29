@@ -1,11 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Zones;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -24,23 +24,19 @@ namespace Majik.Core.Tests.CardData;
 /// - CanActivate false when drum is already tapped.
 /// - Summoning sickness on the creature blocks the tap-cost path.
 /// </summary>
-public class SpringleafDrumTests
+public class SpringleafDrumTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
 
-    private Artifact CreateSource()
-    {
-        var source = (Artifact)NamedCardFactory.Create("Springleaf Drum", _alice);
-        source.SetZone(ZoneType.Battlefield);
-        return source;
-    }
+    public void Dispose() => _game.Dispose();
+
+    private Artifact CreateSource() => (Artifact)_game.Place(_alice, "Springleaf Drum");
 
     private Creature ReadyBear()
     {
         var bear = new Creature("Bear", "1G", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(bear);
+        _game.Place(_alice, bear);
         bear.ClearSummoningSickness();
         return bear;
     }
@@ -120,9 +116,7 @@ public class SpringleafDrumTests
     {
         var drum = CreateSource();
         var sick = new Creature("Wurm", "5G", 5, 5);
-        sick.SetOwner(_alice);
-        sick.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(sick);
+        _game.Place(_alice, sick);
         // Summoning sickness is the default on Permanent — do NOT clear.
 
         var any = drum.Abilities.OfType<ManaAbility>().First();

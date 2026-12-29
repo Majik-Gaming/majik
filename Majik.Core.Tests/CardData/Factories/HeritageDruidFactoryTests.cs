@@ -4,7 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -27,26 +27,21 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     the cost is the word "Tap", not a {T} symbol).
 /// </summary>
 [Trait("Color", "G")]
-public class HeritageDruidFactoryTests
+public class HeritageDruidFactoryTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
 
-    private Creature CreateSource()
-    {
-        var source = (Creature)NamedCardFactory.Create("Heritage Druid", _alice);
-        source.SetZone(ZoneType.Battlefield);
-        return source;
-    }
+    public void Dispose() => _game.Dispose();
+
+    private Creature CreateSource() => (Creature)_game.Place(_alice, "Heritage Druid");
 
     /// <summary>Add an untapped Elf to Alice's battlefield (summoning-sick
     /// by default, mirroring Permanent's default state).</summary>
     private Creature AddElf(string name)
     {
         var elf = new Creature(name, "{G}", 1, 1, subtypes: new[] { CardSubtype.Elf });
-        elf.SetOwner(_alice);
-        elf.SetController(_alice);
-        elf.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(elf);
+        _game.Place(_alice, elf);
         return elf;
     }
 
@@ -69,8 +64,6 @@ public class HeritageDruidFactoryTests
     public void HeritageDruid_FallsBack_ToFirstEligibleElves_WhenNoTargetsSet()
     {
         var druid = CreateSource();
-        druid.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(druid);
         AddElf("Elf A");
         AddElf("Elf B");
 
@@ -89,8 +82,6 @@ public class HeritageDruidFactoryTests
     public void HeritageDruid_CannotActivate_WithFewerThanThreeUntappedElves()
     {
         var druid = CreateSource();
-        druid.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(druid);
         AddElf("Lone Elf"); // only two Elves total (Druid + one)
 
         var ability = druid.Abilities.OfType<ManaAbility>().Single();
@@ -106,8 +97,6 @@ public class HeritageDruidFactoryTests
         // a set of Elves — so summoning-sick Elves are still eligible bodies,
         // and the Druid may activate the turn it enters.
         var druid = CreateSource();
-        druid.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(druid);
         AddElf("Sick Elf A");
         AddElf("Sick Elf B"); // all three summoning-sick (default)
 

@@ -3,7 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -19,16 +19,14 @@ namespace Majik.Core.Tests.CardData;
 ///   colour. Phyrexian Altar does NOT tap.
 /// - Cannot activate when no creature is available to sacrifice.
 /// </summary>
-public class PhyrexianAltarTests
+public class PhyrexianAltarTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
 
-    private Artifact CreateSource()
-    {
-        var source = (Artifact)NamedCardFactory.Create("Phyrexian Altar", _alice);
-        source.SetZone(ZoneType.Battlefield);
-        return source;
-    }
+    public void Dispose() => _game.Dispose();
+
+    private Artifact CreateSource() => (Artifact)_game.Place(_alice, "Phyrexian Altar");
 
     [Fact]
     public void PhyrexianAltar_OwnerAndControllerAreSet()
@@ -55,8 +53,6 @@ public class PhyrexianAltarTests
     public void PhyrexianAltar_CannotActivate_WhenNoCreatureToSacrifice()
     {
         var altar = CreateSource();
-        _alice.Zones.Battlefield.AddCard(altar);
-        altar.SetZone(ZoneType.Battlefield);
 
         var ability = altar.Abilities.OfType<ManaAbility>().First();
         ability.CanActivate().Should().BeFalse(
