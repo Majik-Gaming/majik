@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maggot Carrier	hash	6d457f29ffb13b9f	
+Maggot Carrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Maggot Carrier	1	family:triggered(watched-event;When ~ enters^ each player loses 1 life.)	When this creature enters, each player loses 1 life.

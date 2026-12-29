@@ -65,9 +65,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Life-payment event provenance</b>: the 3-life payment runs through
 ///   <see cref="Player.LoseLife"/>, not a dedicated <c>LifePaidEvent</c>.
-///   "Whenever a player pays life" triggers don't see this payment — same
-///   simplification <see cref="SoporificSpringsFactory"/> and
-///   <see cref="ShockLandCycleFactory"/> take.
+///   This life change does not fire a life-payment trigger.
 /// </summary>
 [CardName("Boggart Bog")]
 public static class BoggartBogFactory

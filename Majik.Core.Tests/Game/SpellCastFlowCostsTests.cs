@@ -514,7 +514,7 @@ public class SpellCastFlowCostsTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
         var ran = false;
-        var spell = await _flow.CastAsync(
+        await _flow.CastAsync(
             _alice, capsize,
             new SpellDefinition(
                 Modes: System.Array.Empty<string>(), HasVariableX: false,
@@ -524,7 +524,7 @@ public class SpellCastFlowCostsTests
             additionalCosts: new[] { new BuybackAdditionalCost(capsize, ManaCost.Parse("3")) });
 
         capsize.Zone.Should().Be(ZoneType.Stack);
-        spell.Resolve();
+        await _game.Services.Resolver.ResolveTopAsync(_stack, agentLookup: _ => agent, game: ctx);
 
         ran.Should().BeTrue("the printed body still resolves");
         capsize.Zone.Should().Be(ZoneType.Hand,

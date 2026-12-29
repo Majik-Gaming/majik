@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Capsize", "name": "Capsize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{3}"}]
+    }],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

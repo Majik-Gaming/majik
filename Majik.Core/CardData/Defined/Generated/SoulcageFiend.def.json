@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SoulcageFiend", "name": "Soulcage Fiend",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 3}
+    }]
+  }]}
+}

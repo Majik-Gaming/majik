@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin War Party	hash	bd127975f33fec38	
+Goblin War Party	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Goblin War Party	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create three 1/1 red Goblin creature tokens|spell-instruction~Creatures you control get +1/+1 and gain haste until end of turn)	Choose one — • Create three 1/1 red Goblin creature tokens. • Creatures you control get +1/+1 and gain haste until end of turn.
+Goblin War Party	2	family:optional-cast-price(Entwine {2}{R})	Entwine {2}{R}

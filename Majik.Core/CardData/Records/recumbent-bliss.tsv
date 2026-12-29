@@ -1,0 +1,6 @@
+card	line	proved by	text
+Recumbent Bliss	hash	144b0c48cd41be5f	
+Recumbent Bliss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Recumbent Bliss	1	family:enchant-creature(creature)	Enchant creature
+Recumbent Bliss	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Recumbent Bliss	3	family:triggered(watched-event;At the beginning of your upkeep^ you may gain 1 life.)	At the beginning of your upkeep, you may gain 1 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Howling Banshee	hash	322c796b076b20bc	
+Howling Banshee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Spirit 3/3
+Howling Banshee	1	family:combat-keyword(flying)	Flying
+Howling Banshee	2	family:triggered(watched-event;When ~ enters^ each player loses 3 life.)	When this creature enters, each player loses 3 life.

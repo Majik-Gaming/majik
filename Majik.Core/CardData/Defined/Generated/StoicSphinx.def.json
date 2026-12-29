@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "StoicSphinx", "name": "Stoic Sphinx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "TurnCountAtLeast",
+          "count": {"fact": "SpellsCast"},
+          "minimum": 1
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

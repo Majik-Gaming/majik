@@ -236,6 +236,7 @@ public static partial class Payment
             }
         }
 
+        List<RandomDiscardAdditionalCost>? randomDiscards = null;
         foreach (var (component, index) in cost.Additional.Select((c, i) => (c, i)).OrderBy(part => part.c switch
             {
                 // CR 601.2h: behold an object before another cost can spend it.
@@ -247,6 +248,11 @@ public static partial class Payment
         {
             var chosen = component is OneOfAdditionalCost { ChosenCost: { } option } ? option : component;
             CostWithSource.Bind(chosen, cost.Spell);
+            if (chosen is RandomDiscardAdditionalCost random)
+            {
+                (randomDiscards ??= []).Add(random);
+                continue;
+            }
             var partIndex = cost.Parts.Length + index;
             ApplyNomination(chosen, partIndex);
             var receipt = RequiredCastReceipts.BeforePayment(cost, chosen, partIndex);
@@ -267,6 +273,15 @@ public static partial class Payment
             RememberObjects(alternative, cost.Parts.Length + cost.Additional.Length);
             yield return null;
         }
+
+        // CR 601.2h: random costs are paid after all nonrandom costs.
+        if (randomDiscards is not null)
+            foreach (var random in randomDiscards)
+            {
+                if (!random.PayFromHand(payer))
+                    throw new InvalidOperationException($"Failed to pay additional cost: {random.Description}");
+                yield return null;
+            }
 
         void ApplyNomination(object part, int index)
         {
@@ -425,7 +440,8 @@ public static partial class Payment
             ? entries.OrderBy(e => e.Cost is DiscardXCardsAdditionalCost) : entries;
         foreach (var entry in ordered)
         {
-            if (nominations.ContainsKey(entry.Index) || entry.Part is not { } part) continue;
+            if (nominations.ContainsKey(entry.Index) || entry.Part is not { } part
+                || part.Cost is RandomDiscardAdditionalCost) continue;
             List<ICard> chosen = [];
             var eligible = part.Eligible.Where(card => part.Cost is ITapChoiceCost
                 ? !UnavailableToTap(card) : !Unavailable(card)).ToArray();

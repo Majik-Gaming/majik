@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CausticHound", "name": "Caustic Hound",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Dog"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 4}
+    }]
+  }]}
+}

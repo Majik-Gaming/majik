@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seething Anger	hash	bd653740dc1f3938	
+Seething Anger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Seething Anger	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Seething Anger	2	family:target-creature-gets(+3/+0)	Target creature gets +3/+0 until end of turn.

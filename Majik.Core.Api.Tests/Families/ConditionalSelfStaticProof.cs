@@ -93,21 +93,26 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         if (condition is ConditionDef.GraveyardCount graveyard)
             GraveyardCountArrangement.PrepareFalse(game, scene.You, graveyard);
         var filter = condition.AsFilter();
-        StaticSourceConditionGame.PrepareFalse(game, card, filter);
+        var playerFact = StaticPlayerConditionGame.Handles(filter);
+        if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, scene.You, filter);
+        else StaticSourceConditionGame.PrepareFalse(game, card, filter);
         var before = Read(card);
         CheckCombat(game, card, parts.Combat, enabled: false);
         Action? undo = null;
+        Func<Task>? undoPlayerFact = null;
         if (filter is ObjectFilter.EnteredThisTurn)
         {
             game.Leave(card, Core.Zones.ZoneType.Exile);
             game.MoveOntoBattlefield(scene.You, card);
         }
+        else if (playerFact) undoPlayerFact = await StaticPlayerConditionGame.Enable(game, scene.You, card, filter);
         else undo = ConditionArrangement.Satisfy(game, scene.You, card, filter);
         game.CheckStateBasedActions();
         var during = Read(card);
         if (!omitLine) CheckCombat(game, card, parts.Combat, enabled: true);
         var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
-        if (undo is null) await game.RunTurnAsync(scene.You);
+        if (undoPlayerFact is not null) await undoPlayerFact();
+        else if (undo is null) await game.RunTurnAsync(scene.You);
         else undo();
         game.CheckStateBasedActions();
         var after = Read(card);

@@ -316,6 +316,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             });
         var moved = false;
         var movedWithoutTargeting = false;
+        // CR 603.3d, 601.2c: the bounce can itself trigger an ability with optional targets.
+        // Decline those targets while the bounce is still on the stack to measure the entry alone.
+        t.TargetAnswer = prompt => moved && bounce.Zone == ZoneType.Stack
+            && prompt.TargetsView is { MinTargets: 0 } ? new ChooseTargetsCommand([]) : null;
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
             || rules.Contains("exile target tapped creature ", StringComparison.Ordinal)
@@ -326,6 +330,13 @@ public sealed class EntersTriggerLookBackInventoryTests
             () =>
             {
                 // CR 400.7. A card the return can find must move from the battlefield during this turn.
+                if (oracle.Contains("if you control no tapped lands, draw a card.", StringComparison.Ordinal))
+                    using (t.Facade.Game.EnterScope())
+                    {
+                        // CR 603.4: keep both casts from tapping a land, so leaving is the only change.
+                        var floating = KeywordLines.Mana(row.ManaCost) + (leaveAtOnce ? "UU" : "");
+                        Majik.Core.Primitives.Fx.AddMana(t.Alice, floating, ((Card)card).Ref);
+                    }
                 if (returnsRecentCards)
                     using (t.Facade.Game.EnterScope())
                         t.Facade.Game.Services.Zones.MoveCard(

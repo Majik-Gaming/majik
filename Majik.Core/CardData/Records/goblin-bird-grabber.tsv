@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Bird-Grabber	hash	c3d3a9ac86bb7dfe	
+Goblin Bird-Grabber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/1
+Goblin Bird-Grabber	1	family:pump-activation(self;{R}: This creature gains flying until end of turn. Activate only if you control a creature with flying.)	{R}: This creature gains flying until end of turn. Activate only if you control a creature with flying.

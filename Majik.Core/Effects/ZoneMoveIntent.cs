@@ -149,7 +149,7 @@ public record ZoneMoveIntent(
     Player? IReplaceableEvent.AffectedPlayer =>
         ToZone == ZoneType.Battlefield ? Controller ?? Card.Owner
         : FromZone == ZoneType.Battlefield ? Card.Controller ?? Card.Owner
-        : this is Keywords.Rebound.Move rebound ? rebound.Caster : Card.Owner;
+        : this is Spells.SpellResolutionMove resolving ? resolving.Caster : Card.Owner;
 
     string IReplaceableEvent.Outcome
     {
@@ -158,7 +158,7 @@ public record ZoneMoveIntent(
             if (ToZone != ZoneType.Battlefield)
             {
                 var destination = $"{Card.Name} goes to {ToZone.ToString().ToLowerInvariant()}";
-                return this is Keywords.Rebound.Move { Rebounded: true, ToZone: ZoneType.Exile }
+                return this is Spells.SpellResolutionMove { Rebounded: true, ToZone: ZoneType.Exile }
                     ? $"{destination} with an optional cast at your next upkeep"
                     : this is DiscardCastMove { ExiledByMadness: true, ToZone: ZoneType.Exile }
                         ? $"{destination} with a madness trigger" : destination;

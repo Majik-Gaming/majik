@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "InspiredSphinx", "name": "Inspired Sphinx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": "Opponents"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

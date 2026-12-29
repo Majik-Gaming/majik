@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "HallowedFountain", "name": "Hallowed Fountain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Island"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tezzeret's Ambition	hash	f1210aaa82ca6473	
+Tezzeret's Ambition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Tezzeret's Ambition	1	family:ordered-steps-spell(draw three cards. If you control no artifacts; discard a card)	Draw three cards. If you control no artifacts, discard a card.

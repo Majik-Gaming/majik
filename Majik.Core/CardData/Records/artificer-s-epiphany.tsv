@@ -1,0 +1,4 @@
+card	line	proved by	text
+Artificer's Epiphany	hash	e9513bf1b0fb78ef	
+Artificer's Epiphany	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Artificer's Epiphany	1	family:ordered-steps-spell(draw two cards. If you control no artifacts; discard a card)	Draw two cards. If you control no artifacts, discard a card.

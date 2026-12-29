@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifegift	hash	7cd2d4c783edfa98	
+Lifegift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Lifegift	1	family:triggered(watched-event;Whenever a land enters^ you may gain 1 life.)	Whenever a land enters, you may gain 1 life.

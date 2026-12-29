@@ -1,0 +1,5 @@
+card	line	proved by	text
+Evincar's Justice	hash	7f7b726e389b2e57	
+Evincar's Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Evincar's Justice	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Evincar's Justice	2	family:group-damage(fixed;2;each creature and each player)	Evincar's Justice deals 2 damage to each creature and each player.

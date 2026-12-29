@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "HopeCharm", "name": "Hope Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target creature gains first strike until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "First strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Target player gains 2 life.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "GainLife", "amount": 2, "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target Aura.",
+          "targets": [{
+            "description": "target Aura",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

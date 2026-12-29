@@ -176,11 +176,9 @@ public class FactoryRoutingTests
     }
 
     [Fact]
-    public void ShockLand_NotRouted_OffersPayTwoLifeOrTapped()
+    public void ShockLand_DefinitionRegistersItsEntryReplacement()
     {
-        // Watery Grave is factory-backed BUT a Land — falls through to the
-        // binder chain; ShockLandBinder registers the pay-2-life-or-tapped
-        // replacement on the facade ReplacementBus.
+        // Watery Grave builds from its definition, including the replacement on the facade bus.
         var deck = new List<ICard>();
         var land = new Land("Watery Grave", supertypes: null,
             subtypes: new[] { CardSubtype.Island, CardSubtype.Swamp });
@@ -191,19 +189,14 @@ public class FactoryRoutingTests
 
         built.Abilities.OfType<ManaAbility>().Should().NotBeEmpty("shock land taps for mana");
 
-        // The shock-land replacement is registered on the facade bus. Drop the
-        // controller to 2 life so the CR 119.4 deferral branch fires
-        // deterministically (enter tapped, no agent prompt) — proving the
-        // pay-2-life-or-enter-tapped replacement is live without blocking on a
-        // sync-over-async agent prompt.
+        // The synchronous entry applies the replacement without a seat decision (Rule 614.1c).
         facade.Alice.LoseLife(facade.Alice.LifeTotal - 2);
         var intent = new Majik.Core.Effects.ZoneMoveIntent(
             built, Majik.Core.Zones.ZoneType.Hand, Majik.Core.Zones.ZoneType.Battlefield,
             Controller: facade.Alice);
         var replaced = facade.Replacements.Apply(intent);
         replaced!.EntersTapped.Should().BeTrue(
-            "the shock land's pay-2-life-or-enter-tapped replacement must be registered (CR 614); " +
-            "at 2 life the deferral makes it enter tapped");
+            "without a payment decision, the shock land enters tapped (Rule 614.1c)");
     }
 
     [Fact]

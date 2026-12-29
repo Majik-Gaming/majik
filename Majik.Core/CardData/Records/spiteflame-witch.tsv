@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiteflame Witch	hash	06888f37e5fc7022	
+Spiteflame Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/R} Creature — Elemental Shaman 2/1
+Spiteflame Witch	1	family:simple-activation(lose-life;{B}{R}: Each player loses 1 life.)	{B}{R}: Each player loses 1 life.

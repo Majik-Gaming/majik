@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathcurse Ogre	hash	807f8c98dd311cd8	
+Deathcurse Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Ogre Warrior 3/3
+Deathcurse Ogre	1	family:triggered(watched-event;When ~ dies^ each player loses 3 life.)	When this creature dies, each player loses 3 life.

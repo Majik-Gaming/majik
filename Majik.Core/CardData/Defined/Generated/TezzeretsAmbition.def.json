@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TezzeretsAmbition", "name": "Tezzeret's Ambition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}},
+      {
+        "effect": {"$type": "Conditional",
+          "condition": {"$type": "YouControlNone", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+          "then": {"$type": "Discard", "count": 1}
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

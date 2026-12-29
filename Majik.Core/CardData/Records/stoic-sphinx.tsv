@@ -1,6 +1,6 @@
 card	line	proved by	text
 Stoic Sphinx	hash	00b3c4a091b4001b	
-Stoic Sphinx	0	-	{2}{U}{U} Creature — Sphinx 5/3
+Stoic Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Sphinx 5/3
 Stoic Sphinx	1	family:flash(this)	Flash
 Stoic Sphinx	2	family:combat-keyword(flying)	Flying
-Stoic Sphinx	3	-	This creature has hexproof as long as you haven't cast a spell this turn.
+Stoic Sphinx	3	family:conditional-self-static(last;;hexproof;you haven't cast a spell this turn;)	This creature has hexproof as long as you haven't cast a spell this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grazing Kelpie	hash	1f8b0502383a894b	
+Grazing Kelpie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G/U} Creature — Beast 2/3
+Grazing Kelpie	1	family:simple-activation(put-into-library;{G/U}%2C Sacrifice this creature: Put target card from a graveyard on the bottom of its owner's library.)	{G/U}, Sacrifice this creature: Put target card from a graveyard on the bottom of its owner's library.
+Grazing Kelpie	2	family:triggered-keyword(Persist)	Persist

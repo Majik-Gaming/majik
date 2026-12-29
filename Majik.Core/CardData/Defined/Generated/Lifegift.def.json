@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Lifegift", "name": "Lifegift",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "GainLife", "amount": 1},
+      "optional": true
+    }]
+  }]}
+}

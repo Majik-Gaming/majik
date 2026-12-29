@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CentaurPeacemaker", "name": "Centaur Peacemaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Centaur", "Cleric"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 4, "who": {"$type": "Each", "group": "Each"}}
+    }]
+  }]}
+}

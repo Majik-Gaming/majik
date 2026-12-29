@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SproutSwarm", "name": "Sprout Swarm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "OptionalCastPriceDef", "kind": "Buyback", "costs": [{"$type": "Mana", "cost": "{3}"}]}
+    ],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+    }}
+  }]}
+}

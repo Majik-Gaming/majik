@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TemporalCascade", "name": "Temporal Cascade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Entwine",
+      "costs": [{"$type": "Mana", "cost": "{2}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Each player shuffles their hand and graveyard into their library.", "targets": [],
+          "effect": {"$type": "ShuffleRedraw",
+            "who": {"$type": "Each", "group": "Each"},
+            "from": "HandAndGraveyard", "count": 0
+          }
+        },
+        {
+          "text": "Each player draws seven cards.", "targets": [],
+          "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 7}
+        }
+      ]
+    }}
+  }]}
+}

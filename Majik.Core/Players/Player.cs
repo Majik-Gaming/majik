@@ -46,7 +46,7 @@ public class Player
         internal set
         {
             _lifeTotal = ValueObjects.LifeTotal.Create(value);
-            Game?.Services.Effects.BumpGeneration();
+            Game?.Services.Effects.BumpGeneration(GrantMutation.Life);
         }
     }
 
@@ -355,7 +355,7 @@ public class Player
             if (_poisonCounters == value) return;
             _poisonCounters = value;
             // CR 122.1f — "poisoned" is a condition a continuous effect may read.
-            Game?.Services.Effects.BumpGeneration();
+            Game?.Services.Effects.BumpGeneration(GrantMutation.Poison);
         }
     }
 

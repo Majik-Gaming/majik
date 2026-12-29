@@ -1,0 +1,5 @@
+card	line	proved by	text
+Subway Train	hash	e9c5da85e6b96cb9	
+Subway Train	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Vehicle 3/1
+Subway Train	1	family:triggered(watched-event;When ~ enters^ you may pay {G}. If you do^ search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this Vehicle enters, you may pay {G}. If you do, search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Subway Train	2	family:crew(2)	Crew 2

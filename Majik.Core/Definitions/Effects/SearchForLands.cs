@@ -149,6 +149,17 @@ internal static class LandQuality
     internal static bool Is(ObjectFilter filter) =>
         filter == Land || filter == BasicLand || OnlyLandTypes(WithoutBasic(filter));
 
+    /// <summary>The named land types of a search, empty for any land, or null for a nonland search.</summary>
+    internal static IReadOnlyList<CardSubtype>? NamedTypes(ObjectFilter filter)
+    {
+        if (filter == Land || filter == BasicLand) return [];
+        var typed = WithoutBasic(filter);
+        if (SingleSubtype(typed) is { } one) return [one];
+        if (typed is not ObjectFilter.Or) return null;
+        var types = new List<CardSubtype>();
+        return Collect(typed, types) ? types : null;
+    }
+
     private static bool OnlyLandTypes(ObjectFilter filter) => filter is ObjectFilter.Or(var left, var right)
         ? OnlyLandTypes(left) && OnlyLandTypes(right) : SingleSubtype(filter) is not null;
 

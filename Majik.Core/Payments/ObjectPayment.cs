@@ -123,7 +123,7 @@ internal static class ObjectPayment
         BeholdAdditionalCost or RevealCardOrPayManaAdditionalCost or RemoveLoyaltyCounterCost => false,
         DiscardACardOrPayLifeAdditionalCost { ChosenOption: 1 } => false,
         DiscardACardOrPayManaAdditionalCost { ChosenOption: 1 } => false,
-        ITapChoiceCost or IObjectSelectionCost or ISacrificeChoiceCost { SacrificeCount: > 0 }
+        RandomDiscardAdditionalCost or ITapChoiceCost or IObjectSelectionCost or ISacrificeChoiceCost { SacrificeCount: > 0 }
             or IChooseCardToDiscardCost or IChooseCardsCost { CardCount: > 0 } => true,
         _ => false,
     };
@@ -138,6 +138,7 @@ internal static class ObjectPayment
         ISacrificeChoiceCost { SacrificeCount: > 0 } sacrifice => new(cost,
             sacrifice.EligiblePermanents(payer), sacrifice.SacrificeCount, Description(cost), BotIntent.Sacrifice),
         BeholdAdditionalCost => null,
+        RandomDiscardAdditionalCost random => new(cost, random.Eligible(payer), random.Count, random.Description, BotIntent.None),
         IChooseCardsCost { CardCount: > 0 } many => new(cost, many.EligibleCards(payer), many.CardCount,
             many.Description, many.ChoiceIntent),
         IChooseCardToDiscardCost discard => new(cost, discard.EligibleDiscards(payer), 1,

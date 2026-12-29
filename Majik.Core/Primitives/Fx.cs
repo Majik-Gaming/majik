@@ -377,6 +377,20 @@ public static class Fx
         loss.AnnounceLifeChange(lowered);
     }
 
+    /// <summary>CR 119.3, 614.1, 616.1: prepare each change before writing any total, and announce only
+    /// once all affected totals have changed. The caller supplies the players in APNAP order.</summary>
+    internal static void ChangeLifeTogether(Player controller, IReadOnlyList<Player> players, int delta)
+    {
+        var changes = new (Player Seat, int Delta, LifeChangedEvent? Event)[players.Count];
+        using var batch = ChangeTogether(controller);
+        for (var i = 0; i < changes.Length; i++)
+            changes[i] = (players[i], players[i].PrepareLifeChange(delta), null);
+        for (var i = 0; i < changes.Length; i++)
+            changes[i].Event = changes[i].Seat.CommitLifeChange(changes[i].Delta);
+        foreach (var change in changes)
+            change.Seat.AnnounceLifeChange(change.Event);
+    }
+
     /// <summary>
     /// CR 119.4 — <paramref name="player"/> pays <paramref name="amount"/> life
     /// for a cost or a "you may pay": they lose that much life and one

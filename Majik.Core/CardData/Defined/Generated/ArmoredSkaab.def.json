@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ArmoredSkaab", "name": "Armored Skaab",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Warrior"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 4}
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FanningTheFlames", "name": "Fanning the Flames",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{3}"}]
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

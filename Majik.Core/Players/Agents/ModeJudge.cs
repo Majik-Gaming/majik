@@ -139,9 +139,11 @@ public static class ModeJudge
     {
         var unavailable = SpellCastFlow.ModeUnavailableReasons(definition, ctx, card);
         var offered = BotModeChoice.Choosable(modal.Modes.Count, unavailable);
-        var max = modal.Limit is { } limit && !limit.Condition.HoldsFor(self, (Card)card) ? limit.Otherwise : modal.Max;
-        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, modal.Min, alternative, additional, fixedX);
-        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x, new(alternative, free))?.Worth ?? Never;
+        var min = definition.MinModes;
+        var max = definition.ModeLimit is { } limit && !limit.Condition.HoldsFor(self, (Card)card)
+            ? limit.Otherwise : definition.MaxModes;
+        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, min, alternative, additional, fixedX);
+        return Select(ctx, self, card, definition, modal, reachable, min, max, holds, x, new(alternative, free))?.Worth ?? Never;
     }
 
     private static (IReadOnlyList<int> Modes, double Worth)? Select(GameContext ctx, Player self, ICard card,
@@ -273,6 +275,20 @@ public static class ModeJudge
         /// <summary>A card drawn or a token made is worth one each; life only when it is short, and nothing when a gain
         /// would be none or a loss (CR 119.7, 614.6).</summary>
         public double GainedLife => self.PreviewLifeGain(1) <= 0 ? 0 : self.LifeTotal <= 8 ? 1 : 0.3;
+
+        internal double NamedGain(EffectDef.GainLife effect)
+        {
+            if (effect.Amount is not QuantityDef.Fixed amount) return Unread;
+            var worth = effect.Who switch
+            {
+                Drawers.Target target when (uint)target.Slot < (uint)pools.Count =>
+                    pools[target.Slot].OfType<Player>().Select(player => LifeGainRiderPolicy.Worth(self, player, amount.Value))
+                        .DefaultIfEmpty(0).Max(),
+                Drawers.Each group => LifeGainRiderPolicy.GroupWorth(ctx, self, group, amount.Value),
+                _ => 0,
+            };
+            return worth * (self.LifeTotal <= 8 ? 0.25 : 0.075);
+        }
 
         internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
             DoubleCountersPolicy.Forecast(effect, ctx, self, null, target => (uint)target.Slot < pools.Count

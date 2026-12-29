@@ -1,0 +1,6 @@
+card	line	proved by	text
+Decree of Savagery	hash	e5e6ce42e51874b9	
+Decree of Savagery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G}{G} Instant
+Decree of Savagery	1	family:put-counters-spell(4;each creature you control)	Put four +1/+1 counters on each creature you control.
+Decree of Savagery	2	family:cycling({4}{G}{G})	Cycling {4}{G}{G}
+Decree of Savagery	3	family:triggered(watched-event;When you cycle this card^ you may put four +1/+1 counters on target creature.)	When you cycle this card, you may put four +1/+1 counters on target creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Searing Touch	hash	017680e1e6959d96	
+Searing Touch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Searing Touch	1	family:optional-cast-price(Buyback {4})	Buyback {4}
+Searing Touch	2	family:damage-to-any-target(1)	Searing Touch deals 1 damage to any target.

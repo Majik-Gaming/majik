@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lab Rats	hash	eedab3a1ce30b604	
+Lab Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Lab Rats	1	family:optional-cast-price(Buyback {4})	Buyback {4}
+Lab Rats	2	family:fixed-creature-token-spell(Create a 1/1 black Rat creature token.)	Create a 1/1 black Rat creature token.

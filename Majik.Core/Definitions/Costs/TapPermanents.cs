@@ -81,6 +81,8 @@ public abstract partial record CostDef
 
         internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (!PowerCounts, null);
 
+        internal override int? OptionalPaymentPoints(Players.Player payer, int times) => Count * times;
+
         internal override ICost Bind(CostContext context) => ChoosesX
             ? throw new NotSupportedException("Only an instruction that hands on the chosen X can offer this cost.")
             : BindTap(context, TapRequirement.Exactly(Count));

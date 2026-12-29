@@ -1,0 +1,6 @@
+card	line	proved by	text
+Keldon Megaliths	hash	18ce6fb6a321f808	
+Keldon Megaliths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Keldon Megaliths	1	family:enters-tapped(this)	This land enters tapped.
+Keldon Megaliths	2	family:tap-for-mana(R)	{T}: Add {R}.
+Keldon Megaliths	3	family:targeted-damage-activation(any-target;Hellbent — {1}{R}%2C {T}: This land deals 1 damage to any target. Activate only if you have no cards in hand.)	Hellbent — {1}{R}, {T}: This land deals 1 damage to any target. Activate only if you have no cards in hand.

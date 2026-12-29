@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leapfrog	hash	b882aafc356b55c4	
+Leapfrog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Frog 3/1
+Leapfrog	1	family:conditional-self-static(last;;flying;you've cast an instant or sorcery spell this turn;)	This creature has flying as long as you've cast an instant or sorcery spell this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rally the Monastery	hash	50dec6779a12b0b6	
+Rally the Monastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Rally the Monastery	1	family:own-spell-cost(This spell costs {2} less to cast if you've cast another spell this turn.)	This spell costs {2} less to cast if you've cast another spell this turn.
+Rally the Monastery	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;fixed-creature-token-spell~Create two 1/1 white Monk creature tokens with prowess|spell-instruction~Up to two target creatures you control each get +2/+2 until end of turn|targeted-removal-spell~Destroy target creature with power 4 or greater)	Choose one — • Create two 1/1 white Monk creature tokens with prowess. • Up to two target creatures you control each get +2/+2 until end of turn. • Destroy target creature with power 4 or greater.

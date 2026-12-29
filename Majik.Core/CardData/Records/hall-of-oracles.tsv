@@ -1,6 +1,6 @@
 card	line	proved by	text
 Hall of Oracles	hash	ffa79f65fff1484f	
-Hall of Oracles	0	-	(no mana cost) Land
+Hall of Oracles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Hall of Oracles	1	family:tap-for-mana(C)	{T}: Add {C}.
 Hall of Oracles	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.
-Hall of Oracles	3	-	{T}: Put a +1/+1 counter on target creature. Activate only as a sorcery and only if you've cast an instant or sorcery spell this turn.
+Hall of Oracles	3	family:put-counters-activation({T};1;target creature;Activate only as a sorcery and only if you've cast an instant or sorcery spell this turn.)	{T}: Put a +1/+1 counter on target creature. Activate only as a sorcery and only if you've cast an instant or sorcery spell this turn.

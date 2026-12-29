@@ -61,7 +61,7 @@ public sealed partial class ContinuousEffectsService
         // latches and the continuous characteristics are current.
         for (var i = 0; i < players.Count; i++)
             if ((gained & (1 << i)) != 0) players[i].GainCitysBlessing();
-        BumpGeneration();
+        BumpGeneration(GrantMutation.Blessing);
         for (var i = 0; i < players.Count; i++)
             if ((gained & (1 << i)) != 0) players[i].PublishCitysBlessing();
         return true;

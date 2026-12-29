@@ -79,7 +79,7 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
 
     private sealed record Outcome(Case Case, string? NotJudged, IReadOnlyList<string> Changes);
 
-    private static LiveTable TableWith(string card, out ICard built, bool attacked = false)
+    private static LiveTable TableWith(string card, out ICard built, bool turnUnderWay = false)
     {
         var shell = DeckCardShellBuilder.Build(Repo.GetByName(card)!);
         var spell = shell.HasType(CardType.Instant) || shell.HasType(CardType.Sorcery);
@@ -97,7 +97,12 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         // single target) and "target activated or triggered ability".
         var bears = t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears");
         ((Permanent)bears).Tap();
-        if (attacked) LiveAttack.Declare(t.Bob, t.Alice, (Permanent)bears);
+        if (turnUnderWay)
+        {
+            LiveAttack.Declare(t.Bob, t.Alice, (Permanent)bears);
+            using (t.Facade.Game.EnterScope())
+                t.Facade.Game.Services.Zones.MoveCard(t.In(t.Bob, ZoneType.Hand, "Grizzly Bears"), ZoneType.Hand, ZoneType.Battlefield);
+        }
         var bolt = new Majik.Core.Spells.Spell(t.In(t.Bob, ZoneType.Hand, "Lightning Bolt"), t.Bob);
         bolt.ChosenTargets.Add(t.Alice);
         var stack = t.Alice.Game!.Services.Stack;
@@ -183,17 +188,17 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         return seen;
     }
 
-    /// <summary>A requirement with nothing to choose while no creature attacks ("target attacking creature") is judged with
-    /// one attacking (CR 508.1k).</summary>
+    /// <summary>A requirement with nothing to choose on the still board is judged with a creature attacking ("target
+    /// attacking creature", CR 508.1k) and another that entered this turn.</summary>
     private static async Task<Outcome> RunAsync(Case c)
     {
-        var outcome = await RunAsync(c, attacked: false);
-        return outcome.NotJudged == NoCandidate ? await RunAsync(c, attacked: true) : outcome;
+        var outcome = await RunAsync(c, turnUnderWay: false);
+        return outcome.NotJudged == NoCandidate ? await RunAsync(c, turnUnderWay: true) : outcome;
     }
 
-    private static async Task<Outcome> RunAsync(Case c, bool attacked)
+    private static async Task<Outcome> RunAsync(Case c, bool turnUnderWay)
     {
-        var t = TableWith(c.Card, out var card, attacked);
+        var t = TableWith(c.Card, out var card, turnUnderWay);
         var ctx = ContextOf(t);
         var agent = new DeterministicBotAgent();
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;

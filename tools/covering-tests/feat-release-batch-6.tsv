@@ -1,0 +1,14 @@
+Majik.Core.Api.Tests/DeckCardBehaviour/ActivationConditionControlGuardTests*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	Generated activation restrictions follow the current controller
+Majik.Core.Api.Tests/DeckCardBehaviour/PowerGatedMaxBlockersInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PowerGatedMaxBlockersInAGameTests	-	The block limit follows the printed power threshold
+Majik.Core.Api.Tests/Families/KeywordActionLinesInAGameTests.cs	Majik.Core.Api.Tests	class	Families.KeywordActionLinesInAGameTests	-	Mill with short libraries and simultaneous death
+Majik.Core.Api.Tests/Families/MillInstructionInAGameTests.Bots.cs	Majik.Core.Api.Tests	class	Families.MillInstructionInAGameTests	-	Seeded mill games with both bots
+Majik.Core.Api.Tests/Families/MyriadDiscardInAGameTests.cs	Majik.Core.Api.Tests	class	Families.MyriadDiscardInAGameTests	-	Myriad copies each make their own defender discard
+Majik.Core.Api.Tests/Families/SimpleActivationProofTests.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Activation boundaries and control changes
+Majik.Core.Tests/Multiplayer/ReleaseMillThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.ReleaseMillThreeSeatTests	-	Opponent and upkeep recipients in three-seat games
+Majik.Core.Api.Tests/Families/ModalLibraryMovementInAGameTests.cs	Majik.Core.Api.Tests	class	Families.ModalLibraryMovementInAGameTests	-	Two modes choosing the same permanent use its original object
+Majik.Core.Api.Tests/Families/PrintedModeOutcome.Library.cs	Majik.Core.Api.Tests	class	Families.ModalSpellInAGameTests	-	The library modes match their printed words
+Majik.Core.Api.Tests/Families/SacrificedSearchInAGameTests.cs	Majik.Core.Api.Tests	class	Families.SacrificedSearchInAGameTests	-	Sacrifice costs and qualified searches at two and four seats
+Majik.Core.Api.Tests/Families/SpellParagraphsInAGameTests.GraveyardRelease.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Ordered spell paragraphs and graveyard thresholds
+Majik.Core.Api.Tests/Families/VehicleEntryPaymentInAGameTests.cs	Majik.Core.Api.Tests	class	Families.VehicleEntryPaymentInAGameTests	-	Optional green mana on Vehicle entry
+Majik.Core.Tests/Multiplayer/ReleaseOpponentCountThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.ReleaseOpponentCountThreeSeatTests	-	Graveyard thresholds and living opponent counts at three seats
+Majik.Core.Api.Tests/Families/OwnedCommanderCombatInAGameTests.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderCombatInAGameTests	-	Combat counters require the controller's own commander

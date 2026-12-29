@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roar of the Kha	hash	125701333314407d	
+Roar of the Kha	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Roar of the Kha	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Creatures you control get +1/+1 until end of turn|spell-instruction~Untap all creatures you control)	Choose one — • Creatures you control get +1/+1 until end of turn. • Untap all creatures you control.
+Roar of the Kha	2	family:optional-cast-price(Entwine {1}{W})	Entwine {1}{W}

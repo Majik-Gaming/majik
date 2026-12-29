@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ShatteredAngel", "name": "Shattered Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Angel"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "AnOpponent",
+          "what": {"$type": "HasCardType", "type": "Land"}
+        },
+        "effect": {"$type": "GainLife", "amount": 3},
+        "optional": true
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DeathcurseOgre", "name": "Deathcurse Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 3}
+    }]
+  }]}
+}

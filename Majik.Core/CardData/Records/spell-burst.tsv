@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spell Burst	hash	a2ce1875fc765fd9	
+Spell Burst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Instant
+Spell Burst	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Spell Burst	2	family:spell-instruction(counter;counter target spell with mana value X)	Counter target spell with mana value X.

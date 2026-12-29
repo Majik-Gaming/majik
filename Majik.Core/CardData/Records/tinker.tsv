@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tinker	hash	c4b832bf49a4c607	
+Tinker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Tinker	1	family:printed-sacrifice-cost(an artifact)	As an additional cost to cast this spell, sacrifice an artifact.
+Tinker	2	family:spell-instruction(search-library;search your library for an artifact card%2C put that card onto the battlefield%2C then shuffle)	Search your library for an artifact card, put that card onto the battlefield, then shuffle.

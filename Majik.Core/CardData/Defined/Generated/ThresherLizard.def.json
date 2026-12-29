@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ThresherLizard", "name": "Thresher Lizard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+        "who": "You", "measure": "Hand", "comparison": "AtMost", "count": 1
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

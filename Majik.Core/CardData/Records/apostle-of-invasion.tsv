@@ -1,0 +1,5 @@
+card	line	proved by	text
+Apostle of Invasion	hash	692aaa3da7c1acaf	
+Apostle of Invasion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Phyrexian Angel 4/4
+Apostle of Invasion	1	family:combat-keyword(flying)	Flying
+Apostle of Invasion	2	family:conditional-self-static(first;;double strike;an opponent has three or more poison counters;)	Corrupted — As long as an opponent has three or more poison counters, this creature has double strike.

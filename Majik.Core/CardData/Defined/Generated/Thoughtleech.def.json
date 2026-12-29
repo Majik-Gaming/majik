@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Thoughtleech", "name": "Thoughtleech",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped",
+        "what": {"$type": "HasCardSubtype", "subtype": "Island"},
+        "whose": "AnOpponent"
+      },
+      "effect": {"$type": "GainLife", "amount": 1},
+      "optional": true
+    }]
+  }]}
+}

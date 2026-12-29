@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MarshFlats", "name": "Marsh Flats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Life", "amount": 1},
+        {"$type": "SacrificeSelf", "printedReference": "this land"}
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Plains"},
+          {"$type": "HasCardSubtype", "subtype": "Swamp"}
+        ]},
+        "to": "OntoTheBattlefield"
+      }
+    }]
+  }]}
+}

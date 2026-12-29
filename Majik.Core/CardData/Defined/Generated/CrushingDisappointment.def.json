@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CrushingDisappointment", "name": "Crushing Disappointment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 2}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "Sentence", "subject": "Named"}
+    ]}}
+  }]}
+}

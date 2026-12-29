@@ -65,11 +65,20 @@ internal sealed class OfferDryRun
 
     /// <summary>CR 601.2b, 601.2h — show the costs of the exact proposal that passed the dry run.
     /// A face, flashback or permission can supply its own additional costs.</summary>
-    public CastOption? Offer(CastOption option)
+    public CastOption? Offer(CastOption option) => Offer(option, null, out _);
+
+    internal CastOption? Offer(CastOption option, EffectCast? effect, out string? why)
     {
-        if (WhyNotCast(option.Card, option.Alternative, option.Additional, out var proposal,
-            option.BackFace == true, libraryHaste: option.LibraryHaste, zonePermissionId: option.ZonePermissionId) is not null) return null;
-        return proposal is null ? option : option.WithCosts(proposal);
+        why = WhyNotCast(option.Card, option.Alternative, option.Additional, out var proposal, option.BackFace == true,
+            effect, libraryHaste: option.LibraryHaste, zonePermissionId: option.ZonePermissionId);
+        if (why is not null) return null;
+        if (proposal is null) return option;
+        // A cast without an optional price while an effect resolves keeps the words and the price the effect gave it.
+        if (effect is not null && !option.HasOptionalPrice) return option;
+        if (effect is not null && proposal.Total is { } total)
+            option = option with { ManaCost = total.Mana,
+                Label = $"{option.Label} (total {CastOptions.Braces(total.Mana)})" };
+        return option.WithCosts(proposal);
     }
 
     /// <summary>

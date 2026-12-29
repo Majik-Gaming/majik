@@ -1,0 +1,5 @@
+card	line	proved by	text
+Banshee of the Dread Choir	hash	db1f971877224f8a	
+Banshee of the Dread Choir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Spirit 4/4
+Banshee of the Dread Choir	1	family:triggered-keyword(Myriad)	Myriad
+Banshee of the Dread Choir	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player discards a card.)	Whenever this creature deals combat damage to a player, that player discards a card.

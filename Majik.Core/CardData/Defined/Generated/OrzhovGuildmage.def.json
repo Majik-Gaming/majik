@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OrzhovGuildmage", "name": "Orzhov Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/B}{W/B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+        "effect": {"$type": "GainLife", "amount": 1, "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+        "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 1}
+      }
+    ]
+  }]}
+}

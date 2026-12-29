@@ -1,0 +1,5 @@
+card	line	proved by	text
+Village Survivors	hash	a0ae0444f2bc2295	
+Village Survivors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Human 4/5
+Village Survivors	1	family:combat-keyword(vigilance)	Vigilance
+Village Survivors	2	family:static-bonus(group-clause Fateful hour — As long as you have 5 or less life%2C other creatures you control have vigilance.)	Fateful hour — As long as you have 5 or less life, other creatures you control have vigilance.

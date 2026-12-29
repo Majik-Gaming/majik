@@ -363,7 +363,13 @@ public sealed class EventCounterGames
         var selected = found.Single(item => item.Reading == reading);
         TriggeredLineProofTests.IsolatePrintedTrigger(game, selected, found);
         var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
-        if (frame.When is TriggerDef.ObjectLeaves)
+        if (frame.When is TriggerDef.SelfCycles)
+        {
+            // CR 702.29c: the optional trigger starts with a card cycled from hand, including instant and sorcery cards.
+            var cycler = game.Place(table.You, card.Name, ZoneType.Hand);
+            await TriggeredLineGames.PlayCycling(game, table.You, table.Foe, words, cycler);
+        }
+        else if (frame.When is TriggerDef.ObjectLeaves)
             await TriggeredLineGames.PlayDeaths(game, table.You, words, table.Put(card.Name));
         else
             await TriggeredLineGames.Play(game, table.You, table.Foe, words,

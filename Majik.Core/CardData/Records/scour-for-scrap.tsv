@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scour for Scrap	hash	e950fa0151f66170	
+Scour for Scrap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Scour for Scrap	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Search your library for an artifact card%2C reveal it%2C put it into your hand%2C then shuffle|graveyard-return-spell~Return target artifact card from your graveyard to your hand)	Choose one or both — • Search your library for an artifact card, reveal it, put it into your hand, then shuffle. • Return target artifact card from your graveyard to your hand.

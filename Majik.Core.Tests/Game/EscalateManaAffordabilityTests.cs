@@ -1,11 +1,11 @@
 using Majik.Core.Payments;
 using FluentAssertions;
-using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -19,7 +19,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Tests.Game;
 
 /// <summary>
-/// CR 702.121a / CR 601.2f-h — escalate's mana is part of the spell's total
+/// CR 702.120a / CR 601.2f-h — escalate's mana is part of the spell's total
 /// cost, so a caster with untapped lands can choose the extra modes without
 /// floating mana first. The affordability check is the one the cast path uses
 /// for the base cost (floating pool, else auto-selected untapped sources),
@@ -29,8 +29,6 @@ namespace Majik.Core.Tests.Game;
 /// </summary>
 public class EscalateManaAffordabilityTests
 {
-    private static readonly EmbeddedCardRepository Repo = new();
-
     private readonly TestGame _game = new();
     private readonly SpellCastFlow _flow;
     private IEventBus _bus => _game.Services.EventBus;
@@ -118,24 +116,26 @@ public class EscalateManaAffordabilityTests
     }
 
     [Fact]
-    public async Task TemplateBoundEscalate_WithUntappedLands_CanEscalate()
+    public async Task PrintedEscalate_WithUntappedLands_CanEscalate()
     {
         // Borrowed Malevolence {B}, escalate {2}: +1/+1 on one creature,
-        // -1/-1 on another. Bound by ModalChooseOneTemplate.
+        // -1/-1 on another.
         var lands = Lands(3, "Swamp");
         var mine = Bear(_alice);
         var theirs = Bear(_bob);
         var card = _game.Game.CreateCard(_alice, "Borrowed Malevolence");
         card.ManaCost.ToString().Should().Be("{B}");
         _game.Place(_alice, card, ZoneType.Hand);
-        var def = SpellDefinitionResolverFactory.Create(Repo, effects: _effects, eventBus: _bus, zones: _zones)!(card, _alice, _stack)!;
-        def.Escalate.Should().NotBeNull("the template binds escalate");
-        var agent = new ScriptedAgent();
+        _game.SetTurn(_alice);
+        var paid = CastOptions.Candidates(_alice, _game.Context(_alice))
+            .Single(way => ReferenceEquals(way.Card, card) && way.HasOptionalPrice);
+        var agent = _game.Script(_alice);
+        agent.QueueMana(PaymentAnswer.Proposed);
         agent.QueueModes(0, 1);
         agent.QueueTargets(new object[] { mine });
         agent.QueueTargets(new object[] { theirs });
 
-        await CastLive(card, def, agent);
+        (await _game.ActAsync(_alice, new PriorityAction.CastSpell(card, [], AdditionalCosts: paid.Additional))).Should().BeTrue();
 
         lands.Should().OnlyContain(l => l.IsTapped, "{B} plus escalate {2}");
     }

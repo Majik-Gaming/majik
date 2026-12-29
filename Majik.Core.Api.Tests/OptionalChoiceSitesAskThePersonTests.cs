@@ -1,11 +1,8 @@
-using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.CardData.Factories;
-using Majik.Core.Cards;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -13,8 +10,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// #4134 — "you may" sites that no real game reaches today (a land's factory,
-/// a build-time agent), checked at the site with a person's seat
+/// #4134 — "you may" sites that no real game reaches today (a build-time agent), checked at the site with a person's seat
 /// (<see cref="RemoteAgent"/>): the person is asked, the prompt is named after
 /// the card, and the answer is honoured.
 /// </summary>
@@ -60,26 +56,5 @@ public class OptionalChoiceSitesAskThePersonTests
 
         source.Should().Be("Squee, Goblin Nabob");
         squee.Zone.Should().Be(yes ? ZoneType.Hand : ZoneType.Graveyard);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ShockLandFactory_PayTwoLife_AsksThePerson(bool yes)
-    {
-        var remote = new RemoteAgent(_alice);
-        var foundry = ShockLandCycleFactory.Create(_alice);
-        var pay = typeof(ShockLandCycleFactory).GetMethod("TryPayTwoLifeOrEnterTapped", BindingFlags.NonPublic | BindingFlags.Static)!;
-        bool untapped = false;
-
-        // #4710 — the choice is awaited on the move's context, which names the
-        // agent: no registry is read.
-        var ctx = new ResolutionContext(_alice, remote, null, Array.Empty<IReadOnlyList<object>>());
-        var source = await AnswerAsync(remote,
-            async () => untapped = await (ValueTask<bool>)pay.Invoke(null, new object[] { _alice, foundry, ctx })!, yes, _alice);
-
-        source.Should().Be(foundry.Name);
-        untapped.Should().Be(yes);
-        _alice.LifeTotal.Should().Be(yes ? 18 : 20);
     }
 }

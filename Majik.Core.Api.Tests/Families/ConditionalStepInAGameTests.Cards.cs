@@ -3,6 +3,8 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.CardData;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -157,8 +159,57 @@ public sealed partial class ConditionalStepInAGameTests
         }
     }
 
+    internal static int DrawsBeforeAnArtifactCheck(string? text)
+    {
+        const string discard = ". If you control no artifacts, discard a card.";
+        if (text is null || !text.EndsWith(discard, StringComparison.Ordinal)) return 0;
+        return text[..^discard.Length] switch
+        {
+            "Draw two cards" => 2,
+            "Draw three cards" => 3,
+            _ => 0,
+        };
+    }
+
+    private static async Task DrawThenCheckForArtifacts(string name, int seats, int count)
+    {
+        foreach (var keepsArtifact in new[] { false, true })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            var other = game.Players[^1];
+            var discard = game.Place(you, "Island", ZoneType.Hand);
+            game.Place(other, "Sol Ring");
+            var initialArtifact = keepsArtifact ? null : game.Place(you, "Sol Ring");
+            var entity = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var spell = game.Place(you, name, ZoneType.Hand);
+            game.SetTurn(you);
+            game.AddMana(you, entity.ManaCost!);
+            game.Script(you).QueueFromHand(discard);
+            var cards = you.Zones.Library.GetCards().Take(count).ToArray();
+            var draws = game.Record<CardDrawnEvent>();
+            var discards = game.Record<DiscardedEvent>();
+            Assert.True(await game.CastAsync(you, spell));
+            // CR 608.2c: check control while resolving the instruction, after the draw and after this response.
+            if (initialArtifact is null) await game.EnterAsync(you, "Sol Ring");
+            else game.Leave(initialArtifact, ZoneType.Graveyard);
+            await game.ResolveAsync();
+
+            Assert.Equal(cards, draws.Where(draw => draw.Player == you).Select(draw => draw.Card));
+            Assert.All(cards, card => Assert.Equal(ZoneType.Hand, card.Zone));
+            if (keepsArtifact) Assert.Empty(discards);
+            else Assert.Same(discard, Assert.Single(discards).Card);
+        }
+    }
+
     internal static async Task PlayConditionalSpell(string name, int seats)
     {
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (DrawsBeforeAnArtifactCheck(printed.OracleText) is > 0 and var count)
+        {
+            await DrawThenCheckForArtifacts(name, seats, count);
+            return;
+        }
         foreach (var met in new[] { false, true })
         {
             using var game = Board(seats);

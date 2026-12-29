@@ -463,6 +463,10 @@ internal static partial class RouteComparison
             game.SetTurn(game.Alice);
             var subject = game.Place(game.Alice, card, zone);
             (subject as Permanent)?.ClearSummoningSickness();
+            // CR 700.2: exercise different sets of modes when the spell requires several.
+            int[] modes = subject.Definition?.Faces[0].Spell?.Effect is EffectDef.Modal { Min: > 1 } modal
+                ? Enumerable.Range(yes ? 0 : modal.Modes.Count - modal.Min, modal.Min).ToArray()
+                : [yes ? 0 : 1];
             var row = EmbeddedCardRepository.Shared.GetByName(card);
             var clause = AdditionalCostSentence.Find(row?.OracleText);
             if (clause is not null && CardText.Families.CastCostRows.ReadRequired(clause) is [CostDef.Sacrifice sacrifice]
@@ -478,7 +482,7 @@ internal static partial class RouteComparison
                 for (var i = 0; i < 5; i++)
                 {
                     script.QueueX(2);
-                    script.QueueModes(yes ? 0 : 1);
+                    script.QueueModes(modes);
                 }
                 script.OtherTargets = request =>
                 {

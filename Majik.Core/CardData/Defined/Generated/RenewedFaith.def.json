@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RenewedFaith", "name": "Renewed Faith",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{W}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "GainLife", "amount": 2},
+        "optional": true
+      }
+    ],
+    "spell": {"effect": {"$type": "GainLife", "amount": 6}}
+  }]}
+}

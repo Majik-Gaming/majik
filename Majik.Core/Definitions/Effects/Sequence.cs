@@ -112,6 +112,13 @@ public abstract partial record EffectDef
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Steps.Sum(step => step.LifeChange(probe, player));
 
+        internal override bool OnlyGainsInVain(Player self, EffectContext? resolving)
+        {
+            foreach (var step in Steps)
+                if (!step.OnlyGainsInVain(self, resolving)) return false;
+            return true;
+        }
+
         internal override Affected.Each? Removes =>
             Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
 

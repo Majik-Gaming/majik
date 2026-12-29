@@ -111,6 +111,7 @@ public class Zone : IZone
     private void MembershipChanged(ICard card)
     {
         if (Type == ZoneType.Battlefield) PhasedStatusChanged(card is Permanent { IsPhasedOut: true });
+        if (Type == ZoneType.Hand) _player?.Game?.Services.Effects.PlayerFactsChanged(Effects.GrantMutation.Hand);
     }
 
     // The permanents are asked, not counted as they come and go: a move ends the

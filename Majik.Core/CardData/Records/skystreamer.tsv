@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skystreamer	hash	afe35215d6a5e24a	
+Skystreamer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Griffin 3/2
+Skystreamer	1	family:convoke(assist)	Assist
+Skystreamer	2	family:combat-keyword(flying)	Flying
+Skystreamer	3	family:triggered(watched-event;When ~ enters^ target player gains 4 life.)	When this creature enters, target player gains 4 life.

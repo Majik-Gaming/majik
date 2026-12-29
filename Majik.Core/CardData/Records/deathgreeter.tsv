@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathgreeter	hash	a370eb874f707d75	
+Deathgreeter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Shaman 1/1
+Deathgreeter	1	family:triggered(watched-event;Whenever another creature dies^ you may gain 1 life.)	Whenever another creature dies, you may gain 1 life.

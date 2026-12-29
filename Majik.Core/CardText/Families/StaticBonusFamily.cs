@@ -82,6 +82,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false, ImmutableArray<ProtectionGrantDef> Protections = default)
     {
         internal StaticClause.Change? PrintedChange { get; init; }
+        internal ObjectFilter? AttachmentCondition { get; init; }
+        internal string? AttachmentPrinted { get; init; }
         internal ObjectFilter? GroupCondition { get; init; }
         internal bool Equipment => Subject == Equipped;
         internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of or TurnHexproof;
@@ -112,6 +114,14 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is null || !HasBonusVerb(text) || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
+        // Every shape is one sentence that no trigger begins (CR 603.1, 604.1).
+        if (!line.EndsWith('.') || line.StartsWith("When ", StringComparison.Ordinal)
+            || line.StartsWith("Whenever ", StringComparison.Ordinal)
+            || line.StartsWith("At the beginning of ", StringComparison.Ordinal)) return null;
+        if (ReadAttachmentClause(line, card) is { } attachment) return attachment;
+        // The one creature this card is attached to is no group.
+        if (line.StartsWith("Equipped creature ", StringComparison.Ordinal) || line.StartsWith("Enchanted creature ", StringComparison.Ordinal))
+            return ReadAttached(line, card);
         if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal) && ReadTurnHexproof(line, card) is { } hexproof)
             return hexproof;
         if ((ReadGroup(line, card) ?? ReadGroupPt(line, card) ?? ReadGroupOf(line, card)) is { } group) return group;
@@ -121,7 +131,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             && !ActivatedFrameFamily.IsRulesWord(line[..flavor])
             && ReadGroupOf(line[(flavor + dash.Length)..], card) is { } recent)
             return recent with { Rest = line[..flavor] };
-        if (ReadLiveGroup(line, card) is { } liveGroup) return liveGroup;
+        return ReadLiveGroup(line, card);
+    }
+
+    private LineReading? ReadAttached(string line, CardEntity card)
+    {
         if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
         var equipment = m.Groups["subject"].Value == "Equipped";
@@ -156,6 +170,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal))
             return ParseLiveGroup(reading.Parameters)?.Printed.Replace(OwnName, reading.Self ?? OwnName, StringComparison.Ordinal);
         if (Parse(reading.Parameters) is not { } parts) return null;
+        if (parts.AttachmentPrinted is { } attached) return reading is { Self: null, Rest: null } ? attached : null;
         if (reading.Rest is { } word)
             return parts.Group is { } entrants && GroupTerms.Has(entrants.Filter, EntryHistoryPhrase.Short)
                 && PrintGroupOf(parts) is { } words ? $"{word} — {words}" : null;
@@ -191,7 +206,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
             { Protections.IsDefaultOrEmpty: false, Change: { } change } =>
                 new AbilityDef.Static(ProtectionEffect(change, parts.Protections)),
-            _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
+            _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence), parts.AttachmentCondition)),
         });
     }
 
@@ -201,13 +216,13 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     // The effect of the line, one part for each layer it applies in (CR 613.6): the same effect for the definition the
     // reader makes and the one the writer recognises.
-    private static ContinuousEffectDef Effect((int Power, int Toughness)? change, IEnumerable<string> keywords)
+    private static ContinuousEffectDef Effect((int Power, int Toughness)? change, IEnumerable<string> keywords, ObjectFilter? condition = null)
     {
         List<LayerPart> parts = [];
         if (change is { } c) parts.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         var names = keywords.ToArray();
         if (names.Length > 0) parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords(names)));
-        return ContinuousEffectDef.Of(Selector.AttachedTo, [.. parts]);
+        return ContinuousEffectDef.Of(StaticClause.Affects(Selector.AttachedTo, condition), [.. parts]);
     }
 
     // The static ability of a line with keywords. The change of power and toughness alone is the one
@@ -217,8 +232,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
         if (fixedAbility.Effect.Affects is ZoneSelector)
             return WriteTurnHexproof(fixedAbility.Effect, cardName) ?? WriteGroup(fixedAbility.Effect, cardName);
+        if (WriteAttachmentClause(fixedAbility.Effect, cardName) is { } attached) return attached;
         if (WritePairedProtection(fixedAbility.Effect) is { } protection) return protection;
-        if (Written(fixedAbility) is not { } written) return null;
+        if (Written(fixedAbility.Effect) is not { } written) return null;
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
             : "";
@@ -232,9 +248,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     // Exactly the effect Define makes from some reading, with keywords: an ability the line does not print, another
     // selector, a duration, a keyword with a number or a part in another layer is no reading's.
-    private static ((int Power, int Toughness)? Change, ImmutableArray<string> Keywords)? Written(AbilityDef.Static ability)
+    private static ((int Power, int Toughness)? Change, ImmutableArray<string> Keywords)? Written(
+        ContinuousEffectDef effect, ObjectFilter? condition = null)
     {
-        var effect = ability.Effect;
         (int Power, int Toughness)? change = null;
         ImmutableArray<string> keywords = [];
         foreach (var part in effect.Parts)
@@ -256,8 +272,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
                     return null;
             }
         }
-        if (keywords.IsEmpty) return null;
-        var expected = Effect(change, keywords);
+        if (keywords.IsEmpty && (condition is null || change is null)) return null;
+        var expected = Effect(change, keywords, condition);
         return effect.Affects.Equals(expected.Affects) && effect.Duration.Equals(expected.Duration)
             && effect.Parts.Length == expected.Parts.Length
             && effect.Parts.Zip(expected.Parts).All(pair => PartsAlike(pair.First, pair.Second))
@@ -323,6 +339,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a citation's parameters hold, or null when they are not ones this family reads.</summary>
     internal static Parts? Parse(string parameters)
     {
+        if (parameters.StartsWith(AttachmentClause, StringComparison.Ordinal)) return ParseAttachmentClause(parameters);
         if (parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal) && ParseLiveGroup(parameters) is { } live)
             return new Parts(Of, live.Size?.Values, live.Keywords, Group: live.Members)
             {
