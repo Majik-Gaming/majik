@@ -1,0 +1,169 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.", "Exile target creature. Its
+/// controller gains life equal to its power.", "Destroy target artifact. Shatter deals 3 damage to that artifact's
+/// controller.": a removal of one permanent and one instruction for its controller, as a spell paragraph of an instant or
+/// sorcery (CR 113.3a), read by <see cref="SpellLineFamily"/>. The controller is the one the permanent had as it was removed
+/// or, where it stayed, has; the second instruction happens whether or not it left, and neither does with the target illegal
+/// (CR 608.2b, 608.2c, 608.2h). The definition is an <see cref="EffectDef.ThenForTargetController"/>. The removal is the
+/// grammar's own "destroy" or "exile", and the second instruction is the one "you" would be given, said of that player.
+/// Manifest is <see cref="ExileAndManifestFamily"/>'s.
+/// </summary>
+public sealed partial class TargetControllerSpellFamily : SpellLineFamily
+{
+    public const string FamilyName = "target-controller-spell";
+
+    /// <summary>Creature tokens.</summary>
+    public const string CreatureTokens = "creature-tokens";
+
+    /// <summary>Predefined tokens (CR 111.10).</summary>
+    public const string PredefinedTokens = "predefined-tokens";
+
+    /// <summary>A number of life, or the target's power.</summary>
+    public const string GainsLife = "gains-life";
+
+    public const string LosesLife = "loses-life";
+
+    /// <summary>The spell's damage to that player.</summary>
+    public const string Damage = "damage";
+
+    /// <summary>"May search their library for a basic land card".</summary>
+    public const string Search = "search";
+
+    private const string Its = "Its controller ";
+    private const string Power = "gains life equal to its power";
+    private const string MaySearch = "may search their library for ";
+    private const string Searches = "search your library for ";
+
+    public TargetControllerSpellFamily() : base(FamilyName, "CR 113.3a", "CR 608.2b", "CR 608.2c", "CR 608.2h",
+        "CR 701.8", "CR 701.13a", "CR 701.19c", "CR 702.12b", "CR 111.2", "CR 119.3", "CR 120.7", "CR 701.23a") =>
+        Info = Info with
+        {
+            Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361693121",
+            Form = ProofForm.Scenarios,
+            Partitions = [CreatureTokens, PredefinedTokens, GainsLife, LosesLife, Damage, Search],
+        };
+
+    /// <summary>The partition of a reading.</summary>
+    public static string PartitionOf(LineReading reading) => Head(reading);
+
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["controller"];
+
+    private protected override bool Candidate(string paragraph) =>
+        (paragraph.StartsWith("Destroy target ", StringComparison.Ordinal)
+            || paragraph.StartsWith("Exile target ", StringComparison.Ordinal))
+        && (paragraph.Contains(". Its controller ", StringComparison.Ordinal)
+            || paragraph.Contains("'s controller", StringComparison.Ordinal));
+
+    [GeneratedRegex(@"^(?:Its|That (?<noun>artifact|creature|enchantment|land|permanent|planeswalker)'s) controller (?<does>.+)$")]
+    private static partial Regex PlayerDoes();
+
+    [GeneratedRegex(@"^(?<self>.+?) deals (?<amount>\d+) damage to that (?<noun>artifact|creature|enchantment|land|permanent|planeswalker)'s controller$")]
+    private static partial Regex SpellDeals();
+
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
+    {
+        var text = words.Text;
+        // The last sentence is the second instruction: "It can't be regenerated" stays with the removal.
+        var cut = text.LastIndexOf(". ", StringComparison.Ordinal);
+        if (cut < 0 || Second(text[(cut + 2)..], words) is not { } second) return null;
+        return grammar.Read<EffectDef>(NodeKind.Effect, words with { Text = text[..cut] }) is { } first && Removes(first)
+            ? new EffectDef.ThenForTargetController(0, first, second.Rider) { Noun = second.Noun }
+            : null;
+    }
+
+    private static bool Removes(EffectDef first) => first is
+        EffectDef.Destroy { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } }
+        or EffectDef.Exile { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } };
+
+    private static (EffectDef Rider, TargetNoun Noun)? Second(string sentence, Phrase words)
+    {
+        if (SpellDeals().Match(sentence) is { Success: true } damage)
+            return int.TryParse(damage.Groups["amount"].Value, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var amount) && amount > 0
+                ? (new EffectDef.DealDamage(new Affected.ChosenPlayer(), QuantityDef.Of(amount))
+                    { PrintedSource = damage.Groups["self"].Value }, NounOf(damage))
+                : null;
+        if (PlayerDoes().Match(sentence) is not { Success: true } does) return null;
+        var noun = NounOf(does);
+        var what = does.Groups["does"].Value;
+        if (what == Power) return noun == TargetNoun.Its
+            ? (new EffectDef.GainLife(new QuantityDef.TargetPower(0)), noun) : null;
+
+        // The instruction "you" would be given (CR 608.2c). It is read apart, so it declares no target.
+        var bare = what.StartsWith("creates ", StringComparison.Ordinal) ? "create " + what["creates ".Length..]
+            : what.StartsWith("gains ", StringComparison.Ordinal) ? "you gain " + what["gains ".Length..]
+            : what.StartsWith("loses ", StringComparison.Ordinal) ? "you lose " + what["loses ".Length..]
+            : what.StartsWith(MaySearch, StringComparison.Ordinal) ? Searches + what[MaySearch.Length..]
+            : null;
+        if (bare is null) return null;
+        var apart = Grammar.Engine.Start(words.Card);
+        if (apart.Read<EffectDef>(NodeKind.Effect, words with { Text = bare, AsStep = true }) is not { } rider || apart.Targets.Count != 0)
+            return null;
+        return (rider is EffectDef.SearchForLands search ? search with { May = true } : rider, noun);
+    }
+
+    private static TargetNoun NounOf(Match match) => match.Groups["noun"] is { Success: true } noun
+        ? Enum.Parse<TargetNoun>(noun.Value, ignoreCase: true) : TargetNoun.Its;
+
+    // Which second instructions have games; another is refused until they play it.
+    private static string? PartitionOfRider(EffectDef rider) => rider switch
+    {
+        EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed } => CreatureTokens,
+        EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed, Creator: null, Investigate: false, ExplicitYou: false } =>
+            PredefinedTokens,
+        EffectDef.GainLife { Amount: QuantityDef.Fixed or QuantityDef.TargetPower { Slot: 0 } } => GainsLife,
+        EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: LifeLosers.You } => LosesLife,
+        EffectDef.DealDamage { Recipient: Affected.ChosenPlayer, Amount: QuantityDef.Fixed, Players: DamagedPlayers.None, Dealer: null } =>
+            Damage,
+        EffectDef.SearchForLands { May: true, Count: 1, UntapFoundIf: null, Zones: Zones.SearchZones.Library } => Search,
+        _ => null,
+    };
+
+    private protected override bool Accepts(SpellDef spell) =>
+        spell is { Targets: [{ Min: 1, Max: 1 }], Effect: EffectDef.ThenForTargetController { Slot: 0 } then }
+        && Removes(then.First) && PartitionOfRider(then.Rider) is not null;
+
+    private protected override string PartitionOfFrame(SpellDef spell) =>
+        PartitionOfRider(((EffectDef.ThenForTargetController)spell.Effect).Rider)!;
+
+    private protected override IEnumerable<string> Imports(string target) =>
+        base.Imports(target).Append("Majik.Core.CardText.Families");
+
+    private protected override string? SelfIn(SpellDef spell, string words) => spell.Effect.SelfWords;
+
+    private protected override string? Render(SpellDef spell, string self)
+    {
+        if (spell.Effect is not EffectDef.ThenForTargetController then) return null;
+        try
+        {
+            var session = Grammar.Engine.Start();
+            session.UseTargets([.. spell.Targets]);
+            return Second(then, self) is { } second ? $"{session.Render(NodeKind.Effect, then.First)}. {second}" : null;
+        }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    private static string? Second(EffectDef.ThenForTargetController then, string self)
+    {
+        var noun = then.Noun == TargetNoun.Its ? null : then.Noun.ToString().ToLowerInvariant();
+        if (then.Rider is EffectDef.DealDamage { Amount: QuantityDef.Fixed amount } damage)
+            return noun is null ? null
+                : $"{damage.PrintedSource ?? self} deals {DefinitionLiterals.Number(amount.Value)} damage to that {noun}'s controller";
+        var who = noun is null ? Its : $"That {noun}'s controller ";
+        if (then.Rider is EffectDef.GainLife { Amount: QuantityDef.TargetPower }) return noun is null ? who + Power : null;
+        var rider = then.Rider is EffectDef.SearchForLands search ? search with { May = false } : then.Rider;
+        var bare = Grammar.Engine.Start().Render(NodeKind.Effect, rider);
+        if (bare.StartsWith("you ", StringComparison.Ordinal)) bare = bare["you ".Length..];
+        return bare.StartsWith("create ", StringComparison.Ordinal) ? who + "creates " + bare["create ".Length..]
+            : bare.StartsWith("gain ", StringComparison.Ordinal) ? who + "gains " + bare["gain ".Length..]
+            : bare.StartsWith("lose ", StringComparison.Ordinal) ? who + "loses " + bare["lose ".Length..]
+            : bare.StartsWith(Searches, StringComparison.Ordinal) ? who + MaySearch + bare[Searches.Length..]
+            : null;
+    }
+}
