@@ -1708,6 +1708,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public void NotifyActionReversed(string reason) { }
 
+    public void NotifyCastUnavailable(string reason) { }
+
     public bool RepromptsAfterReversal => false;
 
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>

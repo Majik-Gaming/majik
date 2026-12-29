@@ -1,0 +1,5 @@
+card	line	proved by	text
+Etherium-Horn Sorcerer	hash	05710b88eac94ce9	
+Etherium-Horn Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{R} Artifact Creature — Minotaur Wizard Sorcerer 3/6
+Etherium-Horn Sorcerer	1	family:simple-activation(return-self;{1}{U}{R}: Return this creature to its owner's hand.)	{1}{U}{R}: Return this creature to its owner's hand.
+Etherium-Horn Sorcerer	2	family:cascade(1)	Cascade

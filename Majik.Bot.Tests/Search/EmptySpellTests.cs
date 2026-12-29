@@ -137,35 +137,28 @@ public class EmptySpellTests
             .Should().Contain(c => ReferenceEquals(c.Card, pyroclasm));
     }
 
-    [Fact]
-    public async Task TheBotDeclinesACascadeIntoAnEmptyLivingEnd_AndAcceptsOnceACreatureIsThere()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFreeCastOfLivingEndNeedsToImproveTheBotsBoard(bool coreAgent)
     {
         var s = new BotTestScenario();
-        var bot = new BotPlayerAgent(s.Self, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
-        var livingEnd = InHand(s, "Living End");
-        s.Game.Place(s.Self, livingEnd, ZoneType.Exile);
-        var ctx = Context(s);
-        const string Question = "Cascade: cast Living End without paying its mana cost?";
+        IPlayerAgent bot = coreAgent ? new HeuristicBotAgent()
+            : new BotPlayerAgent(s.Self, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+        var livingEnd = s.Game.Place(s.Self, "Living End", ZoneType.Exile);
+        var question = new Majik.Core.Decisions.YesNo(s.Self, new Majik.Core.Decisions.DecisionContext(
+            Majik.Core.Decisions.DecisionReason.CastOffer, "Cast the exiled spell?")
+        {
+            View = Context(s),
+            CastCard = livingEnd,
+            Casting = EffectCast.WithoutPaying(4),
+        });
+        var decider = new Majik.Core.Decisions.AgentDecider(bot);
 
-        (await bot.ChooseYesNoAsync(ctx, Question, "Living End")).Should().BeFalse();
-
-        AddBear(s, s.Opponent);
-        (await bot.ChooseYesNoAsync(ctx, Question, "Living End")).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task TheCoreHeuristicAgentNeverCascadesIntoAnEmptyLivingEnd()
-    {
-        // #4318 — HeuristicBotAgent answers the cascade offer through its
-        // intent policy (LoseLife | CostToDecline -> no), so it already declines
-        // an empty cast; pinned so a change to that policy keeps declining here.
-        var s = new BotTestScenario();
-        var agent = new HeuristicBotAgent();
-        var livingEnd = InHand(s, "Living End");
-        s.Game.Place(s.Self, livingEnd, ZoneType.Exile);
-        var ctx = Context(s);
-        IPlayerAgent asAgent = agent;
-
-        (await asAgent.ChooseYesNoAsync(ctx, "Cascade: cast Living End without paying its mana cost?", "Living End")).Should().BeFalse();
+        (await decider.Decide(question)).Should().BeFalse();
+        var own = s.AddCreatureToBattlefield(s.Self, "Bear", 2, 2);
+        (await decider.Decide(question)).Should().BeFalse();
+        s.Game.Leave(own, ZoneType.Graveyard);
+        (await decider.Decide(question)).Should().BeTrue();
     }
 }

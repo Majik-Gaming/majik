@@ -108,7 +108,7 @@ internal sealed class BecomeCast : ICastStage
 
         // CR 601.2i, 604.1 — what the caster's static abilities give this spell as it is cast, read now: the costs are
         // paid, so a source sacrificed to pay them gives nothing, and nothing the spell's own triggers do can change it.
-        var granted = Majik.Core.Rules.CastKeywordGrants.AsCast(spell, caster, proposal.From, context.Game.AllPlayers);
+        var granted = Majik.Core.Rules.CastKeywordGrants.AsCast(spell, caster, proposal.From, context.Game);
 
         SpellCopier.RetainFaces(spell);
 
@@ -116,7 +116,7 @@ internal sealed class BecomeCast : ICastStage
         // with nothing published in between.
         context.Stack.EndCast(card);
         // CR 601.2i — commit the cast and the target announcement made at CR 601.2c.
-        var cast = new SpellCastEvent(spell, inProgress?.AnnouncedManaValue);
+        var cast = new SpellCastEvent(spell, inProgress?.AnnouncedManaValue, proposal.From);
         Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, cast,
             proposal.Targeting, context.LibraryTopSight);
         // CR 603.2, 702.85c — one trigger for each instance given, beside the ones the spell's own text has.

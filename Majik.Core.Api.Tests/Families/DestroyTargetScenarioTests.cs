@@ -95,8 +95,10 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         using var game = new TestGame(seat, seat, scenario == Scenario.ThreeSeats ? seat : null);
         var you = scenario == Scenario.ThreeSeats ? game.Carol : game.Alice;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (!activation && CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
         // A sorcery needs its caster's main phase (CR 307.1). An instant or activation can use another seat's turn.
-        game.SetTurn(activation || LineText.IsA(EmbeddedCardRepository.Shared.GetByName(name)!, "Instant") ? game.Bob : you);
+        game.SetTurn(activation || LineText.IsA(row, "Instant") ? game.Bob : you);
         var replacement = scenario == Scenario.Replacement;
         if (replacement)
         {
@@ -114,7 +116,7 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
         var moves = game.Record<CardMovedEvent>();
         var sacrifices = game.Record<PermanentSacrificedEvent>();
 
-        var payment = activation ? null : ScenarioKit.SupplyPrintedSacrifice(game, you, EmbeddedCardRepository.Shared.GetByName(name)!);
+        var payment = activation ? null : ScenarioKit.SupplyPrintedSacrifice(game, you, row);
         (await DestroyTargetProof.Use(game, you, source, victim, activation)).Should().BeTrue(name);
         if (payment is not null) payment.Zone.Should().Be(replacement ? ZoneType.Exile : ZoneType.Graveyard);
         victim.Zone.Should().Be(ZoneType.Battlefield);

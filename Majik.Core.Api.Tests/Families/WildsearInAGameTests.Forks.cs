@@ -81,6 +81,10 @@ public sealed partial class WildsearInAGameTests
         {
             var mine = copy.State.PlayerFor(you);
             var anthem = copy.State.CardMap[first.InstanceId];
+            var registered = Assert.Single(copy.Game.Services.Effects.SpellKeywordGrants ?? []);
+            Assert.Same(copy.State.CardMap[wildsear.InstanceId], registered.Source);
+            Assert.True(registered.Source.HasAttachedAbility(registered.Ability));
+            Assert.Same(copy.Game, mine.Game);
             (await copy.Driver.ActAsync(mine, new PriorityAction.CastSpell(anthem, []))).Should().BeTrue();
             copy.Game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>()
                 .Should().ContainSingle(trigger => trigger.KeywordName == "Cascade", "the copy still has its Wildsear");

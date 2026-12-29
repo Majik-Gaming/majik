@@ -35,7 +35,7 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
 
     private static readonly string[] Playable =
     [
-        "Akroan Jailer", "Akroan Mastiff", "Benalish Trapper", "Blinding Mage", "Blinding Souleater",
+        "Akroan Jailer", "Akroan Mastiff", "Benalish Trapper", "Blinding Drone", "Blinding Mage", "Blinding Souleater",
         "Checkpoint Officer", "Clockwork Drawbridge", "Dazzling Ramparts", "Elite Arrester", "Fan Bearer",
         "Frostbridge Guard", "Gavony Trapper", "Gideon's Lawkeeper", "Goldmeadow Harrier", "Loxodon Mystic",
         "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
@@ -44,7 +44,7 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
 
     private static readonly string[] Refused =
     [
-        "Arashin Sunshield", "Blinding Drone", "Collector's Case", "Giant Killer // Chop Down",
+        "Arashin Sunshield", "Collector's Case", "Giant Killer // Chop Down",
         "Innocence Kami", "Nomad Decoy", "Proud Mentor", "Sinew Dancer",
         "Staff of Domination", "Stormscape Apprentice", "Whipcorder",
     ];

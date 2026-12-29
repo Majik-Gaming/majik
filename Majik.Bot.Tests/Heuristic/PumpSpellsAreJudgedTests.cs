@@ -3,6 +3,8 @@ using Majik.Bot.Search;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -34,13 +36,33 @@ public sealed class PumpSpellsAreJudgedTests
         var context = game.Context(game.Alice);
         var filter = CardFilter.Current;
         var unread = pumps.Where(filter.Lists)
-            .Where(name => !Majik.Bot.Search.EmptySpellRule.DoesNothing(context, game.Alice,
-                game.Place(game.Alice, name, ZoneType.Hand), free: false))
+            .Select(name => game.Place(game.Alice, name, ZoneType.Hand))
+            .Where(card => !EmptySpellRule.HasIndependentCastTrigger(card)
+                && !EmptySpellRule.DoesNothing(context, game.Alice, card, free: false))
+            .Select(card => card.Name)
             .Order(StringComparer.Ordinal)
             .ToList();
 
         if (!filter.IsActive) Assert.True(pumps.Count >= 17, $"only {pumps.Count} pump definitions found");
         Assert.True(unread.Count == 0, "Pump offered with only opposing creatures: " + string.Join(", ", unread));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CascadeMakesAnEmptyPumpWorthCastingButDoesNotPayToHelpAnOpposingCreature(bool helpsOpponent)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Hill Giant");
+        var creatures = ObjectFilter.Is(CardType.Creature);
+        if (!helpsOpponent) creatures &= ObjectFilter.YouControl;
+        var pump = EffectDef.Pump(new Affected.Each(Selector.Permanents(creatures)), QuantityDef.Of(1), QuantityDef.Of(0));
+        var definition = CardDefinition.Instant("Cascade pump fixture", "{2}{R}")
+            .WithKeyword(CascadeHelper.Keyword).Spell(static _ => { }, pump).Build();
+        var spell = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+
+        Assert.True(EmptySpellRule.HasIndependentCastTrigger(spell));
+        Assert.Equal(helpsOpponent, EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false));
     }
 
     // #6423 — the signs of the definition say whom a pump is for (CR 613.4c): the bot aims a shrinking one at an

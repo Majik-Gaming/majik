@@ -23,9 +23,7 @@ public sealed class FirstTreasureSpellCascadeFamily : WholeLineFamily, IAbilityS
     private static readonly string[] PermanentTypes = ["Artifact", "Creature", "Enchantment", "Land", "Planeswalker", "Battle"];
     private static readonly LineReading Reading = new(FamilyName, TreasureCascade);
 
-    private static readonly StaticSpellKeywordGrantDef Grant = new(
-        new CostSpellFilter.Any(), SpellOrigin.Any, GrantedSpellKeyword.Cascade,
-        Ordinal: SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn);
+    private static StaticSpellKeywordGrantDef Grant => SpellCascadeGrantFamily.Parse(Printed)!;
 
     public FirstTreasureSpellCascadeFamily()
         : base(FamilyName, "CR 601.2i", "CR 604.1", "CR 109.5", "CR 702.85a", "CR 702.85c", "CR 707.10") =>

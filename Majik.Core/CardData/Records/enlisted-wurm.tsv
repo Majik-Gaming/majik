@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enlisted Wurm	hash	a9fd1b4466061980	
+Enlisted Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W} Creature — Wurm 5/5
+Enlisted Wurm	1	family:cascade(1)	Cascade

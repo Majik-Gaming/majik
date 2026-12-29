@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flamekin Herald	hash	fe0bf11436e11024	
+Flamekin Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Wizard 3/2
+Flamekin Herald	1	family:spell-cascade-grant(Commander spells you cast have cascade.)	Commander spells you cast have cascade.

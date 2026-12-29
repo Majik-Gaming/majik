@@ -21,10 +21,7 @@ namespace Majik.Core.Keywords;
 /// </para>
 ///
 /// <para>
-/// This catalog closes that gap the same way
-/// <see cref="Majik.Core.Players.Agents.CascadeAltCostProbe.DefaultIsCascadeCard"/>
-/// keeps a deterministic name list for cascade discovery: the central
-/// discard funnel (<see cref="Majik.Core.Primitives.Fx.DiscardCard"/>) consults
+/// The central discard funnel (<see cref="Majik.Core.Primitives.Fx.DiscardCard"/>) consults
 /// the catalog so EVERY Madness card in the pool is recognised on a real
 /// discard — routed to exile and offered for its madness cost — without each
 /// card needing a hand-rolled factory. The existing

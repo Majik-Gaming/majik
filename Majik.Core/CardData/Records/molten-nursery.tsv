@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molten Nursery	hash	70f663aa3f734d54	
+Molten Nursery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Molten Nursery	1	family:devoid(devoid)	Devoid
+Molten Nursery	2	family:triggered(watched-event;Whenever you cast a colorless spell^ ~ deals 1 damage to any target.)	Whenever you cast a colorless spell, this enchantment deals 1 damage to any target.

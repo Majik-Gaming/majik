@@ -24,16 +24,12 @@ namespace Majik.Core.Players.Agents;
 ///   discovery-friendly <see cref="DelveAlternativeCost"/>.</item>
 ///   <item><see cref="OverloadAltCostProbe"/> — CR 702.96 overload
 ///   (Mizzium Mortars).</item>
-///   <item><see cref="CascadeAltCostProbe"/> — CR 702.85 cascade. Yields no
-///   alt-cost candidates (cascade doesn't change cost) but exposes a
-///   <see cref="CascadeAltCostProbe.HasCascade"/> discovery query and slots
-///   into the composite stream cleanly for future surface growth.</item>
 ///   <item><see cref="EnergyAltCostProbe"/> — CR 118.9 + CR 106.13 energy
 ///   alt-cost (Wrath of the Skies).</item>
 ///   <item><see cref="EscapeAltCostProbe"/> — CR 702.138 Escape
 ///   (Uro / Phlage / Phoenix of Ash / Cling to Dust).</item>
 ///   <item><see cref="KickerAltCostProbe"/> — CR 702.33 Kicker. Like
-///   Cascade, yields no <see cref="IAlternativeCost"/> candidates
+///   other additional costs, yields no <see cref="IAlternativeCost"/> candidates
 ///   (kicker is an <em>additional</em> cost, not an alternative);
 ///   exposes <see cref="KickerAltCostProbe.KickerCostFor"/> +
 ///   <see cref="KickerAltCostProbe.BuildAdditionalCost"/> for the
@@ -127,7 +123,6 @@ public sealed class AlternativeCostProbeRegistry : IAlternativeCostProbe
             .Register(new PitchAltCostProbe(PitchAltCostProbe.DefaultLookup))
             .Register(new DelveAltCostProbe())
             .Register(new OverloadAltCostProbe())
-            .Register(new CascadeAltCostProbe())
             .Register(new EnergyAltCostProbe(EnergyAltCostProbe.DefaultLookup))
             .Register(new EscapeAltCostProbe(EscapeAltCostProbe.DefaultLookup))
             .Register(new KickerAltCostProbe(KickerAltCostProbe.DefaultLookup))

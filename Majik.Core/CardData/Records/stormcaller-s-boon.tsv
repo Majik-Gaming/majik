@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormcaller's Boon	hash	fd36b792520d6260	
+Stormcaller's Boon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Enchantment
+Stormcaller's Boon	1	family:pump-activation(group;Sacrifice this enchantment: Creatures you control gain flying until end of turn.)	Sacrifice this enchantment: Creatures you control gain flying until end of turn.
+Stormcaller's Boon	2	family:cascade(1)	Cascade

@@ -110,12 +110,13 @@ public sealed class BotYesNoOnePathTests
     public async Task EveryBot_DeclinesACascadeIntoASpellThatDoesNothing()
     {
         var s = new BotTestScenario();
-        s.Game.Place(s.Self, "Living End", ZoneType.Exile);
+        var card = s.Game.Place(s.Self, "Living End", ZoneType.Exile);
         var offer = new YesNo(s.Self, new DecisionContext(
             DecisionReason.CastOffer, "Cascade: cast Living End without paying its mana cost?")
         {
             View = s.Game.Context(s.Self),
-            SourceName = "Living End",
+            CastCard = card,
+            Casting = Majik.Core.Game.EffectCast.WithoutPaying(4),
         });
 
         foreach (var bot in Bots(s))

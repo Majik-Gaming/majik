@@ -89,6 +89,8 @@ public sealed class DeterministicBotAgent : IPlayerAgent
 
     public void NotifyActionReversed(string reason) { }
 
+    public void NotifyCastUnavailable(string reason) { }
+
     public bool RepromptsAfterReversal => false;
 
     public Task<IReadOnlyList<object>> ChooseAsync(GameContext ctx, ChoiceRequest req, CancellationToken ct = default) =>

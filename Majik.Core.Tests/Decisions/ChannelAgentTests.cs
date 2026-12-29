@@ -192,9 +192,10 @@ public sealed class ChannelAgentTests : IDisposable
         through.WantsSynthesizedTargetCandidates.Should().BeTrue();
         through.RepromptsAfterReversal.Should().BeTrue();
         through.NotifyActionReversed("why");
+        through.NotifyCastUnavailable("why no cast was offered");
 
         agent.Calls.Select(c => c.Method.Name).Should().Equal(
-            "get_WantsSynthesizedTargetCandidates", "get_RepromptsAfterReversal", "NotifyActionReversed");
+            "get_WantsSynthesizedTargetCandidates", "get_RepromptsAfterReversal", "NotifyActionReversed", "NotifyCastUnavailable");
         asked.Should().BeEmpty();
     }
 

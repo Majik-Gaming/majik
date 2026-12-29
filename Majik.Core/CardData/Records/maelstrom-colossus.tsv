@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maelstrom Colossus	hash	a55bc4a706711817	
+Maelstrom Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8} Artifact Creature — Golem 7/7
+Maelstrom Colossus	1	family:cascade(1)	Cascade

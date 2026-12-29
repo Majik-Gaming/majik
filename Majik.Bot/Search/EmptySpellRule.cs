@@ -129,12 +129,14 @@ internal static class EmptySpellRule
             || definition.AdditionalCostsOrEmpty.Count > 0) return false;
         var impact = new SpellImpact(ctx, self, card, definition, pools).Effect(effect);
         if ((impact & Impact.CouldHelp) != 0) return false;
-        // Storm and demonstrate repeat the announced effect (CR 702.40a, 702.144a). Only an independent cast effect can
-        // pay for an empty spell.
-        if (card.Abilities.Any(ability => OnACast(ability)
-            && ability is not TriggeredAbility { KeywordName: StormHelper.Keyword or Demonstrate.Keyword })) return false;
-        return (impact & Impact.WrongSide) != 0 || !HasCastTrigger(self);
+        if ((impact & Impact.WrongSide) != 0) return true;
+        return !HasIndependentCastTrigger(card) && !HasCastTrigger(self);
     }
+
+    // Storm and demonstrate repeat the announced effect (CR 702.40a, 702.144a). An independent cast effect can
+    // pay for an empty spell, such as a group pump with no creatures to affect.
+    internal static bool HasIndependentCastTrigger(ICard card) => card.Abilities.Any(ability => OnACast(ability)
+        && ability is not TriggeredAbility { KeywordName: StormHelper.Keyword or Demonstrate.Keyword });
 
     /// <summary>Whether exiling <paramref name="candidate"/> and returning it gains <paramref name="self"/> something:
     /// it is theirs and will be again, and it is under threat or has an ability for entering to use again (CR 400.7,
