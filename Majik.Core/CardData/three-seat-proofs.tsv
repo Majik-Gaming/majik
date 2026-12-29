@@ -51,6 +51,7 @@ Authority of the Consuls	2	an opponent	ThreeSeatOpponentTests.AuthorityOfTheCons
 Avatar of Fury	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	If an opponent controls seven or more lands, this spell costs {6} less to cast.
 Avatar of Will	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	If an opponent has no cards in hand, this spell costs {6} less to cast.
 Aven Mindcensor	3	an opponent	-	If an opponent would search a library, that player searches the top four cards of that library instead.
+Azorius Skyguard	2	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Badgey, Malicious Glitch	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever Badgey becomes tapped, each opponent loses 1 life and you gain 1 life.
 Baleful Mastery	2	an opponent	-	If the {1}{B} cost was paid, an opponent draws a card.
 Bandit's Talent	1	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_EachOpponentDiscardsTwoUnlessTheyDiscardANonland	When this Class enters, each opponent discards two cards unless they discard a nonland card.
@@ -164,6 +165,7 @@ Crown-Hunter Hireling	2	defending player	ThreeSeatAttackRestrictionTests.TheHire
 Cruel Celebrant	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.
 Cryptborn Horror	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with X +1/+1 counters on it, where X is the total life lost by your opponents this turn.
 Cryptic Command	1	an opponent	ThreeSeatAnOpponentControlsTests.CrypticCommand_TapsTheCreaturesOfBothOpponents	Choose two — • Counter target spell. • Return target permanent to its owner's hand. • Tap all creatures your opponents control. • Draw a card.
+Cumber Stone	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Cult Guildmage	2	target opponent	ThreeSeatPlayerDiscardTests.TheGuildmageCanAimItsDamageAtEitherOpponent	{R}, {T}: This creature deals 1 damage to target opponent or planeswalker.
 Cunning Lethemancer	1	each player	ThreeSeatPlayerDiscardTests.UpkeepDiscardsFromTheNamedSeats	At the beginning of your upkeep, each player discards a card.
 Curiosity	2	an opponent	ThreeSeatAnOpponentTests.Curiosity_DrawsWhenTheCreatureDamagesTheThirdSeat	Whenever enchanted creature deals damage to an opponent, you may draw a card.
@@ -173,6 +175,7 @@ Curzon Dax, Bound by Blood	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEv
 D'Avenant Trapper	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever you cast a historic spell, tap target creature an opponent controls.
 Dai Li Indoctrination	1	target opponent	-	Choose one — • Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card. • Earthbend 2.
 Dakmor Plague	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dakmor Plague deals 3 damage to each creature and each player.
+Dampening Pulse	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Danitha, Spear of Agony	2	an opponent	CastTargetsThreeSeatTests.DanithaSeesBothOpponentsAndTheirCreatures	Whenever you cast a spell that targets an opponent or a creature an opponent controls, put a +1/+1 counter on Danitha.
 Dauthi Voidwalker	2	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.
 Dauthi Voidwalker	3	an opponent	ThreeSeatAnOpponentTests.DauthiVoidwalker_OffersTheExiledCardsOfBothOpponents	{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.
@@ -238,6 +241,7 @@ Exclusion Mage	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMay
 Exhaustion	1	target opponent	ThreeSeatTargetOpponentTests.Exhaustion_HoldsOnlyTheChosenOpponent	Creatures and lands target opponent controls don't untap during their next untap step.
 Exhume	1	each player	-	Each player puts a creature card from their graveyard onto the battlefield.
 Exotic Orchard	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
+Expedition Lookout	2	an opponent	OpponentGraveyardThreeSeatTests.TheLookoutCanAttackUnblockedForEitherOpponentsEighthCard	As long as an opponent has eight or more cards in their graveyard, this creature can attack as though it didn't have defender and it can't be blocked.
 Exquisite Blood	1	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentLosesLife_YouGainThatMuch	Whenever an opponent loses life, you gain that much life.
 Exsanguinate	1	each opponent	ThreeSeatEachOpponentTests.Exsanguinate_EachOpponentLosesX_AndYouGainAllOfIt	Each opponent loses X life. You gain life equal to the life lost this way.
 Eyeblight Assassin	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-1 until end of turn.
@@ -338,6 +342,7 @@ Hampering Snare	1	an opponent	-	Creatures your opponents control get -2/-0 until
 Harbinger of the Tides	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, you may return target tapped creature an opponent controls to its owner's hand.
 Harsh Scrutiny	1	target opponent	-	Target opponent reveals their hand. You choose a creature card from it. That player discards that card. Scry 1.
 Haunted Library	1	an opponent	ThreeSeatMayPayTests.HauntedLibrary_SeesEitherOpponentsCreatureDie	Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white Spirit creature token with flying.
+Haunter of Nightveil	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Havoc	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, they lose 2 life.
 Hazoret the Fervent	3	each opponent	ThreeSeatEachOpponentTests.Hazoret_DiscardACard_DealsTwoToEachOpponent	{2}{R}, Discard a card: Hazoret deals 2 damage to each opponent.
 Heartfire Hero	2	each opponent	ThreeSeatEachOpponentTests.HeartfireHero_WhenItDies_DealsItsPowerToEachOpponent	When this creature dies, it deals damage equal to its power to each opponent.
@@ -381,6 +386,7 @@ Ishai, Ojutai Dragonspeaker	2	an opponent	OtherCasterThreeSeatTests.EachOpponent
 Ishi-Ishi, Akki Crackshot	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.
 Isolation Zone	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or enchantment an opponent controls until this enchantment leaves the battlefield.
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
+Jace's Phantasm	2	an opponent	OpponentGraveyardThreeSeatTests.ThePhantasmGrowsForEitherOpponentsTenthCard	This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.
 Jagged Barrens	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Jeskai Charm	1	target opponent	-	Choose one — • Put target creature on top of its owner's library. • Jeskai Charm deals 4 damage to target opponent or planeswalker. • Creatures you control get +1/+1 and gain lifelink until end of turn.
 Journey to Oblivion	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -508,6 +514,7 @@ Nezumi Informant	1	each opponent	ThreeSeatPlayerDiscardTests.EnteringDiscardsFro
 Niblis of Frost	3	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Night Market Lookout	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever this creature becomes tapped, each opponent loses 1 life and you gain 1 life.
 Nighthawk Scavenger	2	an opponent	ThreeSeatAnOpponentControlsTests.NighthawkScavenger_CountsTheGraveyardsOfBothOpponents	Nighthawk Scavenger's power is equal to 1 plus the number of card types among cards in your opponents' graveyards.
+Nimana Skitter-Sneak	1	an opponent	OpponentGraveyardThreeSeatTests.TheSkitterSneakGainsPowerAndMenaceForEitherOpponentsEighthCard	As long as an opponent has eight or more cards in their graveyard, this creature gets +1/+0 and has menace.
 Nocturnal Feeder	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
 Northern Air Temple	1	each opponent	WhereXThreeSeatTests.NorthernAirTempleEntering_DrainsEachOpponentForTheShrines	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
 Northern Air Temple	2	each opponent	WhereXThreeSeatTests.AnotherShrineEntering_DrainsEachOpponentForOne	Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.
@@ -624,6 +631,7 @@ Severance Priest	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACa
 Shadowspear	2	an opponent	-	{1}: Permanents your opponents control lose hexproof and indestructible until end of turn.
 Shaman of the Pack	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses life equal to the number of Elves you control.
 Shambling Goblin	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
+Shao Jun	2	each opponent	StaticClauseThreeSeatTests.RopeDartReachesBothOpponentsAfterTwoArtifactsTap	Rope Dart — Tap two untapped artifacts you control: Shao Jun deals 1 damage to each opponent.
 Sheltered by Ghosts	2	an opponent	ThreeSeatAnOpponentControlsTests.ShelteredByGhosts_ExilesAPermanentOfEitherOpponent	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
 Sheoldred's Edict	1	each opponent	ThreeSeatEachOpponentTests.AModalEdict_EachOpponentSacrifices, ThreeSeatEachOpponentTests.SheoldredsEdict_EachOpponentSacrificesACreatureToken	Choose one — • Each opponent sacrifices a nontoken creature of their choice. • Each opponent sacrifices a creature token of their choice. • Each opponent sacrifices a planeswalker of their choice.
 Sheoldred, Whispering One	3	each opponent	ThreeSeatEachOpponentTests.Sheoldred_AtEachOpponentsUpkeep_ThatPlayerSacrifices	At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.

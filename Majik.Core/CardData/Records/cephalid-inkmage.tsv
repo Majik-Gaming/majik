@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cephalid Inkmage	hash	a185ba41ea859fc7	
+Cephalid Inkmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Octopus Wizard 2/2
+Cephalid Inkmage	1	family:surveil(you;3;this enters)	When this creature enters, surveil 3.
+Cephalid Inkmage	2	family:conditional-combat-restriction(unblockable-while;there are seven or more cards in your graveyard)	Threshold — This creature can't be blocked as long as there are seven or more cards in your graveyard.

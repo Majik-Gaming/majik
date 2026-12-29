@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunlit Hoplite	hash	4a2994dcf05fd9b4	
+Sunlit Hoplite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Sunlit Hoplite	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Sunlit Hoplite	2	family:conditional-self-static(last;+1/+0;;you control an Elspeth planeswalker;)	This creature gets +1/+0 as long as you control an Elspeth planeswalker.

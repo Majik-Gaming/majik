@@ -74,6 +74,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Enchanted,
         new ObjectFilter.ExactPt(2, 2),
         ObjectFilter.DuringYourTurn,
+        new ObjectFilter.InAnotherTurn(),
         ObjectFilter.YouHaveCastNoSpellThisTurn,
         ObjectFilter.YouHadNonlandEntries(1),
         ObjectFilter.OwnedByYou,
@@ -207,6 +208,24 @@ public sealed class PtEffectsAsDataTests
                 LiveDefinition.Evaluate(quantity, live)
                     .Should().Be(quantity.Evaluate(data, bearer.Ref), quantity.ToString());
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OtherTurnAgreesBetweenLiveAndCapturedData(bool opponentsTurn)
+    {
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, new Artifact("Source", "{2}"));
+        var filter = new ObjectFilter.InAnotherTurn();
+        game.SetTurn(opponentsTurn ? game.Bob : game.Alice);
+        using var scope = game.Game.EnterScope();
+
+        var view = LegacyBoard.Capture(game.Game).Compute();
+        var live = new LiveScope(source, game.Alice, game.Services.Effects);
+        var data = new EffectScope(view, source.Ref, game.Alice.Ref);
+        LiveDefinition.Matches(filter, live, source).Should().Be(opponentsTurn);
+        Selector.Permanents(filter).Select(data).Contains(source.Ref).Should().Be(opponentsTurn);
     }
 
     [Fact]

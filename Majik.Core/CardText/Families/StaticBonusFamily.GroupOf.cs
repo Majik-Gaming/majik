@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Layers;
@@ -45,14 +44,12 @@ public sealed partial class StaticBonusFamily
             if (KeywordsOf(keywordText) is not { } read) return null;
             keywords = read;
         }
-        (int, int)? change = null;
-        if (m.Groups["power"].Success)
-        {
-            if (BonusNumber(m.Groups["power"].Value) is not { } power
-                || BonusNumber(m.Groups["toughness"].Value) is not { } toughness) return null;
-            change = (power, toughness);
-        }
-        var reading = new LineReading(Name, Cite($"{Of} {phrase.Replace(' ', '_')}", change, keywords));
+        var size = StaticClause.ReadChange(m);
+        if (m.Groups["power"].Success && size is null) return null;
+        var subject = $"{Of} {phrase.Replace(' ', '_')}";
+        var numbers = size is { } pt ? $" {pt}" : "";
+        var granted = keywords.IsEmpty ? "" : " " + string.Join('|', keywords);
+        var reading = new LineReading(Name, subject + numbers + granted);
         return PrintLine(reading) == line ? reading : null;
     }
 
@@ -62,13 +59,9 @@ public sealed partial class StaticBonusFamily
         var phrase = m.Groups["group"].Value.Replace('_', ' ');
         if (AffectedGroupFamily.ReadDeclarationGroup(phrase) is not { } group
             || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) != phrase) return null;
-        (int Power, int Toughness)? change = null;
-        if (m.Groups["power"].Success)
-        {
-            if (BonusNumber(m.Groups["power"].Value) is not { } power
-                || BonusNumber(m.Groups["toughness"].Value) is not { } toughness) return null;
-            change = (power, toughness);
-        }
+        var size = StaticClause.ReadChange(m);
+        if (m.Groups["power"].Success && size is null) return null;
+        var change = size?.Values;
         ImmutableArray<string> keywords = [];
         if (m.Groups["keywords"].Success)
         {
@@ -80,12 +73,13 @@ public sealed partial class StaticBonusFamily
         if (change is null && keywords.IsEmpty || !GroupTerms.Reads(group.Filter, keywords.Length > 0)
             || TargetSpecSource.WriteFilter(group.Filter) is null) return null;
         // One citation for a shape: what an older reading holds is that reading's.
-        if (OlderShape(group, change, keywords)) return null;
-        return new Parts(Of, change, keywords, ExcludesSource: GroupTerms.Has(group.Filter, ObjectFilter.Other), Group: group);
+        if (size is not ({ NegativePowerZero: true } or { NegativeToughnessZero: true })
+            && OlderShape(group, change, keywords)) return null;
+        return new Parts(Of, change, keywords, ExcludesSource: GroupTerms.Has(group.Filter, ObjectFilter.Other), Group: group)
+        {
+            PrintedChange = size,
+        };
     }
-
-    private static int? BonusNumber(string printed) =>
-        int.TryParse(printed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? n : null;
 
     private static bool OlderShape(ZoneSelector group, (int Power, int Toughness)? change, ImmutableArray<string> keywords)
     {
@@ -98,15 +92,8 @@ public sealed partial class StaticBonusFamily
     private static string? PrintGroupOf(Parts parts)
     {
         if (parts.Group is not { } group || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not { } phrase) return null;
-        var subject = SliceInfo.Sentence(phrase);
-        var keywords = parts.Keywords.IsEmpty ? null : $"have {List(parts.Keywords)}";
-        return (parts.Change, keywords) switch
-        {
-            (null, null) => null,
-            ({ } c, null) => $"{subject} get {Signed(c.Power)}/{Signed(c.Toughness)}.",
-            ({ } c, { }) => $"{subject} get {Signed(c.Power)}/{Signed(c.Toughness)} and {keywords}.",
-            (null, { }) => $"{subject} {keywords}.",
-        };
+        var bonus = StaticClause.PrintBonus(parts.PrintedChange?.ToString(), parts.Keywords, plural: true);
+        return $"{SliceInfo.Sentence(phrase)} {bonus}.";
     }
 
     // The same effect for the definition the reader makes and the one the writer recognises (CR 611.3a, 613.6).

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sporeback Wolf	hash	b2a3951c6a04b4ee	
+Sporeback Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 2/2
+Sporeback Wolf	1	family:conditional-self-static(during;+0/+2;;during your turn;)	During your turn, this creature gets +0/+2.

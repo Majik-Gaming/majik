@@ -41,13 +41,15 @@ internal abstract class DepartureCase
 }
 
 internal readonly record struct NamedDeparture(
-    string Face, DepartureFirings Firings, ZoneTriggerTiming? GraveyardTiming = null, string? Unproved = null)
+    string Face, DepartureFirings Firings, ZoneTriggerTiming? GraveyardTiming = null, string? Unproved = null,
+    string? GraveyardCard = null)
 {
     internal static NamedDeparture NotBuilt(string face, string reason) => new(face, default, Unproved: reason);
 }
 
 internal readonly record struct DepartureExpectation(
-    DepartureFirings Firings, string? Declaration = null, ZoneTriggerTiming? GraveyardTiming = null, string? Unproved = null)
+    DepartureFirings Firings, string? Declaration = null, ZoneTriggerTiming? GraveyardTiming = null, string? Unproved = null,
+    string? GraveyardCard = null)
 {
     internal ZoneType FunctionalZone(ZoneTriggerTiming timing) =>
         GraveyardTiming == timing ? ZoneType.Graveyard : ZoneType.Battlefield;

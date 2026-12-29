@@ -164,7 +164,6 @@ public static class UnimplementedCards
         ["Nadu, Winged Wisdom"] = new(4796, "This ability triggers only twice each turn."),
         ["Null Rod"] = new(4796, "Activated abilities of artifacts can't be activated."),
         ["Smoke"] = new(4796, "Players can't untap more than one creature during their untap steps."),
-        ["Spiteful Prankster"] = new(4796, "During your turn, this creature has first strike."),
         ["Stasis"] = new(4796, "Players skip their untap steps."),
         ["Static Orb"] = new(4796, "players can't untap more than two permanents during their untap steps."),
         ["Sulfuric Vortex"] = new(4796, "If a player would gain life, that player gains no life instead."),

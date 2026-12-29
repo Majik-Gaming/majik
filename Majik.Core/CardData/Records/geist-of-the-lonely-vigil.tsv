@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geist of the Lonely Vigil	hash	5c462ee91dc1d2b8	
+Geist of the Lonely Vigil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Spirit Cleric 2/3
+Geist of the Lonely Vigil	1	family:combat-keyword(defender;flying)	Defender, flying
+Geist of the Lonely Vigil	2	family:conditional-self-static(last;;#can attack as though it didn't have defender;there are four or more card types among cards in your graveyard;)	Delirium — This creature can attack as though it didn't have defender as long as there are four or more card types among cards in your graveyard.

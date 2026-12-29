@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Services;
@@ -58,6 +59,13 @@ public sealed class ActivationConditionControlGuardTests
         { "Barbarian Ring", "Seven cards in graveyard" },
         { "Cephalid Coliseum", "Seven cards in graveyard" },
         { "Shifting Woodland", "Four card types in graveyard" },
+        { "Cabal Torturer", "Seven cards in graveyard" },
+        { "Chainflinger", "Seven cards in graveyard" },
+        { "Nomad Decoy", "Seven cards in graveyard" },
+        { "Raving Visionary", "Four card types in graveyard" },
+        { "Reaper of Flight Moonsilver", "Four card types in graveyard" },
+        { "Stallion of Ashmouth", "Four card types in graveyard" },
+        { "Wall of Forgotten Pharaohs", "Desert" },
     };
 
     public static TheoryData<string, string> GraveyardLines => new()
@@ -213,6 +221,7 @@ public sealed class ActivationConditionControlGuardTests
             using var game = new TestGame(carol: new());
             game.SetTurn(game.Bob, turn: 2);
             var source = Steal(game, name);
+            source.ClearSummoningSickness();
             var qualifyingPlayer = bobMeetsCondition ? game.Bob : game.Alice;
             var otherPlayer = bobMeetsCondition ? game.Alice : game.Bob;
             object[] targets = [];
@@ -233,22 +242,36 @@ public sealed class ActivationConditionControlGuardTests
                 case "Seven cards in graveyard":
                     for (var i = 0; i < 7; i++)
                         game.Place(qualifyingPlayer, "Forest", ZoneType.Graveyard);
-                    targets = [game.Carol];
+                    targets = name switch
+                    {
+                        "Cabal Torturer" => [game.Place(game.Carol, "Hill Giant")],
+                        "Nomad Decoy" => [game.Place(game.Carol, "Grizzly Bears"), game.Place(game.Carol, "Hill Giant")],
+                        _ => [game.Carol],
+                    };
                     break;
                 case "Four card types in graveyard":
-                    // Bob always has a card to copy; only the qualifying player has delirium.
-                    var copied = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+                    // Only the qualifying player has delirium. Stock any legal choices in both games.
                     PlaceFourCardTypes(game, qualifyingPlayer);
-                    targets = [copied];
+                    if (name == "Shifting Woodland")
+                        targets = [game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard)];
+                    if (name == "Reaper of Flight Moonsilver")
+                        game.Script(game.Bob).QueueFromBattlefield(game.Place(game.Bob, "Grizzly Bears"));
+                    break;
+                case "Desert":
+                    game.Place(qualifyingPlayer, "Desert", ZoneType.Graveyard);
+                    targets = [game.Carol];
                     break;
                 default:
                     game.Place(qualifyingPlayer, requirement);
                     break;
             }
 
-            game.AddMana(game.Bob, "5CRUGG");
-            var ability = source.Abilities.OfType<ActivatedAbility>().Single();
-            (await game.ActivateAsync(game.Bob, ability, targets)).Should().Be(bobMeetsCondition, name);
+            game.AddMana(game.Bob, "5CWWUBBRGG");
+            var abilities = source.Abilities.OfType<ActivatedAbility>().ToArray();
+            var ability = abilities is [var only] ? only
+                : abilities.Single(ability => ability.Definition is ActivatedAbilityDef { Timing.If: not null });
+            if (targets.Length > 0) game.Script(game.Bob).QueueTargets(targets);
+            (await game.ActivateAsync(game.Bob, ability)).Should().Be(bobMeetsCondition, name);
         }
     }
 

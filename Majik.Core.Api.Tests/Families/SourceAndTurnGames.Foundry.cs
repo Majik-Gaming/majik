@@ -116,6 +116,32 @@ public sealed partial class SourceAndTurnGames
         Assert.Equal(6, game.Alice.ManaPool.Total);
     }
 
+    // CR 107.4f: two life for two damage is no gain; blue mana makes it one.
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
+    [InlineData(false, 20)]
+    [InlineData(true, 20)]
+    public async Task BothBotsPayManaButNotLifeToMakeTheSouleaterUnblockable(bool clientBot, int life)
+    {
+        using var game = new TestGame(alice: new(Life: life));
+        var source = (Permanent)game.Place(game.Alice, "Trespassing Souleater");
+        source.ClearSummoningSickness();
+        game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+        IPlayerAgent bot = clientBot ? BotSeat.Create(game.Alice, "Default", 1, "heuristic") : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+
+        game.AddMana(game.Alice, "U");
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(source, action.Ability.Source);
+        Assert.True(await game.ActAsync(game.Alice, action));
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        Assert.Equal(life, game.Alice.LifeTotal);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

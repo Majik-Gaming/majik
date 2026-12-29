@@ -165,12 +165,19 @@ internal static class EngineTargetRanking
         var self = ctx.Self;
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
+        var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
         return candidates.OrderByDescending(c =>
         {
             if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+            if (damage is > 0 && c is Permanent { Controller: { } controller } target
+                && controller != self && self.Game?.AreOpponents(self.Id, controller.Id) != false
+                && (target.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(target)
+                        && damage >= target.GetEffectiveToughness() - target.MarkedDamage
+                    || CurrentCharacteristics.HasType(target, CardType.Planeswalker) && damage >= target.GetEffectiveLoyalty()))
+                score += 1000;
             if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
             if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx)) return score + 1000;
             return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;

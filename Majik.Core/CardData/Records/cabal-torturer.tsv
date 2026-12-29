@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cabal Torturer	hash	8c18f775a8cb9954	
+Cabal Torturer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Human Minion 1/1
+Cabal Torturer	1	family:pump-activation(target;{B}%2C {T}: Target creature gets -1/-1 until end of turn.)	{B}, {T}: Target creature gets -1/-1 until end of turn.
+Cabal Torturer	2	family:pump-activation(target;Threshold — {3}{B}{B}%2C {T}: Target creature gets -2/-2 until end of turn. Activate only if there are seven or more cards in your graveyard.)	Threshold — {3}{B}{B}, {T}: Target creature gets -2/-2 until end of turn. Activate only if there are seven or more cards in your graveyard.

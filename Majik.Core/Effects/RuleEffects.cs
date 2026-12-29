@@ -420,12 +420,27 @@ public static class RuleEffects
         return new StaticCombatRule(affects, Seq.Of(changes));
     }
 
-    internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes) : FrameDef
+    internal sealed record StaticCombatRule(Selector Affects, Seq<RuleChange> Changes,
+        Seq<LayerPart> Characteristics = default) : FrameDef
     {
+        private ContinuousEffectDef? Stats => Characteristics.Count == 0
+            ? null : ContinuousEffectDef.Of(Affects, [.. Characteristics]);
+
+        internal override IEnumerable<AbilityDef.Static> EntryStatics => Stats is { } stats ? [new(stats)] : [];
+
         internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, source => Changes.Select(change =>
-                CreateSelectedRule(Definition(Affects, change, DurationDef.WhileAbilityExists), source)).ToArray(),
-                requireAbility: true);
+            context.WhileOnBattlefield(this, Effects, requireAbility: true);
+
+        private IReadOnlyList<ContinuousEffect> Effects(Permanent source)
+        {
+            // CR 613.1f, 613.4c, 613.11: one ability supplies characteristics and rules in their respective layers.
+            var rules = Changes.Select(change =>
+                CreateSelectedRule(Definition(Affects, change, DurationDef.WhileAbilityExists), source));
+            return Stats is { } stats
+                ? [.. rules, new DefinedStaticEffect(stats,
+                    Characteristics.Any(part => part is LayerPart.PtModify) ? Layer.PT_Modify : Layer.Abilities, source)]
+                : rules.ToArray();
+        }
     }
 
     private static DefinedStaticEffect CreateSelectedRule(ContinuousEffectDef definition, Permanent source) =>

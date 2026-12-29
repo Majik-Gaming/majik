@@ -31,8 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implementation
 ///
 /// Hand That Feeds is the attack-trigger analogue of the delirium
-/// (CR 702.105) card-type-count discipline shared with
-/// <see cref="GrimFlayerFactory"/> / <see cref="DragonsRageChannelerFactory"/>,
+/// (CR 207.2c) card-type count shared with Grim Flayer and Dragon's Rage Channeler,
 /// but its bonus is a <em>one-shot until-end-of-turn</em> effect granted on
 /// attack rather than a continuous static. The two differences from a plain
 /// "whenever this attacks" pump are (a) the intervening-if delirium gate, and
@@ -182,9 +181,7 @@ public static class HandThatFeedsFactory
     /// Sample the controller's graveyard for delirium (CR 702.105): true iff
     /// there are <see cref="DeliriumThreshold"/>+ distinct
     /// <see cref="CardType"/> values across cards in
-    /// <paramref name="controller"/>'s graveyard. Reuses
-    /// <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> (same discipline as
-    /// <see cref="GrimFlayerFactory.IsDeliriumActive"/>).
+    /// <paramref name="controller"/>'s graveyard. Reuses <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>.
     /// </summary>
     public static bool IsDeliriumActive(Player controller)
     {

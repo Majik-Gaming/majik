@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Burglar	hash	3b45fb5d27056ff9	
+Blood Burglar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Rogue 2/2
+Blood Burglar	1	family:conditional-self-static(during;;lifelink;during your turn;)	During your turn, this creature has lifelink.

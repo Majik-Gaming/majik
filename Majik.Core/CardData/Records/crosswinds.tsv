@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crosswinds	hash	b203ae3d68702026	
+Crosswinds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Crosswinds	1	family:static-bonus(of creatures_with_flying -2/-0)	Creatures with flying get -2/-0.

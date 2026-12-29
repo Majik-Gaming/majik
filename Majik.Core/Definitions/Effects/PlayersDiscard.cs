@@ -58,11 +58,12 @@ public abstract partial record EffectDef
 
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             HasInstructionValue && Who is Drawers.Target && candidate is Player player
-                ? DiscardWorth.For(game.Self, player, EstimatedCount) : null;
+                ? CreatureSacrificeActivationPolicy.PointsPerCard * DiscardWorth.For(game.Self, player, EstimatedCount) : null;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            HasInstructionValue && Who is Drawers.Each each ? DiscardWorth.ForGroup(game, each.Group, EstimatedCount)
-                : Who is Drawers.You ? DiscardWorth.For(game.Self, game.Self, EstimatedCount) : 0;
+            CreatureSacrificeActivationPolicy.PointsPerCard
+                * (HasInstructionValue && Who is Drawers.Each each ? DiscardWorth.ForGroup(game, each.Group, EstimatedCount)
+                    : Who is Drawers.You ? DiscardWorth.For(game.Self, game.Self, EstimatedCount) : 0);
 
         // One card of the kind may do instead (CR 608.2d), so only that one is sure to go.
         public override int HandOfTargetAfter(int cards) =>

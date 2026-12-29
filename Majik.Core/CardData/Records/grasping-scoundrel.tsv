@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grasping Scoundrel	hash	bc6c47cd7452a7ee	
+Grasping Scoundrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Pirate 1/1
+Grasping Scoundrel	1	family:conditional-self-static(last;+1/+0;;it's attacking;)	This creature gets +1/+0 as long as it's attacking.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thran Golem	hash	f2622d09a5d0e670	
+Thran Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Thran Golem	1	family:conditional-self-static(first;+2/+2;flying|first strike|trample;this creature is enchanted;)	As long as this creature is enchanted, it gets +2/+2 and has flying, first strike, and trample.

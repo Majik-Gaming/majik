@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duelist of Deep Faith	hash	238ab210d02bad9d	
+Duelist of Deep Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Phyrexian Soldier 2/2
+Duelist of Deep Faith	1	family:toxic(1)	Toxic 1
+Duelist of Deep Faith	2	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.

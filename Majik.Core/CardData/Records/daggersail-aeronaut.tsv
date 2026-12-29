@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daggersail Aeronaut	hash	c432688688264253	
+Daggersail Aeronaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin 3/2
+Daggersail Aeronaut	1	family:conditional-self-static(during;;flying;during your turn;)	During your turn, this creature has flying.
