@@ -151,7 +151,8 @@ public sealed partial class RequiredCastCostInAGameTests
             return [fodder];
         });
 
-        Assert.True(await game.CastAsync(you, card, target, fodder));
+        game.Script(you).QueueTargets([target, fodder]);
+        Assert.True(await game.CastAsync(you, card));
         var spell = Assert.IsType<Spells.Spell>(game.Services.Stack.Top);
         Assert.Equal([ObjectCostAction.Discard, ObjectCostAction.Sacrifice], spell.PaidObjects.Select(part => part.Action));
         Assert.Equal(ZoneType.Hand, kept.Zone);

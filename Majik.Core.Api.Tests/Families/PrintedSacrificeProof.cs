@@ -199,7 +199,9 @@ public sealed class PrintedSacrificeProofTests
             game.Place(game.Alice, "Memnite", ZoneType.Graveyard);
         game.Place(game.Bob, "Memnite");
         game.Place(game.Bob, "Forest");
-        game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost));
+        var variableMana = row.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true;
+        if (variableMana) game.Script(game.Alice).QueueX(1);
+        game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost?.Replace("{X}", "{1}", StringComparison.Ordinal)));
         game.Script(game.Alice).OtherTargets = request => request.LegalCandidates
             .OrderByDescending(candidate => ReferenceEquals(candidate, target)).Take(request.MinTargets).ToArray();
         Assert.True(await game.CastAsync(game.Alice, card));

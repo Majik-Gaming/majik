@@ -1,4 +1,4 @@
-# Spells that charge their required printed payments before anyone can respond.
+# Pay a spell's required additional cost before anyone can respond.
 Abjure
 Altar's Reap
 Bankrupt in Blood
