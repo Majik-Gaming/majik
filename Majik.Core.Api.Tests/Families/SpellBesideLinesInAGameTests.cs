@@ -491,6 +491,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
         game.Place(game.Alice, card, ZoneType.Hand);
         game.SetTurn(game.Alice);
+        ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         var (target, check) = Spoken(row, text)!(game);
         game.AddMana(game.Alice, SpellLines.Mana(row.ManaCost));
 
