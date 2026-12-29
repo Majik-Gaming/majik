@@ -44,7 +44,7 @@ internal static partial class TriggeredIfWitness
     internal const string Kicked = "it was kicked";
 
     public static bool Knows(string condition) =>
-        condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert ||
+        condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
@@ -137,6 +137,8 @@ internal static partial class TriggeredIfWitness
                 expected.Who == ConditionDef.CountSubject.ThatPlayer ? game.Players.Last(p => p != you) : you, expected);
         else if (GraveyardCondition(condition) is { } graveyard)
             GraveyardCountArrangement.Enable(game, you, graveyard);
+        else if (condition == OpponentLostLifeConditionGame.Text)
+            new OpponentLostLifeConditionGame().Set(game, you, condition, met: true);
         else if (condition == JoinedConditionGame.Desert)
             game.Place(you, "Sunscorched Desert", ZoneType.Graveyard);
         else if (TapStatus(condition) is { } tapped)
@@ -158,6 +160,11 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (condition == OpponentLostLifeConditionGame.Text)
+        {
+            Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost), 1), frame.If);
+            return;
+        }
         if (condition == JoinedConditionGame.Desert)
         {
             Assert.Equal(ConditionPhrases.Condition(condition, card: null), frame.If);

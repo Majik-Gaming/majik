@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cabaretti Charm	hash	d238ceab16162e81	
+Cabaretti Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G}{W} Instant
+Cabaretti Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Cabaretti Charm deals damage equal to the number of creatures you control to target creature or planeswalker|spell-instruction~Creatures you control get +1/+1 and gain trample until end of turn|fixed-creature-token-spell~Create two 1/1 green and white Citizen creature tokens)	Choose one — • Cabaretti Charm deals damage equal to the number of creatures you control to target creature or planeswalker. • Creatures you control get +1/+1 and gain trample until end of turn. • Create two 1/1 green and white Citizen creature tokens.

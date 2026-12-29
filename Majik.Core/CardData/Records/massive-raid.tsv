@@ -1,0 +1,4 @@
+card	line	proved by	text
+Massive Raid	hash	7afcecdc260e2c0e	
+Massive Raid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Instant
+Massive Raid	1	family:spell-instruction(damage;Massive Raid deals damage to any target equal to the number of creatures you control)	Massive Raid deals damage to any target equal to the number of creatures you control.

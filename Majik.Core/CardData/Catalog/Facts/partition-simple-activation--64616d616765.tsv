@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	damage	Baseline	passed	SimpleActivationProofTests.CountedDamageAcrossSeats	-
+simple-activation	damage	ControlChange	passed	SimpleActivationProofTests.CountedDamageAcrossSeats	-
+simple-activation	damage	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	damage	ThreeSeats	passed	SimpleActivationProofTests.CountedDamageAcrossSeats	-
+simple-activation	damage	Replacement	passed	SimpleActivationProofTests.CountedDamageCanBePrevented	-
+simple-activation	damage	Copy	passed	SimpleActivationProofTests.CountedDamageAcrossSeats	-

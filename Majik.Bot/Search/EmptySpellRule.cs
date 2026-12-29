@@ -86,6 +86,7 @@ internal static class EmptySpellRule
         if (Majik.Core.Players.Agents.BotPolicies.HoldUnmetGraveyardCast.GainsNothing(ctx, card, definition)) return true;
         if (CastJudge.WaitsForAttackProtection(ctx, card, definition)) return true;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)) return true;
+        if (CountedDamageWorth.HoldsSpell(ctx, card, definition)) return true;
         // A change that ends in cleanup waits for its moment, by the rule both bots share. A cast trigger may still pay for it,
         // unless what is judged below holds it.
         if (TurnChangePolicy.HoldsSpell(definition, card, self, ctx, out var emptyChange)

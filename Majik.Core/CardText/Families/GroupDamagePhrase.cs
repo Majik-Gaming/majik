@@ -25,6 +25,8 @@ internal static class GroupDamagePhrase
         else if (words.EndsWith(EachOpponent, StringComparison.Ordinal))
             (players, words) = (DamagedPlayers.Opponents, words[..^EachOpponent.Length]);
 
+        if (!words.Contains(Join, StringComparison.Ordinal))
+            return ReadPart(words) is { } whole ? (whole, players) : null;
         ObjectFilter? filter = null;
         var parts = words.Split(Join);
         for (var i = 0; i < parts.Length; i++)

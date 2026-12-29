@@ -200,6 +200,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>
     internal virtual Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>The damage instruction whose amount is fixed by this effect on resolution (CR 608.2h).</summary>
+    internal virtual DealDamage? CountedDamage() => null;
+
+    /// <summary>The counted damage dealt to the target in <paramref name="slot"/>: this instruction, or one of its ordered steps.</summary>
+    internal virtual WhereX? CountedDamageAt(int slot) => null;
+
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
 

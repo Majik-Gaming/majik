@@ -1,0 +1,63 @@
+# Spells and abilities deal damage based on what they count as they resolve.
+Armed Response
+Barret Wallace
+Cabaretti Charm
+Cat-Gator
+Consuming Corruption
+Coordinated Maneuver
+Cyclops Electromancer
+Dáin of the Ancient Halls
+Earth Tremor
+Eivor, Battle-Ready
+Feedback Bolt
+Fire Dragon
+Firefist Adept
+Foundry Champion
+Gempalm Incinerator
+Go Ninja Go
+Goblin War Strike
+Ground Assault
+Gruesome Scourger
+Harpoon Sniper
+Harsh Sustenance
+Honden of Infinite Rage
+Immolating Gyre
+Ire of Kaminari
+Jet, Freedom Fighter
+Kessig Malcontents
+Lotleth Giant
+Massive Raid
+Meria's Outrider
+Mob Justice
+Munitions Expert
+Murasa Pyromancer
+Ossuary Rats
+Outflank
+Outnumber
+Profane Prayers
+Reclusive Artificer
+Rockslide Ambush
+Ruination Rioter
+Rumbling Rockslide
+Runebound Wolf
+Scrapyard Salvo
+Seismic Strike
+Skred
+Smaug the Magnificent
+Spawn of Thraxes
+Spiraling Embers
+Spire Barrage
+Spitting Earth
+Stensia Banquet
+Stonefury
+Tajuru Archer
+Tendrils of Corruption
+Thundercloud Shaman
+Thundering Djinn
+Thundering Sparkmage
+Tribal Flames
+Ultimate Alliance
+Voldaren Ambusher
+Volley Veteran
+Warfire Javelineer
+Warmaker Gunship

@@ -32,6 +32,7 @@ public class ThreeSeatTargetedDamageActivationTests
     [Theory]
     [ThreeSeatCase("Deadeye Duelist", 2, Target, "1", 1)]
     [ThreeSeatCase("Razortip Whip", 1, Target, "1", 1)]
+    [ThreeSeatCase("Runebound Wolf", 1, Target, "3R", 1)]
     [ThreeSeatCase("Sorcerer of the Fang", 1, Target, "5B", 2)]
     [ThreeSeatCase("Zealot of the God-Pharaoh", 1, Target, "4R", 2)]
     public async Task OnlyTheTargetedOpponentIsDealtDamage(string card, string mana, int damage)
