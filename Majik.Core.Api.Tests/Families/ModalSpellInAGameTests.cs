@@ -69,6 +69,14 @@ public sealed class ModalSpellInAGameTests
             foreach (var player in game.Players) game.Place(player, "Dryad Arbor");
         if (text.Contains("all Spirits", StringComparison.Ordinal))
             foreach (var player in game.Players) game.Place(player, "Drogskol Shieldmate");
+        if (text.Contains("target Cleric", StringComparison.Ordinal))
+            foreach (var player in game.Players)
+            {
+                game.Place(player, "Soul Warden");
+                game.Place(player, "Soul Warden", ZoneType.Graveyard);
+            }
+        if (text.Contains("artifacts with mana value", StringComparison.Ordinal))
+            game.Place(game.Bob, "Dreamstone Hedron");
 
         if (several)
         {

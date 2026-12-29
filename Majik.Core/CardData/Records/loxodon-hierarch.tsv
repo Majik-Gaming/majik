@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loxodon Hierarch	hash	38d95bc40e35690b	
+Loxodon Hierarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Elephant Cleric 4/4
+Loxodon Hierarch	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.
+Loxodon Hierarch	2	family:simple-activation(regenerate;{G}{W}%2C Sacrifice this creature: Regenerate each creature you control.)	{G}{W}, Sacrifice this creature: Regenerate each creature you control.

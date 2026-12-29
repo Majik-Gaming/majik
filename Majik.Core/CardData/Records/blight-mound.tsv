@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blight Mound	hash	21648da4d4be2a4b	
+Blight Mound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Blight Mound	1	family:static-bonus(of attacking_Pests_you_control +1/+0 menace)	Attacking Pests you control get +1/+0 and have menace.
+Blight Mound	2	family:triggered(watched-event;Whenever a nontoken creature you control dies^ create a 1/1 black and green Pest creature token with "When this token dies^ you gain 1 life.")	Whenever a nontoken creature you control dies, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."

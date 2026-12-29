@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mad Auntie	hash	2f1767806bfac97f	
+Mad Auntie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Goblin Shaman 2/2
+Mad Auntie	1	family:static-bonus(of other_Goblin_creatures_you_control +1/+1)	Other Goblin creatures you control get +1/+1.
+Mad Auntie	2	family:simple-activation(regenerate;{T}: Regenerate another target Goblin.)	{T}: Regenerate another target Goblin.

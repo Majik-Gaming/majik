@@ -1,0 +1,4 @@
+card	line	proved by	text
+Patchwork Gnomes	hash	e325c2b714e3427c	
+Patchwork Gnomes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Gnome 2/1
+Patchwork Gnomes	1	family:simple-activation(regenerate;Discard a card: Regenerate this creature.)	Discard a card: Regenerate this creature.

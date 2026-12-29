@@ -1,0 +1,4 @@
+card	line	proved by	text
+Form a Posse	hash	a3c35e3f150697d8	
+Form a Posse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{W} Sorcery
+Form a Posse	1	family:spell-instruction(variable-token-batch;create X 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.")	Create X 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."

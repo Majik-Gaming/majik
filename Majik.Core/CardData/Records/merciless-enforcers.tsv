@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merciless Enforcers	hash	bab1c0cb1a241ba9	
+Merciless Enforcers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Mercenary Villain 2/1
+Merciless Enforcers	1	family:combat-keyword(lifelink)	Lifelink
+Merciless Enforcers	2	family:simple-activation(opponent-damage;{3}{B}: This creature deals 1 damage to each opponent.)	{3}{B}: This creature deals 1 damage to each opponent.

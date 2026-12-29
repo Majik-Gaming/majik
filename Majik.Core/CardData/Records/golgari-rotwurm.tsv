@@ -1,0 +1,4 @@
+card	line	proved by	text
+Golgari Rotwurm	hash	a225fa4df971c827	
+Golgari Rotwurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Creature — Zombie Wurm 5/4
+Golgari Rotwurm	1	family:simple-activation(lose-life;{B}%2C Sacrifice a creature: Target player loses 1 life.)	{B}, Sacrifice a creature: Target player loses 1 life.

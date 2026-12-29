@@ -1,0 +1,6 @@
+card	line	proved by	text
+Diregraf Captain	hash	7ceb47aa607578cf	
+Diregraf Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Zombie Soldier 2/2
+Diregraf Captain	1	family:combat-keyword(deathtouch)	Deathtouch
+Diregraf Captain	2	family:static-bonus(of other_Zombie_creatures_you_control +1/+1)	Other Zombie creatures you control get +1/+1.
+Diregraf Captain	3	family:triggered(watched-event;Whenever another Zombie you control dies^ target opponent loses 1 life.)	Whenever another Zombie you control dies, target opponent loses 1 life.

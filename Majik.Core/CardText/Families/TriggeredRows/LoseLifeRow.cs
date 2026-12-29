@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -7,6 +8,23 @@ namespace Majik.Core.CardText.Families;
 internal sealed class LoseLifeRow : TriggerInstructionRow
 {
     internal override string Id => "lose-life";
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.LoseLife),
+        InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger,
+        ["you lose ", "each opponent loses ", "target player loses ", "target opponent loses ", "that player loses ", "they lose "]);
+
+    internal override bool MatchesExposed(EffectDef effect) => Matches(effect)
+        || effect is EffectDef.LoseLife { Who: LifeLosers.Target, Amount: QuantityDef.Fixed { Value: > 0 } };
+
+    internal override int? TargetSlot(EffectDef effect) =>
+        effect is EffectDef.LoseLife { Who: LifeLosers.Target } loss ? loss.Slot : null;
+
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        effect is EffectDef.LoseLife { Who: LifeLosers.Target }
+            ? targets is [var target] && LoseLifeEffectFamily.IsPlayer(target)
+            : base.Takes(effect, targets);
+
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        session.Read<EffectDef.LoseLife>(NodeKind.Effect, phrase with { AsStep = true, Text = SliceInfo.Lower(phrase.Text) });
     internal override bool Records(EffectDef effect) => effect is EffectDef.LoseLife;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.LoseLife
         { Who: LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.ThatPlayer, Amount: QuantityDef.Fixed { Value: > 0 } };

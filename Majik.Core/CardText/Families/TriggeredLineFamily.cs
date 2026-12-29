@@ -553,8 +553,12 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         // CR 201.5a: a quote has its own bearer. Its self references are not the outer trigger's.
         var quote = QuotedAbility.OpeningOf(printed);
         var outside = stated < 0 ? quote : quote < 0 ? stated : Math.Min(stated, quote);
+        var close = outside >= 0 && outside == quote ? printed.LastIndexOf(printed[quote]) : -1;
         var line = outside < 0 ? SelfReference.Normalise(printed, card)
-            : SelfReference.Normalise(printed[..outside], card) + printed[outside..];
+            : close > quote
+                ? SelfReference.Normalise(printed[..quote], card) + printed[quote..(close + 1)]
+                    + SelfReference.Normalise(printed[(close + 1)..], card)
+                : SelfReference.Normalise(printed[..outside], card) + printed[outside..];
         var at = line.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
         if (at < 0) return line == printed ? (line, null) : null;
 

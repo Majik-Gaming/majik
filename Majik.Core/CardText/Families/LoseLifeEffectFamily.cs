@@ -4,8 +4,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"You lose 2 life", "each opponent loses 1 life", "that player loses 1 life", "target player loses 3 life" and "target opponent loses 3 life"
-/// as one instruction of a line of several (CR 119.3, 608.2c; <see cref="OrderedSteps"/>). The frames of a single
-/// instruction have no games for it yet, so it is read only as a step.</summary>
+/// as one instruction of a line of several (CR 119.3, 608.2c; <see cref="OrderedSteps"/>). A frame reads the
+/// same words through its instruction row.</summary>
 public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
 {
     private const string You = "you lose ";
@@ -63,7 +63,7 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         return new(LifeLosers.Target, amount, grammar.DeclareTarget(target));
     }
 
-    private static bool IsPlayer(TargetSpec target) => target == TargetSpec.Player() || target == TargetSpec.Opponent();
+    internal static bool IsPlayer(TargetSpec target) => target == TargetSpec.Player() || target == TargetSpec.Opponent();
 
     private static QuantityDef? Amount(Phrase phrase, IGrammar grammar, string words) =>
         grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = words });

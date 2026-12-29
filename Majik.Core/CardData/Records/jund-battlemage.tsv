@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jund Battlemage	hash	c36b30808ed08e1a	
+Jund Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Shaman 2/2
+Jund Battlemage	1	family:simple-activation(lose-life;{B}%2C {T}: Target player loses 1 life.)	{B}, {T}: Target player loses 1 life.
+Jund Battlemage	2	family:simple-activation(creature-token;{G}%2C {T}: Create a 1/1 green Saproling creature token.)	{G}, {T}: Create a 1/1 green Saproling creature token.

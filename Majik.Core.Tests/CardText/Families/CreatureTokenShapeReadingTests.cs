@@ -29,6 +29,7 @@ public sealed class CreatureTokenShapeReadingTests
     [InlineData("Create an 8/8 blue Octopus creature token.")]
     [InlineData("Create a 1/1 white Spirit enchantment creature token with lifelink and double strike.")]
     [InlineData("Create a 3/3 colorless Phyrexian Golem artifact creature token.")]
+    [InlineData("Create a 1/1 white Soldier creature token with \"This token can't block.\"")]
     public void EachShapeIsReadAndPrintsBackExactly(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", OracleText = text };
@@ -40,7 +41,7 @@ public sealed class CreatureTokenShapeReadingTests
     [Theory]
     [InlineData("Create X 1/1 white Soldier creature tokens.")]
     [InlineData("Create a 1/1 white Soldier creature token for each creature you control.")]
-    [InlineData("Create a 1/1 white Soldier creature token with \"This token can't block.\"")]
+    [InlineData("Create a 1/1 white Soldier creature token with \"This token can't block.\".")]
     [InlineData("Create a 1/1 white Soldier creature token named Bob.")]
     [InlineData("Create a legendary 1/1 white Soldier creature token.")]
     [InlineData("Create a token that's a copy of target creature.")]
@@ -67,14 +68,13 @@ public sealed class CreatureTokenShapeReadingTests
     public void EveryOtherWordingStaysUnread(string text) =>
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Sorcery", OracleText = text }, text));
 
-    // The node reader refuses these itself: a caller other than the spell family does not compare what prints back. An ability in
-    // quotes that the older shape has is not read on a wider one.
+    // A caller other than the spell family does not compare what prints back.
     [Theory]
     [InlineData("create a 8/8 blue Octopus creature token")]
     [InlineData("create an 1/1 blue Octopus creature token")]
     [InlineData("create a 1/1 white, blue and black Soldier creature token")]
     [InlineData("create a 1/1 white Soldier creature token with flying, vigilance")]
-    [InlineData("create a 1/1 colorless Dragon creature token with \"{R}: This token gets +1/+0 until end of turn.\"")]
+    [InlineData("create a 1/1 colorless Dragon creature token with \"{R}: This land gets +1/+0 until end of turn.\"")]
     [InlineData("create a 1/1 red Dragon artifact creature token with \"{R}: This token gets +1/+0 until end of turn.\"")]
     public void TheEffectReaderRefusesWhatItWouldNotPrintBack(string phrase) =>
         Assert.Null(Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(phrase)));

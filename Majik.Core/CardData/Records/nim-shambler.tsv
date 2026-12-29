@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nim Shambler	hash	143453b0ac536ae1	
+Nim Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie 2/1
+Nim Shambler	1	family:self-count-bonus(+1/+0 artifact you control)	This creature gets +1/+0 for each artifact you control.
+Nim Shambler	2	family:simple-activation(regenerate;Sacrifice a creature: Regenerate this creature.)	Sacrifice a creature: Regenerate this creature.

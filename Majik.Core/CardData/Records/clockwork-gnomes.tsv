@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clockwork Gnomes	hash	febb172f45967426	
+Clockwork Gnomes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Gnome 2/2
+Clockwork Gnomes	1	family:simple-activation(regenerate;{3}%2C {T}: Regenerate target artifact creature.)	{3}, {T}: Regenerate target artifact creature.

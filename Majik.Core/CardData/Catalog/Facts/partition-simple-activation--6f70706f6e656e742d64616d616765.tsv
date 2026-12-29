@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	opponent-damage	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	opponent-damage	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	opponent-damage	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	opponent-damage	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	opponent-damage	Replacement	passed	SharedInstructionInAGameTests.ADepartedSourceDealsSimultaneousDamageToEachOpponent	-
+simple-activation	opponent-damage	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

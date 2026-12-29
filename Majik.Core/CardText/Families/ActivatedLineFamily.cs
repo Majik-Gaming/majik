@@ -65,6 +65,13 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     private protected virtual bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>
         words != OwnName && SelfReference.IsWholeReference(words, card);
 
+    /// <summary>Whether "it" in the instruction is the source: a cost names the source, and no cost names another object
+    /// (CR 201.5).</summary>
+    private protected static bool ItIsTheSource(ActivatedAbilityDef frame) =>
+        frame.Costs.Any(cost => cost is CostDef.SacrificeSelf or CostDef.RemoveCounters)
+        && !frame.Costs.Any(cost => cost is CostDef.Sacrifice or CostDef.Discard or CostDef.ReturnPermanents
+            or CostDef.TapPermanents or CostDef.TapTotalPower);
+
     /// <summary>The words of an instruction no effect family prints in an activation: the family that reads them prints
     /// them, or null for the grammar's own words.</summary>
     private protected virtual string? PrintInstruction(EffectDef effect, IRenderer renderer) => null;

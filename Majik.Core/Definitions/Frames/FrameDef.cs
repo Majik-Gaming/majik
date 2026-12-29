@@ -22,6 +22,9 @@ public abstract record FrameDef : AbilityDef, IDefinitionData
     /// <summary>The C# of this ability in a generated Class definition; null for a record with no spelling there.</summary>
     internal virtual string? SourceIn(CardText.DefinitionSourceWriter writer) => null;
 
+    /// <summary>The C# expression for an ability a token is created with (CR 111.3).</summary>
+    internal virtual string? TokenAbilitySourceIn(CardText.DefinitionSourceWriter writer) => null;
+
     /// <summary>Make the runtime ability on the card being built.</summary>
     internal abstract void Materialize(FrameBuildContext context);
 

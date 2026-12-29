@@ -41,21 +41,21 @@ public sealed class RegenerateSelfWriterTests
     }
 
     [Fact]
-    public void ATimingOtherThanAnyTime_HasNoWriter()
+    public void SorceryTimingIsWrittenByTheSharedFrame()
     {
-        var write = () => DefinitionSource.Write(Hand(Regenerate("{1}", timing: TimingDef.Sorcery)));
+        var frame = Regenerate("{1}", timing: TimingDef.Sorcery);
 
-        write.Should().Throw<NotSupportedException>();
+        ((IAbilitySourceWriter)new RegenerateSelfFamily()).TryWriteAbility(frame, "Fixture").Should().BeNull();
+        DefinitionSource.Write(Hand(frame)).Should().Contain("TimingDef.Sorcery");
     }
 
     [Fact]
-    public void ARegenerationWithATapCost_HasNoWriter()
+    public void TheTapCostIsWrittenByTheSharedFrame()
     {
         var withTap = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"), new CostDef.TapSelf()), default,
             new EffectDef.Regenerate(new Affected.ThisObject(null)), TimingDef.AnyTime);
 
-        var write = () => DefinitionSource.Write(Hand(withTap));
-
-        write.Should().Throw<NotSupportedException>();
+        ((IAbilitySourceWriter)new RegenerateSelfFamily()).TryWriteAbility(withTap, "Fixture").Should().BeNull();
+        DefinitionSource.Write(Hand(withTap)).Should().Contain("new CostDef.TapSelf()");
     }
 }

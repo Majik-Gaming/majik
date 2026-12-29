@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormscape Apprentice	hash	facb06973288a413	
+Stormscape Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Wizard 1/1
+Stormscape Apprentice	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.
+Stormscape Apprentice	2	family:simple-activation(lose-life;{B}%2C {T}: Target player loses 1 life.)	{B}, {T}: Target player loses 1 life.

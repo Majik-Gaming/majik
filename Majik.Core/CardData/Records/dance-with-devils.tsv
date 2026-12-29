@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dance with Devils	hash	0c9708ee5f604fdb	
+Dance with Devils	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Dance with Devils	1	family:fixed-creature-token-spell(Create two 1/1 red Devil creature tokens. They have "When this token dies%2C it deals 1 damage to any target.".)	Create two 1/1 red Devil creature tokens. They have "When this token dies, it deals 1 damage to any target."

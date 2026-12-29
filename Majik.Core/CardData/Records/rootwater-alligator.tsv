@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rootwater Alligator	hash	e1323e6d49a049aa	
+Rootwater Alligator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Crocodile 3/2
+Rootwater Alligator	1	family:simple-activation(regenerate;Sacrifice a Forest: Regenerate this creature.)	Sacrifice a Forest: Regenerate this creature.

@@ -1,4 +1,6 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText;
 
@@ -42,6 +44,10 @@ internal static class LineReadingCache
         /// <summary>The spell one mode's words make of a face of a card (<see cref="Families.OneLineSpell"/>).</summary>
         internal Dictionary<(string Name, string Type, string? Cost, string Words), (WholeLineFamily Family, LineReading Reading, Definitions.SpellDef Spell)?>
             OneLines { get; } = [];
+
+        /// <summary>Each quoted token line read against the same bearer, including rejected readings.</summary>
+        internal Dictionary<(string Text, Seq<CardSubtype> Subtypes, string? Name, CardType? ExtraType, bool Legendary, TokenQuoteJoin Join),
+            QuotedAbilityDef?>? TokenQuotes { get; set; }
 
         /// <summary>A modal line's spell after its modes and generated form have been checked.</summary>
         internal Dictionary<LineReading, Definitions.SpellDef?>? ModalDefinitions { get; set; }

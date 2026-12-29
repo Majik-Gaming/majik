@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voracious Vermin	hash	1efdbd060b426b53	
+Voracious Vermin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Rat 2/1
+Voracious Vermin	1	family:triggered(watched-event;When ~ enters^ create a 1/1 black Rat creature token with "This token can't block.")	When this creature enters, create a 1/1 black Rat creature token with "This token can't block."
+Voracious Vermin	2	family:triggered(watched-event;Whenever another creature you control dies^ put a +1/+1 counter on ~.)	Whenever another creature you control dies, put a +1/+1 counter on this creature.

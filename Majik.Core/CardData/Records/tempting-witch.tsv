@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tempting Witch	hash	3fdfa03788183315	
+Tempting Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Warlock 1/3
+Tempting Witch	1	family:food(you;1;this enters)	When this creature enters, create a Food token.
+Tempting Witch	2	family:simple-activation(lose-life;{2}%2C {T}%2C Sacrifice a Food: Target player loses 3 life.)	{2}, {T}, Sacrifice a Food: Target player loses 3 life.

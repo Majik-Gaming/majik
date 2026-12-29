@@ -1,0 +1,4 @@
+card	line	proved by	text
+Village Elder	hash	ac39f404901ec995	
+Village Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Druid 1/1
+Village Elder	1	family:simple-activation(regenerate;{G}%2C {T}%2C Sacrifice a Forest: Regenerate target creature.)	{G}, {T}, Sacrifice a Forest: Regenerate target creature.
