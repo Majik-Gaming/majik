@@ -167,6 +167,14 @@ public abstract record Quantity
                     if (graveyard.IncludesGraveyardCard(scope, index)) count++;
                 return count;
             }
+            if (Selector is ZoneSelector { Zone: Zones.ZoneType.Exile } exile)
+            {
+                var board = scope.View.Board;
+                var count = 0;
+                foreach (var index in board.IndexesIn(Zones.ZoneType.Exile))
+                    if (SourceSelector.Admits(exile.Filter, scope, board.Objects[index])) count++;
+                return count;
+            }
             return Selector.Select(scope).Count;
         }
 

@@ -111,9 +111,6 @@ public sealed class CharacteristicContext
     public IEnumerable<ICard> OpponentsGraveyards => CardsOutsideTheStack(
         Players.Where(p => !ReferenceEquals(p, You)).SelectMany(p => p.Zones.Graveyard.GetCards()));
 
-    public IEnumerable<ICard> CardsYouOwnInExile =>
-        CardsOutsideTheStack(Players.SelectMany(p => p.Zones.Exile.GetCards())).Where(c => ReferenceEquals(c.Owner, You));
-
     private IEnumerable<ICard> CardsOutsideTheStack(IEnumerable<ICard> cards) =>
         _proposedSpell ? cards.Where(card => !ReferenceEquals(card, Self)) : cards;
 
@@ -134,7 +131,11 @@ public sealed class CharacteristicContext
     /// <summary>Read a live count using this object's controller or owner (CR 109.5).</summary>
     internal int Read(Layers.Quantity quantity)
     {
-        var scope = new Effects.LiveScope(Self, You, _layers) { ProposedSpell = _proposedSpell ? Self : null };
+        var scope = new Effects.LiveScope(Self, You, _layers)
+        {
+            ProposedSpell = _proposedSpell ? Self : null,
+            Roster = Players,
+        };
         return _inLayerPass ? Effects.LiveDefinition.EvaluateInPass(quantity, scope) : Effects.LiveDefinition.Evaluate(quantity, scope);
     }
 

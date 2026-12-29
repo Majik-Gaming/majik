@@ -8,6 +8,8 @@ A permanent mana-value filter reads the cost from layer 1. A physical transforme
 
 An effect that reads its controller's commanders uses the current objects of those designated cards, including in hidden zones (CR 109.5, 903.3e). A commander spell contributes its announced mana value, including X. A commander exiled face down has no mana cost (CR 406.3a). An attached power and toughness formula reads the greatest of those values and uses zero when the controller has no commanders (CR 107.2, 202.3e, 613.4c). The view exports the resulting public power and toughness through the ordinary visibility rules.
 
+Live and projected exile selectors give face-down cards no characteristics. They can still count cards by owner, commander designation, or a link to the exiling ability (CR 406.3a, 406.6, 903.3). A seat with permission to look can inspect the physical face. A permitted cast uses the proposed spell's characteristics.
+
 A read made inside a layer pass stops at the layer that settles the characteristic: card types, subtypes and supertypes after layer 4, so a selector of a later layer asks them of the object it is deciding on without running that object's full pass again. Power and toughness are settled by the full pass alone (CR 613.1d, 613.6).
 
 A static animation can add creature types, grant keywords and set fixed base power and toughness in one definition (CR 613.1d, 613.1f, 613.4b). The live service shares a battlefield type pass for that generation. It uses the layer engine's order and carries the recipients chosen in layer 4 through layers 6 and 7b, even if the supplying ability is removed in layer 6 (CR 613.6, 613.8). A face change or copy can change which static ability is present before layer 4.

@@ -1,0 +1,4 @@
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Api.Tests	class	Families.FaceDownExileInAGameTests	-	CR 406.3a: live exile counts and linked reads exclude hidden characteristics
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.FaceDownExileInAGameTests	-	CR 406.3a: projected exile keeps object identity and masks its characteristics
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Api.Tests	class	Families.FaceDownExileInAGameTests	-	CR 406.3a: characteristic and ownership filters agree between live and projected counts
+Majik.Core/CardData/Factories/CracklingDrakeFactory.cs	Majik.Bot.Tests	class	BotHideawayTests	-	CR 406.3a: the bot sees the same public power for either hidden card
