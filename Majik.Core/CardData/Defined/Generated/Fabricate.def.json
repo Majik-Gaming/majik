@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Fabricate", "name": "Fabricate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Artifact"},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

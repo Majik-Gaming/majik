@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardData;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -38,6 +39,12 @@ public sealed class CantGainLife : IReplacementEffect<LifeGainIntent>, IEndOfTur
 
     public LifeGainIntent Replace(LifeGainIntent intent, IReadOnlyList<object> history) =>
         intent with { Amount = 0 };
+
+    /// <summary>A resolving prohibition lasts through cleanup and uses the controller's team relation
+    /// (CR 102.3, 109.5, 119.7, 514.2).</summary>
+    internal static void RegisterThisTurn(Player controller, bool opponentsOnly, ICard? source) =>
+        controller.Replacements?.Register(new CantGainLife(
+            opponentsOnly ? player => ContextOpponents.AreOpposed(controller, player) : null, untilEndOfTurn: true, source: source));
 
     /// <summary>
     /// CR 611.3a — a static "players can't gain life" of <paramref name="source"/>:

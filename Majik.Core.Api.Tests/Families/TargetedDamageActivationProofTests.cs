@@ -26,8 +26,6 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     /// <summary>Cards every line of which a family reads, with a line that has no definition form yet: they stay refused.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Fallen Ferromancer"] = "#353010135 (Project item): infect has no definition form.",
-        ["Vithian Stinger"] = "#353010135 (Project item): unearth has no definition form.",
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TargetedDamageActivationFamily.FamilyName);

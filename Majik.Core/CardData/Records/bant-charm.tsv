@@ -1,4 +1,4 @@
 card	line	proved by	text
 Bant Charm	hash	a5ecca445ec4339c	
-Bant Charm	0	-	{G}{W}{U} Instant
-Bant Charm	1	-	Choose one — • Destroy target artifact. • Put target creature on the bottom of its owner's library. • Counter target instant spell.
+Bant Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Instant
+Bant Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|spell-instruction~Put target creature on the bottom of its owner's library|spell-instruction~Counter target instant spell)	Choose one — • Destroy target artifact. • Put target creature on the bottom of its owner's library. • Counter target instant spell.

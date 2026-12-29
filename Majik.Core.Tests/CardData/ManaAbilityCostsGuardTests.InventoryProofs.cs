@@ -62,6 +62,22 @@ public sealed partial class ManaAbilityCostsGuardTests
         Assert.NotEmpty(CollectMissing([mode], []).Single().Reason);
     }
 
+    [Theory]
+    [InlineData("Tap two untapped Elves you control", "Tap three untapped Elves you control")]
+    [InlineData("Tap an untapped creature you control", "Tap another untapped creature you control")]
+    [InlineData("Sacrifice a Goblin", "Sacrifice a creature")]
+    public void InventoryRequiresThePrintedMaterialPrice(string correct, string wrong)
+    {
+        using var game = new TestGame();
+        var source = game.Game.CreateCard(game.Alice, "Grizzly Bears");
+        TapManaDef Frame(string text) => new(Seq.Of("{G}"), Tap: false, MaterialCost: ReadMaterialPrice(text));
+        var printed = new PrintedLine(1, $"{correct}: Add {{G}}.", LineSection.None, [], null);
+        var mode = Assert.IsType<PrintedMode>(ReadPrintedMode(printed, [source.Name]));
+
+        Assert.Empty(CollectMissing([mode], Frame(correct).FixedAbilities(source, game.Alice)));
+        Assert.Single(CollectMissing([mode], Frame(wrong).FixedAbilities(source, game.Alice)));
+    }
+
     [Fact]
     public void InventoryConsumesOneExactModeOnlyOnce_AndFreeOutputCannotCoverPaidOutput()
     {

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="TargetRequest"/> that registers a
 /// <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> on resolution) reduced to +1/+0,
 /// with a "draw a card" rider sharing the same simple top-of-library draw
-/// the cantrip spells already use (e.g. <see cref="OptFactory"/>'s draw step).
+/// the cantrip spells already use (e.g. <c>Opt</c>'s draw step).
 ///
 /// Card shape comes from the embedded JSON (<c>defiant-strike.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +

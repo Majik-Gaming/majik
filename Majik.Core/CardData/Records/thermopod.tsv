@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thermopod	hash	baa5b0cd81ae2adc	
+Thermopod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Snow Creature — Slug 4/3
+Thermopod	1	family:self-keyword-grant({S};Haste)	{S}: This creature gains haste until end of turn.
+Thermopod	2	family:material-for-mana(Sacrifice a creature: Add {R}.)	Sacrifice a creature: Add {R}.

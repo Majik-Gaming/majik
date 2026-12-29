@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MuddleTheMixture", "name": "Muddle the Mixture",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{U}{U}"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target instant or sorcery spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]}}
+      }]
+    }
+  }]}
+}

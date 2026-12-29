@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Vineweft", "name": "Vineweft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{G}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

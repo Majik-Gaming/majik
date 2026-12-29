@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EtheriumAbomination", "name": "Etherium Abomination",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Horror"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{1}{U}{B}"}]
+  }]}
+}

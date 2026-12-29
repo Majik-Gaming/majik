@@ -1,7 +1,7 @@
 using System.Reflection;
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -24,10 +24,11 @@ public class ImplementedCardNamesTests
     }
 
     [Fact]
-    public void All_IncludesInlineFallbacks()
+    public void NamedDispatchDoesNotIntroduceAnInlineCardRoute()
     {
-        foreach (var name in ImplementedCardNames.InlineFallbackNames)
-            ImplementedCardNames.All.Should().Contain(name);
+        Ratchet.Working.Read("Majik.Core/CardData/NamedCardFactory.cs").Should().NotMatchRegex(
+            @"\bname\s+switch\b|\bnew\s+(?:Creature|Land)\s*\(");
+        Ratchet.Working.Read("Majik.Core/CardData/ImplementedCardNames.cs").Should().NotContain("InlineFallbackNames");
     }
 
     [Fact]
@@ -63,28 +64,19 @@ public class ImplementedCardNamesTests
             ImplementedCardNames.All.Should().Contain(name,
                 $"the fileless JSON card \"{name}\" must remain implemented after its wrapper was deleted");
 
-            // FactoryBackedNames excludes the inline fallbacks (basic lands +
-            // the four vanilla test creatures). A handful of those vanilla
-            // creatures (e.g. Centaur Courser, Grizzly Bears) ALSO have a JSON
-            // file, so they appear in the generated set yet are — as before —
-            // not "factory backed". Only assert factory-backing for the rest.
-            if (!ImplementedCardNames.InlineFallbackNames.Contains(name))
-            {
-                ImplementedCardNames.FactoryBackedNames.Should().Contain(name,
-                    $"\"{name}\" is data-driven (not an inline fallback) so it stays factory-backed");
-            }
+            ImplementedCardNames.FactoryBackedNames.Should().Contain(name);
         }
     }
 
     /// <summary>
     /// The implemented-name set is exactly the union of: the reflected
     /// <c>[CardName]</c> attribute names, the generated fileless JSON names,
-    /// and the inline fallbacks — with no double-counting. This pins the
+    /// and the packed definitions. This pins the
     /// total so a future wrapper deletion that forgets to feed the JSON name
     /// in (or a generator regression) is caught.
     /// </summary>
     [Fact]
-    public void All_Equals_AttributeNames_Plus_JsonNames_Plus_Inline()
+    public void All_Equals_Compiled_Json_And_Packed_Registration_Names()
     {
         var expected = new HashSet<string>(System.StringComparer.Ordinal);
         expected.UnionWith(NamedCardFactory.PackedNames);
@@ -96,13 +88,12 @@ public class ImplementedCardNamesTests
             }
         }
         foreach (var n in NamedCardFactory.GeneratedJsonCardNames) expected.Add(n);
-        foreach (var n in ImplementedCardNames.InlineFallbackNames) expected.Add(n);
 
         // A set comparison: BeEquivalentTo on 10 000 names matched them one by
         // one and took seconds (#5245). The set holds no duplicate.
         var all = ImplementedCardNames.All;
-        all.Except(expected).Should().BeEmpty("every implemented name is an attribute, JSON or inline name");
-        expected.Except(all).Should().BeEmpty("every attribute, JSON and inline name is implemented");
+        all.Except(expected).Should().BeEmpty("every implemented name has a registration");
+        expected.Except(all).Should().BeEmpty("every registered name is implemented");
         all.Count.Should().Be(expected.Count);
     }
 }

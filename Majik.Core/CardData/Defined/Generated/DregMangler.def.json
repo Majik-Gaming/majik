@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DregMangler", "name": "Dreg Mangler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Plant", "Zombie"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{3}{B}{G}"}
+    ]
+  }]}
+}

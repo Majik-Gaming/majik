@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ChainedThroatseeker", "name": "Chained Throatseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Infect"},
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": "YouHavePoison"
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

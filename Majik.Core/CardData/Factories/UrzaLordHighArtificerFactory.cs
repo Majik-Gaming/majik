@@ -75,7 +75,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Agent prompt for which artifact to tap</b>: the mana cost falls
 ///   back to the first eligible untapped artifact deterministically. Agents
 ///   may pre-set <see cref="TapAnotherUntappedArtifactCost.Target"/>. Same
-///   posture as <see cref="SpringleafDrumFactory"/>'s creature tap.
+///   posture as <c>Springleaf Drum</c>'s creature tap.
 /// - <b>Live TriggerManager wiring on the single-arg path</b>: the ETB
 ///   trigger is attached structurally for shape inspection; the runtime
 ///   overload registers it on the supplied <see cref="TriggerManager"/> so

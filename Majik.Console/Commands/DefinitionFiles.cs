@@ -12,6 +12,8 @@ internal sealed partial class DefinitionFiles(string folder, DefinitionForm form
 {
     internal readonly record struct Existing(string Name, string Path, byte[] Bytes);
 
+    internal DefinitionForm Form => form;
+
     internal string PathOf(string key) => Path.Combine(folder, key + DefinitionOutput.Suffix(form));
     internal byte[] Write(GeneratedCard card) => DefinitionOutput.Bytes(card, form);
 

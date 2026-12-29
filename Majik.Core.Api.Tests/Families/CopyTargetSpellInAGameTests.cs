@@ -449,8 +449,7 @@ public sealed class CopyTargetSpellInAGameTests
 
     private static TestGame WithCopier(int seats, string name)
     {
-        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(name)!,
-            typeof(CopyTargetSpellInAGameTests));
+        var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(name)!);
         generated.Card.Should().NotBeNull("{0}'s exact printed copy instruction has a writable definition", name);
         var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
         return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null,

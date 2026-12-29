@@ -1,18 +1,14 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -26,14 +22,12 @@ namespace Majik.Core.Tests.CardData;
 /// Coverage:
 /// - Identity (name, type, cost, colour) + NamedCardFactory dispatch.
 /// - Structural Storm trigger attached (CR 702.40).
-/// - Mill 3 resolves against the chosen target player.
 /// - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
 public class BrainFreezeTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
 
     // ---------------------------------------------------------------
     // Identity / dispatch
@@ -101,36 +95,4 @@ public class BrainFreezeTests
         cond.Matches(new SpellCastEvent(otherSpell), trigger).Should().BeFalse();
     }
 
-    // ---------------------------------------------------------------
-    // Mill resolution
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void BuildDefinition_TargetPlayer_MillsThree()
-    {
-        // Seed Bob's library with 5 cards so we can verify exactly 3 mill.
-        for (int i = 0; i < 5; i++)
-        {
-            var c = new Instant($"Junk{i}", "{U}");
-            _game.Place(_bob, c, ZoneType.Library);
-        }
-
-        var def = BrainFreezeFactory.BuildDefinition(targetResolver: raw => raw);
-
-        def.TargetRequests.Should().HaveCount(1);
-        def.TargetRequests[0].Description.Should().Be("target player");
-        def.Modes.Should().BeEmpty();
-        def.HasVariableX.Should().BeFalse();
-
-        // Drive resolution with Bob as the chosen target.
-        var effects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: new IReadOnlyList<object>[] { new object[] { _bob } },
-            Mana: PaymentPlan.Empty));
-
-        foreach (var e in effects) e.Execute();
-
-        _bob.Zones.Library.Count.Should().Be(2);
-        _bob.Zones.Graveyard.Count.Should().Be(3);
-    }
 }

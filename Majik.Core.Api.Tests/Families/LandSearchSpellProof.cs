@@ -63,6 +63,14 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
         var (partition, quality, word) = (parts[0], parts[1], string.Join(';', parts[2..]));
         LineReading With(string to, string finds, string called) => node with { Parameters = $"{to};{finds};{called}" };
 
+        if (partition == LandSearchSpellFamily.Top)
+        {
+            yield return With(partition, quality == "creature" ? "artifact" : "creature", word);
+            yield return With(partition, quality,
+                $"{parts[2]};{(parts[3].StartsWith("private ", StringComparison.Ordinal) ? "that card" : "private that card")}");
+            yield break;
+        }
+
         foreach (var other in new[] { LandSearchSpellFamily.Battlefield, LandSearchSpellFamily.Tapped, LandSearchSpellFamily.Hand })
             if (other != partition)
                 yield return With(other, quality, word);
@@ -78,6 +86,8 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
     internal static void Stock(TestGame game, Player player)
     {
         foreach (var name in LandSearchActivationProof.Lands) game.Place(player, name, ZoneType.Library);
+        foreach (var name in new[] { "Opt", "Wrath of God", "Grizzly Bears", "Pacifism", "Ornithopter", "Jace Beleren" })
+            game.Place(player, name, ZoneType.Library);
     }
 
     /// <summary>Casts by <paramref name="cast"/> and resolves, and judges the search by <paramref name="reading"/>: the
@@ -89,6 +99,13 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
             .Select(p => (Player: p, Library: p.Zones.Library.GetCards().ToArray())).ToArray();
         var shuffled = game.Record<LibraryShuffledEvent>();
         var revealed = game.Record<CardRevealedEvent>();
+        var tops = new List<ICard>();
+        var parts = reading.Parameters.Split(';');
+        if (parts[0] == LandSearchSpellFamily.Top)
+            game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+            {
+                if (e.Player == you && e.Player.Zones.Library.CardsView is [var first, ..]) tops.Add(first);
+            });
         var seen = game.Script(you).LibraryPicksSeen.Count;
         var picked = new List<ICard>();
         LandSearchActivationProof.TakeTheFirst(game, you, Count(reading), picked);
@@ -102,9 +119,11 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
 
         Judge(reading, you, library, [.. game.Script(you).LibraryPicksSeen.Skip(seen).Select(p => p.Candidates)], picked);
         shuffled.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
-        // "Reveal it, put it into your hand": to every player (CR 701.20a). A land put onto the battlefield is not revealed.
-        revealed.Select(r => r.Card).Should().Equal(reading.Parameters.Split(';')[0] == LandSearchSpellFamily.Hand ? picked : []);
+        var shows = parts[0] is LandSearchSpellFamily.Hand or LandSearchSpellFamily.Split
+            || parts[0] == LandSearchSpellFamily.Top && !parts[3].StartsWith("private ", StringComparison.Ordinal);
+        revealed.Select(r => r.Card).Should().Equal(shows ? picked : []);
         revealed.Should().OnlyContain(r => r.Player == you && r.From == ZoneType.Library && r.Viewers == null);
+        if (parts[0] == LandSearchSpellFamily.Top) tops.Should().Equal(picked);
         foreach (var other in others) other.Player.Zones.Library.GetCards().Should().Equal(other.Library);
     }
 
@@ -118,12 +137,25 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
     {
         var parts = reading.Parameters.Split(';');
         var (partition, quality) = (parts[0], parts[1]);
+        if (partition == LandSearchSpellFamily.Top)
+        {
+            var types = quality.Split(" or ", StringSplitOptions.None);
+            var permitted = quality == "card" ? library : library.Where(name =>
+                types.Intersect(EmbeddedCardRepository.Shared.GetByName(name)!.TypeLine.Split(' '),
+                    StringComparer.OrdinalIgnoreCase).Any()).ToArray();
+            asked.Should().ContainSingle().Which.Select(card => card.Name).Should().Equal(permitted);
+            you.Zones.Library.GetCards().First().Should().BeSameAs(picked.Should().ContainSingle().Which);
+            you.Zones.Library.GetCards().Select(card => card.Name).Should().BeEquivalentTo(library);
+            return;
+        }
+
         var (count, shared) = LandSearchActivationProof.HowMany(parts, 2);
         LandSearchActivationProof.Offered(quality, count, shared, library, asked, picked);
         you.Zones.Library.GetCards().Should().HaveCount(library.Count - picked.Count);
-        foreach (var card in picked)
+        for (var i = 0; i < picked.Count; i++)
         {
-            if (partition == LandSearchSpellFamily.Hand)
+            var card = picked[i];
+            if (partition == LandSearchSpellFamily.Hand || partition == LandSearchSpellFamily.Split && i == 1)
             {
                 card.Zone.Should().Be(ZoneType.Hand);
                 you.Zones.Hand.GetCards().Should().Contain(card);
@@ -133,7 +165,7 @@ public sealed class LandSearchSpellProof : WholeLineProof<LandSearchSpellFamily>
             var found = card.Should().BeAssignableTo<Permanent>().Which;
             found.Zone.Should().Be(ZoneType.Battlefield);
             found.Controller.Should().BeSameAs(you);
-            found.IsTapped.Should().Be(partition == LandSearchSpellFamily.Tapped);
+            found.IsTapped.Should().Be(partition is LandSearchSpellFamily.Tapped or LandSearchSpellFamily.Split);
         }
     }
 }

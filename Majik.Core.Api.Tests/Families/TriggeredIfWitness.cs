@@ -44,6 +44,7 @@ internal static partial class TriggeredIfWitness
     internal const string Kicked = "it was kicked";
 
     public static bool Knows(string condition) =>
+        NoManaSpentConditionGame.IsWording(condition) ||
         condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
@@ -160,6 +161,11 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (NoManaSpentConditionGame.IsWording(condition))
+        {
+            Assert.Equal(new ConditionDef.NoManaSpentOnTriggeringSpell(condition.EndsWith("that spell", StringComparison.Ordinal)), frame.If);
+            return;
+        }
         if (condition == OpponentLostLifeConditionGame.Text)
         {
             Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost), 1), frame.If);

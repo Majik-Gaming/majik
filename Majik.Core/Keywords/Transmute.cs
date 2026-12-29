@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
@@ -27,6 +28,10 @@ public static class Transmute
     /// <paramref name="costs"/> and discarding the card.
     /// <paramref name="label"/> is the keyword as printed.</summary>
     public static ActivatedAbility Build(ICard card, Player owner, IReadOnlyList<ICost> costs, string label)
+        => Build(card, owner, costs, label, definition: null);
+
+    internal static ActivatedAbility Build(
+        ICard card, Player owner, IReadOnlyList<ICost> costs, string label, ZoneKeywordDef? definition)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
@@ -48,6 +53,7 @@ public static class Transmute
             Label = label,
             KeywordName = Keyword,
             ActivatedFrom = ZoneType.Hand,
+            Definition = definition,
         };
     }
 

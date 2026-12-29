@@ -113,12 +113,10 @@ public sealed class ProliferateActivationPolicyTests
     [Fact]
     public void WithoutACardCost_AnyChoiceIsWorthIt()
     {
-        var bastion = KarnsBastionFactory.Create(_alice);
-        _game.Place(_alice, bastion);
-        var ability = bastion.Abilities.OfType<ActivatedAbility>().Single(ProliferateActivationPolicy.OnlyProliferates);
+        var bastion = _game.Place(_alice, "Karn's Bastion");
+        var ability = bastion.Abilities.OfType<ActivatedAbility>().Single();
         Creature(_alice, "Grown", CounterType.PlusOnePlusOne);
 
-        ProliferateActivationPolicy.WorthActivating(ability, _alice, Players).Should().BeTrue(
-            "Karn's Bastion pays mana and a tap, not a card");
+        InstructionWorth.ActivationGain(ability, _game.Context(_alice)).Should().BePositive();
     }
 }

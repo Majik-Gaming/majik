@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoldveinPick", "name": "Goldvein Pick",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Equipped"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

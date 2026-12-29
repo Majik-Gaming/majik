@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HeapGate", "name": "Heap Gate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Gate"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "TapPermanents", "noun": "Gate", "count": 1}
+        ],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

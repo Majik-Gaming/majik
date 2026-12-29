@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   independently, CR 613) plus lifelink and can't-be-blocked.
 /// - <b>"Can't be blocked" (blue clause)</b> via a predicate-mode
 ///   <c>RuleEffects.Cant</c> — same combat-restriction surface
-///   as <see cref="BlightedAgentFactory"/>, but the predicate gates on
+///   as <c>Blighted Agent</c>, but the predicate gates on
 ///   "is the enchanted creature AND is currently blue" so the restriction
 ///   tracks re-attachment and colour changes (CR 509.1c).
 ///

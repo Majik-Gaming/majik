@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "KembasLegion", "name": "Kemba's Legion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Soldier"], "power": 4,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "RuleEffects.BlockPermission", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": {"$type": "CountOf",
+          "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Equipment"},
+            "IsAttachedToTheSource"
+          ]}}
+        }}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

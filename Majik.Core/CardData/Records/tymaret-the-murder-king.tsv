@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tymaret, the Murder King	hash	63b78ad61bdc442e	
+Tymaret, the Murder King	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Legendary Creature — Zombie Warrior 2/2
+Tymaret, the Murder King	1	family:targeted-damage-activation(player;{1}{R}%2C Sacrifice another creature: Tymaret deals 2 damage to target player or planeswalker.)	{1}{R}, Sacrifice another creature: Tymaret deals 2 damage to target player or planeswalker.
+Tymaret, the Murder King	2	family:zone-ability(graveyard;{1}{B};Sacrifice a creature)	{1}{B}, Sacrifice a creature: Return this card from your graveyard to your hand.

@@ -107,7 +107,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
-        "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
+        "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
         "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Blightwidow", "name": "Blightwidow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Spider"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

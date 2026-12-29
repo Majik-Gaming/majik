@@ -62,6 +62,8 @@ internal class ObjectCostSelection
 
     public ObjectCostAction Action { get; }
     public int Count { get; }
+    internal ObjectFilter? ProjectedSacrificeFilter =>
+        Action == ObjectCostAction.Sacrifice && _legacy is null && !HasGroupConditions ? _filter : null;
     internal bool Matches(ObjectFilter filter, int count, ICard? source, ObjectCostGroup? group) =>
         _legacy is null && _filter == filter && Count == count && ReferenceEquals(Source, source)
         && (group is null ? !HasGroupConditions : _group == group);

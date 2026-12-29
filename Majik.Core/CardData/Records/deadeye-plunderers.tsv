@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deadeye Plunderers	hash	9b1b9c5cb3c50937	
+Deadeye Plunderers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Creature — Human Pirate 3/3
+Deadeye Plunderers	1	family:self-count-bonus(+1/+1 artifact you control)	This creature gets +1/+1 for each artifact you control.
+Deadeye Plunderers	2	family:simple-activation(predefined-tokens;{2}{U}{B}: Create a Treasure token.)	{2}{U}{B}: Create a Treasure token.

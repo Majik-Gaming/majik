@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Simulation;
 using Majik.TestSupport;
@@ -71,7 +72,7 @@ public sealed class TextProgramPoolGuardTests(ITestOutputHelper output)
     public void EveryTextLineOfThePool_IsBuiltAgainAsTheSameAbility_AndSelectedOnEveryRoute()
     {
         using var game = new TestGame();
-        var bearer = (Card)game.Place(game.Alice, "Grizzly Bears");
+        var bearer = game.Place(game.Alice, new Creature("Text program bearer", "{1}{G}", 2, 2, subtypes: [CardSubtype.Bear]));
         var census = new Census();
         var lines = 0;
         // Every line of the pool the binder reads, implemented or not: the binder is the one builder of them.

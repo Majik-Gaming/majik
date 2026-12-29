@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gilded Assault Cart	hash	76cf3d32f8260ee2	
+Gilded Assault Cart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Artifact — Vehicle 5/1
+Gilded Assault Cart	1	family:combat-keyword(trample)	Trample
+Gilded Assault Cart	2	family:crew(2)	Crew 2
+Gilded Assault Cart	3	family:zone-ability(graveyard;Sacrifice two Treasures)	Sacrifice two Treasures: Return this card from your graveyard to your hand.

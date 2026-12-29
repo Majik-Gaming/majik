@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Opt", "name": "Opt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

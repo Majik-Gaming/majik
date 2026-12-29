@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thrummingbird	hash	ea5b4327997d05ed	
+Thrummingbird	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Phyrexian Bird Horror 1/1
+Thrummingbird	1	family:combat-keyword(flying)	Flying
+Thrummingbird	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ proliferate.)	Whenever this creature deals combat damage to a player, proliferate.

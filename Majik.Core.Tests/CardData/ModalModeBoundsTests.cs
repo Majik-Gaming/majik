@@ -34,13 +34,6 @@ public class ModalModeBoundsTests
             .Should().Equal(1, 3);
 
     [Fact]
-    public void KolaghansCommand_ChoosesExactlyTwo()
-    {
-        var def = KolaghansCommandFactory.BuildDefinition(_alice, o => o, new[] { _alice, _bob });
-        (def.MinModes, def.MaxModes).Should().Be((2, 2));
-    }
-
-    [Fact]
     public void AtarkasCommand_ChoosesExactlyTwo()
     {
         var def = AtarkasCommandFactory.BuildDefinition(_alice, new[] { _alice, _bob });

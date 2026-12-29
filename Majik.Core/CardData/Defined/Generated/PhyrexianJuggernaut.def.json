@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PhyrexianJuggernaut", "name": "Phyrexian Juggernaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Juggernaut"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}, {"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Huatli's Raptor	hash	40ab8cc17b652acf	
-Huatli's Raptor	0	-	{G}{W} Creature — Dinosaur 2/3
+Huatli's Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Dinosaur 2/3
 Huatli's Raptor	1	family:combat-keyword(vigilance)	Vigilance
-Huatli's Raptor	2	-	When this creature enters, proliferate.
+Huatli's Raptor	2	family:proliferate(you;1;this enters)	When this creature enters, proliferate.

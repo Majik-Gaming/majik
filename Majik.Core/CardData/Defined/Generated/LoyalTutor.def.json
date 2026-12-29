@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LoyalTutor", "name": "Loyal Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Planeswalker"},
+      "to": "TopAfterShuffle"
+    }}
+  }]}
+}

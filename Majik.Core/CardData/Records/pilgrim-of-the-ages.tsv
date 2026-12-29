@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pilgrim of the Ages	hash	8f94c667964febb6	
+Pilgrim of the Ages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 2/1
+Pilgrim of the Ages	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic Plains card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.
+Pilgrim of the Ages	2	family:zone-ability(graveyard;{6})	{6}: Return this card from your graveyard to your hand.

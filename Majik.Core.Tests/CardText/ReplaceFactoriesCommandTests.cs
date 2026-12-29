@@ -76,14 +76,6 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
     }
 
     [Fact]
-    public void AnInlineFallbackName_IsRefused()
-    {
-        var card = Fixture(ImplementedCardNames.InlineFallbackNames[0], "ZzMountain");
-
-        Assess([card], claims: []).Single().Reasons.Should().Contain(r => r.Contains("inline fallback"));
-    }
-
-    [Fact]
     public void Apply_WritesTheGeneratorsBytes_RemovesTheCardsFiles_AndASecondRunChangesNothing()
     {
         var card = FactoryWithData("Balduvian Bears", "BalduvianBearsFactory");
@@ -95,7 +87,7 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
         Directory.GetFiles(_root, "balduvian-bears.json", SearchOption.AllDirectories).Should().BeEmpty();
         var generated = Path.Combine(_root, DefinitionOutput.DirectoryPath, GeneratedDefinitionTestFiles.FileName("BalduvianBears"));
         var fresh = DefinitionGenerator.GenerateReplacing(
-            EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!, typeof(ReplaceFactoriesCommandTests)).Card!;
+            EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!).Card!;
         File.ReadAllBytes(generated).Should().Equal(DefinitionOutput.Bytes(fresh, DefinitionOutput.ActiveForm));
         ReplaceFactoriesCommand.Apply(_root, Assess([card], claims: [])).Should().BeEmpty();
     }
@@ -106,7 +98,7 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
         // Any factory of one card the generator can write: the cards of this route are replaced one slice after another.
         var factory = ReplaceFactoriesCommand.HandWritten().GroupBy(card => card.TypeName).Where(file => file.Count() == 1)
             .Select(file => file.Single()).First(card => EmbeddedCardRepository.Shared.GetByName(card.Card) is { } row
-                && row.Name == card.Card && DefinitionGenerator.GenerateReplacing(row, card.Registration!).Card is not null);
+                && row.Name == card.Card && DefinitionGenerator.GenerateReplacing(row).Card is not null);
         var name = factory.Card;
         var relative = $"Majik.Core/CardData/Factories/{factory.TypeName}.cs";
         var source = File.ReadAllText(Path.Combine(RepositoryRoot(), relative));

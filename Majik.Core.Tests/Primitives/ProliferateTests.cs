@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -85,6 +86,46 @@ public sealed class ProliferateTests(ITestOutputHelper output)
 
         chosen.Should().Contain(new object[] { ownGrown, theirWithered, _alice, _bob });
         chosen.Should().NotContain(new object[] { ownWithered, theirWalker });
+    }
+
+    [Theory]
+    [InlineData("Charge")]
+    [InlineData("Spore")]
+    [InlineData("Oil")]
+    [InlineData("Page")]
+    [InlineData("Quest")]
+    [InlineData("Loyalty")]
+    [InlineData("Shield")]
+    public void Policy_AddsAResourceCounterToItsOwnPermanentOnly(string kind)
+    {
+        var own = OnBattlefield(_alice, "Own", (new CounterType(kind), 1));
+        var theirs = OnBattlefield(_bob, "Theirs", (new CounterType(kind), 1));
+
+        ProliferatePolicy.Choose(_alice, [own, theirs]).Should().Equal(own);
+    }
+
+    [Fact]
+    public void Policy_ValuesEveryKindOfOneRecipientTogether()
+    {
+        var marked = OnBattlefield(_alice, "Marked", (CounterType.Loyalty, 3), (CounterType.Charge, 1));
+        var stunned = OnBattlefield(_alice, "Stunned", (CounterType.PlusOnePlusOne, 1), (CounterType.Stun, 1));
+        var flying = OnBattlefield(_alice, "Flying", (CounterType.Flying, 1));
+        var shrunk = OnBattlefield(_bob, "Shrunk", (CounterType.MinusOneMinusOne, 1), (CounterType.Flying, 1));
+
+        ProliferatePolicy.Choose(_alice, [marked, stunned, flying, shrunk]).Should().Equal(marked, shrunk);
+    }
+
+    [Fact]
+    public void Policy_LetsPoisonDecideForAPlayer()
+    {
+        foreach (var player in new[] { _alice, _bob })
+        {
+            player.AddPoisonCounters(1);
+            player.GainEnergy(2);
+            player.AddCounters(CounterType.Experience, 1);
+        }
+
+        ProliferatePolicy.Choose(_alice, [_alice, _bob]).Should().Equal(_bob);
     }
 
     [Fact]
@@ -182,18 +223,6 @@ public sealed class ProliferateTests(ITestOutputHelper output)
 
     // ── Inventory: every implemented card that prints proliferate ────────────
 
-    /// <summary>The implemented cards whose oracle text prints proliferate.
-    /// Two-way: a newly implemented one must be added here and use the
-    /// primitive; one that stops being implemented must be removed.</summary>
-    private static readonly string[] ImplementedProliferateCards =
-    {
-        "Evolution Sage",
-        "Karn's Bastion",
-        "Sword of Truth and Justice",
-        "Tezzeret's Gambit",
-        "Yawgmoth, Thran Physician",
-    };
-
     [Fact]
     public void EveryImplementedCardThatPrintsProliferate_UsesThePrimitive()
     {
@@ -208,12 +237,22 @@ public sealed class ProliferateTests(ITestOutputHelper output)
         output.WriteLine($"PROLIFERATE cards in the data: {printing.Count}; implemented {implemented.Count}; not implemented {missing.Count}");
         foreach (var name in missing) output.WriteLine($"  not implemented: {name}");
 
-        implemented.Should().Equal(ImplementedProliferateCards,
-            "the list of implemented proliferate cards is current (add a newly implemented one, which must use the primitive)");
-
+        var definitions = GeneratedCardInventory.Entries.ToDictionary(entry => entry.Name, StringComparer.Ordinal);
         var factories = Directory.GetFiles(Path.Combine(RepoRoot(), "Majik.Core", "CardData", "Factories"), "*.cs");
         foreach (var name in implemented)
         {
+            if (definitions.TryGetValue(name, out var generated))
+            {
+                generated.Declaration.Faces.SelectMany(face =>
+                    face.Abilities.Select(ability => ability switch
+                    {
+                        ActivatedAbilityDef activation => activation.Effect,
+                        TriggeredAbilityDef trigger => trigger.Effect,
+                        _ => null,
+                    }).Append(face.Spell?.Effect))
+                    .Any(UsesAction).Should().BeTrue($"{name} uses the shared keyword instruction");
+                continue;
+            }
             var file = factories.FirstOrDefault(f => File.ReadAllText(f).Contains($"[CardName(\"{name}\")]"));
             file.Should().NotBeNull($"{name} is built by a named factory (a JSON-defined card needs a proliferate verb first)");
             File.ReadAllText(file!).Should().Match(
@@ -221,6 +260,13 @@ public sealed class ProliferateTests(ITestOutputHelper output)
                 $"{name} proliferates through the one primitive (CR 701.34)");
         }
     }
+
+    private static bool UsesAction(EffectDef? effect) => effect switch
+    {
+        EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate } => true,
+        EffectDef.Sequence sequence => sequence.Steps.Any(UsesAction),
+        _ => false,
+    };
 
     [Fact]
     public void NoOtherCode_ImplementsProliferate()

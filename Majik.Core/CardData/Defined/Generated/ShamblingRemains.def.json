@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ShamblingRemains", "name": "Shambling Remains",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Zombie", "Horror"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{B}{R}"}
+    ]
+  }]}
+}

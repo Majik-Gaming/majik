@@ -69,8 +69,8 @@ public class MatchEndpointsGameplayTests : IClassFixture<TestMongoFixture>
         var repo = new FakeCardRepoForGameplayTests();
         repo.Add("Forest", "Basic Land — Forest");
         repo.Add("Mountain", "Basic Land — Mountain");
-        repo.Add("Grizzly Bears", "Creature — Bear");
-        repo.Add("Hill Giant", "Creature — Giant");
+        repo.Add("Grizzly Bears", "Creature — Bear", manaCost: "{1}{G}", power: "2", toughness: "2");
+        repo.Add("Hill Giant", "Creature — Giant", manaCost: "{3}{R}", power: "3", toughness: "3");
         return repo;
     }
 
@@ -261,14 +261,14 @@ internal sealed class FakeCardRepoForGameplayTests : ICardRepository
     private readonly Dictionary<string, CardEntity> _cards = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _implemented = new(StringComparer.OrdinalIgnoreCase);
 
-    public void Add(string name, string typeLine)
+    public void Add(string name, string typeLine, string manaCost = "", string? power = null, string? toughness = null)
     {
         _cards[name] = new CardEntity
         {
             Legalities = new Dictionary<string, string> { ["modern"] = "legal" },
             Name = name,
             ScryfallId = Guid.NewGuid().ToString(),
-            ManaCost = "",
+            ManaCost = manaCost, Power = power, Toughness = toughness,
             TypeLine = typeLine,
             Set = "TST",
             CollectorNumber = "1",

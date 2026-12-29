@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BlackMarketTycoon", "name": "Black Market Tycoon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Cat", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardSubtype", "subtype": "Treasure"},
+                "ControlledByYou"
+              ]}
+            }}},
+            "multiplier": 2
+          },
+          "then": {"$type": "DealDamage", "amount": "X", "players": "You", "printedSource": "this creature"},
+          "amountPlacement": "AfterInstruction"
+        }
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

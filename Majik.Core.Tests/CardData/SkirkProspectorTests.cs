@@ -1,11 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Costs;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -28,14 +29,19 @@ namespace Majik.Core.Tests.CardData;
 ///     Prospector prefers sacrificing the other Goblin first (deterministic
 ///     v1 heuristic — saves Prospector for the chain end).
 /// </summary>
-public class SkirkProspectorTests
+public class SkirkProspectorTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+
+    public void Dispose() => _game.Dispose();
+
+    private Creature CreateSource() => (Creature)_game.Place(_alice, "Skirk Prospector");
 
     [Fact]
     public void SkirkProspector_Is_GoblinCreature_1_1_AtCostR()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = CreateSource();
 
         pros.Name.Should().Be("Skirk Prospector");
         pros.ManaCost.Should().Be("{R}");
@@ -63,18 +69,9 @@ public class SkirkProspectorTests
     }
 
     [Fact]
-    public void SkirkProspector_HasExactlyOneManaAbility()
-    {
-        var pros = SkirkProspectorFactory.Create(_alice);
-        pros.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
-        pros.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
-            "mana abilities (CR 605) don't use the activated-ability infrastructure");
-    }
-
-    [Fact]
     public void ManaAbility_CannotActivate_WhenNoGoblinsOnBattlefield()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
+        var pros = _game.Place(_alice, "Skirk Prospector", ZoneType.Hand);
         // Prospector itself NOT on the battlefield yet — no Goblin to sac.
         var mana = pros.Abilities.OfType<ManaAbility>().Single();
         mana.CanActivate().Should().BeFalse(
@@ -84,9 +81,7 @@ public class SkirkProspectorTests
     [Fact]
     public void ManaAbility_CanActivate_WhenSelfIsOnlyGoblin()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(pros);
-        pros.SetZone(ZoneType.Battlefield);
+        var pros = CreateSource();
 
         var mana = pros.Abilities.OfType<ManaAbility>().Single();
         mana.CanActivate().Should().BeTrue(
@@ -96,9 +91,7 @@ public class SkirkProspectorTests
     [Fact]
     public void Activation_SelfOnly_SacrificesSelf_AndAddsRedMana()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(pros);
-        pros.SetZone(ZoneType.Battlefield);
+        var pros = CreateSource();
 
         var mana = pros.Abilities.OfType<ManaAbility>().Single();
 
@@ -121,9 +114,7 @@ public class SkirkProspectorTests
     [Fact]
     public void Activation_PrefersOtherGoblinOverSelf()
     {
-        var pros = SkirkProspectorFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(pros);
-        pros.SetZone(ZoneType.Battlefield);
+        var pros = CreateSource();
 
         var fodder = new Creature(
             name: "Goblin Piker",
@@ -131,10 +122,7 @@ public class SkirkProspectorTests
             power: 2,
             toughness: 1,
             subtypes: new[] { CardSubtype.Goblin });
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, fodder);
 
         var mana = pros.Abilities.OfType<ManaAbility>().Single();
         var produced = mana.Activate();
@@ -153,17 +141,12 @@ public class SkirkProspectorTests
         // "Sacrifice a Goblin: Add {R}." has no {T} in the printed cost —
         // Prospector should NOT be tapped by the activation (when self is
         // not the sacrificed Goblin).
-        var pros = SkirkProspectorFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(pros);
-        pros.SetZone(ZoneType.Battlefield);
+        var pros = CreateSource();
 
         var fodder = new Creature(
             "Goblin Piker", "{1}{R}", 2, 1,
             subtypes: new[] { CardSubtype.Goblin });
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
+        _game.Place(_alice, fodder);
 
         var mana = pros.Abilities.OfType<ManaAbility>().Single();
         mana.Activate();

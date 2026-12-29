@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Keywords;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -23,6 +25,45 @@ public sealed partial class SelfCyclingInAGameTests
 {
     internal const string Sweep = "destroy all artifacts and enchantments";
     internal const string Head = "When you cycle this card";
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Fractured Sanity", 1)]
+    [Validates("Fractured Sanity", 2)]
+    [Validates("Fractured Sanity", 3)]
+    public async Task FracturedSanityMillsEachOpponentWhenCastOrCycled(int seats)
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Wastes", 16).ToArray());
+        foreach (var cycle in new[] { false, true })
+        {
+            using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+            if (cycle) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
+            var card = game.Place(game.Alice, "Fractured Sanity", ZoneType.Hand);
+            var actions = game.Record<KeywordActionEvent>();
+            var amount = cycle ? 4 : 14;
+            var top = game.Players.Skip(1).ToDictionary(player => player,
+                player => player.Zones.Library.GetCards().Take(amount).ToArray());
+            game.SetTurn(game.Alice);
+            game.AddMana(game.Alice, cycle ? "1U" : "UUU");
+            Assert.True(cycle ? await game.ActivateAsync(game.Alice, Cycling(card)) : await game.CastAsync(game.Alice, card),
+                $"Fractured Sanity can {(cycle ? "cycle" : "be cast")}. {CardImplementation.RefusalOf(card)?.Reason}");
+            Assert.Equal(0, game.Alice.ManaPool.Total);
+            await game.ResolveAsync();
+
+            // CR 702.29a and 614.6: replacing the discard moves the card to exile and the cycling trigger still fires.
+            var milled = actions.Where(evt => evt.Action == KeywordActionFamilies.Mill).ToArray();
+            Assert.Equal(game.Players.Skip(1), milled.Select(evt => evt.Player));
+            Assert.All(milled, evt =>
+            {
+                Assert.Equal(amount, evt.Amount);
+                Assert.All(top[evt.Player], obj => Assert.Equal(cycle ? ZoneType.Exile : ZoneType.Graveyard, obj.Zone));
+                Assert.Equal(cycle ? [] : top[evt.Player], evt.Objects);
+            });
+            Assert.Equal(cycle ? ZoneType.Exile : ZoneType.Graveyard, card.Zone);
+            Assert.Equal(cycle ? 1 : 0, game.Alice.Zones.Hand.GetCards().Count());
+        }
+    }
 
     [Theory]
     [InlineData(false)]

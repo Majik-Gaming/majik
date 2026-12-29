@@ -361,7 +361,8 @@ public sealed class EachCombatDoubleInAGameTests
         var row = new CardEntity { Name = "Scoped fixture", TypeLine = "Artifact", OracleText = prefix + Printed + suffix };
         new TriggeredLineFamily().Read(row, Printed).Should().BeNull();
         using var game = new TestGame();
-        OracleTriggeredAbilityBinder.Bind(game.Place(game.Alice, "Forest"), row, game.Alice).Should().BeEmpty();
+        var source = game.Place(game.Alice, new Land("Scoped trigger fixture", [CardSupertype.Basic], [CardSubtype.Forest]));
+        OracleTriggeredAbilityBinder.Bind(source, row, game.Alice).Should().BeEmpty();
     }
 
     private static async Task ObserveCombat(TestGame game, Player controller, Player active, Permanent source,

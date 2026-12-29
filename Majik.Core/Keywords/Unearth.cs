@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -44,6 +45,10 @@ public static class Unearth
     /// <paramref name="costs"/>; <paramref name="label"/> is the keyword as
     /// printed ("Unearth {1}{R}").</summary>
     public static ActivatedAbility Build(Permanent card, Player owner, IReadOnlyList<ICost> costs, string label)
+        => Build(card, owner, costs, label, definition: null);
+
+    internal static ActivatedAbility Build(
+        Permanent card, Player owner, IReadOnlyList<ICost> costs, string label, ZoneKeywordDef? definition)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
@@ -63,6 +68,7 @@ public static class Unearth
             Label = label,
             KeywordName = Keyword,
             ActivatedFrom = ZoneType.Graveyard,
+            Definition = definition,
         };
     }
 

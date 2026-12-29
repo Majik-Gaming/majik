@@ -199,6 +199,7 @@ internal static class ConstructedTriggers
         var typedLines = new List<(TextWhen When, string Effect)>();
         var checkedWard = new HashSet<(int Face, SectionGate? Gate)>();
         var checkedWardMarkers = new HashSet<(int Face, SectionGate? Gate)>();
+        var checkedCyclingMarkers = new HashSet<int>();
         HashSet<EquipActivatedAbility>? extraEquip = null;
         var checkedCycling = false;
         var checkedOffspring = false;
@@ -241,12 +242,17 @@ internal static class ConstructedTriggers
                 Equip(equip);
             if (definitions.OfType<AbilityDef.Keyword>().Any(k => k.Name == Changeling.Keyword))
                 Characteristic();
-            if (definitions.OfType<CyclingDef>().FirstOrDefault() is { } cycling
+            if (definitions.Any(ability => ability is CyclingDef or ZoneKeywordDef)
                 && ConstructedLines.Route(card, row.CanonicalRow ?? row) == "generated definition")
             {
-                Marker(ZoneKeywords.Cycling, null);
-                if (cycling.Quality.Count > 0) Marker(cycling.KeywordName, null);
-                Cycling(cycling);
+                foreach (var cycling in definitions.OfType<CyclingDef>())
+                {
+                    // CR 702.29e. Each printed activation has its own typecycling marker; the family marker is shared.
+                    if (checkedCyclingMarkers.Add(side)) Marker(ZoneKeywords.Cycling, null);
+                    if (cycling.Quality.Count > 0) Marker(cycling.KeywordName, null);
+                    Cycling(cycling);
+                }
+                foreach (var zone in definitions.OfType<ZoneKeywordDef>()) ZonedKeyword(zone);
             }
             else if (kind == LineKind.Keyword) Keywords();
             if (frames.Length > 0)
@@ -699,6 +705,25 @@ internal static class ConstructedTriggers
                     return;
                 }
                 Report($"{difference ?? "no installed cycling ability"}; expected {definition}");
+            }
+
+            void ZonedKeyword(ZoneKeywordDef definition)
+            {
+                claimLine?.Invoke(line.Number);
+                var keyword = definition.Marker;
+                Marker(keyword.Name, keyword.Value, definition.Parameter);
+                var zone = ZoneKeywords.Family(keyword.Name)?.Zone;
+                var live = abilities.OfType<ActivatedAbility>().FirstOrDefault(a => !consumed.Contains(a)
+                    && a.Definition == definition && a.KeywordName == keyword.Name && a.ActivatedFrom == zone
+                    && a.Source == card && a.Controller == card.Owner
+                    && FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == Gate(line.Section));
+                if (live is null)
+                {
+                    Report($"no installed {keyword.Name} ability with the printed parameter {definition.Parameter}");
+                    return;
+                }
+                consumed.Add(live);
+                Count(found.Compared, "zone keyword");
             }
 
             void Characteristic()

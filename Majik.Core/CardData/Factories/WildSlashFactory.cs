@@ -33,19 +33,8 @@ namespace Majik.Core.CardData.Factories;
 ///   is sampled at resolution time (CR 608.2c — intervening-if-style
 ///   condition evaluated as the spell resolves).
 ///
-/// ## Deferred (v1 gap — documented no-op, same as Skullcrack)
-/// - <b>"Damage can't be prevented this turn"</b> — no global
-///   damage-prevention suppression infrastructure exists in the engine
-///   today. Prevention effects are per-shield objects checked at
-///   <see cref="Effects.DamageIntent"/> application time; there is no
-///   "prevention-suppressed" flag on the replacement bus or game state to
-///   gate them on. <see cref="SkullcrackFactory"/> already ships the exact
-///   same clause as a documented no-op and names this same future wiring
-///   point. Wild Slash follows that precedent: when the ferocious condition
-///   is met the rider would set that flag, but until the flag exists the
-///   clause is a no-op. The base 2 damage is unaffected either way (the
-///   only burn spell that interacts with damage prevention is the rider
-///   itself, which suppresses prevention rather than dealing extra damage).
+/// - When ferocious is met, <see cref="DamageFunnel.DamageCantBePreventedThisTurn"/>
+///   suppresses prevention for the turn, including this spell's damage (CR 615.12).
 ///
 /// Mirrors the resolve shape used by <see cref="ShockFactory"/> (base
 /// 2-damage-any-target) and the ferocious-checker shape used by
@@ -101,16 +90,14 @@ public static class WildSlashFactory
     /// <see cref="Fx.DealDamageAny"/>.
     ///
     /// The ferocious clause ("damage can't be prevented this turn") is
-    /// sampled via <paramref name="ferociousChecker"/> at resolution time
-    /// but is a documented v1 no-op — see the type-level remarks and
-    /// <see cref="SkullcrackFactory"/> for the future prevention-suppression
-    /// wiring point. It never alters the base damage outcome.
+    /// sampled via <paramref name="ferociousChecker"/> at resolution time.
+    /// When it holds, the game's replacement bus suppresses damage prevention until cleanup.
     /// </summary>
     /// <param name="resolver">Target resolver supplied by the caller's
     /// <see cref="GameContext"/> (chosen target → live game object).</param>
     /// <param name="ferociousChecker">Optional ferocious callback. Returns
     /// true when the caster controls a creature with power ≥ 4 at resolve
-    /// time. Pass null to skip the (no-op) ferocious branch; or supply
+    /// time. Pass null to skip the ferocious branch or supply
     /// <see cref="BuildFerociousChecker"/> for live behavior.</param>
     public static SpellDefinition BuildSpellDefinition(
         Func<object, object> resolver,
@@ -133,13 +120,6 @@ public static class WildSlashFactory
                 {
                     Fx.Inline("Wild Slash: ferocious (damage can't be prevented this turn) + 2 damage to any target", () =>
                     {
-                        // Ferocious (CR 702.105b analog): sample at resolution
-                        // time. When the caster controls a power-4+ creature
-                        // the spell would set "damage can't be prevented this
-                        // turn" — DEFERRED v1 no-op (no prevention-suppression
-                        // infrastructure exists; see SkullcrackFactory). The
-                        // condition is still evaluated so the rider is wired the
-                        // moment the flag lands; today it has no effect.
                         // CR 615.12 — with ferocious, damage can't be prevented
                         // this turn, this spell's damage included.
                         if (ferociousChecker?.Invoke() == true)

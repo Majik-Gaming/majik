@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BannerhideKrushok", "name": "Bannerhide Krushok",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Reinforce", "value": 2}, "parameter": "2—{1}{G}"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{5}{G}{G}"}
+    ]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "OketrasAttendant", "name": "Oketra's Attendant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{3}{W}{W}"}
+    ]
+  }]}
+}

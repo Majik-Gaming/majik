@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DreamTwist", "name": "Dream Twist",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{U}"}]}],
+    "spell": {
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

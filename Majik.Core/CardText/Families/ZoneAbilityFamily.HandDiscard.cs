@@ -12,8 +12,9 @@ public sealed partial class ZoneAbilityFamily
     private const string TreasureInstruction = "Create a Treasure token.";
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Rest == Separator + TreasureInstruction + Separator
-            && TryRender(reading) is { } text && HandDiscardFrame(text) is { } frame
+        TryRender(reading) is { } text
+            && (reading.Rest == Separator + TreasureInstruction + Separator
+                ? HandDiscardFrame(text) : GraveyardReturnFrame(text)) is { } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
 
@@ -36,6 +37,8 @@ public sealed partial class ZoneAbilityFamily
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability)
     {
+        if (ability is ActivatedAbilityDef { ActivatedFrom: ZoneType.Graveyard } graveyard)
+            return GraveyardReturnText(graveyard);
         if (ability is not ActivatedAbilityDef
             {
                 ActivatedFrom: ZoneType.Hand, Costs: [CostDef.Mana mana, CostDef.DiscardSelf],
@@ -58,12 +61,15 @@ public sealed partial class ZoneAbilityFamily
             return null;
 
         var writer = new DefinitionSourceWriter(cardName);
-        if (frame.Effect.SourceIn(writer) is not { } effect) return null;
-        var costs = string.Join(", ", frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, writer.Namespaces)));
+        if (frame.Effect.SourceIn(writer) is not { } effect
+            || ActivationRestrictionText.Source(frame.Timing, writer) is not { } timing) return null;
+        var costs = frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, writer.Namespaces)).ToArray();
+        if (costs.Any(cost => cost is null)) return null;
+        var flavor = frame.FlavorWord is { } word ? $", {DefinitionLiterals.Literal(word)}" : "";
         writer.Namespaces.Add("Majik.Core.Zones");
         return AbilitySourceCall.Needing(
-            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({costs}), default,\n"
-            + $"            {effect}, TimingDef.AnyTime) {{ ActivatedFrom = ZoneType.Hand }})",
+            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), default,\n"
+            + $"            {effect}, {timing}{flavor}) {{ ActivatedFrom = ZoneType.{frame.ActivatedFrom} }})",
             [.. writer.Namespaces]);
     }
 }

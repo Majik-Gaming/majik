@@ -1,0 +1,4 @@
+card	line	proved by	text
+Floodhound	hash	9f928d0e231fe6a4	
+Floodhound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Elemental Dog 1/2
+Floodhound	1	family:simple-activation(predefined-tokens;{3}%2C {T}: Investigate.)	{3}, {T}: Investigate.

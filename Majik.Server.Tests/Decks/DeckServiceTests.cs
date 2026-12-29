@@ -24,12 +24,12 @@ public class DeckServiceTests : IClassFixture<TestMongoFixture>
         public bool IsImplemented(string name) => Implemented.Contains(name);
         public void SetImplemented(string name, bool value) => throw new NotImplementedException();
 
-        public void Add(string name, string typeLine)
+        public void Add(string name, string typeLine, string manaCost = "", string? power = null, string? toughness = null)
         {
             Cards[name] = new CardEntity
             {
                 Legalities = new Dictionary<string, string> { ["modern"] = "legal" },
-                Name = name, ScryfallId = Guid.NewGuid().ToString(), ManaCost = "",
+                Name = name, ScryfallId = Guid.NewGuid().ToString(), ManaCost = manaCost, Power = power, Toughness = toughness,
                 TypeLine = typeLine, Set = "TST", CollectorNumber = "1", IsImplemented = true,
             };
             Implemented.Add(name);
@@ -43,8 +43,8 @@ public class DeckServiceTests : IClassFixture<TestMongoFixture>
         var cards = new FakeCardRepo();
         cards.Add("Forest", "Basic Land — Forest");
         cards.Add("Mountain", "Basic Land — Mountain");
-        cards.Add("Grizzly Bears", "Creature — Bear");
-        cards.Add("Hill Giant", "Creature — Giant");
+        cards.Add("Grizzly Bears", "Creature — Bear", manaCost: "{1}{G}", power: "2", toughness: "2");
+        cards.Add("Hill Giant", "Creature — Giant", manaCost: "{3}{R}", power: "3", toughness: "3");
         var validator = new DeckValidationService(cards);
         return (new DeckService(repo, validator), repo);
     }

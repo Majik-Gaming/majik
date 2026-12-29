@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///   characteristic granted, validator-side enforcement is a follow-up.
 /// - <b>Reveal event</b>. The tutored enchantment moves Library →
 ///   top-of-Library without publishing a reveal event; same gap as
-///   <see cref="MysticalTutorFactory"/> and the other search factories.
+///   Mystical Tutor and the other search factories.
 /// </summary>
 [CardName("Sterling Grove")]
 public static class SterlingGroveFactory

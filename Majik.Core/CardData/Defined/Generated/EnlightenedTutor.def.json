@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EnlightenedTutor", "name": "Enlightened Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Enchantment"}
+      ]},
+      "to": "TopAfterShuffle"
+    }}
+  }]}
+}

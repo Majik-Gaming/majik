@@ -32,6 +32,8 @@ public sealed record TargetSpec(
     private static TargetSpec FromDefinition(string description = "", Selector? filter = null, int min = 1, int max = 1,
         TargetRules? rules = null, bool countIsX = false, QuantityDef? maximumQuantity = null)
     {
+        if (description.Length == 0 && filter is CombatDamagedPlayerSelector damaged)
+            description = damaged.Description;
         if (filter is null && description.Length == 0)
             throw new ArgumentException("A target without a description needs a filter.", nameof(filter));
         var spec = new TargetSpec(filter ?? Selector.Described(description), min, max, rules ?? TargetRules.FromPhrase(description))
@@ -56,7 +58,12 @@ public sealed record TargetSpec(
     public bool CountIsX { get; private init; }
 
     /// <summary>The printed target phrase ("target creature an opponent controls").</summary>
+    [DefinitionDerived("A combat history target derives its prompt from the selector's printed reference.")]
     public string Description { get; init; } = string.Empty;
+
+    [DefinitionMember(nameof(Description))]
+    private string TextDescription =>
+        Filter is CombatDamagedPlayerSelector damaged && Description == damaged.Description ? string.Empty : Description;
 
     /// <summary>One optional battlefield target controlled by each opponent (CR 601.2c).</summary>
     public bool EachOpponent => SeatBinding?.EachOpponent == true;

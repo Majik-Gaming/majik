@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HopeOfGhirapur", "name": "Hope of Ghirapur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Thopter"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "Hope of Ghirapur"}],
+        "effect": {"$type": "TurnProhibition", "action": "CastNoncreatureSpells", "scope": "Target",
+          "duration": "UntilYourNextTurnDuration", "targetSlot": 0
+        },
+        "targets": [{"filter": {"$type": "CombatDamagedPlayerSelector", "printedReference": "Hope of Ghirapur"
+        }}]
+      }
+    ]
+  }]}
+}

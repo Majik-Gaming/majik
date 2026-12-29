@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crown of Skemfar	hash	f7eb70837d4ea662	
+Crown of Skemfar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment — Aura
+Crown of Skemfar	1	family:enchant-creature(creature)	Enchant creature
+Crown of Skemfar	2	family:static-count-bonus(enchanted +1/+1 reach; Elf you control)	Enchanted creature gets +1/+1 for each Elf you control and has reach.
+Crown of Skemfar	3	family:zone-ability(graveyard;{2}{G})	{2}{G}: Return this card from your graveyard to your hand.

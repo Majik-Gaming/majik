@@ -1,0 +1,6 @@
+card	line	proved by	text
+Billiard Room	hash	767a5a194a601477	
+Billiard Room	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Billiard Room	1	family:enters-tapped(this)	This land enters tapped.
+Billiard Room	2	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.
+Billiard Room	3	family:simple-activation(predefined-tokens;{4}%2C {T}: Investigate.)	{4}, {T}: Investigate.

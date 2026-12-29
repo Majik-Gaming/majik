@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Market Tycoon	hash	2e745f5fe013c920	
+Black Market Tycoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Cat Rogue 2/2
+Black Market Tycoon	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals 2 damage to you for each Treasure you control.)	At the beginning of your upkeep, this creature deals 2 damage to you for each Treasure you control.
+Black Market Tycoon	2	family:simple-activation(predefined-tokens;{T}: Create a Treasure token.)	{T}: Create a Treasure token.

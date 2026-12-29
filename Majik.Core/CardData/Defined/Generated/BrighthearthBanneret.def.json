@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BrighthearthBanneret", "name": "Brighthearth Banneret",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Warrior"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Elemental"},
+          "right": {"$type": "Subtype", "value": "Warrior"},
+          "usesAnd": true
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Reinforce", "value": 1}, "parameter": "1—{1}{R}"}
+    ]
+  }]}
+}

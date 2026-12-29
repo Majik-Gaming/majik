@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TeachersPest", "name": "Teacher's Pest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Skeleton", "Pest"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}{G}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource",
+          "to": {"$type": "Battlefield", "tapped": true}
+        },
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

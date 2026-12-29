@@ -7,7 +7,7 @@ using Majik.Core.Random;
 
 namespace Majik.Core.Zones;
 
-/// <summary>CR 701.20: shuffle the library using its owner's source and publish one event.</summary>
+/// <summary>CR 701.24: shuffle the library using its owner's source and publish one event.</summary>
 public static class LibraryShuffle
 {
     /// <summary>CR 401.4. Randomize only the arriving cards, then put the whole
@@ -27,6 +27,10 @@ public static class LibraryShuffle
     /// </summary>
     public static void ShuffleLibrary(Player player, string reason) =>
         ShuffleLibrary(player, reason, opening: false);
+
+    /// <summary>CR 701.24b, e. Shuffle with the found card set aside, then put it on top in the same action.</summary>
+    internal static void ShufflePuttingOnTop(Player player, string reason, ICard? found) =>
+        ShuffleLibrary(player, reason, opening: false, found);
 
     /// <summary>CR 701.24c/e. The library is shuffled even if the move is replaced or has no card to reorder.</summary>
     internal static async ValueTask<Player?> ShuffleIntoOwnersLibraryAsync(ICard card, ResolutionContext context, string reason)
@@ -48,13 +52,14 @@ public static class LibraryShuffle
             player.Zones.Library.Shuffle(GameRandomRegistry.ForLibrary(player, legacyOverride: legacyOverride));
     }
 
-    private static void ShuffleLibrary(Player player, string reason, bool opening)
+    private static void ShuffleLibrary(Player player, string reason, bool opening, ICard? found = null)
     {
         if (player is null) return;
         var rng = GameRandomRegistry.ForLibrary(player, opening);
         var lib = player.Zones.Library;
         var countBefore = lib.Count;
-        lib.Shuffle(rng);
+        if (found is null) lib.Shuffle(rng);
+        else ((Zone)lib).ShufflePuttingOnTop(rng, found);
 
         var bus = EventBusRegistry.Get(player);
         bus?.Publish(new LibraryShuffledEvent(player, reason, countBefore));

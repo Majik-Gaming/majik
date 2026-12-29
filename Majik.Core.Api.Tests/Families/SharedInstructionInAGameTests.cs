@@ -21,7 +21,7 @@ public sealed partial class SharedInstructionInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
         var registration = GeneratedCardInventory.HandWrittenTypeFor(card);
-        var result = registration is null ? DefinitionGenerator.Generate(row) : DefinitionGenerator.GenerateReplacing(row, registration);
+        var result = registration is null ? DefinitionGenerator.Generate(row) : DefinitionGenerator.GenerateReplacing(row);
         Assert.True(result.Card is not null, string.Join("; ", result.Refusals));
         return result.Card!.Definition;
     }
