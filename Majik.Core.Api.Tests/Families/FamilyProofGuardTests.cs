@@ -53,9 +53,18 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryReading_IsPlayed(string family)
     {
-        if (CardFilter.Current.IsActive && !FamilyRegistry.LineFamilies.Any(reader =>
-            reader.Id == family && FamilyCards.ReleaseUses(reader))) return;
-        (await FamilyAudit.RegisteredReadings(family)).Should().BeEmpty();
+        var filter = CardFilter.Current;
+        IReadOnlySet<object>? readings = null;
+        if (filter.IsActive)
+        {
+            var reader = FamilyRegistry.LineFamilies.SingleOrDefault(candidate => candidate.Id == family);
+            if (reader is null) return;
+            readings = filter.Names.Select(EmbeddedCardRepository.Shared.GetByName).OfType<CardEntity>()
+                .SelectMany(card => PrintedLines.Of(card).Where(line => line.Number > 0)
+                    .Select(line => reader.Read(card, line))).OfType<LineReading>().Cast<object>().ToHashSet();
+            if (readings.Count == 0) return;
+        }
+        (await FamilyAudit.RegisteredReadings(family, readings)).Should().BeEmpty();
     }
 
     [Theory]

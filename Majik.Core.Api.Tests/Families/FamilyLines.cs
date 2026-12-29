@@ -132,8 +132,10 @@ public static class FamilyLines
     public static IReadOnlyDictionary<string, string> NotYet(this WholeLineFamily family) => PlayOf(family).NotYet;
 
     /// <summary>Every line of a card the proof plays that the family reads, no card refused by another rule.</summary>
-    public static IReadOnlyList<FoundLine> All(this WholeLineFamily family)
+    public static IReadOnlyList<FoundLine> All(this WholeLineFamily family,
+        IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)>? cards = null)
     {
+        if (cards is not null) return Find(family, cards);
         Lazy<IReadOnlyList<FoundLine>> lazy;
         lock (Found) lazy = Found.TryGetValue(family.Name, out var l) ? l : Found[family.Name] = new(() => Find(family, FamilyCards.PoolLines()));
         return lazy.Value;
@@ -182,12 +184,13 @@ public static class FamilyLines
 
     internal static IEnumerable<((string Card, int Line) Key, string Citation, bool IsModal)> ClaimsWithScope(this WholeLineFamily family,
         IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)>? cards = null) =>
-        (cards is null ? family.All() : Find(family, cards)).Where(line => !family.NotYet().ContainsKey(line.Card))
+        family.All(cards).Where(line => !family.NotYet().ContainsKey(line.Card))
             .Select(line => ((line.Card, line.Line), family.Citation(line), line.IsModal));
 
     /// <summary>The cards the line proof plays: every card the family reads a line of, but the ones listed as not holding yet.</summary>
-    public static IReadOnlyList<string> PlayedCards(this WholeLineFamily family) =>
-        family.All().Select(l => l.Card).Distinct().Where(c => !family.NotYet().ContainsKey(c)).ToList();
+    public static IReadOnlyList<string> PlayedCards(this WholeLineFamily family,
+        IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)>? cards = null) =>
+        family.All(cards).Select(l => l.Card).Distinct().Where(c => !family.NotYet().ContainsKey(c)).ToList();
 
     /// <summary>The family's lines on one card.</summary>
     public static IReadOnlyList<FoundLine> LinesOf(this WholeLineFamily family, string card) => family.All().Where(l => l.Card == card).ToList();
