@@ -56,7 +56,7 @@ public class AlternativeCostPaidAtCastTests
     [Fact]
     public async Task ThePitchedCardIsExiled_WhenTheSpellIsCast_BeforeItResolves()
     {
-        var fon = InHand(_alice, (Instant)NamedCardFactory.Create("Force of Negation", _alice));
+        var fon = _game.Place(_alice, "Force of Negation", ZoneType.Hand);
         var opt = InHand(_alice, new Instant("Opt", "{U}"));
         var target = BobsBolt();
         var agent = new ScriptedAgent();
@@ -74,7 +74,7 @@ public class AlternativeCostPaidAtCastTests
     [Fact]
     public async Task AnAlternativeCostThatCanNoLongerBePaid_ReversesTheCast_WithNothingPaid()
     {
-        var fon = InHand(_alice, (Instant)NamedCardFactory.Create("Force of Negation", _alice));
+        var fon = _game.Place(_alice, "Force of Negation", ZoneType.Hand);
         var opt = InHand(_alice, new Instant("Opt", "{U}"));
         var target = BobsBolt();
         var agent = new ScriptedAgent();
@@ -95,7 +95,7 @@ public class AlternativeCostPaidAtCastTests
     [Fact]
     public async Task ForceOfWillsPitch_IsLegal_OnItsCastersOwnTurn_AndPaysTheLifeAtCast()
     {
-        var fow = InHand(_alice, (Instant)NamedCardFactory.Create("Force of Will", _alice));
+        var fow = _game.Place(_alice, "Force of Will", ZoneType.Hand);
         var opt = InHand(_alice, new Instant("Opt", "{U}"));
         var bolt = new Instant("Lightning Bolt", "{R}") { Owner = _alice, Controller = _alice };
         var target = new Majik.Core.Spells.Spell(bolt, _alice);

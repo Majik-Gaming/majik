@@ -156,6 +156,12 @@ public class ForceOfRageFactoryTests
             because: "Force of Rage resolves on the stack and spawns three tokens");
     }
 
-    private static PrintedAlternativeCost PrintedPrice(string name, ICard pitched) =>
-        new(((Card)NamedCardFactory.Create(name, (Player)pitched.Owner!)).PrintedAlternativeCost!, pitched);
+    // The price the card prints, given to the hand-built card in hand as a game's card builder gives it.
+    private static PrintedAlternativeCost PrintedPrice(string name, ICard pitched)
+    {
+        var spell = (Card)((Player)pitched.Owner!).Zones.Hand.GetCards().Single(card => card.Name == name);
+        spell.SetPrintedAlternativeCost(PrintedAlternativeCostParser.TryParse(
+            EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!));
+        return new(spell.PrintedAlternativeCost!, pitched);
+    }
 }

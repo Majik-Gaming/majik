@@ -82,8 +82,10 @@ internal static class GeneratedDataReview
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
         // CR 118.9 — a printed alternative price and its parts keep the words the offer shows.
+        // A part after "and" shares its verb ("discard an Island card and another card").
         (PrintedAlternativeCostSpec or AlternativeCostPart, "Words") =>
-            row.OracleText?.Contains(text, StringComparison.OrdinalIgnoreCase) == true,
+            row.OracleText?.Contains(owner is AlternativeCostPart ? text[(text.IndexOf(' ') + 1)..] : text,
+                StringComparison.OrdinalIgnoreCase) == true,
         (ManaCost, "BraceText") => IsManaCost(text),
         (CardDefinition, nameof(CardDefinition.DefinitionKey)) => text == "definition:" + row.Name,
         (PrintedFace, nameof(PrintedFace.Name)) => text == row.Name || row.Faces.Any(face => face.Name == text),

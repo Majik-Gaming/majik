@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
+        CardMana, ManaCost, PrintedPrice, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
         HeldSubject, PrintedFilterName, ExileDurationSource,
     }
 
@@ -88,6 +88,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);
 
     private static readonly Call[] WithKeyword = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.WithKeyword), "keyword", Rule.Marker);
+    private static readonly Call[] PrintedPrice = Methods(typeof(PrintedAlternativeCostParser), nameof(PrintedAlternativeCostParser.TryParse), "oracleText", Rule.PrintedPrice);
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
@@ -160,6 +161,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 && PermanentNoun.Parse(value["that ".Length..]) is not null,
             // CR 502.3: the printed words for what is held: a pronoun, "that [type]", "those [types]" or the source.
             Rule.HeldSubject => value is "it" or "they" || HeldNoun(value) || SourceReference(literal, value),
+            // CR 118.9 — the whole printed line of an alternative price, as the card prints it.
+            Rule.PrintedPrice => CardAt(literal)?.OracleText?.Contains(value, StringComparison.Ordinal) == true,
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.ProtectionQualityText => ProtectionGrantDef.Read(value) is not null,
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
@@ -246,6 +249,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         {
             nameof(CardDefinitionBuilder.WithKeyword) when IsCardBuilder(member.Expression) => Bind(WithKeyword, list, argument),
             nameof(EffectDef.Grant) when NamesType(member.Expression, typeof(EffectDef)) => Bind(Grant, list, argument),
+            nameof(PrintedAlternativeCostParser.TryParse) when NamesType(member.Expression, typeof(PrintedAlternativeCostParser)) =>
+                Bind(PrintedPrice, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),
             nameof(CostDef.TapPermanents.ChosenX) when NamesType(member.Expression, typeof(CostDef.TapPermanents)) => Bind(TapChosenX, list, argument),
             nameof(ObjectFilter.HasKeyword) when NamesType(member.Expression, typeof(ObjectFilter)) => Bind(HasKeyword, list, argument),
