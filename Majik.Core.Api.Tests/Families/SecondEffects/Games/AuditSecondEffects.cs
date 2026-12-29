@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
@@ -28,7 +29,7 @@ internal sealed class AuditSecondEffects : ISecondEffectGames
             typeof(UnpricedPlayPermissionInAGameTests), nameof(UnpricedPlayPermissionInAGameTests.ThePrintedPriceIsOfferedAndPaid),
             [SecondEffectAuditTests.Dragon, SecondEffectAuditTests.Fireblast, "FromExile", "{0}", ZoneType.Exile, 4, 2]),
         Game(SecondEffect.CounterCancellationDuringDeath,
-            new("undying", "source/undying", "counter cancellation", ReadTime.PreCheck), "ability[0]",
+            new(TriggeredKeywordFamily.FamilyName, "source/undying", "counter cancellation", ReadTime.PreCheck), "ability[0]",
             new AbilityDef.Keyword(UndyingFactory.Keyword), typeof(SecondEffectAuditTests),
             nameof(SecondEffectAuditTests.UndyingReadsTheCountersBeforeTheyCancel), []),
     ];

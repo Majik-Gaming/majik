@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
@@ -90,7 +91,7 @@ public sealed class PutAttackingGuardTests
         var inventory = Inventory();
         var unaccounted = inventory
             .Where(c => IsPlayable(c.Key)
-                && !ProvenInAGame.Contains(c.Key) && !HasProvedAttackingBatch(c.Key))
+                && !ProvenInAGame.Contains(c.Key) && !HasProvedAttackingBatch(c.Key) && !HasProvedMyriad(c.Key))
             .Select(c => c.Key)
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -106,6 +107,11 @@ public sealed class PutAttackingGuardTests
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
             .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }
+
+    // The keyword's named-card games observe its copies in combat before blockers (CR 702.116a).
+    private static bool HasProvedMyriad(string card) =>
+        NamedCardFactory.DefinitionOf(card)?.Faces.Any(face => face.Abilities.Contains(new AbilityDef.Keyword(Myriad.Keyword))) == true
+        && FamilyRegistry.Reader<TriggeredKeywordFamily>().LinesOf(card).Any(line => line.Parameters == Myriad.Keyword);
 
     private static bool HasProvedAttackingBatch(string card) =>
         NamedCardFactory.DefinitionOf(card) is { } definition && HasProvedAttackingBatch(definition);

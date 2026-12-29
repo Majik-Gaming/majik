@@ -9,6 +9,7 @@ using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.CardData;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -133,6 +134,17 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
             var copies = (seats - 2) * instances;
             var optional = bearer.Abilities.OfType<TriggeredAbility>().Count(trigger => trigger.OptionalPrompt is not null);
             for (var i = 0; i < copies + (copies + 1) * optional; i++) script.QueueYesNo(true);
+            script.QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+            {
+                var combat = game.Game.Combat!;
+                var tokens = combat.AttackingCreatures().Where(card => card.IsToken && card.Name == name).ToArray();
+                Assert.Equal(copies, tokens.Length);
+                Assert.All(tokens, token => Assert.True(token.IsTapped && combat.AttackOf(token) is { Declared: false }));
+                var defenders = game.Players.Where(player => player != you && player != foe)
+                    .SelectMany(player => Enumerable.Repeat(player.Id, instances));
+                Assert.Equal(defenders.Order(), tokens.Select(token => combat.AttackOf(token)!.Target.DefendingPlayer).Order());
+                return PriorityAction.Pass;
+            });
         }
 
         var moves = game.Record<CardMovedEvent>();
