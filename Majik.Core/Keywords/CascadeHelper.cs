@@ -9,11 +9,11 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// One granted cascade ability on a spell (CR 702.85a). <see cref="CascadeAction.CascadeAsync"/>
+/// One instance of printed or granted cascade (CR 702.85a). <see cref="CascadeAction.CascadeAsync"/>
 /// exiles to an eligible nonland hit, offers the free cast, and returns the remaining cards to the library.
 ///
-/// <para>Each instance is a triggered ability of its own (CR 702.85c), made for one cast: a spell with two grants
-/// and a printed cascade has three, each with its own firing. The trigger holds the spell's mana value as it was cast
+/// <para>Each instance is a triggered ability of its own (CR 702.85c): a spell with two grants
+/// and a printed cascade has three, each with its own firing. Each firing holds the spell's mana value as it was cast
 /// (CR 202.3e: the value chosen for X is part of it, CR 601.2i), so it resolves with the same value after the spell has
 /// been countered or has otherwise left the stack (CR 608.2h). Like <see cref="StormHelper"/> it holds nothing of a
 /// game and is a <see cref="TriggerProgram.KeywordProgram"/>, so a copy of the game carries a firing waiting or on the
@@ -23,26 +23,26 @@ public static class CascadeHelper
 {
     internal const string Keyword = "Cascade";
 
-    /// <summary>The cascade trigger of <paramref name="spell"/>, cast by <paramref name="caster"/>, whose mana value
-    /// as cast is <paramref name="manaValue"/>.</summary>
-    internal static TriggeredAbility Build(ICard spell, Player caster, int manaValue, TriggerIdentity? restored = null)
+    /// <summary>One instance on <paramref name="spell"/>, printed or given as <paramref name="caster"/> casts it.</summary>
+    internal static TriggeredAbility Build(ICard spell, Player caster, TriggerIdentity? restored = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentOutOfRangeException.ThrowIfNegative(manaValue);
 
         return new TriggeredAbility(
             restored, source: spell,
             controller: caster,
             condition: new ThisSpellCast(),
             effects: [new Effect($"{spell.Name} — Cascade (CR 702.85a)",
-                async ctx => await CascadeAction.CascadeAsync(ctx, ctx.Controller, manaValue).ConfigureAwait(false))],
+                // CR 202.3e, 608.2h. The firing holds the value announced on the cast. Every firing matched a cast, so one
+                // without it is a fault of the engine and never a cascade that finds nothing.
+                async ctx => await CascadeAction.CascadeAsync(ctx, ctx.Controller, ctx.TriggeringAmount
+                    ?? throw new InvalidOperationException("Cascade needs the spell's mana value as cast.")).ConfigureAwait(false))],
             // Cascade functions only while the spell is on the stack (CR 702.85a).
             activeZones: [ZoneType.Stack])
         {
             KeywordName = Keyword,
-            KeywordValue = manaValue,
-            Program = TriggerProgram.OfKeyword(Keyword, manaValue),
+            Program = TriggerProgram.OfKeyword(Keyword),
         };
     }
 

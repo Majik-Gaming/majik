@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maw of Kozilek	hash	83e2b082c8a35402	
+Maw of Kozilek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Eldrazi Drone 2/5
+Maw of Kozilek	1	family:devoid(devoid)	Devoid
+Maw of Kozilek	2	family:self-pt-trade({C};+2;-2)	{C}: This creature gets +2/-2 until end of turn.

@@ -1,10 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Effects;
 
@@ -32,8 +35,8 @@ internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze);
 ///   loyalty, life loss or poison (infect, toxic), with deathtouch and lifelink
 ///   (CR 120.3, 702.2b, 702.15b, 702.80a, 702.90b-c, 702.164c).</item>
 /// </list>
-/// Returns the damage dealt (0 when it was prevented). Damage a resolving instruction deals to several recipients at
-/// once is one call of <see cref="DealTogetherAsync"/> (CR 120.4).
+/// Returns the damage dealt (0 when it was prevented). Simultaneous damage is one call of
+/// <see cref="DealTogetherAsync"/> (CR 120.4, 510.2).
 /// </summary>
 public static class DamageFunnel
 {
@@ -46,8 +49,7 @@ public static class DamageFunnel
     private static readonly AsyncLocal<SimultaneousDamage?> Open = new();
 
     /// <summary>
-    /// CR 510.2, 119.9, 702.15b — damage dealt at the same time (combat
-    /// damage). While the returned scope is open, the life a lifelink source's
+    /// CR 119.9, 702.15b — damage dealt at the same time. While the returned scope is open, the life a lifelink source's
     /// damage gives is one life-gaining event per source however many
     /// creatures, planeswalkers and players it damaged; it is gained (as
     /// replaced) and announced when the scope closes, after the damage events.
@@ -230,17 +232,48 @@ public static class DamageFunnel
         (await DealTogetherAsync([new DamageToDeal(target, amount, source)], context, events, spell)
             .ConfigureAwait(false))[0];
 
+    /// <summary>CR 510.2 — deal the complete assignment for one combat damage step.</summary>
+    internal static async ValueTask DealTogetherAsync(
+        IReadOnlyList<AssignedCombatDamage> assigned, GameContext view, IPlayerAgent? activeAgent,
+        IEventBus events, ReplacementBus replacements, bool firstStrike, CancellationToken ct)
+    {
+        if (assigned.Count == 0) return;
+        if (assigned.Count == 1 && !replacements.Has<DamageIntent>())
+        {
+            // A single hit with only standing protection needs neither a buffer nor a question context.
+            var hit = assigned[0];
+            using var together = Simultaneously();
+            view.ActivePlayer.Game?.Combat?.MarkDamageStepDealt();
+            DealWithResult(hit.Target, hit.Amount, hit.Source, combat: true, bus: replacements,
+                alreadyFiltered: !Rules.Protection.IsProtectedFrom(hit.Target, hit.Source), events: events,
+                firstStrike: firstStrike);
+            return;
+        }
+
+        var damage = new DamageToDeal[assigned.Count];
+        for (var i = 0; i < assigned.Count; i++)
+        {
+            var hit = assigned[i];
+            damage[i] = new DamageToDeal(hit.Target, hit.Amount, hit.Source, hit.Source.Ref);
+        }
+
+        // CR 616.1 — replacement choices belong to this turn-based action.
+        var context = ResolutionContext.For(view.ActivePlayer, activeAgent, view.AtStep(StepStateType.CombatDamage), null, ct);
+        await DealTogetherAsync(damage, context, events, replacements: replacements,
+            combat: true, firstStrike: firstStrike).ConfigureAwait(false);
+    }
+
     /// <summary>
-    /// CR 120.4 — the noncombat damage one instruction deals to several recipients at once is one event. Every
+    /// CR 120.4, 510.2 — damage from one instruction or one combat damage step is one event. Every
     /// replacement and prevention effect is applied first, recipient by recipient in the APNAP order of whoever
     /// orders them (CR 101.4, 616.1), through <see cref="ReplacementBus.ApplyAsync{TIntent}"/> and the resolution
     /// <paramref name="context"/>: whoever is asked is asked before any damage is dealt, and no effect of one
     /// recipient's damage is there to change what applies to another's. Then all of it is dealt; then it is
     /// recorded and announced, so whatever reads an event of it finds every recipient already dealt its damage
     /// (CR 603.2, 603.10a). One lifelink source gains life once (CR 119.9, 702.15b). State-based actions wait for
-    /// the resolution to end (CR 704.3, 704.4).
+    /// the turn-based action or resolution to end (CR 704.3, 704.4).
     /// <para>
-    /// Each recipient gets one entry, at its position in <paramref name="damage"/>: the recipient and amount the
+    /// For noncombat damage, each recipient gets one entry at its position in <paramref name="damage"/>: the recipient and amount the
     /// replacements left, or the default when it was dealt none (prevented, not a legal recipient, or gone by the
     /// time the damage was dealt: CR 800.4a, 400.7). Two entries for the same recipient still retain their individual
     /// sources. An ability that only asks whether that permanent was dealt damage sees one occurrence.
@@ -253,11 +286,14 @@ public static class DamageFunnel
         IEventBus? events = null,
         bool spell = false,
         ReplacementBus? replacements = null,
-        DamageValidity? validity = null)
+        DamageValidity? validity = null,
+        bool combat = false,
+        bool firstStrike = false)
     {
         ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(context);
-        var results = new (int Amount, object? Recipient)[damage.Count];
+        (int Amount, object? Recipient)[] results = combat ? [] : new (int, object?)[damage.Count];
+        var plainCombat = combat && replacements is not null && !replacements.Has<DamageIntent>();
 
         // What deals it, how much and to which objects are all read before anyone is asked anything.
         var hits = new List<Hit>(damage.Count);
@@ -279,7 +315,29 @@ public static class DamageFunnel
                     : source is null ? null : DamageSourceInfo.Of(source);
             }
             if (namedObject.HasValue && info is null) continue;
-            hits.Add(new Hit(i, recipient, Cards.TrackedObject.Of(recipient as Permanent), amount, info?.Source ?? source, info));
+            hits.Add(new Hit(i, recipient, plainCombat ? null : Cards.TrackedObject.Of(recipient as Permanent),
+                amount, info?.Source ?? source, info));
+        }
+
+        if (plainCombat)
+        {
+            // CR 702.16e, 615.12. Protection is a standing rule effect even with no registered damage
+            // replacements. There are no decisions or reservations to prepare in this case.
+            hits.RemoveAll(hit => PreventedByProtection(hit, replacements!));
+            context.Controller.Game?.Combat?.MarkDamageStepDealt();
+            Commit(hits, null, results, events, spell, combat, firstStrike);
+            return results;
+        }
+
+        if (combat)
+        {
+            // CR 506.4, 800.4a — a departure can remove a source from combat by ending a control effect.
+            var game = context.Controller.Game;
+            var departures = game?.DepartureCount;
+            validity = new(index => damage[index] is { Source: Permanent { IsPresentOnBattlefield: true } source }
+                && source.Ref == damage[index].SourceObject
+                && (game?.DepartureCount == departures || game?.Combat?.IsAttackingOrBlocking(source) == true),
+                static () => { });
         }
 
         var judged = new DamageGroup(validity);
@@ -292,7 +350,7 @@ public static class DamageFunnel
             if (hit.CanStillBeDealt && judged.Includes(hit.Index))
             {
                 judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
-                if (await PrepareHitAsync(hit, judged, context, replacements).ConfigureAwait(false) is { } next
+                if (await PrepareHitAsync(hit, judged, context, replacements, combat).ConfigureAwait(false) is { } next
                     && judged.Includes(hit.Index))
                 {
                     judged.Expect(next.Recipient, next.Amount, next.Info);
@@ -307,13 +365,28 @@ public static class DamageFunnel
             else order++;
         }
 
-        Commit(ready, judged, results, events, spell);
+        if (combat)
+        {
+            // CR 104.1 — the last opponent can leave during a replacement question.
+            if (context.Controller.Game is { PlayersInGame.Count: < 2 }) return results;
+            // APNAP orders the decisions. The announcements still follow the combat assignments.
+            ready.Sort(static (left, right) => left.Index.CompareTo(right.Index));
+            context.Controller.Game?.Combat?.MarkDamageStepDealt();
+        }
+        Commit(ready, judged, results, events, spell, combat, firstStrike);
         judged.DealWhatFollows();
         return results;
     }
 
+    private static bool PreventedByProtection(Hit hit, ReplacementBus bus) =>
+        hit.Source is { } source
+        && Rules.Protection.IsProtectedFrom(hit.Recipient, hit.Info?.Object is not null ? hit.Info : source)
+        && (bus.Suppressors.Count == 0
+            || IntentFor(hit.Recipient, hit.Amount, source, combat: true, hit.Info) is { } intent
+                && !bus.CantBePrevented(intent));
+
     private static async ValueTask<Hit?> PrepareHitAsync(
-        Hit hit, DamageGroup judged, ResolutionContext context, ReplacementBus? replacements)
+        Hit hit, DamageGroup judged, ResolutionContext context, ReplacementBus? replacements, bool combat)
     {
         if (hit.Source is null)
         {
@@ -321,7 +394,7 @@ public static class DamageFunnel
             return hit;
         }
         if ((replacements ?? BusFor(hit.Recipient)) is not { } bus
-            || IntentFor(hit.Recipient, hit.Amount, hit.Source, combat: false, hit.Info!) is not { } intent)
+            || IntentFor(hit.Recipient, hit.Amount, hit.Source, combat, hit.Info!) is not { } intent)
             return hit;
 
         // CR 614.9, 616. The replacement can redirect the damage or remove it.
@@ -354,15 +427,21 @@ public static class DamageFunnel
 
     // CR 120.4b-d — all of it is dealt at once. Nothing here waits for anyone.
     private static void Commit(
-        List<Hit> ready, DamageGroup judged, (int Amount, object? Recipient)[] results, IEventBus? events, bool spell)
+        List<Hit> ready, DamageGroup? judged, (int Amount, object? Recipient)[] results, IEventBus? events,
+        bool spell, bool combat, bool firstStrike)
     {
+        if (ready.Count == 0 && judged is null) return;
+
         using var together = Simultaneously();
         var group = Open.Value!;
-        judged.Freeze();
-        if (judged.HasValidity)
-            ready.RemoveAll(hit => !hit.CanStillBeDealt || !judged.Includes(hit.Index));
-        else
-            ready.RemoveAll(static hit => !hit.CanStillBeDealt);
+        if (judged is not null)
+        {
+            judged.Freeze();
+            if (judged.HasValidity)
+                ready.RemoveAll(hit => !hit.CanStillBeDealt || !judged.Includes(hit.Index));
+            else
+                ready.RemoveAll(static hit => !hit.CanStillBeDealt);
+        }
         // What each recipient is, read before any counter goes on or comes off (CR 120.4c).
         var kinds = new RecipientKinds[ready.Count];
         for (var i = 0; i < ready.Count; i++)
@@ -372,7 +451,7 @@ public static class DamageFunnel
         }
 
         // What a replacement does in place of damage is part of the event (CR 614.6).
-        judged.DealInstead();
+        judged?.DealInstead();
         var lifeChanges = new List<LifeChangedEvent>();
         var dealt = new int[ready.Count];
         // Each instruction has its own recipient totals, even inside another damage scope.
@@ -381,19 +460,19 @@ public static class DamageFunnel
         {
             var hit = ready[i];
             RecordReceipt(ref receipts, hit.Recipient, kinds[i], hit.Amount, events);
-            dealt[i] = Mark(hit.Recipient, kinds[i], hit.Amount, hit.Source, combat: false, hit.Info, lifeChanges);
+            dealt[i] = Mark(hit.Recipient, kinds[i], hit.Amount, hit.Source, combat, hit.Info, lifeChanges);
         }
         // CR 608.2h — the turn's history of damage has all of it before anything is announced.
         for (var i = 0; i < ready.Count; i++)
         {
             if (dealt[i] <= 0) continue;
-            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, ready[i].Info?.Controller, ready[i].Info?.Object);
-            results[ready[i].Index] = (dealt[i], ready[i].Recipient);
+            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat, ready[i].Info?.Controller, ready[i].Info?.Object);
+            if (!combat) results[ready[i].Index] = (dealt[i], ready[i].Recipient);
         }
         // CR 120.3 — one damage event per recipient and source.
         for (var i = 0; i < ready.Count; i++)
             if (dealt[i] > 0)
-                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, spell, events, firstStrike: false, ready[i].Info);
+                Publish(ready[i].Source, ready[i].Recipient, dealt[i], combat, spell, events, firstStrike, ready[i].Info);
         PublishReceipts(receipts);
         // CR 120.3a — then the life the damage took, and (as the group closes) the life it gave.
         foreach (var change in lifeChanges) change.Player.AnnounceLifeChange(change);
@@ -427,9 +506,6 @@ public static class DamageFunnel
         else RecordReceipt(ref receipt, target, kinds, amount, events);
         var dealt = Mark(target, kinds, amount, source, combat, info, lifeChanges);
 
-        // CR 903.10a — before the damage is announced, so whatever reads the
-        // event sees the total that includes it.
-        if (combat && dealt > 0 && target is Player hit) CountCommanderDamage(source, hit, dealt);
         // #5774 — and before it, so whatever reads the event finds it in the turn's history.
         if (dealt > 0) Record(source, target, dealt, combat, info?.Controller);
         // CR 120.3 — one damage event per funnel call, published here, so a
@@ -483,6 +559,8 @@ public static class DamageFunnel
         var card = source as Card;
         var targetPlayer = target as Player;
         var targetCard = target as Card;
+        // CR 903.10a — the amount left after replacements is counted before damage is announced.
+        if (combat && targetPlayer is not null) CountCommanderDamage(source, targetPlayer, dealt);
         if (card is null && targetPlayer is null) return;
         if (targetPlayer is null && targetCard is null) return;
         var turn = (targetPlayer ?? targetCard!.Controller ?? targetCard.Owner)?.Game?.Services.TurnState;

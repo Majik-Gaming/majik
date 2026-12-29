@@ -64,10 +64,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         "Soldier of the Grey Host", "Tenth District Guard", "Vulshok Heartstoker", "Yeva's Forcemage",
     ];
 
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
-    {
-        ["Violent Outburst"] = "#3638 its printed cascade has no line proof, so its record stays open.",
-    };
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     // Neither card can be played by this family's game source while its other line is missing.
     // Briarhorn needs Evoke evidence (#5875). Ms. Marvel needs its draw trigger (#6045).

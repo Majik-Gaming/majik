@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kozilek's Shrieker	hash	58816eeba7e7496f	
+Kozilek's Shrieker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Eldrazi Drone 3/2
+Kozilek's Shrieker	1	family:devoid(devoid)	Devoid
+Kozilek's Shrieker	2	family:pump-activation(self;{C}: This creature gets +1/+0 and gains menace until end of turn.)	{C}: This creature gets +1/+0 and gains menace until end of turn.

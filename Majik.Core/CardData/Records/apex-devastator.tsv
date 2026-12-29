@@ -1,0 +1,4 @@
+card	line	proved by	text
+Apex Devastator	hash	52f802c6b4706d91	
+Apex Devastator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{G}{G} Creature — Chimera Hydra 10/10
+Apex Devastator	1	family:cascade(4)	Cascade, cascade, cascade, cascade

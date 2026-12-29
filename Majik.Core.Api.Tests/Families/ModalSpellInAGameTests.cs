@@ -64,7 +64,10 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Graveyard) game.Place(player, name, ZoneType.Graveyard);
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
-        if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("all Spirits", StringComparison.Ordinal))
+        var text = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!;
+        if (text.Contains("target land creature", StringComparison.Ordinal))
+            foreach (var player in game.Players) game.Place(player, "Dryad Arbor");
+        if (text.Contains("all Spirits", StringComparison.Ordinal))
             foreach (var player in game.Players) game.Place(player, "Drogskol Shieldmate");
 
         if (several)
@@ -80,7 +83,7 @@ public sealed class ModalSpellInAGameTests
                 game.Place(player, "Glorious Anthem", ZoneType.Graveyard);
                 game.Place(player, "Jace Beleren", ZoneType.Graveyard);
                 game.Place(player, "Bonesplitter", ZoneType.Graveyard);
-                if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("Villain card", StringComparison.Ordinal))
+                if (text.Contains("Villain card", StringComparison.Ordinal))
                 {
                     game.Place(player, "A.I.M. Bot", ZoneType.Graveyard);
                     game.Place(player, "Agent Maria Hill", ZoneType.Graveyard);
@@ -89,7 +92,7 @@ public sealed class ModalSpellInAGameTests
         }
         game.SetTurn(game.Alice);
         // "Creature tokens" needs a token on each side.
-        if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("Creature tokens", StringComparison.Ordinal))
+        if (text.Contains("Creature tokens", StringComparison.Ordinal))
         {
             using var scope = game.Game.EnterScope();
             foreach (var player in game.Players)

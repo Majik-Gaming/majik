@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gravity Negator	hash	cd9f176d5eb93109	
+Gravity Negator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Eldrazi Drone 2/3
+Gravity Negator	1	family:devoid(devoid)	Devoid
+Gravity Negator	2	family:combat-keyword(flying)	Flying
+Gravity Negator	3	family:triggered(watched-event;Whenever ~ attacks^ you may pay {C}. If you do^ another target creature gains flying until end of turn.)	Whenever this creature attacks, you may pay {C}. If you do, another target creature gains flying until end of turn.

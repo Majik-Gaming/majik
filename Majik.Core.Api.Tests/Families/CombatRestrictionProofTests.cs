@@ -57,10 +57,14 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
                     ? PlaySacrificeDamageRestriction(name, lines)
                     : Plays(name, Variant.Plain),
         canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
-            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction) || PlaysReboundPump(name));
+            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
 
     private static bool IsGroundBlockRestriction(FoundLine line) =>
         line.Parameters == "spell;Target creature without flying can't block this turn.";
+
+    private static bool PlaysCascadeBlockRestriction(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } row && CascadeKeywordProofTests.ReadsCascade(row)
+        && Family.LinesOf(name).Any(line => line.Parameters == "spell;Target creature can't block this turn.");
 
     /// <summary>Cards whose line does not hold yet, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty
@@ -171,6 +175,11 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
 
     private static async Task Plays(string name, Variant variant)
     {
+        if (PlaysCascadeBlockRestriction(name))
+        {
+            await CombatRestrictionSpellsInAGameTests.PlayCascadeBlockRestriction(name);
+            return;
+        }
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
         var readings = PrintedLines.Of(printed).Select(line => Family.Read(printed, line.RecordText)).OfType<LineReading>().ToArray();
         readings.Should().NotBeEmpty($"{name} has a line of the family");

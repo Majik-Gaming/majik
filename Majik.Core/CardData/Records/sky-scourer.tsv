@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sky Scourer	hash	908ece8f909759f6	
+Sky Scourer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Eldrazi Drone 1/2
+Sky Scourer	1	family:devoid(devoid)	Devoid
+Sky Scourer	2	family:combat-keyword(flying)	Flying
+Sky Scourer	3	family:triggered(watched-event;Whenever you cast a colorless spell^ ~ gets +1/+0 until end of turn.)	Whenever you cast a colorless spell, this creature gets +1/+0 until end of turn.

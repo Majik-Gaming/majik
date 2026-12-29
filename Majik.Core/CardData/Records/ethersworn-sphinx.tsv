@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ethersworn Sphinx	hash	f46893b4c62efe68	
+Ethersworn Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{W}{U} Artifact Creature — Sphinx 4/4
+Ethersworn Sphinx	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Ethersworn Sphinx	2	family:combat-keyword(flying)	Flying
+Ethersworn Sphinx	3	family:cascade(1)	Cascade

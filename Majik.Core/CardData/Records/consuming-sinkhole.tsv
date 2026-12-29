@@ -1,0 +1,5 @@
+card	line	proved by	text
+Consuming Sinkhole	hash	9b663dd60b248d3f	
+Consuming Sinkhole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Consuming Sinkhole	1	family:devoid(devoid)	Devoid
+Consuming Sinkhole	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Exile target land creature|targeted-damage~Consuming Sinkhole deals 4 damage to target player or planeswalker)	Choose one — • Exile target land creature. • Consuming Sinkhole deals 4 damage to target player or planeswalker.

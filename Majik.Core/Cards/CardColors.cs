@@ -31,6 +31,8 @@ namespace Majik.Core.Cards;
 /// </summary>
 public static class CardColors
 {
+    internal const string DevoidKeyword = "Devoid";
+
     /// <summary>CR 105.2, 202.2 — the colours of the mana symbols in <paramref name="manaCost"/>:
     /// coloured, hybrid (both colours) and Phyrexian pips; generic and colourless add none.</summary>
     public static HashSet<ManaColor> OfManaCost(string? manaCost)
@@ -68,7 +70,7 @@ public static class CardColors
         if (card is Card { HasFaceDownCastFace: true } or Card { ShowsFaceDown: true }) return System.Collections.Immutable.ImmutableHashSet<ManaColor>.Empty;
 
         if (card is Card { SelectedPrint: { } selected })
-            return selected.ColorFaces.Where(f => !f.Abilities.OfType<Layers.AbilityDef.Keyword>().Any(k => k.Name == "Devoid"))
+            return selected.ColorFaces.Where(f => !f.Abilities.OfType<Layers.AbilityDef.Keyword>().Any(k => k.Name == DevoidKeyword))
                 .SelectMany(f => f.Printed.ToCharacteristics().Colors).ToHashSet();
 
         // CR 111.4 — explicit token colour override wins over both the
