@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Disrupt", "name": "Disrupt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "otherwise": {"$type": "CounterSpell", "slot": 0},
+          "who": {"$type": "StackTargetController", "slot": 0},
+          "form": "Unless"
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target instant or sorcery spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]}}
+      }]
+    }
+  }]}
+}

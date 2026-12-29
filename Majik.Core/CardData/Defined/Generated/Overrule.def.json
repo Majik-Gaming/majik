@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Overrule", "name": "Overrule",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "MayPay",
+          "price": {"$type": "CountedMana", "amount": "X"},
+          "otherwise": {"$type": "CounterSpell", "slot": 0},
+          "who": {"$type": "StackTargetController", "slot": 0},
+          "form": "Unless"
+        }},
+        {"effect": {"$type": "GainLife", "amount": "X"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

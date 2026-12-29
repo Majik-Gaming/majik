@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RuneSnag", "name": "Rune Snag",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "CountedMana",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "HasName", "name": "Rune Snag"},
+              "zone": "Graveyard"
+            }}},
+            "multiplier": 2
+          },
+          "baseGeneric": 2
+        },
+        "otherwise": {"$type": "CounterSpell", "slot": 0},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -46,6 +46,9 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         if (steps.ReadsAnnouncedX && !steps.Steps.Any(TokenBatchCount.IsVariableCreation))
             return steps.Joins is [EffectDef.StepJoin.Sentence] && (spell.Targets is [_] && steps.Steps is
                 [EffectDef.DealDamage { Amount: QuantityDef.X }, EffectDef.CastFromHandForFree { Maximum: QuantityDef.X }]
+                || spell.Targets is [_] && steps.Steps is
+                [EffectDef.MayPay { Price: CostDef.CountedMana { Amount: QuantityDef.X }, Otherwise: EffectDef.CounterSpell },
+                    EffectDef.LibraryLook or EffectDef.GainLife]
                 || spell.Targets is [var damage, var player] && damage == TargetSpec.AnyTarget() && player == TargetSpec.Player()
                 && steps.Steps is
                 [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },

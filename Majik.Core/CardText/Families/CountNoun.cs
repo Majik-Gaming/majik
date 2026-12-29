@@ -35,6 +35,9 @@ internal static partial class CountNoun
     [GeneratedRegex(@"^(?:(?<noun>[A-Za-z]+(?: and(?:/or)? [a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards)$")]
     private static partial Regex InGraveyards();
 
+    [GeneratedRegex(@"^cards? named (?<name>[\p{Lu}][\p{L}\p{M}\d'’ -]*) in each graveyard$")]
+    private static partial Regex NamedInEachGraveyard();
+
     [GeneratedRegex(@"^(?<noun>[A-Za-z]+) (?<card>cards?) you own in exile and in your graveyard$")]
     private static partial Regex ExiledAndBuried();
 
@@ -74,6 +77,9 @@ internal static partial class CountNoun
             return Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null));
         if (ManaValues().Match(words) is { Success: true } values)
             return plural ? Quantity.ManaValuesAmong(Graveyards(values.Groups["where"].Value, null)) : null;
+        if (asItResolves && words.StartsWith(plural ? "cards named " : "card named ", StringComparison.Ordinal)
+            && NamedInEachGraveyard().Match(words) is { Success: true } named)
+            return Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Named(named.Groups["name"].Value)));
         if (ExiledAndBuried().Match(words) is { Success: true } both
             && CardNoun(both.Groups["noun"].Value) is { } kind)
         {
@@ -167,6 +173,8 @@ internal static partial class CountNoun
             case ZoneType.Hand:
                 return zone.Filter == ObjectFilter.OwnedByYou ? HandWords(plural) : null;
             case ZoneType.Graveyard:
+                if (asItResolves && zone.Filter is ObjectFilter.HasName byName)
+                    return $"{(plural ? "cards" : "card")} named {byName.Name} in each graveyard";
                 if (WhereOf(zone.Filter, out var noun) is not { } where) return null;
                 var card = plural ? "cards" : "card";
                 if (noun is null) return $"{card} in {where}";

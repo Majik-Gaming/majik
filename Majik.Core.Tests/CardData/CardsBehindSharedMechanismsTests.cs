@@ -166,10 +166,12 @@ public class CardsBehindSharedMechanismsTests
     // ── Devotion (CR 700.5) ────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(true, 20)]
-    [InlineData(false, 17)]
-    public async Task ThassasRebuff_AsksForTheDevotionToBlue(bool devoted, int aliceLife)
+    [InlineData(true, null, 20)]
+    [InlineData(false, true, 17)]
+    [InlineData(false, false, 20)]
+    public async Task ThassasRebuff_AsksForTheDevotionToBlue(bool devoted, bool? pays, int aliceLife)
     {
+        if (pays is { } answer) _game.Script(Bob).QueueYesNo(answer);
         if (devoted) _game.Place(Alice, new Creature("Adept", "{U}{U}", 1, 1));
         var rebuff = _game.Place(Alice, "Thassa's Rebuff", ZoneType.Hand);
         var bolt = _game.Place(Bob, "Lightning Bolt", ZoneType.Hand);
@@ -181,8 +183,8 @@ public class CardsBehindSharedMechanismsTests
         (await _game.CastAsync(Alice, rebuff, _game.Services.Stack.Top!)).Should().BeTrue();
         await _game.ResolveAsync();
 
-        // Devotion 2: Bob cannot pay {2} and the Bolt is countered. Devotion 0
-        // asks for nothing (CR 118.5).
+        // Devotion 2: Bob cannot pay {2}, so nothing is asked and the Bolt is countered (CR 118.3).
+        // Devotion 0: the question still comes, and refusing {0} counters it too (CR 118.5, 118.12a).
         Alice.LifeTotal.Should().Be(aliceLife);
     }
 

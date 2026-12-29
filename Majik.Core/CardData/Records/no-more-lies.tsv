@@ -1,4 +1,4 @@
 card	line	proved by	text
 No More Lies	hash	aad5080d3f29ece0	
-No More Lies	0	-	{W}{U} Instant
-No More Lies	1	-	Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+No More Lies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Instant
+No More Lies	1	family:spell-instruction(counter;counter target spell unless its controller pays {3}. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.

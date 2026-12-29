@@ -1,0 +1,4 @@
+card	line	proved by	text
+Convolute	hash	47bf1382c198b03c	
+Convolute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Convolute	1	family:spell-instruction(counter;counter target spell unless its controller pays {4})	Counter target spell unless its controller pays {4}.

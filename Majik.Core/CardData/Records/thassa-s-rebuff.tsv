@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thassa's Rebuff	hash	8fa36f0fa7007833	
+Thassa's Rebuff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Thassa's Rebuff	1	family:spell-instruction(counter;counter target spell unless its controller pays {X}%2C where X is your devotion to blue)	Counter target spell unless its controller pays {X}, where X is your devotion to blue.

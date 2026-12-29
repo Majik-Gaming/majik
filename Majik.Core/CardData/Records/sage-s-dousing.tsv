@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage's Dousing	hash	0701c6efb84ab8cc	
+Sage's Dousing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Kindred Instant — Wizard
+Sage's Dousing	1	family:ordered-steps-spell(counter target spell unless its controller pays {3}. If you control a Wizard; draw a card)	Counter target spell unless its controller pays {3}. If you control a Wizard, draw a card.

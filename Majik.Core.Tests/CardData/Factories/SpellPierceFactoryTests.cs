@@ -59,7 +59,7 @@ public class SpellPierceFactoryTests
     [Fact]
     public void Create_HasInstantShape_Blue_AtCostU()
     {
-        var sp = SpellPierceFactory.Create(_alice);
+        var sp = (Instant)NamedCardFactory.Create("Spell Pierce", _alice);
 
         sp.Name.Should().Be("Spell Pierce");
         sp.ManaCost.Should().Be("{U}");
@@ -72,7 +72,7 @@ public class SpellPierceFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresSingleTargetNoncreatureSpellRequest()
     {
-        var def = SpellPierceFactory.BuildDefinition(o => o, null);
+        var def = PrintedCounterspell.Of("Spell Pierce");
 
         def.Modes.Should().BeEmpty();
         def.HasVariableX.Should().BeFalse();
@@ -91,7 +91,7 @@ public class SpellPierceFactoryTests
     {
         // Bob casts a noncreature spell (Lightning Bolt {R}) with no {2}
         // available — Spell Pierce counters it.
-        var sp = SpellPierceFactory.Create(_alice);
+        var sp = (Instant)NamedCardFactory.Create("Spell Pierce", _alice);
         sp.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sp);
 
@@ -106,11 +106,11 @@ public class SpellPierceFactoryTests
 
         await _flow.CastAsync(
             _alice, sp,
-            SpellPierceFactory.BuildDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Spell Pierce"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob has no {2}; the unless-pay rider fails and Spell Pierce counters (CR 701.5)");
@@ -123,7 +123,7 @@ public class SpellPierceFactoryTests
     [Fact]
     public async Task DoesNotCounter_WhenControllerAutoPaysTwo()
     {
-        var sp = SpellPierceFactory.Create(_alice);
+        var sp = (Instant)NamedCardFactory.Create("Spell Pierce", _alice);
         sp.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sp);
 
@@ -141,11 +141,11 @@ public class SpellPierceFactoryTests
 
         await _flow.CastAsync(
             _alice, sp,
-            SpellPierceFactory.BuildDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Spell Pierce"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob paid {2}; the counter no-ops and Bolt remains uncountered");
@@ -158,7 +158,7 @@ public class SpellPierceFactoryTests
     [Fact]
     public async Task DoesNotCounter_CreatureSpell()
     {
-        var sp = SpellPierceFactory.Create(_alice);
+        var sp = (Instant)NamedCardFactory.Create("Spell Pierce", _alice);
         sp.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(sp);
 
@@ -177,7 +177,7 @@ public class SpellPierceFactoryTests
         // the cast is reversed and nothing happens to the target (#3667).
         var cast = () => _flow.CastAsync(
             _alice, sp,
-            SpellPierceFactory.BuildDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Spell Pierce"),
             agent, ctx,
             alternativeCost: null);
         await cast.Should().ThrowAsync<InvalidOperationException>().WithMessage("*not a legal target*");

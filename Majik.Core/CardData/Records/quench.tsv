@@ -1,4 +1,4 @@
 card	line	proved by	text
 Quench	hash	949d90a86ec17461	
-Quench	0	-	{1}{U} Instant
-Quench	1	-	Counter target spell unless its controller pays {2}.
+Quench	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Quench	1	family:spell-instruction(counter;counter target spell unless its controller pays {2})	Counter target spell unless its controller pays {2}.

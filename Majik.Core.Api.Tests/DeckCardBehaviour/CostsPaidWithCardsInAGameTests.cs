@@ -320,6 +320,52 @@ public sealed class CostsPaidWithCardsInAGameTests
         kappa.Damage.Should().Be(0, "ward countered the Shock");
     }
 
+    /// <summary>Logic Knot: "Delve" and "Counter target spell unless its controller pays {X}." The cards Bob could
+    /// exile don't pay for him: delve is only for casting the spell that has it (CR 702.66a).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Majik.Core.Api.Tests.DeckValidation.Validates("Logic Knot", 1)]
+    [Majik.Core.Api.Tests.DeckValidation.Validates("Logic Knot", 2)]
+    public async Task LogicKnot_Delve_CountersUnlessTheControllerPaysX(bool bobCanPay)
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Logic Knot"], Battlefield: ["Island", "Island"], Graveyard: ["Shock", "Shock", "Shock"]),
+            new Seat(Hand: ["Grizzly Bears"], Battlefield: Enumerable.Repeat("Forest", bobCanPay ? 4 : 3).ToArray(),
+                Graveyard: ["Shock", "Shock", "Shock"]));
+        var knot = t.In(t.Alice, ZoneType.Hand, "Logic Knot");
+        var bears = t.In(t.Bob, ZoneType.Hand, "Grizzly Bears");
+        t.XAnswer = 2;
+        t.ChoiceTake = 2;
+        bool bobCast = false, aliceCast = false;
+
+        await t.RunAsync(
+            p =>
+            {
+                if (aliceCast || t.StackCount != 1 || t.AliceTurn) return null;
+                aliceCast = true;
+                return LiveTable.Cast(knot);
+            },
+            bob: p =>
+            {
+                if (bobCast || t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+                bobCast = true;
+                return LiveTable.Cast(bears);
+            }, maxTurns: 2);
+
+        t.Problems.Should().BeEmpty();
+        aliceCast.Should().BeTrue();
+        Single(t, p => IsPartPayment(p, "Delve"));
+        t.Prompts.Where(p => p.PlayerId == t.Alice.Id).Select(p => p.ManaPayment).OfType<ManaPaymentViewDto>()
+            .Should().ContainSingle().Which.RemainingCost.Should().Be("{U}{U}", "two exiled cards pay for X = 2");
+        t.Alice.Zones.Exile.GetCards().Should().HaveCount(2);
+        t.Bob.Zones.Exile.GetCards().Should().BeEmpty();
+        t.Prompts.Count(p => p.PlayerId == t.Bob.Id && p.YesNoView?.Question.StartsWith("Logic Knot: pay {2}", StringComparison.Ordinal) == true)
+            .Should().Be(bobCanPay ? 1 : 0, "a player who can't pay {2} isn't asked (CR 118.3)");
+        knot.Zone.Should().Be(ZoneType.Graveyard);
+        bears.Zone.Should().Be(bobCanPay ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
     /// <summary>Metallic Rebuke: "Improvise" and "Counter target spell unless
     /// its controller pays {3}."</summary>
     [Theory]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindstatic	hash	aaa5297a1899bb1d	
+Mindstatic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Mindstatic	1	family:spell-instruction(counter;counter target spell unless its controller pays {6})	Counter target spell unless its controller pays {6}.

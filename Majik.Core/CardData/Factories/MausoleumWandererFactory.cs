@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ability is activated — same shape as Pump-then-sac creatures the
 ///   compendium / Comp Rules describe). v1 auto-resolves the "pay {X}"
 ///   check by consulting the target spell's controller's mana pool
-///   (mirrors <see cref="CursecatcherFactory"/> / <see cref="ManaLeakFactory"/>).
+///   (mirrors <see cref="CursecatcherFactory"/> / Mana Leak).
 ///   If the controller can pay {X}, payment is auto-deducted and the spell
 ///   is NOT countered. Otherwise the spell is countered via
 ///   <see cref="OracleSpellBinder.RemoveFromStack"/> and moved to the
