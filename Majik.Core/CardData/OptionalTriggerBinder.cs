@@ -39,7 +39,7 @@ public static class OptionalTriggerBinder
     public static readonly IReadOnlySet<string> AsksInItsBody = new HashSet<string>(StringComparer.Ordinal)
     {
         "Basking Broodscale", "Bristlebud Farmer", "Conspiracy Theorist", "Containment Construct",
-        "Cultivator Colossus", "Cynical Loner", "Deathcap Marionette", "Disturbing Mirth",
+        "Cultivator Colossus", "Cynical Loner", "Disturbing Mirth",
         "Glint-Sleeve Siphoner", "Isochron Scepter", "Kona, Rescue Beastie", "Kozilek's Return",
         "Sanctum of Ugin", "Scrapwork Mutt", "Springbloom Druid", "The Goose Mother", "Ugin's Labyrinth",
         "Voltaic Brawler",

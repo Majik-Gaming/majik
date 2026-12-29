@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diligent Excavator	hash	ce9c2446ee86c82c	
+Diligent Excavator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Artificer 1/3
+Diligent Excavator	1	family:triggered(watched-event;Whenever you cast a historic spell^ target player mills two cards.)	Whenever you cast a historic spell, target player mills two cards.

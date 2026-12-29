@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sibsig Host	hash	7459ba7c80ee7bb5	
+Sibsig Host	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie 2/6
+Sibsig Host	1	family:triggered(watched-event;When ~ enters^ each player mills three cards.)	When this creature enters, each player mills three cards.

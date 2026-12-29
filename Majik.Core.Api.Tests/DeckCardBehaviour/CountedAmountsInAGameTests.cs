@@ -64,6 +64,7 @@ public sealed class CountedAmountsInAGameTests
         ["Liliana's Elite"] = (2, 2),            // one creature card
         ["Lord of Extinction"] = (7, 7),         // seven cards in the two graveyards
         ["Loxodon Punisher"] = (2, 2),           // no Equipment
+        ["Madame Hydra, Reanimated"] = (3, 3),   // one creature card in Alice's graveyard
         ["Maro"] = (3, 3),                       // three cards in hand
         ["Matca Rioters"] = (3, 3),              // Forest, Swamp, Mountain
         ["Militant Inquisitor"] = (2, 3),        // no Equipment
@@ -78,6 +79,7 @@ public sealed class CountedAmountsInAGameTests
         ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
         ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard
         ["Spirit of the Aldergard"] = (1, 4),     // the other snow permanent is Snow-Covered Swamp
+        ["Splinterfright"] = (1, 1),             // one creature card in Alice's graveyard
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
         ["Squirrel Mob"] = (2, 2),             // no other Squirrel
         ["Swarm of Rats"] = (2, 1),              // Typhoid Rats and itself

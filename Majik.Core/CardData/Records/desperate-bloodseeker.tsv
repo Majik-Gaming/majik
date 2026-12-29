@@ -1,0 +1,5 @@
+card	line	proved by	text
+Desperate Bloodseeker	hash	4e7cd8e17324cc18	
+Desperate Bloodseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire 2/2
+Desperate Bloodseeker	1	family:combat-keyword(lifelink)	Lifelink
+Desperate Bloodseeker	2	family:triggered(watched-event;When ~ enters^ target player mills two cards.)	When this creature enters, target player mills two cards.

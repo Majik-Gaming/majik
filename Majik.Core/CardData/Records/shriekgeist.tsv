@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shriekgeist	hash	ef943bd1de183c42	
+Shriekgeist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Spirit 1/1
+Shriekgeist	1	family:combat-keyword(flying)	Flying
+Shriekgeist	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player mills two cards.)	Whenever this creature deals combat damage to a player, that player mills two cards.

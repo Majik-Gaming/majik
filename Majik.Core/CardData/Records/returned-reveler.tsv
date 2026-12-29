@@ -1,0 +1,4 @@
+card	line	proved by	text
+Returned Reveler	hash	d81461c8ccefb208	
+Returned Reveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Satyr 1/3
+Returned Reveler	1	family:triggered(watched-event;When ~ dies^ each player mills three cards.)	When this creature dies, each player mills three cards.

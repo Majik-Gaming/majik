@@ -61,7 +61,6 @@ public static class LandsBuiltByDefinition
         "Monumental Henge",
         "Murmuring Bosk",
         "Mystic Sanctuary",
-        "Nephalia Drownyard",
         "Obscura Storefront",
         "Okina, Temple to the Grandfathers",
         "Plaza of Heroes",

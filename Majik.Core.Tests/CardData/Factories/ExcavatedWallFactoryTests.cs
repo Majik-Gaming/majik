@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -66,27 +67,23 @@ public class ExcavatedWallFactoryTests
     }
 
     [Fact]
-    public void ExcavatedWall_Mill_MovesTopOfControllerLibraryToGraveyard()
+    public async Task ExcavatedWall_Mill_MovesTopOfControllerLibraryToGraveyard()
     {
-        var alice = new Player("Alice", 20);
-        var top = new Card("Top", ""); top.SetOwner(alice);
-        var second = new Card("Second", ""); second.SetOwner(alice);
-        foreach (var c in new[] { top, second })
-        {
-            alice.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
+        using var game = new TestGame(new(Deck: ["Forest", "Island"]));
+        var alice = game.Alice;
+        var cards = alice.Zones.Library.GetCards().ToArray();
+        var wall = (Creature)game.Place(alice, "Excavated Wall");
+        wall.ClearSummoningSickness();
+        game.AddMana(alice, "C");
+        var ability = wall.Abilities.OfType<ActivatedAbility>().Single();
 
-        var creature = (Creature)NamedCardFactory.Create("Excavated Wall", alice);
-        var ability = creature.Abilities.OfType<ActivatedAbility>()
-            .First(a => a is not IManaAbility);
+        Assert.True(await game.ActivateAsync(alice, ability));
+        await game.ResolveAsync();
 
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        // CR 701.13 — mill a card: the top of the controller's library goes to
+        // CR 701.17 — mill a card: the top of the controller's library goes to
         // their graveyard; the second card remains.
-        alice.Zones.Graveyard.GetCards().Should().Equal(new[] { top });
-        alice.Zones.Library.GetCards().Should().Equal(new[] { second });
+        alice.Zones.Graveyard.GetCards().Should().Equal(cards[0]);
+        alice.Zones.Library.GetCards().Should().Equal(cards[1]);
     }
 
     [Fact]
