@@ -52,7 +52,7 @@ public abstract partial record EffectDef
         /// <summary>The line says "that card" for what it calls "it" elsewhere.</summary>
         public bool SaysCard { get; init; }
 
-        /// <summary>The last instruction says "the card" rather than "that card".</summary>
+        /// <summary>The final instruction uses "the card".</summary>
         public bool TheCardOnTop { get; init; }
 
         /// <summary>Zones available to the searcher (CR 701.23a).</summary>
@@ -115,7 +115,7 @@ public abstract partial record EffectDef
                 ShareALandType = ShareALandType,
                 Optional = false,
                 Zones = Zones,
-                Reveal = Reveal ?? (To is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand ? true : null),
+                Reveal = Reveal,
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = Finds != ObjectFilter.Any,

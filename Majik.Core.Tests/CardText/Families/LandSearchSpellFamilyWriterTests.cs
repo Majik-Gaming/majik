@@ -23,6 +23,10 @@ public sealed class LandSearchSpellFamilyWriterTests
     [InlineData("Personal Tutor", "top;sorcery;it;that card")]
     [InlineData("Loyal Tutor", "top;planeswalker;it;that card")]
     [InlineData("Sylvan Tutor", "top;creature;it;that card")]
+    [InlineData("Mystical Tutor", "top;instant or sorcery;it;that card")]
+    [InlineData("Worldly Tutor", "top;creature;it;the card")]
+    [InlineData("Cultivate", "split;basic land;those cards;up to 2")]
+    [InlineData("Kodama's Reach", "split;basic land;those cards;up to 2")]
     public void TheGeneratorWritesTheExactSpell(string name, string parameters)
     {
         var row = Pool(name);

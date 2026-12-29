@@ -8,9 +8,9 @@ namespace Majik.Core.CardText.Families;
 /// <summary>The type, subtype, color and supertype of a card searched for in the library (CR 205, 701.23b).</summary>
 internal static class LibrarySearchQuality
 {
-    internal static ObjectFilter? Read(string words)
+    internal static ObjectFilter? Read(string words, bool allowAlternatives = false)
     {
-        var either = words.IndexOf(" or ", StringComparison.Ordinal);
+        var either = allowAlternatives ? words.IndexOf(" or ", StringComparison.Ordinal) : -1;
         if (either > 0 && Noun(words[..either]) is ObjectFilter.HasCardType left
             && Noun(words[(either + " or ".Length)..]) is ObjectFilter.HasCardType right && left != right)
             return left | right;

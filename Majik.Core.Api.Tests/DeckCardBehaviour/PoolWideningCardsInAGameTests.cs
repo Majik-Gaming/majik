@@ -448,20 +448,26 @@ public sealed class PoolWideningCardsInAGameTests
     }
 
     [Theory]
-    [InlineData("Mystical Tutor", "U")]
-    [InlineData("Worldly Tutor", "G")]
+    [InlineData("Mystical Tutor", "U", null)]
+    [InlineData("Mystical Tutor", "U", "Opt")]
+    [InlineData("Worldly Tutor", "G", null)]
+    [InlineData("Worldly Tutor", "G", "Grizzly Bears")]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Mystical Tutor", 1)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Worldly Tutor", 1)]
-    public async Task ATutor_ThatFindsNothing_StillShuffles(string tutor, string mana)
+    public async Task ATutor_ThatFindsNothing_StillShuffles(string tutor, string mana, string? declined)
     {
-        var g = new TestGame(alice: new(Deck: ["Forest", "Island"]));
+        using var g = new TestGame(alice: new(Deck: ["Forest", "Island"]));
         var card = g.Place(g.Alice, tutor, ZoneType.Hand);
+        if (declined is not null) g.Place(g.Alice, declined, ZoneType.Library);
+        g.Script(g.Alice).QueueLibraryPick(_ => null);
         var shuffled = g.Record<LibraryShuffledEvent>();
+        var revealed = g.Record<CardRevealedEvent>();
         g.AddMana(g.Alice, mana);
 
         (await g.CastAsync(g.Alice, card)).Should().BeTrue();
         await g.ResolveAsync();
-        shuffled.Should().ContainSingle();
+        shuffled.Should().ContainSingle().Which.Reason.Should().Be(tutor.ToLowerInvariant().Replace(' ', '-'));
+        revealed.Should().BeEmpty();
     }
 
     // ── Tutors and wishes ───────────────────────────────────────────────
@@ -487,8 +493,24 @@ public sealed class PoolWideningCardsInAGameTests
         shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
         game.Alice.Zones.Library.GetCards().FirstOrDefault().Should().BeSameAs(wanted);
         game.Alice.LifeTotal.Should().Be(18);
+        game.Alice.LifeLostThisTurn.Should().Be(2);
         reveals.Should().BeEmpty();
         draws.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsHoldVampiricTutorWhenItsLifeLossWouldBeLethal(bool shipped)
+    {
+        using var game = new TestGame(alice: new(Life: 2, Deck: ["Swamp"]));
+        game.Place(game.Alice, "Vampiric Tutor", ZoneType.Hand);
+        game.AddMana(game.Alice, "B");
+        IPlayerAgent bot = shipped ? Majik.Bot.BotSeat.Create(game.Alice, "Search fixture", seed: 1, "heuristic")
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+
+        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.Pass>();
     }
 
     [Theory]
@@ -528,6 +550,7 @@ public sealed class PoolWideningCardsInAGameTests
 
     [Theory]
     [InlineData("Mystical Tutor", "U", "Lightning Bolt", "Opt", 20)]
+    [InlineData("Mystical Tutor", "U", "Opt", "Wrath of God", 20)]
     [InlineData("Worldly Tutor", "G", "Grizzly Bears", "Hill Giant", 20)]
     [InlineData("Vampiric Tutor", "B", "Grizzly Bears", "Opt", 18)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Mystical Tutor", 1)]

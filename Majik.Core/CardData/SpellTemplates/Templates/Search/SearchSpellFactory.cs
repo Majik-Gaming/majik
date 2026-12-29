@@ -156,52 +156,6 @@ internal static class SearchSpellFactory
         }) });
 
     /// <summary>
-    /// Cultivate / Kodama's Reach template — "Search your library for up
-    /// to two basic land cards, reveal those cards, put one onto the
-    /// battlefield tapped and the other into your hand, then shuffle."
-    /// (CR 701.19a search + CR 701.20a post-search shuffle.)
-    ///
-    /// Resolution shape:
-    ///  - Prompt the caster's agent for the first basic land card. Agent
-    ///    may decline (return null) — that's a legal "up to two" no-op.
-    ///  - Prompt again for the second basic land card (excluding the
-    ///    first pick). Agent may decline.
-    ///  - Of the picks made, the FIRST pick goes to the battlefield
-    ///    tapped (the prompt label calls this out explicitly so the
-    ///    agent can score it as the BF slot) and the SECOND pick goes
-    ///    to hand. When only one pick is made it goes to the battlefield
-    ///    tapped (matches the bot's typical greedy ramp preference and
-    ///    is one of the legal partitions of an "up to two" cast where
-    ///    the player chose one card).
-    ///  - The library is shuffled once at the end (CR 701.20a — a single
-    ///    search effect performs one shuffle even when finding multiple
-    ///    cards).
-    ///
-    /// The deterministic fallback (no agent registered) takes the first
-    /// two basic land candidates from the library in iteration order —
-    /// mirrors the <see cref="VeteranExplorerFactory"/> shape so the
-    /// shape-only test path produces stable observations.
-    /// </summary>
-    internal static SpellDefinition SearchUpToTwoBasicsBattlefieldAndHandSpell(
-        Player caster, string effectLabel) => new(
-        Modes: Array.Empty<string>(), HasVariableX: false,
-        TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { new Effect($"{effectLabel}: up to two basics -> battlefield-tapped + hand", async ctx =>
-        {
-            var searcher = ctx.YouOf(caster);
-            var search = LandSearchRider.BasicLandCard with
-            {
-                Destination = Majik.Core.Definitions.FoundLandsGo.TappedBattlefieldThenHand,
-                Optional = false,
-                Count = 2,
-                UpTo = true,
-                Reveal = true,
-                ShuffleReason = $"search-two-basics/{effectLabel}",
-            };
-            await search.SearchAsync(ctx, searcher, effectLabel).ConfigureAwait(false);
-        }) });
-
-    /// <summary>
     /// Green Sun's Zenith template — {X}{G} sorcery (Rule 107.4b X cost).
     /// Tutors the first library card whose color matches <paramref name="colorRaw"/> and
     /// whose mana value ≤ X, placing it directly onto the battlefield (CR 701.19a).

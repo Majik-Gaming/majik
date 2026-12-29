@@ -1,0 +1,4 @@
+card	line	proved by	text
+Imperial Seal	hash	900b1ea0658d01c4	
+Imperial Seal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Imperial Seal	1	family:ordered-steps-spell(search your library for a card; then shuffle and put that card on top. You lose 2 life)	Search your library for a card, then shuffle and put that card on top. You lose 2 life.

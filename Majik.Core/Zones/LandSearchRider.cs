@@ -44,7 +44,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     /// <summary>Which zones this one search can look in.</summary>
     public SearchZones Zones { get; init; } = SearchZones.Library;
 
-    /// <summary>Whether to reveal before moving. Existing hand searches reveal by default.</summary>
+    /// <summary>Whether to reveal the result. Searches to hand, the top and split destinations reveal by default.</summary>
     public bool? Reveal { get; init; }
 
     /// <summary>Whether the printed shuffle requires that the library was searched.</summary>
@@ -123,11 +123,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             ? searcher.Game?.Services.Effects.LibrarySearchLimit(searcher)
             : null;
         var available = libraryLimit == 0 ? Zones & ~SearchZones.Library : Zones;
-        var shuffleReason = ShuffleReason ?? $"search:{sourceName}";
         if (available == 0)
         {
             if (!ConditionalShuffle)
-                LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
+                LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
             return [];
         }
         var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, available).ConfigureAwait(false);
@@ -144,8 +143,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         var candidates = (shown ?? library).Where(Finds).ToList();
         var found = new List<ICard>(Count);
-        var askWithNoMatches = PromptWhenEmpty
-            || Destination is not (FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand);
+        var hasOrderedDestination = Destination is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand;
+        var askWithNoMatches = PromptWhenEmpty || !hasOrderedDestination;
         while (found.Count < Count && (searchesLibrary && askWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
             var mayDecline = UpTo || HasQuality
@@ -167,29 +166,34 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         // "Reveal it / them, put … into your hand": what was found is revealed once the search is over, before it
         // moves (CR 701.20a, 608.2c).
-        if (Reveal ?? IntoHand)
+        if (Reveal ?? (IntoHand || hasOrderedDestination))
             foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName, card.Zone);
         if (Destination == FoundLandsGo.TopAfterShuffle)
         {
-            LibraryShuffle.ShufflePuttingOnTop(searcher, shuffleReason, found.FirstOrDefault());
+            LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", found.FirstOrDefault());
             return found;
         }
         if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
+        if (searcher.HasLost) return [];
         foreach (var card in found)
             if (card is Permanent entered && entered.IsPresentOnBattlefield) OnEntered?.Invoke(entered);
 
         // CR 701.23b / 701.24a — shuffle whether or not a card was found.
         if (searchesLibrary || !ConditionalShuffle)
-            LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
+            LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
         return found;
     }
 
     // The words over one pick: which of several it is, and what a card after the first must share.
-    private string Label(int found) => Destination == FoundLandsGo.TappedBattlefieldThenHand
-        ? found == 0 ? $"{Description} to put onto the battlefield tapped" : $"{Description} to put into your hand"
-        : Count == 1 ? Description
-        : ShareALandType && found > 0 ? $"{Description} that shares a land type ({found + 1} of {Count})"
-        : $"{Description} ({found + 1} of {Count})";
+    private string Label(int found)
+    {
+        if (Destination == FoundLandsGo.TappedBattlefieldThenHand)
+            return found == 0 ? $"{Description} to put onto the battlefield tapped" : $"{Description} to put into your hand";
+        if (Count == 1) return Description;
+        return ShareALandType && found > 0
+            ? $"{Description} that shares a land type ({found + 1} of {Count})"
+            : $"{Description} ({found + 1} of {Count})";
+    }
 
     // Lands found together move as one event (CR 603.6a, 701.23h).
     private async ValueTask MoveFoundAsync(List<ICard> found, Player searcher, ResolutionContext searchCtx)

@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   top-of-Library via <see cref="LibraryShuffle.ShuffleLibrary"/>
 ///   (CR 701.20a) THEN <c>InsertCardAt(0, pick)</c> so the picked card
 ///   ends up on top of an otherwise-randomized library (mirrors
-///   <see cref="WorldlyTutorFactory"/>'s shuffle-then-place sequencing).
+///   Worldly Tutor's shuffle-then-place sequencing).
 /// - <b>Cost reduction (CR 601.2f)</b>: the shared cost modifier, read from
 ///   the printed line: {2} less for the first creature spell its controller
 ///   casts each turn, of any colour.

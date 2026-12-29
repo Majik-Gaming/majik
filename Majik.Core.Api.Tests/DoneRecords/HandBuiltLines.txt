@@ -38,7 +38,6 @@ Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Crippling Blight: line 2
 Cryptcaller Chariot: line 2
-Cultivate: line 1
 Cunning Wish: line 1
 Curiosity: line 2
 Cursed Totem: line 1
@@ -125,7 +124,6 @@ Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
 Kessig Wolf Run: line 2
-Kodama's Reach: line 1
 Krosan Archer: line 2
 Leyline of Sanctity: line 1
 Leyline of Sanctity: line 2
@@ -155,7 +153,6 @@ Mind Drill Assailant: line 2
 Misstep: line 1
 Mother of Runes: line 1
 Mounted Archers: line 2
-Mystical Tutor: line 1
 Nature's Claim: line 1
 Nettlecyst: line 2
 Of One Mind: line 1
@@ -241,7 +238,6 @@ Urza's Power Plant: line 1
 Urza's Tower: line 1
 Utopia Sprawl: line 2
 Utopia Sprawl: line 3
-Vampiric Tutor: line 1
 Veteran Explorer: line 1
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
@@ -256,6 +252,5 @@ Warping Wail: line 1
 Whiptongue Hydra: line 2
 Whir of Invention: line 2
 Wildfire Wickerfolk: line 2
-Worldly Tutor: line 1
 Yawgmoth, Thran Physician: line 2
 Yawgmoth, Thran Physician: line 3

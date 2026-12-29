@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -112,6 +113,26 @@ public sealed class LandSearchSeveralCardsInAGameTests
         if (count > 0 && !preventEntry) ((Permanent)wanted).IsTapped.Should().BeTrue();
         sameName.Zone.Should().Be(count == 2 ? ZoneType.Hand : ZoneType.Library);
         draws.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsUseTheSplitToFindAMissingManaColor(bool shipped)
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        game.Place(player, "Forest");
+        game.Place(player, "Opt", ZoneType.Hand);
+        game.Place(player, "Forest", ZoneType.Library);
+        var island = game.Place(player, "Island", ZoneType.Library);
+        game.SetAgent(player, shipped ? Majik.Bot.BotSeat.Create(player, "Search fixture", seed: 1, "heuristic")
+            : new HeuristicBotAgent());
+        await ScenarioKit.Cast(game, player, "Cultivate", "2G");
+        await game.ResolveAsync();
+
+        island.Zone.Should().Be(ZoneType.Battlefield);
+        ((Permanent)island).IsTapped.Should().BeTrue();
     }
 
     [Theory]

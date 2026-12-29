@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VampiricTutor", "name": "Vampiric Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "TopAfterShuffle", "reveal": false}},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

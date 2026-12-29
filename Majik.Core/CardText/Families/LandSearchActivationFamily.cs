@@ -177,7 +177,7 @@ internal static class LandSearchSource
         if (sought.Length is < 2 or > 4) return null;
         var finds = FilterOf(sought[0]);
         if (finds is null && to == FoundLandsGo.TopAfterShuffle)
-            finds = sought[0] == "card" ? ObjectFilter.Any : LibrarySearchQuality.Read(sought[0]);
+            finds = sought[0] == "card" ? ObjectFilter.Any : LibrarySearchQuality.Read(sought[0], allowAlternatives: true);
         if (finds is null) return null;
         var search = new EffectDef.SearchForLands(finds, to) { SaysCard = sought[1] is ThatCard or ThoseCards };
         if (sought.Length > 2)

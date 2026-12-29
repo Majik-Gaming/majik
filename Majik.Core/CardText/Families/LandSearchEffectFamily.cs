@@ -54,7 +54,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         var split = m.Groups["split"];
         var topReveal = m.Groups["topReveal"];
         var finds = top.Success && quality.Length == 0 ? ObjectFilter.Any
-            : Quality(basic, quality) ?? (basic ? null : LibrarySearchQuality.Read(quality));
+            : Quality(basic, quality) ?? (basic ? null : LibrarySearchQuality.Read(quality, allowAlternatives: top.Success));
         if (finds is null) return null;
         var to = top.Success ? FoundLandsGo.TopAfterShuffle
             : split.Success ? FoundLandsGo.TappedBattlefieldThenHand
@@ -116,7 +116,8 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         if (node.To == FoundLandsGo.TopAfterShuffle) return PrintTop(node);
         if (node.TheCardOnTop) return null;
         if (node.To == FoundLandsGo.TappedBattlefieldThenHand
-            && (node is not { Count: 2, UpTo: true, ShareALandType: false, Reveal: null, UntapFoundIf: null }
+            && (node is not { Count: 2, UpTo: true, ShareALandType: false, Reveal: null, UntapFoundIf: null,
+                    ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false }
                 || node.Finds != LandQuality.Of(basic: true, []))) return null;
         var several = node.Count > 1;
         if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType))) return null;

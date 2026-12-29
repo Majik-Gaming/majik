@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sylvan Tutor	hash	f1705aedda30dea0	
+Sylvan Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Sylvan Tutor	1	family:land-search-spell(top;creature;it;that card)	Search your library for a creature card, reveal it, then shuffle and put that card on top.
