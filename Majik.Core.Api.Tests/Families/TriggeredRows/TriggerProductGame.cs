@@ -96,7 +96,7 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     internal virtual bool IsControllerOnlyInstruction(string words) => false;
 
     internal virtual string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
-        IsControllerOnlyInstruction(words) && at is (AttachedCombatDamageEventGame or EachStepEventGame or SelfCastEventGame
+        IsControllerOnlyInstruction(words) && at is (AttachedCombatDamageEventGame or AttachedDamageEventGame or EachStepEventGame or SelfCastEventGame
             or SelfAttackWithAnotherBearerEventGame or WatchedEntersOrAttacksEventGame or YourFirstMainPhaseEventGame)
                 ? null : at.Excludes(this, head, words);
 
@@ -207,10 +207,10 @@ internal static class TriggerProductGame
         var card = (on is EnchantedPlayerAttackedEventGame
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
-                : Self(head) == "this Aura" || head == AttachedCombatDamageEventGame.Enchanted
+                : Self(head) == "this Aura" || head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                : on is AttachedAttackEventGame or AttachedCombatDamageEventGame
+                : on is AttachedAttackEventGame or AttachedCombatDamageEventGame or AttachedDamageEventGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));

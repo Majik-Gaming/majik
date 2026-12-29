@@ -13,17 +13,19 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal override string? CannotChangeSource => "CR 201.5: the fixture is an attachment, and the hit identifies its bearer.";
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame || then.MakesDamageCountedTokens(words)
-            || head == Equipped && words == JoinedInstructionGame.LifeThenReturn
-            || then is JoinedInstructionGame && JoinedInstructionGame.OnlyController(words)
-            ? null : "CR 120.4b, 301.5f, 510.2: the attached hit is proved with counted tokens, top-card reveal, search, or life gain and optional return for Equipment.";
+        head == Equipped || words != JoinedInstructionGame.LifeThenReturn
+            ? null : "CR 608.2b: the life gain with its optional return is proved for Equipment.";
 
     internal override bool NamesPlayer(string head) => true;
 
     internal override string? NoCombatDamageAmount(string head) => null;
     internal override IReadOnlyList<string> Heads => [Equipped, Enchanted];
 
-    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
+        Hit(game, you, source, watch);
+
+    /// <summary>One attached creature and one without the attachment hit the same player: one trigger (CR 603.2).</summary>
+    internal static Task Hit(TestGame game, Player you, Permanent source, Func<Action<int>> watch)
     {
         var host = Creature(game, you);
         var other = Creature(game, you);
