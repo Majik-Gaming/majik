@@ -1,3 +1,6 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardText;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -12,18 +15,56 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Makes a printed condition true for a player by putting onto the battlefield what its filter asks for, built
-/// from the filter's terms, so a game needs no card name for each condition. A term it does not know throws.</summary>
+/// <summary>Arranges the board, hand, graveyard and turn facts for printed conditions used by the proof games.</summary>
 internal static class ConditionArrangement
 {
     private sealed record Wanted(List<CardType> Types, List<CardSubtype> Subtypes, List<CardSupertype> Supertypes, List<string> Colors)
     {
         public bool OpposingController { get; set; }
         public ObjectFilter.WithCounters? Counters { get; set; }
+        public int Power { get; set; } = 1;
+        public string? Keyword { get; set; }
     }
 
-    /// <summary>The permanents that make the condition true for <paramref name="player"/> about <paramref name="bearer"/>,
-    /// and how to take one away again so that it is false.</summary>
+    internal static ConditionDef? PrintedCondition(string line, Permanent source)
+    {
+        var start = line.IndexOf(". " + ActivationRestrictionText.Prefix, StringComparison.Ordinal);
+        return start < 0 ? null : ActivationRestrictionText.Read(line[(start + 2 + ActivationRestrictionText.Prefix.Length)..^1],
+            EmbeddedCardRepository.Shared.GetByName(source.Name))?.If;
+    }
+
+    internal static Action Deny(TestGame game, Player player, Permanent bearer, ObjectFilter filter)
+    {
+        switch (filter)
+        {
+            case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
+                Measure: ConditionDef.CountMeasure.Hand } } count:
+                return SetHand(game, player, count.Condition.Comparison == ConditionDef.CountComparison.AtLeast
+                    ? count.Condition.Count - 1 : count.Condition.Count + 1);
+            case ObjectFilter.Not { A: ObjectFilter.YouControlOne one }:
+                return Leaving(game, [Make(game, player, one.Matching)]);
+            default:
+                throw new NotSupportedException($"No arrangement to deny {filter} on {bearer.Name}.");
+        }
+    }
+
+    internal static async Task RefusesActivation(TestGame game, Player player, Permanent source, ActivatedAbility ability, string line)
+    {
+        var payment = (player.ManaPool.Total, player.LifeTotal);
+        var hand = player.Zones.Hand.GetCards().ToArray();
+        var board = player.Zones.Battlefield.GetCards().OfType<Permanent>().Select(p => (p, p.IsTapped)).ToArray();
+        var stack = game.Services.Stack.GetAll().ToArray();
+        var state = (source.Zone, source.IsTapped);
+        (await game.ActivateAsync(player, ability)).Should().BeFalse($"{line}: the printed condition is false (CR 602.5b)");
+        (player.ManaPool.Total, player.LifeTotal).Should().Be(payment);
+        player.Zones.Hand.GetCards().Should().Equal(hand);
+        player.Zones.Battlefield.GetCards().OfType<Permanent>().Select(p => (p, p.IsTapped)).Should().Equal(board);
+        game.Services.Stack.GetAll().Should().Equal(stack);
+        (source.Zone, source.IsTapped).Should().Be(state);
+    }
+
+    /// <summary>Makes the condition true for <paramref name="player"/> about <paramref name="bearer"/>,
+    /// and returns an action that can make it false again.</summary>
     public static Action Satisfy(TestGame game, Player player, Permanent bearer, ObjectFilter filter)
     {
         switch (filter)
@@ -46,6 +87,27 @@ internal static class ConditionArrangement
                     using var scope = game.Game.EnterScope();
                     game.Services.TurnState.Reset();
                 };
+            case ObjectFilter.LivePlayerCountAtLeast count:
+                return TurnFact(game, player, count);
+            case ObjectFilter.AnyOpponentWith opponent:
+                var foe = game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p));
+                return Satisfy(game, foe, bearer, opponent.Condition);
+            case ObjectFilter.YouControlTotalPowerAtLeast total:
+                return Leaving(game, [Make(game, player, new ObjectFilter.PowerCompared(total.AtLeast, AtLeast: true))]);
+            case ObjectFilter.Not { A: ObjectFilter.YouControlOne one }:
+                var parked = player.Zones.Battlefield.GetCards().OfType<Permanent>()
+                    .Where(p => LiveDefinition.Picks(Selector.Permanents(one.Matching),
+                        new LiveScope(bearer, player, game.Services.Effects), p)).ToArray();
+                foreach (var permanent in parked) game.Leave(permanent, ZoneType.Exile);
+                return () =>
+                {
+                    using var scope = game.Game.EnterScope();
+                    foreach (var permanent in parked)
+                        game.Services.Zones.MoveCard(permanent, ZoneType.Exile, ZoneType.Battlefield, player);
+                };
+            case ObjectFilter.PlayerCount { Condition: { Who: ConditionDef.CountSubject.You,
+                Measure: ConditionDef.CountMeasure.Hand } } hand:
+                return SetHand(game, player, hand.Condition.Count);
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:
@@ -70,6 +132,56 @@ internal static class ConditionArrangement
             default:
                 throw new NotSupportedException($"No arrangement for {filter}.");
         }
+    }
+
+    private static Action TurnFact(TestGame game, Player player, ObjectFilter.LivePlayerCountAtLeast count)
+    {
+        using var scope = game.Game.EnterScope();
+        var turn = game.Services.TurnState;
+        for (var n = count.Count.For(player); n < count.Minimum; n++)
+        {
+            switch (count.Count.Fact)
+            {
+                case QuantityDef.TurnFact.CreatureDeaths:
+                    var creature = Make(game, player, ObjectFilter.Is(CardType.Creature));
+                    game.Leave(creature, ZoneType.Graveyard);
+                    break;
+                case QuantityDef.TurnFact.NoncreatureSpellsCast:
+                case QuantityDef.TurnFact.InstantOrSorcerySpellsCast:
+                    // Use the same turn record as a completed cast (CR 601.2i). No separate spell is left on the stack.
+                    turn.RecordSpellCast(player, new HashSet<Core.ValueObjects.ManaColor>(), isNoncreatureSpell: true,
+                        isInstantOrSorcery: count.Count.Fact == QuantityDef.TurnFact.InstantOrSorcerySpellsCast);
+                    break;
+                default:
+                    throw new NotSupportedException($"No turn arrangement for {count}.");
+            }
+        }
+        return () =>
+        {
+            using var resetScope = game.Game.EnterScope();
+            turn.Reset();
+        };
+    }
+
+    private static Action SetHand(TestGame game, Player player, int count)
+    {
+        var parked = player.Zones.Hand.GetCards().OfType<Card>().Skip(count).ToArray();
+        var made = new List<Card>();
+        using (game.Game.EnterScope())
+        {
+            foreach (var card in parked)
+                game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Exile);
+            while (player.Zones.Hand.Count < count)
+                made.Add(game.Place(player, "Island", ZoneType.Hand));
+        }
+        return () =>
+        {
+            using var scope = game.Game.EnterScope();
+            foreach (var card in made)
+                game.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Exile);
+            foreach (var card in parked)
+                game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Hand);
+        };
     }
 
     // CR 903.3: your commander, from the command zone or wherever an earlier undo left it. The game has to be a Commander one.
@@ -115,14 +227,15 @@ internal static class ConditionArrangement
         var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(LandSubtypes.All.Contains) ? CardDefinition.Land(name)
             : wanted.Types.Contains(CardType.Planeswalker) || wanted.Subtypes.Any(SubtypeClasses.Planeswalkers.Contains)
                 ? CardDefinition.Planeswalker(name, cost, 3)
-            : wanted.Types.Contains(CardType.Creature) ? CardDefinition.Creature(name, cost, 1, 1)
+            : wanted.Types.Contains(CardType.Creature) ? CardDefinition.Creature(name, cost, wanted.Power, 1)
             : wanted.Subtypes.Any(ArtifactSubtypes.All.Contains) ? CardDefinition.Artifact(name, cost)
             : wanted.Subtypes.Any(SubtypeClasses.Enchantments.Contains) || wanted.Types.Contains(CardType.Enchantment)
                 ? CardDefinition.Enchantment(name, cost)
             : wanted.Types.Contains(CardType.Artifact) ? CardDefinition.Artifact(name, cost)
-            : CardDefinition.Creature(name, cost, 1, 1);
+            : CardDefinition.Creature(name, cost, wanted.Power, 1);
         if (wanted.Types.Contains(CardType.Creature) && wanted.Types.Contains(CardType.Artifact))
             builder.WithType(CardType.Artifact);
+        if (wanted.Keyword is { } keyword) builder.WithKeyword(keyword);
         foreach (var subtype in wanted.Subtypes) builder.WithSubtype(subtype);
         foreach (var supertype in wanted.Supertypes) builder.WithSupertype(supertype);
         // An Aura with no enchant ability may be attached to nothing (CR 704.5m).
@@ -168,6 +281,12 @@ internal static class ConditionArrangement
                 return false;
             case ObjectFilter.IsAToken:
                 return true;
+            case ObjectFilter.PowerCompared power:
+                wanted.Power = power.Value;
+                return false;
+            case ObjectFilter.WithKeyword keyword:
+                wanted.Keyword = keyword.Keyword;
+                return false;
             case ObjectFilter.WithCounters counters:
                 wanted.Counters = counters;
                 return false;

@@ -4,6 +4,9 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
@@ -49,6 +52,32 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
             var before = casters.Distinct().Sum(caster => caster.Zones.Library.Count);
             return new(() => (before - casters.Distinct().Sum(caster => caster.Zones.Library.Count)).ToString(CultureInfo.InvariantCulture),
                 (count * casters.Count).ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (words.Contains("create a 4/4 white Angel creature token", StringComparison.OrdinalIgnoreCase))
+        {
+            var flying = words.Contains("with flying", StringComparison.OrdinalIgnoreCase);
+            return new(() => string.Join("/", game.Players.Select(player => player.Zones.Battlefield.CardsView
+                    .OfType<Permanent>().Count(card => card.IsToken && card.HasSubtype(CardSubtype.Angel)
+                        && card.GetEffectivePower() == 4 && card.GetEffectiveToughness() == 4
+                        && CombatAbilities.HasKeyword(card, "Flying") == flying))),
+                string.Join("/", game.Players.Select(player => enabled ? casters.Count(caster => caster == player) : 0)));
+        }
+
+        if (words.Contains("exile the top card of your library", StringComparison.OrdinalIgnoreCase))
+        {
+            var tops = casters.Distinct().Select(caster => (Caster: caster, Cards:
+                caster.Zones.Library.GetCards().OfType<Card>().Take(casters.Count(player => player == caster)).ToArray())).ToArray();
+            return new(() => string.Join("/", tops.Select(top => top.Cards.Count(card =>
+                    card.Zone == ZoneType.Exile && card.RuntimeExileCastAllowedCaster == top.Caster))),
+                string.Join("/", tops.Select(top => enabled ? top.Cards.Length : 0)));
+        }
+
+        if (words.Contains("creatures you control gain indestructible", StringComparison.OrdinalIgnoreCase))
+        {
+            var creatures = game.Players.ToDictionary(player => player, player => (Permanent)Put(game, player, "Grizzly Bears"));
+            return new(() => string.Join("/", creatures.Values.Select(CombatAbilities.HasIndestructible)),
+                string.Join("/", creatures.Keys.Select(player => enabled && casters.Contains(player))));
         }
 
         var target = Put(game, foe, "Ancient Brontodon");

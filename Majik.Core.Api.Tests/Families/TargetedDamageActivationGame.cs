@@ -134,11 +134,6 @@ internal static partial class TargetedDamageActivationGame
         ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
         var mana = ActivationCostGame.Mana(printed.Costs);
 
-        if (printed.Timing.StartsWith(ActivationRestrictionText.Prefix, StringComparison.Ordinal)
-            && ActivationRestrictionText.Read(printed.Timing[ActivationRestrictionText.Prefix.Length..^1], null)?.If is { } condition
-            && !condition.Holds(source, you))
-            ConditionArrangement.Satisfy(game, you, source, condition.AsFilter());
-
         var named = Named(game, you, printed.Words);
         named.Should().NotBeEmpty($"the board has something \"{printed.Words}\" names");
         var permanents = named.OfType<Permanent>()
@@ -169,6 +164,22 @@ internal static partial class TargetedDamageActivationGame
             game.Script(you).DiscardQueuedAnswers();
             you.EmptyManaPool();
             game.SetTurn(you);
+        }
+
+        if (ConditionArrangement.PrintedCondition(line, source) is { } condition)
+        {
+            var filter = condition.AsFilter();
+            var restore = condition.Holds(source, you) ? ConditionArrangement.Deny(game, you, source, filter) : null;
+            condition.Holds(source, you).Should().BeFalse(line);
+            Pay();
+            game.Script(you).QueueTargets([picked]);
+            await ConditionArrangement.RefusesActivation(game, you, source, ability!, line);
+            game.Script(you).DiscardQueuedAnswers();
+            you.EmptyManaPool();
+            restore?.Invoke();
+            if (!condition.Holds(source, you)) ConditionArrangement.Satisfy(game, you, source, filter);
+            condition.Holds(source, you).Should().BeTrue(line);
+            named = Named(game, you, printed.Words);
         }
 
         var before = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>()).ToList();

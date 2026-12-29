@@ -108,6 +108,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
             var aimedLoss = words.Own as TargetLifeLossEffectGame;
             aimedLoss?.Arrange(game, you, words, () => source);
+            var discard = words.Own as TargetPlayerDiscardsEffectGame;
+            discard?.Arrange(game, you, words, () => source);
+            ICard? discarded = null;
+            if (discard is not null)
+            {
+                game.Place(you, "Island", ZoneType.Hand);
+                var opponent = InstructionGame.Opponent(game, you);
+                discarded = opponent.Zones.Hand.GetCards().First();
+                game.Script(opponent).QueueFromHand(discarded);
+            }
             if (words.Optional) game.Script(you).QueueYesNo(true);
             if (words.Pays is { } price) TriggeredLineGames.Fund(game, you, price);
             var counterTarget = words is { Counters: > 0, Subject: "target creature you control" }
@@ -121,11 +131,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
-            var before = aimedLoss is null ? null : Snapshot.Of(game);
+            var before = aimedLoss is null && discard is null ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
 
-            if (before is not null) aimedLoss!.Check(game, you, words, [], before, Snapshot.Of(game), firings);
+            if (before is not null)
+            {
+                var after = Snapshot.Of(game);
+                aimedLoss?.Check(game, you, words, [], before, after, firings);
+                discard?.Check(game, you, words, [], before, after, firings);
+            }
+            discarded?.Zone.Should().Be(ZoneType.Graveyard);
             you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
             you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
             if (counterTarget is not null && words.Counter is { } counter)
