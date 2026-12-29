@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -161,9 +162,14 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
                 Expect(card, alone, readsSize, $"{name}: an opponent's permanents do not count");
             }
-            var undo = playerFact ? await StaticPlayerConditionGame.Enable(game, card.Controller!, card, filter) : null;
+            var controllerNow = card.Controller!;
+            var castsBefore = game.Services.TurnState.NoncreatureSpellsCastByPlayer(controllerNow);
+            var prowess = card.Abilities.OfType<TriggeredAbility>().Count(ability => ability.KeywordName == "Prowess");
+            var undo = playerFact ? await StaticPlayerConditionGame.Enable(game, controllerNow, card, filter) : null;
             var undoOther = playerFact ? null : ConditionArrangement.Satisfy(game, table.You, card, filter);
-            Expect(card, has, readsSize, $"{name}: {parts.Condition} is true");
+            // The real casts also resolve the card's printed prowess abilities (CR 702.108a).
+            var prowessBonus = playerFact ? prowess * Math.Max(0, game.Services.TurnState.NoncreatureSpellsCastByPlayer(controllerNow) - castsBefore) : 0;
+            Expect(card, (has.Power + prowessBonus, has.Toughness + prowessBonus, has.Keywords), readsSize, $"{name}: {parts.Condition} is true");
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: true);
             if (undo is not null) await undo();
             else undoOther!();

@@ -147,10 +147,12 @@ internal static class ConditionArrangement
                     var creature = Make(game, player, ObjectFilter.Is(CardType.Creature));
                     game.Leave(creature, ZoneType.Graveyard);
                     break;
+                case QuantityDef.TurnFact.SpellsCast:
                 case QuantityDef.TurnFact.NoncreatureSpellsCast:
                 case QuantityDef.TurnFact.InstantOrSorcerySpellsCast:
                     // Use the same turn record as a completed cast (CR 601.2i). No separate spell is left on the stack.
-                    turn.RecordSpellCast(player, new HashSet<Core.ValueObjects.ManaColor>(), isNoncreatureSpell: true,
+                    turn.RecordSpellCast(player, new HashSet<Core.ValueObjects.ManaColor>(),
+                        isNoncreatureSpell: count.Count.Fact != QuantityDef.TurnFact.SpellsCast,
                         isInstantOrSorcery: count.Count.Fact == QuantityDef.TurnFact.InstantOrSorcerySpellsCast);
                     break;
                 default:

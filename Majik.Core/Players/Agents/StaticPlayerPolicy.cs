@@ -49,11 +49,11 @@ internal static class StaticPlayerPolicy
 
         internal bool Changed => _changes.Count > 0;
 
-        internal void Add(Player? controller, Player? damaged, int amount, bool lifelink, bool infect)
+        internal void Add(Player? controller, Player? damaged, int amount, bool lifelink, bool infect, int toxic = 0)
         {
             if (amount <= 0) return;
             if (lifelink && controller is not null) Adjust(controller.Ref, amount, 0);
-            if (damaged is not null) Adjust(damaged.Ref, infect ? 0 : -amount, infect ? amount : 0);
+            if (damaged is not null) Adjust(damaged.Ref, infect ? 0 : -amount, toxic + (infect ? amount : 0));
         }
 
         private void Adjust(PlayerRef reference, int life, int poison)

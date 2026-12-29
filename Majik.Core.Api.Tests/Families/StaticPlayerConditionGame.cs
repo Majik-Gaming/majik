@@ -32,10 +32,14 @@ internal static class StaticPlayerConditionGame
         switch (filter)
         {
             case ObjectFilter.PlayerCount { Condition: var count }:
-                var subject = Subject(game, player, count);
                 var outside = count.Comparison == ConditionDef.CountComparison.AtLeast ? count.Count - 1 : count.Count + 1;
-                if (count.Measure == ConditionDef.CountMeasure.Hand) ConditionArrangement.SetHand(game, subject, outside);
-                else if (count.Measure == ConditionDef.CountMeasure.Life) subject.SetLifeTotal(Math.Max(1, outside));
+                IEnumerable<Player> subjects = count.Who == ConditionDef.CountSubject.You ? [player] :
+                    game.Players.Where(foe => ContextOpponents.AreOpposed(player, foe));
+                foreach (var subject in subjects)
+                {
+                    if (count.Measure == ConditionDef.CountMeasure.Hand) ConditionArrangement.SetHand(game, subject, outside);
+                    else if (count.Measure == ConditionDef.CountMeasure.Life) subject.SetLifeTotal(Math.Max(1, outside));
+                }
                 break;
             case ObjectFilter.Not(ObjectFilter.TurnCountAtLeast { Count.Fact: QuantityDef.TurnFact.SpellsCast }):
                 await CastOne(game, player);

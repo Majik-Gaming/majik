@@ -370,7 +370,8 @@ internal static class BlockCombatEval
                     {
                         var combatState = CombatStatus.Of(source);
                         var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) as Player : defendingPlayer;
-                        earlyPlayerDamage.Add(source.Controller, defender, power, Has(source, "Lifelink"), Has(source, "Infect"));
+                        earlyPlayerDamage.Add(source.Controller, defender, power, Has(source, "Lifelink"), Has(source, "Infect"),
+                            toxic: CombatAbilities.GetToxic(source));
                     }
                     through += power;
                     recordThrough?.Invoke(source, power);

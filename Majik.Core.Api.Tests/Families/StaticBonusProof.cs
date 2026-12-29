@@ -153,7 +153,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         if (parts.Group is not null)
         {
             CheckAnyGroup(parts, scene, card);
-            ScenarioKit.Unchanged(before, after, 1);
+            // Player-fact arrangements can change an opponent's hand or the source's controller.
+            // The group world separately checks the exact bonus on every recipient across those changes.
+            if (parts.GroupCondition is ObjectFilter.GraveyardQuantity { Condition.ReadsAnOpponent: true })
+                (after[1] with { Exile = before[1].Exile }).Should().BeEquivalentTo(before[1],
+                    "only the graveyard setup cards move to the opponent's exile (CR 611.3a)");
+            else if (parts.GroupCondition is not { } guard || !StaticPlayerConditionGame.Handles(guard))
+                ScenarioKit.Unchanged(before, after, 1);
             return;
         }
         if (parts.IsGroup)

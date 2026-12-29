@@ -27,25 +27,23 @@ internal static class StaticGroupConditionGame
         else StaticSourceConditionGame.PrepareFalse(game, source, filter);
         check("the group checks the source's starting state");
         if (Holds(game, source, filter)) return;
-        if (playerFact)
-        {
-            var undo = await StaticPlayerConditionGame.Enable(game, source.Controller!, source, filter);
-            Enabled();
-            await undo();
-        }
-        else
-        {
-            var undo = ConditionArrangement.Satisfy(game, source.Controller!, source, filter);
-            Enabled();
-            undo();
-        }
+        var undo = await Satisfy(game, source, filter);
+        Holds(game, source, filter).Should().BeTrue();
+        check("the source meets the printed condition");
+        await undo();
         if (playerFact) Holds(game, source, filter).Should().BeFalse();
         check("the source returns to its previous state");
+    }
 
-        void Enabled()
+    internal static async Task<Func<Task>> Satisfy(TestGame game, Permanent source, ObjectFilter filter)
+    {
+        if (StaticPlayerConditionGame.Handles(filter))
+            return await StaticPlayerConditionGame.Enable(game, source.Controller!, source, filter);
+        var undo = ConditionArrangement.Satisfy(game, source.Controller!, source, filter);
+        return () =>
         {
-            Holds(game, source, filter).Should().BeTrue();
-            check("the source meets the printed condition");
-        }
+            undo();
+            return Task.CompletedTask;
+        };
     }
 }

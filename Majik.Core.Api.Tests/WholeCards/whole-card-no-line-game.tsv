@@ -7,7 +7,6 @@ attached-layer-transformation
 attack-permission-this-turn
 attacker-count-tokens-and-prevention
 backup
-blessed-subtype-bonus
 cast-from-hand-keyword-grant
 cast-token-or-counters
 combat-damage-by-toughness
@@ -66,7 +65,6 @@ ordered-creature-draw-life-gain
 ordered-power-draw-hand-cast
 paid-attack-combat
 pay-life-or-enters-tapped
-permanent-ascend
 permanent-gift
 play-exiled-card-activation
 power-gated-max-blockers

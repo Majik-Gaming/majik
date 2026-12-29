@@ -74,20 +74,20 @@ public sealed partial class StaticPlayerFactsInAGameTests
     public async Task BothBotsUseThePublicThresholdWithEitherHiddenHand(int seats, bool clientBot)
     {
         using var game = Table(seats);
-        var underling = Build(game, "Akki Underling");
-        underling.ClearSummoningSickness();
+        var nezumi = Build(game, "Deathmask Nezumi");
+        nezumi.ClearSummoningSickness();
         foreach (var opponent in game.Players.Skip(1))
-            game.Place(opponent, new Creature("Blocker Fixture", "", 3, 3));
+            game.Place(opponent, "Hill Giant");
         var concealed = game.Place(game.Bob, "Forest", ZoneType.Hand);
         var swap = game.Place(game.Bob, "Lightning Bolt", ZoneType.Library);
         game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
         using var scope = game.Game.EnterScope();
-        var request = new AttackRequest(game.Alice, [underling], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+        var request = new AttackRequest(game.Alice, [nezumi], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
 
         (await Ask()).Attackers.Should().BeEmpty();
         foreach (var _ in Enumerable.Range(0, 7)) game.Place(game.Alice, "Forest", ZoneType.Hand);
         var plan = await Ask();
-        plan.Attackers.Should().ContainSingle(attack => attack.Attacker == underling);
+        plan.Attackers.Should().ContainSingle(attack => attack.Attacker == nezumi);
         request.Check(plan).Should().BeNull();
 
         game.Services.Zones.MoveCard(concealed, ZoneType.Hand, ZoneType.Library, game.Bob);

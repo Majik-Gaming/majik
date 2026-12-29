@@ -42,6 +42,10 @@ public sealed partial class StaticPlayerFactsInAGameTests
         game.Place(game.Alice, "Island", ZoneType.Library);
         await Fx.DrawCardsAsync(game.Alice, 1, draw);
         kite.GetEffectivePower().Should().Be(3);
+
+        var copy = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, kite);
+        copy.GetEffectivePower().Should().Be(1, "the copy reads Bob's draws (CR 109.5, 707.2)");
     }
 
     [Theory]
@@ -83,6 +87,33 @@ public sealed partial class StaticPlayerFactsInAGameTests
         (await game.CastAsync(game.Alice, bolt, game.Bob)).Should().BeTrue();
         bolt.Zone.Should().Be(ZoneType.Stack);
         jester.GetEffectivePower().Should().Be(4);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheKnightsActivationNeedsTwoSpellsCastByItsController(int seats)
+    {
+        using var game = Table(seats);
+        var knight = Build(game, "Xerex Strobe-Knight");
+        knight.ClearSummoningSickness();
+        game.SetTurn(game.Alice);
+        var ability = knight.Abilities.OfType<ActivatedAbility>().Single();
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+
+        await ScenarioKit.Cast(game, game.Alice, "Shock", "R", game.Bob);
+        await game.ResolveAsync();
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+        knight.IsTapped.Should().BeFalse();
+
+        await ScenarioKit.Cast(game, game.Alice, "Shock", "R", game.Bob);
+        await game.ResolveAsync();
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        knight.IsTapped.Should().BeTrue();
+        await game.ResolveAsync();
+        var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(card => card.IsToken).Which;
+        token.HasEffectiveKeyword("Vigilance").Should().BeTrue();
+        (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((2, 2));
     }
 
     [Fact]
@@ -143,8 +174,14 @@ public sealed partial class StaticPlayerFactsInAGameTests
         hitter.AddAbility(new KeywordAbility("First strike", hitter, game.Bob));
         hitter.ClearSummoningSickness();
         runner.ClearSummoningSickness();
+        var blocks = new BlockPlan([new(troll, hitter)]);
+        var projected = StaticCombatPolicy.For(game.Bob, forecastAttack: true)!.After([hitter, runner], blocks);
+        var firstStrike = projected.TrackPlayerDamage()!;
+        firstStrike.Add(game.Bob, game.Alice, runner.GetEffectivePower(), lifelink: false, infect: false);
+        projected.AfterDamage(firstStrike).SizeDelta(troll).Toughness.Should().Be(-1);
+
         game.Script(game.Bob).QueueAttackers(new CombatPlan([new(hitter, game.Alice), new(runner, game.Alice)]));
-        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(troll, hitter)]));
+        game.Script(game.Alice).QueueBlockers(blocks);
         troll.GetEffectiveToughness().Should().Be(4);
         var damage = game.Record<CombatDamageDealtEvent>();
 
@@ -276,6 +313,22 @@ public sealed partial class StaticPlayerFactsInAGameTests
         family.Uncite(family.Cite(reading!), row).Should().Be(reading);
 
         row.OracleText = text[..^1] + " and draws a card.";
+        family.Read(row, PrintedLines.Of(row)[1]).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Creature — Human", "As long as you're the monarch, other creatures you control get +2/-0.")]
+    [InlineData("Enchantment — Aura", "Hellbent — Enchanted creature gets +3/+0 as long as you have no cards in hand.")]
+    [InlineData("Artifact — Equipment", "As long as you have 6 or less life, equipped creature has flying.")]
+    public void GroupAndAttachmentBonusesRefuseAnUnknownRider(string type, string text)
+    {
+        var family = new StaticBonusFamily();
+        var row = new CardEntity { Name = "Fixture Source", TypeLine = type, OracleText = text };
+        var reading = family.Read(row, PrintedLines.Of(row)[1]);
+        reading.Should().NotBeNull();
+        family.TryRender(reading!).Should().Be(text);
+
+        row.OracleText = text[..^1] + " and it deals 1 damage to you.";
         family.Read(row, PrintedLines.Of(row)[1]).Should().BeNull();
     }
 

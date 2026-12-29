@@ -349,13 +349,13 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     private static IEnumerable<AbilityDef> WithExtraGrant(LineReading node)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
-        if (!parts.IsGroup) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
+        if (!parts.IsGroup && parts.AttachmentCondition is null) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
         var current = (AbilityDef.Static)Printed(node).Single();
         // No effect both reads abilities and changes them (CR 613.8): a group held to a keyword gets a change instead.
         if (parts.Group is { } any && any.Filter.ToString()!.Contains("WithKeyword", StringComparison.Ordinal))
             return Printed(node).Append(
                 new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(1, 0)))));
-        if (parts.Group is not null && !parts.Keywords.IsEmpty && parts.Change is not null)
+        if ((parts.Group is not null || parts.AttachmentCondition is not null) && !parts.Keywords.IsEmpty && parts.Change is not null)
         {
             var more = parts.Keywords.Contains("flying") ? "reach" : "flying";
             var changed = current.Effect.Parts.Select(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }

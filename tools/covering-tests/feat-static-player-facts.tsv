@@ -4,3 +4,5 @@ Majik.Core/CardText/Families/StaticClause.Player.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/Targeting/ObjectFilter.PlayerFacts.cs	Majik.Core.Api.Tests	class	Families.StaticPlayerFactsInAGameTests	-	Live and projected player facts
 Majik.Core/Players/Agents/StaticPlayerPolicy.cs	Majik.Core.Api.Tests	class	Families.StaticPlayerFactsInAGameTests	-	Public combat forecasts
 Majik.Core.Tests/Definitions/Cases/ConditionDefCitysBlessingCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	City's blessing condition data
+Majik.Core.Tests/Multiplayer/StaticPlayerFactsThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.StaticPlayerFactsThreeSeatTests	-	Proof that each opponent is counted separately
+Majik.Core.Tests/Multiplayer/ThreeSeatPlayerDiscardTests.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatPlayerDiscardTests	-	Neheb's hit reaches all three seats
