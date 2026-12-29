@@ -94,6 +94,11 @@ internal static class TokenCreationChecks
                     Assert.All(spec.Keywords ?? [], keyword => Assert.True(token.HasEffectiveKeyword(keyword), keyword));
                     if (spec.IsCreature)
                     {
+                        var printed = Assert.IsAssignableFrom<TokenFactory.TokenSpec>(token.TokenDefinition);
+                        Assert.Equal((spec.Colors ?? []).Order(), CardColors.GetColors(token).Order());
+                        Assert.Equal((spec.ExtraTypes ?? []).Order(), (printed.ExtraTypes ?? []).Order());
+                        Assert.Equal((spec.Keywords ?? []).Order(StringComparer.Ordinal),
+                            (printed.Keywords ?? []).Order(StringComparer.Ordinal));
                         Assert.Equal(spec.Power, token.GetEffectivePower());
                         Assert.Equal(spec.Toughness, token.GetEffectiveToughness());
                     }
