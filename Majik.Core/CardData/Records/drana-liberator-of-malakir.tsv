@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drana, Liberator of Malakir	hash	3d9ec42dde49dd34	
+Drana, Liberator of Malakir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Legendary Creature — Vampire Ally 2/3
+Drana, Liberator of Malakir	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Drana, Liberator of Malakir	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on each attacking creature you control.)	Whenever Drana deals combat damage to a player, put a +1/+1 counter on each attacking creature you control.

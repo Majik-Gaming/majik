@@ -46,7 +46,8 @@ public sealed class EntersAsCopyInAGameTests
     [InlineData("Clever Impersonator", Creatures + "|Mind Stone|Phyrexian Arena|Leyline of Sanctity", "Phyrexian Arena", "Phyrexian Arena", "Enchantment", "", "")]
     [InlineData("Quicksilver Gargantuan", Creatures, "Grizzly Bears", "Grizzly Bears", "Creature", "Bear", "7/7")]
     [InlineData("Phantasmal Image", Creatures, "Hill Giant", "Hill Giant", "Creature", "Giant|Illusion", "3/3")]
-    [InlineData("Jwari Shapeshifter", "Hada Freeblade", "Hada Freeblade", "Hada Freeblade", "Creature", "Ally", "0/1")]
+    // The copy's own Ally entry trigger adds a counter before the next main-phase observation (CR 603.6a, 707.2).
+    [InlineData("Jwari Shapeshifter", "Hada Freeblade", "Hada Freeblade", "Hada Freeblade", "Creature", "Ally", "1/2")]
     [InlineData("Glasspool Mimic", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Creature", "Bear|Shapeshifter|Rogue", "2/2")]
     [InlineData("Body Double", "Craw Wurm|Air Elemental", "Air Elemental", "Air Elemental", "Creature", "Elemental", "4/4")]
     public async Task ASpellThatEntersAsACopy_IsOfferedWhatItsLineNames_AndEntersAsTheChoice(

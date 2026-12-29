@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kazuul Warlord	hash	66a34cb85cfbf6fc	
+Kazuul Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Minotaur Warrior Ally 3/3
+Kazuul Warlord	1	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on each Ally creature you control.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on each Ally creature you control.

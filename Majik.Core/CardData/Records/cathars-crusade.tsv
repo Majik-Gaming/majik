@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cathars' Crusade	hash	155e26ed9be36875	
+Cathars' Crusade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Cathars' Crusade	1	family:triggered(watched-event;Whenever a creature you control enters^ put a +1/+1 counter on each creature you control.)	Whenever a creature you control enters, put a +1/+1 counter on each creature you control.

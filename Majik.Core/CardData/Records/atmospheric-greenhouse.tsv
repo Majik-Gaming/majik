@@ -1,0 +1,6 @@
+card	line	proved by	text
+Atmospheric Greenhouse	hash	187af58387ab2119	
+Atmospheric Greenhouse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Artifact — Spacecraft 5/4
+Atmospheric Greenhouse	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each creature you control.)	When this Spacecraft enters, put a +1/+1 counter on each creature you control.
+Atmospheric Greenhouse	2	family:station()	Station
+Atmospheric Greenhouse	3	family:station-symbol(8|5/4|1|family:combat-keyword(flying;trample))	8+ | Flying, trample

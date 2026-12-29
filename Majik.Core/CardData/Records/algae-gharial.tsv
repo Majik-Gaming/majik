@@ -1,0 +1,5 @@
+card	line	proved by	text
+Algae Gharial	hash	bd8c02099f5e0f6c	
+Algae Gharial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Crocodile 1/1
+Algae Gharial	1	family:static-keyword(shroud)	Shroud
+Algae Gharial	2	family:triggered(watched-event;Whenever another creature dies^ you may put a +1/+1 counter on ~.)	Whenever another creature dies, you may put a +1/+1 counter on this creature.

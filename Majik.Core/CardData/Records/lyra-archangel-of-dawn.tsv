@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lyra, Archangel of Dawn	hash	575cc3e6ad9cb624	
+Lyra, Archangel of Dawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Angel Knight 3/3
+Lyra, Archangel of Dawn	1	family:combat-keyword(flying)	Flying
+Lyra, Archangel of Dawn	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on each Angel you control.)	Whenever you gain life, put a +1/+1 counter on each Angel you control.

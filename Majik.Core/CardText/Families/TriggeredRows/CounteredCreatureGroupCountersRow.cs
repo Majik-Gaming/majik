@@ -16,9 +16,12 @@ internal sealed class CounteredCreatureGroupCountersRow : TriggerInstructionRow
     internal override string Id => Name;
     internal override bool Records(EffectDef effect) => Matches(effect);
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Source;
+    internal override bool UsesOnlyController => true;
     internal override bool Joins(EffectDef effect) => false;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.PutCounters
+    internal override bool Matches(EffectDef effect) => Owns(effect);
+
+    internal static bool Owns(EffectDef effect) => effect is EffectDef.PutCounters
     {
         Who: Affected.Each { Distributive: true, ManaValue: null, SourceReference: null } group,
         Count: 1,

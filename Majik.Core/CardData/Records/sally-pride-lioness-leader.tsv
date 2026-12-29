@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sally Pride, Lioness Leader	hash	8b180ccf2781eea4	
+Sally Pride, Lioness Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Cat Mutant Rebel 2/4
+Sally Pride, Lioness Leader	1	family:triggered(watched-event;When ~ enters^ create X 2/2 red Mutant creature tokens^ where X is the number of nontoken creatures you control.)	When Sally Pride enters, create X 2/2 red Mutant creature tokens, where X is the number of nontoken creatures you control.
+Sally Pride, Lioness Leader	2	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on each creature you control.)	Whenever Sally Pride attacks, put a +1/+1 counter on each creature you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Victory's Envoy	hash	c0bf8073a2fbbe45	
+Victory's Envoy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Cleric 3/3
+Victory's Envoy	1	family:triggered(watched-event;At the beginning of your upkeep^ put a +1/+1 counter on each other creature you control.)	At the beginning of your upkeep, put a +1/+1 counter on each other creature you control.

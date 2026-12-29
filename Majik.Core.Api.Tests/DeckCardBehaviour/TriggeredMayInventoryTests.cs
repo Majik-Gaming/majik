@@ -550,6 +550,8 @@ public sealed class TriggeredMayInventoryTests
                 return (name, line, verdict: result.Asked ? "asks" : "not-asked", drive: Drive.Cast, problems: "");
             }
             var card = repo.GetByName(name)!;
+            if (await EventCounterGames.Asked(card, line) is { } asked)
+                return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");

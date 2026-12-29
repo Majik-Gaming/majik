@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lyla, Holographic Assistant	hash	dcbb64f5a9a37dcd	
+Lyla, Holographic Assistant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Artifact Creature — Illusion Advisor 2/2
+Lyla, Holographic Assistant	1	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on target creature.)	Whenever you draw a card, put a +1/+1 counter on target creature.

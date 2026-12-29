@@ -1,0 +1,5 @@
+card	line	proved by	text
+Minwu, White Mage	hash	13b0260ab4570576	
+Minwu, White Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Cleric 3/3
+Minwu, White Mage	1	family:combat-keyword(vigilance;lifelink)	Vigilance, lifelink
+Minwu, White Mage	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on each Cleric you control.)	Whenever you gain life, put a +1/+1 counter on each Cleric you control.
