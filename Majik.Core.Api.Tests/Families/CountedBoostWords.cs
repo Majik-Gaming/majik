@@ -56,8 +56,11 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
                     case "cards in your hand":
                         game.Place(seat, "Island", ZoneType.Hand);
                         break;
+                    case "permanent card in your graveyard":
                     case "permanent cards in your graveyard":
+                    case "creature card in your graveyard":
                     case "creature cards in your graveyard":
+                    case "card in your graveyard":
                     case "cards in your graveyard":
                     case "card types among cards in your graveyard":
                         game.Place(seat, "Grizzly Bears", ZoneType.Graveyard);
@@ -143,10 +146,11 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         return Noun switch
         {
             "card in your hand" or "cards in your hand" => you.Zones.Hand.Count,
-            "creature cards in your graveyard" => grave.Count(c => c.HasType(CardType.Creature)),
-            "permanent cards in your graveyard" => grave.Count(c => new[] { CardType.Artifact, CardType.Battle, CardType.Creature,
-                CardType.Enchantment, CardType.Land, CardType.Planeswalker }.Any(c.HasType)),
-            "cards in your graveyard" => grave.Count(),
+            "creature card in your graveyard" or "creature cards in your graveyard" => grave.Count(c => c.HasType(CardType.Creature)),
+            "permanent card in your graveyard" or "permanent cards in your graveyard" =>
+                grave.Count(c => new[] { CardType.Artifact, CardType.Battle, CardType.Creature,
+                    CardType.Enchantment, CardType.Land, CardType.Planeswalker }.Any(c.HasType)),
+            "card in your graveyard" or "cards in your graveyard" => grave.Count(),
             "card types among cards in your graveyard" => Enum.GetValues<CardType>().Count(t => grave.Any(c => c.HasType(t))),
             "basic land type among lands you control" or "basic land types among lands you control" =>
                 BasicTypes.Count(t => lands.Any(c => CurrentCharacteristics.HasSubtype(c, t))),
