@@ -1,0 +1,5 @@
+card	line	proved by	text
+Informed Inkwright	hash	262c57dfef3c60de	
+Informed Inkwright	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/2
+Informed Inkwright	1	family:combat-keyword(vigilance)	Vigilance
+Informed Inkwright	2	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ create a 1/1 white and black Inkling creature token with flying.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, create a 1/1 white and black Inkling creature token with flying.

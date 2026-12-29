@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frilled Sparkshooter	hash	a0c6ce1779a41c2c	
+Frilled Sparkshooter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard Archer 3/3
+Frilled Sparkshooter	1	family:combat-keyword(reach;menace)	Reach, menace
+Frilled Sparkshooter	2	family:own-entry-counters(;;;;a;+1/+1;it; if an opponent lost life this turn)	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.

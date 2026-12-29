@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reparations	hash	a4826a90c9937f2c	
+Reparations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Enchantment
+Reparations	1	family:triggered(watched-event;Whenever an opponent casts a spell that targets you or a creature you control^ you may draw a card.)	Whenever an opponent casts a spell that targets you or a creature you control, you may draw a card.

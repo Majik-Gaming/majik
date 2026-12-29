@@ -11,8 +11,6 @@ Aether Vial	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Aether Vial	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Aftermath Analyst	TriggerManager	Factory:owner/name/args	-	-
 Ajani, Caller of the Pride	ZoneService	Factory:owner/name/args	-	-
-Akroan Crusader	TriggerManager	Factory:owner/name/args	-	-
-Akroan Crusader	ZoneService	Factory:owner/name/args	-	-
 Alms of the Vein	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Amalia Benavides Aguirre	TriggerManager	Factory:owner/name/args	-	-
 Amped Raptor	TriggerManager	Factory:owner/name/args	-	-
@@ -234,8 +232,6 @@ Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
-Geist of Saint Traft	TriggerManager	Factory:owner/name/args	-	-
-Geist of Saint Traft	ZoneService	Factory:owner/name/args	-	-
 Generous Visitor	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
@@ -273,8 +269,6 @@ Goldvein Hydra	ZoneService	Factory:owner/name/args	-	-
 Goldvein Pick	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Goldvein Pick	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Goldvein Pick	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Golgari Grave-Troll	ReplacementBus	Factory:owner/name/args	-	replacement:LambdaReplacement`1
-Golgari Grave-Troll	TriggerManager	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
@@ -320,7 +314,6 @@ Inti, Seneschal of the Sun	TriggerManager	Factory:owner/name/args	-	-
 Iridescent Vinelasher	TriggerManager	Factory:owner/name/args	-	-
 Isochron Scepter	TriggerManager	Factory:owner/name/args	AzoriusControl	-
 Kappa Cannoneer	TriggerManager	Factory:owner/name/args	Affinity	-
-Kari Zev, Skyship Raider	TriggerManager	Factory:owner/name/args	-	-
 Karn, Legacy Reforged	TriggerManager	Factory:owner/name/args	-	-
 Karn, Scion of Urza	ContinuousEffectsService	Factory:owner/name/args	-	-
 Karn, Scion of Urza	ZoneService	Factory:owner/name/args	-	-

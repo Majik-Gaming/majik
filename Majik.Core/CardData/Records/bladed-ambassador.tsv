@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bladed Ambassador	hash	c5402d8780e85b87	
+Bladed Ambassador	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Phyrexian Soldier 3/1
+Bladed Ambassador	1	family:own-entry-counters(;;;;an;oil;it;)	This creature enters with an oil counter on it.
+Bladed Ambassador	2	family:pump-activation(self;{1}%2C Remove an oil counter from this creature: This creature gains indestructible until end of turn.)	{1}, Remove an oil counter from this creature: This creature gains indestructible until end of turn.

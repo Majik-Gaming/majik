@@ -69,6 +69,9 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
     internal virtual Referent Referent => Referent.None;
 
+    /// <summary>The words used for the source of this event when writing its definition (CR 201.5).</summary>
+    internal virtual string? PrintedSourceReference => null;
+
     /// <summary>Whether the event can supply the actual spell cast to a copy instruction (CR 601.2i, 707.10).</summary>
     internal virtual bool NamesExactCast => false;
 
@@ -491,19 +494,15 @@ public abstract partial record TriggerDef : IDefinitionData
     }
 
     /// <summary>A spell cast by a player the trigger names, optionally filtered on the announced spell (CR 601.2i, 603.2).</summary>
-    public sealed record SpellCast : TriggerDef
+    public sealed partial record SpellCast : TriggerDef
     {
         /// <summary>CR 601.2i, 603.2: the spell as cast and the controller who cast it.</summary>
         public SpellCast(TriggerPlayer who, CostSpellFilter? spell) : this(who, spell, null) { }
 
         /// <summary>CR 603.2: fire at the exact ordinal of qualifying spells cast by this player in the turn.</summary>
-        public SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth) : this(who, spell, nth, AnnouncedTargetTest.None) { }
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth) : this(who, spell, nth, NoTargetTest) { }
 
-        internal enum AnnouncedTargetTest : byte
-        {
-            None,
-            OneOrMoreWithCount,
-        }
+        private static AnnouncedTargetTest NoTargetTest { get; } = new AnnouncedTargetTest.None();
 
         internal SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth, AnnouncedTargetTest targetsAtCast)
         {
@@ -514,12 +513,12 @@ public abstract partial record TriggerDef : IDefinitionData
             if (nth is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(nth));
             if (nth is not null && !HasOrdinalTally(spell))
                 throw new ArgumentOutOfRangeException(nameof(spell));
-            if (nth is not null && targetsAtCast != AnnouncedTargetTest.None)
+            if (nth is not null && targetsAtCast is not AnnouncedTargetTest.None)
                 throw new ArgumentOutOfRangeException(nameof(targetsAtCast), "No cast ordinal tallies announced targets.");
             Who = who;
             Spell = spell;
             Nth = nth;
-            TargetsAtCast = targetsAtCast;
+            TargetsAtCast = targetsAtCast ?? throw new ArgumentNullException(nameof(targetsAtCast));
         }
 
         public TriggerPlayer Who { get; }
@@ -528,7 +527,7 @@ public abstract partial record TriggerDef : IDefinitionData
         /// <summary>The caster's exact ordinal this turn, or null to match every qualifying spell (CR 603.2).</summary>
         public int? Nth { get; }
 
-        /// <summary>CR 115.9a, 601.2c: the actual targets announced in the cast, counted by occurrence.</summary>
+        /// <summary>CR 115.9a–c, 601.2c: the target test asked when the spell becomes cast.</summary>
         internal AnnouncedTargetTest TargetsAtCast { get; }
 
         // Only filters with a cast-time tally can serve as the basis of an ordinal.
@@ -572,7 +571,8 @@ public abstract partial record TriggerDef : IDefinitionData
         };
 
         // CR 603.2: "that player" is the caster named by the other-caster heads.
-        internal override Referent Referent => Who == TriggerPlayer.You ? Referent.None : Referent.TriggeringPlayer;
+        internal override Referent Referent => Who != TriggerPlayer.You ? Referent.TriggeringPlayer
+            : TargetsAtCast is AnnouncedTargetTest.Matching { Source: not null } ? Referent.Source : Referent.None;
 
         internal override bool NamesExactCast => true;
 

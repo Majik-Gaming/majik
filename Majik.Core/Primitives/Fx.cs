@@ -409,8 +409,9 @@ public static class Fx
     /// draw tally see it. The draw loop calls this only after replacements
     /// and only when a card is available (CR 614.1a, 704.5b).
     /// </summary>
-    private static bool CompleteDraw(Player player, ICard card, ref List<ICard>? drawn)
+    private static bool CompleteDraw(Player player, ICard card, ref List<ICard>? drawn, DrawReceipt? receipt)
     {
+        var wasShown = HiddenZoneReveals.WasShownForDraw(card);
         if (!player.Zones.Library.RemoveCard(card)) return false;
         player.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
@@ -418,7 +419,9 @@ public static class Fx
         // instead was not put into a hand: no card was drawn.
         if (card.Zone == ZoneType.Hand)
         {
+            if (wasShown) HandReveals.KeepRevealed(card);
             player.RecordCardDrawn();
+            receipt?.Record(player);
             EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player, player.CardsDrawnThisTurn));
             (drawn ??= []).Add(card);
         }
@@ -486,13 +489,14 @@ public static class Fx
             }
             // CR 800.4a — a player who left while the draw was being replaced makes no more draws.
             if (player.HasLost) break;
-            if (!drawer.HasLost && !CompleteDrawAttempt(drawer, ref drawn) && ReferenceEquals(drawer, player)) break;
+            if (drawer.HasLost) continue;
+            if (!CompleteDrawAttempt(drawer, ref drawn, ctx.DrawReceipt) && ReferenceEquals(drawer, player)) break;
         }
         return drawn is null ? Array.Empty<ICard>() : drawn;
     }
 
     // False when the remaining attempts cannot change anything.
-    private static bool CompleteDrawAttempt(Player player, ref List<ICard>? drawn)
+    private static bool CompleteDrawAttempt(Player player, ref List<ICard>? drawn, DrawReceipt? receipt = null)
     {
         var library = player.Zones.Library.CardsView;
         if (library.Count == 0)
@@ -503,7 +507,7 @@ public static class Fx
             return player.Replacements?.Has<DrawCardIntent>() == true;
         }
 
-        return CompleteDraw(player, library[0], ref drawn) || player.Replacements?.Has<DrawCardIntent>() == true;
+        return CompleteDraw(player, library[0], ref drawn, receipt) || player.Replacements?.Has<DrawCardIntent>() == true;
     }
 
     /// <summary>

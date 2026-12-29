@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Farsight	hash	98ec2e8979649589	
+Elven Farsight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Elven Farsight	1	family:spell-instruction(scry-then-optional-reveal;scry 3%2C then you may reveal the top card of your library. If a creature card is revealed this way%2C draw a card)	Scry 3, then you may reveal the top card of your library. If a creature card is revealed this way, draw a card.

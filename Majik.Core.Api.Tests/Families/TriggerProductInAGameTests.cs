@@ -129,6 +129,20 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    [Theory]
+    [InlineData("creature-tokens", "create a 1/1 red Elemental creature token")]
+    [InlineData("controlled-creature-group-counters", "put a +1/+1 counter on each creature you control")]
+    [InlineData("copy-cast", CopyCastRow.Words)]
+    [InlineData("copy-triggering-cast-or-draw", CopyTriggeringCastInAGameTests.Instruction)]
+    public async Task TargetedCastsFeedTheSharedInstructions(string then, string words)
+    {
+        const string on = "your-cast";
+        const string head = "Whenever you cast an instant or sorcery spell that targets a creature";
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     [Fact]
     public void EveryRowHasAGameOfItsSide()
     {

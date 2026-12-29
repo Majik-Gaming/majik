@@ -25,17 +25,18 @@ internal static class HandEntryEndStepWords
 
     private static EntrantAtNextEndStep.SacrificeSubject? SacrificeWording(ReadOnlySpan<char> words)
     {
-        var sentence = words.LastIndexOf(". ", StringComparison.Ordinal);
-        if (sentence < 0) return null;
-        return words[sentence..] switch
-        {
-            EntrantAtNextEndStep.Sacrifice.It => EntrantAtNextEndStep.SacrificeSubject.It,
-            EntrantAtNextEndStep.Sacrifice.ThatCreature => EntrantAtNextEndStep.SacrificeSubject.ThatCreature,
-            EntrantAtNextEndStep.Sacrifice.TheCreature => EntrantAtNextEndStep.SacrificeSubject.TheCreature,
-            EntrantAtNextEndStep.Sacrifice.ThatArtifact => EntrantAtNextEndStep.SacrificeSubject.ThatArtifact,
-            EntrantAtNextEndStep.Sacrifice.CreatureAfterTiming => EntrantAtNextEndStep.SacrificeSubject.CreatureAfterTiming,
-            _ => null,
-        };
+        if (TokenFateWords.Split(words, out var how, out var when, out var subject) >= 0
+            && how == TokenFateAction.Sacrifice && when == TokenFateTiming.NextEndStep)
+            return subject switch
+            {
+                "it" => EntrantAtNextEndStep.SacrificeSubject.It,
+                "that creature" => EntrantAtNextEndStep.SacrificeSubject.ThatCreature,
+                "the creature" => EntrantAtNextEndStep.SacrificeSubject.TheCreature,
+                "that artifact" => EntrantAtNextEndStep.SacrificeSubject.ThatArtifact,
+                _ => null,
+            };
+        return words.EndsWith(EntrantAtNextEndStep.Sacrifice.CreatureAfterTiming, StringComparison.Ordinal)
+            ? EntrantAtNextEndStep.SacrificeSubject.CreatureAfterTiming : null;
     }
 
     internal static bool AcceptsEntry(EffectDef.MayPutFromHand entry) =>

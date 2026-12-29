@@ -1,0 +1,4 @@
+card	line	proved by	text
+Springmantle Cleric	hash	855b65697b5db5f1	
+Springmantle Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elf Cleric 2/3
+Springmantle Cleric	1	family:own-entry-counters(;;;;a;+1/+1;it; for each color of mana spent to cast it)	This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.

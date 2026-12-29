@@ -1,0 +1,5 @@
+card	line	proved by	text
+War-Name Aspirant	hash	c5cf628a480584d4	
+War-Name Aspirant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 2/1
+War-Name Aspirant	1	family:own-entry-counters(Raid;;;;a;+1/+1;it; if you attacked this turn)	Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.
+War-Name Aspirant	2	family:blocking-pair(by;creatures with power 1 or less)	This creature can't be blocked by creatures with power 1 or less.

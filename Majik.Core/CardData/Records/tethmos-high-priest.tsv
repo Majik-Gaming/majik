@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tethmos High Priest	hash	c8e2db938046ea59	
+Tethmos High Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat Cleric 2/3
+Tethmos High Priest	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ return target creature card with mana value 2 or less from your graveyard to the battlefield.)	Heroic — Whenever you cast a spell that targets this creature, return target creature card with mana value 2 or less from your graveyard to the battlefield.

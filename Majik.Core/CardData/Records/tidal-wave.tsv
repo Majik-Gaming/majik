@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tidal Wave	hash	51541d12c1911e79	
+Tidal Wave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Tidal Wave	1	family:fixed-creature-token-spell(Create a 5/5 blue Wall creature token with defender. Sacrifice it at the beginning of the next end step.)	Create a 5/5 blue Wall creature token with defender. Sacrifice it at the beginning of the next end step.

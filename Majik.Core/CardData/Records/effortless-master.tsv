@@ -1,0 +1,6 @@
+card	line	proved by	text
+Effortless Master	hash	2755eb4ec43e55e0	
+Effortless Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Orc Monk 4/3
+Effortless Master	1	family:combat-keyword(vigilance)	Vigilance
+Effortless Master	2	family:combat-keyword(menace)	Menace
+Effortless Master	3	family:own-entry-counters(;;;;two;+1/+1;it; if you've cast two or more spells this turn)	This creature enters with two +1/+1 counters on it if you've cast two or more spells this turn.

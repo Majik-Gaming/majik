@@ -1,0 +1,4 @@
+card	line	proved by	text
+Salt Road Skirmish	hash	914ea6da634ebd5c	
+Salt Road Skirmish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Salt Road Skirmish	1	family:ordered-steps-spell(destroy target creature. Create two 1/1 red Warrior creature tokens. They gain haste until end of turn. Sacrifice them at the beginning of the next end step)	Destroy target creature. Create two 1/1 red Warrior creature tokens. They gain haste until end of turn. Sacrifice them at the beginning of the next end step.

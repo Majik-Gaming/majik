@@ -638,7 +638,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     private bool CapturesSpellManaValue => Program?.FiringFrame is
         {
-            When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
+            When: Definitions.TriggerDef.SpellCast { TargetsAtCast: not Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
                 or Definitions.TriggerDef.SpellCastFromHand,
         };
 

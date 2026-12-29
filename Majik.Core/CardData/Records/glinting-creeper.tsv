@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glinting Creeper	hash	210ec389da5c7aba	
+Glinting Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Plant 0/0
+Glinting Creeper	1	family:own-entry-counters(Converge;;;;two;+1/+1;it; for each color of mana spent to cast it)	Converge — This creature enters with two +1/+1 counters on it for each color of mana spent to cast it.
+Glinting Creeper	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

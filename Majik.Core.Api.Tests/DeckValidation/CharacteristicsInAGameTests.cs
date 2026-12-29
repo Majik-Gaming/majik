@@ -317,6 +317,12 @@ public sealed partial class CharacteristicsInAGameTests
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield");
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} copied nothing and has toughness 0 (CR 704.5f)");
         }
+        else if (printed.XSymbols == 0 && printed.Toughness == 0 && asEntered is { Toughness: <= 0 }
+            && NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.OfType<OwnEntryCountersDef>().Any() == true)
+        {
+            Matches(asEntered, printed, stackX: null, where: "on the battlefield");
+            card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} entered at toughness 0 (CR 704.5f)");
+        }
         else if (printed.IsPermanent)
         {
             card.Zone.Should().Be(ZoneType.Battlefield, $"{printed.Name} is a permanent spell and enters the battlefield (CR 608.3)");
@@ -635,6 +641,10 @@ public sealed partial class CharacteristicsInAGameTests
             ?.Contains("the number of differently named lands you control", StringComparison.Ordinal) == true;
         string[] counted = countsDifferentLandNames
             || printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
+        // CR 704.5f, j: the initial battlefield skips entry. Give a printed 0/0 time to reach the legend rule.
+        if (printed.Toughness == 0
+            && NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.OfType<OwnEntryCountersDef>().Any() == true)
+            counted = [.. counted, "Glorious Anthem"];
         // One that counts its caster's hand needs a card there.
         string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());

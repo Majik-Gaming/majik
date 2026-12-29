@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inkshape Demonstrator	hash	feb07d2bc8741d7a	
+Inkshape Demonstrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elephant Cleric 3/4
+Inkshape Demonstrator	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Inkshape Demonstrator	2	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ ~ gets +1/+0 and gains lifelink until end of turn.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, this creature gets +1/+0 and gains lifelink until end of turn.

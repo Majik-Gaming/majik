@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nimbus Swimmer	hash	6bd8590b67704839	
+Nimbus Swimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{U} Creature — Leviathan 0/0
+Nimbus Swimmer	1	family:combat-keyword(flying)	Flying
+Nimbus Swimmer	2	family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.

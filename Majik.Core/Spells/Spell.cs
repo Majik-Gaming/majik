@@ -50,6 +50,9 @@ public class Spell : ISpell, IHoldsObjects
     /// </summary>
     public IList<object> ChosenTargets => _chosen;
 
+    // CR 115.9b–c: a cast watcher needs the target's identity and current object, without checking its legality again.
+    internal HeldTarget AnnouncedTargetAt(int index) => _chosen.Held(index);
+
     private readonly HeldTargetList _chosen = new();
 
     // Slot sizes of a cast spell's targets (one per target request), so the

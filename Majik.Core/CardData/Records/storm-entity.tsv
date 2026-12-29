@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Entity	hash	077a1dea73717880	
+Storm Entity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental 1/1
+Storm Entity	1	family:combat-keyword(haste)	Haste
+Storm Entity	2	family:own-entry-counters(;;;;a;+1/+1;it; for each other spell cast this turn)	This creature enters with a +1/+1 counter on it for each other spell cast this turn.

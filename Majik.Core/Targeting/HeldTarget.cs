@@ -82,6 +82,12 @@ public sealed class HeldTarget
         }
     }
 
+    // CR 115.9b, 708.8: only the face-down proxy can change its card without changing its identity.
+    internal Permanent? CurrentPermanent =>
+        _object?.Card is not Permanent permanent ? null
+        : ReferenceEquals(permanent.NamedBy, permanent) ? TrackedObject.OnBattlefield(permanent, _object.Ref)
+        : Current as Permanent;
+
     internal bool Names(object candidate) =>
         Object is { } held && candidate is ICard card
             ? TrackedObject.Of(card)?.Ref == held

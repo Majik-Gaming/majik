@@ -21,5 +21,5 @@ public static partial class RakdosGuildmage
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{3}{R}")),
             default,
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 1, ManaColor.Red, Seq.Of(CardSubtype.Goblin), Seq.Of("Haste"))
-            { ExileAtNextEndStep = TokenExileReference.It }, TimingDef.AnyTime));
+            { Fate = new TokenFate(TokenFateAction.Exile, TokenFateTiming.NextEndStep, TokenFateReference.It) }, TimingDef.AnyTime));
 }

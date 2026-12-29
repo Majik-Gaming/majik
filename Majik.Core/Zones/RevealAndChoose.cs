@@ -228,9 +228,10 @@ public static class RevealAndChoose
 
     /// <summary>CR 701.20a. Publish public reveals while every seat can see the shown cards.</summary>
     internal static HiddenZoneReveals.Scope ShowLibraryCards(Player player, IReadOnlyList<ICard> cards, string reason, bool reveals,
-        IEventBus? eventBus = null)
+        IEventBus? eventBus = null, bool knownAfterDraw = false)
     {
-        var showing = HiddenZoneReveals.Show(cards, ZoneType.Library, reveals ? null : [player]);
+        var showing = HiddenZoneReveals.Show(cards, ZoneType.Library, reveals ? null : [player],
+            knownAfterDraw: reveals && knownAfterDraw);
         try
         {
             if (reveals && (eventBus ?? player.Game?.Services.EventBus) is { } bus)

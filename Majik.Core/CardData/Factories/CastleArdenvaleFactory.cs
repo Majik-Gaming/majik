@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///   threaded here — the count is a fixed one and no ReplacementBus is
 ///   available on the activated-ability effect closure in the shape-only
 ///   factory. The single-token mint matches the analogue token-creating
-///   factories (e.g. <see cref="AkroanCrusaderFactory"/>'s heroic path).
+///   factories with printed token names.
 /// </summary>
 [CardName("Castle Ardenvale")]
 public static class CastleArdenvaleFactory

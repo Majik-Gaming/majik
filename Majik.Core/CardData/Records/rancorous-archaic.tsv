@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rancorous Archaic	hash	9bfa12c109777250	
+Rancorous Archaic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Creature — Avatar 2/2
+Rancorous Archaic	1	family:combat-keyword(reach;trample)	Reach, trample
+Rancorous Archaic	2	family:own-entry-counters(Converge;;;;a;+1/+1;it; for each color of mana spent to cast it)	Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.

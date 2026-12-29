@@ -1,0 +1,95 @@
+# These permanents enter with their printed counters already on them.
+Adaptive Shimmerer
+Ardenvale Paladin
+Avatar of the Resolute
+Axiom Engraver
+Barkhide Troll
+Big Bertha
+Bladed Ambassador
+Bloodcrazed Paladin
+Bloodied Ghost
+Cindering Cutthroat
+Cryptborn Horror
+Custodi Soulbinders
+Drakestown Forgotten
+Effortless Master
+Embereth Paladin
+Faithful Watchdog
+Festerhide Boar
+Frilled Sparkshooter
+Frontier Mastodon
+Furnace Strider
+Garenbrig Paladin
+Gatekeeper Gargoyle
+Gitaxian Raptor
+Glinting Creeper
+Glistener Seer
+Goblin Boarders
+Golgari Raiders
+Gravetiller Wurm
+Greenwheel Liberator
+Grizzly Ghoul
+Hamlet Vanguard
+Heir of the Ancient Fang
+Henge Walker
+Hotheaded Giant
+Hulk, Strongest There Is
+Incubation Sac
+Ivy Elemental
+Kalonian Hydra
+Krakilin
+Lifecraft Cavalry
+Locthwain Paladin
+Mikaeus, the Lunarch
+Mindless Automaton
+Monoskelion
+Mounted Dreadknight
+Night Market Aeronaut
+Nimbus Swimmer
+Pentavus
+Predation Steward
+Primordial Hydra
+Pterafractyl
+Putrid Pals
+Rampaging Monument
+Rancorous Archaic
+Rhizome Lurcher
+Rigging Runner
+Salt Road Quartermasters
+Sautekh Immortal
+Savageborn Hydra
+Shifting Wall
+Shinewend
+Shivan Devastator
+Skyrider Elf
+Somberwald Spider
+Spike Breeder
+Spike Colony
+Spike Drone
+Spike Soldier
+Spike Worker
+Spitting Hydra
+Springmantle Cleric
+Squad Captain
+Stag Beetle
+Steel Exemplar
+Steelbane Hydra
+Stingmoggie
+Storm Entity
+Storm Fleet Aerialist
+Sunset Pyramid
+Surge Node
+Swaggering Corsair
+Swarm of Bloodflies
+Tajuru Stalwart
+Tamiyo's Immobilizer
+The Monumental Facade
+Thopter Squadron
+Tumble Magnet
+Undergrowth Scavenger
+Vantress Paladin
+Voracious Wurm
+War-Name Aspirant
+Wickerbough Elder
+Woodland Wanderer
+Worldsoul Colossus
