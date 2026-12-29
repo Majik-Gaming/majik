@@ -19,6 +19,9 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     private bool _ownsTokenBuild;
     private bool _tokenLeftBattlefield;
 
+    // Rule 707.5: the physical card chosen for this entry. The copied values do not inherit the choice.
+    internal Guid? EntryCopyChoice { get; set; }
+
     internal IReadOnlyList<IAbility> Abilities => _abilities;
     private IAbility? _kept;
     private bool _suppliesKept;
