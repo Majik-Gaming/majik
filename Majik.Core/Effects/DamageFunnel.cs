@@ -243,6 +243,7 @@ public static class DamageFunnel
             // A single hit with only standing protection needs neither a buffer nor a question context.
             var hit = assigned[0];
             using var together = Simultaneously();
+            view.ActivePlayer.Game?.Combat?.MarkDamageStepDealt();
             DealWithResult(hit.Target, hit.Amount, hit.Source, combat: true, bus: replacements,
                 alreadyFiltered: !Rules.Protection.IsProtectedFrom(hit.Target, hit.Source), events: events,
                 firstStrike: firstStrike);
@@ -323,6 +324,7 @@ public static class DamageFunnel
             // CR 702.16e, 615.12. Protection is a standing rule effect even with no registered damage
             // replacements. There are no decisions or reservations to prepare in this case.
             hits.RemoveAll(hit => PreventedByProtection(hit, replacements!));
+            context.Controller.Game?.Combat?.MarkDamageStepDealt();
             Commit(hits, null, results, events, spell, combat, firstStrike);
             return results;
         }
@@ -369,6 +371,7 @@ public static class DamageFunnel
             if (context.Controller.Game is { PlayersInGame.Count: < 2 }) return results;
             // APNAP orders the decisions. The announcements still follow the combat assignments.
             ready.Sort(static (left, right) => left.Index.CompareTo(right.Index));
+            context.Controller.Game?.Combat?.MarkDamageStepDealt();
         }
         Commit(ready, judged, results, events, spell, combat, firstStrike);
         judged.DealWhatFollows();

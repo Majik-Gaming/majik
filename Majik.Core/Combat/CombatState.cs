@@ -757,14 +757,26 @@ public sealed class CombatState
         return true;
     }
 
-    /// <summary>CR 510.2 — this combat's damage has been dealt.</summary>
     // CR 510.4 — copies keep the current step and the original first-strike roster.
     internal void StartFirstStrike(ImmutableHashSet<ObjectRef> creatures) =>
         _data = _data with { DamageStep = DamageProgress.FirstStrike, FirstStrikers = creatures };
 
-    internal void MarkFirstStrikeDamageDealt() => _data = _data with { DamageStep = DamageProgress.BetweenStrikes };
     internal void StartRegularDamage() => _data = _data with { DamageStep = DamageProgress.Regular };
-    internal void MarkCombatDamageDealt() => Current = _data with { DamageStep = DamageProgress.Dealt };
+
+    /// <summary>
+    /// CR 510.2, 510.4 — the damage of the step under way is dealt: the first strike step's, or this combat's last.
+    /// Said as the damage is committed, so a copy made at a question about its results (the order of two rules about
+    /// a lifelink gain) does not deal it again, and once more by the step itself, which may have had none to deal.
+    /// The second time changes nothing.
+    /// </summary>
+    internal void MarkDamageStepDealt()
+    {
+        // No continuous effect reads the damage step, so nothing they made needs working out again.
+        if (_data.DamageStep == DamageProgress.FirstStrike)
+            _data = _data with { DamageStep = DamageProgress.BetweenStrikes };
+        else if (_data.DamageStep is DamageProgress.Starting or DamageProgress.Regular)
+            _data = _data with { DamageStep = DamageProgress.Dealt };
+    }
 
     /// <summary>
     /// CR 506.4 — remove <paramref name="permanent"/> from combat, for an

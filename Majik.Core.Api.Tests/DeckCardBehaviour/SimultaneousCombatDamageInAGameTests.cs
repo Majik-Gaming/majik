@@ -133,6 +133,7 @@ public sealed class SimultaneousCombatDamageInAGameTests
         Assert.Equal([(knight.InstanceId, 2, true), (bears.InstanceId, regularDamage, false)],
             hits.Select(hit => (hit.Source.InstanceId, hit.Amount, hit.IsFirstStrike)));
     }
+
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -158,6 +159,38 @@ public sealed class SimultaneousCombatDamageInAGameTests
         Assert.Equal(ZoneType.Graveyard, blocker.Zone);
         Assert.Equal(2, Assert.Single(hits, h => h.TargetPlayer == table.Bob).Amount);
         Assert.Equal(unpreventable, hits.Any(h => h.TargetCard == protectedBlocker));
+    }
+
+    [Fact]
+    public async Task ABorrowedAttackerDealsNothingWhenItsControllerLeavesAtTheQuestion()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Act of Treason"], Battlefield: ["Mountain", "Mountain", "Mountain"]),
+            new Seat(), new Seat(Battlefield: ["Child of Night"]));
+        using var facade = table.Facade;
+        var lifelinker = table.In(table.Carol, ZoneType.Battlefield, "Child of Night");
+        table.PreferTargets.Add(lifelinker.InstanceId);
+        table.AttackAnswer = _ => new([new(lifelinker.InstanceId, table.Bob.Id)]);
+        facade.Replacements.Register(new DamageDoubleReplacement(static intent => intent.IsCombatDamage));
+        facade.Replacements.Register(new DamageIncreaseReplacement(static intent => intent.IsCombatDamage, 1));
+        var hits = new List<CombatDamageDealtEvent>();
+        facade.EventBus.Subscribe<CombatDamageDealtEvent>(hits.Add);
+        Task? departure = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (departure is not null || facade.CurrentPhase != StepStateType.CombatDamage || prompt.ModeOptions?.Count != 2) return false;
+            Assert.Same(table.Alice, lifelinker.Controller);
+            departure = facade.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Act of Treason"))));
+
+        // CR 800.4a, 506.4 — the effect that gave Alice control ends, and the creature leaves combat.
+        Assert.Empty(table.Problems);
+        Assert.NotNull(departure);
+        Assert.Same(table.Carol, lifelinker.Controller);
+        Assert.Empty(hits);
+        Assert.Equal((20, 20), (table.Bob.LifeTotal, table.Carol.LifeTotal));
     }
 
     [Fact]

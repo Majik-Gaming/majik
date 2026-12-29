@@ -319,7 +319,7 @@ public sealed class CombatFlow
             if (combat.DamageStep == CombatState.DamageProgress.FirstStrike)
             {
                 await AssignAndDealDamage(combat, c => firstStrikers.Contains(c.Ref), agents, ctx, ct, firstStrike: true);
-                combat.MarkFirstStrikeDamageDealt();
+                combat.MarkDamageStepDealt();
                 await CleanupAfterDamageAsync(game, ct);
             }
 
@@ -342,7 +342,7 @@ public sealed class CombatFlow
             await AssignAndDealDamage(combat, static _ => true, agents, ctx, ct);
         }
 
-        combat.MarkCombatDamageDealt();
+        combat.MarkDamageStepDealt();
         await CleanupAfterDamageAsync(game, ct);
 
         // CR 511.3 — combat is over: every creature is removed from combat, so

@@ -93,6 +93,37 @@ public sealed class CombatDamageReplacementReplayTests
             (hit.Source.Name, hit.Amount, hit.IsFirstStrike);
     }
 
+    /// <summary>CR 510.2, 510.4 — a copy deals what the live game still owes, never what it has dealt: made between the
+    /// strikes, at the order of two rules about the lifelink gain (CR 616.1), or in the last round of the step.</summary>
+    [Theory]
+    [InlineData("Fencing Ace", false)]
+    [InlineData("Fencing Ace", true)]
+    [InlineData("Grizzly Bears", true)]
+    public async Task ACopyMadeAfterDamageIsDealtDoesNotDealItAgain(string other, bool orderTheGain)
+    {
+        string[] attackers = [other, "Child of Night"];
+        var table = LiveTable.Create(new Seat(Battlefield: orderTheGain ? [.. attackers, "Boon Reflection", "Heron of Hope"] : attackers), new Seat());
+        using var facade = table.Facade;
+        table.Attack.AddRange(attackers.Select(name => table.In(table.Alice, Zones.ZoneType.Battlefield, name).InstanceId));
+        var copies = new List<(bool Ordering, int Life)>();
+        table.Observe = prompt =>
+        {
+            if (facade.CurrentPhase != StepStateType.CombatDamage) return;
+            var fork = SandboxGame.From(facade.Seats, new GameRandom(Seed), static _ => new ScriptedAgent { PlainAnswers = true },
+                liveStack: facade.LiveStack, liveTurnState: facade.Game.Services.TurnState);
+            fork.ResumeAsync(PhaseStateType.Combat, fork.State.PlayerFor(table.Alice), 1, 1, within: StepStateType.CombatDamage)
+                .WaitAsync(HangGuard.Bound).GetAwaiter().GetResult();
+            copies.Add((prompt.ModeOptions?.Count == 2, fork.State.PlayerFor(table.Bob).LifeTotal));
+        };
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(16, table.Bob.LifeTotal);
+        Assert.Equal(orderTheGain, copies.Any(copy => copy.Ordering));
+        Assert.All(copies, copy => Assert.Equal(16, copy.Life));
+    }
+
     [Fact]
     public async Task ReplacementChoicesUseApnapAndTheOtherDefenderStillTakesDamageAfterAConcession()
     {
