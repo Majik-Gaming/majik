@@ -218,7 +218,7 @@ public static class SacrificeGain
     {
         if (card is not Card { Definition: { } definition } printed) return null;
         var face = definition.AnnouncedFace(printed) ?? definition.Faces[0];
-        if (!face.Abilities.OfType<CastWayDef>().Any()) return null;
+        if (CastWayDef.RequiredOf(face) is null) return null;
         if (face.Spell is not { } spell)
             return card is Permanent permanent ? SacrificeTradePolicy.Value(permanent) : null;
 

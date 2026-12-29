@@ -13,8 +13,7 @@ internal static class RequiredCastReceipts
         if (part is IRecordsPaidObjects
             || cost.Spend.ObjectNominations?.GetValueOrDefault(index) is not { Objects.Count: > 0 } choice)
             return null;
-        if (cost.Spell is not Card { Definition: { } printed } source
-            || !HasRequiredPrice(printed.AnnouncedFace(source) ?? printed.Faces[0])) return null;
+        if (cost.Spell is not { } spell || CastWayDef.RequiredOf(spell) is null) return null;
         ObjectCostAction? action = part switch
         {
             DiscardACardAdditionalCost or DiscardCardsAdditionalCost => ObjectCostAction.Discard,
@@ -27,12 +26,5 @@ internal static class RequiredCastReceipts
         return action is { } operation
             ? new(index, operation, [.. choice.Objects.OfType<Card>().Select(card => new PaidObject(card.Ref, PaidObjectView.Of(card)))])
             : null;
-    }
-
-    private static bool HasRequiredPrice(FaceDef face)
-    {
-        for (var i = 0; i < face.Abilities.Count; i++)
-            if (face.Abilities[i] is CastWayDef) return true;
-        return false;
     }
 }

@@ -141,7 +141,7 @@ public static partial class CastJudge
         if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         definition ??= game.SpellDefinitions?.Invoke(card, self);
-        if (BotPolicies.HoldRequiredCastPayment.HasPayment(card)
+        if (CastWayDef.RequiredOf(card) is not null
             && BotPolicies.HoldRequiredCastPayment.Holds(game, card, definition, alternative, additional: null)) return false;
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)

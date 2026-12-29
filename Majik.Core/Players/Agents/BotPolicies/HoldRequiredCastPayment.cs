@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -9,16 +10,7 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
-        HasPayment(cast.Card) && Holds(cast.Game, cast.Card, cast.Definition, cast.Alternative, cast.Additional);
-
-    internal static bool HasPayment(ICard card)
-    {
-        if (card is not Card { Definition: { } printed } source) return false;
-        var face = printed.AnnouncedFace(source) ?? printed.Faces[0];
-        for (var i = 0; i < face.Abilities.Count; i++)
-            if (face.Abilities[i] is CastWayDef) return true;
-        return false;
-    }
+        CastWayDef.RequiredOf(cast.Card) is not null && Holds(cast.Game, cast.Card, cast.Definition, cast.Alternative, cast.Additional);
 
     internal static bool Holds(GameContext game, ICard card, SpellDefinition? definition,
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional)
@@ -43,6 +35,9 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
                     price += many.EligibleCards(self).Where(candidate => !ReferenceEquals(candidate, card))
                         .Select(candidate => CardGivenUp(self, candidate)).Order().Take(many.Count).Sum();
                     break;
+                case ITapChoiceCost tapping when ReferenceEquals(self, game.ActivePlayer)
+                    && SacrificeSituation.OpensALethalAttack(self, game.AllPlayers, BlockersTapped(tapping, card, self)):
+                    return true;
                 case IRemovesPermanentCost and IChooseCardsCost returning:
                     if (returning.EligibleCards(self).FirstOrDefault() is Permanent returned)
                     {
@@ -67,7 +62,19 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
         return definition.Effect?.CastPaymentValue(game, card, definition) is { } gain && gain < price;
     }
 
+    // CR 502.3, 509.1a: what is tapped now cannot block until it untaps. The lands left after the mana are tapped first, and
+    // the creature cast takes the place of one blocker.
+    private static List<Permanent> BlockersTapped(ITapChoiceCost cost, ICard card, Player self)
+    {
+        var lands = Rules.SpellManaValue.Of(card);
+        var left = cost.EligibleToTap(self).Where(p => !CurrentCharacteristics.HasType(p, CardType.Land) || lands-- <= 0).ToList();
+        return TapCostPolicy.TryChoose(new ChoiceRequest(ChoiceKind.PickN, cost.Description, cost.Requirement.Count,
+                cost.Requirement.Count, left) { Tap = cost.Requirement }, out var tapped)
+            ? tapped.OfType<Permanent>().Where(p => p.IsEffectivelyCreature())
+                .Skip(CurrentCharacteristics.HasType(card, CardType.Creature) ? 1 : 0).ToList()
+            : [];
+    }
+
     private static int CardGivenUp(Player self, ICard card) =>
         DiscardCostPolicy.IsSurplusLand(self, card) ? 1 : CreatureSacrificeActivationPolicy.PointsPerCard;
-
 }

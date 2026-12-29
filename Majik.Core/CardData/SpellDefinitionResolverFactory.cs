@@ -153,19 +153,14 @@ public static class SpellDefinitionResolverFactory
     {
         var definition = face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
             : EnchantOf(face) is { } enchant ? AuraEnchant.Definition(enchant.Words) : null;
-        for (var i = 0; i < face.Abilities.Count; i++)
-        {
-            if (face.Abilities[i] is not CastWayDef cast) continue;
+        if (CastWayDef.RequiredOf(face) is not { } cast) return definition;
 
-            // CR 118.8, 118.9d: all ways of casting this face include its required payments.
-            definition ??= Game.Casting.CastDefinitions.OrPermanent(card, null);
-            if (definition is null) return null;
-            definition = definition with
-            {
-                AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, .. cast.Costs.Select(cost => cost.AsAdditionalCost())],
-            };
-        }
-        return definition;
+        // CR 118.8, 118.9d: all ways of casting this face include its required payments.
+        definition ??= Game.Casting.CastDefinitions.OrPermanent(card, null);
+        return definition is null ? null : definition with
+        {
+            AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, .. cast.Costs.Select(cost => cost.AsAdditionalCost())],
+        };
     }
 
     // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.
