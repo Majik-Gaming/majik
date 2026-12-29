@@ -327,7 +327,7 @@ internal static class TriggerProduct
 
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
-        !on.LooksBack && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
+        (!on.LooksBack || condition.AsksOnlyPlayers) && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
         && (row.Needs(condition) & ~OffersOf(on, trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)

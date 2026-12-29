@@ -103,6 +103,9 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
+            ConditionDef.Joined joined when Condition(joined.Left) is { } left && Condition(joined.Right) is { } right =>
+                $"new ConditionDef.Joined({left}, {right}, Either: {(joined.Either ? "true" : "false")}"
+                + (joined.SharedPredicate ? ", SharedPredicate: true)" : ")"),
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"

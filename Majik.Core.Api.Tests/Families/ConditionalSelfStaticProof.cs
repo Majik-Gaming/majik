@@ -5,9 +5,11 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.TestSupport;
 
@@ -91,6 +93,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         if (condition is ConditionDef.GraveyardCount graveyard)
             GraveyardCountArrangement.PrepareFalse(game, scene.You, graveyard);
         var before = Read(card);
+        CheckCombat(game, card, parts.Combat, enabled: false);
         var filter = condition.AsFilter();
         Action? undo = null;
         if (filter is ObjectFilter.EnteredThisTurn)
@@ -101,11 +104,13 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         else undo = ConditionArrangement.Satisfy(game, scene.You, card, filter);
         game.CheckStateBasedActions();
         var during = Read(card);
+        if (!omitLine) CheckCombat(game, card, parts.Combat, enabled: true);
         var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
         if (undo is null) await game.RunTurnAsync(scene.You);
         else undo();
         game.CheckStateBasedActions();
         var after = Read(card);
+        CheckCombat(game, card, parts.Combat, enabled: false);
         var statics = card.Abilities.Count(a => a is not KeywordAbility && a is not ITriggeredAbility);
         var drawn = 0;
         if (parts.Becomes is { } becomes)
@@ -174,6 +179,25 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
     {
         var (power, toughness) = StatsAsideFromCounters(card);
         return (power, toughness, string.Join(",", StaticBonusProof.Keywords(card)));
+    }
+
+    internal static void CheckCombat(TestGame game, Permanent card, string clause, bool enabled)
+    {
+        if (ConditionalSelfStaticFamily.CombatRules(clause) is not { } rules) return;
+        var effects = game.Services.Effects;
+        foreach (var rule in rules)
+        {
+            var applies = rule switch
+            {
+                RuleChange.CantBlock => effects.HasRestriction(card, CombatRestriction.CannotBlock),
+                RuleChange.CantBeBlocked => effects.HasRestriction(card, CombatRestriction.CannotBeBlocked),
+                RuleChange.MaxBlockers cap => CombatDeclarationRules.MaxBlockers(card, effects) == cap.Count,
+                RuleChange.MustAttack => effects.UndirectedAttacksObeyed(card) > 0,
+                RuleChange.AttacksAsThoughNoDefender => effects.CanIgnoreDefender(card),
+                _ => throw new NotSupportedException($"{rule} is not a combat clause."),
+            };
+            applies.Should().Be(enabled, $"{clause} is checked under the same condition as the bonus");
+        }
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)

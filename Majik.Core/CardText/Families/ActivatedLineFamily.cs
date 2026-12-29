@@ -60,6 +60,9 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     /// <summary>Whether the family's games prove this counted cost reduction with its instruction.</summary>
     private protected virtual bool AcceptsReduction(ActivatedAbilityDef frame, ActivationCostReduction reduction) => false;
 
+    /// <summary>The family's instruction has games with the frame's printed activation condition (CR 602.5b).</summary>
+    private protected virtual bool AcceptsCondition(ConditionDef condition) => false;
+
     /// <summary>Whether <paramref name="words"/>, by which a cost or the instruction names a card, are this source: one
     /// of its own names (CR 201.4, 201.5), never another card's, and never "it", which is what a cost used.</summary>
     private protected virtual bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>
@@ -126,7 +129,8 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     private bool Reads(ActivatedAbilityDef frame)
     {
-        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null, Timing.If: null }
+        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null }
+            || (frame.Timing.If is { } condition && !AcceptsCondition(condition))
             || (frame.CostsLess is { } reduction && !AcceptsReduction(frame, reduction))
             || frame.Costs.Count == 0 || !AcceptsEffect(frame.Effect)) return false;
         foreach (var cost in frame.Costs)
@@ -193,12 +197,9 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             targets.Add(source);
         }
 
-        if (frame.Effect.SourceIn(writer) is not { } effect) return null;
+        if (frame.Effect.SourceIn(writer) is not { } effect
+            || ActivationRestrictionText.Source(frame.Timing, writer) is not { } timing) return null;
         if (targets.Count > 0) writer.Namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting"]);
-        var timing = frame.Timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
-            : frame.Timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
-            : frame.Timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
-            : $"TimingDef.Of(ActivationWindow.{frame.Timing.Window}, ActivationLimit.{frame.Timing.Limit})";
         // CR 207.2d: a flavor word has no rules meaning, and is printed.
         var word = frame.FlavorWord is null ? "" : $", {DefinitionLiterals.Literal(frame.FlavorWord)}";
         var initializer = "";

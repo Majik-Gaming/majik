@@ -26,6 +26,12 @@ internal static class ConditionArrangement
     {
         switch (filter)
         {
+            case ObjectFilter.Or either:
+                return Satisfy(game, player, bearer, either.A);
+            case ObjectFilter.And both:
+                var undoLeft = Satisfy(game, player, bearer, both.A);
+                var undoRight = Satisfy(game, player, bearer, both.B);
+                return () => { undoRight(); undoLeft(); };
             case ObjectFilter.GraveyardQuantity count:
                 return GraveyardCountArrangement.Enable(game, player, count.Condition);
             case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander, B: ObjectFilter.OwnedByTheController } }:

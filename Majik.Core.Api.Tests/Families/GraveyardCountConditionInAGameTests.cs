@@ -57,6 +57,66 @@ public sealed class GraveyardCountConditionInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public void DesertConditionAcceptsEitherZone(int seats)
+    {
+        using var game = NewGame(seats);
+        var creature = Creature(game, game.Alice,
+            "This creature gets +2/+2 as long as you control a Desert or there is a Desert card in your graveyard.");
+        game.Place(game.Bob, "Desert");
+        StaticBonusProof.Stats(creature).Should().Be((3, 5));
+
+        var desert = game.Place(game.Alice, "Desert");
+        StaticBonusProof.Stats(creature).Should().Be((5, 7));
+        game.Leave(desert, ZoneType.Graveyard);
+        StaticBonusProof.Stats(creature).Should().Be((5, 7));
+        GraveyardCountArrangement.Move(game, game.Alice, desert, ZoneType.Exile);
+        StaticBonusProof.Stats(creature).Should().Be((3, 5));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void BothSpellTypesMustBePresent(int seats)
+    {
+        using var game = NewGame(seats);
+        var creature = Creature(game, game.Alice,
+            "This creature gets +2/+2 as long as an instant card and a sorcery card are in your graveyard.");
+        game.Place(game.Alice, "Opt", ZoneType.Graveyard);
+        game.Place(game.Bob, "Divination", ZoneType.Graveyard);
+        StaticBonusProof.Stats(creature).Should().Be((3, 5));
+
+        var sorcery = game.Place(game.Alice, "Divination", ZoneType.Graveyard);
+        StaticBonusProof.Stats(creature).Should().Be((5, 7));
+        GraveyardCountArrangement.Move(game, game.Alice, sorcery, ZoneType.Exile);
+        StaticBonusProof.Stats(creature).Should().Be((3, 5));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ADeathChecksTheDesertBeforeTheWholeMove(int seats, bool controlledBefore)
+    {
+        using var game = NewGame(seats);
+        var source = Creature(game, game.Alice,
+            "When this creature dies, if you control a Desert or there is a Desert card in your graveyard, draw a card.");
+        var desert = game.Place(game.Alice, "Desert", controlledBefore ? ZoneType.Battlefield : ZoneType.Hand);
+        game.Place(game.Alice, "Island", ZoneType.Library);
+        using (game.Game.EnterScope())
+        using (game.Services.Zones.Simultaneously())
+        {
+            game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Graveyard, game.Alice);
+            game.Services.Zones.MoveCard(desert, desert.Zone, controlledBefore ? ZoneType.Exile : ZoneType.Graveyard, game.Alice);
+        }
+        game.Services.Triggers.PendingCount.Should().Be(controlledBefore ? 1 : 0);
+        await game.ResolveAsync();
+        game.Alice.Zones.Hand.Count.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public void DeliriumCountsBothTypesOfAnArtifactCreatureAndIgnoresAToken(int seats)
     {
         using var game = NewGame(seats);

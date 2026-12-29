@@ -175,11 +175,11 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
                     game.Services.Effects, 1, "rule");
                 var facts = new Thing("Fixture", ConditionalCombatRestrictionProof.HostTypes("creature", world), "Bird",
                     4 + world.Counters);
-                Assert.Equal(
-                    ConditionalCombatRestrictionProof.Line(world,
-                        ConditionalCombatRestrictionProof.Expected(reading.Parameters, facts, world)) + $" [{reading.Parameters}]",
-                    ConditionalCombatRestrictionProof.Line(world,
-                        ConditionalCombatRestrictionProof.Observe(game, game.Alice, game.Bob, host, world)) + $" [{reading.Parameters}]");
+                var expected = ConditionalCombatRestrictionProof.Expected(reading.Parameters, facts, world);
+                var actual = ConditionalCombatRestrictionProof.Observe(game, game.Alice, game.Bob, host, world);
+                Assert.True(expected == actual, $"{reading.Parameters}: {world}; expected {expected}, observed {actual}; "
+                    + $"mine: {string.Join(", ", world.Mine.Select(thing => thing.Name))}; "
+                    + $"theirs: {string.Join(", ", world.Opponents.Select(thing => thing.Name))}");
             }
     }
 

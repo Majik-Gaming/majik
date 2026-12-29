@@ -72,7 +72,7 @@ internal static class GraveyardCountArrangement
         var scope = new LiveScope(null, you, null);
         var noun = filter is ObjectFilter.And(ObjectFilter.OwnedByTheController, var rest) ? rest
             : filter is ObjectFilter.OwnedByTheController ? ObjectFilter.Any : filter;
-        return Types.Append("Desert").Append("Mardu Woe-Reaper").First(name =>
+        return Types.Append("Desert").Append("Divination").Append("Mardu Woe-Reaper").First(name =>
             LiveDefinition.Matches(noun, scope, (Card)game.Game.CreateCard(you, name)));
     }
 

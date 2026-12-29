@@ -131,6 +131,10 @@ internal static partial class TargetedDamageActivationGame
         ICard? discard = printed.Costs.Contains("Discard a card") ? game.Place(you, "Forest", ZoneType.Hand) : null;
         var mana = ActivationCostGame.Mana(printed.Costs);
 
+        if (printed.Timing.StartsWith(ActivationRestrictionText.Prefix, StringComparison.Ordinal)
+            && ActivationRestrictionText.Read(printed.Timing[ActivationRestrictionText.Prefix.Length..^1], null)?.If is { } condition)
+            ConditionArrangement.Satisfy(game, you, source, condition.AsFilter());
+
         var named = Named(game, you, printed.Words);
         named.Should().NotBeEmpty($"the board has something \"{printed.Words}\" names");
         var permanents = named.OfType<Permanent>()
