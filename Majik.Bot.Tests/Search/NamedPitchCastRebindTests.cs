@@ -26,13 +26,13 @@ public class NamedPitchCastRebindTests
         // The search keeps one card to give up: the cheapest (#3673).
         var pitch = LegalActionEnumerator.ForPriority(context, game.Alice).OfType<PriorityAction.CastSpell>()
             .Single(c => c.Card == force && c.AlternativeCost is PrintedAlternativeCost);
-        var named = ((PrintedAlternativeCost)pitch.AlternativeCost!).Named!;
+        var named = ((PrintedAlternativeCost)pitch.AlternativeCost!).NamedCard!;
         named.Name.Should().Be("Opt");
 
         var copy = GameStateCloner.Clone(context.AllPlayers, context.Stack);
         var cloned = CastCostRemap.Rebind(pitch, copy.CardMap[force.InstanceId], copy.PlayerMap[game.Alice], [], copy.Players);
         cloned.Should().NotBeNull();
-        ((PrintedAlternativeCost)cloned!.AlternativeCost!).Named.Should().BeSameAs(copy.CardMap[named.InstanceId]);
+        ((PrintedAlternativeCost)cloned!.AlternativeCost!).NamedCard.Should().BeSameAs(copy.CardMap[named.InstanceId]);
         var rebound = CastCostRemap.Rebind(cloned, force, game.Alice, [], game.Players);
         game.Script(game.Alice).QueueTargets([theirs]);
 

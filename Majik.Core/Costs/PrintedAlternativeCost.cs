@@ -40,12 +40,12 @@ public class PrintedAlternativeCost : IAlternativeCost
     {
         ArgumentNullException.ThrowIfNull(named);
         if (spec.NamedPart is null) throw new ArgumentException("This price names no card in its offer.", nameof(spec));
-        Named = named;
+        NamedCard = named;
         Choose(0, [named]);
     }
 
     /// <summary>The card the offer named, or null. It stays chosen when a cast asks again.</summary>
-    public ICard? Named { get; }
+    public ICard? NamedCard { get; }
 
     /// <summary>The cost for <paramref name="spec"/>: one that declares X
     /// (CR 107.3b) when a part's card defines it.</summary>
@@ -80,7 +80,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     public void ClearChoices()
     {
         Array.Clear(_chosen);
-        if (Named is { } named) Choose(0, [named]);
+        if (NamedCard is { } named) Choose(0, [named]);
     }
 
     /// <summary>
@@ -227,7 +227,7 @@ public class PrintedAlternativeCost : IAlternativeCost
         if (card is null || caster is null) return false;
         if (!Spec.ConditionHolds(caster)) return false;
         if (!Majik.Core.Rules.LifePayment.CanPay(caster, Spec.Life)) return false;
-        return Named is null ? CanBeChosen(card, caster) : Picks(card, caster) is not null;
+        return NamedCard is null ? CanBeChosen(card, caster) : Picks(card, caster) is not null;
     }
 
     /// <summary>"If it's not your turn" / "If it's your turn": whether the

@@ -51,7 +51,7 @@ internal static class CastCostRemap
         // but for the card its offer named.
         if (alternative is PrintedAlternativeCost printed)
         {
-            if (printed.Named is { } named)
+            if (printed.NamedCard is { } named)
             {
                 var liveNamed = self.Zones.Hand.GetCards().FirstOrDefault(c => c.InstanceId == named.InstanceId);
                 if (liveNamed is null) return null;

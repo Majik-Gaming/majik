@@ -164,7 +164,7 @@ public sealed class GateBotIsTheClientBotTests
                 { AlternativeCost: FlashbackAlternativeCost } => "Flashback",
                 { AlternativeCost: EscapeAlternativeCost } => "Escape",
                 { AlternativeCost: HarmonizeAlternativeCost } => "Harmonize",
-                { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost { Named: not null } } => "Pitch",
+                { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost { NamedCard: not null } } => "Pitch",
                 { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost } => "Alternative",
                 { AlternativeCost: Majik.Core.Costs.FaceDownCastCost } => "Morph",
                 { AlternativeCost: AdventureAlternativeCost } => "Adventure",

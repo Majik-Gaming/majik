@@ -101,7 +101,7 @@ public sealed class AlternativeCastPriceInAGameTests
 
         var offers = Offers(game, card);
         var way = named is null ? Assert.Single(offers) : Assert.Single(offers, o => o.Label.Contains(named.Name, StringComparison.Ordinal)
-            && ((PrintedAlternativeCost)o.Alternative!).Named == named);
+            && ((PrintedAlternativeCost)o.Alternative!).NamedCard == named);
         if (named is not null)
         {
             Assert.Equal(2, offers.Length);
@@ -275,7 +275,7 @@ public sealed class AlternativeCastPriceInAGameTests
         script.OtherTargets = _ => [theirs];
 
         script.QueueTargets([theirs]);
-        var pitch = Offers(game, force).Single(o => ((PrintedAlternativeCost)o.Alternative!).Named == opt);
+        var pitch = Offers(game, force).Single(o => ((PrintedAlternativeCost)o.Alternative!).NamedCard == opt);
         Assert.True(await game.ActAsync(game.Alice, Action(pitch)));
         script.QueueTargets([game.Services.Stack.Top!]);
         Assert.True(await game.ActAsync(game.Alice, Action(Assert.Single(Offers(game, flare)))));
