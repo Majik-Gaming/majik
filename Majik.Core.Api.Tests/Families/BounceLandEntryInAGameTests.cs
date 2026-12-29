@@ -1,9 +1,12 @@
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -23,6 +26,11 @@ public sealed class BounceLandEntryInAGameTests
         game.Script(game.Alice).QueueFromBattlefield(lands =>
         {
             lands.Should().BeEquivalentTo([chancery, aqueduct]);
+            return aqueduct;
+        });
+        game.Script(game.Alice).QueueFromBattlefield(lands =>
+        {
+            lands.Should().Equal([chancery]);
             return chancery;
         });
 
@@ -38,12 +46,14 @@ public sealed class BounceLandEntryInAGameTests
 
         triggered.Select(e => e.Ability.Source).Should().BeEquivalentTo([chancery, aqueduct],
             "Rule 603.3b stacks both triggers");
-        moves.Where(e => e.ToZone == ZoneType.Hand).Select(e => e.Card).Should().Equal([chancery, aqueduct],
+        moves.Where(e => e.ToZone == ZoneType.Hand).Select(e => e.Card).Should().Equal([aqueduct, chancery],
             "Rule 608.2d chooses again with only the remaining land");
     }
 
-    [Fact]
-    public async Task StolenSource_LeavesItsTriggerWithTheOriginalController()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StolenSource_LeavesItsTriggerWithTheOriginalController(bool leaves)
     {
         using var game = new TestGame();
         var borrowed = ControlledNotOwned.Put(game, owner: game.Bob, controller: game.Alice, "Forest");
@@ -52,6 +62,7 @@ public sealed class BounceLandEntryInAGameTests
         using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
         game.Services.Stack.GetAll().Should().ContainSingle();
         source.ChangeController(game.Bob);
+        if (leaves) game.Leave(source, ZoneType.Exile);
         game.Script(game.Alice).QueueFromBattlefield(lands =>
         {
             lands.Should().BeEquivalentTo([borrowed, island]);
@@ -62,7 +73,54 @@ public sealed class BounceLandEntryInAGameTests
 
         game.Bob.Zones.Hand.GetCards().Should().Equal([borrowed], "Rule 400.3 returns it to its owner");
         game.Alice.Zones.Battlefield.GetCards().Should().Equal([island]);
-        game.Bob.Zones.Battlefield.GetCards().Should().Equal([source]);
+        game.Bob.Zones.Battlefield.GetCards().Should().Equal(leaves ? [] : [source]);
+    }
+
+    [Fact]
+    public async Task ADepartingOwnerTakesTheirLandOutOfThePendingChoice()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var borrowed = ControlledNotOwned.Put(game, owner: game.Bob, controller: game.Alice, "Forest");
+        var source = await game.EnterAsync(game.Alice, "Gruul Turf");
+        using (game.Game.EnterScope())
+        {
+            game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+            game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        }
+        game.Script(game.Alice).QueueFromBattlefield(lands =>
+        {
+            lands.Should().Equal([source], "Rule 800.4a removes everything the departing player owns");
+            return source;
+        });
+
+        await game.ResolveAsync();
+
+        game.Bob.HasLost.Should().BeTrue();
+        game.Alice.Zones.Hand.CardsView.Should().Equal([source]);
+        game.Players.SelectMany(seat => seat.Zones.Hand.CardsView).Should().NotContain(borrowed);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotReturnsTheSameLandWithADifferentHiddenLibrary(bool useBotSeat)
+    {
+        var returned = new List<string>();
+        foreach (var reverse in new[] { false, true })
+        {
+            string[] deck = reverse ? ["Forest", "Grizzly Bears"] : ["Grizzly Bears", "Forest"];
+            using var game = new TestGame(alice: new(Deck: deck));
+            game.SetAgent(game.Alice, useBotSeat ? BotSeat.Create(game.Alice, "Default", 7) : new HeuristicBotAgent());
+            game.SetTurn(game.Bob);
+            game.Place(game.Alice, "Forest");
+            var moves = game.Record<CardMovedEvent>();
+            await game.EnterAsync(game.Alice, "Gruul Turf");
+            await game.ResolveAsync();
+
+            returned.Add(moves.Should().ContainSingle(move => move.ToZone == ZoneType.Hand).Which.Card.Name);
+            game.Alice.Zones.Battlefield.CardsView.Should().ContainSingle();
+        }
+        returned.Distinct().Should().ContainSingle("hidden library order does not change the choice");
     }
 
     [Fact]

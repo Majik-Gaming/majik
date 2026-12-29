@@ -73,9 +73,9 @@ public static class ActivatedAbilityPolicy
         // (-ManaSources - LifeDelta + tiny effect bump), so the bot played
         // fetches and then never cracked them — effectively one fewer land
         // every game. Score the shape directly instead.
-        if (FetchLandTypes(ability) is { } wantedTypes)
+        if (FetchLandCostAndTypes(ability) is { } fetch)
         {
-            return LandFetchDelta(ability, self, wantedTypes, weights);
+            return LandFetchDelta(self, fetch.Types, fetch.Life, weights);
         }
 
         // A power, toughness or keyword change until end of turn: judged whole by the shared policy,
@@ -242,26 +242,31 @@ public static class ActivatedAbilityPolicy
     private static readonly (string Token, CardSubtype Subtype)[] BasicLandTypes =
         BasicLandManaColors.Map.Keys.Select(type => (type.ToString(), type)).ToArray();
 
-    /// <summary>Rules 602.2 and 701.23. A land sacrifices itself to search its library and put a land onto the
-    /// battlefield. Read the definition directly when there is one. Older text-bound lands keep their existing policy.</summary>
-    private static IReadOnlyList<CardSubtype>? FetchLandTypes(IActivatedAbility ability)
+    /// <summary>Rules 602.2 and 701.23. Read a land's tap, life and sacrifice search from its definition.
+    /// Other lands keep the existing evaluation of their cost and effect description.</summary>
+    private static (IReadOnlyList<CardSubtype> Types, int Life)? FetchLandCostAndTypes(IActivatedAbility ability)
     {
         if (ability.Source is not Land || ability is not ActivatedAbility concrete) return null;
-        if (concrete.Definition is ActivatedAbilityDef frame)
-            return frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)
-                && frame.Effect is EffectDef.SearchForLands
+        if (concrete.Definition is ActivatedAbilityDef
+            {
+                Costs: [CostDef.TapSelf, CostDef.Life life, CostDef.SacrificeSelf],
+                Effect: EffectDef.SearchForLands
                 {
                     Zones: Majik.Core.Zones.SearchZones.Library,
-                    To: FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped,
-                } search
-                ? LandQuality.NamedTypes(search.Finds)
-                : null;
+                    To: FoundLandsGo.OntoTheBattlefield,
+                } search,
+            } && LandQuality.NamedTypes(search.Finds) is { } types)
+            return (types, life.Amount);
 
         if (!ability.Costs.OfType<AdditionalCost>().Any(c => c.CostType == AdditionalCostType.Sacrifice)) return null;
         var text = string.Join(" | ", concrete.Effects.Select(e => (e.Description ?? string.Empty).ToLowerInvariant()));
         if (!Mentions(text, "search") || !Mentions(text, "librar") || !Mentions(text, "battlefield")) return null;
-        return BasicLandTypes.Where(type => text.Contains(type.Token, StringComparison.OrdinalIgnoreCase))
+        var wantedTypes = BasicLandTypes.Where(type => text.Contains(type.Token, StringComparison.OrdinalIgnoreCase))
             .Select(type => type.Subtype).ToList();
+        var lifeCost = ability.Costs.OfType<AdditionalCost>()
+            .Where(c => c.CostType == AdditionalCostType.PayLife)
+            .Sum(c => ExtractInt(c.Description, fallback: 1));
+        return (wantedTypes, lifeCost);
     }
 
     /// <summary>
@@ -273,7 +278,7 @@ public static class ActivatedAbilityPolicy
     /// critically low life when the cost includes a life payment.
     /// </summary>
     private static double LandFetchDelta(
-        IActivatedAbility ability, Player self, IReadOnlyList<CardSubtype> wantedTypes, ArchetypeWeights weights)
+        Player self, IReadOnlyList<CardSubtype> wantedTypes, int lifeCost, ArchetypeWeights weights)
     {
         // CR 401.2 — nobody looks at a library: worked out from the bot's own
         // deck less what it can see (SeatLibrary).
@@ -288,8 +293,6 @@ public static class ActivatedAbilityPolicy
 
         // Pay-life caution: hold the fetch when the life payment would eat
         // into the last couple of points (e.g. at 2 life vs a pay-1 fetch).
-        var lifeCost = 0;
-        foreach (var cost in ability.Costs) lifeCost += BotLifePolicy.LifeOf(cost, self);
         if (lifeCost > 0 && self.LifeTotal <= lifeCost + 2)
         {
             return -weights.LifeDelta * lifeCost;

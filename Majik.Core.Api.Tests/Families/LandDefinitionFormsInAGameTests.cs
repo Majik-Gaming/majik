@@ -4,15 +4,18 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("The generator emits distinct frames for three land families")]
 public sealed class LandDefinitionFormsInAGameTests
 {
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Azorius Chancery", "land-enters-return-a-land", typeof(TriggeredAbilityDef))]
     [InlineData("Flooded Strand", "fetch-land", typeof(ActivatedAbilityDef))]
     [InlineData("Hallowed Fountain", "pay-life-or-enters-tapped", typeof(PayLifeOrEntersTappedDef))]
@@ -50,5 +53,4 @@ public sealed class LandDefinitionFormsInAGameTests
         shuffle.Player.Should().Be(game.Alice);
         shuffle.Reason.Should().Be("fetch-land");
     }
-
 }

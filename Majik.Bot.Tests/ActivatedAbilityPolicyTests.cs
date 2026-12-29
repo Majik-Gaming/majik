@@ -485,18 +485,23 @@ public class ActivatedAbilityPolicyTests
     [InlineData(20, false, false)]
     public void TypedFetch_ScoresFromTheSearchAndKeepsTheLowLifeBuffer(int life, bool hasTarget, bool cracks)
     {
-        using var game = new TestGame(alice: new(Life: life, Deck: [hasTarget ? "Hallowed Fountain" : "Swamp"]));
-        var fetch = game.Place(game.Alice, "Flooded Strand");
-        var ability = fetch.Abilities.OfType<ActivatedAbility>().Single();
-        ability.Definition.Should().BeOfType<ActivatedAbilityDef>().Which.Effect.Should().BeOfType<EffectDef.SearchForLands>();
-        var context = game.Context(game.Alice);
-        var weights = ArchetypeWeights.Default;
-        var delta = ActivatedAbilityPolicy.ProjectActivateDelta(ability, context, game.Alice, weights);
+        var land = hasTarget ? "Hallowed Fountain" : "Swamp";
+        foreach (var reverse in new[] { false, true })
+        {
+            string[] deck = reverse ? [land, "Mountain"] : ["Mountain", land];
+            using var game = new TestGame(alice: new(Life: life, Deck: deck));
+            var fetch = game.Place(game.Alice, "Flooded Strand");
+            var ability = fetch.Abilities.OfType<ActivatedAbility>().Single();
+            ability.Definition.Should().BeOfType<ActivatedAbilityDef>().Which.Effect.Should().BeOfType<EffectDef.SearchForLands>();
+            var context = game.Context(game.Alice);
+            var weights = ArchetypeWeights.Default;
+            var delta = ActivatedAbilityPolicy.ProjectActivateDelta(ability, context, game.Alice, weights);
 
-        if (cracks) delta.Should().BeGreaterThan(0);
-        else delta.Should().BeLessThan(0);
-        new PriorityPolicy(weights).Pick(context, game.Alice).Should()
-            .BeOfType(cracks ? typeof(PriorityAction.ActivateAbility) : typeof(PriorityAction.PassAction));
+            if (cracks) delta.Should().BeGreaterThan(0);
+            else delta.Should().BeLessThan(0);
+            new PriorityPolicy(weights).Pick(context, game.Alice).Should()
+                .BeOfType(cracks ? typeof(PriorityAction.ActivateAbility) : typeof(PriorityAction.PassAction));
+        }
     }
 
     [Fact]

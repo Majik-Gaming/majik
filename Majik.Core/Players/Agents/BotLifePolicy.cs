@@ -101,7 +101,7 @@ public static class BotLifePolicy
         PayLife.Match(question ?? string.Empty) is { Success: true } m
         && Rules.LifePayment.IsLethal(self, int.Parse(m.Groups[1].Value));
 
-    internal static int LifeOf(ICost cost, Player? payer) => cost switch
+    private static int LifeOf(ICost cost, Player? payer) => cost switch
     {
         AdditionalCost a => a.LifeAmount,
         PayLifeCost p => p.Amount,

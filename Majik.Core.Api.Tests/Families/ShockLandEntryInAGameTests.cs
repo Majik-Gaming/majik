@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Abilities;
@@ -82,19 +83,35 @@ public sealed class ShockLandEntryInAGameTests
         using var game = new TestGame(carol: new(), dave: seats == 4 ? new() : null);
         var entrants = game.Players.Select(seat => (Permanent)game.Place(seat, "Hallowed Fountain", ZoneType.Hand)).ToList();
         var paid = game.Record<LifePaidEvent>();
-        var asked = RecordEntryChoices(game);
-        foreach (var seat in game.Players) game.Script(seat).QueueYesNo(seat != game.Bob);
+        var prompts = Channel.CreateUnbounded<Player>();
+        var remotes = new Dictionary<Player, RemoteAgent>();
+        foreach (var seat in game.Players)
+        {
+            var remote = new RemoteAgent(seat);
+            remote.PromptRequested += _ => prompts.Writer.TryWrite(seat);
+            game.SetAgent(seat, remote);
+            remotes.Add(seat, remote);
+        }
         game.SetTurn(game.Carol);
 
         using (game.Game.EnterScope())
-            await game.Services.Zones.MoveCardsToAsync(
+        {
+            var entering = game.Services.Zones.MoveCardsToAsync(
                 [.. entrants.Select(land => new Majik.Core.Services.ZoneMove(land, ZoneType.Battlefield))],
-                new ResolutionContext(game.Carol, null, game.Context(game.Carol), []));
+                new ResolutionContext(game.Carol, null, game.Context(game.Carol), [])).AsTask();
+            foreach (var seat in game.Players.Skip(2).Concat(game.Players.Take(2)))
+            {
+                var asked = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                asked.Should().BeSameAs(seat, "Rule 101.4 starts with the active player, then goes in turn order");
+                remotes.Where(pair => pair.Value.HasPending).Select(pair => pair.Key).Should().Equal([seat]);
+                remotes[seat].PendingPayload!.YesNoView!.SourceCardName.Should().Be("Hallowed Fountain");
+                remotes[seat].Submit(new ChooseYesNoCommand(seat != game.Bob) { PlayerId = seat.Id });
+            }
+            await entering.WaitAsync(HangGuard.Bound);
+        }
 
         foreach (var seat in game.Players)
             entrants.Single(land => land.Controller == seat).IsTapped.Should().Be(seat == game.Bob);
-        asked.Should().Equal(game.Players.Skip(2).Concat(game.Players.Take(2)),
-            "Rule 101.4 starts with the active player, then goes in turn order");
         paid.Select(e => e.Player).Should().BeEquivalentTo(game.Players.Where(seat => seat != game.Bob));
     }
 
@@ -108,12 +125,16 @@ public sealed class ShockLandEntryInAGameTests
         game.Alice.LifeTotal.Should().Be(20);
     }
 
-    [Theory, InlineData(2), InlineData(4), SecondEffectCase]
-    public async Task BloodMoonTakesAwayThePaymentAndTappedEntry(int seats)
+    [Theory, SecondEffectCase]
+    [InlineData(2, "Blood Moon")]
+    [InlineData(4, "Blood Moon")]
+    [InlineData(2, "Magus of the Moon")]
+    [InlineData(4, "Magus of the Moon")]
+    public async Task ATypeChangingEffectRemovesThePaymentAndTappedEntry(int seats, string effect)
     {
         using var floor = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
-        await game.EnterAsync(game.Bob, "Blood Moon");
+        await game.EnterAsync(game.Bob, effect);
         var asked = RecordEntryChoices(game);
         var land = (Permanent)await game.EnterAsync(game.Alice, "Steam Vents");
 

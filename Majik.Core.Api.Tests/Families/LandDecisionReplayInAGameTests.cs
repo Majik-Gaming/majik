@@ -24,10 +24,12 @@ public sealed class LandDecisionReplayInAGameTests
     [InlineData("search")]
     [InlineData("payment")]
     [InlineData("return")]
+    [InlineData("return-only")]
     public async Task SaveAndIndependentReplayResumeTheSameLandDecision(string question)
     {
-        var bounce = question == "return";
-        GameFacade Position() => MakeTable(bounce);
+        var bounce = question is "return" or "return-only";
+        var onlyLand = question == "return-only";
+        GameFacade Position() => MakeTable(bounce, onlyLand);
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var live = Position();
         var stream = Channel.CreateUnbounded<PromptDto>();
@@ -43,7 +45,13 @@ public sealed class LandDecisionReplayInAGameTests
         }
 
         prompt.PlayerId.Should().Be(live.Alice.Id);
-        if (bounce) prompt.Candidates!.Select(c => c.Name).Should().BeEquivalentTo([Bounce, "Island"]);
+        if (bounce)
+        {
+            string[] legal = onlyLand ? [Bounce] : [Bounce, "Island"];
+            prompt.Candidates!.Select(c => c.Name).Should().BeEquivalentTo(legal);
+            prompt.Label.Should().Be("choose from battlefield");
+            prompt.ChoiceView!.Min.Should().Be(1);
+        }
         else if (question == "search")
         {
             prompt.SearchedLibraryOf.Should().Be(live.Alice.Id);
@@ -65,8 +73,8 @@ public sealed class LandDecisionReplayInAGameTests
         replayed.Should().Be(await Finish(live, stream, prompt, bounce));
     }
 
-    private static GameFacade MakeTable(bool bounce) => LiveTable.Create(
-        bounce ? new Seat(Hand: [Bounce], Battlefield: ["Island"])
+    private static GameFacade MakeTable(bool bounce, bool onlyLand) => LiveTable.Create(
+        bounce ? new Seat(Hand: [Bounce], Battlefield: onlyLand ? [] : ["Island"])
             : new Seat(Battlefield: [Fetch], Library: [.. Enumerable.Repeat(Shock, 12)], Wastes: 12),
         new Seat(), new Seat(), new Seat()).Facade;
 
@@ -102,9 +110,9 @@ public sealed class LandDecisionReplayInAGameTests
     {
         if (bounce)
         {
-            var island = prompt.Candidates!.Single(card => card.Name == "Island");
-            await Answer(game, stream, prompt, new ChoiceCommand(prompt.ChoiceView!.Kind, [island.InstanceId]));
-            game.Alice.Zones.Hand.CardsView.Should().Contain(card => card.Name == "Island");
+            var returned = prompt.Candidates!.FirstOrDefault(card => card.Name == "Island") ?? prompt.Candidates!.Single();
+            await Answer(game, stream, prompt, new ChoiceCommand(prompt.ChoiceView!.Kind, [returned.InstanceId]));
+            game.Alice.Zones.Hand.CardsView.Should().Contain(card => card.Name == returned.Name);
         }
         else
         {

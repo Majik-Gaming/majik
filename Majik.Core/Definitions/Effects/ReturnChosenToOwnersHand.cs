@@ -16,6 +16,9 @@ public abstract partial record EffectDef
     /// that many where <see cref="UpTo"/>; those chosen are returned at the same time (CR 608.2c, 603.10a).</summary>
     public sealed record ReturnChosenToOwnersHand(Affected.Each From, int Count = 1, bool UpTo = false) : EffectDef
     {
+        /// <summary>Show the choice even when the controller must return every offered permanent.</summary>
+        public bool AskWhenForced { get; init; }
+
         internal override string? SelfWords => From.SelfWords;
 
         internal override IEnumerable<LinkDef> Links => From.Links;
@@ -36,7 +39,8 @@ public abstract partial record EffectDef
             if (From.SourceIn(writer) is not { } from) return null;
             var count = Count == 1 ? "" : $", {Count}";
             var upTo = !UpTo ? "" : Count == 1 ? ", UpTo: true" : ", true";
-            return $"new EffectDef.ReturnChosenToOwnersHand({from}{count}{upTo})";
+            var choice = AskWhenForced ? " { AskWhenForced = true }" : "";
+            return $"new EffectDef.ReturnChosenToOwnersHand({from}{count}{upTo}){choice}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -46,7 +50,7 @@ public abstract partial record EffectDef
             if (you.HasLost) return;
             var chosen = new List<ICard>();
             var mine = Candidates(context, chosen);
-            if (mine.Count <= Count && !UpTo) chosen.AddRange(mine);
+            if (mine.Count <= Count && !UpTo && !AskWhenForced) chosen.AddRange(mine);
             else
             {
                 while (chosen.Count < Count && !you.HasLost && (mine = Candidates(context, chosen)).Count > 0)
