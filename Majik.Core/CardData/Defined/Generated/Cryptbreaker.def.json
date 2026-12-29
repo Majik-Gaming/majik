@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Cryptbreaker", "name": "Cryptbreaker",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Zombies", "count": 3}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And", "subject": "Shared"}
+        ]}
+      }
+    ]
+  }]}
+}

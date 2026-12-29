@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darigaaz's Attendant	hash	9b2e54b45c77f359	
+Darigaaz's Attendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Darigaaz's Attendant	1	family:pay-and-tap-for-mana({1};BRG;;)	{1}, Sacrifice this creature: Add {B}{R}{G}.

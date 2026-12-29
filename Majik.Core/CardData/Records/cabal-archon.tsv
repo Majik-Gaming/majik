@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cabal Archon	hash	0f5a6f2afb1c7256	
+Cabal Archon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Cleric 2/2
+Cabal Archon	1	family:joined-activation(;{B}%2C Sacrifice a Cleric: Target player loses 2 life and you gain 2 life.)	{B}, Sacrifice a Cleric: Target player loses 2 life and you gain 2 life.

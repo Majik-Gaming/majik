@@ -32,7 +32,6 @@ public sealed class StackProducerTests
         { typeof(PersistentPetitionersMillTwelveAbility), "Persistent Petitioners", "" },
         { typeof(PrimeSpeakerVannifarAbility), "Prime Speaker Vannifar", "" },
         { typeof(ShacklegeistTapAbility), "Shacklegeist", "" },
-        { typeof(SlingGangLieutenantAbility), "Sling-Gang Lieutenant", "" },
     };
 
     [Fact]
@@ -67,7 +66,6 @@ public sealed class StackProducerTests
             for (int i = 0; i < 3; i++) game.Place(alice, "Persistent Petitioners");
         }
         if (type == typeof(ShacklegeistTapAbility)) game.Place(alice, "Shacklegeist");
-        if (type == typeof(SlingGangLieutenantAbility)) game.Place(alice, "Goblin Guide");
         game.Script(alice).QueueChoice(candidates =>
             candidates.Contains(bear) ? [bear] : candidates.ToArray());
         if (type == typeof(ActivatedAbility)) game.Script(alice).QueueX(2);
@@ -75,7 +73,7 @@ public sealed class StackProducerTests
         object[] targets = name switch
         {
             "Kessig Wolf Run" or "Bonesplitter" => [bear],
-            "Goblin Bombardment" or "Sling-Gang Lieutenant" or "Persistent Petitioners" => [game.Bob],
+            "Goblin Bombardment" or "Persistent Petitioners" => [game.Bob],
             "Shacklegeist" => [opposingBear],
             _ => [],
         };

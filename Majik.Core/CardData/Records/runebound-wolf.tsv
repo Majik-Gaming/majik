@@ -1,0 +1,4 @@
+card	line	proved by	text
+Runebound Wolf	hash	e7e4f8fc6398453c	
+Runebound Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Wolf 2/2
+Runebound Wolf	1	family:simple-activation(damage;{3}{R}%2C {T}: This creature deals damage equal to the number of Wolves and Werewolves you control to target opponent.)	{3}{R}, {T}: This creature deals damage equal to the number of Wolves and Werewolves you control to target opponent.

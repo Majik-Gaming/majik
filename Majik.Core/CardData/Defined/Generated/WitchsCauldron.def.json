@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WitchsCauldron", "name": "Witch's Cauldron",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{B}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainLife", "amount": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

@@ -109,7 +109,9 @@ public sealed record SpellDef : IDefinitionData
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null
-                        ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
+                        ? TargetRequest.For(spec, effect)
+                        // A step of ordered instructions: the prompt and the bots read that step (CR 608.2c).
+                        : TargetRequest.For(spec, effect.Intent).WithCountedDamagePrompt(spec, effect.CountedDamageAt(slot)))],
                 EffectFactory: Effects,
                 DamageDivision: divided is { Amount: QuantityDef.Fixed }
                     ? divided.Division with { ValidateOnSubmit = true } : divided?.Division)
@@ -126,10 +128,11 @@ public sealed record SpellDef : IDefinitionData
             {
                 var spec = option.Targets[slot];
                 var prompt = CardText.Families.CountedTurnChangeFamily.TargetWords(option.Effect, spec);
-                requests.Add(TargetRequest.For(
+                requests.Add((TargetRequest.For(
                     spec with { Min = 0, Description = prompt ?? spec.Description }, option.Effect.Intent,
                     printedMinTargets: spec.Min, modeIndex: mode)
-                    with { Effect = PromptEffect(option.Effect) ?? DoubleCountersPolicy.At(option.Effect, slot) });
+                    with { Effect = PromptEffect(option.Effect) ?? DoubleCountersPolicy.At(option.Effect, slot) })
+                    .WithCountedDamagePrompt(spec));
             }
         }
         return new SpellDefinition(

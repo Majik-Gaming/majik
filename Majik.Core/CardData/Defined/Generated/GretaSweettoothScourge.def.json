@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "GretaSweettoothScourge", "name": "Greta, Sweettooth Scourge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Greta"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{G}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+            "count": 1, "noun": "a Food"
+          }
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+            "count": 1, "noun": "a Food"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

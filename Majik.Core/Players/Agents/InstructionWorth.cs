@@ -21,6 +21,12 @@ public static class InstructionWorth
         return change with { Power = checked(change.Power * magnitude), Toughness = checked(change.Toughness * magnitude) };
     }
 
+    internal static int? DamageAmount(EffectDef? effect, Player you, Card? spell = null, Permanent? source = null,
+        bool sacrificesSource = false) =>
+        effect is EffectDef.WhereX bound && bound.CountedDamage() is not null
+            ? AmountForecast.For(bound.Amount, you, spell, source, sacrificesSource)
+            : null;
+
     internal static bool Prefers(object candidate, int value, object? current, int currentValue, EffectDef? effect = null) =>
         current is null || value > currentValue || value == currentValue
             && candidate is Player player && current is Player before
@@ -31,15 +37,23 @@ public static class InstructionWorth
     {
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
         if (!frame.Effect.HasInstructionValue) return null;
+        if (frame.Effect is EffectDef.Instructions sequence
+            && sequence.Steps.Any(static step => step is EffectDef.CreatePredefinedTokens)
+            && !PredefinedTokensWorth.CanTap(ability, game)) return (0, null);
         if (frame.Targets is [var target])
         {
             var candidates = TargetEvaluator.Candidates(target, game, new TargetChooser(game.Self, source));
-            var best = (Value: 0, Aim: (object?)null);
+            var unchosen = target.Min == 0 && frame.Effect is EffectDef.Instructions optional
+                ? Math.Max(0, SequenceWorth.Of(optional, game, source, null, givesUp)) : 0;
+            var best = (Value: unchosen, Aim: (object?)null);
             foreach (var candidate in candidates)
             {
                 if (candidate is Permanent p && givesUp?.Invoke(p) == true) continue;
-                var value = frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
-                if (value > 0 && Prefers(candidate, value, best.Aim, best.Value, frame.Effect)) best = (value, candidate);
+                var value = frame.Effect is EffectDef.Instructions joined
+                    ? SequenceWorth.Of(joined, game, source, candidate, givesUp)
+                    : frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                if (value > unchosen && Prefers(candidate, value, best.Aim, best.Value, frame.Effect))
+                    best = (value, candidate);
             }
             return best;
         }
@@ -53,15 +67,21 @@ public static class InstructionWorth
             || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
         // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
         if (effect is EffectDef.CreatePredefinedTokens && ability.Costs.Any(cost => cost is DiscardSelfCost)) return null;
+        return ValuedActivationGain(concrete, game);
+    }
+
+    // Keep the source-capturing sacrifice forecast off the path of abilities this policy does not judge.
+    private static int? ValuedActivationGain(ActivatedAbility ability, GameContext game)
+    {
         var source = ability.Source as Permanent;
-        var selfSacrifice = concrete.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
-        if (OfActivation(concrete, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
+        var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
+        if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = selfSacrifice && source is not null ? SacrificeTradePolicy.CostOfGivingUp(source) : 0;
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
             price += CreatureSacrificeActivationPolicy.PointsPerCard;
         // CR 107.4f: a point for each life that a Phyrexian symbol takes when no mana pays for it.
         if (judged.Value > price) price += BotLifePolicy.PhyrexianLifeNeeded(new PriorityAction.ActivateAbility(ability, []), game.Self);
-        return judged.Value - price;
+        return judged.Value == int.MinValue ? int.MinValue : judged.Value - price;
     }
 }

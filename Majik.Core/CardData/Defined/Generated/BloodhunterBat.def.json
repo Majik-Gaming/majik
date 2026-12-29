@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BloodhunterBat", "name": "Bloodhunter Bat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Bat"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

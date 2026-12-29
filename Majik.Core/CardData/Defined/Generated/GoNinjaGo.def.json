@@ -1,0 +1,48 @@
+{
+  "version": 1, "classKey": "GoNinjaGo", "name": "Go Ninja Go",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Exile target creature you control, then return it to the battlefield under its owner's control.",
+          "targets": [{
+            "description": "target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          }],
+          "effect": {"$type": "ExileThenReturn",
+            "who": {"$type": "Target", "slot": 0},
+            "when": "Now", "under": "Owner"
+          }
+        },
+        {
+          "text": "Go Ninja Go deals damage equal to the greatest power among creatures you control to target creature an opponent controls.",
+          "targets": [{
+            "description": "target creature an opponent controls",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByAnOpponent"
+            ]}}
+          }],
+          "effect": {"$type": "WhereX",
+            "amount": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}
+            }}},
+            "then": {"$type": "DealDamage", "amount": "X",
+              "recipient": {"$type": "Target", "slot": 0},
+              "printedSource": "Go Ninja Go"
+            },
+            "amountPlacement": "EqualToBeforeRecipient"
+          }
+        }
+      ]
+    }}
+  }]}
+}

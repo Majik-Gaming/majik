@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ruins of Trokair	hash	493f34a1ae13b4a0	
+Ruins of Trokair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ruins of Trokair	1	family:enters-tapped(this)	This land enters tapped.
+Ruins of Trokair	2	family:tap-for-mana(W)	{T}: Add {W}.
+Ruins of Trokair	3	family:sacrifice-for-mana(WW;tap)	{T}, Sacrifice this land: Add {W}{W}.

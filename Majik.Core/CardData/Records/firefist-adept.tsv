@@ -1,0 +1,4 @@
+card	line	proved by	text
+Firefist Adept	hash	018d5b48abff9393	
+Firefist Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Wizard 3/3
+Firefist Adept	1	family:triggered(watched-event;When ~ enters^ it deals X damage to target creature an opponent controls^ where X is the number of Wizards you control.)	When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of Wizards you control.

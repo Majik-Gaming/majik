@@ -29,17 +29,18 @@ public static class BotManaPolicy
 
     /// <summary>
     /// A source a bot spends for mana: its cost sacrifices only itself and it
-    /// is a token or not a creature (a Treasure, an Eldrazi Spawn or Scion,
-    /// Lotus Bloom, Chromatic Sphere). A creature card that sacrifices itself
-    /// (Wild Cantor) or a cost that sacrifices another permanent (Phyrexian
-    /// Tower) is never chosen this way.
+    /// is a token or neither a creature nor a land (a Treasure, an Eldrazi Spawn
+    /// or Scion, Lotus Bloom, Chromatic Sphere). A creature card or a land that
+    /// sacrifices itself (Wild Cantor, Crystal Vein) or a cost that sacrifices
+    /// another permanent (Phyrexian Tower) is never chosen this way.
     /// </summary>
     public static bool MadeToBeSpent(IManaAbility ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
         return ability.CostSacrificesOnlyItsSource
             && ability.Source is Permanent source
-            && (source.IsToken || !source.IsEffectivelyCreature());
+            && (source.IsToken
+                || !source.IsEffectivelyCreature() && !CurrentCharacteristics.HasType(source, Cards.Types.CardType.Land));
     }
 
     /// <summary>Keep a payable choice or use the engine's free proposal. When the cost needs a consumable source,
@@ -53,19 +54,27 @@ public static class BotManaPolicy
         return payable is null ? PaymentAnswer.Cancelled : request.OrBackOut(request.AnswerFrom(payable));
     }
 
-    /// <summary>The payment of a bot that listed <paramref name="sources"/> in battlefield order. That order can take three Eldrazi
-    /// Spawns for generic mana beside two untapped lands, so a list with a token in it is chosen again: the engine's proposal,
-    /// then the payment search, which gives up as few as it can (CR 601.2g, 605.3a).</summary>
+    /// <summary>A list picked in battlefield order can name a sacrifice while another land could pay.
+    /// Use the payment search for these lists, preferring a payment that keeps the sources (CR 601.2g, 605.3a).</summary>
     internal static PaymentAnswer EnginePayment(PaymentRequest request, List<ICard>? sources)
     {
         if (sources is not { Count: > 0 }) return CompletePayment(request, PaymentAnswer.Proposed);
         foreach (var source in sources)
         {
-            if (source is not Permanent { IsToken: true }) continue;
+            if (source is not Permanent permanent || (!permanent.IsToken && !MaySacrificeItself(permanent))) continue;
             var fewest = CompletePayment(request, PaymentAnswer.Proposed);
             return fewest.IsCancelled ? request.OrBackOut(request.AnswerFrom(sources)) : fewest;
         }
         return CompletePayment(request, request.AnswerFrom(sources));
+    }
+
+    private static bool MaySacrificeItself(Permanent source)
+    {
+        if (!source.MayHaveAbility(static ability => ability is IManaAbility { CostSacrificesOnlyItsSource: true })) return false;
+        var abilities = source.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is IManaAbility { CostSacrificesOnlyItsSource: true }) return true;
+        return false;
     }
 
     /// <summary>

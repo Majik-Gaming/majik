@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GogglesOfNight", "name": "Goggles of Night",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Equipped"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

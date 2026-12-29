@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eivor, Battle-Ready	hash	bee743b8ce80c36f	
+Eivor, Battle-Ready	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Human Assassin Warrior 5/5
+Eivor, Battle-Ready	1	family:combat-keyword(vigilance)	Vigilance
+Eivor, Battle-Ready	2	family:combat-keyword(haste)	Haste
+Eivor, Battle-Ready	3	family:triggered(watched-event;Whenever ~ attacks^ it deals damage equal to the number of Equipment you control to each opponent.)	Whenever Eivor attacks, it deals damage equal to the number of Equipment you control to each opponent.

@@ -14,6 +14,11 @@ internal static partial class TriggeredLineGames
     {
         var own = words.Own!;
         own.Check(game, you, words, moment.Named, SacrificePriceFixture.AfterPayment(game, moment.Snap.Seats, sacrificed), snap.Seats, firings);
+        // CR 120.3a: damage is told from lost life, for each seat it is dealt to.
+        if (own.DamageTo(game, you, words) is { } dealt)
+            for (var seat = 0; seat < game.Players.Count; seat++)
+                (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(firings * (dealt.Sum() - dealt[seat]),
+                    $"damage to the opponents of {game.Players[seat].Name} after '{words.Trigger}'");
         if (words.Looks.Count > 0)
             Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks).Select(look => (you, look)),
                 $"scries and surveils after '{words.Trigger}'");

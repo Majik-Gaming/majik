@@ -6,7 +6,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"Where X is …" fixes one value for the additive instruction it governs
+    /// <summary>A counted amount fixes one value for the resolution instructions it governs
     /// (CR 107.1b, 107.3c, 611.2d). A negative value for an additive bonus is floored
     /// as in CR 107.1b's Chameleon Colossus example.</summary>
     internal sealed record WhereX(QuantityDef Amount, EffectDef Then) : EffectDef
@@ -42,8 +42,32 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Then.SelfWords;
 
+        internal override DealDamage? CountedDamage()
+        {
+            if (AmountPlacement is null) return null;
+            if (Then is DealDamage { Amount: QuantityDef.X } damage) return damage;
+            return AmountPlacement == CountedSentence.Placement.DefinedX && Then is Instructions
+            {
+                Steps: [DealDamage { Amount: QuantityDef.X } hit, GainLife { Amount: QuantityDef.X }],
+                Joins: [StepJoin.And], Subjects.Count: 0,
+            } ? hit : null;
+        }
+
+        internal override WhereX? CountedDamageAt(int slot) =>
+            CountedDamage()?.Recipient is Affected.Target target && target.Slot == slot ? this : null;
+
+        public override RecipientChange? DescribeRecipientChange() =>
+            CountedDamage()?.DescribeRecipientChange();
+
+        internal override Targeting.TargetSpec? MustDamage(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            CountedDamage()?.MustDamage(targets);
+
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            DamageRow.CountedQuestion(this, targets);
+
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            IsTurnChange ? 0 : Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
+            IsTurnChange || CountedDamage() is not null ? 0
+                : Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
         public override bool TakesLife() => Then.TakesLife();
 
@@ -65,7 +89,12 @@ public abstract partial record EffectDef
                 + (Domain ? ", Domain = true" : "") + (SweepSubject ? ", SweepSubject = true" : "") + " }")
             : "";
 
-        internal override ValueTask Resolve(EffectContext context) =>
-            Then.Resolve(context.WithX(Math.Max(0, Amount.Evaluate(context))));
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var amount = Math.Max(0, Amount.Evaluate(context));
+            return Then is DealDamage { Amount: QuantityDef.X } damage && AmountPlacement is not null
+                ? damage.Resolve(context, amount, trackDepartures: true)
+                : Then.Resolve(context.WithX(amount));
+        }
     }
 }

@@ -33,7 +33,6 @@ modal-triggered	creature type	Beast	partition
 modal-triggered	number	3, 3/3, one, three, two	partition
 ordered-creature-draw-hand-pump	number	4	threshold
 ordered-creature-draw-life-gain	number	4	template
-pay-and-tap-for-mana	number	1, one, two	cost
 qualified-creature-entry-copy	creature type	Dragon	filter
 retain-colored-mana	color	red	filter
 sacrificed-power-draw	number	three	amount

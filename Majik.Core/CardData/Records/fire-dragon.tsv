@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Dragon	hash	f279ac986a5aa841	
+Fire Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R}{R} Creature — Dragon 6/6
+Fire Dragon	1	family:combat-keyword(flying)	Flying
+Fire Dragon	2	family:triggered(watched-event;When ~ enters^ it deals damage to target creature equal to the number of Mountains you control.)	When this creature enters, it deals damage to target creature equal to the number of Mountains you control.

@@ -48,8 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   triggered ability whose <see cref="TriggeredAbility.InterveningIf"/>
 ///   reads <see cref="Card.SpentAtLeast"/>(<see cref="ManaColor.Red"/>, 2)
 ///   — fires onto the stack ONLY when {R}{R} was actually spent. Declares a
-///   single 1..1 "any target" request (same shape as
-///   <see cref="MunitionsExpertFactory"/>); on resolution deals 3 damage via
+///   single 1..1 "any target" request; on resolution deals 3 damage via
 ///   <see cref="Fx.DealDamageAny"/> (CR 306.7 — planeswalker damage becomes
 ///   loyalty removal). Mandatory (no "may"): a legal target must be chosen.
 /// - <b>GG-conditional ETB tutor + lifegain (CR 603.4 intervening-if)</b>:
@@ -74,8 +73,7 @@ namespace Majik.Core.CardData.Factories;
 ///   wire <see cref="TriggeredAbility.SetChosenTargets"/> from an agent
 ///   prompt before triggers resolve; the tutor consults the registered
 ///   <see cref="IPlayerAgent"/> (deterministic first-land fallback when no
-///   agent). Same posture as <see cref="MunitionsExpertFactory"/> /
-///   <see cref="BorderlandRangerFactory"/>.
+///   agent). Same tutor behavior as <see cref="BorderlandRangerFactory"/>.
 /// - <b>Reveal step</b>: the tutored land moves Library → Hand without a
 ///   public reveal event — same gap as every tutor factory.
 /// </summary>

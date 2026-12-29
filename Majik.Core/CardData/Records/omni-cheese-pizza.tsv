@@ -1,0 +1,6 @@
+card	line	proved by	text
+Omni-Cheese Pizza	hash	c190206979ea9f01	
+Omni-Cheese Pizza	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Food
+Omni-Cheese Pizza	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Omni-Cheese Pizza	2	family:pay-and-tap-for-mana({1};any color;tap;)	{1}, {T}, Sacrifice this artifact: Add one mana of any color.
+Omni-Cheese Pizza	3	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{2}, {T}, Sacrifice this artifact: You gain 3 life.

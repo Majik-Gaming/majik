@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SatyrHedonist", "name": "Satyr Hedonist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Satyr"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{R}{R}"],
+      "price": {"cost": "{R}"},
+      "sacrificeSelf": true, "tap": false
+    }]
+  }]}
+}

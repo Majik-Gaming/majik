@@ -28,7 +28,7 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
         (effect is EffectDef.Draw or EffectDef.DiscardThenDrawThatMany) && watched != TriggerPlayer.AnOpponent
         || watched != TriggerPlayer.AnOpponent && effect is EffectDef.KeywordAction keyword
             && KeywordActionCase.Of(keyword.Action).DrawsForController(keyword)
-        || effect is EffectDef.PlayersDraw { Who: Drawers.Each or Drawers.TriggeringPlayer }
+        || effect is EffectDef.PlayersDraw { Who: Drawers.Each or Drawers.TriggeringPlayer or Drawers.Target }
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(step => Draws(step, watched))
         || effect is EffectDef.RevealTopBatch reveal && Draws(reveal.Then, watched)
         || effect is EffectDef.WhereX bound && Draws(bound.Then, watched)

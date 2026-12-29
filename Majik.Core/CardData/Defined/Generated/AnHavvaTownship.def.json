@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AnHavvaTownship", "name": "An-Havva Township",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}"], "price": {"cost": "{1}"}},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"], "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

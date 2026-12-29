@@ -118,7 +118,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] ExpectedTriggers =
     [
         "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante", "Hunting Moa",
-        "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
+        "Jet, Freedom Fighter", "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
         "Spinal Centipede", "Spitting Dilophosaurus", "Steadfast Sentry", "Venerable Knight",
     ];
 
@@ -126,7 +126,6 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] RefusedTriggers =
     [
         "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute", "Haliya, Ascendant Cadet",
-        "Jet, Freedom Fighter",
     ];
 
     private static readonly PutCountersOnTargetFamily Reader = new();
@@ -1019,7 +1018,8 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
     /// <summary>The printed line is gone from the permanent, and from the triggers the game already listens for.</summary>
     internal static void Drop(TestGame game, Permanent permanent)
     {
-        var line = permanent.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1);
+        var line = permanent.Abilities.OfType<TriggeredAbility>().Single(a =>
+            a is { TargetRequests.Count: 1, Definition.Effect: EffectDef.PutCounters });
         permanent.RemoveAbility(line);
         game.Services.Triggers.RetireTriggeredAbility(line);
     }

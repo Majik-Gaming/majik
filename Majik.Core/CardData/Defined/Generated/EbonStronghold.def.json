@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "EbonStronghold", "name": "Ebon Stronghold",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}{B}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

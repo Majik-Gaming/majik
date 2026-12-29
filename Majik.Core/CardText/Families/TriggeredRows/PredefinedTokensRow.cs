@@ -18,6 +18,12 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
         Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, session)
         ?? session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase);
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Spell;
+    internal override IReadOnlyList<string> JoinedWords => Exposure.Prefixes;
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+        grammar is Grammar.Session session && ReadExposed(phrase, session) is { } step && MatchesJoined(step)
+            ? step : null;
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: > 0 } };
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }

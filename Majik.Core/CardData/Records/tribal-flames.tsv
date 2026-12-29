@@ -1,4 +1,4 @@
 card	line	proved by	text
 Tribal Flames	hash	64440347a2019e6d	
-Tribal Flames	0	-	{1}{R} Sorcery
-Tribal Flames	1	-	Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.
+Tribal Flames	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Tribal Flames	1	family:spell-instruction(damage;domain — Tribal Flames deals X damage to any target%2C where X is the number of basic land types among lands you control)	Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.

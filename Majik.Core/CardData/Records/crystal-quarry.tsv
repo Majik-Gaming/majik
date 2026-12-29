@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crystal Quarry	hash	f3145196a7c0e354	
+Crystal Quarry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Crystal Quarry	1	family:tap-for-mana(C)	{T}: Add {C}.
+Crystal Quarry	2	family:pay-and-tap-for-mana({5};WUBRG;tap;)	{5}, {T}: Add {W}{U}{B}{R}{G}.

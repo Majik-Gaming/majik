@@ -10,10 +10,10 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values a fixed batch of predefined tokens for both bots from the public board.</summary>
 internal static class PredefinedTokensWorth
 {
-    internal static int Of(PredefinedToken token, int count, GameContext game, Func<Permanent, bool>? givesUp)
+    internal static int Of(PredefinedToken token, int count, int library, Func<Permanent, bool>? givesUp)
     {
         if (token == PredefinedToken.Clue)
-            return Math.Min(count, game.Self.Zones.Library.Count) * (CreatureSacrificeActivationPolicy.PointsPerCard - 2);
+            return Math.Min(count, library) * (CreatureSacrificeActivationPolicy.PointsPerCard - 2);
 
         // A future mana source does not by itself justify giving up a permanent.
         if (givesUp is not null && (token == PredefinedToken.Treasure || token == PredefinedToken.Gold))

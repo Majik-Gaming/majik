@@ -27,6 +27,8 @@ public abstract partial record EffectDef
     public sealed record CreatePredefinedTokens(
         QuantityDef Count, PredefinedToken Token, bool Tapped = false, bool Investigate = false) : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override Cards.BotIntent Intent =>
             Creator is null ? base.Intent : base.Intent | Cards.BotIntent.BenefitsTarget;
 
@@ -52,7 +54,7 @@ public abstract partial record EffectDef
         internal override bool HasInstructionValue => Creator is null && Count is QuantityDef.Fixed;
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             HasInstructionValue && Count is QuantityDef.Fixed fixedCount
-                ? PredefinedTokensWorth.Of(Token, fixedCount.Value, game, givesUp) : 0;
+                ? PredefinedTokensWorth.Of(Token, fixedCount.Value, game.Self.Zones.Library.Count, givesUp) : 0;
 
         internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
             Func<Permanent, bool>? givesUp) =>

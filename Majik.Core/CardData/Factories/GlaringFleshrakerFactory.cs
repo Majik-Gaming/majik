@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the colorless gate. On resolution the Fleshraker deals 1 damage to
 ///   each opponent, routed through <see cref="Fx.DealDamageAny"/> against
 ///   the <c>opponentResolver</c> (same resolver-injection pattern as
-///   <see cref="VoldarenEpicureFactory"/> — the Player aggregate exposes no
+///   Voldaren Epicure — the Player aggregate exposes no
 ///   opponents list at v1, so the caller threads it through). Note the
 ///   self-made Eldrazi Spawn tokens are themselves colorless creatures, so
 ///   minting a Spawn from clause 1 (or from anything else) feeds this
@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Live "each opponent" enumeration</b> — no <c>Player.Opponents</c>
 ///   accessor at v1; resolver-injection shared with
-///   <see cref="VoldarenEpicureFactory"/> / <see cref="CreepingChillFactory"/>.
+///   <see cref="CreepingChillFactory"/>.
 /// The minted Spawn carries its "Sacrifice this creature: Add {C}."
 /// (sacrifice-cost, no-tap) mana ability via the shared
 /// <see cref="TokenFactory.CreateEldraziSpawn"/> helper.

@@ -28,6 +28,8 @@ public static class TargetedDamageActivationPolicy
         ArgumentNullException.ThrowIfNull(game);
         if (Judged(ability) is not { } judged) return true;
         // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
+        if (judged.Frame.Effect.CountedDamage() is not null)
+            return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
         var aimed = judged.Frame.Targets[0];
         if (SourceDamagePhrase.MayBeAPlayer(aimed) && GivenUp(judged.Frame, judged.Ability, judged.Source, game.Self) is null)
         {
@@ -49,8 +51,8 @@ public static class TargetedDamageActivationPolicy
 
     /// <summary>Whether the frame is such damage: one target and no other effect.</summary>
     private static bool Deals(ActivatedAbilityDef frame) =>
-        frame is { Effect: EffectDef.DealDamage { Recipient: Affected.Target, Players: DamagedPlayers.None, Dealer: null },
-            Targets.Count: 1 };
+        frame.Targets.Count == 1 && (frame.Effect.CountedDamage() ?? frame.Effect)
+            is EffectDef.DealDamage { Recipient: Affected.Target, Players: DamagedPlayers.None, Dealer: null };
 
     private static (ActivatedAbilityDef Frame, ActivatedAbility Ability, ICard Source)? Judged(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source } concrete && Deals(frame)
@@ -59,8 +61,16 @@ public static class TargetedDamageActivationPolicy
 
     private static object? Choice(ActivatedAbilityDef frame, ActivatedAbility ability, ICard source, GameContext game)
     {
-        var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
         var givenUp = GivenUp(frame, ability, source, game.Self);
+        if (frame.Effect.CountedDamage() is not null)
+        {
+            var counted = InstructionWorth.DamageAmount(frame.Effect, game.Self, source: source as Permanent,
+                sacrificesSource: frame.Costs.Any(cost => cost is CostDef.SacrificeSelf));
+            return counted is > 0 ? CountedDamageWorth.Best(game.Self, source, counted.Value,
+                TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source)), givenUp) : null;
+        }
+
+        var amount = ((EffectDef.DealDamage)frame.Effect).Amount is QuantityDef.Fixed number ? number.Value : (int?)null;
         var lethalTouch = source is Permanent touch && CombatAbilities.HasDeathtouch(touch);
         var theirs = TargetEvaluator.Candidates(frame.Targets[0], game, new TargetChooser(game.Self, source))
             .Where(o => o switch
@@ -102,7 +112,7 @@ public static class TargetedDamageActivationPolicy
     }
 
     // CR 704.5g, 704.5h, 704.5i: what that much damage from this source puts into a graveyard.
-    private static bool Fells(Permanent permanent, int amount, bool deathtouch)
+    internal static bool Fells(Permanent permanent, int amount, bool deathtouch)
     {
         if (CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))
             return permanent.Counters.Count(CounterType.Loyalty) <= amount;

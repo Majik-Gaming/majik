@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VampireOpportunist", "name": "Vampire Opportunist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{6}{B}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

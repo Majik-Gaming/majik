@@ -1,0 +1,4 @@
+card	line	proved by	text
+Baleful Force	hash	a74e1c3454124152	
+Baleful Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B}{B} Creature — Elemental 7/7
+Baleful Force	1	family:triggered(watched-event;At the beginning of each upkeep^ you draw a card and you lose 1 life.)	At the beginning of each upkeep, you draw a card and you lose 1 life.

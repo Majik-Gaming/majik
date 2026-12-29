@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BogInitiate", "name": "Bog Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}"], "price": {"cost": "{1}"}, "tap": false}]
+  }]}
+}

@@ -308,7 +308,7 @@ public sealed class TriggeredFrameFamilyTests
     [Theory]
     [InlineData("Whenever you cast a noncreature and Dragon spell, this creature deals 1 damage to each opponent.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each player.")]
-    [InlineData(FilteredCast + ", this creature deals 1 damage to each opponent. Draw a card.")]
+    [InlineData(FilteredCast + ", this creature deals 1 damage to each player. Draw a card.")]
     public void WhelpReaderRefusesOtherFrames(string line)
     {
         Read(line).Should().BeNull();

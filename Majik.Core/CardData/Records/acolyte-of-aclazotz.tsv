@@ -1,0 +1,4 @@
+card	line	proved by	text
+Acolyte of Aclazotz	hash	7209613b3cacca50	
+Acolyte of Aclazotz	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Cleric 1/4
+Acolyte of Aclazotz	1	family:joined-activation(;{T}%2C Sacrifice another creature or artifact: Each opponent loses 1 life and you gain 1 life.)	{T}, Sacrifice another creature or artifact: Each opponent loses 1 life and you gain 1 life.

@@ -22,5 +22,6 @@ internal sealed class OpponentDrawsSpellRow : SpellInstructionRow
         spell is { Targets: [var target], Effect: EffectDef.PlayersDraw { Who: Drawers.Target { Slot: 0 }, CountedByDrawer: false } draw }
         && target == TargetSpec.Opponent() && DrawnCards.Words(draw.Count) is not null;
 
-    internal override string Render(SpellDef spell) => Before + DrawnCards.Words(((EffectDef.PlayersDraw)spell.Effect).Count);
+    internal override string Render(SpellDef spell) => Print(((EffectDef.PlayersDraw)spell.Effect).Count);
+    internal static string Print(QuantityDef count) => Before + DrawnCards.Words(count);
 }

@@ -78,7 +78,7 @@ public sealed class PutSourceCountersCostFamilyTests
 
     [Theory]
     [InlineData("Put a page counter on this artifact: Draw a card.")]
-    [InlineData("{T}: Put a page counter on this artifact, then draw a card.")]
+    [InlineData("{T}: Put a page counter on this artifact, then draw a card for each page counter on it.")]
     [InlineData("{T}, Put a page counter on this artifact: You gain 1 life.")]
     [InlineData("{T}, Put a page counter on this artifact: Draw a card, then discard a card.")]
     [InlineData("{T}, Put a page counter on this artifact: Put a +1/+1 counter on target creature.")]
