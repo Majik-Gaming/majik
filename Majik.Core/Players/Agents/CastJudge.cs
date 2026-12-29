@@ -150,7 +150,7 @@ public static partial class CastJudge
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
-        if (DiscardWorth.HoldsSpell(definition, card, game)) return false;
+        if (DiscardWorth.HoldsSpell(definition, card, game, alternative)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;
         if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
