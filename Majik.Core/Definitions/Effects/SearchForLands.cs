@@ -61,10 +61,16 @@ public abstract partial record EffectDef
         /// <summary>The move to hand follows the reveal with “then” instead of “and”.</summary>
         public bool ThenPutInHand { get; init; }
 
-        internal override Cards.BotIntent Intent => Zones == SearchZones.Library ? Cards.BotIntent.Ramp : Cards.BotIntent.Tutor;
+        internal override Cards.BotIntent Intent => Zones != SearchZones.Library || LandQuality.Words(Finds) is null
+            ? Cards.BotIntent.Tutor : Cards.BotIntent.Ramp;
+
+        internal override bool HasInstructionValue => Zones == SearchZones.Library;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Players.Agents.SearchWorth.Gain(game.Self, this);
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            targets.Count == 0 ? QualifiedSearchWords.Print(this) : null;
+            targets.Count == 0 ? LandSearchEffectFamily.Print(this) : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -79,9 +85,12 @@ public abstract partial record EffectDef
             var searcher = context.Controller;
             var scope = context.Scope;
             var filter = Finds;
+            var description = LandQuality.Words(filter)
+                ?? (Zones == SearchZones.Library && LibrarySearchQuality.Words(filter) is { } quality
+                    ? $"{quality} card" : QualifiedSearchWords.Quality(filter))
+                ?? "card";
             var rider = new LandSearchRider(
-                card => card is Card found && LiveDefinition.Matches(filter, scope, found),
-                QualifiedSearchWords.Quality(Finds) ?? LandQuality.Words(Finds) ?? "matching card")
+                card => card is Card found && LiveDefinition.Matches(filter, scope, found), description)
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
@@ -92,6 +101,8 @@ public abstract partial record EffectDef
                 Reveal = Reveal,
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
+                HasQuality = Finds != ObjectFilter.Any,
+                JudgesDestination = true,
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;
@@ -111,40 +122,50 @@ internal static class LandQuality
 {
     private static readonly ObjectFilter Land = ObjectFilter.Is(CardType.Land);
     private static readonly ObjectFilter Basic = ObjectFilter.Is(CardSupertype.Basic);
+    private static readonly ObjectFilter BasicLand = Land & Basic;
 
     /// <summary>The filter of the words: "basic" with no type is a basic land card (CR 205.4a, 205.4c), types are read
     /// whatever the card's supertypes (CR 305.6).</summary>
     internal static ObjectFilter Of(bool basic, IReadOnlyList<CardSubtype> types)
     {
-        if (types.Count == 0) return basic ? Land & Basic : Land;
+        if (types.Count == 0) return basic ? BasicLand : Land;
         var any = ObjectFilter.Is(types[0]);
         for (var i = 1; i < types.Count; i++) any |= ObjectFilter.Is(types[i]);
         return basic ? Basic & any : any;
     }
 
+    /// <summary>A land card or one basic land type, without the legacy alternatives joined by "or".</summary>
+    internal static bool IsSingleLand(ObjectFilter filter) =>
+        filter == Land || filter == BasicLand || SingleSubtype(WithoutBasic(filter)) is not null;
+
+    private static ObjectFilter WithoutBasic(ObjectFilter filter) =>
+        filter is ObjectFilter.And(var left, var right) && left == Basic ? right : filter;
+
+    private static CardSubtype? SingleSubtype(ObjectFilter filter) =>
+        filter is ObjectFilter.HasCardSubtype one && BasicLandManaColors.IsBasicLandSubtype(one.Subtype) ? one.Subtype : null;
+
     /// <summary>The words of a filter <see cref="Of"/> makes, or null for another filter.</summary>
     internal static string? Words(ObjectFilter filter)
     {
         if (filter == Land) return "land card";
-        if (filter == (Land & Basic)) return "basic land card";
-        var basic = filter is ObjectFilter.And(var left, _) && left == Basic;
+        if (filter == BasicLand) return "basic land card";
+        var land = WithoutBasic(filter);
+        var prefix = ReferenceEquals(land, filter) ? "" : "basic ";
+        if (SingleSubtype(land) is { } one) return $"{prefix}{one} card";
+        if (land is not ObjectFilter.Or) return null;
         var types = new List<CardSubtype>();
-        if (!Collect(basic ? ((ObjectFilter.And)filter).B : filter, types)
-            || types.Distinct().Count() != types.Count || Of(basic, types) != filter) return null;
-        var named = types.Count switch
-        {
-            1 => $"{types[0]}",
-            2 => $"{types[0]} or {types[1]}",
-            _ => $"{string.Join(", ", types.Take(types.Count - 1))}, or {types[^1]}",
-        };
-        return $"{(basic ? "basic " : "")}{named} card";
+        if (!Collect(land, types)
+            || types.Distinct().Count() != types.Count || Of(prefix.Length > 0, types) != filter) return null;
+        var named = types.Count == 2 ? $"{types[0]} or {types[1]}"
+            : $"{string.Join(", ", types.Take(types.Count - 1))}, or {types[^1]}";
+        return $"{prefix}{named} card";
     }
 
     private static bool Collect(ObjectFilter filter, List<CardSubtype> into)
     {
         if (filter is ObjectFilter.Or(var left, var right)) return Collect(left, into) && Collect(right, into);
-        if (filter is not ObjectFilter.HasCardSubtype one || !BasicLandManaColors.IsBasicLandSubtype(one.Subtype)) return false;
-        into.Add(one.Subtype);
+        if (SingleSubtype(filter) is not { } one) return false;
+        into.Add(one);
         return true;
     }
 }

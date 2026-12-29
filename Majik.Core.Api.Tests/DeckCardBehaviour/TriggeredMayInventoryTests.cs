@@ -156,7 +156,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         OpponentCastTargetingYou,
-        EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
+        EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, Unmeasured,
     }
 
@@ -217,8 +217,11 @@ public sealed class TriggeredMayInventoryTests
         const string optionalSearch = " enters, you may ";
         if (line.StartsWith("When this", StringComparison.Ordinal)
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
-            && QualifiedSearchWords.Read(line[(search + optionalSearch.Length)..].TrimEnd('.')) is not null)
+            && IsEntrySearchChoice(line[(search + optionalSearch.Length)..]))
             return Drive.Cast;
+        const string equippedSearch = "Whenever equipped creature attacks, you may ";
+        if (line.StartsWith(equippedSearch, StringComparison.Ordinal)
+            && QualifiedLibrarySearchObserver.Reads(line[equippedSearch.Length..])) return Drive.EquippedAttack;
         if (line.StartsWith(selfEntry, StringComparison.Ordinal)
             && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
@@ -258,6 +261,15 @@ public sealed class TriggeredMayInventoryTests
             return Drive.DragonEntersWithBattlefieldSource;
         if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
         return Drive.Unmeasured;
+    }
+
+    private static bool IsEntrySearchChoice(string words)
+    {
+        if (QualifiedSearchWords.Read(words.TrimEnd('.')) is not null || QualifiedLibrarySearchObserver.Reads(words)) return true;
+        const string paid = ". If you do, ";
+        return words.StartsWith("sacrifice ", StringComparison.Ordinal)
+            && words.IndexOf(paid, StringComparison.Ordinal) is >= 0 and var after
+            && QualifiedLibrarySearchObserver.Reads(words[(after + paid.Length)..]);
     }
 
     private sealed record Measure(bool Resolved, bool Asked, string Problems, string Asks);
@@ -417,11 +429,13 @@ public sealed class TriggeredMayInventoryTests
                 if (card is Creature) t.Attack.Add(card.InstanceId);
                 t.Attack.Add(bears.InstanceId);
                 break;
+            case Drive.EquippedAttack:
             case Drive.EquippedHit:
                 ((Permanent)bears).ClearSummoningSickness();
                 t.Attack.Add(bears.InstanceId);
                 t.PreferTargets.Add(bears.InstanceId);
-                t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
+                if (drive == Drive.EquippedHit)
+                    t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
                 var equip = ((Permanent)card).Abilities.OfType<EquipActivatedAbility>().Single();
                 steps.Add(() => new ActivateAbilityCommand(card.InstanceId, equip.Id));
                 break;

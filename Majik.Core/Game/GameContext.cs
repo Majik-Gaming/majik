@@ -158,7 +158,7 @@ public sealed class GameContext
         return view;
     }
 
-    /// <summary>Whether this card pick is from a qualified search that may include the graveyard.</summary>
+    /// <summary>Whether this card pick is from a qualified search.</summary>
     public bool IsQualifiedSearchPick { get; private set; }
 
     internal GameContext ForQualifiedSearchPick()

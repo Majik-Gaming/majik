@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merchant Scroll	hash	4cdc619718863ae2	
+Merchant Scroll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Merchant Scroll	1	family:spell-instruction(search-library;search your library for a blue instant card%2C reveal that card%2C put it into your hand%2C then shuffle)	Search your library for a blue instant card, reveal that card, put it into your hand, then shuffle.

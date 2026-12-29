@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atalan Jackal	hash	7f9c15087d1acf0e	
+Atalan Jackal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Human Tyranid Scout 2/2
+Atalan Jackal	1	family:combat-keyword(trample;haste)	Trample, haste
+Atalan Jackal	2	family:triggered(watched-event;Skilled Outrider — Whenever ~ deals combat damage to a player^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	Skilled Outrider — Whenever this creature deals combat damage to a player, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

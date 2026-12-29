@@ -1,0 +1,5 @@
+card	line	proved by	text
+Liliana's Shade	hash	9814565a9d84719d	
+Liliana's Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Shade 1/1
+Liliana's Shade	1	family:triggered(watched-event;When ~ enters^ you may search your library for a Swamp card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a Swamp card, reveal it, put it into your hand, then shuffle.
+Liliana's Shade	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.
