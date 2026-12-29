@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WeirdedVampire", "name": "Weirded Vampire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Horror"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{2}{B}"}}]
+  }]}
+}

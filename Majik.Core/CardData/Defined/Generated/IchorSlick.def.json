@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "IchorSlick", "name": "Ichor Slick",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{3}{B}"}}
+    ],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
