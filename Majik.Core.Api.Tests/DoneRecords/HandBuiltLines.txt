@@ -102,7 +102,6 @@ Heritage Druid: line 1
 Heritage Reclamation: line 1
 Hired Claw: line 2
 Holdout Settlement: line 2
-Hope of Ghirapur: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
 Hulking Raptor: line 2
@@ -185,9 +184,6 @@ Relentless Hunter: line 1
 Relic of Progenitus: line 1
 Relic of Progenitus: line 2
 Rest in Peace: line 1
-Roiling Vortex: line 1
-Roiling Vortex: line 2
-Roiling Vortex: line 3
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
 Satyr Wayfinder: line 1
@@ -200,7 +196,6 @@ Serra Ascendant: line 2
 Sheltered by Ghosts: line 3
 Sign in Blood: line 1
 Skirk Prospector: line 1
-Skullcrack: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
 Smash to Smithereens: line 1

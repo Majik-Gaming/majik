@@ -169,21 +169,12 @@ public static class AtarkasCommandFactory
     private static IEffect BuildNoLifeGainEffect(
         Player caster,
         IReadOnlyList<Player>? allPlayers) =>
-        new Effect("Atarka's Command — your opponents can't gain life this turn", () =>
+        new Effect("Atarka's Command — your opponents can't gain life this turn", context =>
         {
-            if (allPlayers == null) return;
-
-            // CR 102.1 — "your opponents" = every player other than the
-            // caster. Each player owns its own ReplacementBus, so registering
-            // the EOT-expirable lifegain blocker only on opponents' buses
-            // scopes the static to opponents (not the caster). Mirrors
-            // SkullcrackFactory's "players can't gain life this turn", but
-            // opponent-scoped. Buses absent (shape tests) → silent no-op.
-            foreach (var opp in allPlayers)
-            {
-                if (ReferenceEquals(opp, caster)) continue;
-                opp.Replacements?.Register(new SkullcrackFactory.SkullcrackLifeGainBlocker());
-            }
+            if (allPlayers is not null)
+                CantGainLife.RegisterThisTurn(ResolvingGame.PlayerFor(context, context.Controller ?? caster),
+                    opponentsOnly: true, context.SourceCard);
+            return ValueTask.CompletedTask;
         });
 
     // -----------------------------------------------------------------------

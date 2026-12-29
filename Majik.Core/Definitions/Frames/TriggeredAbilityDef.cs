@@ -705,17 +705,18 @@ public sealed record TriggeredAbilityDef : FrameDef
             ReadsTriggeringCastTypes = (needs & TriggerOffer.CastSpellTypes) != 0;
             if (ReadsTriggeringCastTypes && When is not TriggerDef.SpellCast)
                 throw new ArgumentException("The triggering spell's card types require a cast trigger.", nameof(value));
-            ReadsTriggeringCastManaSpent = (needs & TriggerOffer.CastManaSpent) != 0;
-            if (ReadsTriggeringCastManaSpent && When is not
+            if ((needs & TriggerOffer.CastManaSpent) != 0 && When is not
                 (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand or TriggerDef.SpellCastOfChosenCreatureType))
                 throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
+            ReadsTriggeringCastManaSpent = (needs & TriggerOffer.CastManaSpent) != 0
+                || _if is ConditionDef.NoManaSpentOnTriggeringSpell;
             _effect = value;
         }
     }
 
     private readonly EffectDef _effect = null!;
 
-    [DefinitionDerived("The Effect initializer projects the cast mana requirement from the instruction.")]
+    [DefinitionDerived("The cast mana requirement comes from the instruction or intervening condition.")]
     internal bool ReadsTriggeringCastManaSpent { get; private init; }
     [DefinitionDerived("The Effect initializer projects the cast type requirement from the instruction.")]
     internal bool ReadsTriggeringCastTypes { get; private init; }
@@ -758,10 +759,15 @@ public sealed record TriggeredAbilityDef : FrameDef
     public ConditionDef? If
     {
         get => _if;
-        init => _if = value is ConditionDef.TreasureManaSpentOnTriggeringSpell
-            && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand)
-                ? throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value))
-                : value;
+        init
+        {
+            if (value is ConditionDef.TreasureManaSpentOnTriggeringSpell or ConditionDef.NoManaSpentOnTriggeringSpell
+                && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand))
+                throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
+            _if = value;
+            ReadsTriggeringCastManaSpent = (Effect.EventAmountNeeds & TriggerOffer.CastManaSpent) != 0
+                || value is ConditionDef.NoManaSpentOnTriggeringSpell;
+        }
     }
 
     private readonly ConditionDef? _if;

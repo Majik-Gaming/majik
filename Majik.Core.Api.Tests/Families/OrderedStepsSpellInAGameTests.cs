@@ -74,7 +74,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
-            "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
+            "Shelob's Ambush", "Silverstrike", "Skullcrack", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
             "Storm Strike", "Stymied Hopes", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
@@ -153,6 +153,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        if (Family.LinesOf(name)[0].Text.StartsWith("Players can't gain life this turn. Damage can't be prevented this turn.", StringComparison.Ordinal))
+        {
+            foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
+            return;
+        }
         if (ContainsConditionalStep(Family.LinesOf(name)[0].Text))
         {
             foreach (var seats in new[] { 2, 4 }) await ConditionalStepInAGameTests.PlayConditionalSpell(name, seats);

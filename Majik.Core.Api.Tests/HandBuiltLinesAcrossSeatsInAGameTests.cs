@@ -17,6 +17,7 @@ namespace Majik.Core.Api.Tests;
 /// The cards and shared parts of the hand-built lines (Majik Project item 352773025) with permanents whose owner and
 /// controller differ, several copies, and several spells on the stack, at four seats.
 /// </summary>
+[WholeCards.OwnCardRows("Four-seat interactions between multiple discard triggers, stolen permanents, copies, and spells on the stack.")]
 public sealed class HandBuiltLinesAcrossSeatsInAGameTests
 {
     private const ZoneType Exile = ZoneType.Exile, Graveyard = ZoneType.Graveyard, Battlefield = ZoneType.Battlefield, Library = ZoneType.Library;

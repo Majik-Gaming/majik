@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -11,6 +12,34 @@ namespace Majik.Core.Players.Agents;
 /// through a gain rider. Apply the same forecast at the cast and target decisions.</summary>
 internal static class LifeGainRiderPolicy
 {
+    internal static bool JudgesProhibition(IActivatedAbility ability) =>
+        ability is ActivatedAbility
+        {
+            Definition: ActivatedAbilityDef
+            {
+                Effect: EffectDef.TurnProhibition { Action: ProhibitedAction.GainLife, Scope: ProhibitionScope.Opponents },
+            },
+        };
+
+    // CR 117.4, 119.7. An activation resolves before the pending gain; only a public, mandatory
+    // fixed gain for an opponent is worth stopping. Respect existing prohibitions and replacements.
+    internal static int? GainPreventedBy(IActivatedAbility ability, GameContext game)
+    {
+        if (!JudgesProhibition(ability)) return null;
+
+        return game.Stack.Top switch
+        {
+            TriggeredAbility { Definition: { Optional: false, If: null, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed gain } }, Controller: var player } =>
+                Prevented(player, gain.Value),
+            Majik.Core.Spells.Spell { Program.Origin.Face.Spell.Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed gain }, Controller: var player } =>
+                Prevented(player, gain.Value),
+            _ => 0,
+        };
+
+        int Prevented(Player player, int amount) =>
+            ContextOpponents.AreOpposed(game.Self, player) ? Math.Max(0, player.PreviewLifeGain(amount)) : 0;
+    }
+
     internal static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
         if (request.MinTargets != 1 || request.MaxTargets != 1 || request.LegalCandidates is not [Permanent, ..]

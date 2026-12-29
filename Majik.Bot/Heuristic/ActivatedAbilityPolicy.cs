@@ -120,6 +120,9 @@ public static class ActivatedAbilityPolicy
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } marked)
             return marked ? weights.Tempo : 0;
 
+        if (LifeGainRiderPolicy.GainPreventedBy(ability, ctx) is { } prevented)
+            return prevented == 0 ? 0 : prevented * weights.LifeDelta + CostDelta(ability, self, weights);
+
         // The temporary entrant supplies its own attack or other immediate effect.
         if (ability is ActivatedAbility
             {
