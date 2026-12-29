@@ -23,8 +23,8 @@ internal sealed class AnimatePermanentSpellGame : BoardSpellGame
         var theirs = (Permanent)Put(game, foe, "Island");
         Permanent[] all = [land, other, theirs];
         string Seen() => string.Join(" ", all.Select(p =>
-            $"{p.Name}:{p.HasType(CardType.Creature)}:{p.HasType(CardType.Land)}"
-            + (p.HasType(CardType.Creature) ? $":{p.GetEffectivePower()}/{p.GetEffectiveToughness()}" : "")));
+            $"{p.Name}:{CurrentCharacteristics.HasType(p, CardType.Creature)}:{CurrentCharacteristics.HasType(p, CardType.Land)}"
+            + (CurrentCharacteristics.HasType(p, CardType.Creature) ? $":{p.GetEffectivePower()}/{p.GetEffectiveToughness()}" : "")));
         return new(Seen, "Forest:True:True:3/3 Mountain:False:True Island:False:True")
         {
             Chosen = [land],

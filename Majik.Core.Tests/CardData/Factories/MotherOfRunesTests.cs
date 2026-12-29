@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -18,7 +17,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="MotherOfRunesFactory"/> (Urza's Saga, {W}).
+/// Unit tests for Mother of Runes, as built by <see cref="NamedCardFactory"/>.
 ///
 /// Creature — Human Cleric 1/1. Oracle text (verified against Scryfall
 /// 2026-06-01):
@@ -45,7 +44,7 @@ public class MotherOfRunesTests
     [Fact]
     public void MotherOfRunes_Identity()
     {
-        var c = MotherOfRunesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Mother of Runes", _alice);
 
         c.Name.Should().Be("Mother of Runes");
         c.ManaCost.Should().Be("{W}");
@@ -64,7 +63,7 @@ public class MotherOfRunesTests
     [Fact]
     public void MotherOfRunes_Ability_HasTapCost_AndCreatureTargetRequest()
     {
-        var c = MotherOfRunesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Mother of Runes", _alice);
 
         var ability = c.Abilities.OfType<ActivatedAbility>().Single();
 
@@ -95,7 +94,7 @@ public class MotherOfRunesTests
     [Fact]
     public void MotherOfRunes_CandidateGatherer_IncludesItself()
     {
-        var mother = MotherOfRunesFactory.Create(_alice);
+        var mother = (Creature)NamedCardFactory.Create("Mother of Runes", _alice);
         _alice.Zones.Battlefield.AddCard(mother);
         mother.SetZone(ZoneType.Battlefield);
 
@@ -123,13 +122,13 @@ public class MotherOfRunesTests
         var bob = new Player("Bob", 20);
 
         // Mother of Runes owned + controlled by Alice (the would-be exiled card).
-        var mother = MotherOfRunesFactory.Create(alice);
+        var mother = (Creature)NamedCardFactory.Create("Mother of Runes", alice);
         alice.Zones.Battlefield.AddCard(mother);
         mother.SetZone(ZoneType.Battlefield);
 
         // Bob (the bearer's controller) controls a creature; Alice's board has
         // ONLY Mother of Runes. A sound re-home must gather Bob's creature.
-        var bearer = MotherOfRunesFactory.Create(bob); // stand-in bearer creature
+        var bearer = (Creature)NamedCardFactory.Create("Mother of Runes", bob); // stand-in bearer creature
         bob.Zones.Battlefield.AddCard(bearer);
         bearer.SetZone(ZoneType.Battlefield);
 

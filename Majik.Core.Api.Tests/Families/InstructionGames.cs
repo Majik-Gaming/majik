@@ -146,23 +146,23 @@ internal sealed partial record InstructionGame(string Words)
         {
             var type = gain.Groups["type"].Value.EndsWith("artifact", StringComparison.Ordinal) ? CardType.Artifact : CardType.Enchantment;
             var target = Assert.IsAssignableFrom<Permanent>(chosen);
-            var kept = target.CardTypes.ToArray();
+            var kept = CurrentCharacteristics.Types(target).ToArray();
             Assert.DoesNotContain(type, kept);
             // CR 205.1b: it keeps what it was.
             return times =>
             {
-                Assert.Equal(times > 0, target.HasType(type));
-                Assert.All(kept, was => Assert.True(target.HasType(was)));
+                Assert.Equal(times > 0, CurrentCharacteristics.HasType(target, type));
+                Assert.All(kept, was => Assert.True(CurrentCharacteristics.HasType(target, was)));
             };
         }
         if (LandAnimationWords().Match(Words) is { Success: true } animated)
         {
             var target = Assert.IsAssignableFrom<Permanent>(chosen);
-            Assert.False(target.HasType(CardType.Creature));
+            Assert.False(CurrentCharacteristics.HasType(target, CardType.Creature));
             return times =>
             {
-                Assert.Equal(times > 0, target.HasType(CardType.Creature));
-                Assert.True(target.HasType(CardType.Land));
+                Assert.Equal(times > 0, CurrentCharacteristics.HasType(target, CardType.Creature));
+                Assert.True(CurrentCharacteristics.HasType(target, CardType.Land));
                 if (times == 0) return;
                 Assert.Equal(Number(animated, 1), target.GetEffectivePower());
                 Assert.Equal(Number(animated, 2), target.GetEffectiveToughness());

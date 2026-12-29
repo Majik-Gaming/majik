@@ -23,9 +23,9 @@ internal sealed class GainTypeSpellGame : BoardSpellGame
         var theirs = Put(game, foe, "Elite Vanguard");
         Card[] all = [creature, other, theirs];
         string Seen(Func<Card, bool> artifact) =>
-            string.Join(" ", all.Select(c => $"{c.Name}:{artifact(c)}:{c.HasType(CardType.Creature)}"));
+            string.Join(" ", all.Select(c => $"{c.Name}:{artifact(c)}:{CurrentCharacteristics.HasType(c, CardType.Creature)}"));
         return new(
-            () => Seen(c => c.HasType(CardType.Artifact)),
+            () => Seen(c => CurrentCharacteristics.HasType(c, CardType.Artifact)),
             string.Join(" ", all.Select(c => $"{c.Name}:{c == creature}:True")))
         {
             Chosen = [creature],

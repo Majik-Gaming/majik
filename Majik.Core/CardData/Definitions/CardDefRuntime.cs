@@ -2362,7 +2362,7 @@ public static class CardDefRuntime
         // cleanup. CR 608.2b — an illegal target at resolution (left the
         // battlefield, or no longer matches the filter) fizzles cleanly.
         // ActiveEffects null (pure-shape test path) → silent no-op, mirroring the
-        // hand-rolled LiquimetalCoatingFactory.
+        // hand-rolled Liquimetal Coating.
         var filter = def.TargetFilter;
         return new Effect(
             $"{card.Name}: target {filter} becomes an artifact until EOT",

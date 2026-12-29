@@ -48,7 +48,6 @@ public class OneOrMoreTriggerInventoryTests
         ["BaskingBroodscaleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["EmperorOfBonesFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["AnimPakalThousandthMoonFactory"] = "attack: one declare-attackers event",
-        ["HiredClawFactory"] = "attack: one declare-attackers event",
         ["SoaringThoughtThiefFactory"] = "attack: one declare-attackers event",
         ["SnakeskinVeilFactory"] = "counters",
         ["SolemnityFactory"] = "counters",
