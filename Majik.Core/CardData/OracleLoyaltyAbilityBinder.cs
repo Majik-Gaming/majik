@@ -181,11 +181,7 @@ public static class OracleLoyaltyAbilityBinder
         if (mTreasure.Success)
         {
             var n = WordToInt(mTreasure.Groups["n"].Value);
-            return () =>
-            {
-                for (var i = 0; i < n; i++)
-                    TokenFactory.CreateTreasure(controller);
-            };
+            return () => TokenFactory.CreatePredefined(PredefinedToken.Treasure, controller, n);
         }
 
         // "You gain N life."

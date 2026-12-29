@@ -162,9 +162,6 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
             Keywords: null,
             Colors: new[] { ManaColor.Red });
 
-        for (var i = 0; i < TokenCount; i++)
-        {
-            TokenFactory.CreateOnBattlefield(spec, caster, zones);
-        }
+        TokenFactory.CreateOnBattlefield(spec, caster, TokenCount, zones, replacements: null);
     }
 }

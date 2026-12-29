@@ -805,23 +805,17 @@ public static class LandActivatedAbilityBinder
                      @"^Create\s+two\s+1/1\s+colorless\s+Spirit\s+creature\s+tokens",
                      RegexOptions.IgnoreCase))
         {
-            effect = Effect.WithContext(
+            effect = new Effect(
                 $"{land.Name} (Channel): create two 1/1 colorless Spirit creature tokens with haste",
                 resolution =>
                 {
-                    var ctrl = resolution.You(land);
-                    var zones = ZoneServiceRegistry.Get(ctrl);
-                    for (var i = 0; i < 2; i++)
-                    {
-                        TokenFactory.CreateOnBattlefield(
-                            new TokenFactory.TokenSpec(
-                                Power: 1,
-                                Toughness: 1,
-                                Subtypes: new[] { CardSubtype.Spirit },
-                                Keywords: new[] { "Haste" },
-                                Colors: Array.Empty<ManaColor>()),
-                            ctrl, zones);
-                    }
+                    var spirit = new TokenFactory.TokenSpec(
+                        Power: 1,
+                        Toughness: 1,
+                        Subtypes: new[] { CardSubtype.Spirit },
+                        Keywords: new[] { "Haste" },
+                        Colors: Array.Empty<ManaColor>());
+                    return TokenFactory.CreateOnBattlefieldAsync(spirit, resolution.You(land), 2, resolution);
                 });
         }
 
@@ -1570,14 +1564,8 @@ public static class LandActivatedAbilityBinder
             $"{land.Name}: create X Treasure tokens",
             ctx =>
             {
-                var ctrl = ctx.You(land);
-                var x = ctx.ChosenX ?? 0;
-                var zones = ZoneServiceRegistry.Get(ctrl);
-                for (var i = 0; i < x; i++)
-                {
-                    TokenFactory.CreateTreasure(ctrl, zones);
-                }
-                return ValueTask.CompletedTask;
+                return TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, ctx.You(land), ctx.ChosenX ?? 0, ctx,
+                    entersTapped: false);
             });
 
         land.AddAbility(new ActivatedAbility(

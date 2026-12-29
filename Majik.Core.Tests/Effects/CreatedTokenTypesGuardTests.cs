@@ -23,6 +23,9 @@ public sealed class CreatedTokenTypesGuardTests
     [InlineData("var token = TokenFactory.CreateOnBattlefield(spec, creator); token.AddCardType(type);", true)]
     [InlineData("var tokens = await TokenFactory.CreateOnBattlefieldAsync(spec, creator, count, ctx); foreach (var token in tokens) token.AddCardType(type);", true)]
     [InlineData("var tokens = await TokenFactory.CreateEntrantsAsync(spec, creator, ctx).ConfigureAwait(false); tokens[0].AddCardType(type);", true)]
+    [InlineData("var token = CreateOnBattlefield(spec, controller, zones); token.AddCardType(type);", true)]
+    [InlineData("var made = await TokenFactory.CreateEntrantsAsync(spec, creator, ctx); foreach (var token in made.Entrants) token.AddCardType(type);", true)]
+    [InlineData("var permanent = CreateCard(row); permanent.AddCardType(type);", false)]
     [InlineData("var permanent = new Creature(); permanent.AddCardType(type);", false)]
     public void FindsTypesAddedToMintedTokens(string body, bool rejected) =>
         AddsTypeAfterCreation("class Test { async Task Cast() { " + body + " } }").Should().Be(rejected);
@@ -49,6 +52,13 @@ public sealed class CreatedTokenTypesGuardTests
         InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member } =>
             member.Name.Identifier.ValueText.StartsWith("Create", StringComparison.Ordinal)
             && member.Expression.ToString().Split('.')[^1] is "TokenFactory" or "EntersAttacking",
+        // A call from inside TokenFactory names no class.
+        InvocationExpressionSyntax { Expression: IdentifierNameSyntax method } =>
+            method.Identifier.ValueText.StartsWith("CreateOnBattlefield", StringComparison.Ordinal)
+            || method.Identifier.ValueText.StartsWith("CreateEntrants", StringComparison.Ordinal)
+            || method.Identifier.ValueText.StartsWith("CreateCopies", StringComparison.Ordinal),
+        MemberAccessExpressionSyntax member => Created(member.Expression),
+        ParenthesizedExpressionSyntax inner => Created(inner.Expression),
         IdentifierNameSyntax id => SyntaxScope.Bind(id) switch
         {
             VariableDeclaratorSyntax { Initializer.Value: { } value } when value.SpanStart < id.SpanStart => Created(value),

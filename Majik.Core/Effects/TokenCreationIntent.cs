@@ -126,14 +126,12 @@ public sealed record TokenCreationIntent : IReplaceableEvent
         {
             if (!Additional.IsEmpty)
             {
-                var descriptions = new List<string>(PartCount);
-                for (var i = 0; i < PartCount; i++)
-                {
-                    var part = PartAt(i);
-                    if (part.Count > 0)
-                        descriptions.Add($"{part.Count} {TokenName(part.Spec)}{(part.Count == 1 ? "" : "s")}");
-                }
-                if (descriptions.Count > 0) return $"{string.Join(" and ", descriptions)} are created";
+                // Kinds with one name (two different Phyrexian Wurms) are counted together.
+                var names = Enumerable.Range(0, PartCount).Select(PartAt).Where(part => part.Count > 0)
+                    .GroupBy(part => TokenName(part.Spec), part => part.Count)
+                    .Select(kind => (Name: kind.Key, Count: kind.Sum()))
+                    .Select(kind => $"{kind.Count} {kind.Name}{(kind.Count == 1 ? "" : "s")}").ToArray();
+                if (names.Length > 0) return $"{string.Join(" and ", names)} are created";
             }
             return Count > 0 ? $"{Count} {TokenName(Spec)}{(Count == 1 ? " is" : "s are")} created"
                 : ((IReplaceableEvent)this).CancelledOutcome;

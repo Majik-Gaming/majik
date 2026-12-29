@@ -356,6 +356,71 @@ public sealed class TokensTogetherInAGameTests
         arrivals[1].Simultaneous.Should().BeSameAs(arrivals[0].Simultaneous);
     }
 
+    [Theory]
+    [InlineData("Get Lost", "1W")]
+    [InlineData("Dragon Fodder", "1R")]
+    [InlineData("Krenko's Command", "1R")]
+    public async Task ASpellThatMakesTwoTokensIsOneCreation(string name, string mana)
+    {
+        using var game = new TestGame();
+        var victim = game.Place(game.Alice, "Hill Giant");
+        game.Place(game.Alice, "Peregrin Took");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.SetTurn(game.Alice);
+        var moves = game.Record<CardMovedEvent>();
+
+        (await (name == "Get Lost" ? game.CastAsync(game.Alice, spell, victim) : game.CastAsync(game.Alice, spell))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        ShouldBeOneCreationWithOneFood(moves);
+    }
+
+    [Theory]
+    [InlineData("Eternal Student", "1B", ZoneType.Graveyard)]
+    [InlineData("Heron-Blessed Geist", "3W", ZoneType.Graveyard)]
+    [InlineData("Mother Bear", "3GG", ZoneType.Graveyard)]
+    [InlineData("Nearheath Chaplain", "2W", ZoneType.Graveyard)]
+    [InlineData("Suspicious Shambler", "4BB", ZoneType.Graveyard)]
+    [InlineData("Treasure Vault", "4", ZoneType.Battlefield)]
+    public async Task AnActivationThatMakesTwoTokensIsOneCreation(string name, string mana, ZoneType zone)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Peregrin Took");
+        game.Place(game.Alice, "Leyline of Sanctity"); // Heron-Blessed Geist asks for an enchantment.
+        var source = game.Place(game.Alice, name, zone);
+        game.AddMana(game.Alice, mana);
+        game.SetTurn(game.Alice);
+        var moves = game.Record<CardMovedEvent>();
+        if (name == "Treasure Vault") game.Script(game.Alice).QueueX(2);
+
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<IActivatedAbility>().Last())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        ShouldBeOneCreationWithOneFood(moves);
+    }
+
+    private static void ShouldBeOneCreationWithOneFood(IEnumerable<CardMovedEvent> moves)
+    {
+        var made = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+        made.Should().HaveCount(3);
+        made.Count(move => move.ArrivedCard.Name == "Food Token").Should().Be(1);
+        made.Select(move => move.Simultaneous).Distinct().Should().ContainSingle().Which.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void AChoiceCountsKindsWithOneNameTogether()
+    {
+        using var game = new TestGame();
+        var wurm = new TokenFactory.TokenSpec(3, 3, [CardSubtype.Wurm]);
+        IReplaceableEvent creation = new TokenCreationIntent(game.Alice, wurm, 1)
+        {
+            Additional = [new(wurm with { Keywords = ["Lifelink"] }, 1), new(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Bird]), 1)],
+        };
+
+        creation.Outcome.Should().Be("2 Wurm Tokens and 1 Bird Token are created");
+    }
+
     [Fact]
     public void EffectOnlyMultipliersStartApplyingWhenAnotherReplacementCreatesTheTokens()
     {
