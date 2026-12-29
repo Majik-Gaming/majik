@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scurrilous Sentry	hash	1f4e1e98dd4acd86	
+Scurrilous Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Knight Rogue 2/3
+Scurrilous Sentry	1	family:combat-keyword(menace)	Menace
+Scurrilous Sentry	2	family:triggered(watched-event;Whenever ~ enters or attacks^ it connives.)	Whenever this creature enters or attacks, it connives.

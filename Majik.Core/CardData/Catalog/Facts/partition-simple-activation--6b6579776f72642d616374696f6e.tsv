@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	keyword-action	Baseline	passed	SimpleActivationProofTests.KeywordActions_Baseline	-
+simple-activation	keyword-action	ControlChange	passed	SimpleActivationProofTests.KeywordActions_ControlChange	-
+simple-activation	keyword-action	LastKnownInformation	passed	KeywordActionsResolutionInAGameTests.ADepartedExplorerUsesItsLastControllersLibrary	-
+simple-activation	keyword-action	ThreeSeats	passed	SimpleActivationProofTests.KeywordActions_Multiplayer	-
+simple-activation	keyword-action	Replacement	passed	KeywordActionsResolutionInAGameTests.ConniveCountsTheKnownNonlandDiscard	-
+simple-activation	keyword-action	Copy	passed	SimpleActivationProofTests.KeywordActions_Copy	-

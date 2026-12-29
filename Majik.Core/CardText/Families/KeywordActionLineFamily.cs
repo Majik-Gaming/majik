@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.CardText.Families;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Tokens;
@@ -114,10 +115,12 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (ReadAction(text) is not { } action) return null;
+        if (ReadAction(text) is not { } action || !Claims(action)) return null;
         var kind = Shapes.Where(s => s.Action == Name).Select(s => s.Shape.Match(text)).FirstOrDefault(m => m.Success)?.Groups["kind"];
         return new LineReading(Name, Parameters(action), kind is { Success: true } ? kind.Value : null);
     }
+
+    private protected virtual bool Claims(KeywordActionLine action) => true;
 
     /// <summary>The parameters of a citation: the citation of the line, inside the parentheses.</summary>
     private string Parameters(KeywordActionLine action) => action.Citation[$"{CardRecords.FamilyProofPrefix}{Name}(".Length..^1];
@@ -287,11 +290,44 @@ public sealed class ExploreFamily() : KeywordActionLineFamily(KeywordActionFamil
     }
 }
 
-public sealed class AmassFamily() : KeywordActionLineFamily(KeywordActionFamilies.Amass);
+public sealed class AmassFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Amass);
 
-public sealed class AdaptFamily() : KeywordActionLineFamily(KeywordActionFamilies.Adapt);
+public sealed class AdaptFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Adapt);
 
-public sealed class PopulateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Populate);
+public sealed class PopulateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Populate);
+
+/// <summary>The historical trigger and activation citations deliver the shared row's instruction.</summary>
+public abstract class FixedKeywordActionLineFamily : KeywordActionLineFamily
+{
+    private static readonly IReadOnlyList<FixedKeywordActionLineFamily> ActivationFamilies = [new AdaptFamily(), new PopulateFamily()];
+
+    private protected FixedKeywordActionLineFamily(string action) : base(action) { }
+
+    internal static bool ReadsActivation(string line) => ActivationFamilies.Any(family => family.ReadAction(line) is not null);
+
+    internal static ActivatedAbilityDef? ReadActivation(string words)
+    {
+        var source = TriggeredLineFamily.Host(null);
+        var session = Grammar.Engine.Start(source);
+        return ActivatedFrameFamily.Read(new Phrase(words, source), session,
+            static (body, grammar) => InstructionRows.Read(body, grammar, InstructionHost.Activation,
+                TriggerOffer.Source | TriggerOffer.SourcePermanent));
+    }
+
+    // An unframed action is the keyword-action row of InstructionSpellFamily.
+    private protected override bool Claims(KeywordActionLine action) => action.Trigger.Length > 0 || action.Cost.Length > 0;
+
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (TryRender(reading) is not { } words || ReadAction(words) is not { } action) return null;
+        if (action.Cost.Length > 0)
+            return ReadActivation(words) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+        if (action.Trigger.Length == 0 || reading.Self is not { } kind) return null;
+        var row = TriggeredLineFamily.Host("this " + kind);
+        return Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(words, row, out _) is { } trigger ? Seq.Of<AbilityDef>(trigger) : null;
+    }
+}
 
 public sealed class ExertFamily() : KeywordActionLineFamily(KeywordActionFamilies.Exert);
 

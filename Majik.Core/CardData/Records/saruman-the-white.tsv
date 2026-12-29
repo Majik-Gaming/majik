@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saruman the White	hash	64a31da705667d8b	
+Saruman the White	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Avatar Wizard 4/4
+Saruman the White	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Saruman the White	2	family:triggered(watched-event;Whenever you cast your second spell each turn^ amass Orcs 2.)	Whenever you cast your second spell each turn, amass Orcs 2.

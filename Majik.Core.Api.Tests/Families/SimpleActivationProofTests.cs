@@ -722,7 +722,11 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (change != "return") { await game.ResolveAsync(); run.Check(); continue; }
                 game.Place(table.You, name);
             }
-            else if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+            else if (change == "control")
+            {
+                game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+                run.SourceChangedController(table.Foe);
+            }
             else
             {
                 game.Leave(source, ZoneType.Graveyard);

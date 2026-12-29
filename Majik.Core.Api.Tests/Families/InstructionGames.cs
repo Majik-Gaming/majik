@@ -29,11 +29,13 @@ internal sealed partial record InstructionGame(string Words)
     internal bool DealsDamage => DamageWords().IsMatch(Words);
     internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
 
-    internal string? PermanentTarget =>
-        Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null;
+    internal FixedKeywordWords? Keyword => FixedKeywordWords.Read(Words);
+    internal string? PermanentTarget => Keyword?.Target ?? (
+        Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
-        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || QualifiedLibrarySearchObserver.Reads(words) ? new(words) : null;
+        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
+        || QualifiedLibrarySearchObserver.Reads(words) ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
 
@@ -71,6 +73,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (Keyword is { } action) return action.Watch(game, you, source, chosen);
         if (chosen is ActivationTurnChangeBoard turnChange) return turnChange.Watch();
         if (UntapsSource && source is not null) return WatchUntap(game, source);
         if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);

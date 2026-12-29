@@ -125,7 +125,7 @@ public sealed class TextProgramPoolGuardTests(ITestOutputHelper output)
 
         foreach (var (shape, count) in census.Shapes) output.WriteLine($"[TEXT] playable {shape}: {count}");
         output.WriteLine($"[TEXT] {seen} playable cards, {census.Shapes.Values.Sum()} text programs on {census.Names.Count} cards, {census.Optional} optional, {census.Targeted} targeted");
-        census.Shapes.Keys.Should().BeEquivalentTo(new[] { TextWhen.EntersSelf, TextWhen.DiesSelf, TextWhen.YourUpkeep },
+        census.Shapes.Keys.Should().BeEquivalentTo(new[] { TextWhen.EntersSelf, TextWhen.DiesSelf },
             "each playable shape needs a real-card fork witness alongside the eight synthetic cases");
     }
 }

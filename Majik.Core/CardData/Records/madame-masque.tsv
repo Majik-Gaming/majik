@@ -1,0 +1,5 @@
+card	line	proved by	text
+Madame Masque	hash	5ec18d0aa2fc28af	
+Madame Masque	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Legendary Creature — Human Villain 3/2
+Madame Masque	1	family:triggered(watched-event;When ~ enters^ she connives.)	When Madame Masque enters, she connives.
+Madame Masque	2	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 2/1 black Villain creature token with menace.)	Whenever you draw your second card each turn, create a 2/1 black Villain creature token with menace.

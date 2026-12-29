@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kang, Temporal Tyrant	hash	c4521f56e7151c19	
+Kang, Temporal Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Legendary Creature — Human Villain 3/4
+Kang, Temporal Tyrant	1	family:triggered(watched-event;Whenever ~ attacks^ he connives.)	Whenever Kang attacks, he connives.
+Kang, Temporal Tyrant	2	family:triggered(watched-event;Whenever you draw your second card each turn^ each opponent loses 1 life and you gain 1 life.)	Whenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life.

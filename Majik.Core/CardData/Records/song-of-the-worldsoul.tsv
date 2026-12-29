@@ -1,0 +1,4 @@
+card	line	proved by	text
+Song of the Worldsoul	hash	fe018b342fe9f441	
+Song of the Worldsoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Enchantment
+Song of the Worldsoul	1	family:triggered(watched-event;Whenever you cast a spell^ populate.)	Whenever you cast a spell, populate.

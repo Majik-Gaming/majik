@@ -1,0 +1,5 @@
+card	line	proved by	text
+Treason of Isengard	hash	fff7d0a414e666d0	
+Treason of Isengard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Treason of Isengard	1	family:graveyard-return-spell(library;up to one target instant or sorcery card)	Put up to one target instant or sorcery card from your graveyard on top of your library.
+Treason of Isengard	2	family:spell-instruction(keyword-action;amass Orcs 2)	Amass Orcs 2.

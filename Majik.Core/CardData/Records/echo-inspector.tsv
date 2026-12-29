@@ -1,0 +1,5 @@
+card	line	proved by	text
+Echo Inspector	hash	93c2d7f718049f98	
+Echo Inspector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Rogue 2/3
+Echo Inspector	1	family:combat-keyword(flying)	Flying
+Echo Inspector	2	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.

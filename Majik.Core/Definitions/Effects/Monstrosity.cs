@@ -17,13 +17,23 @@ public abstract partial record EffectDef
 
         public int Count { get; }
 
-        internal override ValueTask Resolve(EffectContext context)
+        internal override bool HasInstructionValue => true;
+        internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>
+            Value(source, givesUp, Count);
+
+        internal static int Value(Cards.ICard source, Func<Cards.Permanent, bool>? givesUp, int count) =>
+            source is Cards.Permanent { IsPresentOnBattlefield: true, IsMonstrous: false } permanent
+            && givesUp?.Invoke(permanent) != true ? 1 + 2 * count : 0;
+
+        internal override ValueTask Resolve(EffectContext context) => Apply(context, Count);
+
+        internal static ValueTask Apply(EffectContext context, int count)
         {
             var resolution = context.Resolution;
             if (resolution.Source is not { IsMonstrous: false } source || !resolution.SourceIsStillThatPermanent(source))
                 return ValueTask.CompletedTask;
 
-            if (Count > 0) CountersService.Add(source, CounterType.PlusOnePlusOne, Count, putBy: resolution.Controller);
+            if (count > 0) CountersService.Add(source, CounterType.PlusOnePlusOne, count, putBy: resolution.Controller);
             if (resolution.SourceIsStillThatPermanent(source)) source.BecomeMonstrous();
             return ValueTask.CompletedTask;
         }

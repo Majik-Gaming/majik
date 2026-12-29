@@ -1,0 +1,4 @@
+card	line	proved by	text
+Red Room Recruit	hash	16d7871a168b1df7	
+Red Room Recruit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Spy Villain 1/2
+Red Room Recruit	1	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.
