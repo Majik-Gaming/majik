@@ -34,6 +34,9 @@ internal sealed class ExileGraveyardRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) => true;
 
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+        grammar is Grammar.Session session ? Read(phrase, session) : null;
+
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.ExileFromGraveyards { What: GraveyardCards.Target };
 
