@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scourge Wolf	hash	e7da08f8c304ce99	
+Scourge Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Wolf Horror 2/2
+Scourge Wolf	1	family:combat-keyword(first strike)	First strike
+Scourge Wolf	2	family:conditional-self-static(last;;double strike;there are four or more card types among cards in your graveyard;)	Delirium — This creature has double strike as long as there are four or more card types among cards in your graveyard.

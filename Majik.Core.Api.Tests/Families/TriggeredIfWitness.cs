@@ -45,7 +45,12 @@ internal static partial class TriggeredIfWitness
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
-        || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null;
+        || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
+        || GraveyardCondition(condition) is not null;
+
+    private static ConditionDef.GraveyardCount? GraveyardCondition(string text) =>
+        text.Contains("graveyard", StringComparison.Ordinal)
+            ? ConditionPhrases.Condition(text, card: null) as ConditionDef.GraveyardCount : null;
 
     [GeneratedRegex(@"^creatures you control have total power (?<n>\d+) or greater$")]
     private static partial Regex TotalPower();
@@ -116,6 +121,8 @@ internal static partial class TriggeredIfWitness
         if (PlayerCountConditionGame.Expect(condition) is { } expected)
             PlayerCountConditionGame.PutAtThreshold(game,
                 expected.Who == ConditionDef.CountSubject.ThatPlayer ? game.Players.Last(p => p != you) : you, expected);
+        else if (GraveyardCondition(condition) is { } graveyard)
+            GraveyardCountArrangement.Enable(game, you, graveyard);
         else if (TapStatus(condition) is { } tapped)
         {
             if (tapped && !source!.IsTapped) source.Tap();
@@ -134,6 +141,11 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (GraveyardCondition(condition) is { } graveyard)
+        {
+            Assert.Equal(graveyard, frame.If);
+            return;
+        }
         if (PlayerCountConditionGame.Expect(condition) is { } expected)
         {
             Assert.Equal(expected, frame.If);

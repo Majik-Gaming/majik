@@ -26,6 +26,8 @@ internal static class ConditionArrangement
     {
         switch (filter)
         {
+            case ObjectFilter.GraveyardQuantity count:
+                return GraveyardCountArrangement.Enable(game, player, count.Condition);
             case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander, B: ObjectFilter.OwnedByTheController } }:
                 return Commander(game, player);
             case ObjectFilter.NonlandEntriesForYou entries:
@@ -81,7 +83,8 @@ internal static class ConditionArrangement
         };
     }
 
-    private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Graveyard);
+    // Removing a battlefield enabler must not satisfy a second static condition in the graveyard (CR 611.3a).
+    private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Exile);
 
     private static Permanent Make(TestGame game, Player player, ObjectFilter filter)
     {

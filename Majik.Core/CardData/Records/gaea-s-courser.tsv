@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Courser	hash	b45a29f005a70bd7	
+Gaea's Courser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Centaur Soldier 4/5
+Gaea's Courser	1	family:triggered(watched-event;Whenever ~ attacks^ if there are three or more creature cards in your graveyard^ draw a card.)	Whenever this creature attacks, if there are three or more creature cards in your graveyard, draw a card.

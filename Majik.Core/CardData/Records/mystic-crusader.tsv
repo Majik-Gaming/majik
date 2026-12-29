@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Crusader	hash	c1204863cea853df	
+Mystic Crusader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Nomad Mystic 2/1
+Mystic Crusader	1	family:intrinsic-color-protection(black;red)	Protection from black and from red
+Mystic Crusader	2	family:conditional-self-static(first;+1/+1;flying;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has flying.
