@@ -920,12 +920,8 @@ public sealed partial class ReplacementBus
         if (intent is LifeGainIntent gain && LifeGainChoices(gain, eligible) is { } lifeChoices)
             return lifeChoices;
 
-        // The caster orders buyback and flashback even when both orders end in exile (CR 616.1).
         // PreviewOrders stops at an optional entry question.
-        if (intent is Spells.SpellResolutionMove { Buyback: true, ExileOnExit: true }
-            && eligible.Any(effect => ReferenceEquals(effect, Spells.SpellResolutionMove.ReturnForBuyback))
-            && eligible.Any(effect => ReferenceEquals(effect, Spells.SpellResolutionMove.ExileForAlternativePrice))
-            || eligible[^1] is UnleashReplacement or RiotReplacement)
+        if (eligible[^1] is UnleashReplacement or RiotReplacement)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
 
         var (orders, complete) = PreviewOrders(intent, history, maxOrders: 120, stateCheck: stateCheck);

@@ -55,13 +55,25 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
             objects += points;
         }
         if (payment.Price.Kind == OptionalPriceKind.Buyback)
-            return objects <= 2 && (mana == 0 || game.TurnNumber >= 6)
-                && (definition?.Effect is not EffectDef.PreventCombatDamageThisTurn
+        {
+            // A land the player still needs is worth giving up only to survive the attack.
+            var fog = definition?.Effect is EffectDef.PreventCombatDamageThisTurn;
+            return objects <= (fog ? 3 : 2) && (mana == 0 || game.TurnNumber >= 6)
+                && LeavesAnX(game, card, alternative, additional, definition)
+                && (!fog
                     || game.Combat?.AttackingCreatures(self).Sum(OpponentThreat.AttackDamage) >= Math.Max(3, self.LifeTotal / 4));
+        }
         if (definition?.Effect is not EffectDef.Modal modal) return false;
         var printed = definition with { MinModes = modal.Min, MaxModes = modal.Max, ModeLimit = modal.Limit };
         var plain = ModeJudge.ForecastWorth(game, self, card, printed.AsAnnounced(null), modal, null, alternative, null, null, false);
         var paid = ModeJudge.ForecastWorth(game, self, card, definition.AsAnnounced(additional), modal, null, alternative, additional, null, false);
         return paid > 0 && paid - plain > mana * 0.25 + objects;
     }
+
+    // CR 601.2b, 601.2f: the extra mana comes out of the same total as {X}, so buying the card back can leave an X of nothing.
+    private static bool LeavesAnX(GameContext game, ICard card, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost> additional, SpellDefinition? definition) =>
+        definition is not { HasVariableX: true } || (AimedByXPolicy.Applies(definition)
+            ? AimedByXPolicy.ChooseX(game, card, definition, alternative, additional)
+            : AimedByXPolicy.FindX(game, card, definition, alternative, additional, fixedX: null, static x => x >= 2)) is not null;
 }

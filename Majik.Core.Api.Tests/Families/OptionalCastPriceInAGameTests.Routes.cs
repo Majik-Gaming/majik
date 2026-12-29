@@ -37,8 +37,8 @@ public sealed partial class OptionalCastPriceInAGameTests
         Assert.Equal(ZoneType.Hand, target.Zone);
     }
 
-    [Theory, InlineData(2, 0), InlineData(2, 1), InlineData(4, 0), InlineData(4, 1)]
-    public async Task EitherReplacementOrderStillExilesAFlashback(int seats, int first)
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task ABoughtBackFlashbackIsExiledWithoutAQuestion(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
@@ -47,14 +47,14 @@ public sealed partial class OptionalCastPriceInAGameTests
         capsize.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
         game.AddMana(game.Alice, "4UU");
         game.Script(game.Alice).QueueTargets([target]);
-        game.Script(game.Alice).QueueReplacementOrder(first);
 
         var way = PaidWay(game, capsize);
         Assert.IsType<FlashbackAlternativeCost>(way.Alternative);
         Assert.True(await game.ActAsync(game.Alice, Action(way)));
         await game.ResolveAsync();
 
-        Assert.Equal(2, Assert.Single(game.Script(game.Alice).ReplacementOrdersAsked).Count);
+        // CR 616.1, 702.34a: both orders end in exile, so there is nothing to ask.
+        Assert.Empty(game.Script(game.Alice).ReplacementOrdersAsked);
         Assert.Equal(ZoneType.Exile, capsize.Zone);
         Assert.Equal(ZoneType.Hand, target.Zone);
     }
@@ -213,5 +213,68 @@ public sealed partial class OptionalCastPriceInAGameTests
 
         Assert.Contains(capsize, owner.Zones.Hand.GetCards());
         Assert.DoesNotContain(capsize, game.Alice.Zones.Hand.GetCards());
+    }
+
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task APriceThatBuysEveryModeAsksForNoModes(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var forest = game.Place(game.Bob, "Forest");
+        var rust = game.Place(game.Alice, "Rain of Rust", ZoneType.Hand);
+        game.AddMana(game.Alice, "6RRR");
+        game.Script(game.Alice).QueueTargets([ring]);
+        game.Script(game.Alice).QueueTargets([forest]);
+
+        // No mode is queued: the script would fail if it were asked (CR 702.42a).
+        Assert.True(await game.ActAsync(game.Alice, Action(PaidWay(game, rust))));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, ring.Zone);
+        Assert.Equal(ZoneType.Graveyard, forest.Zone);
+    }
+
+    [Fact]
+    public async Task ARestoredSpellKeepsTheLifeItsBuybackTook()
+    {
+        using var game = new TestGame();
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        var slaughter = game.Place(game.Alice, "Slaughter", ZoneType.Hand);
+        game.AddMana(game.Alice, "2BB");
+        game.Script(game.Alice).QueueTargets([target]);
+        Assert.True(await game.ActAsync(game.Alice, Action(PaidWay(game, slaughter))));
+
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        var definition = game.Context().SpellDefinitions!.Invoke(slaughter, game.Alice)!;
+        var restored = spell.Program!.Additional.Select(paid => paid.Bind(definition, spell)).ToArray();
+        Assert.Equal(4, Assert.Single(restored.OfType<PayLifeAdditionalCost>()).Amount);
+    }
+
+    [Theory]
+    [InlineData("Fanning the Flames", "Mountain", 5, false)]
+    [InlineData("Fanning the Flames", "Mountain", 8, true)]
+    [InlineData("Reaping the Rewards", "Plains", 5, false)]
+    [InlineData("Reaping the Rewards", "Plains", 8, true)]
+    public async Task BothBotsBuyBackOnlyWithResourcesToSpare(string name, string land, int lands, bool bought)
+    {
+        foreach (var client in new[] { false, true })
+        {
+            var deck = Enumerable.Repeat(land, 20).ToArray();
+            using var game = new TestGame(new(Life: 6, Deck: deck), new(Deck: deck));
+            for (var i = 0; i < lands; i++) game.Place(game.Alice, land);
+            game.Place(game.Bob, "Hill Giant");
+            game.Place(game.Alice, name, ZoneType.Hand);
+            foreach (var player in game.Players)
+                game.SetAgent(player, client
+                    ? new Majik.Bot.BotPlayerAgent(player, new Majik.Bot.BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))
+                    : new HeuristicBotAgent());
+            var casts = game.Record<Majik.Core.Domain.DomainEvents.SpellCastEvent>();
+            await game.PlayOnAsync(game.Alice, 9, 9);
+
+            var first = Assert.IsType<Spell>(casts.First(cast => cast.Spell.Card.Name == name).Spell);
+            Assert.True(bought == first.ReturnToHandOnResolution, $"client bot: {client}");
+            Assert.NotEqual(0, first.ChosenX);
+        }
     }
 }

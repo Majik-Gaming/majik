@@ -215,10 +215,11 @@ internal sealed record SpellProgram(
                 cost = new EscalateDiscardAdditionalCost(spell.Card);
             else if (Kind == typeof(HarmonizeTapCost))
                 cost = new HarmonizeTapCost(spell.Card, creature: null);
+            else if (OptionalPart is { } part)
+                cost = definition.OptionalPrice is { } optional && part < optional.Costs.Count
+                    ? optional.Costs[part].AsAdditionalCost() : null;
             else if (Kind == typeof(PayLifeAdditionalCost) && PrintedIndex is null)
                 cost = new PayLifeAdditionalCost(Times);
-            else if (OptionalPart is { } part && definition.OptionalPrice is { } optional && part < optional.Costs.Count)
-                cost = optional.Costs[part].AsAdditionalCost();
             else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)
                 cost = definition.AdditionalCostsOrEmpty[index];
 

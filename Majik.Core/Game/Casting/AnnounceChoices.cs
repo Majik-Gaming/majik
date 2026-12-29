@@ -337,6 +337,9 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         {
             throw new InvalidOperationException(modeless);
         }
+        // CR 702.42a, 702.120a: a price that buys every mode leaves nothing to choose.
+        if (definition.Modes.Count > 1 && definition.MinModes == definition.Modes.Count)
+            return [.. Enumerable.Range(0, definition.Modes.Count)];
         var (min, max) = definition.IsMultiMode ? (definition.MinModes, definition.MaxModes) : (1, 1);
         // CR 601.2b — the condition on the extra modes is judged here, as they are announced, and never again.
         if (definition.ModeLimit is { } limit && !limit.Condition.HoldsFor(caster, (Card)card))

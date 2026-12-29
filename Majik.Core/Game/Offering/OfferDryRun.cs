@@ -73,8 +73,9 @@ internal sealed class OfferDryRun
             effect, libraryHaste: option.LibraryHaste, zonePermissionId: option.ZonePermissionId);
         if (why is not null) return null;
         if (proposal is null) return option;
-        if (effect is not null && proposal.Total is { } total
-            && option.HasOptionalPrice)
+        // A cast without an optional price while an effect resolves keeps the words and the price the effect gave it.
+        if (effect is not null && !option.HasOptionalPrice) return option;
+        if (effect is not null && proposal.Total is { } total)
             option = option with { ManaCost = total.Mana,
                 Label = $"{option.Label} (total {CastOptions.Braces(total.Mana)})" };
         return option.WithCosts(proposal);
