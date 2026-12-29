@@ -17,7 +17,8 @@
     "_comment": "Guards legs only: a shard above that takes several legs. Each part takes its prefixes among that shard's guard tests; the part with an empty list takes the rest, so a new class lands there. api-tests runs the shard whole. Balanced by test time (#6058).",
     "Majik.Core.Api.Tests": {
       "deck-behaviour": {
-        "deck-validation": ["DeckValidation", "WholeCards.WholeCardListGuardTests"],
+        "deck-proof": ["DeckValidation.CharacteristicsInAGameTests", "DeckValidation.DeckValidationTableTests", "DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof"],
+        "deck-whole-cards": ["DeckValidation.CharacteristicsInAGameTestsSecondHalf", "WholeCards"],
         "deck-cards": []
       },
       "families": {

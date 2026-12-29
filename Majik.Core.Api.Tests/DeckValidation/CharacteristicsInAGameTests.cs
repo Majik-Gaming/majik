@@ -138,16 +138,21 @@ public sealed partial class CharacteristicsInAGameTests
     [InlineData("Murderous Rider // Swift End")]
     public Task AnAdventurerCardIsCastAsEachFace(string name) => EveryCard_HasItsPrintedCharacteristics_AndCost(name);
 
-    public static TheoryData<string> Cards()
+    public static TheoryData<string> Cards() => Half(0);
+
+    /// <summary>The cards <see cref="CharacteristicsInAGameTestsSecondHalf"/> plays.</summary>
+    public static TheoryData<string> TheOtherCards() => Half(1);
+
+    // Every second card of the sorted list: the halves take about the same time.
+    private static TheoryData<string> Half(int half)
     {
         var data = new TheoryData<string>();
-        foreach (var c in Claims()) data.Add(c);
+        foreach (var c in Claims().Where((_, index) => index % 2 == half)) data.Add(c);
         return data;
     }
 
-    // Four lanes: one after another, a card at a time, this was the longest class of its CI leg
-    // and grows with the pool.
-    [SlicedTheory(CardRows = true, Lanes = 4)]
+    // Half of the cards; the other half is CharacteristicsInAGameTestsSecondHalf's, in another CI leg.
+    [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [Trait("ReleaseCohortFiltered", "check")]

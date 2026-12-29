@@ -2,7 +2,8 @@
 # @cards seconds: the share of each class in the 122 s of test time of a filtered run over 35 cards
 @cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	0.9	Project item 354202753: per-card guard
 @cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	0.3	Project item 354202753: per-card guard
-@cards	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTests	10.2	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTests	5.1	Project item 354202753: per-card guard
+@cards	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTestsSecondHalf	5.1	Project item 354202753: per-card guard
 @cards	Majik.Core.Api.Tests	class	DeckValidation.CardFilterCoverageTests	14.3	Project item 354202753: per-card guard
 @cards	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	9.6	Project item 354202753: per-card guard
 @cards	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	0.1	Project item 354202753: per-card guard
