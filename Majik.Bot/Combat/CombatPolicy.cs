@@ -39,7 +39,7 @@ public sealed class CombatPolicy
     /// <summary>
     /// Greedy blocker selection — for each attacker (highest assignment first),
     /// pick the smallest hard-block from <paramref name="eligible"/>.
-    /// A counted death batch can pay for a trade, or make a safe kill costly unless the whole attack is lethal. Alternatives surfaced
+    /// A death trigger can pay for a trade, or make a safe kill costly unless the whole attack is lethal. Alternatives surfaced
     /// to the sink are constructed by enumerating "what if we'd picked
     /// a different blocker for this attacker" so a human reader can see
     /// the candidate set the bot weighed.
@@ -79,7 +79,7 @@ public sealed class CombatPolicy
                 && CanKill(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
                 blocker = avail.Where(b => Survives(b) && !CanKill(b, att))
                     .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
-            blocker ??= CountedDeathTrade(avail, att, attackerPayoff, incoming);
+            blocker ??= ProfitableDeathTrade(avail, att, attackerPayoff, incoming);
             if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
@@ -96,7 +96,7 @@ public sealed class CombatPolicy
             : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
     }
 
-    private static Permanent? CountedDeathTrade(List<Permanent> available, Permanent attacker, double attackerPayoff,
+    private static Permanent? ProfitableDeathTrade(List<Permanent> available, Permanent attacker, double attackerPayoff,
         Dictionary<Permanent, int>? incoming)
     {
         Permanent? best = null;

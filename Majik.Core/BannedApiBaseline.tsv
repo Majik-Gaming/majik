@@ -1040,7 +1040,6 @@ non-static card lambda	CardData/Factories/KikiJikiMirrorBreakerFactory.cs	3
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/KindledHeroismFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/KindledHeroismFactory.cs	1
 non-static card lambda	CardData/Factories/KindledHeroismFactory.cs	2
-non-static card lambda	CardData/Factories/KitchenFinksFactory.cs	2
 non-static card lambda	CardData/Factories/KitesailFreebooterFactory.cs	1
 non-static card lambda	CardData/Factories/KlothysGodOfDestinyFactory.cs	1
 non-static card lambda	CardData/Factories/KnightErrantOfEosFactory.cs	1
@@ -1575,8 +1574,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/Resplendent
 non-static card lambda	CardData/Factories/ResplendentAngelFactory.cs	5
 non-static card lambda	CardData/Factories/RestInPeaceFactory.cs	1
 non-static card lambda	CardData/Factories/RestlessAnchorageFactory.cs	2
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/RestlessApparitionFactory.cs	1
-non-static card lambda	CardData/Factories/RestlessApparitionFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/RestlessBonesFactory.cs	1
 non-static card lambda	CardData/Factories/RestlessBonesFactory.cs	1
 non-static card lambda	CardData/Factories/RestlessCottageFactory.cs	2

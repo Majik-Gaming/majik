@@ -583,11 +583,20 @@ internal static class ConstructedTriggers
             {
                 claimLine?.Invoke(line.Number);
                 string? difference = null;
-                foreach (var live in Open().Where(t => t.Program is TriggerProgram.KeywordProgram program
-                    && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
-                    && program.Value == value && t.CarriesOnlyItsProgram))
+                foreach (var live in Open().Where(t => t.CarriesOnlyItsProgram))
                 {
-                    difference = LiveBinding.Difference(live.Program!.Build(card, card.Owner!, Rebuilt), live);
+                    var expected = live.Program switch
+                    {
+                        TriggerProgram.KeywordProgram program when program.Value == value
+                            && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase) =>
+                            program.Build(card, card.Owner!, Rebuilt),
+                        TriggerProgram.FrameProgram { Keyword: { } tag } when card is Permanent bearer && value is null
+                            && string.Equals(tag, name, StringComparison.OrdinalIgnoreCase) && KeywordTriggers.Has(name) =>
+                            KeywordTriggers.Build(name, bearer, card.Owner!, value, Rebuilt),
+                        _ => null,
+                    };
+                    if (expected is null) continue;
+                    difference = LiveBinding.Difference(expected, live);
                     if (difference is not null) continue;
                     consumed.Add(live);
                     Count(found.Compared, "keyword trigger");
