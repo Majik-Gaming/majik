@@ -1,0 +1,4 @@
+card	line	proved by	text
+Basking Capybara	hash	6101fb87b10ea0ce	
+Basking Capybara	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Capybara 1/3
+Basking Capybara	1	family:conditional-self-static(last;+3/+0;;there are four or more permanent cards in your graveyard;)	Descend 4 — This creature gets +3/+0 as long as there are four or more permanent cards in your graveyard.

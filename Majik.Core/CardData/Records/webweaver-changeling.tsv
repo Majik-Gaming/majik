@@ -1,0 +1,6 @@
+card	line	proved by	text
+Webweaver Changeling	hash	cf2e376ed69c8185	
+Webweaver Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Shapeshifter 3/5
+Webweaver Changeling	1	family:changeling(changeling)	Changeling
+Webweaver Changeling	2	family:combat-keyword(reach)	Reach
+Webweaver Changeling	3	family:triggered(watched-event;When ~ enters^ if there are three or more creature cards in your graveyard^ you gain 5 life.)	When this creature enters, if there are three or more creature cards in your graveyard, you gain 5 life.

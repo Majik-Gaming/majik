@@ -1633,7 +1633,8 @@ public sealed partial class ContinuousEffectsService
     {
         var sharing = LiveDefinition.SharingOf(group.Filter);
         // "Other" takes one from a number, not from a set of types.
-        if (sharing == LiveDefinition.Sharing.No || PassBelowTheResultIsRunning()
+        if (sharing == LiveDefinition.Sharing.No
+            || (group.Zone == ZoneType.Graveyard ? scope.ProposedSpell is not null || scope.Entering is not null : PassBelowTheResultIsRunning())
             || sharing == LiveDefinition.Sharing.LessTheSource && quantity is not Layers.Quantity.CountOf)
             return LiveDefinition.Evaluate(quantity, scope);
 

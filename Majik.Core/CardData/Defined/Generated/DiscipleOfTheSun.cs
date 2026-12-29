@@ -17,5 +17,5 @@ public static partial class DiscipleOfTheSun
         .WithKeyword("Lifelink")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
             new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand()),
-            Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ((((((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Battle)) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment)) | ObjectFilter.Is(CardType.Land)) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.CardManaValueAtMost(3)))), 1, 1, new TargetRules())))));
+            Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & (ObjectFilter.PermanentCard & ObjectFilter.CardManaValueAtMost(3)))), 1, 1, new TargetRules())))));
 }

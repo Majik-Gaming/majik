@@ -3,8 +3,10 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
@@ -281,9 +283,25 @@ public sealed class SimRebinderTests
     private static bool IsSelectorData(Type type) =>
         AllReadonly(type) && SimRebinder.Fields(type).All(field =>
             field.FieldType == typeof(ObjectFilter)
+            || field.FieldType == typeof(ConditionDef.GraveyardCount) && IsGraveyardCountData(field.FieldType)
             || field.FieldType == typeof(System.Collections.Immutable.ImmutableArray<Majik.Core.ValueObjects.ManaColor>)
             || field.FieldType.IsSealed && SimRebinder.Classify(field.FieldType) == SimRebinder.Kind.Leaf
                 && SimRebinder.IsDeeplyImmutable(field.FieldType));
+
+    // The constructor closes the measure to the three sealed graveyard quantities, each over a zone selector and card nouns.
+    private static bool IsGraveyardCountData(Type type) => AllReadonly(type)
+        && SimRebinder.Fields(type).All(field => field.FieldType == typeof(Quantity))
+        && new[] { typeof(Quantity.CountOf), typeof(Quantity.CardTypesOf), typeof(Quantity.ManaValuesOf) }
+            .All(measure => AllReadonly(measure) && SimRebinder.Fields(measure).All(field => field.FieldType == typeof(Selector)));
+
+    [Fact]
+    public void AGraveyardCountCannotKeepAnExecutableMeasureOrAnUnrelatedSelector()
+    {
+        Assert.Throws<ArgumentException>(() => new ConditionDef.GraveyardCount(Quantity.Custom(static (_, _) => 7),
+            ConditionDef.CountComparison.AtLeast, 7));
+        Assert.Throws<ArgumentException>(() => new ConditionDef.GraveyardCount(Quantity.Count(Selector.Permanents()),
+            ConditionDef.CountComparison.AtLeast, 7));
+    }
 
     // CR 601.2c: the target limits fixed at announcement are numbers in an immutable array.
     private static bool HoldsOnlyNumbers(Type type) => type.IsSealed && AllReadonly(type)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spelleater Wolverine	hash	c3cd60dd62e6684f	
+Spelleater Wolverine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wolverine 3/2
+Spelleater Wolverine	1	family:conditional-self-static(last;;double strike;there are three or more instant and/or sorcery cards in your graveyard;)	This creature has double strike as long as there are three or more instant and/or sorcery cards in your graveyard.

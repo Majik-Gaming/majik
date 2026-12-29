@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cabal Initiate	hash	2795b1250c493e41	
+Cabal Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warlock 2/1
+Cabal Initiate	1	family:pump-activation(self;Discard a card: This creature gains lifelink until end of turn.)	Discard a card: This creature gains lifelink until end of turn.
+Cabal Initiate	2	family:conditional-self-static(last;+1/+2;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +1/+2 as long as there are seven or more cards in your graveyard.

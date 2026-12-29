@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hound of the Farbogs	hash	a276246e3cba1da3	
+Hound of the Farbogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Dog 5/3
+Hound of the Farbogs	1	family:conditional-self-static(last;;menace;there are four or more card types among cards in your graveyard;)	Delirium — This creature has menace as long as there are four or more card types among cards in your graveyard.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Werebear	hash	445c2de05269c337	
+Werebear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Bear Druid 1/1
+Werebear	1	family:tap-for-mana(G)	{T}: Add {G}.
+Werebear	2	family:conditional-self-static(last;+3/+3;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +3/+3 as long as there are seven or more cards in your graveyard.

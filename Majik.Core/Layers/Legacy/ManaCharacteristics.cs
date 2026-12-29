@@ -153,6 +153,10 @@ internal sealed class ManaCharacteristics
                 return !Matches(inner, scope, i);
             case ObjectFilter.ReadAs(var player, var condition) when player != PlayerRef.DefendingPlayer:
                 return Matches(condition, scope with { You = player }, i);
+            case ObjectFilter.GraveyardQuantity(var count):
+                return count.Measure.CanProjectMana(View.Board) && !QuantityReadsUnknown(count.Measure, scope.Source, scope.You)
+                    ? count.Matches(count.Measure.Evaluate(scope, View.Board.Objects[i].Ref))
+                    : null;
             case ObjectFilter.YouControlOne(var matching):
                 return AtLeast(matching, scope, 1, onlyYours: true);
             case ObjectFilter.YouControlSeveral(var count, var matching):
@@ -272,6 +276,7 @@ internal sealed class ManaCharacteristics
         Quantity.BasicLandTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Subtypes),
         Quantity.CountOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.None),
         Quantity.CardTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types),
+        Quantity.ManaValuesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.ManaCost),
         Quantity.DistinctOf q => SelectedFactsUnknown(q.Selector, source, you, q.MeasuredCharacteristics),
         Quantity.GreatestPowerOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types | CharacteristicSet.Power),
         Quantity.GreatestCommanderManaValueOfYou => View.Board.Objects.Any(obj => obj.Commander

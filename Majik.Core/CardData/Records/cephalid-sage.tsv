@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cephalid Sage	hash	9a13643f2eb29ef0	
+Cephalid Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Octopus 2/3
+Cephalid Sage	1	family:conditional-self-static(first;;;there are seven or more cards in your graveyard;When this creature enters%2C draw three cards%2C then discard two cards.)	Threshold — As long as there are seven or more cards in your graveyard, this creature has "When this creature enters, draw three cards, then discard two cards."

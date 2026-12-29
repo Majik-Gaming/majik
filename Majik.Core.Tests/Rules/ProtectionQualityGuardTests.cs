@@ -150,10 +150,10 @@ public sealed class ProtectionQualityGuardTests
         @"HasProtectionFrom\w*\s*\(|OfType<\s*(?:[\w.]+\.)?ProtectionAbility\s*>|\b(?:is|as)\s+(?:[\w.]+\.)?ProtectionAbility\b|\.Qualities\b|""Protection from |\bProtectionQuality\s*\.\s*Parse",
         RegexOptions.Compiled);
 
-    /// <summary>A definition that grants protection as data ("gains protection from red"): it names
-    /// the quality it gives and asks nobody whether an object is protected.</summary>
+    /// <summary>A definition's keyword and grant constructors name the protection quality they give.</summary>
     private static readonly Regex ProtectionGrantedAsData = new(
-        @"\bEffectDef\.Grant\([^()""]*""Protection from [^""]*""\)", RegexOptions.Compiled);
+        @"\bEffectDef\.Grant\([^()""]*""Protection from [^""]*""\)|\bnew AbilityDef\.Keyword\(""Protection from [^""]*""\)",
+        RegexOptions.Compiled);
 
     /// <summary>The files that may read protection, with why. Exact: a file
     /// leaves when it no longer reads. Everything else asks
