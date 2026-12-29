@@ -750,8 +750,6 @@ Voice of the Blessed	ReplacementBus	Factory:owner/name/args	-	effect:VoiceOfTheB
 Voice of the Blessed	TriggerManager	Factory:owner/name/args	-	effect:VoiceOfTheBlessedFlyingVigilanceEffect | effect:VoiceOfTheBlessedIndestructibleEffect
 Voja, Jaws of the Conclave	ReplacementBus	Factory:owner/name/args	-	-
 Voja, Jaws of the Conclave	TriggerManager	Factory:owner/name/args	-	-
-Voldaren Epicure	TriggerManager	Factory:owner/name/args	-	-
-Voldaren Epicure	ZoneService	Factory:owner/name/args	-	-
 Voltaic Brawler	TriggerManager	Factory:owner/name/args	-	-
 Voracious Greatshark	Stack	Factory:owner/name/args	-	-
 Voracious Greatshark	TriggerManager	Factory:owner/name/args	-	-

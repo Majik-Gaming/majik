@@ -22,14 +22,11 @@ internal sealed class JoinedRow : TriggerInstructionRow
             or EffectDef.LoseLife { Who: LifeLosers.You, Amount: QuantityDef.Fixed }
             or EffectDef.LibraryLook { Count: QuantityDef.Fixed });
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined && Matches(joined, legacyOnly: false);
-
-    internal static bool WasJoinable(EffectDef.Instructions joined) => Matches(joined, legacyOnly: true) || IsDrawThenGroupPump(joined);
-
-    private static bool Matches(EffectDef.Instructions joined, bool legacyOnly) =>
-        IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
+    // A fourth step needs a row with games in a longer join (CR 608.2c).
+    internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
+        && (IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
             || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard
-                && MayJoinIndependently(step, legacyOnly || joined.Steps.Count > 3));
+                && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
 
     // CR 608.2b–d: one target declaration for the ability and a separate choice for its second step.
     internal static bool IsLifeThenOptionalReturn(EffectDef effect) => effect is EffectDef.Instructions

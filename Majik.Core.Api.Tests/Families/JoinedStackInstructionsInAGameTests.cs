@@ -371,6 +371,85 @@ public sealed class JoinedStackInstructionsInAGameTests
         }
     }
 
+    // A joined line with a step the projection does not value keeps the target choice it had (CR 601.2c, 603.3d).
+    [Theory]
+    [InlineData("Prayer of Binding", false)]
+    [InlineData("Prayer of Binding", true)]
+    [InlineData("Liminal Hold", false)]
+    [InlineData("Liminal Hold", true)]
+    public async Task EitherBotTakesAnOptionalTargetWhoseLineItDoesNotProject(string name, bool client)
+    {
+        using var game = new TestGame(carol: new(), dave: new(), seed: 7);
+        Bot(game, client);
+        var angel = game.Place(game.Bob, "Serra Angel");
+        game.SetTurn(game.Alice);
+        await game.EnterAsync(game.Alice, name);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, angel.Zone);
+        Assert.Equal(22, game.Alice.LifeTotal);
+    }
+
+    // One opponent of three falls. That is worth the only blocker unless another opponent then kills the bot.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EitherBotKeepsItsBlockersWhenAGroupDrainFinishesOnlyOneOpponent(bool client, bool threatened)
+    {
+        using var game = new TestGame(carol: new(), dave: new(), seed: 5);
+        var bot = Bot(game, client);
+        var lampad = (Permanent)game.Place(game.Alice, "Lampad of Death's Vigil");
+        game.Place(game.Alice, "Grizzly Bears");
+        if (threatened)
+            for (var i = 0; i < 2; i++) game.Place(game.Bob, "Colossal Dreadmaw");
+        game.Alice.LifeTotal = 6;
+        game.Carol.LifeTotal = 1;
+        game.SetTurn(game.Alice, turn: 2);
+        game.AddMana(game.Alice, "1");
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        if (threatened) Assert.IsType<PriorityAction.PassAction>(action);
+        else Assert.Same(lampad, Assert.IsType<PriorityAction.ActivateAbility>(action).Ability.Source);
+    }
+
+    [Theory]
+    [InlineData("Bazaar of Baghdad")]
+    [InlineData("Blood Host")]
+    [InlineData("Collector's Vault")]
+    [InlineData("Intruding Soulrager")]
+    [InlineData("Metalspinner's Puzzleknot")]
+    public async Task AForkTakenOverAJoinedActivationEndsAsTheLiveGameDoes(string name)
+    {
+        using var game = new TestGame(seed: 93, carol: new(), dave: new());
+        foreach (var player in game.Players) game.SetAgent(player, new ScriptedAgent { PlainAnswers = true });
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Bottomless Pool // Locker Room");
+        game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, i % 2 == 0 ? "Forest" : "Island", ZoneType.Library);
+        game.SetTurn(game.Alice, turn: 2);
+        game.AddMana(game.Alice, "2BB");
+        var ability = source.Abilities.OfType<ActivatedAbility>()
+            .Single(own => own.Definition is ActivatedAbilityDef { Effect: EffectDef.Instructions });
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        var stacked = Outcome(game.Players);
+
+        var fork = Majik.Core.Simulation.SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(93),
+            _ => new ScriptedAgent { PlainAnswers = true }, liveStack: game.Services.Stack,
+            liveTurnState: game.Services.TurnState, cardRepo: EmbeddedCardRepository.Shared);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+        Assert.Equal(stacked, Outcome(game.Players));
+        await game.ResolveAsync();
+
+        Assert.NotEqual(stacked, Outcome(game.Players));
+        Assert.Equal(Outcome(game.Players), Outcome(fork.State.Players));
+
+        // Each game gives a token it makes its own identity.
+        static string Outcome(IReadOnlyList<Majik.Core.Players.Player> players) => System.Text.RegularExpressions.Regex.Replace(
+            StateFingerprint.Of(players, stack: null, pendingTriggers: 0), "Token#[0-9a-f]+", "Token");
+    }
+
     [Fact]
     public async Task AForkKeepsTheWholeJoinedActivationButDoesNotResolveTheLiveOne()
     {
