@@ -83,8 +83,8 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
         // Human-side deck cards (reused from existing match-endpoint tests).
         repo.Add("Forest", "Basic Land — Forest");
         repo.Add("Mountain", "Basic Land — Mountain");
-        repo.Add("Grizzly Bears", "Creature — Bear");
-        repo.Add("Hill Giant", "Creature — Giant");
+        repo.Add("Grizzly Bears", "Creature — Bear", manaCost: "{1}{G}", power: "2", toughness: "2");
+        repo.Add("Hill Giant", "Creature — Giant", manaCost: "{3}{R}", power: "3", toughness: "3");
         foreach (var archetype in BotDeckCatalog.AllArchetypes)
         {
             // Mainboard AND sideboard (deferral #8 — the bot's 15-card

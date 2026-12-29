@@ -120,23 +120,23 @@ public class GameFacadeBinderPipelineTests
     public void GameFacade_Create_WithCardRepo_BasicLand_StillGetsManaAbility()
     {
         var repo = new FakeCardRepo();
-        repo.Add("Forest", "Basic Land — Forest",
+        repo.Add("Fixture Forest", "Basic Land — Forest",
             oracleText: "({T}: Add {G}.)",
             keywordsJson: "[]");
 
-        var forest = new Land("Forest",
+        var forest = new Land("Fixture Forest",
             new[] { CardSupertype.Basic },
             new[] { CardSubtype.Forest });
         var deck = new List<ICard> { forest };
         for (var i = 1; i < 60; i++)
-            deck.Add(new Land("Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
+            deck.Add(new Land("Fixture Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
 
         GameFacade.Create("Alice", "Bob", deck, new List<ICard>(), cardRepo: repo);
 
         // OracleManaBinder.Bind parses the oracle text; basic-land heuristic also
         // fires. Either way at least one mana ability should be present.
         forest.Abilities.OfType<IManaAbility>().Should().NotBeEmpty(
-            "Forest should have a tap-for-green mana ability");
+            "The fixture Forest should have a tap-for-green mana ability");
     }
 
     // -----------------------------------------------------------------------
@@ -146,21 +146,21 @@ public class GameFacadeBinderPipelineTests
     [Fact]
     public void GameFacade_Create_WithoutCardRepo_BasicLandStillGetsManaAbility()
     {
-        var forest = new Land("Forest",
+        var forest = new Land("Fixture Forest",
             new[] { CardSupertype.Basic },
             new[] { CardSubtype.Forest });
-        var bear = new Creature("Grizzly Bears", "1G", 2, 2, null, null);
+        var bear = new Creature("Fixture Bear", "1G", 2, 2, null, null);
 
         var deck = new List<ICard> { forest, bear };
         for (var i = 2; i < 60; i++)
-            deck.Add(new Land("Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
+            deck.Add(new Land("Fixture Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
 
         // No cardRepo — falls back to BindBasicLandMana, should not throw.
         var act = () => GameFacade.Create("Alice", "Bob", deck, new List<ICard>());
         act.Should().NotThrow();
 
         forest.Abilities.OfType<IManaAbility>().Should().ContainSingle(
-            "Forest should have exactly one mana ability via basic-land path");
+            "The fixture Forest should have exactly one mana ability via basic-land path");
     }
 
     // -----------------------------------------------------------------------
@@ -170,10 +170,10 @@ public class GameFacadeBinderPipelineTests
     [Fact]
     public void GameFacade_Create_WithoutCardRepo_NonBasicCard_HasNoAbilities()
     {
-        var bear = new Creature("Grizzly Bears", "1G", 2, 2, null, null);
+        var bear = new Creature("Fixture Bear", "1G", 2, 2, null, null);
         var deck = new List<ICard> { bear };
         for (var i = 1; i < 60; i++)
-            deck.Add(new Land("Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
+            deck.Add(new Land("Fixture Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
 
         GameFacade.Create("Alice", "Bob", deck, new List<ICard>());
 
