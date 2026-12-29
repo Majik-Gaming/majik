@@ -106,6 +106,7 @@ internal readonly record struct TriggerFiring(
     Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null, IReadOnlyList<TriggeringObject>? Objects = null,
     bool TreasureManaSpent = false, ushort CastTypes = 0, int EncodedCastManaSpent = 0)
 {
+    internal Players.Agents.BotChoiceCircle? ChoiceCircle { get; init; }
     // The complement of the total leaves 0 for no capture and fits the padding after TreasureManaSpent.
     internal int? CastManaSpent => EncodedCastManaSpent == 0 ? null : ~EncodedCastManaSpent;
 }

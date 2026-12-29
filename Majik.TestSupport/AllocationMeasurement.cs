@@ -6,7 +6,9 @@ public static class AllocationMeasurement
 {
     private const int WantedPasses = 5;
     private const int MaxAttempts = 128;
+    private const long SmallBatchBytes = 1024 * 1024;
     private static readonly TimeSpan TimeBudget = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan SmallBatchTimeBudget = TimeSpan.FromSeconds(60);
     private static readonly object FallbackLogLock = new();
 
     /// <summary>Observe process-wide allocations for a diagnostic that can cross threads.</summary>
@@ -87,11 +89,15 @@ public static class AllocationMeasurement
         MeasureBytes(runBatch, beforeEachPass).ForGrowthBaseline(test: runBatch.Method.Name);
 
     /// <summary>Measure a synchronous batch and keep the best clean and disturbed samples.</summary>
-    public static Samples MeasureBytes(Action runBatch, Action? beforeEachPass = null)
+    public static Samples MeasureBytes(Action runBatch, Action? beforeEachPass = null) =>
+        MeasureBytes(runBatch, beforeEachPass, Benchmark.RetryBudget);
+
+    internal static Samples MeasureBytes(Action runBatch, Action? beforeEachPass,
+        Func<TimeSpan, Func<bool>> retryBudget)
     {
         RequireSynchronous(runBatch);
         var (clean, disturbed, attempts, agrees) = Minimum(() => Read(runBatch), static bytes => bytes,
-            beforeEachPass, runBatch.Method.Name);
+            beforeEachPass, runBatch.Method.Name, retryBudget);
         return new Samples(clean, disturbed, attempts, agrees);
     }
 
@@ -107,12 +113,15 @@ public static class AllocationMeasurement
     public static long MinimumWarmBytes(Action runBatch, Action warmEachPass) =>
         MeasureWarmBytes(runBatch, warmEachPass).RequireClean();
 
-    public static Samples MeasureWarmBytes(Action runBatch, Action warmEachPass)
+    public static Samples MeasureWarmBytes(Action runBatch, Action warmEachPass) =>
+        MeasureWarmBytes(runBatch, warmEachPass, Benchmark.RetryBudget);
+
+    internal static Samples MeasureWarmBytes(Action runBatch, Action warmEachPass, Func<TimeSpan, Func<bool>> retryBudget)
     {
         RequireSynchronous(runBatch);
         RequireSynchronous(warmEachPass);
         var (clean, disturbed, attempts, agrees) = Minimum(() => Read(runBatch), static bytes => bytes,
-            beforeEachPass: null, runBatch.Method.Name, warmEachPass);
+            beforeEachPass: null, runBatch.Method.Name, retryBudget, warmEachPass);
         return new Samples(clean, disturbed, attempts, agrees);
     }
 
@@ -121,7 +130,12 @@ public static class AllocationMeasurement
     /// the rule every other measurement follows: assert with <c>ForGrowthBaseline</c> on the baseline and
     /// <c>AtMost</c> on the candidate.</summary>
     public static (Samples Baseline, Samples Candidate) MeasurePairedBytes(
-        Action baseline, Action candidate, Action? beforeEachPass = null, Action? beforeCandidate = null)
+        Action baseline, Action candidate, Action? beforeEachPass = null, Action? beforeCandidate = null) =>
+        MeasurePairedBytes(baseline, candidate, beforeEachPass, beforeCandidate, Benchmark.RetryBudget);
+
+    internal static (Samples Baseline, Samples Candidate) MeasurePairedBytes(
+        Action baseline, Action candidate, Action? beforeEachPass, Action? beforeCandidate,
+        Func<TimeSpan, Func<bool>> retryBudget)
     {
         RequireSynchronous(baseline);
         RequireSynchronous(candidate);
@@ -133,15 +147,15 @@ public static class AllocationMeasurement
             var control = Read(baseline);
             beforeCandidate?.Invoke();
             return (control, Read(candidate));
-        }, static pair => pair.Item1 + pair.Item2, beforeEachPass, baseline.Method.Name);
+        }, static pair => pair.Item1 + pair.Item2, beforeEachPass, baseline.Method.Name, retryBudget);
         if (clean is var (without, with))
             return (new Samples(without, null, attempts), new Samples(with, null, attempts));
 
-        return (MeasureBytes(baseline, beforeEachPass), MeasureBytes(candidate, () =>
+        return (MeasureBytes(baseline, beforeEachPass, retryBudget), MeasureBytes(candidate, () =>
         {
             beforeEachPass?.Invoke();
             beforeCandidate?.Invoke();
-        }));
+        }, retryBudget));
     }
 
     private static long Read(Action action)
@@ -152,7 +166,8 @@ public static class AllocationMeasurement
     }
 
     private static (T? Clean, T? Disturbed, int Attempts, bool DisturbedAgrees) Minimum<T>(
-        Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, string label, Action? warmEachPass = null) where T : struct
+        Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, string label,
+        Func<TimeSpan, Func<bool>> retryBudget, Action? warmEachPass = null) where T : struct
     {
         if (beforeEachPass is not null)
             RequireSynchronous(beforeEachPass);
@@ -160,11 +175,13 @@ public static class AllocationMeasurement
         beforeEachPass?.Invoke();
         warmEachPass?.Invoke();
         _ = measure();
-        var retryBudgetRemains = Benchmark.RetryBudget(TimeBudget);
+        var retryBudgetRemains = retryBudget(TimeBudget);
+        var smallBatchBudgetRemains = retryBudget(SmallBatchTimeBudget);
         var attempts = 0;
         var accepted = 0;
         T? clean = null;
         T? disturbed = null;
+        var smallestDisturbedWithWarmup = long.MaxValue;
         var smallestDisturbed = new long[WantedPasses];
         Array.Fill(smallestDisturbed, long.MaxValue);
         var exerciseRetry = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
@@ -174,8 +191,8 @@ public static class AllocationMeasurement
         {
             beforeEachPass?.Invoke();
             var collections = GC.CollectionCount(0);
-            warmEachPass?.Invoke();
-            // The hosted pressure run puts one collection inside each measurement window.
+            var warmBytes = warmEachPass is null ? 0 : Read(warmEachPass);
+            // The hosted pressure run puts one collection inside the first measurement window.
             // Synchronize the worker with the attempt so it cannot miss a short sample.
             var pressure = exerciseRetry && attempts == 0 ? StartCollection() : null;
             attempts++;
@@ -204,6 +221,7 @@ public static class AllocationMeasurement
             else
             {
                 var amount = bytes(sample);
+                smallestDisturbedWithWarmup = Math.Min(smallestDisturbedWithWarmup, amount + warmBytes);
                 if (disturbed is null || amount < smallestDisturbed[0])
                     disturbed = sample;
                 if (amount < smallestDisturbed[^1])
@@ -214,7 +232,8 @@ public static class AllocationMeasurement
             }
         }
         while (accepted < WantedPasses && attempts < MaxAttempts
-            && (attempts < WantedPasses || retryBudgetRemains()));
+            && (attempts < WantedPasses || retryBudgetRemains()
+                || (clean is null && smallestDisturbedWithWarmup < SmallBatchBytes && smallBatchBudgetRemains())));
 
         if (timingPath is not null && fastest < TimeSpan.MaxValue)
         {

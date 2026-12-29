@@ -394,6 +394,7 @@ public static class TargetCollection
             {
                 RetryAt = game is not null ? boundary : default,
                 RefreshCorrection = correctionSlot == index,
+                AnnouncedSlot = index,
                 MayBackOut = throwOnInsufficient,
                 Terms = new TargetTerms(spec, who)
                 {
