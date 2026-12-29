@@ -276,17 +276,19 @@ public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilie
             : null;
 }
 
-public sealed class InvestigateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Investigate)
+public sealed class InvestigateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Investigate)
 {
-    // CR 603.6a, 701.16a. The proved self-entry wording emits the same investigate instruction as landfall.
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Self is { } kind && TryRender(reading) is { } line && ReadAction(line) is { Trigger: "enters" }
-            ? Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this " + kind),
-                new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true)))
-            : null;
+    private protected override bool Claims(KeywordActionLine action) => true;
+
+    public override SpellDef? DefineSpell(LineReading reading) => ReadTargetlessSpell(reading);
 }
 
-public sealed class ProliferateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Proliferate);
+public sealed class ProliferateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Proliferate)
+{
+    private protected override bool Claims(KeywordActionLine action) => true;
+
+    public override SpellDef? DefineSpell(LineReading reading) => ReadTargetlessSpell(reading);
+}
 
 public sealed class ExploreFamily() : KeywordActionLineFamily(KeywordActionFamilies.Explore)
 {
@@ -333,6 +335,14 @@ public abstract class FixedKeywordActionLineFamily : KeywordActionLineFamily
 
     // An unframed action is the keyword-action row of InstructionSpellFamily.
     private protected override bool Claims(KeywordActionLine action) => action.Trigger.Length > 0 || action.Cost.Length > 0;
+
+    private protected SpellDef? ReadTargetlessSpell(LineReading reading)
+    {
+        if (reading.Self is not null || TryRender(reading) is not { } words) return null;
+        var session = Grammar.Engine.Start();
+        return InstructionRows.Read(new Phrase(words.TrimEnd('.')), session, InstructionHost.Spell, TriggerOffer.Source)
+            is { } effect && session.Targets.Count == 0 ? new SpellDef(Seq<Targeting.TargetSpec>.Empty, effect) : null;
+    }
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {

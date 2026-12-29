@@ -46,6 +46,18 @@ public abstract partial record EffectDef
             return count > 0 ? new(TokenFactory.PredefinedSpec(Token), count, Tapped) : null;
         }
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Investigate && targets.Count == 0 ? "investigate" : null;
+
+        internal override bool HasInstructionValue => Creator is null && Count is QuantityDef.Fixed;
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue && Count is QuantityDef.Fixed fixedCount
+                ? PredefinedTokensWorth.Of(Token, fixedCount.Value, game, givesUp) : 0;
+
+        internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+            Func<Permanent, bool>? givesUp) =>
+            PredefinedTokensWorth.CanTap(activation, game) ? InstructionValue(game, source, givesUp) : 0;
+
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X;
 
         internal override bool IsVariableTokenBatch => Creator is null && !Investigate && TokenBatchCount.IsVariable(Count);

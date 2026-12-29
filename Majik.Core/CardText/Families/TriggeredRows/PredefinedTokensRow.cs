@@ -6,6 +6,17 @@ namespace Majik.Core.CardText.Families;
 internal sealed class PredefinedTokensRow : TriggerInstructionRow
 {
     internal override string Id => "predefined-tokens";
+    internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.CreatePredefinedTokens),
+        InstructionHost.Activation | InstructionHost.Spell, ["create ", "you create ", "investigate"]);
+
+    internal override bool MatchesExposed(EffectDef effect) =>
+        effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Creator: null };
+
+    internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens { Investigate: true };
+
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, session)
+        ?? session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase);
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }
@@ -13,6 +24,8 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
         || effect is EffectDef.CreatePredefinedTokens
             { Count: QuantityDef.TriggeringCombatDamage, Investigate: false, ExplicitYou: false } tokens
         && PredefinedTokensEffectFamily.SupportsCombatDamage(tokens.Token);
+
+    internal override bool UsesControllerAlone(EffectDef effect) => MatchesExposed(effect);
 
     internal override bool Joins(EffectDef effect) => TokenBatchCount.IsVariableCreation(effect) || base.Joins(effect);
 

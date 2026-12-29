@@ -5,18 +5,8 @@ using Majik.Core.Players;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The one bot policy for proliferate (CR 701.34), shared by both bot agents
-/// (the engine's <see cref="HeuristicBotAgent"/> and the client's bot) and by
-/// the primitive when no agent is asked. A candidate is chosen when one more
-/// counter of each kind it has helps the chooser:
-/// <list type="bullet">
-///   <item>its own permanents and itself when their counters help their
-///   holder (+1/+1, loyalty, charge, energy, experience and the rest);</item>
-///   <item>an opponent's permanents and the opponent when their counters
-///   harm their holder (-1/-1, -0/-1, stun, time, poison).</item>
-/// </list>
-/// Each counter kind scores +1 when it helps its holder and -1 when it harms
-/// it. The candidate is chosen when the total favours the chooser.
+/// Values the same candidates for announcing an activation and answering its proliferate choice (CR 701.34).
+/// Every kind on a selected recipient must be favorable or redundant. Unclassified markers can have card-specific effects.
 /// </summary>
 public static class ProliferatePolicy
 {
@@ -26,8 +16,10 @@ public static class ProliferatePolicy
         CounterType.MinusOneMinusOne,
         CounterType.MinusZeroMinusOne,
         CounterType.Stun,
-        CounterType.Time,
         CounterType.Poison,
+        CounterType.Burden,
+        new("Age"),
+        new("Rad"),
     };
 
     /// <summary>
@@ -55,17 +47,50 @@ public static class ProliferatePolicy
         return candidates.Where(c => GainFor(chooser, c) > 0).ToList();
     }
 
+    internal static int Worth(Game.GameContext game, Func<Permanent, bool>? givesUp)
+    {
+        var value = 0;
+        foreach (var candidate in Primitives.Proliferate.Candidates(game.AllPlayers))
+            if (candidate is not Permanent permanent || givesUp?.Invoke(permanent) != true)
+                value += GainFor(game.Self, candidate);
+        return value;
+    }
+
     private static int GainFor(Player chooser, object candidate)
     {
-        var (holder, kinds) = candidate switch
+        var (holder, counters) = candidate switch
         {
-            Permanent permanent => (permanent.Controller ?? permanent.Owner,
-                permanent.Counters.All.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList()),
-            Player player => (player, player.AllCounters.Keys.ToList()),
-            _ => ((Player?)null, new List<CounterType>()),
+            Permanent permanent => (permanent.Controller ?? permanent.Owner, permanent.Counters.All),
+            Player player => (player, player.AllCounters),
+            _ => (null, null),
         };
-        if (holder == null) return 0;
-        var forHolder = kinds.Sum(k => HarmfulToHolder.Contains(k) ? -1 : 1);
-        return ReferenceEquals(holder, chooser) ? forHolder : -forHolder;
+        if (holder is null || counters is null) return 0;
+
+        var own = ReferenceEquals(holder, chooser);
+        var value = 0;
+        foreach (var (kind, count) in counters)
+        {
+            if (count <= 0) continue;
+            var change = ValueToHolder(kind);
+            if (change is null || (own ? change < 0 : change > 0)) return 0;
+            value += Math.Abs(change.Value);
+        }
+        return value;
+    }
+
+    private static int? ValueToHolder(CounterType kind)
+    {
+        if (HarmfulToHolder.Contains(kind)) return -1;
+        return kind.Name switch
+        {
+            "+1/+1" or "Loyalty" or "Defense" or "Energy" or "Experience" or "Level"
+                or "Shield" or "Charge" or "Mining" or "Depletion" or "Quest" or "Page"
+                or "Storage" or "Oil" or "Nest" or "Fellowship" or "Ki" or "Time" => 1,
+            // An extra copy of a keyword or finality does not add another ability or replacement (CR 122.1b, 122.1h).
+            "Flying" or "First strike" or "Double strike" or "Deathtouch" or "Haste" or "Hexproof"
+                or "Indestructible" or "Lifelink" or "Menace" or "Reach" or "Shadow" or "Trample"
+                or "Vigilance" or "Finality" => 0,
+            _ => null,
+        };
     }
 }

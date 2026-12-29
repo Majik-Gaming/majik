@@ -19,6 +19,7 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal abstract Type Kind { get; }
     internal abstract InstructionHost Hosts { get; }
     internal virtual string? Prefix => null;
+    internal virtual string? OptionalQuestion => null;
     internal virtual string? Suffix => null;
     internal virtual string? NumberedSuffix => null;
     internal virtual bool DrawsForController(EffectDef.KeywordAction effect) => false;
@@ -80,6 +81,10 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.KeywordAction;
     internal override bool ReservesLegacyRecords => false;
     internal override bool Matches(EffectDef effect) => false;
+    internal override bool MayBeOptional(EffectDef effect) =>
+        effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).OptionalQuestion is not null;
+    internal override bool UsesControllerAlone(EffectDef effect) =>
+        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate };
     internal override bool MatchesExposed(EffectDef effect) =>
         effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).Matches(action);
 
