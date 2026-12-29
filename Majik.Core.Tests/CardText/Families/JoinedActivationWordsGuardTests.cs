@@ -36,6 +36,21 @@ public sealed class JoinedActivationWordsGuardTests
         Assert.True(hidden.Count == 0, "JoinedWords hides these lines:\n" + string.Join("\n", hidden.Take(20)));
     }
 
+    // The life of a named player is a step only when its row declares the words and a game plays it.
+    [Theory]
+    [InlineData("Each player loses 1 life. You gain 1 life.")]
+    [InlineData("You gain 1 life. Each player loses 1 life.")]
+    [InlineData("Each player gains 1 life. Draw a card.")]
+    [InlineData("Target player gains 3 life and draws a card.")]
+    [InlineData("You draw a card and target opponent gains 3 life.")]
+    public void ALineWithAnUnprovedLifeStepIsRefusedWhole(string instruction)
+    {
+        var line = "{T}: " + instruction;
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Artifact", OracleText = line };
+        Assert.Null(new JoinedActivationFamily().Read(card, line));
+        Assert.Null(new JoinedActivationFamily(asksEveryJoin: true).Read(card, line));
+    }
+
     [Theory]
     [InlineData("Draw a card, then discard a card", true)]
     [InlineData("This creature deals 1 damage to any target and you gain 1 life", true)]
