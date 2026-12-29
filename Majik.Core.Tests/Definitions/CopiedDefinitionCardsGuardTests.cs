@@ -72,7 +72,8 @@ public class CopiedDefinitionCardsGuardTests
             {
                 using var game = new TestGame();
                 game.UseRiotCounterForUnscriptedEntry();
-                var source = (Permanent)game.Place(game.Alice, name);
+                // Keep the donor's own token-creation replacements inactive (CR 113.6, 614.16).
+                var source = (Permanent)game.Place(game.Alice, name, ZoneType.Exile);
                 // CR 303.4f, 707.2: a new Aura token needs its own legal host as it enters.
                 var entry = aura ? AuraEntry.AttachedTo(LegalHost(game, source)) : null;
                 var before = game.Services.Replacements.Count;
@@ -82,7 +83,8 @@ public class CopiedDefinitionCardsGuardTests
                 var token = (asks
                     ? await TokenFactory.CreateCopiesAsync(source, game.Alice,
                         new ResolutionContext(game.Alice, null, game.Context(game.Alice), []), 1, game.Services.Zones, except, auraEntry: entry)
-                    : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry)).Single();
+                    : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry))
+                    .Should().ContainSingle($"{name}: one token copy enters").Which;
                 if (needsEquippedHost) EquipForRule(game, token);
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);

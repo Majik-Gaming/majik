@@ -2,7 +2,10 @@ using FluentAssertions;
 using Majik.Bot.Combat;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -38,6 +41,30 @@ public sealed class BlockKeywordForecastTests
 
         BlockCombatEval.PickBest(plans, [knight, giant], 5, ArchetypeWeights.Default, new HashSet<Permanent> { knight })
             .Blockers.Should().BeEmpty();
+    }
+
+    // CR 702.25a, 702.79a: a creature that returns when it dies is worth a trade, but the 2/2 behind flanking is a 1/1 and kills nothing.
+    [Theory]
+    [InlineData("Grizzly Bears", "Putrid Goblin", true)]
+    [InlineData("Benalish Cavalry", "Putrid Goblin", false)]
+    [InlineData("Benalish Cavalry", "Safehold Elite", false)]
+    [InlineData("Benalish Cavalry", "Kitchen Finks", true)]
+    public async Task ACreatureThatReturnsBlocksOnlyWhereItStillKillsTheAttacker(string attacks, string blocks, bool trades)
+    {
+        using var game = new TestGame(new(Deck: ["Wastes"]), new(Deck: ["Wastes"]));
+        var attacker = (Permanent)game.Place(game.Alice, attacks);
+        attacker.ClearSummoningSickness();
+        var blocker = (Permanent)game.Place(game.Bob, blocks);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.SetAgent(game.Bob, BotSeat.Create(game.Bob, "Default", seed: 7));
+        var declared = game.Record<CreatureBlocksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        declared.Should().HaveCount(trades ? 1 : 0);
+        attacker.Zone.Should().Be(trades ? ZoneType.Graveyard : ZoneType.Battlefield);
+        blocker.IsPresentOnBattlefield.Should().BeTrue();
+        blocker.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(trades ? 1 : 0);
     }
 
     [Fact]

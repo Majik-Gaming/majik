@@ -205,7 +205,7 @@ public sealed record BoardObject(
     /// <summary>CR 509.1h — it is a blocked creature.</summary>
     public bool Blocked { get; init; }
 
-    /// <summary>CR 613.2b — face down on the battlefield: no copy effect shows through.</summary>
+    /// <summary>CR 406.3a, 613.2b — face down in exile or on the battlefield.</summary>
     public bool FaceDown { get; init; }
 
     /// <summary>How many counters of <paramref name="kind"/> it has.</summary>

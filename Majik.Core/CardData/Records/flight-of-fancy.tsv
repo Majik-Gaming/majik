@@ -1,0 +1,6 @@
+card	line	proved by	text
+Flight of Fancy	hash	f860bd7c2a4d112d	
+Flight of Fancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Flight of Fancy	1	family:enchant-creature(creature)	Enchant creature
+Flight of Fancy	2	family:triggered(enters;When ~ enters^ draw two cards.)	When this Aura enters, draw two cards.
+Flight of Fancy	3	family:static-bonus(enchanted flying)	Enchanted creature has flying.

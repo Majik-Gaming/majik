@@ -76,8 +76,8 @@ public sealed class CombatPolicy
             var blocker = avail.Where(Survives).OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             var attackerPayoff = TokenTriggerValue.DeathBatchPoints(att);
             if (blocker is not null && attackerPayoff > 0 && attackerPayoff > PermanentWorth.Points(att)
-                && CanKill(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
-                blocker = avail.Where(b => Survives(b) && !CanKill(b, att))
+                && KillsAttacker(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
+                blocker = avail.Where(b => Survives(b) && !KillsAttacker(b, att))
                     .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             blocker ??= ProfitableDeathTrade(avail, att, attackerPayoff, incoming);
             if (blocker == null) continue;
@@ -105,7 +105,7 @@ public sealed class CombatPolicy
         {
             var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
             if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
-                || !CanKill(attacker, blocker) || !CanKill(blocker, attacker)
+                || !KillsBlocker(attacker, blocker) || !KillsAttacker(blocker, attacker)
                 || StrikesFirst(blocker) != StrikesFirst(attacker)) continue;
 
             var gain = PermanentWorth.Points(attacker) - attackerPayoff + payoff - PermanentWorth.Points(blocker);
@@ -116,9 +116,19 @@ public sealed class CombatPolicy
         return best;
     }
 
-    private static bool CanKill(Permanent source, Permanent target) => source.CombatDamagePower() > 0
+    // CR 702.25a, 704.5f: flanking has resolved before damage is dealt, and no toughness left is no destruction.
+    private static bool KillsBlocker(Permanent attacker, Permanent blocker)
+    {
+        var toughness = BlockKeywordForecast.BlockerToughness(blocker, attacker);
+        return toughness <= 0 || CanKill(attacker, attacker.CombatDamagePower(), blocker, toughness);
+    }
+
+    private static bool KillsAttacker(Permanent blocker, Permanent attacker) =>
+        CanKill(blocker, BlockKeywordForecast.BlockerDamage(blocker, attacker), attacker, attacker.GetEffectiveToughness());
+
+    private static bool CanKill(Permanent source, int damage, Permanent target, int toughness) => damage > 0
         && !CombatAbilities.HasIndestructible(target)
-        && (CombatAbilities.HasDeathtouch(source) || source.CombatDamagePower() >= target.GetEffectiveToughness());
+        && (CombatAbilities.HasDeathtouch(source) || damage >= toughness);
 
     private static bool StrikesFirst(Permanent creature) => CombatAbilities.HasFirstStrike(creature)
         || CombatAbilities.HasDoubleStrike(creature);

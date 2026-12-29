@@ -40,6 +40,12 @@ public abstract partial record EffectDef
         public override RecipientChange? DescribeRecipientChange() => Creator is { } target
             ? new(target, Helps: true, Temporary: false) : null;
 
+        internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
+        {
+            var count = evaluate(Count);
+            return count > 0 ? new(TokenFactory.PredefinedSpec(Token), count, Tapped) : null;
+        }
+
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X;
 
         internal override bool IsVariableTokenBatch => Creator is null && !Investigate && TokenBatchCount.IsVariable(Count);

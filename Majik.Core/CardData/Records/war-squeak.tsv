@@ -1,0 +1,6 @@
+card	line	proved by	text
+War Squeak	hash	1fab39f5f157b866	
+War Squeak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+War Squeak	1	family:enchant-creature(creature)	Enchant creature
+War Squeak	2	family:triggered(enters;When ~ enters^ target creature an opponent controls can't block this turn.)	When this Aura enters, target creature an opponent controls can't block this turn.
+War Squeak	3	family:static-bonus(enchanted +1/+1 haste)	Enchanted creature gets +1/+1 and has haste.

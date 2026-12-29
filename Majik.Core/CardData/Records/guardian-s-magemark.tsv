@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guardian's Magemark	hash	e1d6de676c912810	
+Guardian's Magemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Guardian's Magemark	1	family:flash(this)	Flash
+Guardian's Magemark	2	family:enchant-creature(creature)	Enchant creature
+Guardian's Magemark	3	family:static-bonus(of creatures_you_control_that_are_enchanted +1/+1)	Creatures you control that are enchanted get +1/+1.

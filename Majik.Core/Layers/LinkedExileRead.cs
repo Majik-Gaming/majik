@@ -12,7 +12,7 @@ internal static class LinkedExileRead
         for (var i = holder.ExiledWithIt.Length - 1; i >= 0; i--)
         {
             var index = scope.View.Board.IndexOf(holder.ExiledWithIt[i]);
-            if (index >= 0 && card.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index)))
+            if (index >= 0 && card.MatchesCurrent(scope, scope.View.Board.Objects[index], scope.View.Row(index)))
                 return holder.ExiledWithIt[i];
         }
 

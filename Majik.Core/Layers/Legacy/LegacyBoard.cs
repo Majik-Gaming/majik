@@ -897,6 +897,12 @@ internal static class LegacyBoard
         {
             var owner = (card.Owner ?? holder).Ref;
             var controller = caster ?? (card.Controller ?? card.Owner ?? holder).Ref;
+            // CR 406.3a, 903.3e: the exile object has no characteristics. Keep the
+            // commander's projected spell value during a cast quotation.
+            if (zone == ZoneType.Exile && card.IsExiledFaceDown)
+                return new Captured(card, zone, owner, ObjectCharacteristics.Blank with { Controller = controller })
+                { CommanderManaValue = card.IsProjectingCastFace ? Rules.SpellManaValue.Of(card) : 0 };
+
             if (card is not Permanent permanent)
             {
                 // An instant or sorcery card: no layer effect reaches it, so its
@@ -1017,10 +1023,9 @@ internal static class LegacyBoard
                 AttackingAlone = attacking && combat!.IsAttackingAlone(permanent!),
                 BlockedAttackers = blocking ? [.. combat!.AttackerRefsBlockedBy(permanent!)] : [],
                 Commander = (Card.Controller ?? Card.Owner)?.Game?.Commanders.IsCommander(Card) == true,
-                CommanderManaValueOverride = Zone == ZoneType.Exile && Card.IsExiledFaceDown && !Card.IsProjectingCastFace
-                    ? 0 : CommanderManaValue,
+                CommanderManaValueOverride = CommanderManaValue,
                 Blocked = onBattlefield && Entry is null && permanent!.IsBlocked(),
-                FaceDown = onBattlefield && permanent!.IsFaceDown,
+                FaceDown = onBattlefield && permanent!.IsFaceDown || Zone == ZoneType.Exile && Card.IsExiledFaceDown,
             };
         }
 

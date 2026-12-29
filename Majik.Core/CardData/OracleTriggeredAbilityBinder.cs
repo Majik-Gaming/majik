@@ -1118,26 +1118,16 @@ public static class OracleTriggeredAbilityBinder
         if (m.Success)
         {
             var n = WordToInt(m.Groups["n"].Value);
-            yield return Effect.WithContext($"create {n} treasure", rc =>
-            {
-                for (var i = 0; i < n; i++)
-                {
-                    Majik.Core.Tokens.TokenFactory.CreateTreasure(rc.YouOf(controller));
-                }
-            });
+            yield return new Effect($"create {n} treasure", rc => Majik.Core.Tokens.TokenFactory.CreatePredefinedAsync(
+                Majik.Core.Tokens.PredefinedToken.Treasure, rc.YouOf(controller), n, rc, entersTapped: false));
         }
 
         m = CreateClue.Match(effectText);
         if (m.Success)
         {
             var n = WordToInt(m.Groups["n"].Value);
-            yield return Effect.WithContext($"create {n} clue", rc =>
-            {
-                for (var i = 0; i < n; i++)
-                {
-                    Majik.Core.Primitives.Fx.Investigate(rc.YouOf(controller));
-                }
-            });
+            yield return new Effect($"create {n} clue", rc => Majik.Core.Tokens.TokenFactory.CreatePredefinedAsync(
+                Majik.Core.Tokens.PredefinedToken.Clue, rc.YouOf(controller), n, rc, entersTapped: false));
         }
 
         m = Incubate.Match(effectText);

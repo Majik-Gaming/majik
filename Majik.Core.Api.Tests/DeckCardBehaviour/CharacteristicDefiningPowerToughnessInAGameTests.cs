@@ -86,6 +86,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),
             ["Tishana, Voice of Thunder"] = ((0, 0), (1, 1), (0, 0)),
             ["Psychosis Crawler"] = ((0, 0), (1, 1), (0, 0)),
+            ["Queen Allenal of Ruadach"] = ((4, 4), (3, 3), (3, 3)),
             ["Sylvan Yeti"] = ((0, 4), (1, 4), (0, 4)),
             ["Terravore"] = ((1, 1), (1, 1), (1, 1)),
             ["Adeline, Resplendent Cathar"] = ((4, 4), (3, 4), (3, 4)),

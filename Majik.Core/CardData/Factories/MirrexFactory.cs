@@ -1,8 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -196,29 +194,7 @@ public static class MirrexFactory
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(controller);
 
-        var spec = new TokenFactory.TokenSpec(
-            Power: TokenPower,
-            Toughness: TokenToughness,
-            Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Mite },
-            Keywords: null,
-            Colors: System.Array.Empty<ManaColor>());
-
-        var token = TokenFactory.CreateOnBattlefield(spec, controller, zones);
-
-        // CR 111.1 — the Mite is an artifact creature. TokenFactory mints a
-        // Creature shell; stamp Artifact additively so it reports both types
-        // (same multi-type pattern as Servo Schematic's Servo).
-        token.AddCardType(CardType.Artifact);
-
-        // toxic 1 (CR 702.180) — parameterised keyword marker; combat poison
-        // semantics are handled by the damage system per KeywordRegistry.
-        token.AddAbility(new KeywordAbility("toxic", token, controller, arg: TokenToxic));
-
-        // "This token can't block." — recorded as a "CantBlock" marker (CR 509.1a)
-        // and enforced at block declaration by CombatValidator via
-        // CombatAbilities.HasCantBlock.
-        token.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, token, controller));
-
-        return token;
+        var spec = TokenFactory.MiteSpec(TokenPower, TokenToughness, TokenToxic, cantBlock: true);
+        return TokenFactory.CreateOnBattlefield(spec, controller, zones);
     }
 }

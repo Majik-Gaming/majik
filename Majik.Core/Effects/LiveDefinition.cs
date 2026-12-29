@@ -26,7 +26,7 @@ internal static class LiveDefinition
     public static bool Picks(Selector selector, in LiveScope scope, Permanent permanent,
         DeclarationAnswers.Counts? counts = null) => selector switch
     {
-        SourceSelector source => ReferenceEquals(permanent, scope.Source) && Matches(source.Filter, scope, permanent, counts),
+        SourceSelector source => ReferenceEquals(permanent, scope.Source) && MatchesCard(source.Filter, scope, permanent, counts),
         AttachedToSelector attached =>
             ReferenceEquals(scope.HostOfSource, permanent) && Matches(attached.Filter, scope, permanent),
         ZoneSelector zone => permanent.Zone == zone.Zone && Matches(zone.Filter, scope, permanent),
@@ -162,7 +162,13 @@ internal static class LiveDefinition
         _ => false,
     };
 
-    public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => Matches(filter, scope, obj, null);
+    public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => MatchesCard(filter, scope, obj, null);
+
+    private static bool MatchesCard(ObjectFilter filter, in LiveScope scope, Card obj, DeclarationAnswers.Counts? counts) =>
+        obj.IsExiledFaceDown && !ReferenceEquals(scope.ProposedSpell, obj) && !ReferenceEquals(scope.Entering, obj)
+            ? filter.MatchesFaceDownExile((scope, obj, counts), static (test, state) =>
+                Matches(test, state.scope, state.obj, state.counts))
+            : Matches(filter, scope, obj, counts);
 
     // CR 607.2a: a card the permanent's linked ability exiled that is still there.
     private static bool ExiledWithIt(Permanent holder, ObjectFilter card, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
@@ -174,7 +180,7 @@ internal static class LiveDefinition
     {
         var exiled = holder.ExiledWithActiveAbilities();
         for (var i = exiled.Count - 1; i >= 0; i--)
-            if (Matches(card, scope, (Card)exiled[i], counts)) return (Card)exiled[i];
+            if (MatchesCard(card, scope, (Card)exiled[i], counts)) return (Card)exiled[i];
         return null;
     }
 
@@ -349,7 +355,7 @@ internal static class LiveDefinition
             DistinctNamesAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
-        Quantity.OfLastExiled q => scope.Source is { } holder && LastExiled(holder, q.Card, scope) is Permanent last
+        Quantity.OfLastExiled q => scope.Source is { } holder && LastExiled(holder, q.Card, scope) is Permanent { IsExiledFaceDown: false } last
             ? q.Toughness ? last.GetEffectiveToughness() : last.GetEffectivePower() : 0,
         Quantity.BandedByCounters q => q.At(scope.Source?.Counters.Count(q.Kind) ?? 0),
         _ => throw Refused(quantity),
@@ -501,7 +507,8 @@ internal static class LiveDefinition
         switch (change)
         {
             case TypeChange.LastExiledCreatureTypes linked when source is not null:
-                if (LastExiled(source, linked.Card, new LiveScope(source, source.Controller, null)) is not { } last) break;
+                if (LastExiled(source, linked.Card, new LiveScope(source, source.Controller, null)) is not { IsExiledFaceDown: false } last)
+                    break;
                 chars.Subtypes.ExceptWith(CreatureTypes.AllSubtypes);
                 chars.Subtypes.UnionWith(CurrentCharacteristics.Subtypes(last).Where(CreatureTypes.IsCreatureType));
                 chars.Subtypes.Add(linked.Keeps);
@@ -565,8 +572,6 @@ internal static class LiveDefinition
                 if (cards[i] is Card card && (selector.Zone != ZoneType.Graveyard || card is not Permanent { IsToken: true })
                     && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
                     && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
-                    // CR 406.3a: a card exiled face down has no characteristics, and every printed count of exiled cards names a kind.
-                    && !card.IsExiledFaceDown
                     && Matches(selector.Filter, scope, card)) count++;
         }
         return count;
@@ -629,7 +634,7 @@ internal static class LiveDefinition
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
             {
-                if (cards[i] is not Card card || !Matches(selector.Filter, scope, card)) continue;
+                if (cards[i] is not Card { IsExiledFaceDown: false } card || !Matches(selector.Filter, scope, card)) continue;
                 var bit = 1;
                 foreach (var type in BasicLandManaColors.Types)
                 {

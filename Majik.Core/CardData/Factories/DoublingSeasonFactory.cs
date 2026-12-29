@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -21,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Two independent CR 614 replacements:
 ///
-/// 1. <b>Token half</b> — <see cref="TokenDoublerReplacement"/> gated
+/// 1. <b>Token half</b> — <see cref="TokenCreationReplacementDef"/> gated
 ///    on controller-match. Identical wiring to Parallel Lives /
 ///    Anointed Procession; the three doublers stack multiplicatively
 ///    via CR 616.1c per-effect dedup.
@@ -79,10 +80,11 @@ public static class DoublingSeasonFactory
 
         if (replacements != null)
         {
-            // Token half — CR 111.10 / "creates twice that many".
-            replacements.Register<TokenCreationIntent>(new TokenDoublerReplacement(
-                intent => abilitySource.IsPresentOnBattlefield
-                          && ReferenceEquals(intent.Controller, abilitySource.Controller ?? owner), source: card));
+            // CR 614.16: this line uses the same replacement as other token multipliers.
+            var tokenLine = new FrameBuildContext.StaticAbility();
+            card.AddAbility(tokenLine);
+            replacements.Register<TokenCreationIntent>(new ModifyTokenCreation(card, tokenLine,
+                new TokenCreationReplacementDef(TokenCreationWording.EffectUnderYourControl, Multiplier: 2)));
 
             // Counter half — CR 121.2 / "puts twice that many of those
             // counters on that permanent instead". Gated on the target's

@@ -802,8 +802,6 @@ Worldspine Wurm	ZoneService	Factory:owner/name/args	-	-
 Wrenn and Realmbreaker	ZoneService	Factory:owner/name/args	-	-
 Writhing Chrysalis	TriggerManager	Factory:owner/name/args	EldraziRamp	-
 Writhing Chrysalis	ZoneService	Factory:owner/name/args	EldraziRamp	-
-Wurmcoil Engine	TriggerManager	Factory:owner/name/args	EldraziTron	-
-Wurmcoil Engine	ZoneService	Factory:owner/name/args	EldraziTron	-
 Yavimaya Elder	TriggerManager	Factory:effects	-	-
 Yorion, Sky Nomad	TriggerManager	Factory:owner/name/args	-	-
 Yorion, Sky Nomad	ZoneService	Factory:owner/name/args	-	-

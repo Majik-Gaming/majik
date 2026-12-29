@@ -168,14 +168,9 @@ public static class WhirlerVirtuosoFactory
                     Toughness: ThopterToughness,
                     Subtypes: new[] { CardSubtype.Thopter },
                     Keywords: new[] { "Flying" },
-                    Colors: Array.Empty<ManaColor>());
+                    Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
-                var token = TokenFactory.CreateOnBattlefield(spec, controller);
-
-                // CR 111.1 — Thopter tokens are artifact creatures. The
-                // TokenFactory shell only stamps Creature; layer Artifact
-                // on additively (mirrors Animation Module's Servo).
-                token.AddCardType(CardType.Artifact);
+                TokenFactory.CreateOnBattlefield(spec, controller);
                 return ValueTask.CompletedTask;
             });
 

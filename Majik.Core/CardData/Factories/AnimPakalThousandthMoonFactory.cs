@@ -190,14 +190,10 @@ public static class AnimPakalThousandthMoonFactory
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Gnome },
             Keywords: null,
-            Colors: Array.Empty<ManaColor>());
+            Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
         // CR 508.4 — the Gnomes enter tapped and attacking (never declared, so
         // they do not re-trigger this ability).
-        var tokens = await EntersAttacking.CreateTokensAsync(ctx, controller, spec, x).ConfigureAwait(false);
-
-        // CR 111.1 — additively stamp Artifact so the token reports Artifact +
-        // Creature — Gnome (same shape as Pia and Kiran Nalaar's Thopters).
-        foreach (var token in tokens) token.AddCardType(CardType.Artifact);
+        await EntersAttacking.CreateTokensAsync(ctx, controller, spec, x).ConfigureAwait(false);
     }
 }

@@ -33,7 +33,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - ETB effect draws 1 card from a stocked library; stamps loss flag on empty.
 ///   - Layer 7a CDA power = count of instant+sorcery cards the controller owns
 ///     across their own exile + graveyard; toughness stays fixed at 4.
-///   - CountInstantsAndSorceries pure helper.
 /// </summary>
 [Trait("Color", "M")]
 public class CracklingDrakeFactoryTests
@@ -142,38 +141,6 @@ public class CracklingDrakeFactoryTests
         alice.Zones.Hand.GetCards().Should().BeEmpty();
         alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
             "CR 704.5b — drawing from an empty library stamps the loss flag");
-    }
-
-    // -----------------------------------------------------------------------
-    // CountInstantsAndSorceries pure helper
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void CountInstantsAndSorceries_CountsInstantsAndSorceriesOwnedByController()
-    {
-        var cards = new ICard[]
-        {
-            MakeInstant("Bolt", _alice),
-            MakeSorcery("Divination", _alice),
-            new Creature("Bear", "{1}{G}", 2, 2),  // not instant/sorcery — excluded
-        };
-        ((Card)cards[2]).SetOwner(_alice);
-
-        CracklingDrakeFactory.CountInstantsAndSorceries(cards, _alice).Should().Be(2);
-    }
-
-    [Fact]
-    public void CountInstantsAndSorceries_ExcludesCardsOwnedByOtherPlayers()
-    {
-        var bob = new Player("Bob", 20);
-        var cards = new ICard[]
-        {
-            MakeInstant("Mine", _alice),
-            MakeInstant("Bobs", bob),   // "you own" — excluded
-        };
-
-        CracklingDrakeFactory.CountInstantsAndSorceries(cards, _alice).Should().Be(1,
-            "only instant/sorcery cards the controller OWNS count (CR 109.5 'you')");
     }
 
     // -----------------------------------------------------------------------
