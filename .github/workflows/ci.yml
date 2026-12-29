@@ -864,8 +864,10 @@ jobs:
           # The Core guards in two legs, by test time. As one they took up to
           # 21 of 25 min (2026-12-29) and were the last job of nearly every run,
           # 6 min behind the next, so they decided how long a pull request waits.
+          # The cards leg took 11m53s through the guard step. Allow twice
+          # that time plus the two minutes reserved for cleanup.
           - leg: guards-core-cards
-            limit: 20
+            limit: 26
             build: Majik.Core.Tests/Majik.Core.Tests.csproj
             guards: --project Majik.Core.Tests --shard definitions,card-data,payment-search
           - leg: guards-core-engine
