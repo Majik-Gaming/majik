@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloak and Phaser	hash	dae2c83468bd78ec	
+Cloak and Phaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{U} Sorcery
+Cloak and Phaser	1	family:own-spell-cost(Strange new worlds — This spell costs {X} less to cast^ where X is the number of differently named lands you control.)	Strange new worlds — This spell costs {X} less to cast, where X is the number of differently named lands you control.
+Cloak and Phaser	2	family:ordered-steps-spell(create two 2/2 black Romulan creature tokens. Draw two cards; then discard a card)	Create two 2/2 black Romulan creature tokens. Draw two cards, then discard a card.

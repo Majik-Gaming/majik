@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bone Picker	hash	5937167e85f52735	
+Bone Picker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Bird 3/2
+Bone Picker	1	family:own-spell-cost(This spell costs {3} less to cast if a creature died this turn.)	This spell costs {3} less to cast if a creature died this turn.
+Bone Picker	2	family:combat-keyword(flying;deathtouch)	Flying, deathtouch

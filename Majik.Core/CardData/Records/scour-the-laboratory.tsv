@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scour the Laboratory	hash	96994cc042b2e862	
+Scour the Laboratory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Scour the Laboratory	1	family:own-spell-cost(Delirium — This spell costs {2} less to cast if there are four or more card types among cards in your graveyard.)	Delirium — This spell costs {2} less to cast if there are four or more card types among cards in your graveyard.
+Scour the Laboratory	2	family:draw-cards(3)	Draw three cards.

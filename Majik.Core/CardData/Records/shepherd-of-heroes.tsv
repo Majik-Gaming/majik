@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shepherd of Heroes	hash	9808d71275e121ce	
+Shepherd of Heroes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel Cleric 3/4
+Shepherd of Heroes	1	family:combat-keyword(flying)	Flying
+Shepherd of Heroes	2	family:triggered(watched-event;When ~ enters^ you gain 2 life for each creature in your party.)	When this creature enters, you gain 2 life for each creature in your party.

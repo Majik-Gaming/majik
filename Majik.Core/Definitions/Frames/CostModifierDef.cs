@@ -32,6 +32,9 @@ public sealed record CostModifierDef(
     /// <see cref="Generic"/> is.</summary>
     public CostPips Pips { get; init; }
 
+    public QuantityDef? Quantity { get; init; }
+    public ConditionDef? Requirement { get; init; }
+
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
 
@@ -47,8 +50,17 @@ public sealed record CostModifierDef(
     {
         ArgumentOutOfRangeException.ThrowIfNegative(Generic);
         if (Pips == default) ArgumentOutOfRangeException.ThrowIfZero(Generic);
-        // Only a spell's own reduction takes coloured symbols off (CR 118.7).
-        if ((Pips != default && Lifetime != ModifierLifetime.ThisSpell)
+        if (Lifetime == ModifierLifetime.ThisSpell && Caster == AffectedCaster.Controller
+            && Condition == CostCondition.Always && Filter is null && Amount is null
+            && (Quantity is null || Quantity.CanReadForPlayer)
+            && (Requirement is null || Requirement.AsksOnlyPlayers))
+        {
+            context.Add(new CostModifierAbility(this));
+            return;
+        }
+
+        // Coloured modifiers and player-scoped operands belong to the spell itself (CR 118.7).
+        if (Quantity is not null || Requirement is not null || (Pips != default && Lifetime != ModifierLifetime.ThisSpell)
             || (Lifetime, Caster, Condition, Operation, Filter, Amount) is not
             ((ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, null, null)
             or (ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.Always, CostOperation.Increase, null, CostAmount.SpellsCast)

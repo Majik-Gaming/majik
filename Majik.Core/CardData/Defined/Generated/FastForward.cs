@@ -13,7 +13,7 @@ public static partial class FastForward
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{4}{R}")
         .WithAbility(new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always,
-                CostOperation.Reduce, 1, Amount: new CostAmount.OpponentsAttackedThisTurn()))
+                CostOperation.Reduce, 1) { Quantity = new QuantityDef.OpponentsAttackedThisTurn() })
         .Spell(static _ => { },
             new EffectDef.Goad(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls))), DurationDef.UntilYourNextTurn));
 }

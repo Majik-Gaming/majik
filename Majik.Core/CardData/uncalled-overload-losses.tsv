@@ -64,4 +64,3 @@ Warden of the Inner Sky	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Wedding Announcement // Wedding Festivity	handler:CreatureAttacksEvent | handler:TurnStartedEvent
 Winter Orb	handler:CardMovedEvent
 Witchbane Orb	handler:CardMovedEvent
-Witchstalker Frenzy	handler:CreatureAttacksEvent | handler:TurnStartedEvent

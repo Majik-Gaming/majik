@@ -297,6 +297,9 @@ internal static class SecondEffectReads
                     Add("source/power damage", "zone identity", ReadTime.Resolve);
                     Add("source/power damage", "damage prevention", ReadTime.Resolve);
                     return;
+                case QuantityDef.OpponentsAttackedThisTurn when role == "spell/cost filter":
+                    Add("spell/cost history", "distinct opponents attacked", ReadTime.Pay);
+                    return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;

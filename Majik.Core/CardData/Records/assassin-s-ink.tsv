@@ -1,0 +1,5 @@
+card	line	proved by	text
+Assassin's Ink	hash	349d164833bad57e	
+Assassin's Ink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Assassin's Ink	1	family:own-spell-cost(This spell costs {1} less to cast if you control an artifact and {1} less to cast if you control an enchantment.)	This spell costs {1} less to cast if you control an artifact and {1} less to cast if you control an enchantment.
+Assassin's Ink	2	family:destroy-target(creature or planeswalker)	Destroy target creature or planeswalker.

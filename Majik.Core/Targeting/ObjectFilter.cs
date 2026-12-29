@@ -896,6 +896,12 @@ public abstract record ObjectFilter
 
     internal sealed record AnOpponentWasDealtAtLeast(int AtLeast) : LiveOnly;
 
+    internal sealed record AnyOpponentWith(ObjectFilter Condition) : LiveOnly;
+
+    internal sealed record LivePlayerCountAtLeast(QuantityDef.TurnCount Count, int Minimum) : LiveOnly;
+
+    internal sealed record LiveLifeGainedAtLeast(int Minimum) : LiveOnly;
+
     internal sealed record YouDeclaredAtLeastAttackers(int AtLeast) : LiveOnly;
 
     internal sealed record AnyOnTheBattlefield(ObjectFilter Matching) : ObjectFilter

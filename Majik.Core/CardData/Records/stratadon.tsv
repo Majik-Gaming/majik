@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stratadon	hash	4184905649b615e5	
+Stratadon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{10} Artifact Creature — Beast 5/5
+Stratadon	1	family:own-spell-cost(Domain — This spell costs {1} less to cast for each basic land type among lands you control.)	Domain — This spell costs {1} less to cast for each basic land type among lands you control.
+Stratadon	2	family:combat-keyword(trample)	Trample

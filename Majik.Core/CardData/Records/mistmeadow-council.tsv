@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mistmeadow Council	hash	a1496155781d9d51	
+Mistmeadow Council	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Kithkin Advisor 4/3
+Mistmeadow Council	1	family:own-spell-cost(This spell costs {1} less to cast if you control a Kithkin.)	This spell costs {1} less to cast if you control a Kithkin.
+Mistmeadow Council	2	family:enters-draw(1)	When this creature enters, draw a card.

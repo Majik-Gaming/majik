@@ -12,8 +12,7 @@ public static partial class WizardsLightning
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{R}")
         .WithAbility(new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always,
-                CostOperation.Reduce, 2, Amount: new CostZoneAmount(CostZoneScope.Own,
-                    CostZoneMeasure.Count, new CostSpellFilter.Subtype(CardSubtype.Wizard), AtLeast: 1)))
+                CostOperation.Reduce, 2) { Requirement = new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Wizard)) })
         .Spell(static targets => targets.Target(TargetSpec.AnyTarget()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(3)));
 }
