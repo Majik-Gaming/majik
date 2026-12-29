@@ -164,7 +164,7 @@ public abstract partial record EffectDef
             var mana = _mana ?? ManaCost.Zero;
             var offer = Otherwise is IUnpaidArm consequence
                 ? consequence.OfferToAvoid(payer, mana, other, context)
-                : PaymentOffer.MayPay(payer, mana, source, Then!.OptionalQuestion([]), IntentNow(context, probe), other)
+                : PaymentOffer.MayPay(payer, mana, source, Then!.OptionalQuestion([]), IntentNow(context, payer, probe), other)
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),
@@ -206,9 +206,8 @@ public abstract partial record EffectDef
 
         // What the bot is told the payment buys now: nothing when the instruction can no longer do anything, or would only
         // harm its own permanent or help another player's, or would draw from a library too short (CR 704.5b).
-        private BotIntent IntentNow(EffectContext context, LibraryTakeProbe? probe)
+        private BotIntent IntentNow(EffectContext context, Player payer, LibraryTakeProbe? probe)
         {
-            var payer = context.Controller;
             var then = Then!;
             // A payment is optional, so it forces no draw. At the offer judge the whole instruction,
             // including joined steps, before volunteering for a loss (CR 704.5a-b).

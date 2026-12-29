@@ -19,6 +19,27 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class TargetSpecSourceTests
 {
     [Fact]
+    public void ACreatureInAnyGraveyardIsAcceptedAtTheReanimationAurasTargetSlot()
+    {
+        var target = new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Is(CardType.Creature)),
+            1, 1, TargetRules.None) { Description = ReanimationAuraFamily.ReturnTarget };
+        var targets = Seq.Of(target);
+        var when = new TriggerDef.EntersSelf();
+        var reanimate = new TriggeredAbilityDef(when, new EffectDef.ReanimateAndAttach(TargetSlot: 0), targets);
+        Assert.Same(target, reanimate.Targets[0]);
+
+        EffectDef[] unrelated =
+        [
+            new EffectDef.ReturnCardFromGraveyard(0),
+            new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()),
+            new EffectDef.Exile(new Affected.Target(0)),
+            new EffectDef.ReanimateAndAttach(TargetSlot: 1),
+        ];
+        Assert.All(unrelated, effect => Assert.Throws<ArgumentException>(
+            () => new TriggeredAbilityDef(when, effect, targets)));
+    }
+
+    [Fact]
     public void StackAbilityTargetsRoundTripAsTypedKinds()
     {
         (string Words, StackObjectKind Kind)[] shapes =

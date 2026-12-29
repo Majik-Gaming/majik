@@ -1,7 +1,11 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -35,12 +39,19 @@ internal static class CopyReadings
             .Where(effect => ReferenceEquals(effect.Anchor, copy) && effect.Layer == Layer.Abilities && effect.IsLive())
             .Select(effect => (object?)effect.Grant?.Ability.Def));
 
-    /// <summary>The effects on the rules (CR 613.11) the copy has, live and anchored on it: the definition of each.</summary>
-    internal static readonly CopyReading LiveRuleEffects = new("its live effects on the rules",
+    /// <summary>The copy's own rules effects (CR 613.11). An attachment rule waits while its
+    /// legal graveyard host is absent from the battlefield (CR 303.4, 611.3).</summary>
+    internal static readonly CopyReading LiveRuleEffects = new("its bound effects on the rules",
         (copy, face) => copy.ActiveEffects!.RegisteredEffects
-            .Where(effect => effect.Layer == Layer.Rules && effect.IsLive())
+            .Where(effect => effect.Layer == Layer.Rules && ObservesRule(effect, copy))
             .OfType<IDefinedEffect>()
             .Where(effect => ReferenceEquals(effect.Anchor, copy)
                 && !face.Abilities.OfType<AbilityDef.Static>().Any(fixedAbility => effect.Def.Equals(fixedAbility.Effect)))
             .Select(effect => (object?)effect.Def));
+
+    private static bool ObservesRule(ContinuousEffect effect, Permanent copy) =>
+        effect is DefinedStaticEffect { Def.Affects: AttachedToSelector }
+        && copy.AttachedTo is { Zone: ZoneType.Graveyard } graveyardHost && AuraEnchant.CanEnchant(copy, graveyardHost)
+            ? copy.IsPresentOnBattlefield && effect.HasCurrentObjectsAndAbility() && !effect.IsLive()
+            : effect.IsLive();
 }
