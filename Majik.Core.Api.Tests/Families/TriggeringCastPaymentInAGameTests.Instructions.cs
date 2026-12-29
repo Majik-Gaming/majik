@@ -38,7 +38,7 @@ public sealed partial class TriggeringCastPaymentInAGameTests
             [0, 0, 0, 3, 0, 0]),
         "Treasures" => (new EffectDef.CreatePredefinedTokens(Paid, PredefinedToken.Treasure), [0, 0, 0, 3, 0, 0]),
         "each player draws" => (new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Each), Paid), [0, 0, 0, 0, 3, 0]),
-        "mill" => (new EffectDef.Mill(Millers.You, Paid), [0, 0, 0, 0, 0, 3]),
+        "mill" => (new EffectDef.Mill(new Drawers.You(), Paid), [0, 0, 0, 0, 0, 3]),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such instruction."),
     };
 

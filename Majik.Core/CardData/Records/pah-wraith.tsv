@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pah-Wraith	hash	af308fc1bba27ff5	
+Pah-Wraith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Wraith 4/4
+Pah-Wraith	1	family:combat-keyword(first strike;haste)	First strike, haste
+Pah-Wraith	2	family:triggered(watched-event;Strange new worlds — Whenever ~ attacks^ creatures you control get +X/+0 until end of turn^ where X is the number of differently named lands you control.)	Strange new worlds — Whenever this creature attacks, creatures you control get +X/+0 until end of turn, where X is the number of differently named lands you control.

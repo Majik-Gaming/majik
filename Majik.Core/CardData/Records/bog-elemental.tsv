@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog Elemental	hash	c700a4f773df96e6	
+Bog Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Elemental 5/4
+Bog Elemental	1	family:intrinsic-color-protection(white)	Protection from white
+Bog Elemental	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you sacrifice a land.)	At the beginning of your upkeep, sacrifice this creature unless you sacrifice a land.

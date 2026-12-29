@@ -1,0 +1,4 @@
+card	line	proved by	text
+Furnace Scamp	hash	9934475ae79b0a0a	
+Furnace Scamp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Phyrexian Beast 1/1
+Furnace Scamp	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may sacrifice it. If you do^ ~ deals 3 damage to that player.)	Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player.

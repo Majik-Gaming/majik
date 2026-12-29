@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thing from the Deep	hash	76e5bf756fc7a21e	
+Thing from the Deep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U}{U} Creature — Leviathan 9/9
+Thing from the Deep	1	family:triggered(watched-event;Whenever ~ attacks^ sacrifice it unless you sacrifice an Island.)	Whenever this creature attacks, sacrifice it unless you sacrifice an Island.

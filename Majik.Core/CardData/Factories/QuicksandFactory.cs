@@ -28,8 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// targeted "{T}, Sacrifice this land: Target attacking creature without flying
 /// gets -1/-2 until end of turn" activated ability is hand-attached on top
 /// because the data-driven <see cref="CardDefinitionFactory"/> does not yet
-/// express a sacrifice-cost / attacker-targeted pump effect (same posture as
-/// <see cref="NephaliaDrownyardFactory"/>'s hand-rolled targeted mill).
+/// express a sacrifice-cost / attacker-targeted pump effect.
 ///
 /// ## Implemented (v1)
 ///

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strength from the Fallen	hash	bebe65e2361de99f	
+Strength from the Fallen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Strength from the Fallen	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ target creature gets +X/+X until end of turn^ where X is the number of creature cards in your graveyard.)	Constellation — Whenever this enchantment or another enchantment you control enters, target creature gets +X/+X until end of turn, where X is the number of creature cards in your graveyard.

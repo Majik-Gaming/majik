@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mutilate	hash	6a6246c08b696958	
+Mutilate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Mutilate	1	family:spell-instruction(turn-change;all creatures get -1/-1 until end of turn for each Swamp you control)	All creatures get -1/-1 until end of turn for each Swamp you control.

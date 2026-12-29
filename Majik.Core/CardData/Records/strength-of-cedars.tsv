@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strength of Cedars	hash	9544d6037316ffbd	
+Strength of Cedars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Instant — Arcane
+Strength of Cedars	1	family:spell-instruction(turn-change;target creature gets +X/+X until end of turn%2C where X is the number of lands you control)	Target creature gets +X/+X until end of turn, where X is the number of lands you control.

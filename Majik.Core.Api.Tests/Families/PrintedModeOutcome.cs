@@ -192,6 +192,7 @@ internal sealed partial class PrintedModeOutcome
 
     private void Step(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
+        var countedBoost = CountedBoostWords.Of(words);
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (FollowOpponentSacrifice(words)) return;
         if (FollowGroupTap(words, picks, offered, ref slot)) return;
@@ -332,7 +333,7 @@ internal sealed partial class PrintedModeOutcome
                 else _life[(Player)at] -= amount;
             }
         }
-        else if (Pump().Match(words) is { Success: true } pump)
+        else if (Pump().Match(countedBoost?.FixedWords ?? words) is { Success: true } pump)
         {
             var who = pump.Groups["who"].Value;
             who = char.ToLowerInvariant(who[0]) + who[1..];
@@ -357,8 +358,14 @@ internal sealed partial class PrintedModeOutcome
             {
                 if (pump.Groups["p"].Success)
                 {
-                    row.Power += Number(pump.Groups["p"].Value);
-                    row.Toughness += Number(pump.Groups["t"].Value);
+                    var amount = countedBoost?.Noun switch
+                    {
+                        null => 1,
+                        "creatures you control" => Battlefield("creature you control").Count,
+                        _ => throw new InvalidOperationException($"No modal board count for '{countedBoost.Noun}'."),
+                    };
+                    row.Power += Number(pump.Groups["p"].Value) * amount;
+                    row.Toughness += Number(pump.Groups["t"].Value) * amount;
                 }
 
                 row.Keywords = [.. row.Keywords.Union(keywords)];

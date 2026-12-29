@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wedding Security	hash	dad4af2eacf2335a	
+Wedding Security	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Soldier 4/4
+Wedding Security	1	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice a Blood token. If you do^ put a +1/+1 counter on ~ and draw a card.)	Whenever this creature attacks, you may sacrifice a Blood token. If you do, put a +1/+1 counter on this creature and draw a card.

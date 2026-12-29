@@ -8,6 +8,8 @@ internal static class KeepPermanentPolicy
     internal static bool ShouldPay(PaymentOffer offer, int mana, int discards, int hand, bool hasOther)
     {
         if (offer.AtStake is not ICard permanent) return false;
+        if (mana == 0 && permanent is Permanent kept && offer.OtherCosts is [Costs.SacrificeFilteredCost { Resolving: true } price])
+            return SacrificeTradePolicy.KeepsPermanent(offer.Payer, kept, price);
         var value = PaymentOfferPolicy.ManaValue(permanent);
         if (discards > 0 && discards == offer.OtherCosts.Count)
             return hand >= discards && mana <= value + 1;

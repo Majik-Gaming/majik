@@ -21,20 +21,24 @@ internal sealed partial record InstructionGame
     internal bool ChangesThisTurn => IsTurnChange(Words);
 
     internal static InstructionGame? ReadActivation(string words) => Read(words)
-        ?? (IsSourceUntap(words) || IsTurnChange(words) ? new InstructionGame(words) : null);
+        ?? (IsSourceUntap(words) || IsTurnChange(words)
+            || MillInstructionGame.Read(words) is { Subject: "target player" or "target opponent" or "each opponent" }
+            ? new InstructionGame(words) : null);
 
-    private static bool IsTurnChange(string words) => words.EndsWith(Unblockable, StringComparison.Ordinal)
+    private static bool IsTurnChange(string words) => CountedBoostWords.Of(words) is not null || words.EndsWith(Unblockable, StringComparison.Ordinal)
         || (words.StartsWith(DurationFirst, StringComparison.Ordinal) || words.EndsWith(DurationLast, StringComparison.Ordinal))
             && (words.Contains(" get", StringComparison.Ordinal) || words.Contains(" gain", StringComparison.Ordinal));
 
     internal ActivationTurnChangeBoard TurnChangeBoard(TestGame game, Player you, Permanent source)
     {
-        var words = Words.StartsWith(DurationFirst, StringComparison.Ordinal) ? Words[DurationFirst.Length..] + DurationLast : Words;
+        var counted = CountedBoostWords.Of(Words);
+        var printed = counted?.FixedWords ?? Words;
+        var words = printed.StartsWith(DurationFirst, StringComparison.Ordinal) ? printed[DurationFirst.Length..] + DurationLast : printed;
         var forbidBlocks = words.EndsWith(Unblockable, StringComparison.Ordinal);
         var split = words.IndexOf(forbidBlocks ? Unblockable : words.Contains(" get", StringComparison.Ordinal) ? " get" : " gain",
             StringComparison.Ordinal);
         var subject = words[..split];
-        return new ActivationTurnChangeBoard(game, you, source, subject, TurnChangeWords.Of(words), forbidBlocks);
+        return new ActivationTurnChangeBoard(game, you, source, subject, TurnChangeWords.Of(words), forbidBlocks, counted);
     }
 }
 
@@ -47,15 +51,18 @@ internal sealed class ActivationTurnChangeBoard
     private readonly string _subject;
     private readonly TurnChangeWords _change;
     private readonly bool _forbidBlocks;
+    private readonly CountedBoostWords? _counted;
     private readonly Affected? _subjectWithoutTargets;
     private readonly TargetSpec? _target;
     private readonly Permanent? _attachedHost;
     private readonly ObjectRef _sourceRef;
 
     internal ActivationTurnChangeBoard(TestGame game, Player you, Permanent source, string subject,
-        TurnChangeWords change, bool forbidBlocks)
+        TurnChangeWords change, bool forbidBlocks, CountedBoostWords? counted)
     {
         (_game, _you, _source, _subject, _change, _forbidBlocks) = (game, you, source, subject, change, forbidBlocks);
+        _counted = counted;
+        counted?.Arrange(game);
         _sourceRef = source.Ref;
         _attachedHost = source.AttachedTo;
         var foe = InstructionGame.Opponent(game, you);
@@ -134,8 +141,9 @@ internal sealed class ActivationTurnChangeBoard
             _ => Choices.Contains(card) && legal.Contains(card),
         };
 
+        var change = _counted?.Change(_game, _you, _source) ?? _change;
         var board = Battlefield().Select(card => (Card: card, card.Ref, Named: Named(card), Toughness: card.GetEffectiveToughness(),
-            Check: _change.Watch(card), Unblockable: _game.Services.Effects.HasRestriction(card, CombatRestriction.CannotBeBlocked))).ToArray();
+            Check: change.Watch(card), Unblockable: _game.Services.Effects.HasRestriction(card, CombatRestriction.CannotBeBlocked))).ToArray();
         if (sourcePresent && !HasTargets) Assert.True(board.Any(entry => entry.Named), _subject);
         return times =>
         {
@@ -145,7 +153,7 @@ internal sealed class ActivationTurnChangeBoard
                 var applications = entry.Named && !(sourceLeft && _subject.Contains("blocking this creature", StringComparison.Ordinal))
                     ? times : 0;
                 var present = entry.Card.IsPresentOnBattlefield && entry.Card.Ref == entry.Ref;
-                if (applications > 0 && entry.Toughness > 0 && entry.Toughness + applications * _change.Toughness <= 0)
+                if (applications > 0 && entry.Toughness > 0 && entry.Toughness + applications * change.Toughness <= 0)
                     Assert.False(present);
                 if (!present) continue;
                 entry.Check(applications);

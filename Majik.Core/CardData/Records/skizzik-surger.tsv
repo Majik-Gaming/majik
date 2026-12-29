@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skizzik Surger	hash	2830c60841e34370	
+Skizzik Surger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Elemental 6/4
+Skizzik Surger	1	family:combat-keyword(haste)	Haste
+Skizzik Surger	2	family:echo(Sacrifice two lands)	Echo—Sacrifice two lands.

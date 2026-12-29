@@ -1,8 +1,0 @@
-{
-  "name": "Springbloom Druid",
-  "types": ["Creature"],
-  "subtypes": ["Elf", "Druid"],
-  "manaCost": "{2}{G}",
-  "power": 1,
-  "toughness": 1
-}

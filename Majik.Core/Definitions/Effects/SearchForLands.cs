@@ -73,6 +73,9 @@ public abstract partial record EffectDef
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Players.Agents.SearchWorth.Gain(game.Self, this);
 
+        internal override int? ResolutionTradeValue(EffectContext context) =>
+            Players.Agents.SearchWorth.Gain(context.Controller, this);
+
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             targets.Count == 0 ? LandSearchEffectFamily.Print(this) : null;
 

@@ -883,7 +883,7 @@ internal sealed partial class SimpleActivationGame
             }
             var scried = yours && _printed.Scry > 0 ? Math.Min(seen ?? _printed.Scry, before.Length) : 0;
             var surveilled = yours && _printed.Surveil > 0 ? Math.Min(seen ?? _printed.Surveil, before.Length) : 0;
-            var milled = yours || _printed.EachPlayerMills ? Math.Min(_printed.Mill, before.Length) : 0;
+            var milled = MillInstructionGame.ActivationCount(_printed, seat, _you, _instructionTarget as Player, before.Length);
             var instructionCards = ReferenceEquals(seat, _instructionPlayer ?? _you)
                 && _printed.SharedInstruction?.Keyword is { } action ? action.Game.LibraryCards(action.Count, before) : 0;
             var drawn = Math.Min((yours ? draws : 0) + instructionCards, before.Length);

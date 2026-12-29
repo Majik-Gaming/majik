@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mindeye Drake	hash	c8c2bf98340e00e8	
+Mindeye Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Drake 2/5
+Mindeye Drake	1	family:combat-keyword(flying)	Flying
+Mindeye Drake	2	family:triggered(watched-event;When ~ dies^ target player mills five cards.)	When this creature dies, target player mills five cards.

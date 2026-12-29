@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rotcrown Ghoul	hash	7e27f11fb971a0ab	
+Rotcrown Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Zombie 3/3
+Rotcrown Ghoul	1	family:triggered(watched-event;When ~ dies^ target player mills five cards.)	When this creature dies, target player mills five cards.

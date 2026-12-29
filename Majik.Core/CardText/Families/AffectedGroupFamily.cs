@@ -361,6 +361,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         "land" => ObjectFilter.Is(CardType.Land),
         "token" => ObjectFilter.Token,
         "basic" => ObjectFilter.Is(CardSupertype.Basic),
+        "snow" => ObjectFilter.Is(CardSupertype.Snow),
         _ => Colors.Contains(word) ? ObjectFilter.Is(Enum.Parse<ManaColor>(word, ignoreCase: true)) : null,
     };
 
@@ -372,6 +373,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         ObjectFilter.HasCardType { Type: CardType.Land } => "nonland",
         ObjectFilter.IsAToken => "nontoken",
         ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Basic } => "nonbasic",
+        ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Snow } => "nonsnow",
         ObjectFilter.HasColor c => "non" + c.Color.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardSubtype s => "non-" + s.Subtype,
         _ => null,

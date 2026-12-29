@@ -1,0 +1,5 @@
+card	line	proved by	text
+Provisions Merchant	hash	ee8c35fda52cddb3	
+Provisions Merchant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Beast Peasant 3/3
+Provisions Merchant	1	family:food(you;1;this enters)	When this creature enters, create a Food token.
+Provisions Merchant	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice a Food. If you do^ attacking creatures get +1/+1 and gain trample until end of turn.)	Whenever this creature attacks, you may sacrifice a Food. If you do, attacking creatures get +1/+1 and gain trample until end of turn.

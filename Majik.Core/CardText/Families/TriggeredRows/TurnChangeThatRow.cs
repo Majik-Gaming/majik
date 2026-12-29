@@ -12,7 +12,7 @@ internal sealed partial class TurnChangeThatRow : TurnChangeInstructionRow
 {
     internal override string Id => "turn-change-that";
 
-    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Object;
+    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Object | base.Needs(effect);
 
     protected override bool Holds(TurnChange change) => change.Who is Affected.TriggeringPermanent;
 

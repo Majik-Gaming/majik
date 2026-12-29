@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lithophage	hash	78b59407b091bd92	
+Lithophage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Insect 7/7
+Lithophage	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you sacrifice a Mountain.)	At the beginning of your upkeep, sacrifice this creature unless you sacrifice a Mountain.

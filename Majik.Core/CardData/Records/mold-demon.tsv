@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mold Demon	hash	3eb6ecb58ecf2845	
+Mold Demon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Fungus Demon 6/6
+Mold Demon	1	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice two Swamps.)	When this creature enters, sacrifice it unless you sacrifice two Swamps.

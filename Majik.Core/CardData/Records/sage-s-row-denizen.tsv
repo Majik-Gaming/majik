@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage's Row Denizen	hash	c2628dea37c8c8ad	
+Sage's Row Denizen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Vedalken Wizard 2/3
+Sage's Row Denizen	1	family:triggered(watched-event;Whenever another blue creature you control enters^ target player mills two cards.)	Whenever another blue creature you control enters, target player mills two cards.

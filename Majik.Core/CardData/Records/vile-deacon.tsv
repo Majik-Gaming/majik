@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vile Deacon	hash	7a5268bdea025586	
+Vile Deacon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Human Cleric 2/2
+Vile Deacon	1	family:triggered(watched-event;Whenever ~ attacks^ it gets +X/+X until end of turn^ where X is the number of Clerics on the battlefield.)	Whenever this creature attacks, it gets +X/+X until end of turn, where X is the number of Clerics on the battlefield.

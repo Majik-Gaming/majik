@@ -231,7 +231,11 @@ public record TargetRequest(
     /// <summary>The request of a defined ability for <paramref name="spec"/>: what <paramref name="effect"/> is
     /// for, and the instructions themselves (<see cref="Effect"/>).</summary>
     internal static TargetRequest For(Majik.Core.Targeting.TargetSpec spec, Majik.Core.Definitions.EffectDef effect) =>
-        For(spec, effect.Intent) with { Effect = effect };
+        For(spec, effect.Intent) with
+        {
+            Effect = effect,
+            Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec) ?? spec.Description,
+        };
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal
     /// pool synthesized from the description (the card shipped no pool of its

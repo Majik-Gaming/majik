@@ -599,7 +599,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             var (game, table, source) = Open(name, variant);
             using var opened = game;
             var printed = PrintedActivation.Of(line);
-            var mills = printed.Mill > 0;
+            var mills = printed.Mill > 0 || printed.SharedInstruction is { } shared && MillInstructionGame.Read(shared.Words) is not null;
             // Each draw is replaced by nothing, once; the life gain is doubled and a look sees one more card, once
             // (CR 614.5); a milled card is exiled instead (CR 614.6).
             var replaced = 0;

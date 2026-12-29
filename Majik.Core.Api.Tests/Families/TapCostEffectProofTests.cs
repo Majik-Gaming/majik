@@ -37,7 +37,7 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
     [
         "Black Oak of Odunos", "Bramblesnap", "Crookclaw Elder", "Dwarven Bloodboiler", "Gateway Shade", "Goldfury Strider", "Karplusan Giant",
         "Llanowar Behemoth", "Lodestone Myr", "Mothdust Changeling", "Revelsong Horn", "Root-Kin Ally",
-        "Spurred Wolverine", "Telethopter", "Topan Ascetic",
+        "Shadow Stinger", "Spurred Wolverine", "Telethopter", "Topan Ascetic",
     ];
 
     [Fact]

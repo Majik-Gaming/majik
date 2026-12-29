@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blight-Breath Catoblepas	hash	6c57fc3cb36bb69f	
+Blight-Breath Catoblepas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Beast 3/2
+Blight-Breath Catoblepas	1	family:triggered(watched-event;When ~ enters^ target creature an opponent controls gets -X/-X until end of turn^ where X is your devotion to black.)	When this creature enters, target creature an opponent controls gets -X/-X until end of turn, where X is your devotion to black.
