@@ -1,0 +1,7 @@
+card	line	proved by	text
+Gilt-Leaf's Embrace	hash	30ad80392cd52e6d	
+Gilt-Leaf's Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Gilt-Leaf's Embrace	1	family:flash(this)	Flash
+Gilt-Leaf's Embrace	2	family:enchant-creature(creature)	Enchant creature
+Gilt-Leaf's Embrace	3	family:triggered(enters;When ~ enters^ enchanted creature gains trample and indestructible until end of turn.)	When this Aura enters, enchanted creature gains trample and indestructible until end of turn.
+Gilt-Leaf's Embrace	4	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.

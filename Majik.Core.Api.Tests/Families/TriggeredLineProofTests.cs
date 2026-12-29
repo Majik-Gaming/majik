@@ -731,7 +731,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
                 continue;
             }
-            var source = table.Put(name);
+            var source = CreatureAuraEnchantGame.PlaceSource(game, table, name);
             if (words is null)
                 await CountOnLuckInAGameTests.VerifyUpkeep(game, table.You);
             else

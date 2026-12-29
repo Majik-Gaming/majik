@@ -11,8 +11,10 @@ internal sealed partial class DiesDiscoverDepartureCase : DepartureCase.LineRule
     private static partial Regex Line();
 
     internal override DepartureFirings? Match(string face, string line) =>
+        Reads(face, line) ? DepartureFirings.Dies : null;
+
+    internal static bool Reads(string face, string line) =>
         line.StartsWith("When ", StringComparison.Ordinal)
         && Line().Match(LineText.Bare(line)) is { Success: true } match
-        && DepartureText.NamesSelf(face, match.Groups["self"].Value)
-            ? DepartureFirings.Dies : null;
+        && DepartureText.NamesSelf(face, match.Groups["self"].Value);
 }

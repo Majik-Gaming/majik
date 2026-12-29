@@ -1,0 +1,6 @@
+card	line	proved by	text
+World-Weary	hash	aaa877d121597f63	
+World-Weary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment — Aura
+World-Weary	1	family:enchant-creature(creature)	Enchant creature
+World-Weary	2	family:static-bonus(enchanted -4/-4)	Enchanted creature gets -4/-4.
+World-Weary	3	family:typecycling(Basic landcycling;{1}{B})	Basic landcycling {1}{B}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dark Favor	hash	717c1c60328b6902	
+Dark Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Dark Favor	1	family:enchant-creature(creature)	Enchant creature
+Dark Favor	2	family:triggered(watched-event;When ~ enters^ you lose 1 life.)	When this Aura enters, you lose 1 life.
+Dark Favor	3	family:static-bonus(enchanted +3/+1)	Enchanted creature gets +3/+1.

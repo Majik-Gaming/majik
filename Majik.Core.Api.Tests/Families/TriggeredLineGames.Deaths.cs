@@ -148,8 +148,18 @@ internal static partial class TriggeredLineGames
         foreach (var player in game.Players)
             for (var i = 0; i < 10; i++) game.Place(player, Land, ZoneType.Library);
         var victims = Victims(game, words, you);
-        if (NamesAHost(words.Trigger)) source.AttachTo(victims.First(v => v.HasType(CardType.Creature)));
-        return victims.First(victim => DiesNamed(words.Trigger, victim, source, you));
+        return NamesAHost(words.Trigger)
+            ? PutDepartureHost(game, you, source)
+            : victims.First(victim => DiesNamed(words.Trigger, victim, source, you));
+    }
+
+    private static Permanent PutDepartureHost(TestGame game, Player you, Permanent source)
+    {
+        // CR 704.5f: the host must survive the Aura's static reduction until the departure this game chooses.
+        var host = (Permanent)game.Place(you, StaticBonusLinesInAGameTests.Host);
+        source.AttachTo(host);
+        host.GetEffectiveToughness().Should().BePositive();
+        return host;
     }
 
     private static readonly ZoneType[] Elsewhere = [ZoneType.Graveyard, ZoneType.Exile, ZoneType.Hand, ZoneType.Library];
@@ -187,12 +197,7 @@ internal static partial class TriggeredLineGames
         var graveyard = OnlyToTheGraveyard(words.Trigger);
         var fired = 0;
         if (NamesAHost(words.Trigger))
-        {
-            var host = victims.First(v => ReferenceEquals(v.Controller, you) && v.HasType(CardType.Creature) && !v.IsToken);
-            source.AttachTo(host);
-            victims.Remove(host);
-            victims.Add(host);
-        }
+            victims.Add(PutDepartureHost(game, you, source));
         else if (!many)
             victims.Add(source);
 
@@ -277,9 +282,10 @@ internal static partial class TriggeredLineGames
             if (words.Dealt is not null) AimDamage(game, you, words, () => source);
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
+            // CR 704.5m: include the Aura's state-based departure in the snapshot before the trigger resolves.
+            if (expected && NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura))
+                game.CheckStateBasedActions();
             var before = Look(game, words, source, you, targets, [], board);
-            // CR 704.5m: an Aura whose host left goes to the graveyard before anything resolves.
-            if (NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) before.States.Remove(source);
             await game.ResolveAsync();
             var after = Capture(game, words);
             if (paidSelfReturn)

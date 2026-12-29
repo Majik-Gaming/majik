@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rousing Read	hash	20d99dce945384fb	
+Rousing Read	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Rousing Read	1	family:enchant-creature(creature)	Enchant creature
+Rousing Read	2	family:triggered(watched-event;When ~ enters^ draw two cards^ then discard a card.)	When this Aura enters, draw two cards, then discard a card.
+Rousing Read	3	family:static-bonus(enchanted +1/+1 flying)	Enchanted creature gets +1/+1 and has flying.
