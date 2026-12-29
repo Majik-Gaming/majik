@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deanna Troi, Psychic Counsel	hash	5ee7c0ae372e4e91	
+Deanna Troi, Psychic Counsel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Betazoid Human Advisor 2/2
+Deanna Troi, Psychic Counsel	1	family:additional-entry-counters(Other creatures you control;an)	Other creatures you control enter with an additional +1/+1 counter on them.

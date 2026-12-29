@@ -1,0 +1,6 @@
+card	line	proved by	text
+Emrakul's Messenger	hash	ac8cfeebb6fc252b	
+Emrakul's Messenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Eldrazi Faerie Rogue 2/1
+Emrakul's Messenger	1	family:devoid(devoid)	Devoid
+Emrakul's Messenger	2	family:combat-keyword(flying)	Flying
+Emrakul's Messenger	3	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}.")	Whenever you draw your second card each turn, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."

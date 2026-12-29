@@ -13,7 +13,6 @@ public sealed class SacrificeForManaFamily : WholeLineFamily, IAbilitySourceWrit
     public SacrificeForManaFamily() : base(FamilyName, "CR 605.1a", "CR 605.3b", "CR 701.21a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360443859" };
 
-    public override bool ClaimsNoCardYet => true;
 
     protected override IReadOnlyList<string> RequiredWords { get; } = ["Sacrifice ", Add];
 

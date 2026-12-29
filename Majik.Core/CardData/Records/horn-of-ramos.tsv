@@ -1,0 +1,5 @@
+card	line	proved by	text
+Horn of Ramos	hash	b819e018acf8c230	
+Horn of Ramos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Horn of Ramos	1	family:tap-for-mana(G)	{T}: Add {G}.
+Horn of Ramos	2	family:sacrifice-for-mana(G)	Sacrifice this artifact: Add {G}.

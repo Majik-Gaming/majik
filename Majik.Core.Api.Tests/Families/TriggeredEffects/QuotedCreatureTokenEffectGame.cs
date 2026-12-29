@@ -79,11 +79,21 @@ internal sealed class QuotedCreatureTokenEffectGame : TriggeredEffectGame
         var you = game.Alice;
         var fixture = CardDefinition.Artifact("Fixture Self-Cast", "{1}");
         if (frame is not null) fixture.WithAbility(frame);
-        var card = game.Place(you, DefinitionBuild.Build(fixture.Build(), you), ZoneType.Hand);
-        var spell = await SelfCastEventGame.Cast(game, you, (Card)card);
+        var card = (Card)game.Place(you, DefinitionBuild.Build(fixture.Build(), you), ZoneType.Hand);
+        await PlayOwnCast(game, you, card, evidence, sourceLeaves, doubled);
+    }
+
+    internal static async Task PlayOwnCast(TestGame game, Player you, Card card, QuotedTokenEvidence evidence,
+        bool sourceLeaves, bool doubled, bool copyTrigger = false)
+    {
+        var before = Tokens(game).ToHashSet();
+        game.SetTurn(you);
+        var spell = await SelfCastEventGame.Cast(game, you, card);
         if (sourceLeaves) await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", spell);
+        if (copyTrigger) await SelfCastEventGame.CopyTrigger(game, you);
         await game.ResolveAsync();
-        evidence.Check(you, Tokens(game).ToArray(), evidence.Token.Count * (doubled ? 2 : 1));
+        evidence.Check(you, Tokens(game).Where(token => !before.Contains(token)).ToArray(),
+            evidence.Token.Count * (doubled ? 2 : 1) * (copyTrigger ? 2 : 1));
     }
 
     private static IEnumerable<Permanent> Tokens(TestGame game) =>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pale Rider of Trostad	hash	cb111b3a9937e0f3	
+Pale Rider of Trostad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Spirit 3/3
+Pale Rider of Trostad	1	family:combat-keyword(skulk)	Skulk
+Pale Rider of Trostad	2	family:triggered(watched-event;When ~ enters^ discard a card.)	When this creature enters, discard a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wildfire Awakener	hash	88d68911c90631f7	
+Wildfire Awakener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{1}{R}{W} Creature — Human Wizard 3/2
+Wildfire Awakener	1	family:convoke(convoke)	Convoke
+Wildfire Awakener	2	family:triggered(watched-event;When ~ enters^ create X 1/1 red Elemental creature tokens with "Whenever this token becomes tapped^ it deals 1 damage to target player.")	When this creature enters, create X 1/1 red Elemental creature tokens with "Whenever this token becomes tapped, it deals 1 damage to target player."

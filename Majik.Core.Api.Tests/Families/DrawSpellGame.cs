@@ -35,7 +35,7 @@ internal static class DrawSpellGame
     /// paragraph is one of them, or has a game of its own in a done record, is played here.</summary>
     internal static readonly IReadOnlySet<string> DrivenFamilies = new HashSet<string>(StringComparer.Ordinal)
     {
-        "target-creature-gets", PumpUntilEndOfTurnFamily.FamilyName, "cycling", PrintedSacrificeCostFamily.FamilyName, "zone-keyword", "proliferate", "scry", "surveil", "mill", HarmonizeKeywordFamily.FamilyName,
+        "target-creature-gets", PumpUntilEndOfTurnFamily.FamilyName, "cycling", PrintedSacrificeCostFamily.FamilyName, "zone-keyword", "proliferate", "scry", "surveil", "mill", HarmonizeKeywordFamily.FamilyName, "convoke",
     };
 
     private static readonly Lazy<IReadOnlySet<(string Card, int Line)>> Attributed =

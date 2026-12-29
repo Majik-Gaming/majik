@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blazethorn Scarecrow	hash	e33b7a2022a58524	
+Blazethorn Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Scarecrow 3/3
+Blazethorn Scarecrow	1	family:conditional-self-static(last;;haste;you control a red creature;)	This creature has haste as long as you control a red creature.
+Blazethorn Scarecrow	2	family:conditional-self-static(last;;wither;you control a green creature;)	This creature has wither as long as you control a green creature.

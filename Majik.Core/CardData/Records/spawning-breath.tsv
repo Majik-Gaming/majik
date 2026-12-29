@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spawning Breath	hash	20f55dc7842f0cfd	
+Spawning Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Spawning Breath	1	family:ordered-steps-spell(Spawning Breath deals 1 damage to any target. Create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}.")	Spawning Breath deals 1 damage to any target. Create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}."

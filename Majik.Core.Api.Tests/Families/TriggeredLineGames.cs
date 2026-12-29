@@ -1422,6 +1422,24 @@ internal static partial class TriggeredLineGames
         }
     }
 
+    private static readonly SelfCountBonusFamily SelfCountBonus = new();
+
+    private static (int Power, int Toughness) LandBonusPerLand(string name)
+    {
+        if (EmbeddedCardRepository.Shared.GetByName(name) is not { } row) return default;
+        var power = 0;
+        var toughness = 0;
+        foreach (var line in PrintedLines.Of(row))
+        {
+            if (SelfCountBonus.Read(row, line)?.Parameters is not { } parameters) continue;
+            var perLand = Regex.Match(parameters, @"^([+-][0-9])/([+-][0-9]) land you control$", RegexOptions.CultureInvariant);
+            if (!perLand.Success) continue;
+            power += StaticBonusFamily.Number(perLand.Groups[1].Value);
+            toughness += StaticBonusFamily.Number(perLand.Groups[2].Value);
+        }
+        return (power, toughness);
+    }
+
     private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
         var after = snap.States;
@@ -1489,6 +1507,8 @@ internal static partial class TriggeredLineGames
             token.Compare(you, after.Keys.Where(p => p.IsToken && p.IsEffectivelyCreature() && !moment.States.ContainsKey(p) && p.Name != words.Made?.Name && p.Name != words.Investigated?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
+        // CR 611.3a: returning a land changes a printed bonus for each land you control.
+        var returnedLands = words is { Returns: true, Subject: "land you control" } ? moment.Named.Count : 0;
         foreach (var (permanent, was) in moment.States)
         {
             if (sacrificed?.Contains(permanent) == true)
@@ -1558,9 +1578,12 @@ internal static partial class TriggeredLineGames
                 var now2 = after[permanent];
                 var takesASize = permanent.Name == "Duplicant"
                     && permanent.ExiledBy(permanent.Ref).OfType<Permanent>().Any(card => card.HasType(CardType.Creature));
+                var (landPower, landToughness) = returnedLands > 0 && permanent.Controller == you
+                    ? LandBonusPerLand(permanent.Name) : default;
                 now2.Should().Be(takesASize
                     ? was with { Power = now2.Power, Toughness = now2.Toughness }
-                    : was with { Power = was.Power + grown + artifacts, Toughness = was.Toughness + grown }, label);
+                    : was with { Power = was.Power + grown + artifacts - returnedLands * landPower,
+                        Toughness = was.Toughness + grown - returnedLands * landToughness }, label);
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;

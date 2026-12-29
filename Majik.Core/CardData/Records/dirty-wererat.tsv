@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dirty Wererat	hash	358ab6a3bad3df48	
+Dirty Wererat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Rat Minion 2/3
+Dirty Wererat	1	family:simple-activation(regenerate;{B}%2C Discard a card: Regenerate this creature.)	{B}, Discard a card: Regenerate this creature.
+Dirty Wererat	2	family:conditional-self-static(first;+2/+2;# and can't block;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +2/+2 and can't block.

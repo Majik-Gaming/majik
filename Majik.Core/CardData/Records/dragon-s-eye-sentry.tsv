@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon's Eye Sentry	hash	863ef3d109831145	
+Dragon's Eye Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Monk 1/3
+Dragon's Eye Sentry	1	family:combat-keyword(defender;first strike)	Defender, first strike

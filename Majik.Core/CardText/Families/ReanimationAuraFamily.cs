@@ -11,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class ReanimationAuraFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public ReanimationAuraFamily() : base(FamilyName, "CR 303.4c", "CR 400.7", "CR 603.4", "CR 603.7") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6446" };
+        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360756499" };
     public const string FamilyName = "reanimation-aura";
     private const string Enchanted = "enchanted";
     private const string EnchantedTapped = "enchanted-tapped";

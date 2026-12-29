@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skull of Ramos	hash	e14591cd1b92e55f	
+Skull of Ramos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Skull of Ramos	1	family:tap-for-mana(B)	{T}: Add {B}.
+Skull of Ramos	2	family:sacrifice-for-mana(B)	Sacrifice this artifact: Add {B}.

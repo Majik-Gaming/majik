@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -42,6 +44,9 @@ public sealed class EntersTappedUnlessLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new EntersTappedUnlessLinesInAGameTests().EveryCheckLandLine_EntersTapped_UnlessItsControllerHasALandOfEitherType(name));
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
@@ -73,7 +78,7 @@ public sealed class EntersTappedUnlessLinesInAGameTests
         // Put onto the battlefield by an effect, the same condition is read (CR 614.12).
         foreach (var with in new[] { true, false })
         {
-            using var game = new TestGame();
+            using var game = Table.New();
             if (with) game.Place(game.Alice, types[0]);
             var land = (Permanent)game.Game.CreateCard(game.Alice, name);
             var arrived = ArrivalOf(game, land);
@@ -85,7 +90,7 @@ public sealed class EntersTappedUnlessLinesInAGameTests
     /// <summary>Whether the land, played from the hand, was tapped as it entered.</summary>
     private static async Task<bool?> Played(string name, Action<TestGame> arrange)
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         arrange(game);
         var land = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
         var arrived = ArrivalOf(game, land);

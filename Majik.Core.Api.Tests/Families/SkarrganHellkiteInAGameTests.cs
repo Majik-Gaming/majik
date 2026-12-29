@@ -30,7 +30,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(RiotFamily.FamilyName, CounterGatedDividedDamageFamily.FamilyName)]
+[PlaysFamily(CounterGatedDividedDamageFamily.FamilyName)]
 public sealed partial class SkarrganHellkiteInAGameTests
 {
     private const string Hellkite = "Skarrgan Hellkite";

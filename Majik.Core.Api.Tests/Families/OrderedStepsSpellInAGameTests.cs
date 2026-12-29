@@ -42,7 +42,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public static TheoryData<string> Cards() => Family.Cards();
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
+    public void TheGamesPlayTheCardsOfTheirFrame()
+    {
+        string[] expected =
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
@@ -81,7 +83,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch",
             "Vanquish the Foul", "Venom's Hunger", "Vicious Hunger", "Violet Pall", "Visions of Villainy", "Void Helix", "Voyage Home",
             "Voyage's End", "Vraska's Contempt", "Warleader's Helix", "Wicked Pact", "Winds of Rebuke",
-            "Winter's Intervention", "Withering Torment", "Your Fate Ends Here"]);
+            "Winter's Intervention", "Withering Torment", "Your Fate Ends Here"];
+
+        var quotedBatches = GeneratedCardInventory.Entries
+            .Where(entry => entry.Declaration.Faces[0].Spell is { Effect: EffectDef.Instructions steps } spell
+                && !SpellParagraphs.IsComposed(spell)
+                && steps.Steps.Any(step => step is EffectDef.CreateCreatureTokens { Abilities.Count: > 0 })
+                && CardImplementation.IsPlayable(entry.Name, out _))
+            .Select(entry => entry.Name);
+
+        Family.PlayedCards().Should().BeEquivalentTo(expected.Union(quotedBatches));
+    }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"

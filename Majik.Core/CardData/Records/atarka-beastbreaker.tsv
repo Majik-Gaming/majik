@@ -1,0 +1,4 @@
+card	line	proved by	text
+Atarka Beastbreaker	hash	c33521ea85fa35e4	
+Atarka Beastbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warrior 2/2
+Atarka Beastbreaker	1	family:pump-activation(self;Formidable — {4}{G}: This creature gets +4/+4 until end of turn. Activate only if creatures you control have total power 8 or greater.)	Formidable — {4}{G}: This creature gets +4/+4 until end of turn. Activate only if creatures you control have total power 8 or greater.
