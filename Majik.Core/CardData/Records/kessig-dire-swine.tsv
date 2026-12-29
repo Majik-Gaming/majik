@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kessig Dire Swine	hash	0b23f175a3cfc26c	
+Kessig Dire Swine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Boar Horror 6/6
+Kessig Dire Swine	1	family:conditional-self-static(last;;trample;there are four or more card types among cards in your graveyard;)	Delirium — This creature has trample as long as there are four or more card types among cards in your graveyard.

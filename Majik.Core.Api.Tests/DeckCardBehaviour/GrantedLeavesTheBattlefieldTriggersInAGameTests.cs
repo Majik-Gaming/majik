@@ -23,6 +23,36 @@ public sealed class GrantedLeavesTheBattlefieldTriggersInAGameTests
 {
     private static bool HasPriority(PromptDto p) => p.ExpectedKinds.Contains(nameof(PassPriorityCommand));
 
+    // CR 603.10a: the card arriving in the graveyard cannot give its former battlefield object a death ability.
+    [Theory]
+    [InlineData(2, 6, 0)]
+    [InlineData(2, 7, 1)]
+    [InlineData(4, 6, 0)]
+    [InlineData(4, 7, 1)]
+    public async Task TreacherousWerewolf_ChecksThresholdBeforeItDies(int seats, int cards, int expected)
+    {
+        var alice = new Seat(Hand: ["Day of Judgment"],
+            Battlefield: ["Treacherous Werewolf", "Plains", "Plains", "Plains", "Plains"],
+            Graveyard: [.. Enumerable.Repeat("Forest", cards)]);
+        var t = seats == 2 ? LiveTable.Create(alice, new Seat()) : LiveTable.Create(alice, new Seat(), new Seat(), new Seat());
+        using var facade = t.Facade;
+        var werewolf = t.In(t.Alice, ZoneType.Battlefield, "Treacherous Werewolf");
+        var sweep = t.In(t.Alice, ZoneType.Hand, "Day of Judgment");
+        var firings = 0;
+        facade.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (ReferenceEquals(e.Ability.Source, werewolf)) firings++;
+        });
+
+        await t.RunAsync(t.InMain(() => LiveTable.Cast(sweep)));
+
+        t.Problems.Should().BeEmpty();
+        werewolf.Zone.Should().Be(ZoneType.Graveyard);
+        sweep.Zone.Should().Be(ZoneType.Graveyard);
+        firings.Should().Be(expected);
+        t.Alice.LifeTotal.Should().Be(20 - 4 * expected);
+    }
+
     // CR 603.10a, 700.4. The Diviner grants itself the trigger only while another Wizard is present.
     // Put that Wizard first so the sweep must look back even when it processes the enabler first.
     [Theory]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thraben Foulbloods	hash	e034e0051cd54217	
+Thraben Foulbloods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Dog 3/2
+Thraben Foulbloods	1	family:conditional-self-static(last;+1/+1;menace;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +1/+1 and has menace as long as there are four or more card types among cards in your graveyard.

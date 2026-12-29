@@ -1,0 +1,6 @@
+card	line	proved by	text
+Foul Watcher	hash	4f2d4ed72319905a	
+Foul Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Nightmare Bird 1/2
+Foul Watcher	1	family:combat-keyword(flying)	Flying
+Foul Watcher	2	family:surveil(you;1;this enters)	When this creature enters, surveil 1.
+Foul Watcher	3	family:conditional-self-static(last;+1/+0;;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +1/+0 as long as there are four or more card types among cards in your graveyard.

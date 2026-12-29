@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tidecaller Mentor	hash	6a0f78192b6ddf0f	
+Tidecaller Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Rat Wizard 3/3
+Tidecaller Mentor	1	family:combat-keyword(menace)	Menace
+Tidecaller Mentor	2	family:triggered(watched-event;Threshold — When ~ enters^ if there are seven or more cards in your graveyard^ return up to one target nonland permanent to its owner's hand.)	Threshold — When this creature enters, if there are seven or more cards in your graveyard, return up to one target nonland permanent to its owner's hand.

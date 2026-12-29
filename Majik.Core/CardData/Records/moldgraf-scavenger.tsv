@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moldgraf Scavenger	hash	eb254b8a24f5d0ab	
+Moldgraf Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Fungus 0/4
+Moldgraf Scavenger	1	family:conditional-self-static(last;+3/+0;;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +3/+0 as long as there are four or more card types among cards in your graveyard.
