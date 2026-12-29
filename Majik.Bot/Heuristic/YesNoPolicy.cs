@@ -17,8 +17,7 @@ namespace Majik.Bot.Heuristic;
 internal static class YesNoPolicy
 {
     /// <summary>Whether <paramref name="self"/> says yes: never to a life
-    /// payment that loses the game, never to a cascade into a spell that does
-    /// nothing, and otherwise by <paramref name="intent"/>.</summary>
+    /// payment that loses the game, and otherwise by <paramref name="intent"/>.</summary>
     public static bool Accepts(
         Player self, GameContext? view, string question, BotIntent intent, string? sourceName) =>
         view?.HandRedrawCount is { } count
@@ -30,7 +29,6 @@ internal static class YesNoPolicy
         !BotLifePolicy.RefusesOffer(self, question)
         && !Search.DrawRule.DeclinesOffer(view, self, question)
         && !Majik.Core.Players.Agents.LifeLossRule.DeclinesOffer(view, self, question)
-        && !DeclinesEmptyCascade(self, view, question, sourceName)
         && BaselineAnswers.YesByIntent(intent);
 
     /// <summary>The same answer to a yes or no asked as a <see cref="ChoiceRequest"/>.
@@ -49,15 +47,4 @@ internal static class YesNoPolicy
         return request.Candidates is { Count: > 0 } candidates ? new[] { candidates[0] } : new object[] { true };
     }
 
-    /// <summary>
-    /// #4318 / CR 702.85a — "you may cast that card": the bot does not cast the
-    /// card a cascade found when its effect is empty now (Living End with no
-    /// creature anywhere). The card is in exile, found by the name the prompt gives.
-    /// </summary>
-    private static bool DeclinesEmptyCascade(Player self, GameContext? view, string question, string? cardName)
-    {
-        if (view is null || cardName is null || !question.StartsWith("Cascade: cast ", StringComparison.Ordinal)) return false;
-        var card = self.Zones.Exile.GetCards().FirstOrDefault(c => c.Name == cardName);
-        return card is not null && Search.EmptySpellRule.DoesNothing(view, self, card, free: true);
-    }
 }

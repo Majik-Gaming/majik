@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///    graveyard.)"
 ///
 /// ## Pure-JSON factory (no C# layering)
-/// Unlike <see cref="ArdentPleaFactory"/> (whose Cascade / Exalted keywords the
+/// Unlike Ardent Plea (whose Cascade / Exalted keywords the
 /// JSON schema cannot express), every ability of Dredger's Insight is already
 /// expressible declaratively, so this factory is a thin
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +

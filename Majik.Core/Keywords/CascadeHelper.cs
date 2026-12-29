@@ -9,7 +9,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// One granted cascade ability on a spell (CR 702.85a). <see cref="CascadeAction.CascadeAsync"/>
+/// One printed or granted cascade ability on a spell (CR 702.85a). <see cref="CascadeAction.CascadeAsync"/>
 /// exiles to an eligible nonland hit, offers the free cast, and returns the remaining cards to the library.
 ///
 /// <para>Each instance is a triggered ability of its own (CR 702.85c), made for one cast: a spell with two grants
@@ -21,22 +21,26 @@ namespace Majik.Core.Keywords;
 /// </summary>
 public static class CascadeHelper
 {
-    internal const string Keyword = "Cascade";
+    public const string Keyword = "Cascade";
 
     /// <summary>The cascade trigger of <paramref name="spell"/>, cast by <paramref name="caster"/>, whose mana value
     /// as cast is <paramref name="manaValue"/>.</summary>
-    internal static TriggeredAbility Build(ICard spell, Player caster, int manaValue, TriggerIdentity? restored = null)
+    internal static TriggeredAbility Build(ICard spell, Player caster, int? manaValue = null, TriggerIdentity? restored = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentOutOfRangeException.ThrowIfNegative(manaValue);
 
         return new TriggeredAbility(
             restored, source: spell,
             controller: caster,
             condition: new ThisSpellCast(),
             effects: [new Effect($"{spell.Name} — Cascade (CR 702.85a)",
-                async ctx => await CascadeAction.CascadeAsync(ctx, ctx.Controller, manaValue).ConfigureAwait(false))],
+                async ctx =>
+                {
+                    // CR 202.3e, 608.2h. The firing retained the value announced on the cast.
+                    if ((ctx.TriggeringAmount ?? manaValue) is { } value)
+                        await CascadeAction.CascadeAsync(ctx, ctx.Controller, value).ConfigureAwait(false);
+                })],
             // Cascade functions only while the spell is on the stack (CR 702.85a).
             activeZones: [ZoneType.Stack])
         {

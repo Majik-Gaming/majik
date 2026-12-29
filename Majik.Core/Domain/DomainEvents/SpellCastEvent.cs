@@ -10,11 +10,13 @@ public class SpellCastEvent : SpellCastOrCopiedEvent
 {
     internal int AnnouncedManaValue { get; }
     internal bool FromHand { get; }
+    internal bool FromExile { get; }
 
     public SpellCastEvent(ISpell spell) : this(spell, null) { }
 
-    internal SpellCastEvent(ISpell spell, int? announcedManaValue) : base(spell)
+    internal SpellCastEvent(ISpell spell, int? announcedManaValue, Zones.ZoneType? from = null) : base(spell)
     {
+        FromExile = from == Zones.ZoneType.Exile;
         AnnouncedManaValue = announcedManaValue ?? Rules.SpellManaValue.Of(spell);
         FromHand = spell is Spell { WasCastFromHand: true, IsCopy: false };
     }

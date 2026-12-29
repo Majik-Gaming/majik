@@ -35,7 +35,7 @@ public static class StockUpFactory
     /// from the embedded JSON definition (<c>stock-up.json</c>) via
     /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
     /// <see cref="CardDefinitionFactory.Build"/> (same posture as
-    /// <see cref="ArdentPleaFactory"/>). The look-5 / hand-2 / bottom-rest
+    /// Ardent Plea). The look-5 / hand-2 / bottom-rest
     /// resolve body lives in <see cref="BuildResolveEffect"/> because the JSON
     /// <c>AbilityDefinition</c> schema cannot express that shape yet.
     /// </summary>

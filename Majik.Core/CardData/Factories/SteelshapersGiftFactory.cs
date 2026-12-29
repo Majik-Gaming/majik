@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// the embedded JSON definition (<c>steelshapers-gift.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> (same posture as
-/// <see cref="ArdentPleaFactory"/>); the search SpellDefinition is layered
+/// Ardent Plea); the search SpellDefinition is layered
 /// on via <see cref="BuildSpellDefinition"/> because the JSON
 /// <c>AbilityDefinition</c> schema does not yet express a library search.
 ///

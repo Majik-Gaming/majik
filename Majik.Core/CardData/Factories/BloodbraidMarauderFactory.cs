@@ -11,63 +11,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>
-/// Named-card factory for Bloodbraid Marauder (Modern Horizons 3, {1}{R}).
-///
-/// Creature — Human Berserker 3/1. Oracle text (verified against Scryfall
-/// 2026-05-29):
-///   "This creature can't block.
-///    Delirium — This spell has cascade as long as there are four or more
-///    card types among cards in your graveyard. (When you cast this spell,
-///    exile cards from the top of your library until you exile a nonland
-///    card that costs less. You may cast it without paying its mana cost.
-///    Put the exiled cards on the bottom in a random order.)"
-///
-/// Bloodbraid Marauder composes three analogue shapes already in the engine:
-/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
-/// - <b>Delirium-gated Cascade (CR 702.85 + CR 702.105)</b> — the cascade
-///   <see cref="SpellCastEvent"/> trigger + <see cref="CascadeAction.Cascade"/>
-///   routing from <see cref="ArdentPleaFactory"/> / <see cref="BloodbraidElfFactory"/>,
-///   with the trigger condition AND-gated on
-///   <see cref="DragonsRageChannelerFactory.IsDeliriumActive"/> (4+ card
-///   types in the controller's graveyard). Unlike a printed-cascade card,
-///   "this spell HAS cascade" is conditional: when delirium is off the
-///   trigger does not match its own cast, so no cascade fires (CR 702.105
-///   — the keyword is granted only while the condition holds).
-///
-/// The base card shape (name / Creature type / Human Berserker subtypes /
-/// {1}{R} cost / 3/1 body) is materialised from the embedded JSON definition
-/// (<c>bloodbraid-marauder.json</c>) via
-/// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-/// <see cref="CardDefinitionFactory.Build"/>; the can't-block rider and the
-/// cascade trigger are layered on here because the JSON
-/// <c>AbilityDefinition</c> schema expresses neither yet (same posture as
-/// <see cref="ArdentPleaFactory"/>).
-///
-/// ## Implemented (v1)
-/// - <b>Creature shape</b> at printed cost {1}{R} (mana value 2 — a cascade
-///   source whose hit pool is nonland MV ≤ 1 when delirium is live).
-/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
-/// - <b>Delirium-gated Cascade trigger (CR 702.85 / CR 702.105)</b>:
-///   <see cref="TriggeredAbility"/> over <see cref="SpellCastEvent"/> for this
-///   card, <see cref="TriggeredAbility.ActiveZones"/> = { Stack }. The
-///   condition matches iff (a) the cast spell is this card AND (b) delirium
-///   is active for the controller. On resolution invokes
-///   <see cref="CascadeAction.Cascade"/> with <c>sourceManaValue: 2</c>; the
-///   effect body re-checks delirium so a stale/inactive gate is a no-op.
-///   The optional <c>willCast</c> predicate forwards the controller's "you
-///   may" decision and <c>onCascadeResolved</c> hands the
-///   <see cref="CascadeAction.CascadeResult"/> back for caller-driven
-///   free-cast through <see cref="Costs.CastFromExileAlternativeCost"/>.
-/// - <b>Cascade discovery</b>: registered in
-///   <see cref="Players.Agents.CascadeAltCostProbe.DefaultIsCascadeCard"/>.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Free-cast wiring</b>: caller-driven via the <c>onCascadeResolved</c>
-///   hook (same shape as Ardent Plea / Bloodbraid Elf). The single-arg
-///   dispatcher path attaches the trigger structurally with no SpellCastFlow
-///   wired — suitable for shape / dispatcher tests.
-/// </summary>
+/// <summary>CR 702.85a, 113.7a. Delirium is checked when this spell is cast, before queueing its cascade.</summary>
 [CardName("Bloodbraid Marauder")]
 public static class BloodbraidMarauderFactory
 {
@@ -84,16 +28,14 @@ public static class BloodbraidMarauderFactory
     /// Attaches the intrinsic block restriction and the cascade trigger. The full build wires cascade resolution.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, effects: null, triggers: null, willCast: null,
-            onCascadeResolved: null);
+        Create(owner, effects: null, triggers: null);
 
     /// <summary>
     /// Construct with a <see cref="ContinuousEffectsService"/> for the
     /// can't-block rider (CR 509.1c) but no live trigger wiring.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects, triggers: null, willCast: null,
-            onCascadeResolved: null);
+        Create(owner, effects, triggers: null);
 
     /// <summary>
     /// Fully-wired construction.
@@ -103,16 +45,10 @@ public static class BloodbraidMarauderFactory
     /// <param name="triggers">TriggerManager to register the cascade trigger
     /// against. May be null — the trigger is still attached to the card
     /// shape.</param>
-    /// <param name="willCast">Controller's "you may" decision on the cascaded
-    /// card (default = always cast).</param>
-    /// <param name="onCascadeResolved">Receives the
-    /// <see cref="CascadeAction.CascadeResult"/> for caller-driven free-cast.</param>
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
-        TriggerManager? triggers,
-        Func<ICard, bool>? willCast = null,
-        Action<CascadeAction.CascadeResult>? onCascadeResolved = null)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -130,45 +66,20 @@ public static class BloodbraidMarauderFactory
 
         card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
 
-        // ----------------------------------------------------------------
-        // Delirium — "This spell has cascade as long as there are four or
-        // more card types among cards in your graveyard." (CR 702.105).
-        // Cascade (CR 702.85): "When you cast this spell, exile cards from
-        // the top of your library until you exile a nonland card whose mana
-        // value is less than this spell's mana value …"
-        //
-        // The cascade trigger condition is AND-gated on delirium being
-        // active for the controller: when delirium is off the spell simply
-        // has no cascade ability (CR 702.105 — the keyword is granted only
-        // while the condition holds), so the trigger does not match its own
-        // cast. The effect body re-checks delirium defensively so a stale
-        // gate resolves to a no-op. Same SpellCastEvent + CascadeAction
-        // routing as Ardent Plea / Bloodbraid Elf.
-        // ----------------------------------------------------------------
         var cascadeCondition = new EventTriggerCondition<SpellCastEvent>(
             (e, _) => ReferenceEquals(e.Spell.Card, abilitySource)
-                && DragonsRageChannelerFactory.IsDeliriumActive(owner));
+                && DragonsRageChannelerFactory.IsDeliriumActive(e.Spell.Controller));
 
         var cascadeEffect = new Effect(
             $"{CardName} — Delirium Cascade (CR 702.85 / CR 702.105)",
-            async rc =>
-            {
-                // Re-check delirium at resolution (CR 702.105): the spell
-                // only has cascade while four-plus card types sit in the
-                // graveyard.
-                if (!DragonsRageChannelerFactory.IsDeliriumActive(owner)) return;
-
-                var result = await CascadeAction.CascadeAsync(
-                    rc, owner, CascadeSourceManaValue, willCast).ConfigureAwait(false);
-                onCascadeResolved?.Invoke(result);
-            });
+            rc => CascadeAction.CascadeAsync(rc, rc.Controller, CascadeSourceManaValue));
 
         var cascadeTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
             condition: cascadeCondition,
             effects: new IEffect[] { cascadeEffect },
-            activeZones: new[] { ZoneType.Stack });
+            activeZones: new[] { ZoneType.Stack }) { KeywordName = CascadeHelper.Keyword };
 
         card.AddAbility(cascadeTrigger);
         triggers?.RegisterTriggeredAbility(cascadeTrigger);

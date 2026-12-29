@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+X/+X, Layer 7c). Both expire
 ///      at cleanup (CR 514.2). Creatures without a wired
 ///      <see cref="ContinuousEffectsService"/> no-op cleanly (shape-only
-///      guard, mirrors <see cref="ViolentOutburstFactory.ApplyPumpAndHaste"/>).
+///      guard, mirrors the team pump used by Reckless Bushwhacker).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only. Keyword marker + ETB trigger

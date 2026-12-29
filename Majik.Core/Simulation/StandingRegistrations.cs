@@ -45,6 +45,8 @@ internal static class StandingRegistrations
             }
         }
 
+        // Cast providers can exist on a board with no continuous effect or layer-bound permanent.
+        source?.Effects.CarrySpellKeywordGrantsInto(copy.Effects, rebinder);
         Replacements(players, source)?.CarryInto(copy.Replacements, rebinder, wiring);
 
         if (source?.EventBus is EventBus bus && copy.EventBus is EventBus copied)

@@ -16,11 +16,11 @@ namespace Majik.Core.Tests.Players.Agents;
 /// <summary>
 /// Unit tests for <see cref="AlternativeCostProbeRegistry"/> — composite
 /// fan-out of <see cref="IAlternativeCostProbe"/> probes plus the default
-/// ship-list (Pitch / Delve / Overload / Cascade).
+/// ship-list (Pitch / Delve / Overload).
 ///
 /// The per-mechanic probe tests live in sibling files:
 /// <see cref="PitchAltCostProbeTests"/>, <see cref="DelveAltCostProbeTests"/>,
-/// <see cref="OverloadAltCostProbeTests"/>, <see cref="CascadeAltCostProbeTests"/>.
+/// <see cref="OverloadAltCostProbeTests"/>.
 /// </summary>
 public class AlternativeCostProbeRegistryTests
 {
@@ -34,13 +34,12 @@ public class AlternativeCostProbeRegistryTests
     {
         var registry = AlternativeCostProbeRegistry.CreateDefault();
 
-        // Pitch + Delve + Overload + Cascade + Energy + Escape + Kicker + Multikicker + Suspend + Improvise + Convoke + DiscardedThisTurn + Miracle + Spectacle
+        // Pitch + Delve + Overload + Energy + Escape + Kicker + Multikicker + Suspend + Improvise + Convoke + DiscardedThisTurn + Miracle + Spectacle
         // (CR 118.9 + CR 106.13 + CR 702.138 + CR 702.33 + CR 702.32 + CR 702.62 + CR 702.127 + CR 702.51 + CR 702.94 + CR 702.118).
-        registry.Probes.Should().HaveCount(14);
+        registry.Probes.Should().HaveCount(13);
         registry.Probes.Should().ContainSingle(p => p is PitchAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is DelveAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is OverloadAltCostProbe);
-        registry.Probes.Should().ContainSingle(p => p is CascadeAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is EnergyAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is EscapeAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is KickerAltCostProbe);

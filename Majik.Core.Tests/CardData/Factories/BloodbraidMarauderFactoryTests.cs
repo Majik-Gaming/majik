@@ -7,9 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Keywords;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -17,30 +15,7 @@ using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Unit tests for <see cref="BloodbraidMarauderFactory"/> — Bloodbraid
-/// Marauder (Modern Horizons 3, {1}{R}, Creature — Human Berserker 3/1).
-///
-/// Oracle text (verified against Scryfall 2026-05-29):
-///   "This creature can't block.
-///    Delirium — This spell has cascade as long as there are four or more
-///    card types among cards in your graveyard. (When you cast this spell,
-///    exile cards from the top of your library until you exile a nonland
-///    card that costs less. You may cast it without paying its mana cost.
-///    Put the exiled cards on the bottom in a random order.)"
-///
-/// Covers:
-/// - Identity (name, type, subtypes, cost, mana value, P/T, owner/controller).
-/// - NamedCardFactory dispatch.
-///   (mirrors <see cref="GravecrawlerFactory"/>).
-/// - Delirium-gated Cascade (CR 702.85 / CR 702.105): the cascade trigger
-///   fires on cast ONLY when there are 4+ card types in the controller's
-///   graveyard (delirium). Cascade routing mirrors
-///   <see cref="ArdentPleaFactory"/> / <see cref="BloodbraidElfFactory"/>;
-///   the delirium gate reuses
-///   <see cref="DragonsRageChannelerFactory.IsDeliriumActive"/>.
-/// - Cascade discovery in <see cref="CascadeAltCostProbe.DefaultIsCascadeCard"/>.
-/// </summary>
+/// <summary>CR 702.85a. Delirium determines whether the spell triggers cascade on cast.</summary>
 [Trait("Color", "R")]
 public class BloodbraidMarauderFactoryTests
 {
@@ -164,76 +139,18 @@ public class BloodbraidMarauderFactoryTests
             "cascade is keyed to Bloodbraid Marauder's own cast.");
     }
 
-    [Fact]
-    public void Cascade_DeliriumOn_OnCast_InvokesCascadeAction_WithSourceMV2()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CastingMarauderCascadesOnlyWithDelirium(bool delirious)
     {
-        // CR 702.85 — cascade exiles until a nonland card with MV < 2.
-        // Library: Mountain (land, bottomed) then Memnite (artifact creature,
-        // MV 0, eligible — strictly < 2).
-        SeedDelirium(_alice);
-
-        var mountain = _game.Game.CreateCard(_alice, "Mountain");
-        var memnite = new Creature("Memnite", "{0}", 1, 1);
-        memnite.SetOwner(_alice);
-
-        _game.Place(_alice, mountain, ZoneType.Library);
-        _game.Place(_alice, memnite, ZoneType.Library);
-
-        CascadeAction.CascadeResult? captured = null;
-        // Overload: only its callback reports the cascade result.
-        var card = BloodbraidMarauderFactory.Create(
-            _alice,
-            effects: null,
-            triggers: null,
-            willCast: _ => true,
-            onCascadeResolved: r => captured = r);
-
-        var trigger = GetCascadeTrigger(card);
-        foreach (var e in trigger.Effects) e.Execute();
-
-        captured.Should().NotBeNull();
-        captured!.Eligible.Should().BeSameAs(memnite);
-        captured.Exiled.Should().HaveCount(2);
-        captured.Bottomed.Should().ContainSingle().Which.Should().BeSameAs(mountain);
-
-        memnite.Zone.Should().Be(ZoneType.Exile);
-        mountain.Zone.Should().Be(ZoneType.Library);
-    }
-
-    [Fact]
-    public void Cascade_DeliriumOff_OnCast_DoesNotCascade()
-    {
-        // Delirium off — even if the effect body runs, no cascade happens.
-        var mountain = _game.Game.CreateCard(_alice, "Mountain");
-        _game.Place(_alice, mountain, ZoneType.Library);
-
-        CascadeAction.CascadeResult? captured = null;
-        // Overload: only its callback reports the cascade result.
-        var card = BloodbraidMarauderFactory.Create(
-            _alice,
-            effects: null,
-            triggers: null,
-            willCast: _ => true,
-            onCascadeResolved: r => captured = r);
-
-        var trigger = GetCascadeTrigger(card);
-        foreach (var e in trigger.Effects) e.Execute();
-
-        captured.Should().BeNull(
-            "delirium is off — the spell has no cascade, so the resolution "
-            + "is a no-op even if the effect body executes.");
-        mountain.Zone.Should().Be(ZoneType.Library);
-    }
-
-    // ── Cascade discovery ────────────────────────────────────────────────
-
-    [Fact]
-    public void CascadeDiscovery_DefaultProbeRecognizes_BloodbraidMarauder()
-    {
-        var card = (Creature)_game.Game.CreateCard(_alice, "Bloodbraid Marauder");
-
-        CascadeAltCostProbe.DefaultIsCascadeCard(card).Should().BeTrue(
-            "Bloodbraid Marauder is registered in the cascade ship list "
-            + "(it cascades whenever delirium is active).");
+        if (delirious) SeedDelirium(_alice);
+        var hit = _game.Place(_alice, "Ornithopter", ZoneType.Library);
+        var marauder = _game.Place(_alice, "Bloodbraid Marauder", ZoneType.Hand);
+        _game.Script(_alice).QueueYesNo(true);
+        _game.AddMana(_alice, "1R");
+        Assert.True(await _game.CastAsync(_alice, marauder));
+        await _game.ResolveAsync();
+        Assert.Equal(delirious ? ZoneType.Battlefield : ZoneType.Library, hit.Zone);
     }
 }

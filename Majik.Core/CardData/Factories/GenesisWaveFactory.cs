@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; the resolve-time effect is layered
 /// on here because the JSON <c>AbilityDefinition</c> schema does not express the
-/// X-driven reveal/put loop (same posture as <see cref="ArdentPleaFactory"/>).
+/// X-driven reveal/put loop (same posture as Ardent Plea).
 ///
 /// ## Implemented (v1)
 /// - Sorcery shape, printed cost {X}{G}{G}{G}.

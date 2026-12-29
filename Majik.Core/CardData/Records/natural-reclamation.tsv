@@ -1,0 +1,5 @@
+card	line	proved by	text
+Natural Reclamation	hash	9be6492822f12a99	
+Natural Reclamation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Instant
+Natural Reclamation	1	family:cascade(1)	Cascade
+Natural Reclamation	2	family:destroy-target(artifact or enchantment)	Destroy target artifact or enchantment.

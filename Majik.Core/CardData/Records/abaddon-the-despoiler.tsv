@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abaddon the Despoiler	hash	86a6a5fddb2f41f8	
+Abaddon the Despoiler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B}{R} Legendary Creature — Astartes Warrior 5/5
+Abaddon the Despoiler	1	family:combat-keyword(trample)	Trample
+Abaddon the Despoiler	2	family:spell-cascade-grant(Mark of Chaos Ascendant — During your turn+ spells you cast from your hand with mana value X or less have cascade+ where X is the total amount of life your opponents have lost this turn.)	Mark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.

@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the two abilities are layered on
 /// here because the JSON <c>AbilityDefinition</c> schema models neither an
 /// intervening-if attack trigger nor a multi-clause animate ability yet (same
-/// posture as <see cref="ArdentPleaFactory"/> / <see cref="RestlessSpireFactory"/>).
+/// posture as Ardent Plea / <see cref="RestlessSpireFactory"/>).
 ///
 /// ## Implemented (v1)
 /// - <b>3/3 Creature — Human Werewolf</b> at printed cost {G}{G}.

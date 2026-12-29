@@ -1,0 +1,5 @@
+card	line	proved by	text
+Imoti, Celebrant of Bounty	hash	0b1bbe140c61b6a6	
+Imoti, Celebrant of Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Legendary Creature — Snake Druid 3/1
+Imoti, Celebrant of Bounty	1	family:cascade(1)	Cascade
+Imoti, Celebrant of Bounty	2	family:spell-cascade-grant(Spells you cast with mana value 6 or greater have cascade.)	Spells you cast with mana value 6 or greater have cascade.

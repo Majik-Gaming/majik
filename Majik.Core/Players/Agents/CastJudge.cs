@@ -144,6 +144,8 @@ public static partial class CastJudge
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
+        if (free && definition is { Effect: null, WouldChangeSomething: not null }
+            && !definition.WouldChange(new SpellEmptinessProbe(game, self, 0) { Spell = card as Card })) return false;
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;

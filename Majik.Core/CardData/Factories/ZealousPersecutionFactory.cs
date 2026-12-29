@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// resolution: the controller's side gets the buff, every other player's
 /// side gets the debuff. Tokens or creatures that enter after resolution do
 /// NOT pick up either rider (one-shot snapshot — same posture as
-/// Pyroclasm / <see cref="ViolentOutburstFactory"/>).
+/// Pyroclasm / Violent Outburst).
 ///
 /// ## Why a named factory
 /// The symmetric "all creatures you control / all creatures opponents

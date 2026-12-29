@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the continuous boost is layered
 /// on here because the JSON <c>AbilityDefinition</c> schema expresses neither
 /// the attached-boost static nor Escape yet (same posture as
-/// <see cref="ArdentPleaFactory"/>).
+/// Ardent Plea).
 ///
 /// ## Implemented (v1)
 /// - <b>Aura shape</b> at printed cost {W} (mana value 1).

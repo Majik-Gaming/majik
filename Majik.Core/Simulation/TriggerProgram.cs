@@ -326,7 +326,7 @@ internal abstract partial record TriggerProgram
 
         internal override bool CanBuild => Keyword switch
         {
-            CascadeHelper.Keyword => Value is >= 0,
+            CascadeHelper.Keyword => Value is null or >= 0,
             StormHelper.Keyword or Demonstrate.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword => true,
             _ => EquipmentEntry.PrintedToken(Keyword) is not null
                 || KeywordTriggers.CanRestore(Keyword) && (KeywordTriggers.RequiresValue(Keyword) ? Value is >= 0 : Value is null),
@@ -343,8 +343,7 @@ internal abstract partial record TriggerProgram
             {
                 StormHelper.Keyword => StormHelper.Build((ICard)bearer, builtFor, restored),
                 Demonstrate.Keyword => Demonstrate.Build((ICard)bearer, builtFor, restored),
-                // CR 702.85a: the spell's mana value as it was cast is the program's value.
-                CascadeHelper.Keyword => CascadeHelper.Build((ICard)bearer, builtFor, Value ?? throw new InvalidOperationException("Cascade needs the spell's mana value as cast."), restored),
+                CascadeHelper.Keyword => CascadeHelper.Build((ICard)bearer, builtFor, Value, restored),
                 PersistFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.MinusOneMinusOne, null, restored),
                 EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
                 _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>

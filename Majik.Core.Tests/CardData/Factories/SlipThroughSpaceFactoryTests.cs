@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - "Target creature can't be blocked this turn" (CR 509.1c / CR 702.x) —
 ///   a single-target <see cref="CombatRestrictionEffect"/> with
 ///   <see cref="CombatRestriction.CannotBeBlocked"/>, EOT-scoped
-///   (mirrors <see cref="RoguesPassageFactory"/> / <see cref="DemonicDreadFactory"/>).
+///   (mirrors <see cref="RoguesPassageFactory"/> / Demonic Dread).
 /// - Cantrip "Draw a card" (CR 121.1) — mirrors Serum Visions.
 /// </summary>
 [Trait("Color", "C")]

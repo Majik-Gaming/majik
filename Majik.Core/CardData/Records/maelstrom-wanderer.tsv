@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maelstrom Wanderer	hash	79369c572a28a07a	
+Maelstrom Wanderer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{U}{R} Legendary Creature — Elemental 7/5
+Maelstrom Wanderer	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
+Maelstrom Wanderer	2	family:cascade(2)	Cascade, cascade

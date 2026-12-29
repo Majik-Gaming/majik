@@ -22,7 +22,7 @@ namespace Majik.Core.Keywords;
 ///
 /// <para>
 /// This catalog closes that gap the same way
-/// <see cref="Majik.Core.Players.Agents.CascadeAltCostProbe.DefaultIsCascadeCard"/>
+/// a cascade keyword
 /// keeps a deterministic name list for cascade discovery: the central
 /// discard funnel (<see cref="Majik.Core.Primitives.Fx.DiscardCard"/>) consults
 /// the catalog so EVERY Madness card in the pool is recognised on a real

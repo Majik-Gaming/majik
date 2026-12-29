@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Creatures without a wired <see cref="ContinuousEffectsService"/>
 ///   (<see cref="Creature.ActiveEffects"/> null in shape-only tests) silently
 ///   no-op rather than NRE'ing — mirrors
-///   <see cref="ViolentOutburstFactory.ApplyPumpAndHaste"/>.
+///   the team pump used by Reckless Bushwhacker.
 /// </summary>
 [CardName("Castle Embereth")]
 public static class CastleEmberethFactory

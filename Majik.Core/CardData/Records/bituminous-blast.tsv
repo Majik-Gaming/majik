@@ -1,5 +1,5 @@
 card	line	proved by	text
 Bituminous Blast	hash	9db5684793ab0011	
-Bituminous Blast	0	-	{3}{B}{R} Instant
-Bituminous Blast	1	-	Cascade
-Bituminous Blast	2	-	Bituminous Blast deals 4 damage to target creature.
+Bituminous Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Instant
+Bituminous Blast	1	family:cascade(1)	Cascade
+Bituminous Blast	2	family:targeted-damage(spell;4;creature)	Bituminous Blast deals 4 damage to target creature.

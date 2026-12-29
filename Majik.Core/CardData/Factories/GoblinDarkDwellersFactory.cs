@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>. Menace and the ETB trigger are
 /// layered on here because the JSON <c>AbilityDefinition</c> schema expresses
-/// neither yet (same posture as <see cref="ArdentPleaFactory"/>).
+/// neither yet (same posture as Ardent Plea).
 ///
 /// ## ETB trigger (CR 603.6a)
 /// - Declares an <b>optional</b> single <see cref="TargetRequest"/>

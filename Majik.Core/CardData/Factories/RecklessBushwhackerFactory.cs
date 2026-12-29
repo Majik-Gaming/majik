@@ -39,8 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Card.WasCastForSurge"/>: if the surge cost was paid, the
 ///   resolve body applies +1/+0 pump + Haste grant to every creature the
 ///   controller controls (snapshot at resolution time per CR 608.2),
-///   reusing the <see cref="ViolentOutburstFactory.ApplyPumpAndHaste"/>
-///   helper (Layers 6/7c per CR 613.1c, EOT cleanup per CR 514.2). If
+///   in layers 6 and 7c (CR 613.1f, 613.4c, 514.2). If
 ///   the surge cost was NOT paid, the trigger silently no-ops at
 ///   intervening-if check time (CR 603.4 — trigger goes on the stack but
 ///   does nothing on resolution; v1 short-circuits the check at resolve
@@ -139,13 +138,16 @@ public static class RecklessBushwhackerFactory
                 // paid" intervening-ifs).
                 if (!rc.SourceView(abilitySource).Cast.WasCastForSurge) return;
 
-                // CR 608.2 — snapshot the caster's battlefield creatures
-                // at resolution time and apply the pump+haste rider.
-                // Reuses Violent Outburst's helper since the printed
-                // body is structurally identical (creatures you control
-                // get +1/+0 and gain haste until end of turn).
+                // CR 608.2. The creatures affected are determined as this resolves.
                 var controller = rc.You(abilitySource);
-                ViolentOutburstFactory.ApplyPumpAndHaste(controller);
+                var creatures = controller.Zones.Battlefield.GetCards().Creatures().ToList();
+                using var change = Majik.Core.Primitives.Fx.ChangeTogether(controller);
+                foreach (var creature in creatures)
+                {
+                    if (creature.ActiveEffects is not { } layers) continue;
+                    layers.Register(PtEffects.PumpUntilEndOfTurn(creature, PumpPower, PumpToughness));
+                    layers.Register(AbilityEffects.GrantUntilEndOfTurn(creature, GrantedKeyword));
+                }
             });
 
         var etbTrigger = new TriggeredAbility(
