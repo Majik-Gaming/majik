@@ -36,13 +36,17 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
     private protected override Board ArrangePrinted(TestGame game, IReadOnlyList<Player> casters, Player foe,
         CardEntity card, string words)
     {
-        var board = Arrange(game, casters, foe, words);
+        // CR 601.2c: the card's own first paragraph says what the spell targets.
+        var victim = card.OracleText?.StartsWith("Destroy target artifact or enchantment.", StringComparison.Ordinal) == true
+            ? "Ornithopter" : "Ancient Brontodon";
+        var board = Arrange(game, casters, foe, words, fixture: false, victim);
         // CR 601.2c: the separate damage paragraph announces a target even when the graveyard rider won't apply.
         if (!SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium(card.Name)) return board;
         return board with { Chosen = [Put(game, foe, "Ancient Brontodon")] };
     }
 
-    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, bool fixture)
+    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words, bool fixture,
+        string victim = "Ancient Brontodon")
     {
         var subject = words.IndexOf(" deals ", StringComparison.Ordinal);
         var name = subject > 0 ? words[..subject] : "Fixture";
@@ -120,7 +124,7 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
                 string.Join("/", casters.Distinct().Select(caster => enabled ? count * casters.Count(one => one == caster) : 0)));
         }
 
-        var target = Put(game, foe, "Ancient Brontodon");
+        var target = Put(game, foe, victim);
         if (GainsLife(words))
         {
             var before = casters.Distinct().Sum(caster => caster.LifeTotal);

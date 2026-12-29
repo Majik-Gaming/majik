@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// together:
 ///
 /// 1. An X-keyed all-battlefield sweep across nonland permanents
-///    (same scan shape as <see cref="EngineeredExplosivesFactory"/>'s
+///    (same scan shape as Engineered Explosives's
 ///    "destroy each nonland permanent with mv = charge count" line, but
 ///    keyed on the cast-time X instead of a counter count).
 /// 2. A printed energy alternative cost (CR 118.9 + CR 106.13) — "Pay

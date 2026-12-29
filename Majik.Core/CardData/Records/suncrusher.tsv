@@ -1,0 +1,6 @@
+card	line	proved by	text
+Suncrusher	hash	b5d7ed7a7e20203a	
+Suncrusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{9} Artifact Creature — Construct 3/3
+Suncrusher	1	family:sunburst(1)	Sunburst
+Suncrusher	2	family:targeted-removal-activation(destroy;{4}%2C {T}%2C Remove a +1/+1 counter from this creature: Destroy target creature.)	{4}, {T}, Remove a +1/+1 counter from this creature: Destroy target creature.
+Suncrusher	3	family:simple-activation(return-self;{2}%2C Remove a +1/+1 counter from this creature: Return this creature to its owner's hand.)	{2}, Remove a +1/+1 counter from this creature: Return this creature to its owner's hand.

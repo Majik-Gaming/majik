@@ -111,7 +111,7 @@ public sealed class PutCountersActivationInAGameTests
         var named = new List<Permanent>();
         var sacrificed = Arrange(game, source, frame, named);
         Permanent target = mine;
-        if (!size)
+        if (!size && put.Who is Affected.Target)
         {
             var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
             using (game.Game.EnterScope())

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Trigon of Mending	hash	6d65da608dffc427	
+Trigon of Mending	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Trigon of Mending	1	family:own-entry-counters(;;;;three;charge;it;)	This artifact enters with three charge counters on it.
+Trigon of Mending	2	family:put-counters-activation({W}{W}%2C {T};1 charge;this)	{W}{W}, {T}: Put a charge counter on this artifact.
+Trigon of Mending	3	family:simple-activation(gain-life;{2}%2C {T}%2C Remove a charge counter from this artifact: Target player gains 3 life.)	{2}, {T}, Remove a charge counter from this artifact: Target player gains 3 life.
