@@ -70,9 +70,10 @@ public sealed class BotRequiredTargetsTests
             using var game = Table();
             Put(game, game.Alice, Things);
             var spell = game.Place(game.Alice, name, ZoneType.Hand);
+            // The empty stack makes a counterspell available to discard without offering a second play.
             if (game.Context(game.Alice).SpellDefinitions?.Invoke(spell, game.Alice)?.AdditionalCostsOrEmpty
                     .Any(cost => cost is IChooseCardToDiscardCost) == true)
-                game.Place(game.Alice, "Wastes", ZoneType.Hand);
+                game.Place(game.Alice, "Cancel", ZoneType.Hand);
             if (await Casts(game, client, spell)) wrong.Add($"{name}: cast at its own");
             Put(game, game.Bob, [.. Things, "Forest", "Forest"]);
             if (!await Casts(game, client, spell)) wrong.Add($"{name}: held with enough to take");
