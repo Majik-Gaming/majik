@@ -3094,6 +3094,7 @@ public partial class Card : ICard
         PrintedSpectacleCost = src.PrintedSpectacleCost; // printed spectacle (CR 702.118a)
         PrintedEscape = src.PrintedEscape;              // printed escape (CR 702.138a)
         PrintedGraveyardCastCost = src.PrintedGraveyardCastCost; // printed graveyard cast (CR 601.3)
+        PaymentWish = src.PaymentWish;                  // what it reads of its payment (CR 601.2h)
         IsCardCopy = src.IsCardCopy;                    // a cast copy of a card (CR 707.12)
         PrintedDiscardedThisTurnCost = src.PrintedDiscardedThisTurnCost; // printed discard-gated cost (CR 118.9)
         PrintedSplice = src.PrintedSplice;              // printed splice onto Arcane (CR 702.47a)

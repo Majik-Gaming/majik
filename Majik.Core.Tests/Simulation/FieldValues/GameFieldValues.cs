@@ -14,6 +14,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
@@ -128,6 +129,12 @@ internal sealed class SuspendValue : FieldValue<SuspendAlternativeCost>
 internal sealed class EvokeValue : FieldValue<EvokeDescriptor>
 {
     protected override EvokeDescriptor Make(FieldPosition p) => new(ManaCost.Parse("{U}"), null);
+}
+
+internal sealed class PaymentPreferenceValue : FieldValue<PaymentPreference>
+{
+    protected override PaymentPreference Make(FieldPosition p) =>
+        p.Second ? new(PaymentMeasure.Colors) : PaymentPreference.OfAmounts("{R}{R}", "{G}{G}");
 }
 
 internal sealed class EscapeValue : FieldValue<EscapeDescriptor>
