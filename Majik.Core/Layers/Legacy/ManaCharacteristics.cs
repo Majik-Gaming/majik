@@ -314,11 +314,23 @@ internal sealed class ManaCharacteristics
             SourceSelector or AttachedToSelector or ZoneSelector => null,
             _ => ObjectFilter.Any,
         };
-        if (filter is null) return false;
+        if (filter is null || !CouldMatchAtLayer(filter, effect.Layer, i)) return false;
         // A layer following control sees the same controller as the final view.
         // Types and other evolving fields cannot narrow an earlier effect's potential set here.
         return ScopeController(effect) is not { } controller || CouldControl(filter, controller, i);
     }
+
+    // CR 613, 903.3. A selector cannot reach an object excluded by a fact
+    // that is already settled at that layer, even if its other terms are opaque.
+    private bool CouldMatchAtLayer(ObjectFilter filter, Sublayer layer, int index) => filter switch
+    {
+        ObjectFilter.And(var first, var second) => CouldMatchAtLayer(first, layer, index) && CouldMatchAtLayer(second, layer, index),
+        ObjectFilter.Or(var first, var second) => CouldMatchAtLayer(first, layer, index) || CouldMatchAtLayer(second, layer, index),
+        ObjectFilter.IsCommander => View.Board.Objects[index].Commander,
+        ObjectFilter.HasName(var name) when layer > Sublayer.Text && IsKnown(index, CharacteristicSet.Name) =>
+            View.Row(index).Names.Has(name),
+        _ => true,
+    };
 
     private bool CouldControl(ObjectFilter filter, PlayerRef controller, int i) => filter switch
     {

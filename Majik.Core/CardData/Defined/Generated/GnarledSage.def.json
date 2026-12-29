@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GnarledSage", "name": "Gnarled Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Druid"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+          "count": {"fact": "CardsDrawn"},
+          "minimum": 2
+        }},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 0, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

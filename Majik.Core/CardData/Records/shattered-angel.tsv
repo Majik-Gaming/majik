@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shattered Angel	hash	3d82791c483b7dbc	
+Shattered Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Phyrexian Angel 3/3
+Shattered Angel	1	family:combat-keyword(flying)	Flying
+Shattered Angel	2	family:triggered(watched-event;Whenever a land an opponent controls enters^ you may gain 3 life.)	Whenever a land an opponent controls enters, you may gain 3 life.

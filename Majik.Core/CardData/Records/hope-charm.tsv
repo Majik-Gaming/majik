@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hope Charm	hash	6488b83c78f7dea4	
+Hope Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Hope Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target creature gains first strike until end of turn|spell-instruction~Target player gains 2 life|targeted-removal-spell~Destroy target Aura)	Choose one — • Target creature gains first strike until end of turn. • Target player gains 2 life. • Destroy target Aura.

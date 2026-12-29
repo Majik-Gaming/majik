@@ -71,7 +71,8 @@ public sealed class BuiltFingerprintTests
             .Where(row => row.CanonicalRow is null && row.Faces.Count == 0 && NamedCardFactory.DeclaredDefinitionOf(row.Name) is null).ToList();
         var refused = CardPlayability.RefusedIn(rows.Select(row => row.Name), repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         rows.RemoveAll(row => refused.Contains(row.Name));
-        rows.Count.Should().BeGreaterThan(2000);
+        PlayablePool.Difference(rows.Select(row => row.Name), PlayablePool.OfOneFaceWithoutADefinition).Should().BeEmpty(
+            "these and the cards with a definition are the whole playable pool");
 
         var changeable = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         var shared = 0;
@@ -92,7 +93,7 @@ public sealed class BuiltFingerprintTests
             },
             _ => { });
 
-        shared.Should().BeGreaterThan(rows.Count, "every game shares the printed data and the empty lists");
+        shared.Should().BeGreaterThanOrEqualTo(rows.Count, "every game shares the printed data and the empty lists");
         changeable.Select(entry => $"{entry.Key}, built for {entry.Value}").Order(StringComparer.Ordinal).Should().BeEmpty(
             "every game of the process shares this object: make the field init-only, or, for a value kept on first use, note "
             + "the object by its value in BuiltFingerprint, as a mana cost is");

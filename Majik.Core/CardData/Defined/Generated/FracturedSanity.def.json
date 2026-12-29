@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FracturedSanity", "name": "Fractured Sanity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{U}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 4}
+      }
+    ],
+    "spell": {"effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 14}}
+  }]}
+}

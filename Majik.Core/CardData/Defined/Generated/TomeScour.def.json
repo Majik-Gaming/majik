@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TomeScour", "name": "Tome Scour",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 5},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OgreMenial", "name": "Ogre Menial",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Ogre"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Infect"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

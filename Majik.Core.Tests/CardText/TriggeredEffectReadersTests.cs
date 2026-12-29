@@ -40,16 +40,33 @@ public sealed class TriggeredEffectReadersTests
     }
 
     [Theory]
-    [InlineData("When this creature dies, you gain 1 life.", 1)]
-    [InlineData("Whenever this creature attacks, you gain 3 life.", 3)]
-    [InlineData("At the beginning of your end step, you gain 12 life.", 12)]
-    [InlineData("Whenever a land you control enters, you gain 99 life.", 99)]
-    public void ALifeGain_IsReadWithItsAmountAsAQuantity_AndRendersBack(string line, int amount)
+    [InlineData("When this creature dies, you gain 1 life.", 1, false)]
+    [InlineData("Whenever this creature attacks, you gain 3 life.", 3, false)]
+    [InlineData("At the beginning of your end step, you gain 12 life.", 12, false)]
+    [InlineData("Whenever a land you control enters, you gain 99 life.", 99, false)]
+    [InlineData("Whenever this creature attacks, you may gain 2 life.", 2, true)]
+    public void ALifeGain_IsReadWithItsAmountAsAQuantity_AndRendersBack(string line, int amount, bool optional)
     {
         var frame = Read(line);
 
         frame.Should().NotBeNull();
         frame!.Effect.Should().Be(new EffectDef.GainLife(new QuantityDef.Fixed(amount)));
+        frame.Optional.Should().Be(optional);
+        Render(frame).Should().Be(line);
+    }
+
+    [Theory]
+    [InlineData("target player gains 2 life", true)]
+    [InlineData("each opponent gains 2 life", false)]
+    public void ALifeGainKeepsItsNamedPlayers(string instruction, bool targets)
+    {
+        var line = $"Whenever this creature attacks, {instruction}.";
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        Drawers recipients = targets ? new Drawers.Target(0) : new Drawers.Each(DamagedPlayers.Opponents);
+        frame!.Effect.Should().Be(new EffectDef.GainLife(new QuantityDef.Fixed(2), recipients));
+        frame.Targets.Should().HaveCount(targets ? 1 : 0);
         Render(frame).Should().Be(line);
     }
 
@@ -72,9 +89,7 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, you gain life equal to its power.")]
     [InlineData("Whenever this creature attacks, you gain 1 life for each creature you control this turn.")]
     [InlineData("Whenever this creature attacks, you gain that much life.")]
-    [InlineData("Whenever this creature attacks, target player gains 2 life.")]
-    [InlineData("Whenever this creature attacks, each opponent gains 2 life.")]
-    [InlineData("Whenever this creature attacks, you may gain 2 life.")]
+    [InlineData("Whenever this creature attacks, gain 1 life.")]
     public void AnotherWording_IsRefusedWhole(string line) => Read(line).Should().BeNull();
 
     [Fact]

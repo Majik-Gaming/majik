@@ -1,0 +1,4 @@
+card	line	proved by	text
+Martyr for the Cause	hash	dec2902cf4e843e7	
+Martyr for the Cause	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Martyr for the Cause	1	family:proliferate(you;1;this dies)	When this creature dies, proliferate.

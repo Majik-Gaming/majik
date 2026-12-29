@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "NightMarketGuard", "name": "Night Market Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPermission", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loyal Tutor	hash	9405036841f19122	
+Loyal Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Loyal Tutor	1	family:land-search-spell(top;planeswalker;it;that card)	Search your library for a planeswalker card, reveal it, then shuffle and put that card on top.

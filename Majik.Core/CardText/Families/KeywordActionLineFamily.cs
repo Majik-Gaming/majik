@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.CardText.Families;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText;
@@ -211,13 +212,30 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
     }
 }
 
-/// <summary>Scry and surveil: the line about the permanent's own entry or death has a definition form, the triggered frame of
-/// the product (CR 603.2), which the triggered family writes. The other lines of the family have none.</summary>
-public abstract class LibraryLookLineFamily : KeywordActionLineFamily
+/// <summary>Scry and surveil as a spell paragraph or as a permanent's own entry or death trigger
+/// (CR 603.2, 608.2c, 701.22, 701.25).</summary>
+public abstract class LibraryLookLineFamily : KeywordActionLineFamily, IAbilitySourceWriter
 {
     private readonly LibraryOperation _operation;
 
     private protected LibraryLookLineFamily(string action, LibraryOperation operation) : base(action) => _operation = operation;
+
+    public override SpellDef? DefineSpell(LineReading reading)
+    {
+        if (reading is not { Self: null, Rest: null } || TryRender(reading) is not { } words) return null;
+        var phrase = new Phrase(SliceInfo.Lower(words[..^1])) { AsStep = true };
+        return Grammar.Engine.Start().Read<EffectDef.LibraryLook>(NodeKind.Effect, phrase) is { } instruction
+            ? new SpellDef(default, instruction) : null;
+    }
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
+    {
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.LibraryLook { Count: QuantityDef.Fixed { Value: > 0 } count } look }
+            || look.Operation != _operation || count.Value > Action.MaxAmount) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        return look.SourceIn(writer) is { } source
+            ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces]) : null;
+    }
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
@@ -240,8 +258,44 @@ public sealed class ScryFamily() : LibraryLookLineFamily(KeywordActionFamilies.S
 
 public sealed class SurveilFamily() : LibraryLookLineFamily(KeywordActionFamilies.Surveil, LibraryOperation.Surveil);
 
-public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill)
+public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill), ISpellParagraph, IAbilitySourceWriter
 {
+    // CR 601.2c and 701.17: the spell and any following paragraphs share the same target list.
+    public override SpellDef? DefineSpell(LineReading reading)
+    {
+        var grammar = Grammar.Engine.Start();
+        return ReadInstruction(reading, grammar) is { } instruction
+            ? new SpellDef(new Seq<TargetSpec>(grammar.Targets), instruction) : null;
+    }
+
+    EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
+        ReadInstruction(reading, session);
+
+    private EffectDef.Mill? ReadInstruction(LineReading reading, IGrammar grammar) =>
+        reading is { Self: null, Rest: null } && TryRender(reading) is { } words
+            ? MillEffectFamily.ReadNamed(SliceInfo.Lower(words[..^1]), grammar) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
+    {
+        if (spell.Effect is not EffectDef.Mill { Count: QuantityDef.Fixed { Value: > 0 } count, ExplicitYou: false } mill
+            || count.Value > Action.MaxAmount)
+            return null;
+        var declare = (mill.Who, spell.Targets) switch
+        {
+            (Drawers.You or Drawers.Each, { Count: 0 }) => "static _ => { }",
+            (Drawers.Target { Slot: 0 }, [var target]) when target == TargetSpec.Player() =>
+                "static targets => targets.Target(TargetSpec.Player())",
+            (Drawers.Target { Slot: 0 }, [var target]) when target == TargetSpec.Opponent() =>
+                "static targets => targets.Target(TargetSpec.Opponent())",
+            _ => null,
+        };
+        if (declare is null) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        if (spell.Targets.Count != 0) writer.Namespaces.Add("Majik.Core.Targeting");
+        return mill.SourceIn(writer) is { } source
+            ? AbilitySourceCall.Needing($"Spell({declare},\n            {source})", [.. writer.Namespaces]) : null;
+    }
+
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
         if (reading.Self is not { } kind || TryRender(reading) is not { } line || ReadAction(line) is not { Who: "you" } action)
@@ -276,17 +330,19 @@ public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilie
             : null;
 }
 
-public sealed class InvestigateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Investigate)
+public sealed class InvestigateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Investigate)
 {
-    // CR 603.6a, 701.16a. The proved self-entry wording emits the same investigate instruction as landfall.
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Self is { } kind && TryRender(reading) is { } line && ReadAction(line) is { Trigger: "enters" }
-            ? Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this " + kind),
-                new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true)))
-            : null;
+    private protected override bool Claims(KeywordActionLine action) => true;
+
+    public override SpellDef? DefineSpell(LineReading reading) => ReadTargetlessSpell(reading);
 }
 
-public sealed class ProliferateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Proliferate);
+public sealed class ProliferateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Proliferate)
+{
+    private protected override bool Claims(KeywordActionLine action) => true;
+
+    public override SpellDef? DefineSpell(LineReading reading) => ReadTargetlessSpell(reading);
+}
 
 public sealed class ExploreFamily() : KeywordActionLineFamily(KeywordActionFamilies.Explore)
 {
@@ -333,6 +389,14 @@ public abstract class FixedKeywordActionLineFamily : KeywordActionLineFamily
 
     // An unframed action is the keyword-action row of InstructionSpellFamily.
     private protected override bool Claims(KeywordActionLine action) => action.Trigger.Length > 0 || action.Cost.Length > 0;
+
+    private protected SpellDef? ReadTargetlessSpell(LineReading reading)
+    {
+        if (reading.Self is not null || TryRender(reading) is not { } words) return null;
+        var session = Grammar.Engine.Start();
+        return InstructionRows.Read(new Phrase(words.TrimEnd('.')), session, InstructionHost.Spell, TriggerOffer.Source)
+            is { } effect && session.Targets.Count == 0 ? new SpellDef(Seq<Targeting.TargetSpec>.Empty, effect) : null;
+    }
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {

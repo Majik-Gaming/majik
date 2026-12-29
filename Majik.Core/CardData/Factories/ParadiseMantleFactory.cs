@@ -152,7 +152,7 @@ public static class ParadiseMantleFactory
 /// One colour slot of the "{T}: Add one mana of any color" ability Paradise
 /// Mantle grants its equipped creature. Subclasses <see cref="ManaAbility"/>
 /// so the produced colour is inspectable from tests / agents (sibling shape
-/// to <see cref="SpringleafDrumManaAbility"/>). The {T} self-tap of the
+/// to <c>Springleaf Drum</c>). The {T} self-tap of the
 /// default <see cref="ManaAbility"/> ctor taps the bearer (its
 /// <c>Source</c>), since the equipped creature is the one that "has" the
 /// ability (CR 605.1).

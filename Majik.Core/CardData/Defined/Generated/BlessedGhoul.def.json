@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BlessedGhoul", "name": "Blessed Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/B}", "types": ["Creature"], "subtypes": ["Zombie", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W/B}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GlistenerElf", "name": "Glistener Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Elf", "Warrior"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

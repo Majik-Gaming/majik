@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KathariScreecher", "name": "Kathari Screecher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{2}{U}"}
+    ]
+  }]}
+}

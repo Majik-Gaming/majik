@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trench Stalker	hash	fe80e7302ccfbaca	
+Trench Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Beast Horror 4/5
+Trench Stalker	1	family:conditional-self-static(first;;deathtouch|lifelink;you've drawn two or more cards this turn;)	As long as you've drawn two or more cards this turn, this creature has deathtouch and lifelink.

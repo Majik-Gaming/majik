@@ -1,0 +1,4 @@
+card	line	proved by	text
+Judge of Currents	hash	bf1663fb97194eb1	
+Judge of Currents	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Merfolk Wizard 1/1
+Judge of Currents	1	family:triggered(watched-event;Whenever a Merfolk you control becomes tapped^ you may gain 1 life.)	Whenever a Merfolk you control becomes tapped, you may gain 1 life.

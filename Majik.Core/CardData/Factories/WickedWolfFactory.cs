@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// materialised from the embedded JSON definition (<c>wicked-wolf.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; the two abilities are layered
-/// on here (same posture as <see cref="CauldronFamiliarFactory"/>, whose
+/// on here (same posture as <c>Cauldron Familiar</c>, whose
 /// JSON is shape-only).
 ///
 /// ## Implemented (v1)

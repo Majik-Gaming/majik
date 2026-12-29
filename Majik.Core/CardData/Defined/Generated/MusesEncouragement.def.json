@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MusesEncouragement", "name": "Muse's Encouragement",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+        "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": ["Flying"]
+      }},
+      {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

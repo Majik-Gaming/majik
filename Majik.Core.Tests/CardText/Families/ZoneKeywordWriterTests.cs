@@ -22,12 +22,12 @@ public sealed class ZoneKeywordWriterTests
         FileOf(Row("Zz Typecycling Fixture", text: line)).Should().Contain(quality);
 
     [Theory]
-    [InlineData("Plainscycling {2}, forestcycling {2}")]
+    [InlineData("Plainscycling {2}, nonexistentlandcycling {2}")]
     [InlineData("Unicornslandcycling {2}")]
     [InlineData("Islandcycling {2}{3}")]
     [InlineData("Islandcycling {2147483648}")]
     [InlineData("Islandcycling {2} then draw a card.")]
-    [InlineData("Unearth {2}")]
+    [InlineData("Unearth—Discard two cards.")]
     public void UnsupportedCostsQualitiesAndListsDoNotGenerate(string line) =>
         Refused(Row("Zz Typecycling Fixture", text: line)).Should().ContainSingle();
 }

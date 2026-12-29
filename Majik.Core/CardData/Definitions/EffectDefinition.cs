@@ -1639,7 +1639,7 @@ public sealed class CounterTargetSpellEffectDef : EffectDefinition
 /// "Search your library for a [filtered] card, put it [destination], then
 /// shuffle" (CR 701.19 — Search; CR 701.20a — the post-search shuffle rider).
 /// The declarative serialization of the bespoke library-tutor factories
-/// (<see cref="Majik.Core.CardData.Factories.MysticalTutorFactory"/> /
+/// (Mystical Tutor /
 /// <see cref="Majik.Core.CardData.Factories.BantPanoramaFactory"/> et al.) onto
 /// the shared <see cref="Majik.Core.Zones.LibrarySearch"/> +
 /// <see cref="Majik.Core.Zones.LibraryShuffle"/> plumbing — an <b>untargeted</b>

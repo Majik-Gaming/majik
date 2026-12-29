@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angel's Feather	hash	61dc3041ca0b2dd8	
+Angel's Feather	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Angel's Feather	1	family:triggered(watched-event;Whenever a player casts a white spell^ you may gain 1 life.)	Whenever a player casts a white spell, you may gain 1 life.

@@ -3,12 +3,15 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 
@@ -269,11 +272,16 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
     [Trait("Category", "Guard")]
     public void EverySelectiveInvalidationUpdatesTheFirstAbilityListInBothDirections()
     {
+        using var scope = _game.Game.EnterScope();
+        var alice = _game.Alice;
         var bearer = Place("Bearer");
         var effects = _game.Services.Effects;
         // Use a group, so asking for the bearer's abilities cannot refresh
         // a self grant and hide a missing invalidation at the mutator.
-        var lord = _game.Place(_game.Alice, new Enchantment("Lord", "{1}"));
+        var lord = _game.Place(alice, new Enchantment("Lord", "{1}"));
+        var hand = alice.Zones.Hand;
+        var handCard = new Creature("Card in hand", "{1}", 1, 1);
+        var turn = _game.Services.TurnState;
         foreach (var input in Enum.GetValues<GrantMutation>())
         {
             if (input is GrantMutation.None or GrantMutation.All) continue;
@@ -284,10 +292,22 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
                 GrantMutation.Keywords => (ObjectFilter.HasKeyword("Flying"),
                     () => bearer.Counters.Add(new CounterType("Flying")), () => bearer.Counters.Clear()),
                 GrantMutation.Tapped => (ObjectFilter.Tapped, bearer.HoldTapped, bearer.ReverseTap),
-                GrantMutation.SpellsCast => (!ObjectFilter.YouHaveCastNoSpellThisTurn,
-                    _game.Alice.RecordSpellCast, _game.Alice.ResetTurnTrackers),
+                GrantMutation.SpellsCast => (new ObjectFilter.TurnCountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 1),
+                    () => turn.RecordSpellCast(alice, new HashSet<ManaColor>()), BeginNextTurn),
                 GrantMutation.Entries => (ObjectFilter.YouHadNonlandEntries(1),
-                    () => _game.Enter(_game.Alice, new Artifact("Entrant", "{0}")), _game.Services.TurnState.Reset),
+                    () => _game.Enter(alice, new Artifact("Entrant", "{0}")), turn.Reset),
+                GrantMutation.Hand => (PlayerTotal(ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Hand, hand.Count + 1),
+                    () => hand.AddCard(handCard), () => hand.RemoveCard(handCard)),
+                GrantMutation.Life => (PlayerTotal(ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Life, alice.LifeTotal + 1),
+                    () => alice.LifeTotal++, () => alice.LifeTotal--),
+                GrantMutation.Poison => (PlayerTotal(ConditionDef.CountSubject.AnOpponent, ConditionDef.CountMeasure.Poison, 1),
+                    () => _game.Bob.PoisonCounters++, () => _game.Bob.PoisonCounters--),
+                GrantMutation.Draws => (new ObjectFilter.TurnCountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.CardsDrawn), 1),
+                    () => turn.RecordCardDrawn(alice), BeginNextTurn),
+                GrantMutation.Blessing => (ObjectFilter.YouHaveTheCitysBlessing,
+                    BlessTheSourceController, () => lord.ChangeController(_game.Bob)),
+                GrantMutation.Monarch => (ObjectFilter.YouAreTheMonarch,
+                    () => _game.Game.BecomeMonarch(alice), () => _game.Game.BecomeMonarch(_game.Bob)),
                 _ => throw new InvalidOperationException($"Exercise the new grant input {input} at its mutator."),
             };
             var grant = AbilityEffects.PermanentsHave(lord, ObjectFilter.Named("Bearer") & mutation.Filter, Mana());
@@ -298,6 +318,35 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
             mutation.Leave();
             bearer.Abilities.OfType<ManaAbility>().Should().BeEmpty(input.ToString());
             effects.Unregister(grant);
+            if (input == GrantMutation.Blessing) lord.ChangeController(alice);
+        }
+
+        static ObjectFilter PlayerTotal(ConditionDef.CountSubject subject, ConditionDef.CountMeasure measure, int minimum) =>
+            new ObjectFilter.PlayerCount(new ConditionDef.PlayerCount(subject, measure, ConditionDef.CountComparison.AtLeast, minimum));
+
+        void BeginNextTurn()
+        {
+            // CR 500.1. Clear the previous turn's totals before continuous effects see the new turn.
+            alice.ResetTurnTrackers();
+            turn.Reset();
+            effects.BeginTurn(_game.Bob, effects.CurrentTurnNumber + 1);
+        }
+
+        void BlessTheSourceController()
+        {
+            // CR 702.131. Gaining the blessing revokes the inverse grant. It then
+            // stays with Alice when the original grant's source changes controller.
+            var inverse = AbilityEffects.PermanentsHave(lord,
+                ObjectFilter.Named("Bearer") & !ObjectFilter.YouHaveTheCitysBlessing, Upkeep(static () => { }));
+            effects.Register(inverse);
+            for (var i = alice.Zones.Battlefield.Count; i < AscendRules.Threshold; i++)
+                _game.Place(alice, new Artifact("Ascend enabler", "{0}"));
+            bearer.Abilities.OfType<TriggeredAbility>().Should().ContainSingle();
+            effects.Register(AbilityEffects.GrantUntilEndOfTurn(lord, AscendRules.Keyword));
+            alice.HasCitysBlessing.Should().BeTrue();
+            bearer.Abilities.OfType<ManaAbility>().Should().ContainSingle();
+            bearer.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
+            effects.Unregister(inverse);
         }
     }
 

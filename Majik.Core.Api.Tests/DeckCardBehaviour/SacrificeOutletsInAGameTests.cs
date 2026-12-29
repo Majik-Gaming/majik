@@ -18,6 +18,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// remote seat.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Checks sacrifice payment events and the damage they trigger.")]
 public sealed class SacrificeOutletsInAGameTests
 {
     [Theory]

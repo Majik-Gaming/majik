@@ -48,7 +48,9 @@ internal static class FrameExpectations
                     reached?.Add(frame.GetType());
                     var shown = found.BuiltFor(frame);
                     if (shown.IsNoGeneratedCardYet) problems.Add($"{name}: {frame.GetType().Name} is marked as on no generated card yet, and this card has it: say what it builds");
-                    expected.AddRange(shown.Parts);
+                    foreach (var part in shown.Parts)
+                        if (part != CyclingDefCase.FamilyMarker || !expected.Contains(part))
+                            expected.Add(part);
                     replacements += found.ReplacementsFor(frame);
                     break;
                 default:

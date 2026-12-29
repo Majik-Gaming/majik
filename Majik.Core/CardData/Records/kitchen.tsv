@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kitchen	hash	044e9dde0b664956	
+Kitchen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Kitchen	1	family:enters-tapped(this)	This land enters tapped.
+Kitchen	2	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
+Kitchen	3	family:simple-activation(predefined-tokens;{4}%2C {T}: Investigate.)	{4}, {T}: Investigate.

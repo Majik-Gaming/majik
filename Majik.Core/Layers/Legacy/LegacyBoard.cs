@@ -8,6 +8,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using LiveGame = Majik.Core.Game.Game;
@@ -492,8 +493,15 @@ internal static class LegacyBoard
             }
         }
 
+        var entryPlayerReads = GrantMutation.None;
         if (entry is { Card: Permanent projectedEntrant } && byRef.TryGetValue(projectedEntrant.Ref, out var enteringRow))
-            enteringRow.AddEntryStatics(EntryStaticsOf(projectedEntrant, entry));
+        {
+            var statics = EntryStaticsOf(projectedEntrant, entry);
+            enteringRow.AddEntryStatics(statics);
+            if (statics is not null)
+                foreach (var ability in statics.Abilities)
+                    entryPlayerReads |= StaticPlayerPolicy.Reads(ability.Effect.Affects);
+        }
 
         if (copies is not null)
             foreach (var copy in copies)
@@ -510,7 +518,7 @@ internal static class LegacyBoard
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
             readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones),
-            prospectiveEntry: (entry?.Card as Card)?.Ref, includeDepartedNames: !forCombat);
+            prospectiveEntry: entry?.Card as Card, entryPlayerReads: entryPlayerReads, includeDepartedNames: !forCombat);
         return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
 
         void AddOmittedCommanderValue(PlayerRef owner, int value)
@@ -696,12 +704,8 @@ internal static class LegacyBoard
         IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null, ManaPaymentState? payment = null,
         bool hasUnprojectedCommanderMoves = false,
         IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? hiddenZoneCounts = null,
-        ObjectRef? prospectiveEntry = null, bool includeDepartedNames = true) =>
-        new(objects.Select(o => o.ToBoardObject(payment)),
-            game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
-                p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
-                p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p), p.HasCitysBlessing,
-                game.Services.TurnState.NonlandEntriesOf(p)) { IsInGame = p.IsInGame }))
+        Card? prospectiveEntry = null, GrantMutation entryPlayerReads = GrantMutation.None, bool includeDepartedNames = true) =>
+        new(objects.Select(o => o.ToBoardObject(payment)), game.Players.Select(p => CapturePlayer(game, p, payment, prospectiveEntry, entryPlayerReads)))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             TeamsByPlayer = game.TeamsByPlayer,
@@ -712,8 +716,27 @@ internal static class LegacyBoard
             DepartedNames = includeDepartedNames ? game.Memory.DepartedNames() : null,
             OmittedCommanderManaValues = omittedCommanderManaValues,
             HiddenZoneCounts = hiddenZoneCounts,
-            ProspectiveEntry = prospectiveEntry,
+            ProspectiveEntry = prospectiveEntry?.Ref,
         };
+
+    private static BoardPlayer CapturePlayer(LiveGame game, Player player, ManaPaymentState? payment, Card? entering, GrantMutation entryPlayerReads)
+    {
+        var paying = ReferenceEquals(player, payment?.Payer);
+        var turn = game.Services.TurnState;
+        var snapshot = new BoardPlayer(player.Ref, paying ? payment!.Life - payment.Damage : player.LifeTotal,
+            player.SpellsCastThisTurn, paying ? payment!.Pool.Counts : player.ManaPool.Counts, player.HasMaxSpeed,
+            player.PoisonCounters > 0, ReferenceEquals(game.Monarch, player), player.HasCitysBlessing,
+            turn.NonlandEntriesOf(player)) { IsInGame = player.IsInGame };
+        const GrantMutation extended = GrantMutation.Hand | GrantMutation.Poison | GrantMutation.Draws | GrantMutation.SpellsCast;
+        if (((game.Services.Effects.PlayerFactReads | entryPlayerReads) & extended) == 0) return snapshot;
+        // CR 614.12. The projected entrant has already left its old zone.
+        var hand = player.Zones.Hand.Count - (ReferenceEquals(entering?.HeldBy, player.Zones.Hand) ? 1 : 0);
+        if (payment is { Unavailable.IsEmpty: false })
+            foreach (var card in payment.Unavailable)
+                if (player.Zones.Hand.CardsView.Contains(card)) hand--;
+        return new BoardPlayerFacts(snapshot, hand, player.PoisonCounters, turn.CardsDrawnByPlayer(player),
+            turn.InstantOrSorcerySpellsCastByPlayer(player), turn.NoncreatureSpellsCastByPlayer(player));
+    }
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
         new(() => CreatureTypes.AllSubtypes.ToImmutableHashSet());

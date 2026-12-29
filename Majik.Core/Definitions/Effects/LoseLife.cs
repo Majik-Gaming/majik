@@ -2,7 +2,6 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -19,6 +18,7 @@ public enum LifeLosers
 
     /// <summary>"That player", "they": the player the event of the trigger names (CR 603.2).</summary>
     ThatPlayer,
+    EachPlayer,
 }
 
 public abstract partial record EffectDef
@@ -40,12 +40,16 @@ public abstract partial record EffectDef
                 ? LifeLossWorth.For(game.Self, player, amount.Value) : null;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Who == LifeLosers.EachOpponent && Amount is QuantityDef.Fixed amount
-                ? LifeLossWorth.ForOpponents(game, amount.Value) : 0;
+            Amount is QuantityDef.Fixed amount ? Who switch
+            {
+                LifeLosers.EachOpponent => LifeLossWorth.ForOpponents(game, amount.Value),
+                LifeLosers.EachPlayer => LifeLossWorth.ForEveryone(game, amount.Value),
+                _ => 0,
+            } : 0;
 
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
-            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer
+            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer or LifeLosers.EachPlayer
                 ? Who
                 : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
             this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
@@ -91,19 +95,30 @@ public abstract partial record EffectDef
             var named = Who switch
             {
                 LifeLosers.You => ReferenceEquals(player, probe.Controller),
+                LifeLosers.EachPlayer => !player.HasLost,
                 LifeLosers.EachOpponent => ContextOpponents.AreOpposed(probe.Controller, player),
                 LifeLosers.Target => probe.Targeted.Contains(player),
                 // Nobody, unless the probe supposes a firing.
                 LifeLosers.ThatPlayer => ReferenceEquals(player, probe.TriggeringPlayer),
                 _ => false,
             };
-            return named ? -LifeAmount(probe, Amount) : 0;
+            if (!named) return 0;
+            var amount = LifeAmount(probe, Amount);
+            return Who == LifeLosers.EachPlayer && player.Replacements?.Prohibits(new Effects.LifeLossIntent(player, amount)) == true
+                ? 0 : -amount;
         }
 
         internal override ValueTask Resolve(EffectContext context)
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return ValueTask.CompletedTask;
+            if (Who is LifeLosers.EachPlayer or LifeLosers.EachOpponent)
+            {
+                var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
+                var recipients = Who == LifeLosers.EachPlayer ? seats : ContextOpponents.Of(seats, context.Controller).ToArray();
+                Fx.ChangeLifeTogether(context.Controller, recipients, -amount);
+                return ValueTask.CompletedTask;
+            }
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
             using var change = Fx.ChangeTogether(context.Controller);
             if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
@@ -117,16 +132,6 @@ public abstract partial record EffectDef
                 {
                     if (target is Player player) Fx.LoseLife(player, amount);
                 }
-            else
-            {
-                // CR 119.3, 614.1: prepare every loss against the same position and announce after all writes.
-                var pending = ContextOpponents.Of(ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller)
-                    .Select(opponent => (Opponent: opponent, Amount: opponent.PrepareLifeLoss(amount))).ToArray();
-                var losses = new List<LifeChangedEvent>(pending.Length);
-                foreach (var (opponent, lossAmount) in pending)
-                    if (opponent.CommitLifeLoss(lossAmount) is { } loss) losses.Add(loss);
-                foreach (var loss in losses) loss.Player.AnnounceLifeChange(loss);
-            }
             return ValueTask.CompletedTask;
         }
     }

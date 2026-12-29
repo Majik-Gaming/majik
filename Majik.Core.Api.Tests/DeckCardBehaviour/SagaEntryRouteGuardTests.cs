@@ -131,11 +131,13 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     [Fact]
     public void APlantedSynchronousSiteOfAPlayableCardIsNamed()
     {
-        var planted = Ratchet.Working.Read(Sites)
-            + "X.1\t#5518\tExisting zone move (Majik.Core/CardData/Factories/GrizzlyBearsFactory.cs)\n"
-            + "Y.1\t#5518\tExisting zone move (Majik.Core/CardData/Factories/ReanimateFactory.cs)\n";
+        const string planted =
+            "X.1\t#5518\tExisting zone move (Majik.Core/CardData/Factories/PlayableFixture.cs)\n"
+            + "Y.1\t#5518\tExisting zone move (Majik.Core/CardData/Factories/RefusedFixture.cs)\n";
+        var factories = new[] { (Type: "PlayableFixture", Card: "Grizzly Bears"), (Type: "RefusedFixture", Card: "Reanimate") }
+            .ToLookup(entry => entry.Type, entry => entry.Card, StringComparer.Ordinal);
 
-        PlayableSyncMovers(planted).Except(HarmlessSites.Keys).Should().Equal(["GrizzlyBearsFactory"],
+        PlayableSyncMovers(planted, factories).Should().Equal(["PlayableFixture"],
             "Reanimate is not playable");
     }
 
@@ -220,10 +222,11 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         enter.Should().Throw<NotSupportedException>().WithMessage("*awaited battlefield entry*");
     }
 
-    private static IReadOnlyList<string> PlayableSyncMovers(string table)
+    private static IReadOnlyList<string> PlayableSyncMovers(string table, ILookup<string, string>? factories = null)
     {
-        var factories = GeneratedCardInventory.HandWrittenTypes
-            .ToLookup(t => t.Name, t => t.GetCustomAttributes<CardNameAttribute>().Select(a => a.Name).ToArray());
+        factories ??= GeneratedCardInventory.HandWrittenTypes
+            .SelectMany(t => t.GetCustomAttributes<CardNameAttribute>().Select(a => (Type: t.Name, Card: a.Name)))
+            .ToLookup(entry => entry.Type, entry => entry.Card, StringComparer.Ordinal);
         return Ratchet.Rows(table)
             .Where(r => r[1] is "#5517" or "#5518")
             .Select(r => FactoryFile().Match(r[2]))
@@ -232,7 +235,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
             .Distinct(StringComparer.Ordinal)
             .Where(type =>
             {
-                var cards = factories[type].SelectMany(c => c).ToArray();
+                  var cards = factories[type].ToArray();
                 // A file whose cards cannot be told is named, not passed over.
                 return cards.Length == 0 || CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared).Count < cards.Length;
             })

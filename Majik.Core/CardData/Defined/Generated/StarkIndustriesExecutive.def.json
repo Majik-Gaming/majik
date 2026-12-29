@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "StarkIndustriesExecutive", "name": "Stark Industries Executive",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Advisor"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

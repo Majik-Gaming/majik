@@ -373,6 +373,7 @@ public sealed class TurnState
     {
         _cardsDrawnByPlayer[player.Id] =
             _cardsDrawnByPlayer.GetValueOrDefault(player.Id) + 1;
+        player.Game?.Services.Effects.PlayerFactsChanged(Effects.GrantMutation.Draws);
     }
 
     /// <summary>
@@ -789,7 +790,7 @@ public sealed class TurnState
         _cyclesByPlayer.Clear();
         _discardsByPlayer.Clear();
         _graveyardArrivals.Clear();
-        // Last: the refresh reads the game. The turn was announced before this reset, so it needs its own (CR 500.1).
+        // Last: the refresh reads the game with the previous turn's facts cleared (CR 500.1).
         if (_nonlandEntriesByController.Count > 0)
         {
             _nonlandEntriesByController.Clear();

@@ -138,6 +138,27 @@ public sealed class FrameBuildContext
         if (_host is null || _condition is not null) Add(marker);
     }
 
+    // CR 113.6, 602.2. Both the marker and the activation belong to this face.
+    internal void AddZoneKeyword(ZoneKeywordDef frame)
+    {
+        var owner = Owner;
+        var activation = Keywords.ZoneKeywords.BuildDefined(Card, owner, frame)
+            ?? throw new NotSupportedException($"{Card.Name}: no zone activation for {frame.AsPrinted().Printed}.");
+        AddMarker(new KeywordAbility(frame.Marker.Name, Card, owner, frame.Marker.Value) { Parameter = frame.Parameter });
+        Add(activation);
+    }
+
+    private bool _hasCyclingMarker;
+
+    // CR 702.29e: each typecycling activation is a kind of cycling. They share
+    // one family marker, and each keeps its own typecycling marker and ability.
+    internal void AddCyclingMarker()
+    {
+        if (_hasCyclingMarker) return;
+        _hasCyclingMarker = true;
+        AddMarker(new KeywordAbility(Keywords.ZoneKeywords.Cycling, Card, Owner));
+    }
+
     // A copy effect on a permanent does not change the physical card's cast costs.
     internal void PrintedKicker(ValueObjects.ManaCost cost)
     {
@@ -400,7 +421,7 @@ public sealed class FrameBuildContext
             ZoneSelector { Zone: ZoneType.Battlefield } permanents => permanents.Filter,
             _ => null,
         };
-        if (filter is null || !LiveDefinition.Supports(filter))
+        if (filter is null || !LiveDefinition.SupportsStatic(filter))
             throw new NotSupportedException($"{_card.Name}: unsupported static ability selector for the battlefield.");
         const CharacteristicSet pt = CharacteristicSet.Power | CharacteristicSet.Toughness;
         if ((filter.Reads & pt) != 0 || parts.Any(part => (part.Reads & pt) != 0))

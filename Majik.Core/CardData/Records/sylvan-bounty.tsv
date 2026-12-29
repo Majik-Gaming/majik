@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sylvan Bounty	hash	00266180b8e267c8	
+Sylvan Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Instant
+Sylvan Bounty	1	family:spell-instruction(gain-life;target player gains 8 life)	Target player gains 8 life.
+Sylvan Bounty	2	family:typecycling(Basic landcycling;{1}{G})	Basic landcycling {1}{G}

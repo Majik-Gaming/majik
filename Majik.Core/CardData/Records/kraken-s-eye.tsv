@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kraken's Eye	hash	d2b23adcfc3c062f	
+Kraken's Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Kraken's Eye	1	family:triggered(watched-event;Whenever a player casts a blue spell^ you may gain 1 life.)	Whenever a player casts a blue spell, you may gain 1 life.

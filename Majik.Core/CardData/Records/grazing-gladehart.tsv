@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grazing Gladehart	hash	19bf2aeb2b3d5653	
+Grazing Gladehart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Antelope 2/2
+Grazing Gladehart	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may gain 2 life.)	Landfall — Whenever a land you control enters, you may gain 2 life.

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Wastes", "name": "Wastes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Basic"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"]}]
+  }]}
+}

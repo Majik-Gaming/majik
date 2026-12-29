@@ -1,0 +1,7 @@
+card	line	proved by	text
+Neheb, the Worthy	hash	4f0521f615faf933	
+Neheb, the Worthy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Minotaur Warrior 2/2
+Neheb, the Worthy	1	family:combat-keyword(first strike)	First strike
+Neheb, the Worthy	2	family:static-bonus(of other_Minotaurs_you_control first strike)	Other Minotaurs you control have first strike.
+Neheb, the Worthy	3	family:static-bonus(group-clause As long as you have one or fewer cards in hand%2C Minotaurs you control get +2/+0.)	As long as you have one or fewer cards in hand, Minotaurs you control get +2/+0.
+Neheb, the Worthy	4	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ each player discards a card.)	Whenever Neheb deals combat damage to a player, each player discards a card.

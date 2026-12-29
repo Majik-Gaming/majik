@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "OtherworldlyGaze", "name": "Otherworldly Gaze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{U}"}]}],
+    "spell": {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 3}}
+  }]}
+}

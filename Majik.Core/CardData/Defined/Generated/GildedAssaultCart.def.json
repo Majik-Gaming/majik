@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GildedAssaultCart", "name": "Gilded Assault Cart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 5, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Treasure"}
+          ]},
+          "count": 2, "noun": "two Treasures"
+        }],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

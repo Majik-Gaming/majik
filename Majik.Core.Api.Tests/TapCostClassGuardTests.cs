@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -117,7 +118,8 @@ public sealed class TapCostClassGuardTests
     /// <summary>A card with another tap cost: a board on which it can be paid,
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
-    private sealed record TapCard(string Name, string[] Payable, string[]? Short);
+    private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield,
+        bool CreatureDied = false);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -152,9 +154,12 @@ public sealed class TapCostClassGuardTests
         new("Collation Trimatrix", ["Memnite", "Memnite"], ["Memnite"]),
         new("Crackling Perimeter", ["Boros Guildgate"], ["Forest"]),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
+        new("Deathless Ancient", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"],
+            ["Woodland Changeling", "Woodland Changeling"], ZoneType.Graveyard),
         new("Cryptbreaker", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Drowner of Secrets", [], null),
         new("Hair-Strung Koto", ["Memnite"], []),
+        new("Heap Gate", ["Boros Guildgate", "Wastes"], ["Forest", "Wastes"]),
         new("Honor-Worn Shaku", ["Isamaru, Hound of Konda"], []),
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
@@ -162,10 +167,12 @@ public sealed class TapCostClassGuardTests
         new("Saradoc, Master of Buckland", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Myr Turbine", [.. Enumerable.Repeat("Alpha Myr", 5)], [.. Enumerable.Repeat("Alpha Myr", 4)]),
         new("Network Terminal", ["Memnite", "Wastes"], ["Wastes"]),
+        new("Prosperous Partnership", ["Memnite", "Memnite", "Memnite"], ["Memnite", "Memnite"]),
         new("Shadow Stinger", ["Woodland Changeling"], []),
         new("Shao Jun", ["Memnite", "Memnite"], ["Memnite"]),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
         new("Siege Zombie", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Skirsdag High Priest", ["Memnite", "Memnite"], ["Memnite"], CreatureDied: true),
         new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Tradewind Rider", ["Memnite", "Memnite"], ["Memnite"]),
         new("Sunshot Militia", ["Memnite"], []),
@@ -228,7 +235,9 @@ public sealed class TapCostClassGuardTests
             .Select(c => c.Name)
             .ToList();
 
-        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Should().BeEmpty(
+        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Where(name =>
+            NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability =>
+                ability is TapManaDef { MaterialCost: CostDef.TapPermanents })) != true).Should().BeEmpty(
             "a new card that taps untapped permanents as a cost is added to this guard");
     }
 
@@ -250,12 +259,20 @@ public sealed class TapCostClassGuardTests
         {
             foreach (var (board, expected) in Boards(card))
             {
-                var t = Table(card.Name, board);
-                var source = (Permanent)t.In(t.Alice, ZoneType.Battlefield, card.Name);
+                var t = Table(card.Name, board, card.Zone);
+                var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
                 var ids = source.Abilities.OfType<ActivatedAbility>()
                     .Where(a => a.Costs.OfType<ITapChoiceCost>().Any())
                     .Select(a => a.Id)
                     .ToHashSet();
+                if (card.CreatureDied)
+                    t.Facade.EventBus.Subscribe<Majik.Core.Events.StepStartedEvent>(step =>
+                    {
+                        if (step.Player == t.Alice && step.StepType == Majik.Core.StateMachine.StepStateType.PreCombatMain)
+                            using (t.Facade.Game.EnterScope())
+                                t.Facade.Game.Services.Zones.MoveCard(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears"),
+                                    ZoneType.Battlefield, ZoneType.Graveyard);
+                    });
                 bool? offered = null;
                 await t.RunAsync(InMain(t, p =>
                 {
@@ -269,6 +286,43 @@ public sealed class TapCostClassGuardTests
         }
 
         failures.Should().BeEmpty();
+    }
+
+    // CR 302.6, 602.2b: a tap symbol needs a ready source, but the two other creatures may have just entered.
+    [Trait("ReleaseCohort", "check")]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ThePriestsMorbidCostTapsNewCreaturesAndNeverCountsThePriestTwice(int seats)
+    {
+        using var game = NodePilot.Table.New(atLeast: seats);
+        var priest = (Permanent)game.Place(game.Alice, "Skirsdag High Priest");
+        var ability = Assert.Single(priest.Abilities.OfType<ActivatedAbility>());
+        var first = (Permanent)await game.EnterAsync(game.Alice, "Memnite");
+        var victim = game.Place(game.Bob, "Grizzly Bears");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+        game.Leave(victim, ZoneType.Graveyard);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+        priest.IsTapped.Should().BeFalse();
+        first.IsTapped.Should().BeFalse();
+        var second = (Permanent)await game.EnterAsync(game.Alice, "Ornithopter");
+        var spare = (Permanent)await game.EnterAsync(game.Alice, "Eager Cadet");
+        game.Script(game.Alice).QueueChoice(candidates =>
+        {
+            candidates.Should().BeEquivalentTo(new object[] { first, second, spare });
+            return [first, second];
+        });
+
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        new[] { priest, first, second }.Should().OnlyContain(card => card.IsTapped);
+        spare.IsTapped.Should().BeFalse();
+        IEnumerable<Permanent> Demons() => game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken);
+        Demons().Should().BeEmpty();
+        await game.ResolveAsync();
+        var demon = Demons().Should().ContainSingle().Subject;
+        demon.HasSubtype(CardSubtype.Demon).Should().BeTrue();
+        (demon.GetEffectivePower(), demon.GetEffectiveToughness()).Should().Be((5, 5));
+        Majik.Core.Combat.CombatAbilities.HasFlying(demon).Should().BeTrue();
     }
 
     [Fact]
@@ -302,6 +356,7 @@ public sealed class TapCostClassGuardTests
         if (card.Short is { } unpayable) yield return (unpayable, false);
     }
 
-    private static LiveTable Table(string card, string[] board) =>
-        LiveTable.Create(new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
+    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield) =>
+        LiveTable.Create(zone == ZoneType.Graveyard ? new Seat(Battlefield: board, Graveyard: [card])
+            : new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
 }

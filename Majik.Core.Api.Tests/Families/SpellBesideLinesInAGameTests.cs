@@ -101,6 +101,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (UncounterableSibling.Is(row, line)) continue;
             // CR 702.33a: the kicked paragraph's game casts the card both ways and pays the kicker.
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
+            else if (OptionalCastPriceInAGameTests.PlaysPrice(row, line))
+                await OptionalCastPriceInAGameTests.PlayBuyback(name, seats, playersGame: true);
             else if (DiscardCastLineGames.IsIndependentPrice(row, line))
             {
                 using var floor = TestGame.AtLeastSeats(seats);
@@ -140,6 +142,11 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (Reinforce().Match(line.Text) is { Success: true } reinforce)
                 await Reinforces(name, int.Parse(reinforce.Groups["count"].Value, System.Globalization.CultureInfo.InvariantCulture),
                     reinforce.Groups["cost"].Value, seats);
+            else if (FamilyRegistry.Reader<ZoneKeywordFamily>().ReadKeywords(row, line.Text) is { } keywords)
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                foreach (var keyword in keywords) await ZoneKeywordLinesInAGameTests.Play(row, keyword);
+            }
             else if (PayLife().Match(line.Text) is { Success: true } pay)
                 await PaysLife(row, pay.Groups["land"].Value, int.Parse(pay.Groups["life"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
             // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.
@@ -164,6 +171,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await CostsLessWith(row, less.Groups["type"].Value, int.Parse(less.Groups["less"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
             else if (ZoneAbilityFamily.HandDiscardFrame(line.Text) is not null)
                 await PrintedZoneAbilityLinesInAGameTests.PlayLineAtSeats(row, line, seats);
+            else if (PutCountersSpellInAGameTests.Family.Read(row, line.RecordText) is not null)
+                await PutCountersSpellInAGameTests.PutsCounters(name, seats);
             else if (Spoken(row, line.Text) is not null) await CastsFromHand(row, line.Text, seats);
             else throw new InvalidOperationException($"{name} prints a line with no game here: {line.Text}");
         }

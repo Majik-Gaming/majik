@@ -5,6 +5,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -460,26 +462,135 @@ public sealed class PoolWideningCardsInAGameTests
     }
 
     [Theory]
-    [InlineData("Mystical Tutor", "U")]
-    [InlineData("Worldly Tutor", "G")]
+    [InlineData("Mystical Tutor", "U", null)]
+    [InlineData("Mystical Tutor", "U", "Opt")]
+    [InlineData("Worldly Tutor", "G", null)]
+    [InlineData("Worldly Tutor", "G", "Grizzly Bears")]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Mystical Tutor", 1)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Worldly Tutor", 1)]
-    public async Task ATutor_ThatFindsNothing_StillShuffles(string tutor, string mana)
+    public async Task ATutor_ThatFindsNothing_StillShuffles(string tutor, string mana, string? declined)
     {
-        var g = new TestGame(alice: new(Deck: ["Forest", "Island"]));
+        using var g = new TestGame(alice: new(Deck: ["Forest", "Island"]));
         var card = g.Place(g.Alice, tutor, ZoneType.Hand);
+        if (declined is not null) g.Place(g.Alice, declined, ZoneType.Library);
+        g.Script(g.Alice).QueueLibraryPick(_ => null);
         var shuffled = g.Record<LibraryShuffledEvent>();
+        var revealed = g.Record<CardRevealedEvent>();
         g.AddMana(g.Alice, mana);
 
         (await g.CastAsync(g.Alice, card)).Should().BeTrue();
         await g.ResolveAsync();
-        shuffled.Should().ContainSingle();
+        shuffled.Should().ContainSingle().Which.Reason.Should().Be(tutor.ToLowerInvariant().Replace(' ', '-'));
+        revealed.Should().BeEmpty();
     }
 
     // ── Tutors and wishes ───────────────────────────────────────────────
 
     [Theory]
+    [ExpectsRefusedAnswer(typeof(ChooseOne<ICard>))]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VampiricTutor_ShufflesAnEmptyLibraryAndRequiresAFindingWhenPossible(bool hasCard)
+    {
+        using var diagnostics = Majik.Core.Game.EngineDiagnostics.Collect();
+        using var game = new TestGame(alice: new(Deck: ["Forest"]));
+        if (!hasCard)
+        {
+            var opt = game.Place(game.Alice, "Opt", ZoneType.Hand);
+            game.AddMana(game.Alice, "U");
+            game.Script(game.Alice).QueueScryDecision(new Majik.Core.Keywords.ScryAction.ScryDecision([], game.Alice.Zones.Library.CardsView));
+            Assert.True(await game.CastAsync(game.Alice, opt));
+            await game.ResolveAsync();
+            game.Alice.Zones.Library.CardsView.Should().BeEmpty();
+        }
+        var tutor = game.Place(game.Alice, "Vampiric Tutor", ZoneType.Hand);
+        var wanted = game.Alice.Zones.Library.CardsView.FirstOrDefault();
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        var reveals = game.Record<CardRevealedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        game.AddMana(game.Alice, "B");
+        game.Script(game.Alice).QueueLibraryPick(_ => null);
+
+        Assert.True(await game.CastAsync(game.Alice, tutor));
+        await game.ResolveAsync();
+
+        diagnostics.Faults.Select(fault => fault.Exception).OfType<IllegalAnswerException>()
+            .Should().HaveCount(hasCard ? 1 : 0);
+        shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
+        game.Alice.Zones.Library.GetCards().FirstOrDefault().Should().BeSameAs(wanted);
+        game.Alice.LifeTotal.Should().Be(18);
+        game.Alice.LifeLostThisTurn.Should().Be(2);
+        reveals.Should().BeEmpty();
+        draws.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsHoldVampiricTutorWhenItsLifeLossWouldBeLethal(bool shipped)
+    {
+        using var game = new TestGame(alice: new(Life: 2, Deck: ["Swamp"]));
+        game.Place(game.Alice, "Vampiric Tutor", ZoneType.Hand);
+        game.AddMana(game.Alice, "B");
+        IPlayerAgent bot = shipped ? Majik.Bot.BotSeat.Create(game.Alice, "Search fixture", seed: 1, "heuristic")
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+
+        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().Be(PriorityAction.Pass);
+    }
+
+    [Theory]
+    [InlineData("Mystical Tutor", "U", "Opt")]
+    [InlineData("Worldly Tutor", "G", "Grizzly Bears")]
+    [InlineData("Vampiric Tutor", "B", "Forest")]
+    [InlineData("Cultivate", "CCG", "Forest")]
+    [InlineData("Kodama's Reach", "CCG", "Forest")]
+    public async Task ATutor_ObeysLibrarySearchLimits(string name, string mana, string belowLimit)
+    {
+        foreach (var limit in new[] { 0, 4 })
+        {
+            using var game = new TestGame();
+            var tutor = game.Place(game.Alice, name, ZoneType.Hand);
+            var blocker = (Permanent)game.Place(game.Bob, "Hill Giant");
+            game.Services.Effects.Register(RuleEffects.LimitLibrarySearch(blocker, limit));
+            for (var i = 0; i < 4; i++) game.Place(game.Alice, "Pacifism", ZoneType.Library);
+            var hidden = game.Place(game.Alice, belowLimit, ZoneType.Library);
+            game.Alice.Zones.Library.GetCards().Last().Should().BeSameAs(hidden);
+            var shuffles = game.Record<LibraryShuffledEvent>();
+            var reveals = game.Record<CardRevealedEvent>();
+            var decisions = new DecisionLog();
+            decisions.Attach(game.Game);
+            var script = game.Script(game.Alice);
+            game.AddMana(game.Alice, mana);
+            script.QueueLibraryPick(cards => cards.Contains(hidden) ? hidden : cards.FirstOrDefault());
+
+            Assert.True(await game.CastAsync(game.Alice, tutor));
+            await game.ResolveAsync();
+
+            var looks = decisions.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>()
+                .Where(choice => choice.Context.Reason == DecisionReason.LibrarySearch).ToArray();
+            if (limit == 0)
+            {
+                script.LibraryPicksSeen.Should().BeEmpty();
+                looks.Should().BeEmpty();
+            }
+            else
+            {
+                script.LibraryPicksSeen.SelectMany(pick => pick.Candidates).Should().NotContain(hidden);
+                foreach (var look in looks)
+                    look.Shown.Should().NotBeNull().And.HaveCount(4).And.NotContain(hidden);
+                if (name == "Vampiric Tutor") looks.Should().ContainSingle();
+            }
+            hidden.Zone.Should().Be(ZoneType.Library);
+            reveals.Should().BeEmpty();
+            shuffles.Should().ContainSingle();
+            game.Alice.LifeTotal.Should().Be(name == "Vampiric Tutor" ? 18 : 20);
+        }
+    }
+
+    [Theory]
     [InlineData("Mystical Tutor", "U", "Lightning Bolt", "Opt", 20)]
+    [InlineData("Mystical Tutor", "U", "Opt", "Wrath of God", 20)]
     [InlineData("Worldly Tutor", "G", "Grizzly Bears", "Hill Giant", 20)]
     [InlineData("Vampiric Tutor", "B", "Grizzly Bears", "Opt", 18)]
     [Majik.Core.Api.Tests.DeckValidation.Validates("Mystical Tutor", 1)]
@@ -488,13 +599,20 @@ public sealed class PoolWideningCardsInAGameTests
     public async Task ATutor_PutsTheCardTheControllerPicksOnTop(string tutor, string mana, string first, string second, int life)
     {
         var t = LiveTable.Create(
-            new Seat(Hand: [tutor], Battlefield: [mana switch { "U" => "Island", "G" => "Forest", _ => "Swamp" }], Library: [first, second]),
+            new Seat(Hand: [tutor], Battlefield: [mana switch { "U" => "Island", "G" => "Forest", _ => "Swamp" }, "Courser of Kruphix"],
+                Library: [first, second]),
             new Seat());
         var wanted = t.In(t.Alice, ZoneType.Library, second);
         t.PreferTargets.Add(wanted.InstanceId);
         var spell = t.In(t.Alice, ZoneType.Hand, tutor);
         var revealed = new List<ICard>();
         t.Facade.EventBus.Subscribe<CardRevealedEvent>(e => revealed.Add(e.Card));
+        var topsAtShuffle = new List<ICard>();
+        t.Facade.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+        {
+            if (e.Player == t.Alice && e.Reason != "game-start")
+                topsAtShuffle.Add(e.Player.Zones.Library.GetCards().First());
+        });
         ICard? top = null;
         var lifeAfter = 0;
 
@@ -504,6 +622,7 @@ public sealed class PoolWideningCardsInAGameTests
 
         t.Problems.Should().BeEmpty();
         top.Should().BeSameAs(wanted);
+        topsAtShuffle.Should().Equal(wanted);
         lifeAfter.Should().Be(life);
         revealed.Should().Equal(tutor == "Vampiric Tutor" ? [] : new[] { wanted });
     }

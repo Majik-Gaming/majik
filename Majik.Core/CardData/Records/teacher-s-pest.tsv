@@ -1,0 +1,6 @@
+card	line	proved by	text
+Teacher's Pest	hash	068a2724b41c700b	
+Teacher's Pest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Skeleton Pest 1/1
+Teacher's Pest	1	family:combat-keyword(menace)	Menace
+Teacher's Pest	2	family:triggered(attacks;Whenever ~ attacks^ you gain 1 life.)	Whenever this creature attacks, you gain 1 life.
+Teacher's Pest	3	family:zone-ability(graveyard;{B}{G})	{B}{G}: Return this card from your graveyard to the battlefield tapped.

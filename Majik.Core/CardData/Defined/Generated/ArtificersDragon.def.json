@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ArtificersDragon", "name": "Artificer's Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou"
+            ]
+          }}},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{3}{R}{R}"}
+    ]
+  }]}
+}

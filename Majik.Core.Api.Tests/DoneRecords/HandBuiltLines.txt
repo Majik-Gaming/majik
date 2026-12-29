@@ -24,7 +24,6 @@ Caged Sun: line 2
 Caged Sun: line 3
 Cavern of Souls: line 1
 Cavern of Souls: line 3
-Cenn's Tactician: line 1
 Chalice of the Void: line 2
 Channel: line 1
 Char-Rumbler: line 2
@@ -38,7 +37,6 @@ Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Crippling Blight: line 2
 Cryptcaller Chariot: line 2
-Cultivate: line 1
 Cunning Wish: line 1
 Curiosity: line 2
 Cursed Totem: line 1
@@ -94,11 +92,8 @@ Grist, the Hunger Tide: line 4
 Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
-Heritage Druid: line 1
 Heritage Reclamation: line 1
 Hired Claw: line 2
-Holdout Settlement: line 2
-Hope of Ghirapur: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
 Hulking Raptor: line 2
@@ -119,7 +114,6 @@ Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
 Kessig Wolf Run: line 2
-Kodama's Reach: line 1
 Krosan Archer: line 2
 Leyline of Sanctity: line 1
 Leyline of Sanctity: line 2
@@ -148,7 +142,6 @@ Mind Drill Assailant: line 2
 Misstep: line 1
 Mother of Runes: line 1
 Mounted Archers: line 2
-Mystical Tutor: line 1
 Nature's Claim: line 1
 Nettlecyst: line 2
 Orcish Bowmasters: line 2
@@ -158,8 +151,6 @@ Overabundance: line 1
 Pacifism: line 2
 Path to Exile: line 1
 Pernicious Deed: line 1
-Phyrexian Altar: line 1
-Phyrexian Tower: line 2
 Pithing Needle: line 1
 Pithing Needle: line 2
 Plague Engineer: line 2
@@ -176,9 +167,6 @@ Relentless Hunter: line 1
 Relic of Progenitus: line 1
 Relic of Progenitus: line 2
 Rest in Peace: line 1
-Roiling Vortex: line 1
-Roiling Vortex: line 2
-Roiling Vortex: line 3
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
 Scavenger Grounds: line 2
@@ -186,11 +174,8 @@ Scavenging Ooze: line 1
 Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
-Serra Ascendant: line 2
 Sheltered by Ghosts: line 3
 Sign in Blood: line 1
-Skirk Prospector: line 1
-Skullcrack: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
 Smash to Smithereens: line 1
@@ -200,7 +185,6 @@ Soul-Guide Lantern: line 2
 Spirit Mantle: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
-Springleaf Drum: line 1
 Spymaster's Vault: line 3
 Steel Hellkite: line 3
 Stormbreath Dragon: line 1
@@ -229,7 +213,6 @@ Urza's Power Plant: line 1
 Urza's Tower: line 1
 Utopia Sprawl: line 2
 Utopia Sprawl: line 3
-Vampiric Tutor: line 1
 Veteran Explorer: line 1
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
@@ -242,6 +225,5 @@ Wall of Frost: line 2
 Warping Wail: line 1
 Whiptongue Hydra: line 2
 Whir of Invention: line 2
-Worldly Tutor: line 1
 Yawgmoth, Thran Physician: line 2
 Yawgmoth, Thran Physician: line 3

@@ -33,11 +33,12 @@ public sealed class LandSearchSeveralBoundaryTests
     [InlineData("up to three basic land cards, reveal them, put them into your hand, then shuffle.")]
     [InlineData("up to two Forest cards, reveal those cards, put them into your hand, then shuffle.")]
     [InlineData("up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.")]
+    [InlineData("up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.")]
     public void ASpellLine_IsRead(string rest) => Spell(Search + rest).Should().NotBeNull();
 
-    // A split destination, another quality, another count and words that do not agree with the count stay refused.
+    // Other split destinations, qualities, counts and words that do not agree with the count stay refused.
     [Theory]
-    [InlineData("up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.")]
+    [InlineData("up to two basic land cards, reveal those cards, put one onto the battlefield untapped and the other into your hand, then shuffle.")]
     [InlineData("up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.")]
     [InlineData("up to two basic land cards with different names, put them onto the battlefield tapped, then shuffle.")]
     [InlineData("up to two basic land cards, put it onto the battlefield tapped, then shuffle.")]

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fear of Death	hash	34382390b4ee1ebc	
+Fear of Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Fear of Death	1	family:enchant-creature(creature)	Enchant creature
+Fear of Death	2	family:triggered(watched-event;When ~ enters^ mill two cards.)	When this Aura enters, mill two cards.
+Fear of Death	3	family:static-count-bonus(enchanted -X/-0; cards in your graveyard)	Enchanted creature gets -X/-0, where X is the number of cards in your graveyard.

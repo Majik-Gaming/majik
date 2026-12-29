@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slaughter	hash	6022002befcb85d7	
+Slaughter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Slaughter	1	family:optional-cast-price(Buyback—Pay 4 life.)	Buyback—Pay 4 life.
+Slaughter	2	family:targeted-removal-spell(destroy;target nonblack creature;no-regeneration)	Destroy target nonblack creature. It can't be regenerated.

@@ -2,9 +2,11 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Payments;
 
@@ -123,21 +125,39 @@ internal static class ObjectPayment
         BeholdAdditionalCost or RevealCardOrPayManaAdditionalCost or RemoveLoyaltyCounterCost => false,
         DiscardACardOrPayLifeAdditionalCost { ChosenOption: 1 } => false,
         DiscardACardOrPayManaAdditionalCost { ChosenOption: 1 } => false,
-        ITapChoiceCost or IObjectSelectionCost or ISacrificeChoiceCost { SacrificeCount: > 0 }
+        RandomDiscardAdditionalCost or ITapChoiceCost or IObjectSelectionCost or ISacrificeChoiceCost { SacrificeCount: > 0 }
             or IChooseCardToDiscardCost or IChooseCardsCost { CardCount: > 0 } => true,
         _ => false,
     };
 
-    public static Part? Describe(object? cost, Player payer) => cost switch
+    internal static bool IsMaterial(object? cost) => cost is ISacrificeChoiceCost or ITapChoiceCost;
+
+    internal static ObjectFilter? MaterialFilter(object? cost) => cost switch
     {
-        ITapChoiceCost tap => new(cost, tap.EligibleToTap(payer), tap.Requirement.Count, tap.Description, BotIntent.None),
-        IObjectSelectionCost selected => new(cost, selected.Selection.Candidates(payer),
+        TapPermanentsCost { Requirement.HasVariableCount: false } tap => tap.ProjectedFilter,
+        ISacrificeChoiceCost and IObjectSelectionCost selected => selected.Selection.ProjectedSacrificeFilter,
+        _ => null,
+    };
+
+    internal static bool HasMaterialEffects(Player payer, Sublayer through, bool sacrifices)
+    {
+        if (payer.Game?.Services.Effects is not { } effects) return false;
+        if (sacrifices && effects.HasSacrificeRestrictions) return true;
+        if (through <= Sublayer.Type) return ManaPaymentState.HasTypeEffects(payer);
+        return effects.RegisteredEffects.Any(effect => effect.ChangesCharacteristics && effect.Layer < Effects.Layer.Rules);
+    }
+
+    public static Part? Describe(object? cost, Player payer, IReadOnlyList<ICard>? projected = null) => cost switch
+    {
+        ITapChoiceCost tap => new(cost, projected ?? tap.EligibleToTap(payer), tap.Requirement.Count, tap.Description, BotIntent.None),
+        IObjectSelectionCost selected => new(cost, projected ?? selected.Selection.Candidates(payer),
             selected.Selection.Count, Description(cost),
             selected.Selection.Action == ObjectCostAction.Sacrifice ? BotIntent.Sacrifice : BotIntent.DiscardCost,
             selected.Selection),
         ISacrificeChoiceCost { SacrificeCount: > 0 } sacrifice => new(cost,
-            sacrifice.EligiblePermanents(payer), sacrifice.SacrificeCount, Description(cost), BotIntent.Sacrifice),
+            projected ?? sacrifice.EligiblePermanents(payer), sacrifice.SacrificeCount, Description(cost), BotIntent.Sacrifice),
         BeholdAdditionalCost => null,
+        RandomDiscardAdditionalCost random => new(cost, random.Eligible(payer), random.Count, random.Description, BotIntent.None),
         IChooseCardsCost { CardCount: > 0 } many => new(cost, many.EligibleCards(payer), many.CardCount,
             many.Description, many.ChoiceIntent),
         IChooseCardToDiscardCost discard => new(cost, discard.EligibleDiscards(payer), 1,

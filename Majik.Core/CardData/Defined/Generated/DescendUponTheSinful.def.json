@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DescendUponTheSinful", "name": "Descend upon the Sinful",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Creature"
+      }}}}},
+      {
+        "effect": {"$type": "Conditional",
+          "condition": {"$type": "GraveyardCount",
+            "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 4
+          },
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+            "colors": ["White"], "subtypes": ["Angel"], "keywords": ["Flying"]
+          }
+        },
+        "join": "Paragraph"
+      }
+    ]}}
+  }]}
+}

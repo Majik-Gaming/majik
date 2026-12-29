@@ -202,7 +202,7 @@ public sealed class GrantedBlockingInAGameTests
             if (table.IsMain && clone.Zone == ZoneType.Hand) return LiveTable.Cast(clone);
             if (facade.CurrentPhase == StepStateType.DeclareAttackers) legion.IsTapped.Should().BeFalse();
             return null;
-        }, maxTurns: 3);
+        }, maxTurns: facade.Seats.Count + 1);
 
         table.Problems.Should().BeEmpty();
         moved.Should().BeTrue();
@@ -240,7 +240,7 @@ public sealed class GrantedBlockingInAGameTests
                 first.GetEffectiveToughness().Should().Be(2 + boost);
             }
             return Activate(prompt, equipment);
-        }, maxTurns: 3);
+        }, maxTurns: facade.Seats.Count + 1);
 
         table.Problems.Should().BeEmpty();
         sent.Should().Be(2);
@@ -286,7 +286,7 @@ public sealed class GrantedBlockingInAGameTests
             if (cast || table.AliceTurn || !table.IsMain || table.StackCount != 0) return null;
             cast = true;
             return LiveTable.Cast(aura);
-        }, maxTurns: 3);
+        }, maxTurns: facade.Seats.Count + 1);
 
         table.Problems.Should().BeEmpty();
         moved.Should().BeTrue();

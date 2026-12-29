@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "IncorrigibleYouths", "name": "Incorrigible Youths",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{2}{R}"}}
+    ]
+  }]}
+}

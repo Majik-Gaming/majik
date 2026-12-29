@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GolgariDecoy", "name": "Golgari Decoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "MustBeBlockedByAllAble"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{3}{G}{G}"}
+    ]
+  }]}
+}

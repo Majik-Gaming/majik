@@ -247,7 +247,7 @@ public sealed class AbilityCatalogGuardTests
         var text = AbilityCatalog.Inventory(result, [row.Id]);
         text.Should().Contain($"## row {row.Id}").And.Contain("distinct printed values").And.Contain("| card | line | section | record | built today | other lines |");
         foreach (var example in row.Examples.Split(" | ")) text.Should().Contain("| " + example + " |");
-        text.Should().MatchRegex(@"\| (definition|json definition|factory|inline|template|binder|not at all) \|");
+        text.Should().MatchRegex(@"\| (definition|json definition|factory|template|binder|not at all) \|");
         AbilityCatalog.Inventory(result, ["nothere"]).Should().Contain("no row or node reading has this id");
     }
 

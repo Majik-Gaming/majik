@@ -15,6 +15,9 @@ public abstract partial record CostDef
 
         public int Amount { get; }
 
+        internal override int? OptionalPaymentPoints(Players.Player payer, int times) =>
+            payer.LifeTotal - Amount * times > 5 ? 0 : null;
+
         internal override ICost Bind(CostContext context) => new PayLifeCost(Amount);
 
         internal override string? RequiredCastWords() => Amount > 0 ? $"pay {CardText.DefinitionLiterals.Number(Amount)} life" : null;

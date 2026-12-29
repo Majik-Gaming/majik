@@ -73,6 +73,11 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => Then?.Intent ?? (Otherwise is CounterSpell ? BotIntent.Counter : BotIntent.None);
 
+        internal override double ModeWorth(ModeJudge.View view) =>
+            Form == PaymentForm.Unless && Then is null && Otherwise is CounterSpell counter
+                ? counter.ModeWorth(view)
+                : base.ModeWorth(view);
+
         internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords;
 
         internal override bool ReadsAnnouncedX =>
@@ -221,7 +226,7 @@ public abstract partial record EffectDef
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
                 || then.TakesLife() && LifePayment.IsLethal(payer, -then.LifeChange(probe, payer))))
                 return BotIntent.None;
-            if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer)) return BotIntent.None;
+            if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer, context)) return BotIntent.None;
             if (Players.Agents.TokenCopyPolicy.ResolutionWorth(then, context) is <= 0
                 || Players.Agents.BriefTokenPolicy.ResolutionWorth(then, context) is <= 0)
                 return BotIntent.None;

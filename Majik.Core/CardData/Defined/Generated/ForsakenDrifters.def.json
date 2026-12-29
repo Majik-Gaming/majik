@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ForsakenDrifters", "name": "Forsaken Drifters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 4}
+    }]
+  }]}
+}

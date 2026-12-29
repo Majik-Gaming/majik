@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PlagueStinger", "name": "Plague Stinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Insect", "Horror"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

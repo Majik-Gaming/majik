@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Thermopod", "name": "Thermopod",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Slug"], "supertypes": ["Snow"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{S}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{R}"], "tap": false,
+        "materialCost": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      }
+    ]
+  }]}
+}

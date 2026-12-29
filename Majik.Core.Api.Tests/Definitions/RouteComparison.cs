@@ -8,13 +8,16 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -89,10 +92,20 @@ internal static partial class RouteComparison
         var aimAtSource = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Any(ability => ability.When is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } });
+        var graveyardPayments = Seq.Of<CostDef>(after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
+            .Where(ability => ability.ActivatedFrom == ZoneType.Graveyard).SelectMany(ability => ability.Costs)
+            .Where(cost => cost is CostDef.Sacrifice).Distinct().ToArray());
+        var compareBlocking = after.Faces.Any(face => face.Abilities.Any(ability => ability is RuleEffects.BlockPermission));
+        var needsUnpaidCast = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .Any(ability => ability.If is ConditionDef.NoManaSpentOnTriggeringSpell);
+        var needsCombatDamage = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
+            .Any(ability => ability.Targets.Any(target => target.Filter is CombatDamagedPlayerSelector));
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -124,11 +137,15 @@ internal static partial class RouteComparison
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
-        bool prepareCounterTarget = false)
+        bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
+        bool needsUnpaidCast = false, bool needsCombatDamage = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+        var materialPrices = Majik.Core.CardText.PrintedLines.Of(row).Select(line =>
+                Majik.Core.CardText.Families.FixedManaActivation.Read(line.Text, row)?.MaterialCost)
+            .OfType<CostDef>().Distinct().ToArray();
         var spell = row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
 
         // What each ability is, by its place on the card, and which of them some game used.
@@ -154,6 +171,20 @@ internal static partial class RouteComparison
                 await Game("cast with kicker", ZoneType.Hand, (table, subject) =>
                     table.Game.ActAsync(table.Game.Alice,
                         new PriorityAction.CastSpell(subject, [], AdditionalCosts: [PrintedCastCosts.Kicker(subject)!])));
+            if (compareBlocking)
+                await Game("blocking capacity with counters and attachments", ZoneType.Battlefield, (table, subject) =>
+                {
+                    using var scope = table.Game.Game.EnterScope();
+                    var host = (Permanent)table.Game.Alice.Zones.Battlefield.GetCards().First(card => card.Name == "Grizzly Bears");
+                    host.Counters.Add(CounterType.PlusOnePlusOne, 1);
+                    var source = (Permanent)subject;
+                    if (source.Subtypes.Contains(CardSubtype.Equipment) || source.Subtypes.Contains(CardSubtype.Aura))
+                        source.AttachTo(host);
+                    else if (source.IsEffectivelyCreature())
+                        for (var i = 0; i < 2; i++)
+                            ((Permanent)table.Game.Place(table.Game.Alice, "Bonesplitter")).AttachTo(source);
+                    return Task.FromResult(true);
+                });
             if (spell)
             {
                 foreach (var (happens, act) in SpellGames)
@@ -183,6 +214,13 @@ internal static partial class RouteComparison
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (needsUnpaidCast)
+                    await Game("an opponent casts a spell without spending mana", ZoneType.Battlefield, async (table, _) =>
+                    {
+                        table.Game.SetTurn(table.Game.Bob);
+                        await Casts(table.Game, table.Game.Bob, "Ornithopter");
+                        return true;
+                    });
                 if (row.OracleText?.Contains("second spell each turn", StringComparison.Ordinal) == true)
                     await Game("an opponent casts their second spell", ZoneType.Battlefield, async (table, _) =>
                     {
@@ -221,9 +259,22 @@ internal static partial class RouteComparison
                 {
                     if (spell && zone == ZoneType.Battlefield) continue;
                     await Game($"activate from the {zone}", zone, async (table, subject) =>
-                        Used($"activated {index}", await Activate(table.Game, table.Game.Alice, subject, index)));
+                    {
+                        if (zone == ZoneType.Graveyard && graveyardPayments.Count > 0)
+                            RequiredCastPaymentFixture.Supply(table.Game, table.Game.Alice, graveyardPayments);
+                        return Used($"activated {index}", await Activate(table.Game, table.Game.Alice, subject, index));
+                    });
                 }
                 if (spell) continue;
+                if (needsCombatDamage)
+                    await Game("activate after dealing combat damage", ZoneType.Battlefield, async (table, subject) =>
+                    {
+                        var game = table.Game;
+                        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration((Permanent)subject, game.Bob)]));
+                        await game.RunTurnAsync(game.Alice, 1);
+                        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+                        return Used($"activated {index}", await Activate(game, game.Alice, subject, index));
+                    });
                 // The effect lasts as long as it says, and what it gave is used in combat.
                 await Game("activate, then the turn", ZoneType.Battlefield, async (table, subject) =>
                 {
@@ -245,6 +296,12 @@ internal static partial class RouteComparison
             async Task Game(string name, ZoneType zone, Func<Table, Card, Task<bool>> act, EntryBoard? board = null)
             {
                 using var table = Table.Set(card, definitions, zone, seats, yes, library ?? Library, board);
+                if (zone == ZoneType.Battlefield)
+                    foreach (var price in materialPrices)
+                    {
+                        Families.MaterialForManaLinesInAGameTests.Arrange(table.Game, table.Game.Alice, price);
+                        Families.MaterialForManaLinesInAGameTests.Arrange(table.Game, table.Game.Bob, price);
+                    }
                 // What a guard checks once the game is over.
                 var check = watch?.Invoke(table.Game);
                 string outcome;
@@ -269,7 +326,7 @@ internal static partial class RouteComparison
                 }
                 foreach (var ability in table.Triggered) used.Add($"triggered {ability}");
                 check?.Invoke();
-                steps.Add(new(name + where, $"{outcome}\n{table.Snapshot()}"));
+                steps.Add(new(name + where, $"{outcome}\n{table.Snapshot(compareBlocking)}"));
             }
         }
 
@@ -463,6 +520,10 @@ internal static partial class RouteComparison
             game.SetTurn(game.Alice);
             var subject = game.Place(game.Alice, card, zone);
             (subject as Permanent)?.ClearSummoningSickness();
+            // CR 700.2: exercise different sets of modes when the spell requires several.
+            int[] modes = subject.Definition?.Faces[0].Spell?.Effect is EffectDef.Modal { Min: > 1 } modal
+                ? Enumerable.Range(yes ? 0 : modal.Modes.Count - modal.Min, modal.Min).ToArray()
+                : [yes ? 0 : 1];
             var row = EmbeddedCardRepository.Shared.GetByName(card);
             var clause = AdditionalCostSentence.Find(row?.OracleText);
             if (clause is not null && CardText.Families.CastCostRows.ReadRequired(clause) is [CostDef.Sacrifice sacrifice]
@@ -478,11 +539,11 @@ internal static partial class RouteComparison
                 for (var i = 0; i < 5; i++)
                 {
                     script.QueueX(2);
-                    script.QueueModes(yes ? 0 : 1);
+                    script.QueueModes(modes);
                 }
                 script.OtherTargets = request =>
                 {
-                    var candidates = request.CandidatesIn(table.Game.Context(player)).OrderBy(Name, StringComparer.Ordinal).ToList();
+                    var candidates = request.LegalCandidates.OrderBy(Name, StringComparer.Ordinal).ToList();
                     table._offered.Add($"{request.MinTargets}..{request.MaxTargets} of " + string.Join(",", candidates.Select(Name)));
                     // The first object, and in the second round of games the last one.
                     if (!yes) candidates.Reverse();
@@ -508,13 +569,18 @@ internal static partial class RouteComparison
             _ => target.GetType().Name,
         };
 
-        public string Snapshot()
+        public string Snapshot(bool compareBlocking)
         {
             var text = new StringBuilder(Unit().Replace(Id().Replace(
                 StateFingerprint.Of(Game.Players, Game.Services.Stack, Game.Services.Triggers.PendingCount), ""), "${color}"));
             foreach (var player in Game.Players)
                 foreach (var line in player.Zones.Battlefield.GetCards().OfType<Permanent>().Select(Characteristics).Order(StringComparer.Ordinal))
                     text.Append('\n').Append(line);
+            if (compareBlocking)
+                foreach (var permanent in Game.Players.SelectMany(player => player.Zones.Battlefield.GetCards())
+                             .OfType<Permanent>().Where(permanent => permanent.IsEffectivelyCreature()))
+                    text.Append('\n').Append(Name(permanent)).Append(" blocking capacity: ")
+                        .Append(Game.Services.Effects.BlockingCapacity(permanent)?.ToString() ?? "unlimited");
             text.Append("\noffered: ").AppendJoin("; ", _offered);
             foreach (var player in Game.Players)
             {

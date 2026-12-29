@@ -123,7 +123,7 @@ public readonly record struct TargetEffect(
         var casting = request.Effect is null
             ? game.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, game.Self)) : null;
         return InstructionOf(
-            request.Effect ?? (casting is null ? null : game.SpellDefinitions?.Invoke(casting.Card, game.Self)?.Effect),
+            request.Effect ?? (casting is null ? null : game.SpellDefinitions?.Invoke(casting.Card, game.Self)?.Effect ?? PrintedEffect(casting.Card)),
             request, request.PrintedSlot ?? request.RequirementIndex);
     }
 
@@ -144,6 +144,9 @@ public readonly record struct TargetEffect(
         if (effect is EffectDef.CounterThenCast then) return OfSlot(then.Counter, slot);
         if (effect is EffectDef.DivideDamage divided)
             return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;
+        // CR 701.17a: the player named by the mill loses cards. A later draw for the caster does not change that slot.
+        if (effect is EffectDef.Mill { Who: Drawers.Target mill })
+            return mill.Slot == slot ? new TargetEffect(TargetPolarity.Harmful) : null;
         // A change of control takes the creature away from its current controller. The following untap and
         // grants happen under its new controller (CR 608.2c), so those riders do not change the target's side.
         if (effect?.DescribeBorrowedTarget() == slot)

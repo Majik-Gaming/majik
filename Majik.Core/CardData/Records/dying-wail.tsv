@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dying Wail	hash	02fc1e46a7838af3	
+Dying Wail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Dying Wail	1	family:enchant-creature(creature)	Enchant creature
+Dying Wail	2	family:triggered(watched-event;When enchanted creature dies^ target player discards two cards.)	When enchanted creature dies, target player discards two cards.

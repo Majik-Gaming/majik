@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DrownyardTemple", "name": "Drownyard Temple",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource",
+          "to": {"$type": "Battlefield", "tapped": true}
+        },
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

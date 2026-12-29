@@ -1,0 +1,5 @@
+card	line	proved by	text
+Root Out	hash	c1358311555dfe84	
+Root Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Root Out	1	family:destroy-target(artifact or enchantment)	Destroy target artifact or enchantment.
+Root Out	2	family:investigate(you;1)	Investigate.

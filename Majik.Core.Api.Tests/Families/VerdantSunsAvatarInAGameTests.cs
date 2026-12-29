@@ -84,7 +84,7 @@ public sealed class VerdantSunsAvatarInAGameTests
         var family = new TriggeredLineFamily();
         family.Read(scoped, printed).Should().BeNull();
         using var game = new TestGame();
-        var source = game.Place(game.Alice, "Grizzly Bears");
+        var source = game.Place(game.Alice, new Creature("Detached trigger fixture", "{1}{G}", 2, 2));
         OracleTriggeredAbilityBinder.Bind(source, scoped, game.Alice).Should().BeEmpty();
     }
 

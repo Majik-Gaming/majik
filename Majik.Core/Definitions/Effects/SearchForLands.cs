@@ -17,6 +17,12 @@ public enum FoundLandsGo
 
     /// <summary>"Reveal it, put it into your hand" (CR 701.20a): every printed wording reveals the card first.</summary>
     IntoYourHand,
+
+    /// <summary>Set the found card aside and finish the shuffle with it on top (CR 701.24b).</summary>
+    TopAfterShuffle,
+
+    /// <summary>Put the first found land onto the battlefield tapped and the second into hand (CR 608.2c).</summary>
+    TappedBattlefieldThenHand,
 }
 
 public abstract partial record EffectDef
@@ -45,6 +51,9 @@ public abstract partial record EffectDef
 
         /// <summary>The line says "that card" for what it calls "it" elsewhere.</summary>
         public bool SaysCard { get; init; }
+
+        /// <summary>The final instruction uses "the card".</summary>
+        public bool TheCardOnTop { get; init; }
 
         /// <summary>Zones available to the searcher (CR 701.23a).</summary>
         public SearchZones Zones { get; init; } = SearchZones.Library;
@@ -95,12 +104,13 @@ public abstract partial record EffectDef
             var description = LandQuality.Words(filter)
                 ?? (Zones == SearchZones.Library && LibrarySearchQuality.Words(filter) is { } quality
                     ? $"{quality} card" : QualifiedSearchWords.Quality(filter))
-                ?? "card";
+                ?? (To == FoundLandsGo.TopAfterShuffle ? "any card" : "card");
             var rider = new LandSearchRider(
                 card => card is Card found && LiveDefinition.Matches(filter, scope, found), description)
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
+                Destination = To,
                 Count = Count,
                 ShareALandType = ShareALandType,
                 Optional = false,
@@ -109,7 +119,13 @@ public abstract partial record EffectDef
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = Finds != ObjectFilter.Any,
-                JudgesDestination = Tutors,
+                JudgesDestination = Tutors && To != FoundLandsGo.TopAfterShuffle,
+                ShuffleReason = To switch
+                {
+                    FoundLandsGo.TopAfterShuffle => context.SourceName.ToLowerInvariant().Replace(' ', '-'),
+                    FoundLandsGo.TappedBattlefieldThenHand => $"search-two-basics/{context.SourceName}",
+                    _ => null,
+                },
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;

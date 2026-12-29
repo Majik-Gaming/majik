@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -31,8 +32,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// Proves the two separate Whisperer activations in games. The text-built four-green variant
-/// exercises the same predicate while Fanatic still awaits a complete definition and proof.
+/// Proves the independent single-green activation and the conditional printed output in games.
 /// </summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(FerociousManaFamily.FamilyName)]
@@ -44,7 +44,11 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    private static bool Plays(CardEntity card, PrintedLine _) => EmbeddedCardRepository.HasFactory(card.Name);
+    public static IPlaysLine LineGame => new CardLineGame((name, lines) =>
+        OnlyLiveControlledCreaturePowerEnablesThePrintedActivation(name, Assert.Single(lines).Parameters));
+
+    private static bool Plays(CardEntity card, PrintedLine _) =>
+        EmbeddedCardRepository.HasFactory(card.Name) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     public static TheoryData<string> Cards => Family.Cards();
 
@@ -650,11 +654,19 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.Equal(3, witness.GetEffectivePower());
     }
 
-    [Fact]
-    public void OpposingPowerIsStillRelevantWhenAnEffectReadsIt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OpposingPowerIsStillRelevantWhenAnEffectReadsIt(bool projected)
     {
         using var game = new TestGame();
-        game.Place(game.Bob, "Serra Ascendant");
+        if (projected)
+            game.Place(game.Bob, "Serra Ascendant");
+        else
+        {
+            var opaque = game.Place(game.Bob, new Creature("Opaque opposing power", "{1}", 1, 1));
+            opaque.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static _ => 5));
+        }
         var witness = (Permanent)game.Place(game.Alice, "Hill Giant");
         var inputs = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
         var reads = CharacteristicSet.Types | PaymentCharacteristicStability.PowerAndToughness;
@@ -663,7 +675,15 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         game.Services.Effects.Register(new DefinedStaticEffect(
             ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtModify(new PtFormula(greatest, null))),
             Layer.PT_Modify, witness));
-        Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs, payerPowerOnly: true));
+        // The declared life threshold is stable across taps and mana changes (CR 613.8).
+        Assert.Equal(projected, PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs, payerPowerOnly: true));
+        if (projected)
+        {
+            Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs | PaymentReadInputs.Life, payerPowerOnly: true));
+            Assert.Equal(4, witness.GetEffectivePower());
+            game.Bob.SetLifeTotal(30);
+            Assert.Equal(9, witness.GetEffectivePower());
+        }
     }
 
     [Theory]
@@ -807,7 +827,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
 
     private static async Task OnlyLiveControlledCreaturePowerEnablesThePrintedActivation(string name, string output)
     {
-        using var game = new TestGame(carol: new());
+        using var game = NodePilot.Table.New(atLeast: 3);
         game.SetTurn(game.Alice, turn: 2);
         var source = (Permanent)game.Place(game.Alice, name);
         source.ClearSummoningSickness();
@@ -866,8 +886,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
     public async Task AWhispererCopyCanSupplyItsOwnPowerBeforeTheTapCost(int seats)
     {
         var repository = EmbeddedCardRepository.Shared;
-        CardPlayability.RefusedIn([Whisperer, Fanatic], repository, seats)
-            .Select(refusal => refusal.Name).Should().Equal(Fanatic);
+        CardPlayability.RefusedIn([Whisperer, Fanatic], repository, seats).Should().BeEmpty();
 
         var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
         using var game = new TestGame(seat, seat, carol: seats == 4 ? seat : null,

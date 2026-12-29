@@ -119,6 +119,8 @@ public sealed partial class SpellParagraphsInAGameTests
             else if (targets.Count == 0 && firstLine.Contains("creatures", StringComparison.OrdinalIgnoreCase))
                 await DrawAfterChangingTargets(name, seats, choose: false, expectDraw: true);
         }
+        else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
+            await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is ["Improvise", DrawX]) await DrawsX(name, seats, convoke: false, improvise: true);
@@ -145,6 +147,19 @@ public sealed partial class SpellParagraphsInAGameTests
             using var table = TestGame.AtLeastSeats(seats);
             await AdditionalLandPlaySpellInAGameTests.PlayPermission(name);
         }
+        else if (lines is [var firstAction, "Investigate."] && ActsThenInvestigates(firstAction))
+        {
+            await ActsThenInvestigates(name, seats, firstAction);
+            await ActsThenInvestigates(name, seats, firstAction, loses: 1);
+            if (firstAction.StartsWith("Tap up to ", StringComparison.Ordinal))
+            {
+                await ActsThenInvestigates(name, seats, firstAction, choose: false);
+                await ActsThenInvestigates(name, seats, firstAction, loses: 2);
+            }
+        }
+        else if (lines is [var exileTop, var makes] && exileTop.StartsWith("Exile the top three cards", StringComparison.Ordinal)
+            && PredefinedTokenWords.Read(makes.TrimEnd('.')) is { } predefined)
+            await ExilesBeforeCreatingTokens(name, seats, predefined);
         else if (lines is [var returnLine, var amass]
             && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
             await ReturnsThenAmasses(name, seats, returnLine, action.Count);
@@ -153,6 +168,7 @@ public sealed partial class SpellParagraphsInAGameTests
             await DamageThenLandfallToken(name, seats, landfall, leaves: false);
             await DamageThenLandfallToken(name, seats, landfall, leaves: true);
         }
+        else if (ResolvesWithGraveyardCount(name, seats, lines) is { } graveyardGame) await graveyardGame;
         else if (Spells[name].Effect is EffectDef.InsteadIf
             or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
@@ -413,6 +429,7 @@ public sealed partial class SpellParagraphsInAGameTests
     private static TestGame Game(int seats, string name)
     {
         var deck = new[] { name, "Forest", "Forest", "Forest", "Forest", "Forest" };
+        Table.Count();
         return new(alice: new(Deck: deck), carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null, playersGame: true);
     }
 
@@ -577,6 +594,7 @@ public sealed partial class SpellParagraphsInAGameTests
     private static async Task<Arranged> Arrange(
         TestGame game, CardEntity row, string instruction, Player you, IReadOnlyList<Player>? casters = null)
     {
+        if (ArrangeLibraryAction(game, instruction, you) is { } library) return library;
         if (BoardSpellGame.Of(row, instruction) is { } arrange)
         {
             var board = arrange(game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));

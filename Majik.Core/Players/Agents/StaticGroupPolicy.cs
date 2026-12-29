@@ -42,7 +42,7 @@ internal static class StaticGroupPolicy
         return false;
     }
 
-    private static bool HasEarlyDamage(IReadOnlyList<Player> players, Player active, bool futureTurn)
+    internal static bool HasEarlyDamage(IReadOnlyList<Player> players, Player active, bool futureTurn)
     {
         foreach (var player in players)
             foreach (var card in player.Zones.Battlefield.CardsView)

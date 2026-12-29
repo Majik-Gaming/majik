@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ajani's Mantra	hash	7bf7dbc8837ff9f8	
+Ajani's Mantra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Ajani's Mantra	1	family:triggered(watched-event;At the beginning of your upkeep^ you may gain 1 life.)	At the beginning of your upkeep, you may gain 1 life.

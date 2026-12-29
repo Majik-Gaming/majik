@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wail of the Nim	hash	357b17f2679455bc	
+Wail of the Nim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Wail of the Nim	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Regenerate each creature you control|group-damage~Wail of the Nim deals 1 damage to each creature and each player)	Choose one — • Regenerate each creature you control. • Wail of the Nim deals 1 damage to each creature and each player.
+Wail of the Nim	2	family:optional-cast-price(Entwine {B})	Entwine {B}

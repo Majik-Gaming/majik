@@ -1,0 +1,4 @@
+card	line	proved by	text
+Laboratory Brute	hash	3a5328c65d58b5b0	
+Laboratory Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Zombie Horror 3/3
+Laboratory Brute	1	family:mill(you;4;this enters)	When this creature enters, mill four cards.

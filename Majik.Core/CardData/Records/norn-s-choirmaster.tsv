@@ -1,0 +1,5 @@
+card	line	proved by	text
+Norn's Choirmaster	hash	420d68dccff03703	
+Norn's Choirmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Phyrexian Angel 5/4
+Norn's Choirmaster	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Norn's Choirmaster	2	family:triggered(watched-event;Whenever a commander you control enters or attacks^ proliferate.)	Whenever a commander you control enters or attacks, proliferate.

@@ -37,6 +37,8 @@ public static class UnimplementedCards
     /// </summary>
     public static readonly IReadOnlyDictionary<string, Gap> Lines = new Dictionary<string, Gap>(StringComparer.Ordinal)
     {
+        // CR 701.20a, 603.6a: one mode must reveal the picks, and the other must move its picks together.
+        ["Tooth and Nail"] = new(5293, "Its reveal and simultaneous battlefield move are incomplete"),
         ["Barbara Wright"] = new(4801, "Sagas you control have read ahead."),
         // #4802 — found by playing every library reveal: wrong beyond the reveal (Rule 701.20a), so refused.
         ["Karn, Scion of Urza"] = new(4802, "−1: Put a card you own with a silver counter on it from exile into your hand."),
@@ -281,10 +283,8 @@ public static class UnimplementedCards
         ["Web-slinging"] = CastKeywordsNeverOffered,
         // #4859 — optional additional costs.
         ["Bargain"] = CastKeywordsNeverOffered,
-        ["Buyback"] = CastKeywordsNeverOffered,
         ["Casualty"] = CastKeywordsNeverOffered,
         ["Conspire"] = CastKeywordsNeverOffered,
-        ["Entwine"] = CastKeywordsNeverOffered,
         ["Multikicker"] = CastKeywordsNeverOffered,
     };
 

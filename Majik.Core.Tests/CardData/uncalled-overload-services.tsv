@@ -20,7 +20,6 @@ Anim Pakal, Thousandth Moon	TriggerManager	Factory:owner/name/args	-	-
 Animation Module	ReplacementBus	Factory:owner/name/args	-	-
 Animation Module	TriggerManager	Factory:owner/name/args	-	-
 Animation Module	ZoneService	Factory:owner/name/args	-	-
-Anointer Priest	TriggerManager	Factory:owner/name/args	-	-
 Arcbound Ravager	ReplacementBus	Factory:owner/name/args	Affinity	-
 Arcbound Ravager	TriggerManager	Factory:owner/name/args	Affinity	-
 Arcbound Stinger	ReplacementBus	Factory:owner/name/args	-	-
@@ -36,7 +35,6 @@ Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
 Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
-Auriok Champion	TriggerManager	Factory:owner/name/args	-	-
 Badgermole Cub	TriggerManager	Factory:owner/name/args	Yawg	-
 Ball Lightning	TriggerManager	Factory:effects	-	-
 Ball Lightning	ZoneService	Factory:effects	-	-
@@ -96,8 +94,6 @@ Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
 Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
-Cauldron Familiar	TriggerManager	Factory:owner/name/args	-	-
-Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
 Chalice of the Void	Stack	Factory:owner/name/args	EldraziTron	-
 Chalice of the Void	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
@@ -142,7 +138,6 @@ Diamond Mare	TriggerManager	Factory:owner/name/args	-	-
 Disciple of the Vault	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
-Dragon's Claw	TriggerManager	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
 Dryad Militant	ReplacementBus	Factory:owner/name/args	-	-
@@ -181,7 +176,6 @@ Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
 Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
-Evolution Sage	TriggerManager	Factory:owner/name/args	-	-
 Experimental Synthesizer	TriggerManager	Factory:owner/name/args	-	-
 Experimental Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Exquisite Blood	TriggerManager	Factory:owner/name/args	-	-
@@ -241,9 +235,6 @@ Goblin Welder	ZoneService	Factory:owner/name/args	-	-
 Goldvein Hydra	ContinuousEffectsService	Factory:owner/name/args	-	-
 Goldvein Hydra	TriggerManager	Factory:owner/name/args	-	-
 Goldvein Hydra	ZoneService	Factory:owner/name/args	-	-
-Goldvein Pick	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Goldvein Pick	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Goldvein Pick	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
@@ -368,7 +359,6 @@ Mausoleum Wanderer	Stack	Factory:effects	-	-
 Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-
-Metalwork Colossus	ZoneService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ContinuousEffectsService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
@@ -558,7 +548,6 @@ Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Soaring Thought-Thief	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Solemn Simulacrum	TriggerManager	Factory:owner/name/args	-	-
-Soul's Attendant	TriggerManager	Factory:owner/name/args	-	-
 Soul-Guide Lantern	TriggerManager	Factory:owner/name/args	Affinity | EldraziTron	-
 Soulherder	ReplacementBus	Factory:owner/name/args	-	-
 Soulherder	TriggerManager	Factory:owner/name/args	-	-

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SkymarcherAspirant", "name": "Skymarcher Aspirant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Ascend"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "YouHoldTheBlessing"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

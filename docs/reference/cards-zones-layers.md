@@ -66,6 +66,8 @@ Spells, triggers and activations can put a permanent or graveyard card into its 
 
 An instruction to shuffle an object into its owner's library awaits the zone move, then shuffles that owner's library even if a replacement changed the destination (CR 701.24c). Tokens awaiting their next state-based action do not count as cards when choosing which face to reveal (CR 111.6, 704.5d).
 
+A search that shuffles and puts the found card on top randomizes only the other cards, then publishes the shuffle with the final top in place (CR 701.24b, 701.24e). For a split basic-land search, the first pick enters tapped and a second pick goes to hand. Both picks are revealed before either move, and the shuffle follows the moves (CR 608.2c, 701.20a).
+
 Public reveals and private looks last while their instruction needs the cards (CR 701.20a, 701.20e). When the library is shuffled or cards are put back in a chosen or random order, each reordered card under a live reveal or look gets a new `ObjectRef` and loses its old sight grants without a zone change (CR 701.20d). A later reveal cannot revive an earlier choice. Drawing a card or lifting a proposed spell leaves the other cards' identities intact. Reversing the proposal restores the lifted object and keeps any intervening shuffle (CR 601.2a, 734.1).
 
 `EffectDef.RevealTopBatch` is "each player reveals the top card of their library" with the instructions that depend on it (CR 101.4, 701.20). Every live seat's top card and its facts are taken before the first `CardRevealedEvent`, and the cards stay revealed until those instructions end. The facts are one immutable list on the inner `EffectContext`, beside the vote tally and the discovered mana value, and `QuantityDef.RevealedTopCount` and `QuantityDef.RevealedTopMaxManaValue` read only that list (CR 608.2h), so a draw, a shuffle or a departure changes no number. Outside the batch both are zero: an instruction that reads them belongs inside `Then`. Other reveals that supply facts to dependent instructions can bind those facts with `WithRevealedTopCards`.
@@ -130,6 +132,8 @@ A static bonus reads its condition as its first layer applies. The same recipien
 The bots can project attack and block flags on a detached public board and run it through the layer engine. The current attack declaration still sets the legal attackers. A creature that gains flying by attacking has that flying when blockers are proposed (CR 508.1c, 509.1b).
 
 A static bonus can select a union of battlefield groups with one predicate. A permanent in several arms receives the bonus once from that ability. A projected layer pass checks a source-wide condition before scanning the recipients. A power or toughness change can select by a keyword already determined in layer 6 (CR 611.3a, 613.1f–g, 613.6).
+
+Player conditions use the source's current controller, including the controller of an Aura (CR 109.5, 611.3a). The projected board carries public totals such as hand size and the turn's draw and cast counts. A poison threshold is checked against each opposing player in the game. Apply the changes from the first combat damage step together before evaluating the bonus for regular damage (CR 122.1f, 510.2, 510.4, 800.4a).
 
 ## Phased status and battlefield membership
 

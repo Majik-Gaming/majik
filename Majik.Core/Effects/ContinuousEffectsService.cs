@@ -23,6 +23,12 @@ internal enum GrantMutation
     Tapped = 4,
     SpellsCast = 8,
     Entries = 16,
+    Hand = 32,
+    Life = 64,
+    Poison = 128,
+    Draws = 256,
+    Blessing = 512,
+    Monarch = 1024,
     All = -1,
 }
 
@@ -865,6 +871,7 @@ public sealed partial class ContinuousEffectsService
             (_controlDurations ??= []).Add(controlDuration);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
+        NotePlayerFactReaders(effect);
         if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
         if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         NoteStaticGoad(effect);
@@ -2456,6 +2463,8 @@ public sealed partial class ContinuousEffectsService
     internal bool ForbidsEnchanting(Permanent host, bool entering) =>
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
             && (entering || !rule.KeepsExisting) && IsInForce(effect) && effect.AppliesTo(host));
+
+    internal bool HasSacrificeRestrictions => _sacrificeRestrictions is { Count: > 0 };
 
     internal bool ForbidsSacrificing(Permanent permanent)
     {

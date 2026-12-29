@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mind Games	hash	0840121fba7d25fb	
+Mind Games	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Mind Games	1	family:optional-cast-price(Buyback {2}{U})	Buyback {2}{U}
+Mind Games	2	family:spell-instruction(tap;tap target artifact%2C creature%2C or land)	Tap target artifact, creature, or land.

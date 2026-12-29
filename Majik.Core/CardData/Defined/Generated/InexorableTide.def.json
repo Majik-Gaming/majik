@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "InexorableTide", "name": "Inexorable Tide",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+    }]
+  }]}
+}

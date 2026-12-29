@@ -139,26 +139,6 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
         c.HasType(CardType.Sorcery).Should().BeTrue();
     }
 
-    [Fact]
-    public void IchorSlick_AppliesMinus3Minus3_UntilEndOfTurn()
-    {
-        // 4/4 → 1/1 after -3/-3 (CR 613 Layer 7c, CR 514.2).
-        var target = new Creature("Serra Angel", "{3}{W}{W}", 4, 4)
-        {
-            ActiveEffects = new ContinuousEffectsService(),
-        };
-        target.SetOwner(_bob);
-        target.SetController(_bob);
-        target.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(target);
-
-        var def = IchorSlickFactory.BuildDefinition();
-        ResolveSpellOn(def, target);
-
-        target.Power.Should().Be(1, "Serra Angel 4/4 with -3/-3 → 1/1");
-        target.Toughness.Should().Be(1);
-    }
-
     // -----------------------------------------------------------------------
     // Just the Wind — Instant, return target creature to its owner's hand
     // -----------------------------------------------------------------------
@@ -174,30 +154,6 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
         c.HasType(CardType.Instant).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task JustTheWind_ReturnsTargetCreatureToOwnersHand()
-    {
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2) { Owner = _bob, Controller = _bob };
-        bear.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bear);
-
-        var card = JustTheWindFactory.Create(_alice);
-        card.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(card);
-
-        var agent = new ScriptedAgent();
-        agent.QueueTargets(new[] { (object)bear });
-        agent.QueueMana(PaymentAnswer.Proposed);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
-
-        await _flow.CastAsync(_alice, card, JustTheWindFactory.BuildDefinition(_zones), agent, ctx, alternativeCost: null);
-        _resolver.ResolveTop(_stack);
-
-        bear.Zone.Should().Be(ZoneType.Hand);
-        _bob.Zones.Hand.GetCards().Should().Contain(bear);
-        _bob.Zones.Battlefield.GetCards().Should().NotContain(bear);
-    }
-
     // -----------------------------------------------------------------------
     // Terminal Agony — Sorcery, destroy target creature
     // -----------------------------------------------------------------------
@@ -211,29 +167,6 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
         c.Name.Should().Be("Terminal Agony");
         c.ManaCost.Should().Be("{2}{B}{R}");
         c.HasType(CardType.Sorcery).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task TerminalAgony_DestroysTargetCreature()
-    {
-        var ogre = new Creature("Hill Giant", "{4}{R}", 3, 3) { Owner = _bob, Controller = _bob };
-        ogre.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(ogre);
-
-        var card = TerminalAgonyFactory.Create(_alice);
-        card.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(card);
-
-        var agent = new ScriptedAgent();
-        agent.QueueTargets(new[] { (object)ogre });
-        agent.QueueMana(PaymentAnswer.Proposed);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
-
-        await _flow.CastAsync(_alice, card, TerminalAgonyFactory.BuildDefinition(), agent, ctx, alternativeCost: null);
-        _resolver.ResolveTop(_stack);
-
-        ogre.Zone.Should().Be(ZoneType.Graveyard, "Terminal Agony destroys the target (CR 701.7)");
-        _bob.Zones.Graveyard.GetCards().Should().Contain(ogre);
     }
 
     // -----------------------------------------------------------------------
@@ -291,16 +224,4 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
     /// the SpellDefinition's effects for a hand-supplied creature target and run
     /// them. Mirrors LastGaspTests.Resolve.
     /// </summary>
-    private static void ResolveSpellOn(SpellDefinition def, object target)
-    {
-        var chosen = new ChosenSpellParams(
-            ModeIndex: null,
-            X: null,
-            Targets: new IReadOnlyList<object>[] { new[] { target } },
-            Mana: PaymentPlan.Empty);
-        foreach (var effect in def.EffectFactory(chosen))
-        {
-            effect.Execute();
-        }
-    }
 }

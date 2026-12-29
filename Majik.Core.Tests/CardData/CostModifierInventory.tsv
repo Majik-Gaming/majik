@@ -36,7 +36,7 @@ Astral Confrontation	reduction	no	-
 Aura of Silence	increase	yes	yes
 Avatar of Fury	reduction	yes	yes
 Avatar of Growth	reduction	no	-
-Avatar of Hope	reduction	no	-
+Avatar of Hope	reduction	yes	yes
 Avatar of Might	reduction	no	-
 Avatar of Will	reduction	yes	yes
 Avatar of Woe	reduction	yes	yes
@@ -70,7 +70,7 @@ Boreal Elemental	increase	no	-
 Borg Cube	reduction	no	-
 Bosk Banneret	reduction	yes	yes
 Bouncer's Beatdown	reduction	no	-
-Brighthearth Banneret	reduction	no	-
+Brighthearth Banneret	reduction	yes	yes
 Brine Giant	reduction	yes	yes
 Broodstar	reduction	yes	yes
 Brush Off	reduction	no	-
@@ -240,7 +240,7 @@ Grounded for Life	reduction	no	-
 Grow Extra Arms	reduction	no	-
 Guidance Failure	reduction	no	-
 Gust of Wind	reduction	no	-
-Gwaihir the Windlord	reduction	no	-
+Gwaihir the Windlord	reduction	yes	yes
 Hamlet Glutton	reduction	no	-
 Hamza, Guardian of Arashin	reduction	no	-
 Hardened Berserker	reduction	no	-
@@ -279,7 +279,7 @@ Imskir Iron-Eater	reduction	no	-
 Inquisitive Glimmer	reduction	no	-
 Inspired Fire	reduction	yes	yes
 Into Thin Air	reduction	yes	yes
-Into the Story	reduction	no	-
+Into the Story	reduction	yes	yes
 Invasion of the Giants	reduction	no	-
 Irini Sengir	increase	yes	yes
 Iron Lad, Young Avenger	reduction	yes	yes
@@ -326,7 +326,7 @@ Lookout's Dispersal	reduction	yes	yes
 Lullmage's Domination	reduction	no	-
 Lumbering Megasloth	reduction	no	-
 Luminous Rebuke	reduction	no	-
-Lyse Hext	reduction	no	-
+Lyse Hext	reduction	yes	yes
 Macabre Reconstruction	reduction	no	-
 Machine Over Matter	reduction	yes	yes
 Maelstrom Muse	reduction	no	-
@@ -424,7 +424,7 @@ Radagast of Rhosgobel	reduction	no	-
 Ragemonger	reduction	yes	yes
 Raging Battle Mouse	reduction	yes	yes
 Rakdos, Lord of Riots	reduction	no	-
-Rally the Monastery	reduction	no	-
+Rally the Monastery	reduction	yes	yes
 Ravenous Cosmozoan	reduction	no	-
 Razor Golem	reduction	yes	yes
 Reality Heist	reduction	no	-

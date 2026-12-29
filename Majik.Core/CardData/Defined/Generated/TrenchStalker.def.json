@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TrenchStalker", "name": "Trench Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Beast", "Horror"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "CardsDrawn"},
+        "minimum": 2
+      }},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+        {"$type": "Keyword", "name": "Deathtouch"},
+        {"$type": "Keyword", "name": "Lifelink"}
+      ]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -6,7 +6,6 @@ attached-layer-transformation
 attack-permission-this-turn
 attacker-count-tokens-and-prevention
 backup
-blessed-subtype-bonus
 cast-from-hand-keyword-grant
 cast-token-or-counters
 combat-damage-by-toughness
@@ -36,9 +35,7 @@ enters-target-power-counters
 entry-or-attack-library-dragon
 equipped-commander-mana-value
 exile-and-manifest
-exile-top-for-play-spell
 expend-graveyard-return
-ferocious-mana
 fetch-land
 filter-mana
 first-attack-most-life-combat
@@ -65,11 +62,8 @@ ordered-creature-draw-life-gain
 ordered-power-draw-hand-cast
 paid-attack-combat
 pay-life-or-enters-tapped
-permanent-ascend
 permanent-gift
 play-exiled-card-activation
-power-gated-max-blockers
-printed-self-blocking
 qualified-creature-entry-copy
 read-ahead
 retain-colored-mana

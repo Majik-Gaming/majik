@@ -121,7 +121,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public bool DealsSourcePower { get; init; }
 
     [GeneratedRegex(@"^(?<may>you may have )?(?:~|it) deals? (?<n>\d+|X) damage to "
-        + @"(?<to>any target|you|that player|defending player|(?:another |up to one )?target .+)$")]
+        + @"(?<to>any target|you|them|that player|defending player|(?:another |up to one )?target .+)$")]
     private static partial Regex Dealing();
 
     /// <summary>The predefined tokens the controller creates (CR 111.10).</summary>
@@ -147,7 +147,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't |(?:it|~) deals ))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
-    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three|four|five) cards?"
+    [GeneratedRegex(@"^(?<who>each opponent |each player (?=loses )|you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three|four|five) cards?"
         + @"|(?<life>gains?|loses?) (?<n>\d+) life|(?<look>scry|surveil) (?<n>\d+))$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
 
@@ -209,7 +209,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 continue;
             }
             if (Part().Match(part) is not { Success: true } m) return TriggeredEffectGame.Reading(trigger, effect);
-            var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
+            var who = m.Groups["who"].Value.ToLowerInvariant();
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
                 var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
@@ -219,7 +219,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             else if (m.Groups["look"].Success)
                 words = words with { Looks = [.. words.Looks, $"{m.Groups["look"].Value.ToLowerInvariant()} {n}"] };
             else if (m.Groups["life"].Value.StartsWith("gain", StringComparison.OrdinalIgnoreCase)) words = words with { Gains = words.Gains + n };
-            else if (theirs) words = words with { Loses = words.Loses + n };
+            else if (who == "each opponent ") words = words with { Loses = words.Loses + n };
+            else if (who == "each player ") words = words with { Loses = words.Loses + n, YouLose = words.YouLose + n };
             else words = words with { YouLose = words.YouLose + n };
         }
 
@@ -286,7 +287,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
-    [GeneratedRegex(@"^you gain (?<n>\d+) life$")]
+    [GeneratedRegex(@"^you (?<may>may )?gain (?<n>\d+) life$")]
     private static partial Regex Gain();
 
     [GeneratedRegex(@"^(?<subject>.+?) (?<what>can't attack or block|can't be blocked|can't block) this turn$")]
@@ -449,7 +450,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = n == "a" ? 1 : LineText.NumberOf(n) };
         }
         if (Gain().Match(effect) is { Success: true } gain)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) };
+            return new(trigger, "", 0, 0, [], null, 0, []) {
+                Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture),
+                Optional = gain.Groups["may"].Success,
+            };
         if (Lose().Match(effect) is { Success: true } lose)
             return new(trigger, "", 0, 0, [], null, 0, [])
             {
@@ -458,8 +462,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             };
         if (Deals().Match(effect) is { Success: true } deals)
             return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
-        if (effect == "investigate")
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false) };
+        if (effect is "investigate" or "you may investigate")
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false), Optional = effect != "investigate" };
         if (Makes().Match(effect) is { Success: true } made)
             return new(trigger, "", 0, 0, [], null, 0, []) { Made = (Named(made.Groups["name"].Value),
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
@@ -1067,6 +1071,14 @@ internal static partial class TriggeredLineGames
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
                 return;
+            case WatchedEntersOrAttacksEventGame.Head:
+                // The comparison board already contains Isamaru (CR 704.5j).
+                var commander = WatchedEntersOrAttacksEventGame.Designated(game, you, ZoneType.Hand, "Rograkh, Son of Rohgahh");
+                await Happens(game, you, words, bearer, board,
+                    () => game.Services.Zones.MoveCard(commander, ZoneType.Hand, ZoneType.Battlefield, you), sourceLeaves);
+                if (!sourceLeaves)
+                    await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, false, commander);
+                return;
             case AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted:
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves,
                     bearer.AttachedTo ?? throw new InvalidOperationException("The combat damage fixture needs an attached creature."));
@@ -1182,6 +1194,7 @@ internal static partial class TriggeredLineGames
             match = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal)).Match!;
         }
 
+        if (NoManaSpentConditionGame.IsWording(words.If)) match = match with { Cost = "{0}", Pool = null };
         var card = CastSpells.Hold(game, caster, match);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
@@ -1497,7 +1510,7 @@ internal static partial class TriggeredLineGames
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");
         // CR 603.3d: a targeted recipient is asked for, so a line that never asked has not triggered.
-        if (firings > 0 && words.Dealt is { To: var to } && to is not ("you" or "that player" or "defending player"))
+        if (firings > 0 && words.Dealt is { To: var to } && to is not ("you" or "them" or "that player" or "defending player"))
             StruckBy(game, you, words).Should().NotBeNull($"a target is chosen after '{words.Trigger}'");
         var struck = words.Dealt is { Amount: > 0 } ? StruckBy(game, you, words) : null;
         // Damage to a permanent that left before the ability resolved is not dealt.

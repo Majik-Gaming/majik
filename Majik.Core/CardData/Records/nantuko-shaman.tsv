@@ -1,5 +1,5 @@
 card	line	proved by	text
 Nantuko Shaman	hash	4d0c1ac1d62ea1f5	
-Nantuko Shaman	0	-	{2}{G} Creature — Insect Shaman 3/2
+Nantuko Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Shaman 3/2
 Nantuko Shaman	1	family:triggered(watched-event;When ~ enters^ if you control no tapped lands^ draw a card.)	When this creature enters, if you control no tapped lands, draw a card.
-Nantuko Shaman	2	-	Suspend 1—{2}{G}{G}
+Nantuko Shaman	2	family:suspend-keyword(1—{2}{G}{G})	Suspend 1—{2}{G}{G}

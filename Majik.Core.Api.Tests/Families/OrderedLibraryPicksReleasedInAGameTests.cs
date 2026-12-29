@@ -75,6 +75,7 @@ public sealed class OrderedLibraryPicksReleasedInAGameTests
         Assert.Equal(draw, draws.Count);
         Assert.Equal(draw - back, game.Alice.Zones.Hand.CardsView.Count);
         Assert.Same(cards[1], game.Alice.Zones.Library.CardsView[0]);
+        if (back == 2) Assert.Same(cards[0], game.Alice.Zones.Library.CardsView[1]);
         Assert.Equal(cards.Length - draw + back, game.Alice.Zones.Library.CardsView.Count);
     }
 

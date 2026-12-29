@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elvish Fury	hash	4bbb4aca00ceba15	
+Elvish Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Elvish Fury	1	family:optional-cast-price(Buyback {4})	Buyback {4}
+Elvish Fury	2	family:target-creature-gets(+2/+2)	Target creature gets +2/+2 until end of turn.

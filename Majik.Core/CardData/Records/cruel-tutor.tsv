@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cruel Tutor	hash	a170956b2c95388e	
+Cruel Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Cruel Tutor	1	family:ordered-steps-spell(search your library for a card; then shuffle and put that card on top. You lose 2 life)	Search your library for a card, then shuffle and put that card on top. You lose 2 life.

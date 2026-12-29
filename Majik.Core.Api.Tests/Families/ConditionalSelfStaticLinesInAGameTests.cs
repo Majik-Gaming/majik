@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -118,7 +119,10 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
             if (condition is ConditionDef.GraveyardCount graveyard)
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
-            StaticSourceConditionGame.PrepareFalse(game, card, condition.AsFilter());
+            var filter = condition.AsFilter();
+            var playerFact = StaticPlayerConditionGame.Handles(filter);
+            if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, card.Controller!, filter);
+            else StaticSourceConditionGame.PrepareFalse(game, card, filter);
             var before = Read(original ?? card);
             // The object that enables a keyword can also affect another line's count (a Gate or a Treefolk).
             // The separate line's game checks its count; this game still checks every printed keyword.
@@ -158,10 +162,17 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
                 Expect(card, alone, readsSize, $"{name}: an opponent's permanents do not count");
             }
-            var undo = ConditionArrangement.Satisfy(game, table.You, card, condition.AsFilter());
-            Expect(card, has, readsSize, $"{name}: {parts.Condition} is true");
+            var controllerNow = card.Controller!;
+            var castsBefore = game.Services.TurnState.NoncreatureSpellsCastByPlayer(controllerNow);
+            var prowess = card.Abilities.OfType<TriggeredAbility>().Count(ability => ability.KeywordName == "Prowess");
+            var undo = playerFact ? await StaticPlayerConditionGame.Enable(game, controllerNow, card, filter) : null;
+            var undoOther = playerFact ? null : ConditionArrangement.Satisfy(game, table.You, card, filter);
+            // The real casts also resolve the card's printed prowess abilities (CR 702.108a).
+            var prowessBonus = playerFact ? prowess * Math.Max(0, game.Services.TurnState.NoncreatureSpellsCastByPlayer(controllerNow) - castsBefore) : 0;
+            Expect(card, (has.Power + prowessBonus, has.Toughness + prowessBonus, has.Keywords), readsSize, $"{name}: {parts.Condition} is true");
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: true);
-            undo();
+            if (undo is not null) await undo();
+            else undoOther!();
             Expect(card, alone, readsSize, $"{name}: the added permanent is gone");
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: false);
             game.Leave(card, ZoneType.Graveyard);

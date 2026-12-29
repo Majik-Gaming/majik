@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "RelicGolem", "name": "Relic Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "GraveyardQuantity",
+          "condition": {
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 8, "wording": "AnOpponentHas"
+          }
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

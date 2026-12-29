@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ProvenCombatant", "name": "Proven Combatant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Eternalize"}, "parameter": "{4}{U}{U}"}]
+  }]}
+}

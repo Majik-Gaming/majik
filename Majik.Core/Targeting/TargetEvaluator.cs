@@ -225,6 +225,8 @@ public static class TargetEvaluator
             return triggered.Matches(o, chooser.ThatPlayer);
         if (spec.Filter is DefendingPlayerPermanentSelector defending)
             return defending.Matches(o, chooser.DefendingPlayer);
+        if (spec.Filter is CombatDamagedPlayerSelector)
+            return o is Player { HasLost: false };
         if (spec.Filter is SpellSelector spells)
             return spells.Matches(o, chooser.Controller, chooser.X);
         if (spec.Filter is StackObjectSelector stackObjects)

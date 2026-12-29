@@ -5,6 +5,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Mana;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Primitives;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -38,7 +39,9 @@ public static class ModeJudge
         return needsLand ? 0 : 1;
     }
 
-    private static bool WantsMissingColor(Player player)
+    private static bool WantsMissingColor(Player player) => MissingColors(player) != ManaTypes.None;
+
+    private static ManaTypes MissingColors(Player player)
     {
         var heldLandColors = ManaTypes.None;
         var wanted = ManaTypes.None;
@@ -52,14 +55,22 @@ public static class ModeJudge
             foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
                 heldLandColors |= ManaCouldProduce.TypesOf(ability.ManaGenerated);
         }
-        return wanted != ManaTypes.None
-            && (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
+        return wanted == ManaTypes.None ? ManaTypes.None
+            : wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true));
     }
 
     /// <summary>Prefer a needed land drop or a spell within reach. Only offered cards and the player's resources matter.</summary>
     public static ICard? PickQualifiedSearch(Player player, IReadOnlyList<ICard> offered)
     {
         if (offered.Count <= 1) return offered.FirstOrDefault();
+        if (offered.All(BasicLand.Is))
+        {
+            var missing = MissingColors(player);
+            foreach (var card in offered)
+                foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
+                    if ((missing & ManaCouldProduce.TypesOf(ability.ManaGenerated)) != ManaTypes.None) return card;
+            return offered[0];
+        }
         var lands = player.Zones.Battlefield.CardsView.Count(static card =>
             card is Permanent { IsPresentOnBattlefield: true } && CurrentCharacteristics.HasType(card, CardType.Land));
         var landInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
@@ -139,9 +150,11 @@ public static class ModeJudge
     {
         var unavailable = SpellCastFlow.ModeUnavailableReasons(definition, ctx, card);
         var offered = BotModeChoice.Choosable(modal.Modes.Count, unavailable);
-        var max = modal.Limit is { } limit && !limit.Condition.HoldsFor(self, (Card)card) ? limit.Otherwise : modal.Max;
-        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, modal.Min, alternative, additional, fixedX);
-        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x, new(alternative, free))?.Worth ?? Never;
+        var min = definition.MinModes;
+        var max = definition.ModeLimit is { } limit && !limit.Condition.HoldsFor(self, (Card)card)
+            ? limit.Otherwise : definition.MaxModes;
+        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, min, alternative, additional, fixedX);
+        return Select(ctx, self, card, definition, modal, reachable, min, max, holds, x, new(alternative, free))?.Worth ?? Never;
     }
 
     private static (IReadOnlyList<int> Modes, double Worth)? Select(GameContext ctx, Player self, ICard card,
@@ -221,7 +234,9 @@ public static class ModeJudge
         var asSpell = definition.OfMode(index);
         if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false)
             || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)
-            || CountedDamageWorth.HoldsSpell(ctx, card, asSpell)) return new(index, Never);
+            || CountedDamageWorth.HoldsSpell(ctx, card, asSpell)
+            || HoldPayableCounter.Holds(new(ctx, self, card, price.Alternative), asSpell, forecastX, pools))
+            return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
@@ -273,6 +288,20 @@ public static class ModeJudge
         /// <summary>A card drawn or a token made is worth one each; life only when it is short, and nothing when a gain
         /// would be none or a loss (CR 119.7, 614.6).</summary>
         public double GainedLife => self.PreviewLifeGain(1) <= 0 ? 0 : self.LifeTotal <= 8 ? 1 : 0.3;
+
+        internal double NamedGain(EffectDef.GainLife effect)
+        {
+            if (effect.Amount is not QuantityDef.Fixed amount) return Unread;
+            var worth = effect.Who switch
+            {
+                Drawers.Target target when (uint)target.Slot < (uint)pools.Count =>
+                    pools[target.Slot].OfType<Player>().Select(player => LifeGainRiderPolicy.Worth(self, player, amount.Value))
+                        .DefaultIfEmpty(0).Max(),
+                Drawers.Each group => LifeGainRiderPolicy.GroupWorth(ctx, self, group, amount.Value),
+                _ => 0,
+            };
+            return worth * (self.LifeTotal <= 8 ? 0.25 : 0.075);
+        }
 
         internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
             DoubleCountersPolicy.Forecast(effect, ctx, self, null, target => (uint)target.Slot < pools.Count

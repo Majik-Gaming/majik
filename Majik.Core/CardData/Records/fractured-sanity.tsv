@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fractured Sanity	hash	0bf5761b52e41205	
+Fractured Sanity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U}{U} Sorcery
+Fractured Sanity	1	SelfCyclingInAGameTests.FracturedSanityMillsEachOpponentWhenCastOrCycled, family:mill(each opponent;14)	Each opponent mills fourteen cards.
+Fractured Sanity	2	SelfCyclingInAGameTests.FracturedSanityMillsEachOpponentWhenCastOrCycled, family:cycling({1}{U})	Cycling {1}{U}
+Fractured Sanity	3	SelfCyclingInAGameTests.FracturedSanityMillsEachOpponentWhenCastOrCycled, family:triggered(watched-event;When you cycle this card^ each opponent mills four cards.)	When you cycle this card, each opponent mills four cards.

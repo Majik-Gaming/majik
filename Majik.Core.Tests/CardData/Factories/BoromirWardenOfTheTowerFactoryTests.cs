@@ -106,7 +106,7 @@ public class BoromirWardenOfTheTowerFactoryTests
         var memnite = new Card("Memnite", "{0}");
         memnite.SetOwner(_bob);
         _game.Place(_bob, memnite, ZoneType.Stack);
-        var freeSpell = new Majik.Core.Spells.Spell(memnite, _bob) { WasFreeCast = true };
+        var freeSpell = new Majik.Core.Spells.Spell(memnite, _bob);
         stack.Push(freeSpell);
 
         bus.Publish(new SpellCastEvent(freeSpell));
@@ -128,7 +128,10 @@ public class BoromirWardenOfTheTowerFactoryTests
 
         var bolt = new Card("Lightning Bolt", "{R}");
         bolt.SetOwner(_bob);
-        var paidSpell = new Majik.Core.Spells.Spell(bolt, _bob); // WasFreeCast defaults false
+        var paidSpell = new Majik.Core.Spells.Spell(bolt, _bob)
+        {
+            ManaSpent = Majik.Core.Mana.ManaSpent.Of([new(Majik.Core.ValueObjects.ManaColor.Red, default, null, null, Majik.Core.Mana.ManaDuration.Step)]),
+        };
         stack.Push(paidSpell);
 
         bus.Publish(new SpellCastEvent(paidSpell));
@@ -145,7 +148,7 @@ public class BoromirWardenOfTheTowerFactoryTests
         // Alice (Boromir's controller) casts her own free spell.
         var ornithopter = new Card("Ornithopter", "{0}");
         ornithopter.SetOwner(_alice);
-        var ownFree = new Majik.Core.Spells.Spell(ornithopter, _alice) { WasFreeCast = true };
+        var ownFree = new Majik.Core.Spells.Spell(ornithopter, _alice);
         stack.Push(ownFree);
 
         bus.Publish(new SpellCastEvent(ownFree));

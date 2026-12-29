@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WorryBeads", "name": "Worry Beads",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "Mill", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

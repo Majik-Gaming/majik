@@ -22,5 +22,6 @@ internal sealed class CountAtLeastCase : RecordCase<ConditionDef.CountAtLeast>
     protected override ConditionDef.CountAtLeast Make() =>
         new(new QuantityDef.TurnCount(QuantityDef.TurnFact.CreatureDeaths), 1);
     internal override IEnumerable<object> Different() =>
-        [Make() with { Minimum = 2 }, Make() with { Count = new QuantityDef.TurnCount(QuantityDef.TurnFact.Departures) }];
+        [Make() with { Minimum = 2 }, Make() with { Count = new QuantityDef.TurnCount(QuantityDef.TurnFact.Departures) },
+            Make() with { Negated = true }];
 }

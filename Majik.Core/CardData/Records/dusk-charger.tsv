@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dusk Charger	hash	ea370e053c819893	
+Dusk Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Horse 3/3
+Dusk Charger	1	family:permanent-ascend(this)	Ascend
+Dusk Charger	2	family:conditional-self-static(last;+2/+2;;you have the city's blessing;)	This creature gets +2/+2 as long as you have the city's blessing.

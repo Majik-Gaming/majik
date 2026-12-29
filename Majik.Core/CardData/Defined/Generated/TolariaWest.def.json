@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TolariaWest", "name": "Tolaria West",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{U}{U}"}
+    ]
+  }]}
+}

@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>. The JSON carries no
 /// abilities — the single activated ability is layered on here (same
-/// posture as <see cref="CauldronFamiliarFactory"/>, whose JSON is
+/// posture as <c>Cauldron Familiar</c>, whose JSON is
 /// shape-only).
 ///
 /// ## Implemented (v1)

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
@@ -191,6 +192,9 @@ internal static partial class TargetedDamageActivationGame
         var untapped = before.Where(p => ReferenceEquals(p.Controller, you) && !p.IsTapped
             && !ReferenceEquals(p, source)).ToList();
         var lives = game.Players.ToDictionary(p => p, p => p.LifeTotal);
+        var poison = game.Players.ToDictionary(p => p, p => p.PoisonCounters);
+        var infect = EmbeddedCardRepository.Shared.GetByName(source.Name) is { } printedSource
+            && PrintedLines.Of(printedSource).Any(line => line.Text == "Infect");
         var hits = game.Record<DamageDealtEvent>();
         Pay();
         game.Script(you).QueueTargets([picked]);
@@ -215,6 +219,8 @@ internal static partial class TargetedDamageActivationGame
         hits.Should().BeEmpty("nothing is dealt until the ability resolves (CR 608.2)");
 
         var target = picked as Permanent;
+        var marked = target?.MarkedDamage ?? 0;
+        var minusCounters = target?.Counters.Count(CounterType.MinusOneMinusOne) ?? 0;
         var defense = battle.Counters.Count(CounterType.Defense);
         var toughness = target?.IsEffectivelyCreature() == true ? target.GetEffectiveToughness() - target.MarkedDamage : 0;
         var walker = target?.HasType(CardType.Planeswalker) == true;
@@ -248,7 +254,9 @@ internal static partial class TargetedDamageActivationGame
         if (picked is Player seat)
         {
             hit.TargetPlayer.Should().BeSameAs(seat);
-            seat.LifeTotal.Should().Be(lives[seat] - dealt, line);
+            // CR 120.3a–b, 702.90b: infect deals damage to a player in poison counters.
+            seat.LifeTotal.Should().Be(lives[seat] - (infect ? 0 : dealt), line);
+            seat.PoisonCounters.Should().Be(poison[seat] + (infect ? dealt : 0), line);
         }
         else
         {
@@ -262,7 +270,12 @@ internal static partial class TargetedDamageActivationGame
             var lethal = toughness > 0 && dealt >= toughness || walker && dealt >= loyalty;
             if (lethal) target!.Zone.Should().NotBe(ZoneType.Battlefield, $"{dealt} damage fells {target.Name} (CR 704.5g, 704.5i)");
             else if (walker) target!.Counters.Count(CounterType.Loyalty).Should().Be(loyalty - dealt, "CR 120.3c");
-            else target!.MarkedDamage.Should().Be(dealt, "CR 120.3e");
+            else
+            {
+                target!.MarkedDamage.Should().Be(marked + (infect ? 0 : dealt), "CR 120.3d–e");
+                target.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(minusCounters + (infect ? dealt : 0),
+                    "CR 120.3d, 702.90c");
+            }
         }
 
         foreach (var (player, life) in lives)

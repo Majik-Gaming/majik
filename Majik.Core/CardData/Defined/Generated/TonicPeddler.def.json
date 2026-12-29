@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TonicPeddler", "name": "Tonic Peddler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "GainLife", "amount": 3, "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

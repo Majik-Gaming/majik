@@ -1,18 +1,18 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="SpringleafDrumFactory"/>.
+/// Unit tests for <c>Springleaf Drum</c>.
 ///
 /// Covers:
 /// - Identity (name, Artifact, owner/controller).
@@ -24,16 +24,19 @@ namespace Majik.Core.Tests.CardData;
 /// - CanActivate false when drum is already tapped.
 /// - Summoning sickness on the creature blocks the tap-cost path.
 /// </summary>
-public class SpringleafDrumTests
+public class SpringleafDrumTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+
+    public void Dispose() => _game.Dispose();
+
+    private Artifact CreateSource() => (Artifact)_game.Place(_alice, "Springleaf Drum");
 
     private Creature ReadyBear()
     {
         var bear = new Creature("Bear", "1G", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(bear);
+        _game.Place(_alice, bear);
         bear.ClearSummoningSickness();
         return bear;
     }
@@ -45,7 +48,7 @@ public class SpringleafDrumTests
     [Fact]
     public void SpringleafDrum_Identity()
     {
-        var drum = SpringleafDrumFactory.Create(_alice);
+        var drum = CreateSource();
 
         drum.Name.Should().Be("Springleaf Drum");
         drum.HasType(CardType.Artifact).Should().BeTrue();
@@ -64,62 +67,17 @@ public class SpringleafDrumTests
     }
 
     // -----------------------------------------------------------------------
-    // Mana abilities — shape
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SpringleafDrum_HasFiveColorManaAbilities()
-    {
-        var drum = SpringleafDrumFactory.Create(_alice);
-
-        drum.Abilities.OfType<SpringleafDrumManaAbility>().Should().HaveCount(5);
-    }
-
-    [Theory]
-    [InlineData("W")]
-    [InlineData("U")]
-    [InlineData("B")]
-    [InlineData("R")]
-    [InlineData("G")]
-    public void SpringleafDrum_HasOneAbilityPerColor(string colorPip)
-    {
-        var drum = SpringleafDrumFactory.Create(_alice);
-
-        drum.Abilities.OfType<SpringleafDrumManaAbility>()
-            .Should().ContainSingle(a => a.ColorPip == colorPip);
-    }
-
-    // -----------------------------------------------------------------------
     // Activation
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void SpringleafDrum_TapForBlue_TapsDrumAndCreature_ProducesU()
-    {
-        var drum = SpringleafDrumFactory.Create(_alice);
-        var bear = ReadyBear();
-
-        var blue = drum.Abilities.OfType<SpringleafDrumManaAbility>()
-            .Single(a => a.ColorPip == "U");
-        blue.TapChoice.Target = bear;
-
-        blue.CanActivate().Should().BeTrue();
-        var mana = blue.Activate();
-
-        mana.Blue.Should().Be(1, "{T}+tap-creature: Add one mana of any color — here U");
-        mana.Generic.Should().Be(0);
-        drum.IsTapped.Should().BeTrue("self-tap is part of the activation cost");
-        bear.IsTapped.Should().BeTrue("the tap-another-creature cost taps the bear");
-    }
-
-    [Fact]
     public void SpringleafDrum_FallsBack_ToFirstEligibleCreature_WhenNoTargetSet()
     {
-        var drum = SpringleafDrumFactory.Create(_alice);
+        var drum = CreateSource();
         var bear = ReadyBear();
 
-        var green = drum.Abilities.OfType<SpringleafDrumManaAbility>()
-            .Single(a => a.ColorPip == "G");
+        var green = drum.Abilities.OfType<ManaAbility>()
+            .Single(a => a.ManaGenerated.ToBraceString() == "{" + "G" + "}");
 
         // Target intentionally unset — deterministic first-eligible fallback.
         var mana = green.Activate();
@@ -135,9 +93,9 @@ public class SpringleafDrumTests
     [Fact]
     public void SpringleafDrum_CannotActivate_WhenNoOtherCreature()
     {
-        var drum = SpringleafDrumFactory.Create(_alice);
+        var drum = CreateSource();
 
-        var any = drum.Abilities.OfType<SpringleafDrumManaAbility>().First();
+        var any = drum.Abilities.OfType<ManaAbility>().First();
         any.CanActivate().Should().BeFalse(
             "the tap-an-untapped-creature cost cannot be paid without an eligible creature");
     }
@@ -145,25 +103,23 @@ public class SpringleafDrumTests
     [Fact]
     public void SpringleafDrum_CannotActivate_WhenDrumTapped()
     {
-        var drum = SpringleafDrumFactory.Create(_alice);
+        var drum = CreateSource();
         ReadyBear();
         drum.Tap();
 
-        var any = drum.Abilities.OfType<SpringleafDrumManaAbility>().First();
+        var any = drum.Abilities.OfType<ManaAbility>().First();
         any.CanActivate().Should().BeFalse("the drum itself must be untapped to pay {T}");
     }
 
     [Fact]
     public void SpringleafDrum_CanTapACreatureThatJustArrived()
     {
-        var drum = SpringleafDrumFactory.Create(_alice);
+        var drum = CreateSource();
         var sick = new Creature("Wurm", "5G", 5, 5);
-        sick.SetOwner(_alice);
-        sick.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(sick);
+        _game.Place(_alice, sick);
         // Summoning sickness is the default on Permanent — do NOT clear.
 
-        var any = drum.Abilities.OfType<SpringleafDrumManaAbility>().First();
+        var any = drum.Abilities.OfType<ManaAbility>().First();
         any.CanActivate().Should().BeTrue(
             "CR 302.6 limits only {{T}} and {{Q}} costs of the creature itself");
     }

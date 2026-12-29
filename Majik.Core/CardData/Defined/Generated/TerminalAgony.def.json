@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TerminalAgony", "name": "Terminal Agony",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{B}{R}"}}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

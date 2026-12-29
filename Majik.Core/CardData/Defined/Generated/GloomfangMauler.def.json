@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GloomfangMauler", "name": "Gloomfang Mauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Nightmare"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Swamp"}]
+      },
+      {"$type": "Keyword", "name": "Backup", "value": 2},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 2, "abilities": [{"$type": "Keyword", "name": "Menace"}]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Menace"}
+    ]
+  }]}
+}

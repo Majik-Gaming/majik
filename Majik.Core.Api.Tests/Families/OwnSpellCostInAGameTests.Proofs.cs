@@ -1,9 +1,13 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -67,19 +71,22 @@ public sealed partial class OwnSpellCostInAGameTests
             ["Yavimaya Sojourner"] = new(2, ZoneType.Battlefield, ["Forest", "Island"]),
         };
 
-    private static readonly IReadOnlyDictionary<string, (int Savings, string Event)> History =
-        new Dictionary<string, (int, string)>(StringComparer.Ordinal)
+    private sealed record TurnFact(int Savings, string Event, int Occurrences = 1);
+
+    private static readonly IReadOnlyDictionary<string, TurnFact> History =
+        new Dictionary<string, TurnFact>(StringComparer.Ordinal)
         {
-            ["Bone Picker"] = (3, "death"),
-            ["Diregraf Rebirth"] = (1, "death"),
-            ["Dreaded Bat-Cloud"] = (3, "death"),
-            ["Focus the Mind"] = (2, "cast"),
-            ["Gigastorm Titan"] = (3, "cast"),
-            ["Inspired Fire"] = (1, "draw"),
-            ["Mortality Spear"] = (2, "life"),
-            ["Purple Worm"] = (2, "death"),
-            ["Sanguine Indulgence"] = (3, "life"),
-            ["Traxos, Academy Guardian"] = (2, "cast"),
+            ["Bone Picker"] = new(3, "death"),
+            ["Diregraf Rebirth"] = new(1, "death"),
+            ["Dreaded Bat-Cloud"] = new(3, "death"),
+            ["Focus the Mind"] = new(2, "cast"),
+            ["Gigastorm Titan"] = new(3, "cast"),
+            ["Gwaihir the Windlord"] = new(2, "draw", 2),
+            ["Inspired Fire"] = new(1, "draw"),
+            ["Mortality Spear"] = new(2, "life"),
+            ["Purple Worm"] = new(2, "death"),
+            ["Sanguine Indulgence"] = new(3, "life"),
+            ["Traxos, Academy Guardian"] = new(2, "cast"),
         };
 
     private static readonly IReadOnlyDictionary<string, int> Attacks = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -96,6 +103,7 @@ public sealed partial class OwnSpellCostInAGameTests
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Boards.ContainsKey(card.Name) || History.ContainsKey(card.Name) || Attacks.ContainsKey(card.Name) || Special.Contains(card.Name)
+        || HasPrintedFact(card, line) || LifeReduction(card, line) is not null
         || ControlledSubtypePresenceReductionInAGameTests.Plays(card, line)
         || AttackedOpponentsReductionLineGames.LineGame.CanPlay(card.Name);
 
@@ -108,12 +116,27 @@ public sealed partial class OwnSpellCostInAGameTests
         AttackedOpponentsReductionLineGames.LineGame.CanPlay(card)
             ? AttackedOpponentsReductionLineGames.LineGame.Play(card, lines)
             : Boards.ContainsKey(card) || History.ContainsKey(card) || Attacks.ContainsKey(card) || Special.Contains(card)
+                || HasPrintedFact(EmbeddedCardRepository.Shared.GetByName(card)!)
+                || LifeReductionOf(card) is not null
                 ? Play(card) : ControlledSubtypePresenceReductionInAGameTests.LineGame.Play(card, lines));
+
+    private static (int Life, int Savings)? LifeReduction(CardEntity row, PrintedLine line) =>
+        Reader.Read(row, line) is { } reading && Reader.DefineOn(row, reading) is
+            [CostModifierDef { Operation: CostOperation.Reduce, Amount: null, Requirement: ConditionDef.PlayerCount
+                { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Life,
+                    Comparison: ConditionDef.CountComparison.AtMost, Count: var life }, Generic: var savings }]
+            ? (life, savings) : null;
+
+    private static (int Life, int Savings)? LifeReductionOf(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } row
+            ? PrintedLines.Of(row).Select(line => LifeReduction(row, line)).FirstOrDefault(match => match is not null)
+            : null;
 
     public static TheoryData<string> Cards()
     {
         var rows = new TheoryData<string>();
-        foreach (var card in Boards.Keys.Concat(History.Keys).Concat(Attacks.Keys).Concat(Special))
+        var generated = GeneratedCardInventory.Names.Where(name => HasPrintedFact(EmbeddedCardRepository.Shared.GetByName(name)!));
+        foreach (var card in Boards.Keys.Concat(History.Keys).Concat(Attacks.Keys).Concat(Special).Concat(generated).Distinct())
             rows.Add(card);
         return rows;
     }
@@ -149,6 +172,15 @@ public sealed partial class OwnSpellCostInAGameTests
         string Price() => Quote(game, spell);
         void Less(int savings) => Assert.Equal(printed.WithGeneric(Math.Max(0, printed.Generic - savings)).ToBraceString(), Price());
 
+        if (LifeReductionOf(name) is { } reduction)
+        {
+            game.Alice.LifeTotal = reduction.Life + 1;
+            Less(0);
+            game.Alice.LifeTotal = reduction.Life;
+            Less(reduction.Savings);
+            return;
+        }
+
         if (Boards.TryGetValue(name, out var board))
         {
             Less(0);
@@ -159,9 +191,29 @@ public sealed partial class OwnSpellCostInAGameTests
 
         if (History.TryGetValue(name, out var history))
         {
-            Less(0);
-            await MakeFact(game, history.Event);
+            for (var n = 0; n < history.Occurrences; n++)
+            {
+                Less(0);
+                await MakeFact(game, history.Event);
+            }
             Less(history.Savings);
+            return;
+        }
+
+        if (PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!)
+            .Select(line => ReadPrintedFact(line.Text)).FirstOrDefault(fact => fact is not null) is { } printedFact)
+        {
+            Less(0);
+            if (printedFact.OpponentGraveyard is { } threshold)
+            {
+                for (var i = 0; i < threshold; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+                foreach (var opponent in game.Players.Skip(1))
+                    for (var i = 1; i < threshold; i++) game.Place(opponent, "Forest", ZoneType.Graveyard);
+                Less(0);
+                game.Place(game.Players[^1], "Forest", ZoneType.Graveyard);
+            }
+            else await MakeFact(game, "cast");
+            Less(printedFact.Savings);
             return;
         }
 
@@ -247,6 +299,27 @@ public sealed partial class OwnSpellCostInAGameTests
             default:
                 throw new InvalidOperationException($"No cost game for {name}.");
         }
+    }
+
+    private sealed record PrintedFact(int Savings, int? OpponentGraveyard);
+
+    private static bool HasPrintedFact(CardEntity card, PrintedLine? line = null) =>
+        NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null && (line is null
+            ? PrintedLines.Of(card).Any(printed => HasPrintedFact(card, printed))
+            : ReadPrintedFact(line.Text) is not null);
+
+    private static PrintedFact? ReadPrintedFact(string words)
+    {
+        var match = Regex.Match(words, @"^This spell costs \{(?<saves>\d+)\} less to cast if (?<condition>.+)\.$",
+            RegexOptions.CultureInvariant);
+        if (!match.Success) return null;
+        var savings = int.Parse(match.Groups["saves"].Value, CultureInfo.InvariantCulture);
+        var condition = match.Groups["condition"].Value;
+        if (condition == "you've cast another spell this turn") return new(savings, null);
+        var graveyard = Regex.Match(condition, @"^an opponent has (?<count>[a-z]+) or more cards in their graveyard$",
+            RegexOptions.CultureInvariant);
+        return graveyard.Success && CardCount.Read(graveyard.Groups["count"].Value + " cards", extended: true) is { } count
+            ? new(savings, count) : null;
     }
 
     private static string Quote(TestGame game, Card spell, Players.Player? caster = null)

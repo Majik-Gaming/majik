@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RuthlessCullblade", "name": "Ruthless Cullblade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+        "who": "AnOpponent", "measure": "Life", "comparison": "AtMost", "count": 10
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

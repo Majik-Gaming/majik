@@ -75,16 +75,18 @@ public sealed partial class CharacteristicsInAGameTests
     /// <summary>Every card of the validated decks, every card outside them
     /// that a <see cref="ValidatesAttribute"/> claims a line of (#4886: a
     /// card's done record needs its line 0 too), the cards whose rules text
-    /// families claim in full (#4888), and the cards the engine
-    /// builds with no factory (the basic lands and the vanilla creatures), and
-    /// every other pool card that no rule but its record refuses and that has no
-    /// rules text (#5374), and every reversible printing of one of them (#5378).</summary>
-    public static IReadOnlyList<string> AllCards()
+    /// families claim in full (#4888), eligible cards with no rules text (#5374),
+    /// and their reversible printings (#5378).</summary>
+    public static IReadOnlyList<string> AllCards() => Listed.Value;
+
+    private static readonly Lazy<IReadOnlyList<string>> Listed = new(() => OutsideAnyTest.Run(ListCards));
+
+    private static IReadOnlyList<string> ListCards()
     {
         var cards = AllPrintedCards();
         return cards.Concat(Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
                 .Where(r => CardItPrints(r) is { } printed && cards.Contains(printed, StringComparer.Ordinal)).Select(r => r.Name))
-            .Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+            .Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList().AsReadOnly();
     }
 
     /// <summary>The card a reversible printing prints on both sides (pool row "Mountain // Mountain",
@@ -98,7 +100,6 @@ public sealed partial class CharacteristicsInAGameTests
         Majik.Core.Api.Tests.DeckValidation.DeckValidation.Decks
             .SelectMany(Majik.Core.Api.Tests.DeckValidation.DeckValidation.Cards)
             .Concat(Majik.Core.Api.Tests.DeckValidation.DeckValidation.Attributed().Select(a => a.Item1.Card))
-            .Concat(ImplementedCardNames.InlineFallbackNames)
             .Concat(OnlyLineZero)
             .Concat(Majik.Core.Api.Tests.Families.FamilyRegistry.CardsMadeOfFamilies())
             .Concat(Majik.Core.Api.Tests.Families.FamilyCards.WithoutRulesText().Select(c => c.Name))
@@ -134,13 +135,20 @@ public sealed partial class CharacteristicsInAGameTests
     [InlineData("Murderous Rider // Swift End")]
     public Task AnAdventurerCardIsCastAsEachFace(string name) => EveryCard_HasItsPrintedCharacteristics_AndCost(name);
 
-    public static TheoryData<string> Cards()
+    public static TheoryData<string> Cards() => Half(0);
+
+    /// <summary>The cards <see cref="CharacteristicsInAGameTestsSecondHalf"/> plays.</summary>
+    public static TheoryData<string> TheOtherCards() => Half(1);
+
+    // Every second card of the sorted list: the halves take about the same time.
+    private static TheoryData<string> Half(int half)
     {
         var data = new TheoryData<string>();
-        foreach (var c in Claims()) data.Add(c);
+        foreach (var c in Claims().Where((_, index) => index % 2 == half)) data.Add(c);
         return data;
     }
 
+    // Half of the cards; the other half is CharacteristicsInAGameTestsSecondHalf's, in another CI leg.
     [SlicedTheory(CardRows = true)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
@@ -291,9 +299,12 @@ public sealed partial class CharacteristicsInAGameTests
             t.YesNoAnswer = false;
 
         CardSnapshotDto? asEntered = null;
+        (int You, int Opponent) handsOnEntry = default;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
-            if (ReferenceEquals(move.Card, card) && move.ToZone == ZoneType.Battlefield) asEntered = Snapshot(t, card);
+            if (!ReferenceEquals(move.Card, card) || move.ToZone != ZoneType.Battlefield) return;
+            asEntered = Snapshot(t, card);
+            handsOnEntry = HandSizes(t);
         });
 
         GameCommand? Alice(PromptDto p)
@@ -325,12 +336,12 @@ public sealed partial class CharacteristicsInAGameTests
             .GetByName(printed.Name)!.OracleText ?? ""))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, handsOnEntry));
         }
         else if (sacrificesOnDecline)
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, handsOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
         else if (mayCopy && printed.Toughness == 0)
@@ -353,7 +364,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (card is Permanent { IsPhasedOut: true })
             {
                 asEntered.Should().NotBeNull($"{printed.Name} entered before phasing out");
-                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, handsOnEntry));
                 return;
             }
 
@@ -365,7 +376,7 @@ public sealed partial class CharacteristicsInAGameTests
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
             var snapshot = Snapshot(t, card);
             Matches(snapshot, printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped, entryTriggersResolved: true));
+                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped, HandSizes(t), entryTriggersResolved: true));
         }
         else
         {
@@ -1217,7 +1228,11 @@ public sealed partial class CharacteristicsInAGameTests
     // ── printed vs observed ─────────────────────────────────────────────
 
     // CR 611.3a and 613.4c: a static bonus affects its own source when the source is in the printed group.
-    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool tapped, bool entryTriggersResolved = false)
+    private static (int You, int Opponent) HandSizes(LiveTable table) =>
+        (table.Alice.Zones.Hand.Count, table.Bob.Zones.Hand.Count);
+
+    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool tapped, (int You, int Opponent) hands,
+        bool entryTriggersResolved = false)
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
         var family = new StaticBonusFamily();
@@ -1231,7 +1246,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (conditional.Read(row, line.Text) is { } conditionalReading
                 && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
                 && StaticClause.ReadCondition(parts.Condition, row) is { } condition
-                && (HoldsOnCastingTurn(condition, tapped)
+                && (HoldsOnCastingTurn(condition, tapped, hands)
                     || investigated && condition.AsFilter() is ObjectFilter.YouControlOne { Matching: ObjectFilter.IsAToken }))
             {
                 power += bonus.Power;
@@ -1240,7 +1255,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (family.Read(row, line.Text) is not { } reading || family.Define(reading) is not { } defined) continue;
             IEnumerable<AbilityDef> abilities = defined;
             if (abilities.Single() is AbilityDef.Static { Effect: { Affects: ZoneSelector group } effect }
-                && Holds(group.Filter, printed)
+                && Holds(group.Filter, printed, hands)
                 && effect.Parts.OfType<LayerPart.PtModify>().SingleOrDefault() is
                     { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
             {
@@ -1252,20 +1267,22 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     // The cast fixture reads the creature on its controller's turn outside combat, with an empty graveyard.
-    private static bool HoldsOnCastingTurn(ConditionDef? condition, bool tapped) => condition switch
+    private static bool HoldsOnCastingTurn(ConditionDef? condition, bool tapped, (int You, int Opponent) hands) => condition switch
     {
         ConditionDef.YourTurn or ConditionDef.StaticStatus { Status: StaticStatusKind.NeitherAttackingNorBlocking }
             or ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.None } => true,
         ConditionDef.SourceTapState state => state.Tapped == tapped,
+        ConditionDef.PlayerCount count => HoldsForHands(count, hands),
         _ => false,
     };
 
     // Whether the card as printed, alone and on its caster's side, is in a group.
-    private static bool Holds(ObjectFilter filter, Printed printed) => filter switch
+    private static bool Holds(ObjectFilter filter, Printed printed, (int You, int Opponent) hands) => filter switch
     {
-        ObjectFilter.And(var a, var b) => Holds(a, printed) && Holds(b, printed),
-        ObjectFilter.Or(var a, var b) => Holds(a, printed) || Holds(b, printed),
-        ObjectFilter.Not(var a) => !Holds(a, printed),
+        ObjectFilter.And(var a, var b) => Holds(a, printed, hands) && Holds(b, printed, hands),
+        ObjectFilter.Or(var a, var b) => Holds(a, printed, hands) || Holds(b, printed, hands),
+        ObjectFilter.Not(var a) => !Holds(a, printed, hands),
+        ObjectFilter.SourceMatches(ObjectFilter.PlayerCount { Condition: var count }) => HoldsForHands(count, hands),
         ObjectFilter.ControlledByYou => true,
         ObjectFilter.ControlledByAnOpponent => false,
         ObjectFilter.HasCardType { Type: var type } => printed.Types.Contains(type.ToString()),
@@ -1275,6 +1292,15 @@ public sealed partial class CharacteristicsInAGameTests
             || printed.Colors.Contains(colour.ToString()[..1], StringComparer.OrdinalIgnoreCase),
         _ => false,
     };
+
+    private static bool HoldsForHands(ConditionDef.PlayerCount count, (int You, int Opponent) hands) =>
+        count.Measure == ConditionDef.CountMeasure.Hand && (count.Who switch
+        {
+            ConditionDef.CountSubject.You => count.Matches(hands.You),
+            ConditionDef.CountSubject.AnOpponent => count.Matches(hands.Opponent),
+            ConditionDef.CountSubject.EachPlayer => count.Matches(hands.You) && count.Matches(hands.Opponent),
+            _ => false,
+        });
 
     private static void Matches(CardSnapshotDto snap, Printed printed, int? stackX, string where, int counters = 0,
         (int Power, int Toughness)? setBase = null, (int Power, int Toughness) ownBonus = default)

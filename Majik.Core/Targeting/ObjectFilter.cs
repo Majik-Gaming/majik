@@ -22,7 +22,7 @@ namespace Majik.Core.Targeting;
 /// (CR 613.6, 613.8). Which zone is looked in is the selector's
 /// (<see cref="Selector.Permanents"/>, <see cref="Selector.CardsIn"/>).
 /// </summary>
-public abstract record ObjectFilter
+public abstract partial record ObjectFilter
 {
     private protected ObjectFilter() { }
 
@@ -83,6 +83,8 @@ public abstract record ObjectFilter
     internal bool CanProjectMana => this switch
     {
         LiveOnly => false,
+        PlayerCount count => !count.Condition.AsksTheEventObject,
+        TurnCountAtLeast count => count.CanProject,
         And(var first, var second) => first.CanProjectMana && second.CanProjectMana,
         Or(var first, var second) => first.CanProjectMana && second.CanProjectMana,
         Not(var inner) => inner.CanProjectMana,
@@ -924,17 +926,11 @@ public abstract record ObjectFilter
     /// <summary>The object currently in a graveyard arrived from this zone during the current turn (CR 400.7).</summary>
     internal sealed record GraveyardArrival(ZoneType Origin) : LiveOnly;
 
-    /// <summary>A bound on a player's hand or life (CR 402.3, 119.1). A condition on the game, whatever object is asked about,
-    /// read from the live game only.</summary>
-    internal sealed record PlayerCount(ConditionDef.PlayerCount Condition) : LiveOnly;
-
     internal sealed record ALibraryIsAtMost(int AtMost) : LiveOnly;
 
     internal sealed record AnOpponentWasDealtAtLeast(int AtLeast) : LiveOnly;
 
     internal sealed record AnyOpponentWith(ObjectFilter Condition) : LiveOnly;
-
-    internal sealed record LivePlayerCountAtLeast(QuantityDef.TurnCount Count, int Minimum) : LiveOnly;
 
     internal sealed record LiveLifeGainedAtLeast(int Minimum) : LiveOnly;
 

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rakdos Pit Dragon	hash	d4b6e01956b0496a	
+Rakdos Pit Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 3/3
+Rakdos Pit Dragon	1	family:self-keyword-grant({R}{R};Flying)	{R}{R}: This creature gains flying until end of turn.
+Rakdos Pit Dragon	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Rakdos Pit Dragon	3	family:conditional-self-static(last;;double strike;you have no cards in hand;)	Hellbent — This creature has double strike as long as you have no cards in hand.

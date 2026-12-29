@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SylvanBounty", "name": "Sylvan Bounty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{1}{G}"},
+      "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+    }],
+    "spell": {
+      "effect": {"$type": "GainLife", "amount": 8, "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

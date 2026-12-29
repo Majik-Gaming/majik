@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guiding Bolt	hash	c0da2dd03eb0129f	
+Guiding Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Guiding Bolt	1	SpellParagraphsInAGameTests.TheFirstParagraphResolvesBeforeLookingAtTheLibrary, family:targeted-removal-spell(destroy;target creature with power 4 or greater)	Destroy target creature with power 4 or greater.
+Guiding Bolt	2	SpellParagraphsInAGameTests.TheFirstParagraphResolvesBeforeLookingAtTheLibrary, family:scry(you;2)	Scry 2.

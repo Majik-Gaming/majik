@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "FalkenrathForebear", "name": "Falkenrath Forebear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "IsAToken",
+              {"$type": "HasCardSubtype", "subtype": "Blood"}
+            ]},
+            "count": 2, "noun": "two Blood tokens"
+          }
+        ],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Battlefield"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

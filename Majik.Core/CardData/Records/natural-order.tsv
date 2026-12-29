@@ -1,0 +1,5 @@
+card	line	proved by	text
+Natural Order	hash	c77c884a2fa5bdb1	
+Natural Order	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Natural Order	1	family:printed-sacrifice-cost(a green creature)	As an additional cost to cast this spell, sacrifice a green creature.
+Natural Order	2	family:spell-instruction(search-library;search your library for a green creature card%2C put it onto the battlefield%2C then shuffle)	Search your library for a green creature card, put it onto the battlefield, then shuffle.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bonepicker Skirge	hash	808221760d23e1f1	
+Bonepicker Skirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Imp 2/2
+Bonepicker Skirge	1	family:combat-keyword(flying)	Flying
+Bonepicker Skirge	2	family:conditional-self-static(first;;deathtouch|lifelink;an opponent has three or more poison counters;)	Corrupted — As long as an opponent has three or more poison counters, this creature has deathtouch and lifelink.

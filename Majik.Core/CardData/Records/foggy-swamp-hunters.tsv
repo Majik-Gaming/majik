@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foggy Swamp Hunters	hash	9a354b87dfe18aec	
+Foggy Swamp Hunters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Ranger Ally 3/4
+Foggy Swamp Hunters	1	family:conditional-self-static(first;;lifelink|menace;you've drawn two or more cards this turn;)	As long as you've drawn two or more cards this turn, this creature has lifelink and menace.

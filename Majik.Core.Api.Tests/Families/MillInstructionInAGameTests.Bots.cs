@@ -46,6 +46,8 @@ public sealed partial class MillInstructionInAGameTests
     [Trait("ReleaseCohortFiltered", "check")]
     [InlineData("Altar of the Brood", "1", 21)]
     [InlineData("Desperate Bloodseeker", "1B", 35)]
+    [InlineData("Merfolk Windrobber", "U", 71)]
+    [InlineData("Reito Sentinel", "3", 83)]
     [InlineData("Sphinx Mindbreaker", "5UU", 57)]
     public async Task ASeededGameReachesTheNewMillAbility(string name, string mana, int seed)
     {
@@ -63,6 +65,8 @@ public sealed partial class MillInstructionInAGameTests
 
         Assert.Contains(events, item => item.Action == Majik.Core.Keywords.KeywordActionFamilies.Mill
             && item.Player != game.Alice && item.Objects.Count > 0);
+        Assert.DoesNotContain(events, item => item.Action == Majik.Core.Keywords.KeywordActionFamilies.Mill
+            && item.Player == game.Alice);
         Assert.Single(game.Players, seat => !seat.HasLost);
     }
 

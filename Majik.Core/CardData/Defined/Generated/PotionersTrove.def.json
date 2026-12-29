@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PotionersTrove", "name": "Potioner's Trove",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "GainLife", "amount": 2},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "CountAtLeast",
+            "count": {"$type": "TurnCount", "fact": "InstantOrSorcerySpellsCast"},
+            "minimum": 1
+          }
+        }
+      }
+    ]
+  }]}
+}

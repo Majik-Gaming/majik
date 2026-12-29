@@ -165,7 +165,7 @@ internal static class ManaRead
             ? true : state is null ? other.Live() : other.Decide(state);
     }
 
-    private static Sublayer Through(CharacteristicSet reads) =>
+    internal static Sublayer Through(CharacteristicSet reads) =>
         (reads & (CharacteristicSet.Power | CharacteristicSet.Toughness)) != 0 ? Sublayer.PtSwitch
         : (reads & CharacteristicSet.Abilities) != 0 ? Sublayer.Abilities
         : (reads & CharacteristicSet.Colors) != 0 ? Sublayer.Color
@@ -273,7 +273,10 @@ internal static class ManaRead
         ObjectFilter.IsTappedNow => PaymentReadInputs.Tapped,
         ObjectFilter.UnspentManaBelow => PaymentReadInputs.UnspentMana,
         ObjectFilter.WithCounters or ObjectFilter.SourceCounters => PaymentReadInputs.Counters,
-        ObjectFilter.LiveOnly => PaymentReadInputs.All,
+        ObjectFilter.PlayerCount { Condition.Measure: ConditionDef.CountMeasure.Life } => PaymentReadInputs.Life,
+        ObjectFilter.PlayerCount or ObjectFilter.TurnCountAtLeast { CanProject: false }
+            or ObjectFilter.TurnCountAtLeast { Count.Fact: QuantityDef.TurnFact.CardsDrawn }
+            or ObjectFilter.LiveOnly => PaymentReadInputs.All,
         ObjectFilter.And(var first, var second) => InputsOf(first) | InputsOf(second),
         ObjectFilter.Or(var first, var second) => InputsOf(first) | InputsOf(second),
         ObjectFilter.Not(var inner) => InputsOf(inner),

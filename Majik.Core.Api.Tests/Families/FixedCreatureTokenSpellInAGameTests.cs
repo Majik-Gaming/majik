@@ -88,6 +88,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
         || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
+        || SpellParagraphsInAGameTests.CreatesKnightsThenGrantsIndestructible(card.Name)
+        || SpellParagraphsInAGameTests.CreatesTokensBeforeLooking(card)
         || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
@@ -95,14 +97,16 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
             is EffectDef.CreateCreatureTokens { Fate: not null } or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { } front && CastWayDef.RequiredOf(front) is not null
-        || CreatesTokensWithFlashbackOrProwess(card)
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { Spell.Effect: EffectDef.CreateCreatureTokens } priceFace
+            && OptionalCastPriceDef.Of(priceFace) is not null
+        || CreatesTokensWithAnotherAbility(card)
         || card.Layout == "adventure" && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is
             [_, { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } }];
 
-    private static bool CreatesTokensWithFlashbackOrProwess(CardEntity card) =>
+    private static bool CreatesTokensWithAnotherAbility(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is
             { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens } face
-        && (face.Abilities.Any(ability => ability is FlashbackDef)
+        && (face.Abilities.Any(ability => ability is FlashbackDef or ZoneKeywordDef)
             || tokens.Keywords.Contains("Prowess", StringComparer.OrdinalIgnoreCase));
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>

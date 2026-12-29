@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Earthbrawn", "name": "Earthbrawn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "ZoneKeywordDef",
+      "marker": {"name": "Reinforce", "value": 1},
+      "parameter": "1—{1}{G}"
+    }],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

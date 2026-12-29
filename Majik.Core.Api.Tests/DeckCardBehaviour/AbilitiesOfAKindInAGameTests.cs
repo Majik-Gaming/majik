@@ -30,7 +30,7 @@ public sealed class AbilitiesOfAKindInAGameTests(ITestOutputHelper output)
         string mana, ZoneType zone, string cardName, bool pays)
     {
         var (t, card) = Table(mana, zone, cardName);
-        var ability = card.Abilities.OfType<IActivatedAbility>().Single(a => a is not IManaAbility);
+        var ability = card.Abilities.OfType<ActivatedAbility>().Single(a => ActivationZone.WorksFrom(a, zone));
         bool? offered = null;
         var sent = false;
 
@@ -65,7 +65,7 @@ public sealed class AbilitiesOfAKindInAGameTests(ITestOutputHelper output)
     {
         var (t, card) = Table("Power Depot", zone, cardName);
         var depot = Source(t, "Power Depot");
-        var ability = card.Abilities.OfType<IActivatedAbility>().Single(a => a is not IManaAbility);
+        var ability = card.Abilities.OfType<ActivatedAbility>().Single(a => ActivationZone.WorksFrom(a, zone));
         bool? offered = null;
         var step = 0;
 

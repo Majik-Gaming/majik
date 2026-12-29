@@ -1,0 +1,4 @@
+card	line	proved by	text
+Project Deathlok Soldier	hash	d8163a5eee486108	
+Project Deathlok Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Artifact Creature — Zombie Soldier 1/2
+Project Deathlok Soldier	1	family:zone-ability(graveyard;{2}{B})	{2}{B}: Return this card from your graveyard to your hand.

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	predefined-tokens	Baseline	passed	InstructionRowProofTests.PredefinedTokens_Baseline	-
+spell-instruction	predefined-tokens	ControlChange	passed	InstructionRowProofTests.PredefinedTokens_ControlChange	-
+spell-instruction	predefined-tokens	LastKnownInformation	passed	InstructionRowProofTests.PredefinedTokens_Countered	-
+spell-instruction	predefined-tokens	ThreeSeats	passed	InstructionRowProofTests.PredefinedTokens_ThreeSeats	-
+spell-instruction	predefined-tokens	Replacement	passed	InstructionRowProofTests.PredefinedTokens_Replaced	-
+spell-instruction	predefined-tokens	Copy	passed	InstructionRowProofTests.PredefinedTokens_Copy	-

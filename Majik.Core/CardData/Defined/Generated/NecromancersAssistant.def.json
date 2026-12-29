@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "NecromancersAssistant", "name": "Necromancer's Assistant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "You", "count": 3}
+    }]
+  }]}
+}

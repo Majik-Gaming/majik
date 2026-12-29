@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DemonsHorn", "name": "Demon's Horn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Color", "value": "Black"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "GainLife", "amount": 1},
+      "optional": true
+    }]
+  }]}
+}

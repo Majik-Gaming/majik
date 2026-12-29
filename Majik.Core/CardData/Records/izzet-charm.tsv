@@ -1,4 +1,4 @@
 card	line	proved by	text
 Izzet Charm	hash	02f421c32266b388	
-Izzet Charm	0	-	{U}{R} Instant
-Izzet Charm	1	-	Choose one — • Counter target noncreature spell unless its controller pays {2}. • Izzet Charm deals 2 damage to target creature. • Draw two cards, then discard two cards.
+Izzet Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Instant
+Izzet Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target noncreature spell unless its controller pays {2}|targeted-damage~Izzet Charm deals 2 damage to target creature|spell-instruction~Draw two cards%2C then discard two cards)	Choose one — • Counter target noncreature spell unless its controller pays {2}. • Izzet Charm deals 2 damage to target creature. • Draw two cards, then discard two cards.

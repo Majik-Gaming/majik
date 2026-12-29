@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Tests.Definitions.Cases;
 using Xunit;
 
@@ -9,6 +10,17 @@ public sealed class DepartureCaseTests
 {
     private const string Face = "Planted, the Watcher";
     private const string Dies = "When this creature dies, draw a card.";
+
+    [Theory]
+    [InlineData("Crow of Dark Tidings")]
+    [InlineData("Stitcher's Supplier")]
+    public void AnEntryOrDeathMillUsesTheSharedDeathCaseOnce(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var expected = DepartureCases.All.For(name, card.OracleText);
+        expected.Declaration.Should().EndWith(nameof(MillCohortDepartureCases));
+        expected.Firings.Should().Be(DepartureFirings.Dies);
+    }
 
     [Theory]
     [InlineData("named twice", "FirstName", "SecondName")]

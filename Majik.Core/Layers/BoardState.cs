@@ -118,11 +118,30 @@ public sealed class BoardState
 }
 
 /// <summary>A player, as far as characteristics depend on one.</summary>
-public sealed record BoardPlayer(PlayerRef Ref, int Life = 20, int SpellsCastThisTurn = 0, ValueObjects.ManaCounts Unspent = default,
+public record BoardPlayer(PlayerRef Ref, int Life = 20, int SpellsCastThisTurn = 0, ValueObjects.ManaCounts Unspent = default,
     bool MaxSpeed = false, bool Poisoned = false, bool Monarch = false, bool CitysBlessing = false,
     int NonlandEntriesThisTurn = 0)
 {
     internal bool IsInGame { get; init; } = true;
+    internal virtual int HandSize => 0;
+    internal virtual int PoisonCounters => Poisoned ? 1 : 0;
+    internal virtual int CardsDrawnThisTurn => 0;
+    internal virtual int InstantOrSorcerySpellsCastThisTurn => 0;
+    internal virtual int NoncreatureSpellsCastThisTurn => 0;
+}
+
+/// <summary>Additional public numbers only captured for a board that reads them.</summary>
+internal sealed record BoardPlayerFacts : BoardPlayer
+{
+    public BoardPlayerFacts(BoardPlayer player, int hand, int poison, int draws, int instantsOrSorceries, int noncreatures)
+        : base(player) => (HandSize, PoisonCounters, CardsDrawnThisTurn, InstantOrSorcerySpellsCastThisTurn,
+            NoncreatureSpellsCastThisTurn) = (hand, poison, draws, instantsOrSorceries, noncreatures);
+
+    internal override int HandSize { get; }
+    internal override int PoisonCounters { get; }
+    internal override int CardsDrawnThisTurn { get; }
+    internal override int InstantOrSorcerySpellsCastThisTurn { get; }
+    internal override int NoncreatureSpellsCastThisTurn { get; }
 }
 
 /// <summary>

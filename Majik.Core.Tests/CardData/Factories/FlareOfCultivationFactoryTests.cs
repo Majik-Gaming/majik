@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -182,7 +183,7 @@ public class FlareOfCultivationFactoryTests
     [Fact]
     public void BotProbe_WrongCard_YieldsNothing()
     {
-        var cultivate = CultivateFactory.Create(_alice);
+        var cultivate = NamedCardFactory.Create("Cultivate", _alice);
         cultivate.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(cultivate);
 

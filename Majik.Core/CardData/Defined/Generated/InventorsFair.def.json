@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "InventorsFair", "name": "Inventors' Fair",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "GainLife", "amount": 1},
+        "if": {"$type": "YouControlAtLeast", "count": 3,
+          "filter": {"$type": "HasCardType", "type": "Artifact"}
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "Inventors' Fair"}
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardType", "type": "Artifact"},
+          "to": "IntoYourHand"
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "YouControlAtLeast", "count": 3,
+            "filter": {"$type": "HasCardType", "type": "Artifact"}
+          }
+        }
+      }
+    ]
+  }]}
+}

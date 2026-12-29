@@ -55,6 +55,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.False(GeneratedBuilderLiterals.IsPrintedFilterName(row, "Other Cat"));
     }
 
+    [Fact]
+    public void AZoneKeywordKeepsOnlyItsPrintedCost()
+    {
+        var row = WriterTestKit.Pool("Bannerhide Krushok");
+        var fresh = WriterTestKit.Written(row);
+        var original = fresh.Definition.Faces[0];
+        var edited = original.Abilities.Select(ability =>
+            ability is ZoneKeywordDef { Marker.Name: "Reinforce" } keyword ? keyword with { Parameter = "2—{2}{G}" } : ability);
+        var face = new FaceDef(original.Printed, new(edited), original.Spell);
+        var authored = new CardDefinition(row.Name, fresh.Definition.Layout, Seq.Of(face));
+
+        Assert.Empty(GeneratedDataReview.Problems(row, fresh.Definition));
+        Assert.Contains("ZoneKeywordDef.Parameter", Assert.Single(GeneratedDataReview.Problems(row, authored)), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Flying")]
     [InlineData("CR 702.9: flying")]

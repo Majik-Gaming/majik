@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orzhov Guildmage	hash	e9310d87c303d7ea	
+Orzhov Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B}{W/B} Creature — Human Wizard 2/2
+Orzhov Guildmage	1	family:simple-activation(gain-life;{2}{W}: Target player gains 1 life.)	{2}{W}: Target player gains 1 life.
+Orzhov Guildmage	2	family:simple-activation(lose-life;{2}{B}: Each player loses 1 life.)	{2}{B}: Each player loses 1 life.

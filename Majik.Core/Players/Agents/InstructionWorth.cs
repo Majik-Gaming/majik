@@ -36,7 +36,12 @@ public static class InstructionWorth
         Func<Permanent, bool>? givesUp = null)
     {
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
-        if (!frame.Effect.HasInstructionValue) return null;
+        if (frame.Effect is EffectDef.Instructions sequence)
+        {
+            if (!SequenceWorth.Supports(sequence, out var createsPredefinedTokens)) return null;
+            if (createsPredefinedTokens && !PredefinedTokensWorth.CanTap(ability, game)) return (0, null);
+        }
+        else if (!frame.Effect.HasInstructionValue) return null;
         if (frame.Targets is [var target])
         {
             var candidates = TargetEvaluator.Candidates(target, game, new TargetChooser(game.Self, source));
@@ -62,16 +67,19 @@ public static class InstructionWorth
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
-        return ValuedActivationGain(concrete, game);
+        // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
+        if (effect is EffectDef.CreatePredefinedTokens && ability.Costs.Any(cost => cost is DiscardSelfCost)) return null;
+        return ValuedActivationGain(concrete, effect, game);
     }
 
     // Keep the source-capturing sacrifice forecast off the path of abilities this policy does not judge.
-    private static int? ValuedActivationGain(ActivatedAbility ability, GameContext game)
+    private static int? ValuedActivationGain(ActivatedAbility ability, EffectDef effect, GameContext game)
     {
         var source = ability.Source as Permanent;
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
-        var price = selfSacrifice && source is not null ? SacrificeTradePolicy.CostOfGivingUp(source) : 0;
+        var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
+        if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
             price += CreatureSacrificeActivationPolicy.PointsPerCard;

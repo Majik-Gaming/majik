@@ -1,0 +1,6 @@
+card	line	proved by	text
+From Beyond	hash	ffbba3488761d26e	
+From Beyond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+From Beyond	1	family:devoid(devoid)	Devoid
+From Beyond	2	family:triggered(watched-event;At the beginning of your upkeep^ create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}.")	At the beginning of your upkeep, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+From Beyond	3	family:simple-activation(search-library;{1}{G}%2C Sacrifice this enchantment: Search your library for an Eldrazi card%2C reveal it%2C put it into your hand%2C then shuffle.)	{1}{G}, Sacrifice this enchantment: Search your library for an Eldrazi card, reveal it, put it into your hand, then shuffle.

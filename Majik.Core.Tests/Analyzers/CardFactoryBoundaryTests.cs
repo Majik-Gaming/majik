@@ -47,7 +47,7 @@ public sealed class CardFactoryBoundaryTests
     {
         typeof(Majik.Core.Cards.Card).Assembly.GetTypes()
             .Count(t => t.Namespace == Namespace)
-            .Should().BeGreaterThan(1000, "the card factories are in the namespace MJKB10 guards");
+            .Should().BePositive("the card factories are in the namespace MJKB10 guards, and each card that gets a definition leaves it");
     }
 
     /// <summary>What card code and engine code both use is the engine's: the

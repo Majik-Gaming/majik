@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "AvenInitiate", "name": "Aven Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Bird", "Warrior"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{6}{U}"}
+    ]
+  }]}
+}

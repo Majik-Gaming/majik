@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UnwaveringInitiate", "name": "Unwavering Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{4}{W}"}
+    ]
+  }]}
+}

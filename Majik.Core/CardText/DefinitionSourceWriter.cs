@@ -63,6 +63,12 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
             ObjectFilter.InAnotherTurn => "new ObjectFilter.InAnotherTurn()",
+            ObjectFilter.PlayerCount count when Condition(count.Condition) is { } condition =>
+                $"new ObjectFilter.PlayerCount({condition})",
+            ObjectFilter.TurnCountAtLeast turn when turn.CanProject && turn.Count.SourceIn(this) is { } count =>
+                Using("Majik.Core.Definitions", $"new ObjectFilter.TurnCountAtLeast({count}, {DefinitionLiterals.Number(turn.Minimum)})"),
+            ObjectFilter.YouHoldTheCrown => "ObjectFilter.YouAreTheMonarch",
+            ObjectFilter.YouHoldTheBlessing => "ObjectFilter.YouHaveTheCitysBlessing",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
@@ -103,18 +109,22 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
             ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
+            ConditionDef.NoManaSpentOnTriggeringSpell noMana =>
+                $"new ConditionDef.NoManaSpentOnTriggeringSpell({(noMana.NamesThatSpell ? "true" : "false")})",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.CitysBlessing => "new ConditionDef.CitysBlessing()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
             ConditionDef.Joined joined when Condition(joined.Left) is { } left && Condition(joined.Right) is { } right =>
                 $"new ConditionDef.Joined({left}, {right}, Either: {(joined.Either ? "true" : "false")}"
                 + (joined.SharedPredicate ? ", SharedPredicate: true)" : ")"),
             ConditionDef.YourTurn => "new ConditionDef.YourTurn()",
             ConditionDef.CountAtLeast bound when bound.Count.SourceIn(this) is { } quantity =>
-                $"new ConditionDef.CountAtLeast({quantity}, {DefinitionLiterals.Number(bound.Minimum)})",
+                $"new ConditionDef.CountAtLeast({quantity}, {DefinitionLiterals.Number(bound.Minimum)})"
+                + (bound.Negated ? " { Negated = true }" : ""),
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"

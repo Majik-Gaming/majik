@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seton, Krosan Protector	hash	bf2449e584d007d9	
+Seton, Krosan Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G} Legendary Creature — Centaur Druid 2/2
+Seton, Krosan Protector	1	family:material-for-mana(Tap an untapped Druid you control: Add {G}.)	Tap an untapped Druid you control: Add {G}.

@@ -45,6 +45,9 @@ internal sealed partial class JoinedInstructionObservation
     internal bool ControllerOnly => _parts.All(part => part.Who is "" or "you"
         && part.Kind is "draw" or "discard" or "lose" or "scry" or "surveil");
     internal bool SeatChangesOnly => _parts.All(part => part.Kind is "draw" or "gain" or "lose" or "damage" or "scry" or "surveil");
+    internal bool SeatChangesWithPredefinedTokens => _parts.All(part => part.Kind is "gain" or "lose" or "damage"
+        || part is { Kind: "token", Token: null });
+    internal bool CreatesTokens => _parts.Any(part => part.Kind == "token");
     internal IReadOnlyList<string> Looks => _parts.Where(part => part.Kind is "scry" or "surveil")
         .Select(part => $"{part.Kind} {part.Count.ToString(CultureInfo.InvariantCulture)}").ToArray();
 
@@ -118,6 +121,12 @@ internal sealed partial class JoinedInstructionObservation
 
     internal Action Watch(TestGame game, Player you, Permanent source, object? target)
     {
+        var check = WatchFirings(game, you, source, target);
+        return () => check(1);
+    }
+
+    internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target, int tokenMultiplier = 1)
+    {
         var trace = new List<Trace>();
         var tokens = new List<Permanent>();
         var damageLoss = _parts.Any(part => part.Kind == "damage");
@@ -186,7 +195,7 @@ internal sealed partial class JoinedInstructionObservation
                     if (target is not null) expected.Add(new("destroy", target, 1));
                     break;
                 case "token":
-                    for (var i = 0; i < part.Count; i++) expected.Add(new("token", you, 1));
+                    for (var i = 0; i < part.Count * tokenMultiplier; i++) expected.Add(new("token", you, 1));
                     break;
                 default:
                     foreach (var seat in Players(game, you, target, part.Who)) expected.Add(new(part.Kind, seat, part.Count));
@@ -194,14 +203,15 @@ internal sealed partial class JoinedInstructionObservation
             }
         }
 
-        return () =>
+        return firings =>
         {
-            Assert.Equal(expected, trace);
+            Assert.Equal(Enumerable.Range(0, firings).SelectMany(_ => expected), trace);
             var next = 0;
-            foreach (var part in _parts.Where(part => part.Kind == "token"))
-                for (var i = 0; i < part.Count; i++)
+            foreach (var part in Enumerable.Range(0, firings).SelectMany(_ => _parts).Where(part => part.Kind == "token"))
+                for (var i = 0; i < part.Count * tokenMultiplier; i++)
                 {
                     var token = tokens[next++];
+                    Assert.Same(you, token.Owner);
                     if (part.Token is { } creature) creature.Check(token, "joined token instruction");
                     else Assert.Equal(part.Detail, token.Name);
                 }

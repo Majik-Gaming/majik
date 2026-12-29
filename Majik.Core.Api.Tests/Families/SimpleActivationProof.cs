@@ -255,13 +255,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace(noun,
                 noun == "creatures you control" ? "artifacts you control" : "creatures you control", StringComparison.Ordinal));
         }
-        else if (partition is "lose-life" or "opponent-damage")
+        else if (partition is SimpleInstructionRows.GainLife or "lose-life" or "opponent-damage")
         {
             var changed = Regex.Replace(effect, @"\b([0-9]+) (life|damage)\b",
                 match => $"{int.Parse(match.Groups[1].Value) + 1} {match.Groups[2].Value}");
             yield return With(costs + changed);
             if (effect.Contains("Target player", StringComparison.Ordinal))
-                if (effect.Contains("Target player", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target player", "Target opponent", StringComparison.Ordinal));
             if (effect.Contains("Target opponent", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target opponent", "Target player", StringComparison.Ordinal));
@@ -272,6 +271,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "predefined-tokens")
+        {
+            var end = effect.IndexOf('.');
+            var creation = effect[..end] == ": Create a Treasure token" ? ": Create a Food token" : ": Create a Treasure token";
+            yield return With(costs + creation + effect[end..]);
+        }
+        else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && !Numbered().IsMatch(effect))
             yield return With(costs + (effect.Contains(" explores.", StringComparison.Ordinal)
                 ? effect.Replace(" explores.", " connives.", StringComparison.Ordinal)
