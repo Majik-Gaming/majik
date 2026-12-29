@@ -56,7 +56,9 @@ public static class PaymentOfferPolicy
 
             case UnpaidConsequence.SpellCountered:
                 if (hasOther) return false;
-                return KeepsFromCounter(mana, (offer.AtStake as Majik.Core.Spells.ISpell)?.Card);
+                return offer.UsesLiveCounterValue && offer.AtStake is Stack.IStackObject target
+                    ? BotPolicies.CounterPaymentPolicy.KeepsFromCounter(target, mana)
+                    : KeepsFromCounter(mana, (offer.AtStake as Majik.Core.Spells.ISpell)?.Card);
 
             case UnpaidConsequence.SacrificePermanent:
                 return KeepPermanentPolicy.ShouldPay(offer, mana, discards, hand, hasOther);

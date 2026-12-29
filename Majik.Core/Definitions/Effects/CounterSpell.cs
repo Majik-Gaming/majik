@@ -1,8 +1,12 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Costs;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -13,8 +17,14 @@ public abstract partial record EffectDef
     /// source stays (CR 113.7a). A spell's card goes to the named destination, subject to its exit rules
     /// (CR 707.10a, 702.34a). An effect can prevent the counter (CR 101.2). The target is rechecked before this reads it
     /// (CR 608.2b).</summary>
-    public sealed record CounterSpell(int Slot, ZoneType Destination = ZoneType.Graveyard) : EffectDef
+    public sealed record CounterSpell(int Slot, ZoneType Destination = ZoneType.Graveyard) : EffectDef, IUnpaidArm
     {
+        PaymentOffer? IUnpaidArm.OfferToAvoid(Player payer, ManaCost mana, IReadOnlyList<ICost>? other, EffectContext context) =>
+            context.Target(Slot) is IStackObject target
+                ? PaymentOffer.CounterUnless(payer, mana, StackEntry.Unwrap(target), context.SourceCard, other)
+                    with { UsesLiveCounterValue = true }
+                : null;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => Destination == ZoneType.Graveyard
             ? $"new EffectDef.CounterSpell({Slot})"
             : writer.Using("Majik.Core.Zones", $"new EffectDef.CounterSpell({Slot}, ZoneType.{Destination})");

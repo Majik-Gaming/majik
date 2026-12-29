@@ -1,0 +1,4 @@
+card	line	proved by	text
+Syncopate	hash	ba90fa7474c9b073	
+Syncopate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Instant
+Syncopate	1	family:spell-instruction(counter;counter target spell unless its controller pays {X}. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target spell unless its controller pays {X}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.

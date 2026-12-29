@@ -34,6 +34,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private const string FamilyName = "ordered-steps-spell";
     private const string Mana = "BBBBBBBBBBWWWUUUURRRGGG";
+    private const int TaxX = 3;
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -47,7 +48,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
             "Break Down", "Broadside Barrage", "Broken Bond", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
-            "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths",
+            "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths",
             "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
@@ -64,17 +65,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
             "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Magma Opus",
             "Maw of the Mire", "Memory Drain", "Merciful Mandate", "Moment of Craving", "Moment of Triumph", "Morbid Hunger",
-            "Narrow Escape", "Natural End", "Night's Whisper", "On the Job", "Pharika's Cure",
+            "Narrow Escape", "Natural End", "Night's Whisper", "Offering to Asha", "On the Job", "Overrule", "Pharika's Cure",
             "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Pillage", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Quarrel's End", "Rabbit Response", "Ray of Dissolution", "Read the Bones",
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
-            "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
+            "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
             "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Spoils of Adventure", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
-            "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
+            "Storm Strike", "Stymied Hopes", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
             "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
             "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
@@ -96,6 +97,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     {
         var (caster, target) = (game.Alice, game.Bob);
         var events = new List<string>();
+        if (IsPaidCounter(printed)) printed = printed.Replace("gain X life", $"gain {TaxX} life", StringComparison.Ordinal);
         foreach (var words in Clauses(printed))
         {
             if (ObjectClause(words, game, events)) continue;
@@ -211,6 +213,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static bool ContainsConditionalStep(string text) => text.Contains(". If you control ", StringComparison.Ordinal)
         || text.Contains(". Then if you control ", StringComparison.Ordinal);
 
+    private static bool IsPaidCounter(string line) => line.StartsWith("Counter target ", StringComparison.Ordinal)
+        && line.Contains(" unless its controller pays ", StringComparison.Ordinal);
+
     // Every such line of the pool, those of cards that are not playable yet for another line included.
     [Fact]
     public async Task EveryPoolLineOfTheFamily_DoesItsInstructionsInThePrintedOrder()
@@ -244,14 +249,19 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 using var game = NewGame(seats);
                 var line = printed.Text;
-                var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));
+                var card = IsPaidCounter(line) ? PaidCounterFixture(game, row, printed)
+                    : OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
                 HoldALand(game, line);
                 if (line.Contains("ntap up to", StringComparison.Ordinal)) TappedLands.Put(game, game.Alice, TappedLands.Count(line));
                 KeepSurveilledCards(game, line);
                 var countered = game.Record<SpellCounteredEvent>();
                 var offered = CounterSpellGame.Offer(game, game.Alice, game.Bob, line);
-                if (offered is not null) game.Script(game.Alice).QueueTargets([offered]);
+                if (offered is not null)
+                {
+                    game.Script(game.Alice).QueueTargets([offered]);
+                    if (IsPaidCounter(line)) game.Script(game.Bob).QueueYesNo(false);
+                }
                 else if (Clauses(line).Any(words => words.Contains("target ", StringComparison.Ordinal)))
                     game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
@@ -261,6 +271,20 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Should().Equal(Expected(line, game), line);
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
             }
+    }
+
+    private static Card PaidCounterFixture(TestGame game, CardEntity row, PrintedLine printed)
+    {
+        var spell = Family.DefineSpell(Family.Read(row, printed)!)!;
+        var cost = spell.ReadsAnnouncedX ? "{X}" : "{0}";
+        var definition = CardDefinition.Instant("Payment Fixture", cost)
+            .Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect).Build();
+        if (spell.ReadsAnnouncedX)
+        {
+            game.Script(game.Alice).QueueX(TaxX);
+            game.AddMana(game.Alice, new string('C', TaxX));
+        }
+        return game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
     }
 
     private static async Task PlaySplitLine(CardEntity row, PrintedLine line, int seats)
@@ -524,7 +548,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ArrangeObjects(game, Family.LinesOf(name)[0].Text);
         KeepSurveilledCards(game, Family.LinesOf(name)[0].Text);
         if (CounterSpellGame.Offer(game, game.Alice, game.Bob, Family.LinesOf(name)[0].Text) is { } offered)
+        {
             game.Script(game.Alice).QueueTargets([offered]);
+            if (IsPaidCounter(Family.LinesOf(name)[0].Text))
+            {
+                game.Script(game.Alice).QueueX(TaxX);
+                game.Script(game.Bob).QueueYesNo(false);
+            }
+        }
         else if (target is not null) game.Script(game.Alice).QueueTargets([target]);
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
         return card;

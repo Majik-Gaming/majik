@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rethink	hash	8530fdbcb3b18a92	
+Rethink	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Rethink	1	family:spell-instruction(counter;counter target spell unless its controller pays {X}%2C where X is its mana value)	Counter target spell unless its controller pays {X}, where X is its mana value.

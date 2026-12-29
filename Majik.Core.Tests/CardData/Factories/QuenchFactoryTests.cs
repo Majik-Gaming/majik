@@ -49,7 +49,7 @@ public class QuenchFactoryTests
     [Fact]
     public void Create_HasInstantShape_Blue_OneU()
     {
-        var quench = QuenchFactory.Create(_alice);
+        var quench = (Instant)NamedCardFactory.Create("Quench", _alice);
 
         quench.Name.Should().Be("Quench");
         quench.HasType(CardType.Instant).Should().BeTrue();
@@ -60,7 +60,7 @@ public class QuenchFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresSingleTargetSpellRequest()
     {
-        var def = QuenchFactory.BuildSpellDefinition(o => o, null);
+        var def = PrintedCounterspell.Of("Quench");
 
         def.Modes.Should().BeEmpty();
         def.HasVariableX.Should().BeFalse();
@@ -73,7 +73,7 @@ public class QuenchFactoryTests
     [Fact]
     public async Task Counters_TargetSpell_WhenControllerCannotPayTwo()
     {
-        var quench = QuenchFactory.Create(_alice);
+        var quench = (Instant)NamedCardFactory.Create("Quench", _alice);
         quench.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(quench);
 
@@ -90,11 +90,11 @@ public class QuenchFactoryTests
 
         await _flow.CastAsync(
             _alice, quench,
-            QuenchFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Quench"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob couldn't pay {2} so Quench counters his spell");
@@ -103,7 +103,7 @@ public class QuenchFactoryTests
     [Fact]
     public async Task DoesNotCounter_WhenControllerPaysTwo()
     {
-        var quench = QuenchFactory.Create(_alice);
+        var quench = (Instant)NamedCardFactory.Create("Quench", _alice);
         quench.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(quench);
 
@@ -121,11 +121,11 @@ public class QuenchFactoryTests
 
         await _flow.CastAsync(
             _alice, quench,
-            QuenchFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Quench"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob paid {2} so Quench is countered into a no-op (CR 118.4)");

@@ -174,6 +174,7 @@ public sealed partial class ConditionalStepInAGameTests
                 "Peppersmoke" => ("Faerie", targetCreature),
                 "Rabbit Response" => ("Rabbit", null),
                 "Rootgrapple" => ("Treefolk", targetArtifact),
+                "Sage's Dousing" => ("Wizard", CounterSpellGame.Offer(game, you, foe, "Counter target spell")),
                 "Strength of Arms" => ("Equipment", targetCreature),
                 "Surge of Thoughtweft" => ("Kithkin", null),
                 "Taken by Nightmares" => ("Enchantment", targetCreature),
@@ -193,6 +194,7 @@ public sealed partial class ConditionalStepInAGameTests
                 "Kithkin" => "Goldmeadow Stalwart",
                 "Rabbit" => "Vizzerdrix",
                 "Treefolk" => "Treefolk Harbinger",
+                "Wizard" => "Prodigal Sorcerer",
                 "Equipment" => "Bonesplitter",
                 _ => "Sol Ring",
             });
@@ -207,7 +209,8 @@ public sealed partial class ConditionalStepInAGameTests
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Graveyard, spell.Zone);
             var makesToken = name == "Strength of Arms";
-            var draws = name is "Giant's Ire" or "Peppersmoke" or "Rootgrapple" or "Surge of Thoughtweft" or "Temporal Machinations";
+            var draws = name is "Giant's Ire" or "Peppersmoke" or "Rootgrapple" or "Sage's Dousing"
+                or "Surge of Thoughtweft" or "Temporal Machinations";
             Assert.Equal(met && draws ? 1 : 0, you.Zones.Hand.Count);
             Assert.Equal(met && makesToken ? 1 : 0, you.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true }));
             switch (name)
@@ -222,6 +225,9 @@ public sealed partial class ConditionalStepInAGameTests
                     break;
                 case "Giant's Ire": Assert.Equal(before - 4, foe.LifeTotal); break;
                 case "Peppersmoke": Assert.Equal(1, targetCreature.GetEffectivePower()); break;
+                case "Sage's Dousing":
+                    Assert.Equal(ZoneType.Graveyard, ((Majik.Core.Spells.ISpell)target!).Card.Zone);
+                    break;
                 case "Rabbit Response":
                     Assert.Equal((4, 3), (((Permanent)ownCreature).GetEffectivePower(), ((Permanent)ownCreature).GetEffectiveToughness()));
                     Assert.Equal(2, targetCreature.GetEffectivePower());

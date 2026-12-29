@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData;
 /// Oracle: "Counter target spell unless its controller pays {1}."
 ///
 /// White Force Spike — same "auto-pay-if-able" posture as
-/// <see cref="QuenchFactory"/> / Mana Leak: at resolution the target's
+/// Quench / Mana Leak: at resolution the target's
 /// controller pays {1} automatically when able (counter no-ops), otherwise
 /// the spell is countered (CR 118.4 / 701.5). Real "do you want to pay?"
 /// prompt is deferred to the shared agent-pay queue.
@@ -47,7 +47,7 @@ public class ManaTitheTests
     [Fact]
     public void Create_HasInstantShape_White()
     {
-        var card = ManaTitheFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Mana Tithe", _alice);
 
         card.Name.Should().Be("Mana Tithe");
         card.HasType(CardType.Instant).Should().BeTrue();
@@ -68,7 +68,7 @@ public class ManaTitheTests
     [Fact]
     public void SpellDefinition_DeclaresSingleTargetSpellRequest()
     {
-        var def = ManaTitheFactory.BuildSpellDefinition(o => o, null);
+        var def = PrintedCounterspell.Of("Mana Tithe");
 
         def.Modes.Should().BeEmpty();
         def.HasVariableX.Should().BeFalse();
@@ -81,7 +81,7 @@ public class ManaTitheTests
     [Fact]
     public async Task CountersWhenControllerCannotPay()
     {
-        var card = ManaTitheFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Mana Tithe", _alice);
         card.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(card);
 
@@ -97,10 +97,10 @@ public class ManaTitheTests
 
         await _flow.CastAsync(
             _alice, card,
-            ManaTitheFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Mana Tithe"),
             agent, ctx, alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob cannot pay {1}, so Mana Tithe counters the spell");
@@ -109,7 +109,7 @@ public class ManaTitheTests
     [Fact]
     public async Task DoesNotCounterWhenControllerPaysOne()
     {
-        var card = ManaTitheFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Mana Tithe", _alice);
         card.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(card);
 
@@ -127,10 +127,10 @@ public class ManaTitheTests
 
         await _flow.CastAsync(
             _alice, card,
-            ManaTitheFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Mana Tithe"),
             agent, ctx, alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob pays {1}, so Mana Tithe does not counter the spell");

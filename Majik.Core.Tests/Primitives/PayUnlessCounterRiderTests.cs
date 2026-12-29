@@ -10,6 +10,7 @@ using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using Majik.TestSupport;
 using Majik.Core.Payments;
@@ -180,7 +181,7 @@ public class PayUnlessCounterRiderTests : IDisposable
         bobAgent.QueueYesNo(false);
         AgentRegistry.Set(_bob, bobAgent);
 
-        var def = ManaLeakFactory.BuildDefinition(o => o, stack);
+        var def = PrintedCounterspell.Of("Mana Leak");
         var chosen = new ChosenSpellParams(
             null, null,
             new IReadOnlyList<object>[] { new[] { (object)bobSpell } },

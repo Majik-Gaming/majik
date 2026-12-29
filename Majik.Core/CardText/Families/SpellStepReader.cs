@@ -37,6 +37,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             if ((row.JoinsSteps || mayJoinTurnChanges && row is TurnChangeSpellRow)
                 && row.Read(words, grammar) is { } listed) return listed;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
+        if (words.Text == "you gain X life" && BoundXSteps.Counted.Read(words, grammar) is EffectDef.GainLife gain) return gain;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
         if (spell is { Targets: [{ Min: 2, Max: 2 } spec], Effect: EffectDef.Tap { Who: Affected.Target tap } })
@@ -52,6 +53,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     public string? Render(EffectDef step, IRenderer renderer)
     {
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
+        if (step is EffectDef.GainLife { Amount: QuantityDef.X }) return BoundXSteps.Counted.Render(step, renderer);
         if (TokenBatchCount.IsVariableCreation(step)) return renderer.Render(NodeKind.Effect, step);
         if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
@@ -84,8 +86,11 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     /// <paramref name="face"/>, or null. Two families that make different spells of them are a conflict.</summary>
     internal static SpellDef? Claim(string words, CardEntity? face)
     {
-        // A claim is one sentence.
-        if (face is null || words.Contains(". ", StringComparison.Ordinal) || !NamesAClaimedVerb(words) || Leans().IsMatch(words)) return null;
+        if (face is null || !NamesAClaimedVerb(words)) return null;
+        // The counter's payment and exile clauses refer only to this instruction's own target (CR 118.12a).
+        if (CounterSpellRow.HasPaymentWords(words)
+            ? words.Contains(". ", StringComparison.Ordinal) && !CounterSpellRow.HasExileClause(words)
+            : words.Contains(". ", StringComparison.Ordinal) || Leans().IsMatch(words)) return null;
         if (LineReadingCache.Current is not { } cache) return ClaimOnce(words, face);
         if (cache.Claims.TryGetValue((face, words), out var held)) return held;
         return cache.Claims[(face, words)] = ClaimOnce(words, face);
@@ -121,6 +126,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         or EffectDef.PutCounters
         or EffectDef.Tap
         or EffectDef.CounterSpell
+        or EffectDef.MayPay { Then: null, Otherwise: EffectDef.CounterSpell }
         or EffectDef.PhaseOut
         // A pump and a grant of one sentence about one subject.
         || effect is EffectDef.Sequence { Steps: var steps } && steps.All(HasJoinedGames);

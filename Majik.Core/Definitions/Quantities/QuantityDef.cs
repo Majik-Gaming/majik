@@ -42,6 +42,12 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The source quantity's wording after "where X is", when it has such wording (CR 608.2h).</summary>
     internal virtual string? SourceCountWords => null;
 
+    internal virtual string? ResolutionManaWords(int basis, int targetSlot) =>
+        basis == 0 && CountQuantityFamily.CountedWords(this) is { } words ? CounterManaWords.Where + words : null;
+
+    internal virtual int? ForecastResolutionAmount(Players.Player caster, Cards.ICard casting, Spells.ISpell target, int? announcedX) =>
+        CanReadForPlayer && casting is Cards.Card card ? ForCast(caster, card) : null;
+
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
 

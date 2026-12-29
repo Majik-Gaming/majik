@@ -239,6 +239,14 @@ internal abstract class BoardSpellGame : SpellRowGame
             });
         }
         var board = Together(boards);
+        if (allLines.Any(line => StormKeywordProofTests.ReadsStorm(row, line)))
+        {
+            // CR 702.40a: the spell-body game keeps the original's targets on the storm copies.
+            var script = game.Script(caster);
+            var otherTargets = script.OtherTargets;
+            script.OtherTargets = request => request.CopyRetarget is not null ? []
+                : otherTargets?.Invoke(request) ?? throw new InvalidOperationException("No target answer was queued.");
+        }
         if (allLines.Any(line => CascadeKeywordProofTests.ReadsCascade(row, line)))
             CascadeKeywordProofTests.DeclineOffers(game.Script(caster));
         var cost = face.Half is not null ? face.ManaCost : row.ManaCost;

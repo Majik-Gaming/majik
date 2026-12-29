@@ -59,7 +59,7 @@ public class CensorFactoryTests
     [Fact]
     public void Create_HasInstantShape_Blue_U()
     {
-        var censor = CensorFactory.Create(_alice);
+        var censor = (Instant)NamedCardFactory.Create("Censor", _alice);
 
         censor.Name.Should().Be("Censor");
         censor.HasType(CardType.Instant).Should().BeTrue();
@@ -72,7 +72,7 @@ public class CensorFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresSingleTargetSpellRequest()
     {
-        var def = CensorFactory.BuildSpellDefinition(o => o, null);
+        var def = PrintedCounterspell.Of("Censor");
 
         def.Modes.Should().BeEmpty();
         def.HasVariableX.Should().BeFalse();
@@ -89,7 +89,7 @@ public class CensorFactoryTests
     [Fact]
     public async Task Counters_TargetSpell_WhenControllerCannotPayOne()
     {
-        var censor = CensorFactory.Create(_alice);
+        var censor = (Instant)NamedCardFactory.Create("Censor", _alice);
         censor.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(censor);
 
@@ -105,11 +105,11 @@ public class CensorFactoryTests
 
         await _flow.CastAsync(
             _alice, censor,
-            CensorFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Censor"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob couldn't pay {1} so Censor counters his spell");
@@ -118,7 +118,7 @@ public class CensorFactoryTests
     [Fact]
     public async Task DoesNotCounter_WhenControllerPaysOne()
     {
-        var censor = CensorFactory.Create(_alice);
+        var censor = (Instant)NamedCardFactory.Create("Censor", _alice);
         censor.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(censor);
 
@@ -135,11 +135,11 @@ public class CensorFactoryTests
 
         await _flow.CastAsync(
             _alice, censor,
-            CensorFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Censor"),
             agent, ctx,
             alternativeCost: null);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob paid {1} so Censor is countered into a no-op (CR 118.4)");
@@ -152,7 +152,7 @@ public class CensorFactoryTests
     [Fact]
     public void HasCyclingActivatedAbility_WithOneBlueAndDiscardSelf()
     {
-        var censor = CensorFactory.Create(_alice);
+        var censor = (Instant)NamedCardFactory.Create("Censor", _alice);
         var cycling = censor.Abilities.OfType<ActivatedAbility>().Single();
 
         cycling.Costs.Should().HaveCount(2);
@@ -175,7 +175,7 @@ public class CensorFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var censor = CensorFactory.Create(_alice);
+        var censor = (Instant)NamedCardFactory.Create("Censor", _alice);
         _alice.Zones.Hand.AddCard(censor);
         censor.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));
@@ -200,7 +200,7 @@ public class CensorFactoryTests
     [Fact]
     public void Cycling_DiscardSelfCost_FromLibrary_CannotPay()
     {
-        var censor = CensorFactory.Create(_alice);
+        var censor = (Instant)NamedCardFactory.Create("Censor", _alice);
         censor.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(censor);
 

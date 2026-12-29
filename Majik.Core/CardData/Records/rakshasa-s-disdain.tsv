@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rakshasa's Disdain	hash	f119e1b2733091c8	
+Rakshasa's Disdain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Rakshasa's Disdain	1	family:spell-instruction(counter;counter target spell unless its controller pays {1} for each card in your graveyard)	Counter target spell unless its controller pays {1} for each card in your graveyard.

@@ -23,6 +23,10 @@ public abstract partial record QuantityDef
         internal override int For(Players.Player you) => Inner.For(you) * Multiplier;
         internal override int ForCast(Players.Player you, Cards.Card spell) => Inner.ForCast(you, spell) * Multiplier;
 
+        internal override string? ResolutionManaWords(int basis, int targetSlot) =>
+            basis is >= 0 and <= CountQuantityFamily.Largest && CountQuantityFamily.CountedWords(this) is { } words
+                ? CounterManaWords.PrintPerObject(basis, words) : null;
+
         internal override int? Printed => Inner.Printed * Multiplier;
 
         internal override int? OpponentMultiplier => Inner is Opponents ? Multiplier : null;

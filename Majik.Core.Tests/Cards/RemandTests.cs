@@ -12,6 +12,7 @@ using Majik.Core.Spells;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using Majik.TestSupport;
 using Majik.Core.Payments;
@@ -19,7 +20,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>
-/// Tests for <see cref="RemandFactory"/> and <see cref="ManaLeakFactory"/>.
+/// Tests for <see cref="RemandFactory"/> and Mana Leak.
 ///
 /// Remand (Ravnica: City of Guilds, {1}{U}):
 ///   "Counter target spell. If that spell is countered this way, put it into
@@ -168,7 +169,7 @@ public class RemandTests
     [Fact]
     public void ManaLeak_Identity()
     {
-        var card = ManaLeakFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Mana Leak", _alice);
 
         card.Name.Should().Be("Mana Leak");
         card.ManaCost.Should().Be("{1}{U}");
@@ -192,9 +193,8 @@ public class RemandTests
     // =========================================================================
 
     [Fact]
-    public void ManaLeak_Resolve_ControllerCannotPayThree_SpellCountered()
+    public async Task ManaLeak_Resolve_ControllerCannotPayThree_SpellCountered()
     {
-        var bus = _game.Services.EventBus;
         var stack = _game.Services.Stack;
 
         // Bob's spell on the stack; Bob has no mana.
@@ -202,7 +202,7 @@ public class RemandTests
         var bobSpell = new Majik.Core.Spells.Spell(bobBolt, _bob);
         stack.Push(bobSpell);
 
-        var def = ManaLeakFactory.BuildDefinition(targetResolver: o => o, stack: stack);
+        var def = PrintedCounterspell.Of("Mana Leak");
 
         var chosen = new ChosenSpellParams(
             ModeIndex: null,
@@ -210,7 +210,9 @@ public class RemandTests
             Targets: new[] { new object[] { bobSpell } },
             Mana: PaymentPlan.Empty);
 
-        foreach (var effect in def.EffectFactory(chosen)) effect.Execute();
+        var ctx = new GameContext(_alice, [_alice, _bob], _alice, 1, StepStateType.PreCombatMain, stack);
+        var resolution = ResolutionContext.For(_alice, null, ctx, null);
+        foreach (var effect in def.EffectFactory(chosen)) await effect.ExecuteAsync(resolution);
 
         // Spell removed from stack and card goes to graveyard.
         stack.Count.Should().Be(0, "Mana Leak countered the spell (Bob couldn't pay {3})");
@@ -223,11 +225,10 @@ public class RemandTests
     // =========================================================================
 
     [Fact]
-    public void ManaLeak_Resolve_ControllerPaysThree_SpellNotCountered()
+    public async Task ManaLeak_Resolve_ControllerPaysThree_SpellNotCountered()
     {
         AgentRegistry.Remove(_bob); // no agent to ask: the controller pays
 
-        var bus = _game.Services.EventBus;
         var stack = _game.Services.Stack;
 
         // Bob's spell on the stack; Bob has {3} available to pay.
@@ -239,7 +240,7 @@ public class RemandTests
         // rider succeeds and the counter no-ops.
         _bob.AddManaToPool(ManaCost.Zero.AddGenericCost(3));
 
-        var def = ManaLeakFactory.BuildDefinition(targetResolver: o => o, stack: stack);
+        var def = PrintedCounterspell.Of("Mana Leak");
 
         var chosen = new ChosenSpellParams(
             ModeIndex: null,
@@ -247,7 +248,9 @@ public class RemandTests
             Targets: new[] { new object[] { bobSpell } },
             Mana: PaymentPlan.Empty);
 
-        foreach (var effect in def.EffectFactory(chosen)) effect.Execute();
+        var ctx = new GameContext(_alice, [_alice, _bob], _alice, 1, StepStateType.PreCombatMain, stack);
+        var resolution = ResolutionContext.For(_alice, null, ctx, null);
+        foreach (var effect in def.EffectFactory(chosen)) await effect.ExecuteAsync(resolution);
 
         // Bob paid {3}; his spell was NOT countered and remains on the stack.
         stack.Count.Should().Be(1,

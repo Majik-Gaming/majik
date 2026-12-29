@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rune Snag	hash	e5d59d95a81668fc	
+Rune Snag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Rune Snag	1	family:spell-instruction(counter;counter target spell unless its controller pays {2} plus an additional {2} for each card named Rune Snag in each graveyard)	Counter target spell unless its controller pays {2} plus an additional {2} for each card named Rune Snag in each graveyard.

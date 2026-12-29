@@ -275,6 +275,9 @@ public sealed partial class CharacteristicsInAGameTests
 
         // CR 603.5: with nothing else to exile, "you may" is declined rather than the card exiling itself.
         if (MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.YesNoAnswer = false;
+        // CR 118.5, 118.12a: the opposing spell declines the counter's payment even if the amount is zero.
+        if (CounterSpellGame.OffersCounterPayment(NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell?.Effect))
+            t.YesNoAnswer = false;
 
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>

@@ -359,6 +359,12 @@ Countering an ability removes that entry and leaves its source where it is (CR 7
 a spell or ability from counters is checked when the counter resolves. The protected entry is still a legal target
 (CR 101.2, 608.2b).
 
+A counter with a mana price uses `MayPay` with the target spell's current controller as payer (CR 109.5, 118.12a).
+The price uses the counterspell's announced X or reads its count once during resolution (CR 107.3a, 608.2h).
+The payer may activate mana abilities and must acknowledge even a zero price (CR 118.5, 605.3a).
+Refusal runs the counter instruction. Exile applies only if that instruction actually counters the spell (CR 701.6a).
+Independent instructions such as scry still run after a legal target's payment or refusal (CR 608.2b–c).
+
 A cast or activation matches targeting triggers at target choice, before payment (CR 601.2c, 602.2b, 603.2e). The proposal retains each match with the source, controller and values it read at that point. Once the action commits, the targeting event names the exact stack entry and releases those firings to the ordinary APNAP order (CR 603.3a–b). A reversed proposal discards its provisional matches and uses no trigger allowance (CR 734.1). Rules copies, triggered abilities and target changes to existing entries match and publish together.
 
 `TargetChange` checks one proposal against the whole announced set (CR 115.7,

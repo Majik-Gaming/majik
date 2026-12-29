@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spell Syphon	hash	81cd09a45ab0684d	
+Spell Syphon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Spell Syphon	1	family:spell-instruction(counter;counter target spell unless its controller pays {1} for each blue permanent you control)	Counter target spell unless its controller pays {1} for each blue permanent you control.
