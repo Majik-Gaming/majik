@@ -161,7 +161,7 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
 
     // Stalking Assassin also prints a targeted destroy, which is targeted-removal-activation's.
     private static bool OtherInstruction(ActivatedAbility ability) =>
-        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy or EffectDef.LoseLife or EffectDef.Regenerate };
+        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy or EffectDef.LoseLife or EffectDef.Regenerate or EffectDef.Untap };
 
     internal static ActivatedAbility Ability(Permanent source) =>
         source.Abilities.OfType<ActivatedAbility>().Should()

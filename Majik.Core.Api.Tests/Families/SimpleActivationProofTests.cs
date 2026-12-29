@@ -720,6 +720,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             }
 
             run.ReadBatchSize();
+            run.ObserveTurnChangeNow();
             await game.ResolveAsync();
             foreach (var seat in game.Players)
                 seat.HasLost.Should().BeFalse();

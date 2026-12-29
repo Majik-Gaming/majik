@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aegis of the Meek	hash	0cf8881fb5114704	
+Aegis of the Meek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Aegis of the Meek	1	family:pump-activation(target;{1}%2C {T}: Target 1/1 creature gets +1/+2 until end of turn.)	{1}, {T}: Target 1/1 creature gets +1/+2 until end of turn.

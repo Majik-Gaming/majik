@@ -1,0 +1,6 @@
+card	line	proved by	text
+Brass Gnat	hash	9b74063cc5e0c6d3	
+Brass Gnat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Insect 1/1
+Brass Gnat	1	family:combat-keyword(flying)	Flying
+Brass Gnat	2	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Brass Gnat	3	family:triggered(watched-event;At the beginning of your upkeep^ you may pay {1}. If you do^ untap ~.)	At the beginning of your upkeep, you may pay {1}. If you do, untap this creature.

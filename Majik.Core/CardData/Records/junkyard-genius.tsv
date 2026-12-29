@@ -1,0 +1,5 @@
+card	line	proved by	text
+Junkyard Genius	hash	262281112ca3340e	
+Junkyard Genius	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Human Artificer 2/2
+Junkyard Genius	1	family:powerstone(you;1;tapped;this enters)	When this creature enters, create a tapped Powerstone token.
+Junkyard Genius	2	family:simple-activation(turn-change;{1}{B}{R}%2C Sacrifice another creature or artifact: Until end of turn%2C other creatures you control get +1/+0 and gain menace and haste.)	{1}{B}{R}, Sacrifice another creature or artifact: Until end of turn, other creatures you control get +1/+0 and gain menace and haste.

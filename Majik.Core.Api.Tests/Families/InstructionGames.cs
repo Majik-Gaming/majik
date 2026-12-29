@@ -23,7 +23,7 @@ internal sealed partial record InstructionGame(string Words)
     private static partial Regex PowerWords();
 
     internal bool Regenerates => Words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase);
-    internal bool TargetsPlayer => Words.StartsWith("target ", StringComparison.OrdinalIgnoreCase);
+    internal bool TargetsPlayer => TargetsOpponent || Words.StartsWith("target player ", StringComparison.OrdinalIgnoreCase);
     internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
     internal bool DealsDamage => DamageWords().IsMatch(Words);
 
@@ -31,8 +31,7 @@ internal sealed partial record InstructionGame(string Words)
         Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null;
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
-        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || IsSourceUntap(words) || IsTurnChange(words)
-        ? new(words) : null;
+        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
 

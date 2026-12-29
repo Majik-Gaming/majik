@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soratami Rainshaper	hash	8a68e851df32eb8e	
+Soratami Rainshaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Moonfolk Wizard 2/1
+Soratami Rainshaper	1	family:combat-keyword(flying)	Flying
+Soratami Rainshaper	2	family:simple-activation(turn-change;{3}%2C Return a land you control to its owner's hand: Target creature you control gains shroud until end of turn.)	{3}, Return a land you control to its owner's hand: Target creature you control gains shroud until end of turn.

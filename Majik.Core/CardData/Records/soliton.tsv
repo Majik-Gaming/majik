@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soliton	hash	d8f16eb807df908b	
+Soliton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 3/4
+Soliton	1	family:simple-activation(untap-source;{U}: Untap this creature.)	{U}: Untap this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dwarven Patrol	hash	0cfefd41f70ab552	
+Dwarven Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dwarf 4/2
+Dwarven Patrol	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Dwarven Patrol	2	family:triggered(watched-event;Whenever you cast a nonred spell^ untap ~.)	Whenever you cast a nonred spell, untap this creature.

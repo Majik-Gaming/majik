@@ -19,6 +19,9 @@ internal sealed partial record InstructionGame
 
     internal bool ChangesThisTurn => IsTurnChange(Words);
 
+    internal static InstructionGame? ReadActivation(string words) => Read(words)
+        ?? (IsSourceUntap(words) || IsTurnChange(words) ? new InstructionGame(words) : null);
+
     private static bool IsTurnChange(string words) => words.EndsWith(Unblockable, StringComparison.Ordinal)
         || (words.StartsWith(DurationFirst, StringComparison.Ordinal) || words.EndsWith(DurationLast, StringComparison.Ordinal))
             && (words.Contains(" get", StringComparison.Ordinal) || words.Contains(" gain", StringComparison.Ordinal));
@@ -45,11 +48,15 @@ internal sealed class ActivationTurnChangeBoard
     private readonly bool _forbidBlocks;
     private readonly Affected? _subjectWithoutTargets;
     private readonly TargetSpec? _target;
+    private readonly Permanent? _attachedHost;
+    private readonly ObjectRef _sourceRef;
 
     internal ActivationTurnChangeBoard(TestGame game, Player you, Permanent source, string subject,
         TurnChangeWords change, bool forbidBlocks)
     {
         (_game, _you, _source, _subject, _change, _forbidBlocks) = (game, you, source, subject, change, forbidBlocks);
+        _sourceRef = source.Ref;
+        _attachedHost = source.AttachedTo;
         var foe = InstructionGame.Opponent(game, you);
         // More than one correct choice is present, as are creatures whose subtype, controller or combat role differs.
         PumpBoard.Set(game, you, foe);
@@ -57,7 +64,17 @@ internal sealed class ActivationTurnChangeBoard
         var grammar = Grammar.Engine.Start(card);
         var word = subject.EndsWith(" each", StringComparison.Ordinal) ? subject[..^" each".Length] : subject;
         _target = grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(word, card));
-        _subjectWithoutTargets = _target is null ? grammar.Read<Affected>(NodeKind.Filter, new Phrase(subject, card)) : null;
+        if (_target is null)
+        {
+            var phrase = new Phrase(subject, card);
+            _subjectWithoutTargets = (Affected?)grammar.Read<Affected.Each>(NodeKind.Filter, phrase)
+                ?? grammar.Read<Affected>(NodeKind.Filter, phrase);
+        }
+        if (subject.Contains("equipped creature", StringComparison.Ordinal))
+        {
+            var equipment = (Permanent)game.Place(you, "Bonesplitter");
+            equipment.AttachTo(Battlefield().First(permanent => permanent.Controller == you && permanent.IsEffectivelyCreature()));
+        }
         ArrangeCombat(you, foe, subject);
     }
 
@@ -86,15 +103,16 @@ internal sealed class ActivationTurnChangeBoard
         }
     }
 
-    internal IReadOnlyList<object> Candidates =>
-        _target is null ? [] : TargetEvaluator.Candidates(_target, _game.Context(_you), new TargetChooser(_you, _source));
+    internal bool HasTargets => _target is not null;
 
+    internal IReadOnlyList<object> Offered { get; private set; } = [];
     internal IReadOnlyList<object> Choices { get; private set; } = [];
 
     internal void Choose()
     {
         if (_target is null) return;
-        var candidates = Candidates.OfType<Permanent>().ToArray();
+        Offered = TargetEvaluator.Candidates(_target, _game.Context(_you), new TargetChooser(_you, _source));
+        var candidates = Offered.OfType<Permanent>().ToArray();
         Assert.True(candidates.Length >= _target.Min, _subject);
         Choices = [.. candidates.OrderByDescending(p => p.GetEffectiveToughness()).Take(_target.Max)];
     }
@@ -102,24 +120,32 @@ internal sealed class ActivationTurnChangeBoard
     internal Action<int> Watch()
     {
         var scope = new LiveScope(_source, _you, _game.Services.Effects);
+        var sourcePresent = _source.IsPresentOnBattlefield && _source.Ref == _sourceRef;
         bool Named(Permanent card) => _subjectWithoutTargets switch
         {
-            Affected.ThisObject => card == _source,
-            Affected.AttachedHost => card == _source.AttachedTo,
+            Affected.ThisObject => sourcePresent && card == _source,
+            Affected.AttachedHost => card == (sourcePresent ? _source.AttachedTo : _attachedHost),
             Affected.Each group => LiveDefinition.Picks(group.Filter, scope, card),
             _ => Choices.Contains(card),
         };
 
-        var board = Battlefield().Select(card => (Card: card, card.Ref, Named: Named(card),
+        var board = Battlefield().Select(card => (Card: card, card.Ref, Named: Named(card), Toughness: card.GetEffectiveToughness(),
             Check: _change.Watch(card), Unblockable: _game.Services.Effects.HasRestriction(card, CombatRestriction.CannotBeBlocked))).ToArray();
-        Assert.True(board.Any(entry => entry.Named), _subject);
+        if (sourcePresent) Assert.True(board.Any(entry => entry.Named), _subject);
         return times =>
         {
-            foreach (var entry in board.Where(entry => entry.Card.IsPresentOnBattlefield && entry.Card.Ref == entry.Ref))
+            var sourceLeft = !_source.IsPresentOnBattlefield || _source.Ref != _sourceRef;
+            foreach (var entry in board)
             {
-                entry.Check(entry.Named ? times : 0);
+                var applications = entry.Named && !(sourceLeft && _subject.Contains("blocking this creature", StringComparison.Ordinal))
+                    ? times : 0;
+                var present = entry.Card.IsPresentOnBattlefield && entry.Card.Ref == entry.Ref;
+                if (applications > 0 && entry.Toughness > 0 && entry.Toughness + applications * _change.Toughness <= 0)
+                    Assert.False(present);
+                if (!present) continue;
+                entry.Check(applications);
                 if (_forbidBlocks)
-                    Assert.Equal(entry.Unblockable || times > 0 && entry.Named,
+                    Assert.Equal(entry.Unblockable || applications > 0,
                         _game.Services.Effects.HasRestriction(entry.Card, CombatRestriction.CannotBeBlocked));
             }
         };

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kithkin Shielddare	hash	927c3d506d36d9c6	
+Kithkin Shielddare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kithkin Soldier 1/1
+Kithkin Shielddare	1	family:simple-activation(turn-change;{W}%2C {T}: Target blocking creature gets +2/+2 until end of turn.)	{W}, {T}: Target blocking creature gets +2/+2 until end of turn.

@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="CardColors.GetColors"/> returns an empty set — CR 105.2c
 ///   "a colorless object has no color"). Same predicate shape as
 ///   <see cref="GlaringFleshrakerFactory"/>'s cast-colorless trigger; the
-///   untap half mirrors <see cref="NettleSentinelFactory"/> (CR 701.20 —
+///   untap half mirrors Nettle Sentinel (CR 701.26b —
 ///   untapping an already-untapped permanent is a no-op, so the effect
 ///   guards on <see cref="Permanent.IsTapped"/> before calling
 ///   <see cref="Permanent.Untap"/>). Note Nettle Drone is itself colorless

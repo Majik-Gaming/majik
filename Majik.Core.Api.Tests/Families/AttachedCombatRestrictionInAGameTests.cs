@@ -42,6 +42,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         if (StaticCombatPairCase.ReadsAura(row)) return StaticCombatPairCase.CastAura(row);
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
+        if (SourceAndTurnGames.HasActivatedAuraChange(row)) return SourceAndTurnGames.CastTurnChangeAura(name);
         if (TapHostAndCrownInAGameTests.OnlyTapsItsHost(row))
             return new TapHostAndCrownInAGameTests().TheAuraEnchantsAnyCreatureAndTapsIt(name, 2);
         if (ReturnSourceInAGameTests.Selects(row))
@@ -68,6 +69,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || StaticCombatPairCase.ReadsAura(card)
         || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card)
+        || SourceAndTurnGames.HasActivatedAuraChange(card)
         || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
         || PhasingAurasInAGameTests.Selects(card)
         || OrdinaryCreatureAuraInAGameTests.Selects(card)

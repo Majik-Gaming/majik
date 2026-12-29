@@ -178,7 +178,8 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
-        var writer = new DefinitionSourceWriter(cardName);
+        var writer = new DefinitionSourceWriter(cardName, turnChangeFilters:
+            frame.Effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.Sequence);
         var costs = new List<string>(frame.Costs.Count);
         foreach (var cost in frame.Costs)
         {

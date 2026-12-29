@@ -101,10 +101,16 @@ public static class BlockLegality
     /// <summary>The first thing that forbids the pair, or null. The restriction between the two (CR 509.1b) is returned as the
     /// rule itself: its words are written by <see cref="BlockRefusal.Describe"/> when the refusal is reported, not here.</summary>
     internal static BlockRefusal? Refusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects)
+        => Refusal(blocker, attacker, effects, afterUntap: false);
+
+    internal static bool CanBlockAfterUntap(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects) =>
+        Refusal(blocker, attacker, effects, afterUntap: true) is null;
+
+    private static BlockRefusal? Refusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects, bool afterUntap)
     {
         var fx = effects ?? blocker.ActiveEffects ?? attacker.ActiveEffects;
         var single = default(DeclarationAnswers);
-        return BlockerRefusal(blocker, fx, ref single)
+        return BlockerRefusal(blocker, fx, ref single, afterUntap)
             ?? (CannotBeBlocked(attacker, fx, ref single)
                 ? new BlockRefusal("attacker can't be blocked")
                 : PairRefusal(blocker, attacker, fx, ref single));
@@ -113,11 +119,12 @@ public static class BlockLegality
     // CR 509.1a–b — the part of Refusal that is about the blocker alone, whatever it would block, and the part about the
     // attacker alone. An offer asks each once for each creature (BlockBoard), so a restriction with a condition ("can't
     // block unless you control ...") is read once, not once for every pair.
-    internal static BlockRefusal? BlockerRefusal(Permanent blocker, ContinuousEffectsService? fx, ref DeclarationAnswers answers)
+    internal static BlockRefusal? BlockerRefusal(Permanent blocker, ContinuousEffectsService? fx, ref DeclarationAnswers answers,
+        bool afterUntap = false)
     {
         if (blocker.IsBattle) return new("a battle can't block");
         if (!blocker.IsEffectivelyCreature()) return new("blocker is not a creature");
-        if (blocker.IsTapped) return new("blocker is tapped");
+        if (!afterUntap && blocker.IsTapped) return new("blocker is tapped");
         if (CombatAbilities.HasCantBlock(blocker)) return new("blocker can't block");
         return fx is not null && fx.HasRestriction(blocker, CombatRestriction.CannotBlock, ref answers)
             ? new("an effect says the blocker can't block")

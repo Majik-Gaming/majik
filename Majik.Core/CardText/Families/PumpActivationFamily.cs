@@ -189,7 +189,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
 
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
-        var writer = new DefinitionSourceWriter(cardName);
+        var writer = new DefinitionSourceWriter(cardName, turnChangeFilters: true);
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         var costs = frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, namespaces)).ToArray();
         var targets = frame.Targets.Select(target => TargetSpecSource.TryWrite(target, writer)).ToArray();

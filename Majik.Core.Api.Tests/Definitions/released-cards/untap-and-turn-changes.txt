@@ -6,10 +6,13 @@ Akki Coalflinger
 Altar Golem
 Angelic Page
 Anointer of Champions
+Armor of Faith
+Arni, Humble Scribe
 Ashiok's Skulker
 Ballynock Trapper
 Bane's Invoker
 Barbed-Back Wurm
+Basalt Monolith
 Battered Golem
 Blasting Station
 Blessing
@@ -17,6 +20,8 @@ Blisterspit Gremlin
 Blizzard Elemental
 Blockade Runner
 Blood Age General
+Brass Gnat
+Brass Man
 Brimstone Trebuchet
 Chained Brute
 Cinder Pyromancer
@@ -39,8 +44,14 @@ Gearseeker Serpent
 Gelectrode
 Ghitu Firebreathing
 Glimmerbell
+Gnarlroot Trapper
+Goblin Dirigible
 Goblin Sharpshooter
+Goblin War Wagon
+Grim Monolith
 Harbor Bandit
+Hemlock Vial
+Holy Armor
 Honor-Worn Shaku
 Horseshoe Crab
 Infantry Veteran
@@ -58,11 +69,18 @@ Mage-Ring Responder
 Merrow Levitator
 Midnight Guard
 Mina and Denn, Wildborn
+Mishra's Foundry
+Morphling
+Nettle Sentinel
+Pendelhaven
 Pendelhaven Elder
 Phyrexian Ironfoot
 Rabid Rats
+Retrofitter Foundry
 Saradoc, Master of Buckland
 Serra Advocate
+Shadow Lance
+Shiv's Embrace
 Simic Ragworm
 Soliton
 Soratami Mirror-Guard
@@ -70,12 +88,15 @@ Soratami Rainshaper
 Staff of Domination
 Steelfin Whale
 Stone-Seeder Hierophant
+Stonehands
 Suki, Kyoshi Captain
 Summoning Station
 Sword Dancer
 Tal Shiar Analyst
 Tattermunge Witch
+Thermo-Alchemist
 Totentanz, Swarm Piper
+Traxos, Scourge Eternal
 Trespassing Souleater
 Twigwalker
 Ulrich's Kindred

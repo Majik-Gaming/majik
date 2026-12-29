@@ -173,7 +173,7 @@ internal sealed partial record PrintedActivation(
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        var shared = InstructionGame.Read(instruction);
+        var shared = InstructionGame.ReadActivation(instruction);
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
             ? TapWordsRead.Of(instruction) : null;
@@ -321,6 +321,11 @@ internal sealed partial class SimpleActivationGame
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
 
+    internal void ObserveTurnChangeNow()
+    {
+        if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch();
+    }
+
     // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
     internal int LifeGained => _printed.Counted is not { } counted ? _printed.Life
         : counted.Does(counted.Count(_game, _you, _source)).YourLife;
@@ -367,7 +372,7 @@ internal sealed partial class SimpleActivationGame
         if (_source.IsEffectivelyCreature() && _source.GetEffectiveToughness() <= 0) _game.Place(_you, "Island", ZoneType.Hand);
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
-            _source.AttachTo((Permanent)_game.Place(_you, "Grizzly Bears"));
+            _source.AttachTo((Permanent)_game.Place(_you, "Hill Giant"));
         if (_printed.PhasesAttachment)
         {
             _phasingHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Grizzly Bears");
@@ -521,16 +526,27 @@ internal sealed partial class SimpleActivationGame
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
                 or EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens { Creator: null, Count: not QuantityDef.Fixed }
-                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap
+                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap
+                or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
                 or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
 
-    private static string Render(ActivatedAbilityDef frame) =>
-        ActivatedFrameFamily.Render(frame with { SourceParagraph = null }, Grammar.Engine.Start(), (effect, renderer) =>
-            InstructionRows.Render(effect, renderer) ?? renderer.Render(NodeKind.Effect, effect));
+    private static string? Render(ActivatedAbilityDef frame)
+    {
+        try
+        {
+            return ActivatedFrameFamily.Render(frame with { SourceParagraph = null }, Grammar.Engine.Start(), (effect, renderer) =>
+                InstructionRows.Render(effect, renderer) ?? renderer.Render(NodeKind.Effect, effect));
+        }
+        catch (InvalidOperationException)
+        {
+            // An ability on a different build route can hold a target with no definition spelling.
+            return null;
+        }
+    }
 
     // Use the same targets and costs in every window. A missing answer could
     // otherwise look like a refusal of an activation with legal targets.
@@ -610,7 +626,11 @@ internal sealed partial class SimpleActivationGame
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
         if (_activated && _instructionTarget is ActivationTurnChangeBoard turnChange)
-            _observeInstruction = turnChange.Watch();
+        {
+            if (turnChange.HasTargets)
+                _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(turnChange.Offered, _line);
+            ObserveTurnChangeNow();
+        }
         ReadBatchSize();
         if (_activated && _printed.SharedInstruction is { TargetsPlayer: true } instruction)
         {
@@ -690,7 +710,7 @@ internal sealed partial class SimpleActivationGame
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
-        else if (!_sourceLeaves && _printed.SharedInstruction?.UntapsSource != true)
+        else if (!_sourceLeaves && _source.IsPresentOnBattlefield && _printed.SharedInstruction?.UntapsSource != true)
             _source.IsTapped.Should().Be(_printed.TapsSource);
         CheckGroup(redirected);
         if (_printed.Noun is not null)

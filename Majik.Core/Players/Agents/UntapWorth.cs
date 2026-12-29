@@ -36,8 +36,8 @@ internal static class UntapWorth
 
         return game.CurrentPhase == StepStateType.DeclareAttackers
             && game.Combat is { BlockersDeclared: false } combat
-            && !CombatAbilities.HasCantBlock(source)
-            && combat.Attacks.Any(attack => attack.Target.DefendingPlayer == game.Self.Id) ? 1 : 0;
+            && combat.AttackingCreatures().Any(attacker => combat.AttackOf(attacker)?.Target.DefendingPlayer == game.Self.Id
+                && BlockLegality.CanBlockAfterUntap(source, attacker, effects)) ? 1 : 0;
 
         static bool IsTap(ICost cost) => cost is AdditionalCost { CostType: AdditionalCostType.Tap };
     }

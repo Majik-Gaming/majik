@@ -175,6 +175,7 @@ public sealed class TriggeredMayInventoryTests
             "black" => "Dark Ritual",
             "green" => "Llanowar Elves",
             "Goblin" => "Goblin Guide",
+            "Wizard" => "Faerie Seer",
             _ => null,
         };
 
@@ -236,7 +237,8 @@ public sealed class TriggeredMayInventoryTests
         if (line.StartsWith("Whenever a creature you control deals combat damage to a player, ", StringComparison.Ordinal))
             return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
-        if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
+        if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")
+            || line.StartsWith("Whenever an artifact enters, you may untap ", StringComparison.Ordinal)) return Drive.EquipmentEnters;
         if (line.StartsWith(LifeGainEventGame.Head + ", ", StringComparison.Ordinal)) return Drive.LifeGain;
         if (line.StartsWith(SacrificeTriggerFamily.Head, StringComparison.Ordinal)
             && comma > SacrificeTriggerFamily.Head.Length

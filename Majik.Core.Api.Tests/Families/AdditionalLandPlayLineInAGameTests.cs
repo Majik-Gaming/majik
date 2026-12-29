@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -31,7 +32,8 @@ public sealed class AdditionalLandPlayLineInAGameTests
 
     // The line alone, and Loot, whose other line has a game of its own.
     public static bool Selects(CardEntity card) => card.OracleText == Line || card.Name == "Loot, Exuberant Explorer"
-        || StandingZonePlayFamilyGames.Selects(card);
+        || StandingZonePlayFamilyGames.Selects(card)
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null && PrintedLines.Of(card).Any(printed => printed.Text == Line);
 
     [Theory]
     [InlineData("Exploration", 2)]

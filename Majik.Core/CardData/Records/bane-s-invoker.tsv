@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bane's Invoker	hash	d87be7ea2cec36e7	
+Bane's Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/2
+Bane's Invoker	1	family:simple-activation(turn-change;Wind Walk — {8}: Up to two target creatures each get +2/+2 and gain flying until end of turn.)	Wind Walk — {8}: Up to two target creatures each get +2/+2 and gain flying until end of turn.

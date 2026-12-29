@@ -1,0 +1,6 @@
+card	line	proved by	text
+Grim Monolith	hash	010cd8cdca44ac1c	
+Grim Monolith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Grim Monolith	1	family:static-does-not-untap(~)	This artifact doesn't untap during your untap step.
+Grim Monolith	2	family:tap-for-mana(CCC)	{T}: Add {C}{C}{C}.
+Grim Monolith	3	family:simple-activation(untap-source;{4}: Untap this artifact.)	{4}: Untap this artifact.

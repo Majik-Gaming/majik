@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stone-Seeder Hierophant	hash	6191c18d8d3459d1	
+Stone-Seeder Hierophant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Human Druid 1/1
+Stone-Seeder Hierophant	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ untap ~.)	Landfall — Whenever a land you control enters, untap this creature.
+Stone-Seeder Hierophant	2	family:simple-activation(untap-target;{T}: Untap target land.)	{T}: Untap target land.

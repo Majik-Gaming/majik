@@ -699,7 +699,6 @@ The Ozolith	TriggerManager	Factory:owner/name/args	-	-
 The Restoration of Eiganjo	TriggerManager	FrontFactory:owner/name/args	-	-
 The Restoration of Eiganjo	ZoneService	FrontFactory:owner/name/args	-	-
 The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
-Thermo-Alchemist	TriggerManager	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-

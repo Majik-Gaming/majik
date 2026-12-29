@@ -59,6 +59,32 @@ public sealed partial class SourceAndTurnGames
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public async Task ASourceUntapDeliversOneUntapWithOtherPermanentsInPlay(int others)
+    {
+        using var game = new TestGame();
+        var crab = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, "Horseshoe Crab"));
+        crab.Tap();
+        var bystanders = Enumerable.Range(0, others).Select(_ =>
+        {
+            var permanent = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, "Grizzly Bears"));
+            permanent.Tap();
+            return permanent;
+        }).ToArray();
+        game.AddMana(game.Alice, "U");
+        var untaps = game.Record<PermanentUntappedEvent>();
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(crab.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.False(crab.IsTapped);
+        Assert.Single(untaps);
+        Assert.All(bystanders, permanent => Assert.True(permanent.IsTapped));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     [ProvesFamily("line.simple-activation", Scenario.LastKnownInformation, Partition = UntapSourceRow.Partition)]
@@ -99,6 +125,7 @@ public sealed partial class SourceAndTurnGames
     public void AnUnboundSourceOrAnUnreadRiderIsRefused(string type, string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = type, OracleText = text };
-        Assert.Null(DefinitionGenerator.ReadPermanentLine(card, Assert.Single(PrintedLines.Of(card), line => line.Number == 1)));
+        if (type == "Instant") Assert.Null(new InstructionSpellFamily().Read(card, text));
+        else Assert.Null(DefinitionGenerator.ReadPermanentLine(card, Assert.Single(PrintedLines.Of(card), line => line.Number == 1)));
     }
 }

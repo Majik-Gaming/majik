@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frilled Sea Serpent	hash	6bd09b85a827cfcd	
+Frilled Sea Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Serpent 4/6
+Frilled Sea Serpent	1	family:simple-activation(restrict-combat;{5}{U}{U}: This creature can't be blocked this turn.)	{5}{U}{U}: This creature can't be blocked this turn.

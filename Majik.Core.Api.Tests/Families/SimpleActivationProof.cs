@@ -52,7 +52,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var name = Host(original).Name;
         var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
-            : line.Contains("Enchanted creature phases out", StringComparison.Ordinal)
+            : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.

@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -72,6 +73,32 @@ public sealed partial class SourceAndTurnGames
         await game.ResolveAsync();
         Assert.Equal(2, target.GetEffectivePower());
         Assert.Equal(2, idle.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task TheRemainingTargetGetsTheChangeAfterTheOtherLeaves(int seats, bool concession)
+    {
+        const string name = "Twigwalker";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = Definition(name) });
+        var source = (Permanent)game.Place(game.Alice, name);
+        var gone = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var survivor = (Permanent)game.Place(game.Players.Last(), "Grizzly Bears");
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1G");
+        game.Script(game.Alice).QueueTargets([gone, survivor]);
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(2, survivor.GetEffectivePower());
+        if (concession) game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        else game.Leave(gone, ZoneType.Exile);
+
+        await game.ResolveAsync();
+
+        Assert.Equal((4, 4), (survivor.GetEffectivePower(), survivor.GetEffectiveToughness()));
+        Assert.Equal(2, gone.GetEffectivePower());
     }
 
     [Theory]

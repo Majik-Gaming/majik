@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stonehands	hash	3ff0bea99a991fb4	
+Stonehands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Stonehands	1	family:enchant-creature(creature)	Enchant creature
+Stonehands	2	family:static-bonus(enchanted +0/+2)	Enchanted creature gets +0/+2.
+Stonehands	3	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.
