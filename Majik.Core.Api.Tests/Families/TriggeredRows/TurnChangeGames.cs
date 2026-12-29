@@ -113,7 +113,9 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        var owner = words.Contains("you control", StringComparison.Ordinal) ? you : Opponents(game, you)[0];
+        var counted = CountedBoostWords.Of(words);
+        counted?.Arrange(game);
+        var owner = (counted?.FixedWords ?? words).Contains("you control", StringComparison.Ordinal) ? you : Opponents(game, you)[0];
         var picks = Picks(words);
         var victims = _victims[game] = [.. Enumerable.Range(0, Spares * picks).Select(_ => TurnChangeWords.Put(game, owner))];
         foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
@@ -121,7 +123,8 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var checks = _victims[game].Select(TurnChangeWords.Of(words).Watch).ToArray();
+        var change = CountedBoostWords.Of(words)?.Change(game, you, source) ?? TurnChangeWords.Of(words);
+        var checks = _victims[game].Select(change.Watch).ToArray();
         return times =>
         {
             for (var i = 0; i < checks.Length; i++) checks[i](i < times * Picks(words) ? 1 : 0);
@@ -150,6 +153,7 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        CountedBoostWords.Of(words)?.Arrange(game);
         var mine = TurnChangeWords.Put(game, you);
         var klingon = TurnChangeWords.Put(game, you, CardSubtype.Klingon);
         var warrior = TurnChangeWords.Put(game, you, CardSubtype.Warrior);
@@ -161,6 +165,7 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var change = TurnChangeWords.Of(words);
+        change = CountedBoostWords.Of(words)?.Change(game, you, source) ?? change;
         var (changed, left) = _board[game];
         var inside = changed.Select(change.Watch).ToArray();
         var outside = left.Select(change.Watch).ToArray();

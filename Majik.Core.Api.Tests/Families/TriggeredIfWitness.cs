@@ -39,7 +39,7 @@ internal static partial class TriggeredIfWitness
 
     private sealed record Thing(CardType Type, CardSubtype[] Subtypes, int Power = 1, bool Green = false, bool Blue = false,
         bool Token = false, bool Legendary = false, CounterType? Mark = null, bool ExplicitColorless = false,
-        bool ArtifactCreature = false, bool Nontoken = false);
+        bool ArtifactCreature = false, bool Nontoken = false, bool Black = false);
 
     internal const string Kicked = "it was kicked";
 
@@ -99,6 +99,7 @@ internal static partial class TriggeredIfWitness
             "lands" => new(CardType.Land, []),
             "token" or "tokens" => new(CardType.Artifact, [], Token: true),
             "green permanent" => new(CardType.Enchantment, [], Green: true),
+            "black permanent" => new(CardType.Enchantment, [], Black: true),
             "blue permanent" => new(CardType.Enchantment, [], Blue: true),
             _ => SubtypeOf(words) is { } type ? new(TypeOf(type), [type]) : null,
         };
@@ -257,7 +258,7 @@ internal static partial class TriggeredIfWitness
     private static Permanent Fixture(Player you, Thing thing, int number)
     {
         var name = $"Fixture Thing {number}";
-        var cost = thing.Green ? "{G}" : thing.Blue ? "{U}" : "{1}";
+        var cost = thing.Green ? "{G}" : thing.Blue ? "{U}" : thing.Black ? "{B}" : "{1}";
         var builder = thing.Type switch
         {
             CardType.Creature => CardDefinition.Creature(name, cost, thing.Power, 8),

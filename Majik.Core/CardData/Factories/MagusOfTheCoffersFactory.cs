@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>additionalCostPayer</c> ctor, identical to
 /// <see cref="CabalCoffersFactory"/>:
 ///   * <b>manaGenerator</b> — counts the Swamps the controller controls
-///     (<see cref="DefileFactory.CountSwamps"/>, CR 305.6) and returns that
+///     (<see cref="CabalCoffersFactory.CountSwamps"/>, CR 305.6) and returns that
 ///     many black pips ({B}×N), or <see cref="ManaCost.Zero"/> when N == 0
 ///     (CR 605.2 — activating a mana ability that yields no mana is legal).
 ///   * <see cref="ManaAbility"/> checks and pays {2} from the controller's pool
@@ -89,7 +89,7 @@ public static class MagusOfTheCoffersFactory
             source: card,
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards => CabalCoffersFactory.BuildBlackMana(
-                DefileFactory.CountSwampsOnBattlefield(cards))),
+                CabalCoffersFactory.CountSwampsOnBattlefield(cards))),
             canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 

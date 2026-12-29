@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Dreadnought	hash	a626dae54d420720	
+Phyrexian Dreadnought	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Phyrexian Dreadnought 12/12
+Phyrexian Dreadnought	1	family:combat-keyword(trample)	Trample
+Phyrexian Dreadnought	2	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice any number of creatures with total power 12 or greater.)	When this creature enters, sacrifice it unless you sacrifice any number of creatures with total power 12 or greater.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Corsairs of Umbar	hash	f483bd14145d7b92	
+Corsairs of Umbar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Pirate 3/3
+Corsairs of Umbar	1	family:combat-restriction-this-turn(activated;{2}{U};target Goblin+ Orc+ or Pirate;can't be blocked)	{2}{U}: Target Goblin, Orc, or Pirate can't be blocked this turn.
+Corsairs of Umbar	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ amass Orcs 3.)	Whenever this creature deals combat damage to a player, amass Orcs 3.

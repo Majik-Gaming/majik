@@ -75,6 +75,8 @@ internal class ObjectCostSelection
     internal bool HasSlotFilters => !_group.Slots.IsDefaultOrEmpty;
     internal CostNames NameConstraint => _group.Names;
     internal int? MinimumPower => _group.MinimumTotalPower;
+    internal bool IsUnboundedPower => Count == 0 && MaximumCount == int.MaxValue
+        && UsesOnlyCountAndPower && MinimumPower is not null;
     internal bool UsesOnlyCountAndPower => _group.Slots.IsDefaultOrEmpty && _group.Names == CostNames.Unrestricted;
 
     private static void ValidateFilter(ObjectFilter filter)
@@ -168,9 +170,34 @@ internal class ObjectCostSelection
     }
 
     public bool CanPay(Player payer, Func<ICard, bool>? exclude = null) =>
-        payer is not null && (HasGroupConditions
-            ? CanComplete(payer, Matching(payer, exclude).ToList(), [])
+        payer is not null && (IsUnboundedPower
+            ? Matching(payer, exclude).Sum(card => (long)Math.Max(0, PaidObjectView.PowerOf(card))) >= MinimumPower
+            : HasGroupConditions ? CanComplete(payer, Matching(payer, exclude).ToList(), [])
             : Matching(payer, exclude).Take(Count).Count() == Count);
+
+    // CR 118.3: for one unrestricted threshold the best completion is all remaining positive power.
+    // Each negative-power option is legal only when that completion can absorb its contribution.
+    internal IReadOnlyList<ICard> PowerOptions(IReadOnlyList<ICard> eligible, IReadOnlyList<ICard> prefix)
+    {
+        if (eligible.Count == 0) return [];
+        var minimum = MinimumPower.GetValueOrDefault();
+        var chosen = prefix.Count == 0 ? null : prefix.ToHashSet();
+        long available = prefix.Sum(card => (long)PaidObjectView.PowerOf((Card)card));
+        var remaining = new List<(ICard Card, int Power)>(eligible.Count);
+        foreach (var card in eligible)
+        {
+            if (chosen?.Contains(card) == true) continue;
+            var power = PaidObjectView.PowerOf((Card)card);
+            available += Math.Max(0, power);
+            remaining.Add((card, power));
+        }
+        if (available < minimum) return [];
+
+        var options = new List<ICard>(remaining.Count);
+        foreach (var (card, power) in remaining)
+            if (available + Math.Min(0, power) >= minimum) options.Add(card);
+        return options;
+    }
 
     public void Choose(IEnumerable<ICard>? cards, bool fallbackIfInvalid = false)
     {
@@ -202,7 +229,8 @@ internal class ObjectCostSelection
         if (ReturnSacrificedUnder is null)
             permanents = SacrificeTradePolicy.LeastValuableFirst(permanents, promptSource ?? Source);
         return await SacrificeChoice.ChooseFromOrderedCostAsync(decisions, game, payer, permanents, count,
-            $"Choose {kind} to sacrifice ({description})", ct, mayFinish).ConfigureAwait(false);
+            $"Choose {kind} to sacrifice ({description})", ct, mayFinish,
+            forTotalPower: Action == ObjectCostAction.Sacrifice && IsUnboundedPower).ConfigureAwait(false);
     }
 
     internal bool AllowsGroup(Player payer, IReadOnlyList<ICard> cards) =>

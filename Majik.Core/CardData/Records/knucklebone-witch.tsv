@@ -1,0 +1,4 @@
+card	line	proved by	text
+Knucklebone Witch	hash	b08bca94a2059170	
+Knucklebone Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Goblin Shaman 1/1
+Knucklebone Witch	1	family:triggered(watched-event;Whenever a Goblin you control is put into a graveyard from the battlefield^ you may put a +1/+1 counter on ~.)	Whenever a Goblin you control is put into a graveyard from the battlefield, you may put a +1/+1 counter on this creature.

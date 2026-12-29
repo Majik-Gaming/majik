@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightscape Apprentice	hash	d9aaadcb391e4dbf	
+Nightscape Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie Wizard 1/1
+Nightscape Apprentice	1	family:simple-activation(put-into-library;{U}%2C {T}: Put target creature you control on top of its owner's library.)	{U}, {T}: Put target creature you control on top of its owner's library.
+Nightscape Apprentice	2	family:pump-activation(target;{R}%2C {T}: Target creature gains first strike until end of turn.)	{R}, {T}: Target creature gains first strike until end of turn.

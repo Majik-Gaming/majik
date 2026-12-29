@@ -64,7 +64,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
-                && !MayPayRow.MayBindX(body) && !GroupRemovalRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
+                && !MayPayRow.MayBindX(body) && !PutIntoLibraryRow.MayBindX(body) && !GroupRemovalRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
                 && !body.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
                 && !body.Contains(", create X ", StringComparison.Ordinal)) return null;
         }
@@ -85,7 +85,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node) && !GroupRemovalRow.BindsAnnouncedX(read.Node)
-                && !ReturnFromGraveyardRow.BindsX(read.Node)
+                && !ReturnFromGraveyardRow.BindsX(read.Node) && !PutIntoLibraryRow.BindsX(read.Node.Effect)
                 && !AttackHistoryExileRow.Matches(read.Node)
                 && !CreatureTokensRow.BindsCount(read.Node) && !TokensTogetherRow.BindsCount(read.Node)
                 && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }
@@ -348,6 +348,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 ? OptionalDiscard + renderer.Render(NodeKind.Effect, discard.Then) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
             ?? (EntryCounterHasteSequence.AppliesTo(node.When) ? EntryCounterHasteSequence.Render(node.Effect, renderer) : null)
+            ?? InstructionRows.Render(node.Effect, renderer)
             ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);

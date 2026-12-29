@@ -1,0 +1,5 @@
+card	line	proved by	text
+Psionic Snoop	hash	87e2e118a33edbd5	
+Psionic Snoop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Rogue 0/3
+Psionic Snoop	1	family:flash(this)	Flash
+Psionic Snoop	2	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.

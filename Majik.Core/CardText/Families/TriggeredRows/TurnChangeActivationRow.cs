@@ -13,7 +13,8 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
     internal override string Id => Partition;
     internal override bool HasTriggerRoute => false;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.ModifyPt), InstructionHost.Activation,
-        ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence)]);
+        ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence), typeof(EffectDef.WhereX)])
+    { TakesCountedTurnChange = true };
 
     protected override bool Holds(TurnChange change) => false;
     internal override bool MatchesExposed(EffectDef effect) => TurnChangeRows.Of(effect)?.Who is Affected.Target
@@ -29,10 +30,11 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var who = TurnChangeRows.Of(effect)?.Who;
-        if (who?.AsAntecedent == Referent.Source) return Changes(who);
-        if (who is Affected.AttachedHost) return TriggerOffer.SourcePermanent;
-        return who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }
-            && LiveDefinition.ReadsTheSource(filter) ? TriggerOffer.Source : TriggerOffer.None;
+        var amount = base.Needs(effect);
+        if (who?.AsAntecedent == Referent.Source) return amount | Changes(who);
+        if (who is Affected.AttachedHost) return amount | TriggerOffer.SourcePermanent;
+        return amount | (who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }
+            && LiveDefinition.ReadsTheSource(filter) ? TriggerOffer.Source : TriggerOffer.None);
     }
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)

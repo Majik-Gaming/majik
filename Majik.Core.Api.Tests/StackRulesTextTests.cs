@@ -21,6 +21,7 @@ namespace Majik.Core.Api.Tests;
 /// ability it comes from, masked like the rest of the entry when its source
 /// is hidden or face down (CR 706, CR 708.2).
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the text of an ability on the stack")]
 public class StackRulesTextTests
 {
     private readonly TestGame _game = new();
@@ -137,5 +138,19 @@ public class StackRulesTextTests
             .GetProperty("description").GetString().Should().Be("Relic: Draw a card.");
         EventPayloadBuilder.Build(new StackObjectAddedEvent(bare), _bob)
             .GetProperty("description").GetString().Should().Be("Relic ability");
+    }
+
+    // CR 113.3c: the text of a triggered ability is its event and its instruction.
+    [Theory]
+    [InlineData("Raffine's Informant", "Raffine's Informant: enters, it connives")]
+    [InlineData("Goblin-town Flunkies", "Goblin-town Flunkies: enters, amass Goblins 1")]
+    [InlineData("Mob Lookout", "Mob Lookout: enters, target creature you control connives")]
+    [InlineData("Growing Ranks", "Growing Ranks: beginning of your Upkeep, populate")]
+    [InlineData("Ledger Shredder", "Ledger Shredder: a player casts their second spell each turn, this creature connives")]
+    public void AKeywordActionTrigger_SaysWhatItDoes(string name, string text)
+    {
+        var card = _game.Place(_alice, name);
+
+        StateSnapshotter.StackRulesText(card.Abilities.OfType<TriggeredAbility>().Single(), _bob).Should().Be(text);
     }
 }

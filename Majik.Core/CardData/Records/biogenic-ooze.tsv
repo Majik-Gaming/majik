@@ -1,0 +1,6 @@
+card	line	proved by	text
+Biogenic Ooze	hash	8090b130c8fa15fa	
+Biogenic Ooze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Ooze 2/2
+Biogenic Ooze	1	family:triggered(enters;When ~ enters^ create a 2/2 green Ooze creature token.)	When this creature enters, create a 2/2 green Ooze creature token.
+Biogenic Ooze	2	family:triggered(watched-event;At the beginning of your end step^ put a +1/+1 counter on each Ooze you control.)	At the beginning of your end step, put a +1/+1 counter on each Ooze you control.
+Biogenic Ooze	3	family:simple-activation(creature-token;{1}{G}{G}{G}: Create a 2/2 green Ooze creature token.)	{1}{G}{G}{G}: Create a 2/2 green Ooze creature token.

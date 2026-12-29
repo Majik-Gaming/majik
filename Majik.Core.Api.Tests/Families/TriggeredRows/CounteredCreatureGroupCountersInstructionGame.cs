@@ -10,6 +10,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class CounteredCreatureGroupCountersInstructionGame : TriggerInstructionGame
 {
+    internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
+        at is SelfCastEventGame ? base.ExcludedByEvent(at, head, words) : null;
+
     internal override string Id => CounteredCreatureGroupCountersRow.Name;
     internal override IReadOnlyList<string> Words =>
         ["put a +1/+1 counter on each other creature you control with a +1/+1 counter on it"];

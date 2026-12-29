@@ -317,6 +317,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // its false side is TriggerConditionsOnCardsInAGameTests'.
         if (InterveningIf().Match(effect) is { Success: true } asked && TriggeredIfWitness.Knows(asked.Groups["if"].Value))
             return Of($"{trigger}, {asked.Groups["rest"].Value}.") with { If = asked.Groups["if"].Value };
+        if (InterpretBoost(trigger, effect) is { } boost) return boost;
         // A later instruction can name the entrants. The creation itself is no permanent subject.
         if (effect.StartsWith("create ", StringComparison.Ordinal)
             && TriggeredEffectGame.Reading(trigger, effect) is { } creation) return creation;
@@ -464,7 +465,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
-    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?:another|an?) (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
+    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
 
     /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
@@ -544,12 +545,10 @@ internal static partial class TriggeredLineGames
 
     private static void FundSacrifice(TestGame game, Player you, string noun, bool keepGroupWitnesses = false)
     {
-        for (var index = 0; index < 8; index++)
-        {
-            var fodder = TapNouns.Fodder(game, you, noun, index);
-            game.Script(you).QueueYesNo(true);
+        foreach (var fodder in SacrificePriceFixture.Fund(game, you, noun, 8))
             if (keepGroupWitnesses) game.Script(you).QueueChoice(_ => [fodder]);
-        }
+        for (var i = 0; i < 8; i++) game.Script(you).QueueYesNo(true);
+        SacrificePriceFixture.Observe(game);
         SacrificePayments.Add(game, game.Record<Majik.Core.Events.PermanentSacrificedEvent>());
     }
 
@@ -587,10 +586,11 @@ internal static partial class TriggeredLineGames
 
     private static Snap Capture(TestGame game, TriggeredWords words)
     {
-        words.Own?.Observe(game);
+        var seats = Snapshot.Of(game);
+        words.Own?.Observe(game, seats);
         var states = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .ToDictionary(p => p, p => Read(game, p, words));
-        return new(states, Snapshot.Of(game),
+        return new(states, seats,
             // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
             [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count,
             words.TapsToPay is null ? null : states.Keys.Where(p => p.IsTapped).ToArray(),
@@ -603,6 +603,7 @@ internal static partial class TriggeredLineGames
         Player? defender = null)
     {
         // "nonland, nontoken permanent": the comma joins two adjectives of one noun.
+        if (!EventCounterGames.MatchesPrintedName(p, ref words)) return false;
         var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
         // "A and/or B" of several targets: each one is one of the two.
         rest = Regex.Replace(rest.Replace(" and/or ", " or ", StringComparison.Ordinal),
@@ -886,7 +887,7 @@ internal static partial class TriggeredLineGames
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
     private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, bool Lifelink, Permanent? Original = null,
-        Player? CopyCreator = null)
+        Player? CopyCreator = null, int BoostAmount = 1)
     {
         public Dictionary<Permanent, State> States => Snap.States;
     }
@@ -927,7 +928,7 @@ internal static partial class TriggeredLineGames
         if (!words.ChangesAPlayer && (stillPresent || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
         words.Own?.Prepare(game, words, named);
-        return new(snap, named, lifelink);
+        return new(snap, named, lifelink, BoostAmount: words.Boost?.Count(game, you, permanentSource) ?? 1);
     }
 
     /// <summary>
@@ -938,6 +939,7 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null)
     {
+        words.Boost?.Arrange(game);
         if (words.Own is CounterThenRevealFirstLandEffectGame counterThenReveal)
         {
             await counterThenReveal.Play(game, you, source!, words, sourceLeaves);
@@ -979,6 +981,7 @@ internal static partial class TriggeredLineGames
             await castPower.Verify(game, you, source!, sourceLeaves, words.Doubler == you);
             return;
         }
+        EventCounterGames.ArrangeGroup(game, you, words);
         var board = Board.Of(game, you, foe);
         if (words.Subject.Contains("that entered this turn", StringComparison.Ordinal)
             || words.Subject.Contains("that entered the battlefield this turn", StringComparison.Ordinal))
@@ -1156,7 +1159,7 @@ internal static partial class TriggeredLineGames
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
             ? caster.Zones.Library.GetCards().Take(ThatPlayerDrawEffectGame.Cards(words.OwnWords!)).ToArray()
-            : you.Zones.Library.GetCards().Take(words.Draws).ToArray();
+            : you.Zones.Library.GetCards().Take(words.Draws + (words.Own?.DrawsFor(words) ?? 0)).ToArray();
         var draws = game.Record<CardDrawnEvent>();
         var pending = game.Services.Triggers.PendingCount;
         var aimedAt = CastAtTargetGame.IsTargetingHead(words.Trigger)
@@ -1338,7 +1341,11 @@ internal static partial class TriggeredLineGames
         var targets = Chosen(words, board, source, you, foe);
         var attackers = new List<Permanent> { attacker };
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
-            attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
+        {
+            var others = (targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature));
+            // Leave priority after combat damage so the counter observer can see the ability resolve (CR 117.3b, 510.3).
+            attackers.AddRange(step == StepStateType.CombatDamage && words.Counter is not null ? others.Take(2) : others);
+        }
         game.SetTurn(you);
         DecisionLog? payments = null;
         if (!sourceLeaves && words.TapsToPay is { } tap && TapNouns.Names(tap.Noun, source))
@@ -1376,7 +1383,9 @@ internal static partial class TriggeredLineGames
         await game.RunTurnAsync(you);
         before.Should().NotBeNull($"the turn reaches {step}");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
-        Compare(game, you, words, before!, after!);
+        var cannotPay = sourceLeaves && words.SacrificesToPay is { } sacrifice && SacrificePriceFixture.IsSelf(sacrifice);
+        if (cannotPay) game.Script(you).YesNoAsked.Should().BeEmpty("the departed source cannot pay (CR 118.3, 400.7)");
+        Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
 
         if (payments is not null && words.TapsToPay is { } price)
         {
@@ -1424,12 +1433,11 @@ internal static partial class TriggeredLineGames
             paid.Should().OnlyContain(p => ReferenceEquals(p.Controller, you) && TapNouns.Names(tap.Noun, p));
         }
         HashSet<ICard>? sacrificed = null;
-        if (words.SacrificesToPay is not null)
+        if (words.SacrificesToPay is { } sacrifice)
         {
             var paid = SacrificePayments.GetOrCreateValue(game)
                 .Skip(moment.Snap.Sacrifices).Take(snap.Sacrifices - moment.Snap.Sacrifices).ToArray();
-            paid.Should().HaveCount(firings);
-            paid.Should().OnlyContain(payment => payment.Cause.IsCost && payment.SacrificingPlayer == you);
+            SacrificePriceFixture.CheckPaid(game, you, sacrifice, paid, firings);
             sacrificed = paid.Select(payment => payment.SacrificedCard).ToHashSet();
         }
         if (words.Chooses > 0)
@@ -1559,13 +1567,13 @@ internal static partial class TriggeredLineGames
             var counters = words.Counters * doubled * firings;
             // CR 122.1a: a counter on a permanent that is no creature changes no power or toughness.
             var fromCounters = permanent.IsEffectivelyCreature() ? counterPower * doubled * firings : 0;
-            var toughness = was.Toughness + words.Toughness * firings + fromCounters;
+            var toughness = was.Toughness + words.Toughness * moment.BoostAmount * firings + fromCounters;
             if (!after.TryGetValue(permanent, out var now))
             {
                 toughness.Should().BeLessThanOrEqualTo(0, $"{label}: only a toughness of 0 takes it off (CR 704.5f)");
                 continue;
             }
-            now.Power.Should().Be(was.Power + words.Power * firings + fromCounters, label);
+            now.Power.Should().Be(was.Power + words.Power * moment.BoostAmount * firings + fromCounters, label);
             now.Toughness.Should().Be(toughness, label);
             var had = was.Keywords.Split(',');
             var gained = counterGrants is not null && counters > 0 && permanent.IsEffectivelyCreature()

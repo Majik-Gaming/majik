@@ -11,8 +11,15 @@ internal sealed class WatchedDepartureCase : DepartureCase.LineRule
         if (line.StartsWith("Whenever a token you control leaves the battlefield, ", StringComparison.Ordinal))
             return new DepartureFirings(1, 1, 1);
         if ((line.StartsWith("Whenever a creature dies, ", StringComparison.Ordinal)
-                || line.StartsWith("Whenever a creature token dies, ", StringComparison.Ordinal))
+                || line.StartsWith("Whenever a creature token dies, ", StringComparison.Ordinal)
+                || line.StartsWith("Whenever this creature or another creature dies, put a +1/+1 counter on each ", StringComparison.Ordinal))
             && EmbeddedCardRepository.Shared.GetByName(face)?.TypeLine.Split(' ').Contains("Creature") == true)
+            return DepartureFirings.Dies;
+        if (line.StartsWith("Whenever a Samurai you control dies, ", StringComparison.Ordinal)
+            && EmbeddedCardRepository.Shared.GetByName(face)?.TypeLine.Split(' ').Contains("Samurai") == true)
+            return DepartureFirings.Dies;
+        if (line.StartsWith("Whenever a Goblin you control is put into a graveyard from the battlefield, ", StringComparison.Ordinal)
+            && EmbeddedCardRepository.Shared.GetByName(face)?.TypeLine.Split(' ').Contains("Goblin") == true)
             return DepartureFirings.Dies;
         if ((line.StartsWith("Whenever an artifact you control is put into a graveyard from the battlefield, ", StringComparison.Ordinal)
                 || line.StartsWith("Whenever an artifact is put into a graveyard from the battlefield, ", StringComparison.Ordinal))

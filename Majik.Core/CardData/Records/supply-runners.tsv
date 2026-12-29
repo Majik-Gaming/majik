@@ -1,0 +1,4 @@
+card	line	proved by	text
+Supply Runners	hash	31853a1842f88aa9	
+Supply Runners	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Dog 2/2
+Supply Runners	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other creature you control.)	When this creature enters, put a +1/+1 counter on each other creature you control.

@@ -58,6 +58,17 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(GeneratedDataReview.Problems(row, decoded));
     }
 
+    [Fact]
+    public void ACounterGroupKeepsOnlyItsPrintedName()
+    {
+        var row = WriterTestKit.Pool("Charmed Stray");
+        var fresh = WriterTestKit.Written(row);
+        var decoded = DefinitionText.Read(DefinitionText.Write(fresh.ClassName, fresh.Definition), fresh.ClassName, row.Name);
+
+        Assert.Empty(GeneratedDataReview.Problems(row, decoded));
+        Assert.False(GeneratedBuilderLiterals.IsPrintedFilterName(row, "Other Cat"));
+    }
+
     [Theory]
     [InlineData("Flying")]
     [InlineData("CR 702.9: flying")]

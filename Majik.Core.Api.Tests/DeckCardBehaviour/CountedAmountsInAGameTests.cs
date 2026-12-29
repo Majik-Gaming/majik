@@ -66,6 +66,7 @@ public sealed class CountedAmountsInAGameTests
         ["Loxodon Punisher"] = (2, 2),           // no Equipment
         ["Madame Hydra, Reanimated"] = (3, 3),   // one creature card in Alice's graveyard
         ["Maro"] = (3, 3),                       // three cards in hand
+        ["Kagemaro, First to Suffer"] = (3, 3),  // three cards in hand
         ["Matca Rioters"] = (3, 3),              // Forest, Swamp, Mountain
         ["Militant Inquisitor"] = (2, 3),        // no Equipment
         ["Myr Adapter"] = (1, 1),                // no Equipment
@@ -172,6 +173,7 @@ public sealed class CountedAmountsInAGameTests
         ["Nishoba Brawler"] = (3, 3),
         ["Revenant"] = (1, 1),
         ["Seraph of the Masses"] = (8, 8),
+        ["Wayfaring Temple"] = (8, 8),
         ["Serpent of the Endless Sea"] = (0, 0),    // no Island on the battlefield
         ["Snow Villiers"] = (8, 3),
         ["Soulsurge Elemental"] = (8, 1),

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bothersome Noisemaker	hash	4d052b0cd535c8f1	
+Bothersome Noisemaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Bard 2/2
+Bothersome Noisemaker	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ amass Goblins 1.)	Whenever you cast a noncreature spell, amass Goblins 1.

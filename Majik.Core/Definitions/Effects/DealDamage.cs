@@ -158,6 +158,12 @@ public abstract partial record EffectDef
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
         }
 
+        internal override int? ResolutionTradeValue(EffectContext context) =>
+            Dealer is null && Recipient?.Resolve(context) is [Player opponent]
+                && ContextOpponents.AreOpposed(context.Controller, opponent)
+                    ? SacrificeGain.PlayerDamageWorth(Amount.Evaluate(context), context, opponent)
+                    : null;
+
         public override bool TakesLife() => Players != DamagedPlayers.None
             || Recipient is Affected.Target or Affected.ChosenPlayer or Affected.TriggeringPlayer;
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leatherhead, Iron Gator	hash	8f314a2f73fd6930	
+Leatherhead, Iron Gator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Legendary Creature — Crocodile Mutant Rogue 5/5
+Leatherhead, Iron Gator	1	family:combat-keyword(trample;haste)	Trample, haste
+Leatherhead, Iron Gator	2	family:triggered(watched-event;Whenever ~ attacks^ put two +1/+1 counters on each creature you control.)	Whenever Leatherhead attacks, put two +1/+1 counters on each creature you control.

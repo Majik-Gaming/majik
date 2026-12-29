@@ -145,6 +145,9 @@ public enum BotIntent : ulong
 
     /// <summary>Choose a commander to move to hand, or keep that move instead of replacing it (CR 903.9b).</summary>
     CommanderToHand = 1UL << 36,
+
+    /// <summary>Choose permanents to sacrifice until their combined power pays the price (CR 118.3).</summary>
+    SacrificeForTotalPower = 1UL << 37,
 }
 
 public static class BotIntentExtensions

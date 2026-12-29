@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tiger Shark, Abyssal Hunter	hash	e8b5bc783e487de3	
+Tiger Shark, Abyssal Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/B}{U/B} Legendary Creature — Shark Human Villain 2/3
+Tiger Shark, Abyssal Hunter	1	family:triggered(watched-event;Whenever ~ enters or attacks^ he connives.)	Whenever Tiger Shark enters or attacks, he connives.
+Tiger Shark, Abyssal Hunter	2	family:combat-restriction-this-turn(activated;{4}{U/B};this;can't be blocked)	{4}{U/B}: Tiger Shark can't be blocked this turn.

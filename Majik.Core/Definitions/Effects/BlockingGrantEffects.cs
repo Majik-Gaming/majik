@@ -49,6 +49,14 @@ public abstract partial record EffectDef
                     * Who.Resolve(context).OfType<Permanent>().Count(p => p.Controller == context.Controller && p != fodder)
                 : null;
 
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
+        {
+            if (!ControlledCreatureGroupCountersRow.IsPlacement(this)) return null;
+            var session = Grammar.Engine.Start();
+            session.UseTargets(targets);
+            return new PutCountersEffectFamily().Render(this, session);
+        }
+
         internal long Apply(EffectContext context, bool countOnCreatures = false) =>
             CountersService.AddTogether(Who.Resolve(context), Counter, Count, context.Controller, countOnCreatures);
 

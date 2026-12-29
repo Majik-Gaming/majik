@@ -1,0 +1,5 @@
+card	line	proved by	text
+Automated Warfare System	hash	266817074aa8c1a1	
+Automated Warfare System	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Construct 2/2
+Automated Warfare System	1	family:combat-keyword(flying)	Flying
+Automated Warfare System	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature or artifact. If you do^ draw a card.)	Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, draw a card.

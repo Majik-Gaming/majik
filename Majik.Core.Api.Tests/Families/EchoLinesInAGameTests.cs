@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Events;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -36,14 +37,18 @@ public sealed class EchoLinesInAGameTests
         using var game = Table.New();
         var you = game.Alice;
         var source = Table.Of(game).Put(name);
+        var printed = lines.Select(line => LineText.Bare(line.Text)[5..].TrimEnd('.')).ToArray();
+        var sacrifice = printed.SingleOrDefault(price => price.StartsWith("Sacrifice ", StringComparison.Ordinal));
+        var fodder = sacrifice is null ? null : SacrificePriceFixture.Fund(game, you, sacrifice["Sacrifice ".Length..]);
+        var sacrificed = game.Record<PermanentSacrificedEvent>();
         var prices = new List<string>();
         game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
         {
             if (e.Ability is TriggeredAbility
                 {
-                    KeywordName: "Echo", DefinedEffect: EffectDef.MayPay { Price: CostDef.Mana mana },
+                    KeywordName: "Echo", DefinedEffect: EffectDef.MayPay { Price: var price },
                 } trigger && trigger.Source == source)
-                prices.Add(mana.Cost);
+                prices.Add(Grammar.Engine.Start().Render(NodeKind.Cost, price));
         });
 
         game.SetTurn(you);
@@ -57,9 +62,14 @@ public sealed class EchoLinesInAGameTests
         await game.BeginStepAsync(StepStateType.Upkeep);
         Assert.Equal(ZoneType.Battlefield, source.Zone);
         await game.BeginStepAsync(StepStateType.Upkeep);
-        var printed = lines.Select(line => LineText.Bare(line.Text)["Echo ".Length..]).ToArray();
         Assert.Equal(printed, prices);
-        Assert.Equal(printed.Select(price => $"{name}: pay {price} or sacrifice {name}?"), questions);
+        Assert.Equal(printed.Select(price => $"{name}: {(price == sacrifice ? "s" + price[1..] : "pay " + price)} or sacrifice {name}?"),
+            questions);
+        if (sacrifice is not null)
+        {
+            Assert.Equal(SacrificePriceFixture.Count(sacrifice["Sacrifice ".Length..]), sacrificed.Count);
+            Assert.All(sacrificed, payment => Assert.Contains(payment.SacrificedCard, fodder!));
+        }
         Assert.Equal(ZoneType.Battlefield, source.Zone);
     }
 }

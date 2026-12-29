@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chronostutter	hash	39f84a992b76ec99	
+Chronostutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Instant
+Chronostutter	1	family:spell-instruction(put-into-library;put target creature into its owner's library second from the top)	Put target creature into its owner's library second from the top.

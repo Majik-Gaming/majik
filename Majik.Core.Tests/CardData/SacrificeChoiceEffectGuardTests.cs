@@ -1,14 +1,18 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.CardText;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -28,7 +32,8 @@ namespace Majik.Core.Tests.CardData;
 /// the shared choice. For other cards the code (its factory, and for a spell
 /// bound from its text the template that binds it) calls
 /// the shared sacrifice choice directly or through the helper it delegates to,
-/// including an optional payment through <c>ResolutionPayment</c>; or the card is on the shrink-only
+/// including an optional payment through <c>ResolutionPayment</c> or a printed frame installed by the factory;
+/// or the card is on the shrink-only
 /// <see cref="NotThroughTheChoice"/> list with its item.</item>
 /// </list>
 /// </summary>
@@ -122,6 +127,12 @@ public sealed class SacrificeChoiceEffectGuardTests
 
         var files = ImplementingFiles(name);
         var silent = files.Where(f => !GoesThroughTheChoice(f, new HashSet<string>(StringComparer.OrdinalIgnoreCase))).ToList();
+        if (silent.Exists(UsesPrintedFrame))
+        {
+            using var game = new TestGame();
+            if (HasSharedChoiceFrame(game.Game.CreateCard(game.Alice, name)))
+                silent.RemoveAll(UsesPrintedFrame);
+        }
 
         if (NotThroughTheChoice.ContainsKey(name))
         {
@@ -151,7 +162,28 @@ public sealed class SacrificeChoiceEffectGuardTests
         MissingChoice(Decode(wrong)).Should().Contain("no sacrifice instruction");
     }
 
-    private static string? MissingChoice(CardDefinition definition)
+    [Fact]
+    public void AFactoryFrameWithoutASacrificeCannotSatisfyTheChoiceGuard()
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Creature("Trigger witness", "", 1, 1)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1))))
+            .Build();
+        var card = DefinitionBuild.Build(definition, game.Alice);
+
+        Assert.IsAssignableFrom<TriggerProgram.FrameProgram>(Assert.Single(card.Abilities.OfType<TriggeredAbility>()).Program);
+        HasSharedChoiceFrame(card).Should().BeFalse();
+    }
+
+    private static bool UsesPrintedFrame(string file) =>
+        CodeOf(file).Contains("TriggeredLineFamily.PrintedFrame(", StringComparison.Ordinal);
+
+    // Read the frame installed on the card. Merely calling PrintedFrame in a factory does not prove its effect.
+    private static bool HasSharedChoiceFrame(ICard card) =>
+        card.Abilities.OfType<TriggeredAbility>().Any(ability =>
+            ability.Program is TriggerProgram.FrameProgram { Frame: var frame } && MissingChoice(frame) is null);
+
+    private static string? MissingChoice(IDefinitionData definition)
     {
         var routes = StoredDefinitionRecords.OfType<EffectDef>(definition).Where(effect =>
             effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice)

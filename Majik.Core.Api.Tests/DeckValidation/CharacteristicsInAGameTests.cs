@@ -273,8 +273,18 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
-        // CR 603.5: with nothing else to exile, "you may" is declined rather than the card exiling itself.
-        if (MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.YesNoAnswer = false;
+        var sacrificesOnDecline = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.Any(ability =>
+            ability is TriggeredAbilityDef
+            {
+                When: TriggerDef.EntersSelf, If: null,
+                Effect: EffectDef.MayPay
+                {
+                    Form: EffectDef.PaymentForm.Unless, Price: CostDef.Sacrifice, Otherwise: EffectDef.SacrificeSource,
+                },
+            }) == true;
+        // CR 603.5, 118.12a: decline an optional exile or an entry sacrifice price for this characteristics proof.
+        if (sacrificesOnDecline || MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? ""))
+            t.YesNoAnswer = false;
 
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
@@ -312,6 +322,12 @@ public sealed partial class CharacteristicsInAGameTests
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+        }
+        else if (sacrificesOnDecline)
+        {
+            asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+            card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
         else if (mayCopy && printed.Toughness == 0)
         {
@@ -688,9 +704,12 @@ public sealed partial class CharacteristicsInAGameTests
     private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature"
         || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
 
-    /// <summary>The target words of a card with a destroy or exile paragraph; null for any other card.</summary>
+    /// <summary>The permanent target words of a spell that destroys, exiles or puts an object into its library.</summary>
     private static string? RemovalTargetWords(string name) =>
-        Repo.GetByName(name) is { } card
+        NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Spell is
+            { Effect: EffectDef.PutIntoLibrary, Targets: [{ Filter: ZoneSelector { Zone: ZoneType.Battlefield } } placement] }
+            ? placement.Description
+        : Repo.GetByName(name) is { } card
             ? PrintedLines.Of(card).Where(line => line.Number > 0)
                 // A spell that removes and then does more (CR 608.2c) is aimed by its first sentence, which the family,
                 // that reads whole paragraphs, does not read.
@@ -825,6 +844,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. Sturmgeist, Soramaro, Maro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
                 or "Tishana, Voice of Thunder" or "Masumaro, First to Live" or "Maro"
+            || text.Contains("power and toughness are each equal to the number of cards in your hand", StringComparison.Ordinal)
             ? new[] { "Grizzly Bears" } : [];
         var answer = SpellItAnswers(printed);
         string[] abilitySource = AnswersAnActivation(printed) ? [CounterAbilityGame.PumpSource, "Mountain"] : [];
@@ -867,10 +887,14 @@ public sealed partial class CharacteristicsInAGameTests
         }
         // Direct harmful entry choices toward a legal opposing creature so the characteristics
         // check can observe the source after its ability resolves (CR 603.3d, 704.5f).
+        var putsCreatureIntoLibraryOnEntry = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<TriggeredAbilityDef>().Any(frame => frame is
+                { When: TriggerDef.EntersSelf, Effect: EffectDef.PutIntoLibrary, Targets: [{ Description: "target creature" }] }) == true;
         if (text.Contains("among any number of target creatures", StringComparison.Ordinal)
             || PutCountersOnTargetFamily.MayRead(text) && text.Contains(" -1/-1 counter", StringComparison.Ordinal)
             || text.Contains("target creature gets -", StringComparison.Ordinal) || text.Contains("have target creature get -", StringComparison.Ordinal)
-            || opposingCreatures.Contains("Hill Giant") && text.Contains(" damage to target creature", StringComparison.Ordinal))
+            || opposingCreatures.Contains("Hill Giant")
+                && (putsCreatureIntoLibraryOnEntry || text.Contains(" damage to target creature", StringComparison.Ordinal)))
             t.PreferTargets.Add(t.Bob.Zones.Battlefield.GetCards().First(c => c.Name == "Hill Giant").InstanceId);
         if (graveyard.Length > 0) t.PreferTargets.Add(t.Bob.Zones.Graveyard.GetCards().First().InstanceId);
         // A Leyline is declined before the game (CR 103.6), to be cast from hand.

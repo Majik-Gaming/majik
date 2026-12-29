@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -25,7 +26,7 @@ public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw }
+    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw, SacrificesFood }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -35,6 +36,7 @@ public sealed class LibraryRevealInAGameTests
     private static readonly Dictionary<string, Row> Rows = new()
     {
         ["Asmoranomardicadaistinaculdacar"] = Search(How.Enters, "The Underworld Cookbook"),
+        ["Astrid Peth"] = new(How.SacrificesFood, ["Forest"], ["Forest"], ZoneType.Hand),
         ["Borderland Ranger"] = Search(How.Enters, "Forest"),
         ["Bushwhack"] = Search(How.Cast, "Forest"),
         ["Eladamri's Call"] = Search(How.Cast, "Grizzly Bears"),
@@ -257,6 +259,13 @@ public sealed class LibraryRevealInAGameTests
             case How.ReplacesDraw:
                 await DrawReplacementInAGameTests.CastThenRevealForDraw(game, name);
                 return;
+            case How.SacrificesFood:
+                await game.EnterAsync(alice, name);
+                await game.ResolveAsync();
+                var food = Assert.Single(alice.Zones.Battlefield.GetCards().OfType<Permanent>(),
+                    permanent => permanent.Subtypes.Contains(CardSubtype.Food));
+                (await game.ActivateAsync(alice, Assert.Single(food.Abilities.OfType<IActivatedAbility>()))).Should().BeTrue();
+                break;
         }
         await game.ResolveAsync();
     }

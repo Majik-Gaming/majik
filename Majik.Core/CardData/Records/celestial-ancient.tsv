@@ -1,0 +1,5 @@
+card	line	proved by	text
+Celestial Ancient	hash	2bee476f6fba53a5	
+Celestial Ancient	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Elemental 3/3
+Celestial Ancient	1	family:combat-keyword(flying)	Flying
+Celestial Ancient	2	family:triggered(watched-event;Whenever you cast an enchantment spell^ put a +1/+1 counter on each creature you control.)	Whenever you cast an enchantment spell, put a +1/+1 counter on each creature you control.

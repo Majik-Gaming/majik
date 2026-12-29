@@ -1,0 +1,57 @@
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.Definitions;
+
+/// <summary>The typed action and its own arguments. A subject and a quantity belong to the instruction, not the action tag.</summary>
+internal abstract partial record KeywordActionKind : IDefinitionData;
+
+public abstract partial record EffectDef
+{
+    /// <summary>One occurrence of a keyword action (CR 701). The host supplies the controller and the subject's binding.</summary>
+    internal sealed record KeywordAction(KeywordActionKind Action, Affected? Subject = null, QuantityDef? Amount = null) : EffectDef
+    {
+        internal override string? SelfWords => Subject?.SelfWords;
+        internal override bool ReadsAnnouncedX => Amount is QuantityDef.X;
+        internal override TriggerOffer EventAmountNeeds => Amount?.EventAmountOffer ?? TriggerOffer.None;
+        internal override bool HasInstructionValue => (KeywordActionCase.Of(Action).Hosts & InstructionHost.Activation) != 0;
+        internal override int InstructionValue(Game.GameContext game, Cards.ICard source, Func<Cards.Permanent, bool>? givesUp) =>
+            KeywordActionCase.Of(Action).ActivationValue(this, game, source, givesUp);
+        internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
+            KeywordActionCase.Of(Action).TargetValue(this, game, candidate);
+
+        /// <summary>The cards the action has its player draw (CR 701.50a).</summary>
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
+            ReferenceEquals(probe.Controller, player) ? KeywordActionCase.Of(Action).CardsDrawn(this) : 0;
+
+        internal override ValueTask Resolve(EffectContext context) =>
+            KeywordActionCase.Of(Action).Resolve(this, context);
+
+        /// <summary>The instruction as an ability on the stack shows it to the players (CR 113.3c).</summary>
+        internal string WordsOnTheStack(IReadOnlyList<TargetSpec> targets) =>
+            KeywordActionCase.Of(Action).Render(this, new StackWords(targets));
+
+        private sealed class StackWords(IReadOnlyList<TargetSpec> targets) : IRenderer
+        {
+            public string Render<TNode>(NodeKind kind, TNode node) where TNode : notnull, IEquatable<TNode> => node switch
+            {
+                Affected.Target target => Target(target.Slot).Description,
+                Affected { SelfWords: { } self } => self,
+                _ => "it",
+            };
+
+            public TargetSpec Target(int slot) => targets[slot];
+            public void UseTargets(IReadOnlyList<TargetSpec> targets) => throw new NotSupportedException();
+        }
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            var subject = Subject?.SourceIn(writer);
+            var amount = Amount?.SourceIn(writer);
+            if (Subject is not null && subject is null || Amount is not null && amount is null) return null;
+            var action = KeywordActionCase.Of(Action).Source(Action, writer);
+            return $"new EffectDef.KeywordAction({action}{(subject is null ? "" : $", Subject: {subject}")}{(amount is null ? "" : $", Amount: {amount}")})";
+        }
+    }
+}

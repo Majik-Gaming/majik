@@ -1,0 +1,5 @@
+card	line	proved by	text
+Comet Crawler	hash	bc379005488a10b4	
+Comet Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Insect Horror 2/3
+Comet Crawler	1	family:combat-keyword(lifelink)	Lifelink
+Comet Crawler	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature or artifact. If you do^ ~ gets +2/+0 until end of turn.)	Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, this creature gets +2/+0 until end of turn.

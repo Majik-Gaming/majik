@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	keyword-action	Baseline	passed	InstructionRowProofTests.KeywordActions_Baseline	-
+spell-instruction	keyword-action	ControlChange	passed	InstructionRowProofTests.KeywordActions_ControlChange	-
+spell-instruction	keyword-action	LastKnownInformation	passed	InstructionRowProofTests.KeywordActions_Countered	-
+spell-instruction	keyword-action	ThreeSeats	passed	InstructionRowProofTests.KeywordActions_Multiplayer	-
+spell-instruction	keyword-action	Replacement	passed	InstructionRowProofTests.KeywordActions_Replacement	-
+spell-instruction	keyword-action	Copy	passed	InstructionRowProofTests.KeywordActions_Copy	-

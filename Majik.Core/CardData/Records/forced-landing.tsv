@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forced Landing	hash	209afbb3dd478be5	
+Forced Landing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Forced Landing	1	family:spell-instruction(put-into-library;put target creature with flying on the bottom of its owner's library)	Put target creature with flying on the bottom of its owner's library.

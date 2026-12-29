@@ -68,7 +68,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var frame = TriggeredLineFamily.Frame(node);
         var host = frame?.When is TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true }
             ? new CardEntity { Name = "Source", TypeLine = "Enchantment — Aura" }
-            : TriggeredLineFamily.Host(node.Self);
+            : ControlledCreatureGroupCountersRow.HostFor(Line(node), node.Self);
         if (frame is not null && ReturnFromGraveyardRow.ReadsCastX(frame))
             host = TriggeredLineFamily.HostWithCastX(host);
         host.OracleText = Family.TryRender(node)?.Replace(" • ", "\n• ", StringComparison.Ordinal);
@@ -280,6 +280,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             if (line.Contains("with prowess", StringComparison.Ordinal))
                 yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
         }
+        foreach (var price in SacrificePriceFixture.Mutations(line)) yield return With(price);
         foreach (var mill in MillInstructionGame.Mutations(line)) yield return With(mill);
         var mutated = OrdinalCastGame.ChangeOrdinal(line);
         if (mutated != line) yield return With(mutated);

@@ -1,94 +1,25 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
-using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
-using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>
-/// Named-card factory for Disturbing Mirth (Duskmourn: House of Horror,
-/// <c>{B}{R}</c>). Enchantment.
-///
-/// Oracle text (Scryfall-verified, embedded seed):
-///   "When this enchantment enters, you may sacrifice another enchantment
-///    or creature. If you do, draw two cards.
-///    When you sacrifice this enchantment, manifest dread. (Look at the top
-///    two cards of your library. Put one onto the battlefield face down as a
-///    2/2 creature and the other into your graveyard. Turn it face up any
-///    time for its mana cost if it's a creature card.)"
-///
-/// The base shape (name, Enchantment, <c>{B}{R}</c>) is materialised from the
-/// embedded JSON definition (<c>disturbing-mirth.json</c>) via
-/// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-/// <see cref="CardDefinitionFactory.Build"/>. The two triggers — neither
-/// expressible in the JSON <c>AbilityDefinition</c> schema (an optional
-/// filtered-sacrifice-then-draw ETB, and a self-sacrifice manifest-dread
-/// trigger) — are layered on here (same posture as
-/// <see cref="TheGooseMotherFactory"/>'s ETB clause and
-/// <see cref="AbhorrentOculusFactory"/>'s manifest-dread clause).
-///
-/// ## Implemented (v1)
-///
-/// - <b>ETB optional sacrifice → draw two (CR 603.6a / CR 117.5 / CR 120.2)</b>:
-///   "When this enchantment enters, you may sacrifice another enchantment or
-///   creature. If you do, draw two cards." Wired as a
-///   <see cref="TriggeredAbility"/> over
-///   <see cref="Triggers.OnEnterBattlefieldSelf(ICard)"/>. On resolve the
-///   "you may" (CR 117.5) is offered to the controller's
-///   <see cref="IPlayerAgent"/> via
-///   <see cref="IPlayerAgent.ChooseYesNoAsync(string, BotIntent, System.Threading.CancellationToken)"/>;
-///   with no agent registered the upside is auto-taken (sacrificing a
-///   creature/enchantment to draw two is card advantage). The optional cost is
-///   a <see cref="SacrificeFilteredCost"/> filtered to creatures-or-enchantments
-///   with <c>excludeSelf</c> = this card (CR 109.2 — "<i>another</i>"). "If you
-///   do" (CR 120.2) gates the draw on the sacrifice actually being payable +
-///   paid — no other creature/enchantment (cost can't be paid) → no draw.
-///
-/// - <b>Self-sacrifice manifest dread (CR 603.6b / CR 701.59)</b>: "When you
-///   sacrifice this enchantment, manifest dread." Wired as a
-///   <see cref="TriggeredAbility"/> over a raw
-///   <see cref="EventTriggerCondition{TEvent}"/> on
-///   <see cref="PermanentSacrificedEvent"/> filtered to
-///   <c>SacrificedCard == this card</c> (reference identity — the
-///   self-sacrifice scope; Disturbing Mirth has no sacrifice ability of its
-///   own, so this fires only when some <em>other</em> effect sacrifices it).
-///   On resolve it runs real manifest dread via
-///   <see cref="ManifestDreadEffect.Resolve(Player, ZoneService?)"/> for the
-///   card's controller.
-///
-/// ## Deferred (v1 gaps — small, shared)
-///
-/// - <b>Agent pick of WHICH creature/enchantment to sacrifice:</b> the
-///   <see cref="SacrificeFilteredCost"/> deterministically takes the first
-///   eligible permanent when no <c>Target</c> is pre-stamped (the shared
-///   sacrifice-prompt surface — same gap noted on Gilded Goose / The Goose
-///   Mother). The live activation dispatch stamps the pick when more than one
-///   qualifies.
-/// - <b>Manifest-dread pick-one-of-two:</b> v1 deterministically manifests the
-///   top-of-library card (the shared <see cref="ManifestDreadEffect"/>
-///   deferral — same as <see cref="AbhorrentOculusFactory"/>).
-///
-/// CR rule references: 603.6a/603.6b (ETB + sacrifice triggers), 109.2
-/// ("another"), 117.5 ("you may"), 120.2 ("if you do"), 701.16
-/// (sacrifice / <see cref="PermanentSacrificedEvent"/>), 701.59 (manifest
-/// dread).
-/// </summary>
+/// <summary>The printed entry payment and the manifest-dread trigger when this enchantment is sacrificed (CR 603.6, 603.10a).</summary>
 [CardName("Disturbing Mirth")]
 public static class DisturbingMirthFactory
 {
     public const string CardName = "Disturbing Mirth";
     public const string Slug = "disturbing-mirth";
     public const int DrawCount = 2;
+    private static readonly Lazy<TriggeredAbilityDef> Entry = TriggeredLineFamily.PrintedFrame(CardName, 1);
 
     /// <summary>
     /// Construct Disturbing Mirth with no live wiring. The two triggers are
@@ -124,39 +55,7 @@ public static class DisturbingMirthFactory
 
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // ETB trigger — CR 603.6a.
-        //   "When this enchantment enters, you may sacrifice another
-        //    enchantment or creature. If you do, draw two cards."
-        // "You may" (CR 117.5) → consult the agent; auto-take the upside when
-        // no agent is registered (sacrificing one permanent to draw two is
-        // card advantage). "If you do" (CR 120.2) gates the draw on the
-        // optional sacrifice actually being paid — no eligible
-        // creature/enchantment (cost can't be paid) → no draw.
-        // ----------------------------------------------------------------
-        var etbEffect = new Effect(
-            $"{CardName}: you may sacrifice another enchantment or creature; if you do, draw two cards",
-            async ctx =>
-            {
-                var controller = ctx.You(abilitySource);
-
-                // CR 109.2 — "another" excludes this card. Filter to
-                // creatures-or-enchantments only.
-                var filter = ObjectFilter.Other & (ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Enchantment));
-                var sacCost = new SacrificeFilteredCost(filter, 1, "sacrifice another enchantment or creature", abilitySource);
-                var offer = PaymentOffer.MayPay(controller, Majik.Core.ValueObjects.ManaCost.Zero, abilitySource,
-                    "draw two cards", BotIntent.Draw | BotIntent.CardAdvantage, [sacCost]);
-                if (!await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false)) return;
-                await Fx.DrawCardsAsync(controller, DrawCount, ctx).ConfigureAwait(false);
-            });
-
-        var etbTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
-            effects: new IEffect[] { etbEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
+        var etbTrigger = Entry.Value.Build(card, owner);
         card.AddAbility(etbTrigger);
         triggers?.RegisterTriggeredAbility(etbTrigger);
 

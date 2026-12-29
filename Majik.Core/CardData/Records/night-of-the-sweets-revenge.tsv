@@ -1,0 +1,6 @@
+card	line	proved by	text
+Night of the Sweets' Revenge	hash	824823d3738b77e1	
+Night of the Sweets' Revenge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Night of the Sweets' Revenge	1	family:food(you;1;this enters)	When this enchantment enters, create a Food token.
+Night of the Sweets' Revenge	2	family:group-tap-mana({G};Foods you control)	Foods you control have "{T}: Add {G}."
+Night of the Sweets' Revenge	3	family:simple-activation(turn-change;{5}{G}{G}%2C Sacrifice this enchantment: Creatures you control get +X/+X until end of turn%2C where X is the number of Foods you control. Activate only as a sorcery.)	{5}{G}{G}, Sacrifice this enchantment: Creatures you control get +X/+X until end of turn, where X is the number of Foods you control. Activate only as a sorcery.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prowler, Misguided Mentor	hash	a954040f2d35d784	
+Prowler, Misguided Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Human Rogue Villain 3/3
+Prowler, Misguided Mentor	1	family:blocking-pair(by;creatures with power 2 or less)	Prowler can't be blocked by creatures with power 2 or less.
+Prowler, Misguided Mentor	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on another target creature you control.)	Whenever Prowler deals combat damage to a player, put a +1/+1 counter on another target creature you control.
