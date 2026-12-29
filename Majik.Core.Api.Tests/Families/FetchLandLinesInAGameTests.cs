@@ -1,3 +1,4 @@
+using System.Globalization;
 using Majik.Core.CardText;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -53,32 +54,34 @@ public sealed class FetchLandLinesInAGameTests
     public async Task EveryFetchLandLine_PaysItsCost_AndFetchesALandOfEitherTypeOnly(string name)
     {
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
-        var types = line.Parameters.Split(" or ");
+        var parameters = line.Parameters.Split(';');
+        var life = parameters.Length == 1 ? 1 : int.Parse(parameters[0], CultureInfo.InvariantCulture);
+        var types = parameters[^1].Split(" or ");
         var others = LandTypes.Where(t => !types.Contains(t)).ToArray();
 
         // Every card of either type is offered, basic or not (CR 305.6), and no
         // other; the one its controller chooses enters, not the first one found.
         var nonbasicOfTheFirst = NonbasicWith[types[0]];
-        var chosen = await Fetched(name, [others[0], types[0], "Wastes", nonbasicOfTheFirst, types[1], others[1], "Darksteel Citadel", others[2]], pick: types[1]);
+        var chosen = await Fetched(name, life, [others[0], types[0], "Wastes", nonbasicOfTheFirst, types[1], others[1], "Darksteel Citadel", others[2]], pick: types[1]);
         chosen.Offered.Should().BeEquivalentTo([types[0], nonbasicOfTheFirst, types[1]],
             $"the {types[0]} and {types[1]} cards of the library, {nonbasicOfTheFirst} among them, and no other land");
         chosen.Entered.Should().Be(types[1]);
 
         foreach (var type in types)
         {
-            (await Fetched(name, [others[0], "Wastes", others[1], type, others[2]])).Entered
+            (await Fetched(name, life, [others[0], "Wastes", others[1], type, others[2]])).Entered
                 .Should().Be(type, $"{name} finds the {type}: the only {types[0]} or {types[1]} card of the library");
             var nonbasic = NonbasicWith[type];
-            (await Fetched(name, [others[0], nonbasic, "Wastes"], pick: nonbasic)).Entered
+            (await Fetched(name, life, [others[0], nonbasic, "Wastes"], pick: nonbasic)).Entered
                 .Should().Be(nonbasic, $"{nonbasic} is a {type} card without being basic");
         }
 
         // CR 701.19b — its controller may find nothing; the cost stays paid and the library is shuffled.
-        var declined = await Fetched(name, [types[0], types[1], others[0]], decline: true);
+        var declined = await Fetched(name, life, [types[0], types[1], others[0]], decline: true);
         declined.Offered.Should().HaveCount(2);
         declined.Entered.Should().BeNull("its controller chose to find nothing");
 
-        var none = await Fetched(name, [others[0], "Wastes", others[1], others[2], "Darksteel Citadel"]);
+        var none = await Fetched(name, life, [others[0], "Wastes", others[1], others[2], "Darksteel Citadel"]);
         none.Offered.Should().BeEmpty($"no card of the library is a {types[0]} or a {types[1]}");
         none.Entered.Should().BeNull("nothing is found, and the cost stays paid");
     }
@@ -87,7 +90,7 @@ public sealed class FetchLandLinesInAGameTests
     /// as its controller's library; the name of the land that entered, or
     /// null when none did, and the cards the search offered.</summary>
     private static async Task<(string? Entered, IReadOnlyList<string> Offered)> Fetched(
-        string name, string[] library, string? pick = null, bool decline = false)
+        string name, int life, string[] library, string? pick = null, bool decline = false)
     {
         using var game = new TestGame(alice: new(Deck: library), bob: new(Deck: ["Wastes", "Wastes"]));
         var land = (Permanent)game.Place(game.Alice, name);
@@ -106,8 +109,8 @@ public sealed class FetchLandLinesInAGameTests
 
         // CR 602.2b — the whole cost is paid as the ability is activated.
         land.Zone.Should().Be(ZoneType.Graveyard, "it is sacrificed as a cost");
-        game.Alice.LifeTotal.Should().Be(19, "1 life is paid as a cost (CR 119.4)");
-        paid.Should().ContainSingle().Which.Amount.Should().Be(1);
+        game.Alice.LifeTotal.Should().Be(20 - life, "the printed life is paid as a cost (CR 119.4)");
+        paid.Should().ContainSingle().Which.Amount.Should().Be(life);
         damage.Should().BeEmpty("paying life is not damage");
         // CR 605.1a — it adds no mana, so it uses the stack and can be responded to.
         game.Services.Stack.GetAll().Should().ContainSingle("the ability waits on the stack");
@@ -123,7 +126,7 @@ public sealed class FetchLandLinesInAGameTests
         game.Alice.Zones.Hand.GetCards().Should().BeEmpty("the card is put onto the battlefield, not into the hand");
         game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
         game.Bob.Zones.Library.GetCards().Should().HaveCount(2);
-        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((19, 20));
+        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20 - life, 20));
         land.Zone.Should().Be(ZoneType.Graveyard);
         var offered = script.LibraryPicksSeen.Should().ContainSingle("one search").Subject.Candidates.Select(c => c.Name).ToList();
         if (entered.Count == 0) return (null, offered);

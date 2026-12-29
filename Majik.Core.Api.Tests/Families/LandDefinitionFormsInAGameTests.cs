@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Zones;
@@ -27,6 +28,42 @@ public sealed class LandDefinitionFormsInAGameTests
         var ability = generated.Card!.Lines.Single(line => line.Reading.Family == family).Abilities.Single();
         ability.GetType().Should().BeAssignableTo(form);
         DefinitionSource.Write(generated.Card).Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheReadersCarryDifferentLifeAmountsIntoTheGame()
+    {
+        var fetchRow = new CardEntity
+        {
+            Name = "Flooded Strand", TypeLine = "Land", Layout = "normal",
+            OracleText = "{T}, Pay 4 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.",
+        };
+        var entryRow = new CardEntity
+        {
+            Name = "Hallowed Fountain", TypeLine = "Land — Plains Island", Layout = "normal",
+            OracleText = "As this land enters, you may pay 3 life. If you don't, it enters tapped.",
+        };
+        var definitions = new Dictionary<string, CardDefinition>();
+        foreach (var row in new[] { fetchRow, entryRow })
+        {
+            var generated = DefinitionGenerator.Generate(row);
+            generated.Card.Should().NotBeNull(string.Join(", ", generated.Refusals));
+            DefinitionSource.Write(generated.Card!).Should().NotBeEmpty();
+            definitions[row.Name] = generated.Card!.Definition;
+        }
+        using var game = new TestGame(alice: new(Deck: [entryRow.Name]), definitions: definitions);
+        var fetch = game.Place(game.Alice, fetchRow.Name);
+        var paid = game.Record<LifePaidEvent>();
+        game.Script(game.Alice).QueueYesNo(true);
+
+        (await game.ActivateAsync(game.Alice, fetch.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+        game.Alice.LifeTotal.Should().Be(16);
+        await game.ResolveAsync();
+
+        paid.Select(e => e.Amount).Should().Equal([4, 3]);
+        game.Alice.LifeTotal.Should().Be(13);
+        game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Should().ContainSingle()
+            .Which.IsTapped.Should().BeFalse();
     }
 
     [Theory]

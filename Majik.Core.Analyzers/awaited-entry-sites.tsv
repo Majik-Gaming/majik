@@ -172,7 +172,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 58013EDC418C69BA4974F6DAB0FAF69BFF87C1D969EBCB7DD613080BE153D7CA.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/PriestOfFellRitesFactory.cs)
 5809103FC0392DC40ADBC19108E4473051A8B43D60AFF2CD6DF0592C7E2004EB.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/FakeYourOwnDeathFactory.cs)
 58210F73067566B7AA279EA722F8AC1C0AA2FD58B938358915E215032F474357.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/MonumentalHengeFactory.cs)
-587B262CB4F04E9D78464B0F2D3BCA5BCF3E1B0FDA7CFADEB0AC750C81A0387D.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/FetchLandCycleFactory.cs)
 588DC6776A5E06B4F9D9F94DA89C8829AF12E8AD12B59F162ACEBB8669242E80.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Tokens/TokenFactory.cs)
 590CA7B73F1A7CA1FF3D44CE5CADEA95ACA59EF7A4D4049507FE3F269B0BC9DE.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/BirthingRitualFactory.cs)
 5A35B828A650407DCD03AC3D538E2BD143B7EA9B1639F26250541538A2F5D2CE.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/MwonvuliAcidMossFactory.cs)
