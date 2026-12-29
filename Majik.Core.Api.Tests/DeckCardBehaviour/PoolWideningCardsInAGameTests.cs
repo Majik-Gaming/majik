@@ -519,7 +519,7 @@ public sealed class PoolWideningCardsInAGameTests
             : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
 
-        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.Pass>();
+        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().Be(PriorityAction.Pass);
     }
 
     [Theory]
