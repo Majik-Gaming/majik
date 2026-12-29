@@ -464,7 +464,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
-    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?:another|an?) (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
+    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
 
     /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
@@ -544,12 +544,10 @@ internal static partial class TriggeredLineGames
 
     private static void FundSacrifice(TestGame game, Player you, string noun, bool keepGroupWitnesses = false)
     {
-        for (var index = 0; index < 8; index++)
-        {
-            var fodder = TapNouns.Fodder(game, you, noun, index);
-            game.Script(you).QueueYesNo(true);
+        foreach (var fodder in SacrificePriceFixture.Fund(game, you, noun, 8))
             if (keepGroupWitnesses) game.Script(you).QueueChoice(_ => [fodder]);
-        }
+        for (var i = 0; i < 8; i++) game.Script(you).QueueYesNo(true);
+        SacrificePriceFixture.Observe(game);
         SacrificePayments.Add(game, game.Record<Majik.Core.Events.PermanentSacrificedEvent>());
     }
 
@@ -1384,7 +1382,9 @@ internal static partial class TriggeredLineGames
         await game.RunTurnAsync(you);
         before.Should().NotBeNull($"the turn reaches {step}");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
-        Compare(game, you, words, before!, after!);
+        var cannotPay = sourceLeaves && words.SacrificesToPay is { } sacrifice && SacrificePriceFixture.IsSelf(sacrifice);
+        if (cannotPay) game.Script(you).YesNoAsked.Should().BeEmpty("the departed source cannot pay (CR 118.3, 400.7)");
+        Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
 
         if (payments is not null && words.TapsToPay is { } price)
         {
@@ -1432,12 +1432,11 @@ internal static partial class TriggeredLineGames
             paid.Should().OnlyContain(p => ReferenceEquals(p.Controller, you) && TapNouns.Names(tap.Noun, p));
         }
         HashSet<ICard>? sacrificed = null;
-        if (words.SacrificesToPay is not null)
+        if (words.SacrificesToPay is { } sacrifice)
         {
             var paid = SacrificePayments.GetOrCreateValue(game)
                 .Skip(moment.Snap.Sacrifices).Take(snap.Sacrifices - moment.Snap.Sacrifices).ToArray();
-            paid.Should().HaveCount(firings);
-            paid.Should().OnlyContain(payment => payment.Cause.IsCost && payment.SacrificingPlayer == you);
+            SacrificePriceFixture.CheckPaid(game, you, sacrifice, paid, firings);
             sacrificed = paid.Select(payment => payment.SacrificedCard).ToHashSet();
         }
         if (words.Chooses > 0)

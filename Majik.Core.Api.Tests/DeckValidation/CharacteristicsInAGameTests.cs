@@ -273,8 +273,18 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
-        // CR 603.5: with nothing else to exile, "you may" is declined rather than the card exiling itself.
-        if (MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.YesNoAnswer = false;
+        var sacrificesOnDecline = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities.Any(ability =>
+            ability is TriggeredAbilityDef
+            {
+                When: TriggerDef.EntersSelf, If: null,
+                Effect: EffectDef.MayPay
+                {
+                    Form: EffectDef.PaymentForm.Unless, Price: CostDef.Sacrifice, Otherwise: EffectDef.SacrificeSource,
+                },
+            }) == true;
+        // CR 603.5, 118.12a: decline an optional exile or an entry sacrifice price for this characteristics proof.
+        if (sacrificesOnDecline || MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? ""))
+            t.YesNoAnswer = false;
 
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
@@ -312,6 +322,12 @@ public sealed partial class CharacteristicsInAGameTests
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+        }
+        else if (sacrificesOnDecline)
+        {
+            asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped));
+            card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
         else if (mayCopy && printed.Toughness == 0)
         {

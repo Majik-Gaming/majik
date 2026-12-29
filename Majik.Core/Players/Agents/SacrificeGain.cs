@@ -192,6 +192,30 @@ public static class SacrificeGain
             && gain > SacrificeTradePolicy.CostOfGivingUp(fodder);
     }
 
+    // This forecast is local to the new resolution prices. In particular, land searches from
+    // other abilities retain the search policy they already use.
+    internal static bool WorthOfferedPrice(CostDef price, EffectDef benefit, EffectContext context, SacrificeFilteredCost cost)
+    {
+        if (price is CostDef.Sacrifice former && ResolutionCostWords.OriginalSacrifice(former))
+            return WorthResolutionPayment(benefit, context, cost);
+        var payer = context.Controller;
+        var picks = cost.EligiblePermanents(payer).Take(cost.SacrificeCount).ToArray();
+        if (picks.Length == 0 || picks.Length != cost.SacrificeCount) return false;
+        var gain = benefit.ResolutionTradeValue(context) ?? OfResolution(benefit, context, picks[0]);
+        return gain > 0 && gain > picks.Sum(SacrificeTradePolicy.CostOfGivingUp)
+            && (gain >= Win || !SacrificeSituation.OpensALethalAttack(payer, payer.Game?.Players ?? [payer], picks));
+    }
+
+    internal static int PlayerDamageWorth(int dealt, EffectContext context, Player opponent)
+    {
+        if (dealt <= 0 || context.SourceCard is not { } source || Lessened(source, dealt, opponent, combat: false))
+            return 0;
+        return dealt >= opponent.LifeTotal
+            ? (EndsWell(opponent, CardData.ContextOpponents.Of(context.Controller.Game?.Players ?? [context.Controller],
+                context.Controller).ToList(), context.Controller) ? Win : Win - 1)
+            : dealt;
+    }
+
     // CR 118.12: the benefit is measured against the same permanent the picker will give up.
     // The recipients are already fixed by the resolving object's choices.
     internal static int OfResolution(EffectDef effect, EffectContext context, Permanent fodder)
