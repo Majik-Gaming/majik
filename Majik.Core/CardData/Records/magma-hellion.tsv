@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magma Hellion	hash	8e6ce2a251d023bf	
+Magma Hellion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Creature — Hellion 5/4
+Magma Hellion	1	family:convoke(assist)	Assist
+Magma Hellion	2	family:combat-keyword(trample;haste)	Trample, haste

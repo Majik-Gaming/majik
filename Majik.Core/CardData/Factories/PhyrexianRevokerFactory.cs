@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 2/1 <see cref="Creature"/> — Phyrexian Horror, mana cost {2}. The
 ///   base Creature constructor only stamps <see cref="CardType.Creature"/>;
 ///   <see cref="CardType.Artifact"/> is additively flagged (mirrors
-///   <see cref="OrnithopterFactory"/> / <see cref="KappaCannoneerFactory"/>'s
+///   <see cref="OrnithopterFactory"/> / Kappa Cannoneer's
 ///   multi-type shape).
 /// - <b>Printed static (CR 602.5c)</b>: name-targeted activated-ability
 ///   suppression via <see cref="PithingNeedleStaticEffect"/>: as the

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sly Requisitioner	hash	444f89a437bf179c	
+Sly Requisitioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Artificer 2/2
+Sly Requisitioner	1	family:convoke(improvise)	Improvise
+Sly Requisitioner	2	family:triggered(watched-event;Whenever a nontoken artifact you control is put into a graveyard from the battlefield^ create a 1/1 colorless Servo artifact creature token.)	Whenever a nontoken artifact you control is put into a graveyard from the battlefield, create a 1/1 colorless Servo artifact creature token.

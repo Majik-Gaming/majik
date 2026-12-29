@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foundry Assembler	hash	28508ddf537edd70	
+Foundry Assembler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Assembly-Worker 3/3
+Foundry Assembler	1	family:convoke(improvise)	Improvise

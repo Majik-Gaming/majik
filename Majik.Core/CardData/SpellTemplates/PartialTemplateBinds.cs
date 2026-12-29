@@ -55,7 +55,6 @@ public static partial class PartialTemplateBinds
         @"Igneous Inspiration",
         @"Incinerate",
         @"Jeskai Charm",
-        @"Magmatic Sinkhole",
         @"Mizzium Mortars",
         @"Needle Drop",
         @"Play with Fire",

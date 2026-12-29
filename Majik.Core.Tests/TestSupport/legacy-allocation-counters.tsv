@@ -9,7 +9,6 @@ Majik.Core.Api.Tests/Families/CastTargetCountScaleTests.cs	Reports allocation di
 Majik.Core.Api.Tests/Families/CelebrationInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
 Majik.Core.Api.Tests/Families/CombatKeywordCells.cs	Reports allocation diagnostically alongside behavior or work counts
 Majik.Core.Api.Tests/Families/CombatKeywordProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
-Majik.Core.Api.Tests/Families/ConvokeProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
 Majik.Core.Api.Tests/Families/CopyOwnCastInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
 Majik.Core.Api.Tests/Families/CopyTriggeringCastScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
 Majik.Core.Api.Tests/Families/CountedActivationCostInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts

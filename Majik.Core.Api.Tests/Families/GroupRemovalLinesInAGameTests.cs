@@ -116,6 +116,7 @@ public sealed class GroupRemovalLinesInAGameTests
         ["Destroy all creatures with mana value 3 or less."] = (m, _) => m.Creature && m.Mv <= 3,
         ["Destroy all creatures with mana value X or less."] = (m, _) => m.Creature && m.Mv <= X,
         ["Destroy all nonland permanents."] = (m, _) => !m.Land,
+        ["Exile all nonland permanents."] = (m, _) => !m.Land,
         ["Destroy all nonartifact permanents."] = (m, _) => !m.Is("artifact"),
         ["Destroy all nonland permanents with mana value 1 or less."] = (m, _) => !m.Land && m.Mv <= 1,
         ["Destroy each nonland permanent with mana value X or less."] = (m, _) => !m.Land && m.Mv <= X,

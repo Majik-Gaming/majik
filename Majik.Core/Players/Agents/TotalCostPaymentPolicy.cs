@@ -19,9 +19,9 @@ public static class TotalCostPaymentPolicy
     {
         ArgumentNullException.ThrowIfNull(request);
         answer = Array.Empty<object>();
-        if (request.HarmonizeAnswer is { } harmonize)
+        if ((request.HarmonizeAnswer ?? request.AssistAnswer) is { } suggested)
         {
-            answer = harmonize;
+            answer = suggested;
             return true;
         }
         if (request.PaysPartOfTotal is not { } hint || !request.Intent.HasAny(BotIntent.TotalCostPayment)) return false;

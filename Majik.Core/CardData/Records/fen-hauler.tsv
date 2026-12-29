@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fen Hauler	hash	bb30f4aff38485af	
+Fen Hauler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Insect 5/5
+Fen Hauler	1	family:convoke(improvise)	Improvise
+Fen Hauler	2	family:blocking-pair(by;artifact creatures)	This creature can't be blocked by artifact creatures.

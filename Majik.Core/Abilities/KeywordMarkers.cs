@@ -44,7 +44,7 @@ public static class KeywordMarkers
         "Wither", "Infect", "Toxic", Effects.UnleashReplacement.Keyword, Effects.RiotReplacement.Keyword,
         Keywords.AscendRules.Keyword,
         "Hexproof", "Shroud", "Flash",
-        "Convoke", "Delve", "Improvise",
+        "Convoke", "Delve", "Improvise", "Assist",
         "Kicker", "Multikicker",
     };
 

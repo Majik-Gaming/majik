@@ -41,14 +41,6 @@ namespace Majik.Bot.Strategies;
 /// treats as implicit hold-priority, CR 605.3a) and only then fires the belch.
 /// </para>
 ///
-/// <para>
-/// <b>Whir of Invention is deliberately NOT a path.</b> Whir is {X}{U}{U}{U} —
-/// a variable-X / improvise cast the autonomous priority loop's cast dispatch
-/// cannot drive (documented deferred gap, Phase B
-/// <c>BelcherManaLineTests.WhirOfInvention_VariableXCast_OnAutonomousLoop_IsRejected_DeferredGap</c>).
-/// The solver therefore only assembles Charbelcher via already-in-play or a
-/// {4} hard-cast from hand.
-/// </para>
 /// </summary>
 [DeckStrategy("AzoriusLotusBelcher")]
 [DeckStrategy("Belcher")]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hooting Mandrills	hash	d04d401edceb931d	
+Hooting Mandrills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Ape 4/4
+Hooting Mandrills	1	family:convoke(delve)	Delve
+Hooting Mandrills	2	family:combat-keyword(trample)	Trample

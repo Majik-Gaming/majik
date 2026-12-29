@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Bot-side delve discovery</b>: now wired via
-///   <see cref="Majik.Core.Players.Agents.DelveAltCostProbe"/>, which
+///   <see cref="Majik.Core.Costs.TotalCostPayments"/>, which
 ///   surfaces Tasigur's Delve <see cref="KeywordAbility"/> marker to the
 ///   heuristic bot's
 ///   <see cref="Majik.Core.Players.Agents.IAlternativeCostProbe"/> stream
