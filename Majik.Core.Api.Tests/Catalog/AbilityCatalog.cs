@@ -535,12 +535,13 @@ public static class AbilityCatalog
         return (ranked, [.. tally.Pairs.Where(p => p.Cards >= PairsFrom).Select(p => new Pair(p.First, p.Second, p.Cards))]);
     }
 
-    private static IEnumerable<Unit> RefusalGroups(IEnumerable<CatalogUnlocks.Card> needs)
+    /// <summary>The refused cards no unit of the list stands for. A card with a reading still to read is left to the parts.</summary>
+    internal static IEnumerable<Unit> RefusalGroups(IEnumerable<CatalogUnlocks.Card> needs)
     {
         var groups = needs.GroupBy(c => c.Held ? "held"
             : c.NeedsDefinition ? ""
             : c.NeedsWiring ? "wiring"
-            : c.OnlyOwnProvedRows ? "per-card proof"
+            : c.OnlyOwnProvedRows && c.Missing.Count == 0 ? "per-card proof"
             : c.NeedsCompositionOrProof ? "no open reading" : "", StringComparer.Ordinal);
         foreach (var group in groups.Where(g => g.Key.Length > 0))
         {

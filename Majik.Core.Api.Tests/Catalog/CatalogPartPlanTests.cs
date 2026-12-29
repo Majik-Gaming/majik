@@ -73,6 +73,31 @@ public sealed class CatalogPartPlanTests
     }
 
     [Fact]
+    public void ACardWithAReadingToBuildIsNotListedAgainUnderPerCardProof()
+    {
+        var witnessed = new HashSet<string>(StringComparer.Ordinal) { "known" };
+        CatalogUnlocks.Card Own(string name, string node) => CatalogUnlocks.Of(name, false, false,
+            [new(false, false, [new("row:r1", false, [node], "r1", OwnProved: true)], 1)], witnessed);
+
+        var group = AbilityCatalog.RefusalGroups([Own("Proof only", "known"), Own("Needs a reading", "unknown")])
+            .Should().ContainSingle().Which;
+
+        group.Id.Should().Be("refusal:per-card-proof");
+        group.Cards.Should().Be(1);
+    }
+
+    [Fact]
+    public void TheExampleIsTheUsualPrintedLine()
+    {
+        AbilityCatalog.Occurrence On(string card, string printed) => new(card, 1, printed, default);
+
+        CatalogWorkReports.Example([On("A", "Madness {0}"), On("B", "Madness {1}{R}"), On("C", "Madness {1}{R}")])
+            .Should().Be("Madness {1}{R}");
+        CatalogWorkReports.Example([On("A", "Draw two cards."), On("B", "Draw a card.")])
+            .Should().Be("Draw a card.");
+    }
+
+    [Fact]
     public void RepeatedReadingsGiveOneFinish_AndTheTailStillCountsLastParts()
     {
         var cards = new[]

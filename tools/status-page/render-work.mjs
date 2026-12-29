@@ -81,8 +81,11 @@ export function workMeter(playable, total, entries, time, estimate) {
 
 export function renderNext(rows) {
   return '<section class="section" id="next" aria-labelledby="next-title"><div class="section-heading">' +
-    '<div><h2 id="next-title">Next</h2><p class="section-copy">Estimates assume the changes above each one are complete.</p></div>' +
+    '<div><h2 id="next-title">Next</h2><p class="section-copy">Card abilities the game can\'t play yet, in the order to add them. ' +
+    'Each is shown by one line of card text that uses it. The number is the most cards it could make playable, ' +
+    'once the ones above it are done.</p></div>' +
     '<a href="catalog/parts.tsv">Full order</a></div>' +
     '<ol class="panel next-work">' + rows.map(row => '<li><span>' + escape(row.text) +
-      '</span><strong>Finishes ' + countCards(row.finishes) + '</strong></li>').join('') + '</ol></section>';
+      '</span><strong>' + (row.finishes ? 'Up to ' + countCards(row.finishes) : 'Counted with a later one') +
+      '</strong></li>').join('') + '</ol></section>';
 }

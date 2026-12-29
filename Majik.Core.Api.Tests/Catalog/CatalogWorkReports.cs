@@ -36,14 +36,18 @@ internal static class CatalogWorkReports
         {
             var part = result.Parts[i];
             var node = nodes[NodeId(part.Id)];
-            var example = result.Index.Nodes[(node.Kind, node.Reading)].Aggregate(static (best, current) =>
-                current.Printed.Length < best.Printed.Length || (current.Printed.Length == best.Printed.Length
-                    && string.CompareOrdinal(current.Printed, best.Printed) < 0) ? current : best);
             text.AppendJoin('\t', Number(i + 1), node.Id, Number(part.Finishes), Number(part.Total), Number(part.Alone),
-                Field(node.Reading), Field(example.Printed)).Append('\n');
+                Field(node.Reading), Field(Example(result.Index.Nodes[(node.Kind, node.Reading)]))).Append('\n');
         }
         return text.ToString();
     }
+
+    /// <summary>The printed line the most occurrences of a reading share, so that the example is a usual one and not
+    /// the shortest oddity (a cost of {0}). Ties go to the shorter line, then by ordinal.</summary>
+    internal static string Example(IEnumerable<AbilityCatalog.Occurrence> occurrences) => occurrences
+        .GroupBy(o => o.Printed, StringComparer.Ordinal)
+        .OrderByDescending(g => g.Count()).ThenBy(g => g.Key.Length).ThenBy(g => g.Key, StringComparer.Ordinal)
+        .First().Key;
 
     private static string LineIds(int line, IEnumerable<string> ids) =>
         Number(line) + "=" + string.Join(',', ids.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal));

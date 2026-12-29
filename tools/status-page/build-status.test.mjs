@@ -389,8 +389,8 @@ test('publishes reproducible figures, evidence and ranked work', () => {
   assert.equal(kinds.keyword.rows.record, 1);
   assert.equal(families.length, 1);
   assert.equal(families[0].pairs, 5);
-  assert.match(html, /<li><span>Target player discards two cards\.<\/span><strong>Finishes 0 cards<\/strong>/);
-  assert.match(html, /<li><span>Draw a card\.<\/span><strong>Finishes 1 card<\/strong>/);
+  assert.match(html, /<li><span>Target player discards two cards\.<\/span><strong>Counted with a later one<\/strong>/);
+  assert.match(html, /<li><span>Draw a card\.<\/span><strong>Up to 1 card<\/strong>/);
   assert.doesNotMatch(html, /{{(?:styles|client|commander|tiles|data)}}/);
   assert.match(html, /@media \(prefers-color-scheme: dark\)/);
   // Parse the script without executing browser-only DOM calls.
