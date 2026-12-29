@@ -121,6 +121,9 @@ public abstract partial record EffectDef
         /// <summary>The tokens are created with the static restriction "This token can't block" (CR 111.3, 509.1b).</summary>
         public bool CannotBlock { get; init; }
 
+        /// <summary>A numbered keyword the token is created with, separate from the text in its quote (CR 111.3).</summary>
+        public AbilityDef.Keyword? NumberedKeyword { get; init; }
+
         /// <summary>At most one triggered or activated ability that reads and writes no link (CR 607.2d). The definitions are
         /// immutable: each token binds its own objects from them.</summary>
         public Seq<FrameDef> Abilities
@@ -165,6 +168,12 @@ public abstract partial record EffectDef
             if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
+            if (NumberedKeyword is { } keyword)
+            {
+                if (keyword is not { Value: { } value, Name: ToxicFamily.Keyword }) return null;
+                properties.Add(writer.Using("Majik.Core.CardText",
+                    $"NumberedKeyword = new AbilityDef.Keyword(ToxicFamily.Keyword) {{ Value = {DefinitionLiterals.Number(value)} }}"));
+            }
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.
@@ -248,7 +257,11 @@ public abstract partial record EffectDef
 
         // Null without allocating for a plain token: the closures are in a method of their own.
         private Func<Permanent, Players.Player, IEnumerable<IAbility>>? TokenAbilities() =>
-            Abilities is [var frame] ? BuilderOf(frame, Subtypes) : null;
+            Abilities is [var frame] ? BuilderOf(frame, Subtypes)
+                : NumberedKeyword is { } numbered ? NumberedAbility(numbered) : null;
+
+        private static Func<Permanent, Players.Player, IEnumerable<IAbility>> NumberedAbility(AbilityDef.Keyword numbered) =>
+            (token, controller) => [new KeywordAbility(numbered.Name, token, controller, arg: numbered.Value)];
 
         // CR 707.2. The function closes over the definitions and the printed line only: the token keeps it, and a copy of the
         // game shares it.

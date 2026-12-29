@@ -1687,10 +1687,9 @@ public static class LandActivatedAbilityBinder
                         var c = ctx.You(land); // CR 109.5, 603.3a
                         var minted = attacking
                             ? await Majik.Core.Combat.EntersAttacking
-                                .CreateTokensAsync(ctx, c, spec, count)
+                                .CreateTokenEntrantsAsync(ctx, c, spec, count)
                                 .ConfigureAwait(false)
-                            : TokenFactory.CreateOnBattlefield(
-                                spec, c, count: count, zones: ZoneServiceRegistry.Get(c), replacements: null);
+                            : (await TokenFactory.CreateEntrantsAsync(spec, c, count, ctx).ConfigureAwait(false)).Entrants;
 
                         // CR 603.7 — exactly this batch (each attack mints and
                         // schedules its own).

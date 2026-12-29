@@ -883,11 +883,12 @@ public partial class ZoneService
         AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null,
         Action<Permanent, ObjectRef>? onSettledEntry = null,
         Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null, Predicate<ICard>? entryAllowed = null,
-        IReadOnlySet<Card>? tappedEntries = null)
+        IReadOnlySet<Card>? tappedEntries = null, int plusOneCountersOnEnter = 0)
     {
         var planned = new List<PlannedMove>(entries.Count);
         foreach (var (obj, controller) in entries)
-            if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped || tappedEntries?.Contains(obj) == true, 0, auraEntry) is { } intent)
+            if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped || tappedEntries?.Contains(obj) == true,
+                    plusOneCountersOnEnter, auraEntry) is { } intent)
                 planned.Add(new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered)
                 {
                     OnCommittedEntry = onCommittedEntry,

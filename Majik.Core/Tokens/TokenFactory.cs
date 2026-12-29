@@ -157,12 +157,15 @@ public static class TokenFactory
 
     /// <summary>One awaited batch of ordinary predefined tokens (CR 111.10, 614.16, 616.1).</summary>
     internal static ValueTask CreatePredefinedAsync(
-        PredefinedToken token, Player controller, int count, ResolutionContext ctx, bool entersTapped, ZoneService? fallback = null) =>
-        CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry: null, fallback);
+        PredefinedToken token, Player controller, int count, ResolutionContext ctx, bool entersTapped, ZoneService? fallback = null,
+        int plusOneCounters = 0, Permanent? attachedTo = null, Action<Permanent, ObjectRef>? onCommittedEntry = null) =>
+        CreateOnBattlefieldAsync(PredefinedSpec(token), controller, count, ctx, entersTapped, onCommittedEntry, fallback,
+            plusOneCounters, token.IsAura ? AuraEntry.AttachedTo(attachedTo) : null);
 
     private static async ValueTask CreateOnBattlefieldAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped,
-        Action<Permanent, ObjectRef>? onCommittedEntry, ZoneService? fallback = null)
+        Action<Permanent, ObjectRef>? onCommittedEntry, ZoneService? fallback = null,
+        int plusOneCounters = 0, AuraEntry? auraEntry = null)
     {
         // CR 614.7, 800.4a: there is no creation of zero tokens or for a player who has left.
         if (count <= 0 || controller.HasLost) return;
@@ -171,10 +174,7 @@ public static class TokenFactory
             && (ResolvingGame.Zones(ctx, fallback) ?? ZoneServiceRegistry.Get(controller))?.IsMovingSimultaneously == true)
             throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
         if (await PrepareCreationAsync(new(controller, spec, count) { EntersTapped = entersTapped }, ctx).ConfigureAwait(false) is not { } intent) return;
-        var zones = ResolvingGame.Zones(ctx, fallback) ?? ZoneServiceRegistry.Get(intent.Controller)
-            ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        await zones.PutNewObjectsOntoBattlefieldAsync(NewEntries(intent), ctx, intent.EntersTapped, auraEntry: null,
-            onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
+        await EnterCreationAsync(intent, ctx, fallback, plusOneCounters, auraEntry, onCommittedEntry).ConfigureAwait(false);
     }
 
     // CR 101.4, 614.16. Each player has a creation intent; all surviving entrants share one awaited move.
@@ -231,10 +231,19 @@ public static class TokenFactory
             EntersTapped = first.EntersTapped,
             Additional = parts.RemoveAt(0),
         };
-        if (await PrepareCreationAsync(proposed, ctx).ConfigureAwait(false) is not { } intent) return;
-        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(intent.Controller)
+        if (await PrepareCreationAsync(proposed, ctx).ConfigureAwait(false) is { } intent)
+            await EnterCreationAsync(intent, ctx).ConfigureAwait(false);
+    }
+
+    private static ValueTask EnterCreationAsync(TokenCreationIntent intent, ResolutionContext ctx, ZoneService? fallback = null,
+        int plusOneCounters = 0, AuraEntry? auraEntry = null, Action<Permanent, ObjectRef>? onCommittedEntry = null)
+    {
+        var zones = ResolvingGame.Zones(ctx, fallback) ?? ZoneServiceRegistry.Get(intent.Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
         var entries = NewEntries(intent);
+        if (intent.Additional.IsEmpty)
+            return zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, intent.EntersTapped, auraEntry,
+                onCommittedEntry: onCommittedEntry, plusOneCountersOnEnter: plusOneCounters);
         var tapped = 0;
         for (var i = 0; i < intent.PartCount; i++)
         {
@@ -253,8 +262,8 @@ public static class TokenFactory
                     if (part.EntersTapped) tappedEntries.Add(entries[index].Object);
             }
         }
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: tapped == entries.Length,
-            auraEntry: null, tappedEntries: tappedEntries).ConfigureAwait(false);
+        return zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: tapped == entries.Length,
+            auraEntry, onCommittedEntry: onCommittedEntry, tappedEntries: tappedEntries, plusOneCountersOnEnter: plusOneCounters);
     }
 
     private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenCreationIntent intent,
@@ -1020,14 +1029,13 @@ public static class TokenFactory
     {
         ArgumentNullException.ThrowIfNull(controller);
 
-        var subtypes = subtype == CardSubtype.Army
-            ? new[] { CardSubtype.Army }
-            : new[] { subtype, CardSubtype.Army };
-        var spec = new TokenSpec(
-            Power: 0, Toughness: 0,
-            Subtypes: subtypes, Colors: new[] { ManaColor.Black });
+        var spec = ArmySpec(subtype);
         return CreateOnBattlefield(spec, controller, count: 1, zones, replacements: null);
     }
+
+    internal static TokenSpec ArmySpec(CardSubtype subtype) =>
+        new(0, 0, subtype == CardSubtype.Army ? [CardSubtype.Army] : [subtype, CardSubtype.Army],
+            Colors: [ManaColor.Black]);
 
     /// <summary>One Treasure (CR 111.10a): <see cref="CreatePredefined"/>.</summary>
     public static Artifact CreateTreasure(Player controller, ZoneService? zones = null, bool entersTapped = false) =>

@@ -23,7 +23,7 @@ public sealed class AmassEffect(CardSubtype subtype, int count, Player? controll
     {
         var you = KeywordActionEffects.You(ctx, controllerAsBuilt);
         if (you is null) return;
-        await AmassAction.AmassAsync(you, Subtype, Count, ctx.Decisions, ctx.Ct).ConfigureAwait(false);
+        await AmassAction.AmassAsync(you, Subtype, Count, ctx.Decisions, ctx.Ct, ctx).ConfigureAwait(false);
     }
 }
 

@@ -255,6 +255,46 @@ public sealed class TokensTogetherInAGameTests
     }
 
     [Fact]
+    public async Task ATokenInAGroupEntersWithItsNumberedKeyword()
+    {
+        using var game = new TestGame();
+        const string words = "create a 1/1 green Phyrexian Snake creature token with toxic 1 and a 2/2 green Wolf creature token";
+        var grammar = Grammar.Engine.Start();
+        var effect = grammar.Read<EffectDef.CreateTokensTogether>(NodeKind.Effect, new Phrase(words));
+        effect.Should().NotBeNull();
+        grammar.Render(NodeKind.Effect, effect!).Should().Be(words);
+        var moves = game.Record<CardMovedEvent>();
+
+        await effect!.Resolve(new EffectContext(new(game.Alice, null, null, []), card: null));
+
+        moves.Should().HaveCount(2);
+        moves[0].Simultaneous.Should().NotBeNull().And.BeSameAs(moves[1].Simultaneous);
+        moves[0].ArrivedCard.Abilities.OfType<KeywordAbility>().Should().Contain(
+            ability => ability.Keyword == "toxic" && ability.Arg == 1);
+    }
+
+    [Fact]
+    public async Task InvestigateLetsItsPlayerOrderBothCreations()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Parallel Lives");
+        game.Place(game.Alice, "Peregrin Took");
+        game.Script(game.Alice).QueueReplacementOrder(1);
+        game.Script(game.Alice).QueueReplacementOrder(0);
+        var moves = game.Record<CardMovedEvent>();
+        var actions = game.Record<KeywordActionEvent>();
+
+        await new CreatePredefinedTokenEffect(PredefinedToken.Clue, 2, investigate: true)
+            .ExecuteAsync(new(game.Alice, null, null, []));
+
+        actions.Should().HaveCount(2);
+        actions.Should().OnlyContain(action => action.Objects.Count == 1 && action.Objects[0].Name == "Clue Token");
+        var batches = moves.Where(move => move.ToZone == ZoneType.Battlefield).GroupBy(move => move.Simultaneous).ToArray();
+        batches.Should().HaveCount(2);
+        batches.Select(batch => batch.Count(move => move.ArrivedCard.Name == "Food Token")).Should().Equal(1, 2);
+    }
+
+    [Fact]
     public async Task AnOpponentCreatingTheTokenUsesTheirOwnReplacement()
     {
         using var game = new TestGame(carol: new(), dave: new());

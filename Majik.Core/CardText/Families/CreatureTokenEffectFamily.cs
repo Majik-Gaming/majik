@@ -58,7 +58,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     private const string Color = "(?:white|blue|black|red|green)";
 
-    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<attacking>tapped and attacking )?(?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?(?: named (?<aftername>" + NamePattern + @"))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<attacking>tapped and attacking )?(?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z0-9, ]*))?(?: named (?<aftername>" + NamePattern + @"))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -163,11 +163,19 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             || Subtypes(match.Groups["subtypes"].Value, land, artifact) is not { } subtypes) return null;
 
         Seq<string> keywords = default;
+        AbilityDef.Keyword? numbered = null;
         if (match.Groups["keywords"] is { Success: true } printed)
         {
-            if (Keywords(printed.Value, phrase, grammar, deathCount is not null) is not { } read
-                || split && read.Count > 1) return null;
-            keywords = read;
+            const string toxic = "toxic ";
+            if (!split && printed.ValueSpan.StartsWith(toxic, StringComparison.Ordinal)
+                && ToxicFamily.TryValue(printed.ValueSpan[toxic.Length..], out var value))
+                numbered = new AbilityDef.Keyword(ToxicFamily.Keyword) { Value = value };
+            else
+            {
+                if (Keywords(printed.Value, phrase, grammar, deathCount is not null) is not { } read
+                    || split && read.Count > 1) return null;
+                keywords = read;
+            }
         }
 
         Seq<FrameDef> abilities = default;
@@ -189,6 +197,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
+            NumberedKeyword = numbered,
             BodySize = variable ? new QuantityDef.TriggeringCastManaSpent() : announcedSize ? QuantityDef.AnnouncedX : null,
             Fate = fate,
             Named = name,
@@ -415,7 +424,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     /// <summary>The token the older token readers and their games know: one colour, one or two one-word subtypes, no other card type,
     /// flying or defender at most (or the reach of a Spider and of a token for each attacker), and at most four.</summary>
     internal static bool IsOneColorToken(EffectDef.CreateCreatureTokens node) =>
-        node is { EachPlayer: false, CannotBlock: false, Colors.Count: 1, ExtraTypes.Count: 0, Subtypes.Count: 1 or 2 } && HasWritableCharacteristics(node)
+        node is { EachPlayer: false, CannotBlock: false, Colors.Count: 1, ExtraTypes.Count: 0,
+            Subtypes.Count: 1 or 2, NumberedKeyword: null } && HasWritableCharacteristics(node)
         && IsOrdinary(node)
         // A type printed with a space, a hyphen or an apostrophe is not part of it.
         && node.Subtypes.All(subtype => SubtypeNames.Printed(subtype) == subtype.ToString())
@@ -453,6 +463,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node)
     {
         if (node.AttackWording is not null && !node.TappedAndAttacking) return false;
+        if (node.NumberedKeyword is not null && node is not
+            { Abilities: [], Keywords: [], NumberedKeyword: { Name: ToxicFamily.Keyword, Value: > 0 } })
+            return false;
         if (IsDeathCount(node.Count))
             return IsOrdinary(node) && node is { EachPlayer: false, OpponentWording: null, Abilities.Count: 0 }
                 && (node.Count is not QuantityDef.SourceCounters counters
@@ -536,7 +549,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             : node.Count is QuantityDef.SourceCounters countedEach
                 ? $"{PerCounter}{CounterWords.Of(countedEach.Counter)!.Word} counter on {countedEach.PrintedReference}"
                 : "";
-        var keywords = node.Keywords.Count == 0 ? "" : " with " + Listed([.. node.Keywords.Select(SliceInfo.Lower)]);
+        var keywords = node.NumberedKeyword is { Value: { } value } numbered
+            ? $" with {SliceInfo.Lower(numbered.Name)} {DefinitionLiterals.Number(value)}"
+            : node.Keywords.Count == 0 ? "" : " with " + Listed([.. node.Keywords.Select(SliceInfo.Lower)]);
         var ability = node.Abilities.Count == 0 ? ""
             : $" {(keywords.Length == 0 ? "with" : "and")} \"{QuotedAbility.Render(node.Abilities[0], node.Subtypes)}\"";
         var type = node.ExtraTypes.Count == 0 ? "" : SliceInfo.Lower(node.ExtraTypes[0].ToString()) + " ";

@@ -40,7 +40,7 @@ public sealed class ToxicFamily : WholeLineFamily
             ? Seq.Of<AbilityDef>(new AbilityDef.Keyword(Keyword) { Value = value })
             : null;
 
-    private static bool TryValue(ReadOnlySpan<char> text, out int value) =>
+    internal static bool TryValue(ReadOnlySpan<char> text, out int value) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value)
         && value > 0 && text.SequenceEqual(value.ToString(CultureInfo.InvariantCulture));
 }
