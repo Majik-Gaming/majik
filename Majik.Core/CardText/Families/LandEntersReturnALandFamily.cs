@@ -1,4 +1,8 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText;
 
@@ -10,4 +14,13 @@ public sealed class LandEntersReturnALandFamily() : WholeLineFamily("land-enters
     protected override LineReading? ReadLine(string text, CardEntity? card) => text == Line ? new LineReading(Name, "you control") : null;
 
     protected override string? PrintLine(LineReading reading) => reading.Parameters == "you control" ? Line : null;
+
+    /// <summary>Rules 603.6a and 608.2d. The trigger has no target. Its controller chooses a land
+    /// they control on resolution, including this land if they still control it.</summary>
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is not null && reading is { Self: null, Rest: null }
+            ? Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this land"),
+                new EffectDef.ReturnChosenToOwnersHand(new Affected.Each(
+                    Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl)))))
+            : null;
 }
