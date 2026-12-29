@@ -111,7 +111,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        ((LineReading)scene.Facts[Played]!).Rest.Should().Be(node.Rest, "the reading preserves its printed ability word (CR 207.2c)");
+        var played = (LineReading)scene.Facts[Played]!;
+        played.Rest.Should().Be(node.Rest, "the reading preserves its printed ability word (CR 207.2c)");
+        played.Self.Should().Be(node.Self, "the reading preserves how the line names its source (CR 201.5)");
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;

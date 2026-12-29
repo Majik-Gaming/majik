@@ -229,9 +229,12 @@ public sealed class StaticGroupClausesInAGameTests
         var lord = (Permanent)game.Place(game.Alice, "Sinew Sliver");
         var ally = (Permanent)game.Place(game.Alice, "Horned Sliver");
         var opponent = (Permanent)game.Place(game.Bob, "Horned Sliver");
+        game.Place(game.Bob, "Youthful Knight");
+        lord.ClearSummoningSickness();
+        game.SetTurn(game.Alice);
         using var scope = game.Game.EnterScope();
 
-        var projection = StaticCombatPolicy.For(game.Alice)!.After([ally]);
+        var projection = StaticCombatPolicy.For(game.Alice)!.After([lord, ally]);
         projection.Damage(ally).Should().Be(3);
         projection.Damage(opponent).Should().Be(3);
         var after = projection.Without(new HashSet<Permanent> { lord });

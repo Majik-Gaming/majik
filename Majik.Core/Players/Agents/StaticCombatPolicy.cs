@@ -71,7 +71,9 @@ internal sealed class StaticCombatPolicy
         var turnChanges = !ReferenceEquals(active, effects.ActivePlayer);
         var facts = Facts.None;
         foreach (var effect in effects.RegisteredEffects) facts |= FactsOf(effect);
-        if (facts == Facts.Turn && !turnChanges) return null;
+        var needsDeclaration = (facts & (Facts.Declared | Facts.Blocks)) != 0 || turnChanges && (facts & Facts.Turn) != 0;
+        if (!needsDeclaration && ((facts & Facts.Group) == 0
+            || !StaticGroupPolicy.NeedsDepartureForecast(effects.RegisteredEffects, game.Players, active, turnChanges))) return null;
         var capture = LegacyBoard.CaptureForCombat(game);
         return new(capture, active, turnChanges, (facts & Facts.Blocks) != 0,
             separate && DeclarationReach.EndsAtItsOwnPermanent(capture));

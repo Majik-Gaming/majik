@@ -110,7 +110,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card)) return null;
+        if (card is null || !HasBonusVerb(text) || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
         if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal) && ReadTurnHexproof(line, card) is { } hexproof)
             return hexproof;
@@ -146,6 +146,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         // The reading has to print as the line: a spelling of a list the rules do not use is not read.
         return PrintLine(reading) == line ? reading : null;
     }
+
+    private static bool HasBonusVerb(string text) =>
+        text.Contains(" get ", StringComparison.Ordinal) || text.Contains(" gets ", StringComparison.Ordinal)
+        || text.Contains(" have ", StringComparison.Ordinal) || text.Contains(" has ", StringComparison.Ordinal);
 
     protected override string? PrintLine(LineReading reading)
     {

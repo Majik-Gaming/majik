@@ -21,8 +21,9 @@ public sealed class EntrantOwnStaticsGuardTests(Xunit.Abstractions.ITestOutputHe
         var discrepancies = new List<string>();
         foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue))
         {
-            if (row.IsAnotherPrinting || NamedCardFactory.DefinitionOf(row.Name)?.Faces[0].EntryStatics.Writes is not { } writes
+            if (row.IsAnotherPrinting || NamedCardFactory.DefinitionOf(row.Name)?.Faces[0] is not { } face
                 || row.Print.Faces[0].Printed.HasSubtype(CardSubtype.Aura)) continue; // CR 303.4f: no legal host on an empty battlefield.
+            var writes = face.EntryStatics.Writes;
             using var game = new TestGame(playersGame: true);
             if (game.Game.CreateCard(game.Alice, row.Name) is not Permanent entrant) continue;
             game.Place(game.Alice, entrant, ZoneType.Hand);
@@ -30,6 +31,10 @@ public sealed class EntrantOwnStaticsGuardTests(Xunit.Abstractions.ITestOutputHe
             game.Script(game.Alice).QueueYesNo(false); // Riot and unleash.
             using var scope = game.Game.EnterScope();
             var move = new ZoneMoveIntent(entrant, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+            // CR 614.12: the comparison uses the entry after its unconditional, fixed counter replacements.
+            foreach (var counters in face.Abilities.OfType<OwnEntryCountersDef>())
+                if (counters is { Condition: null, Amount: QuantityDef.Fixed })
+                    move = counters.ReplacementFor(entrant).Replace(move, []) ?? move;
             var before = LegacyBoard.EntryCharacteristics(move, writes);
             await game.Services.Zones.MoveCardAsync(entrant, ZoneType.Hand, ZoneType.Battlefield,
                 Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, game.Context(game.Alice), null), game.Alice);

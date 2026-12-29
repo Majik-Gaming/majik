@@ -10,14 +10,15 @@ public sealed partial class StaticBonusFamily
 
     private LineReading? ReadLiveGroup(string line, CardEntity card)
     {
-        if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
-            || !(line.Contains(" get", StringComparison.Ordinal) || line.Contains(" ha", StringComparison.Ordinal))) return null;
-        string? printedSelf = null;
-        var marked = SelfReference.MarkNames(line, card, (name, _) =>
-        {
-            printedSelf = name;
-            return OwnName;
-        });
+        if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
+        var first = card.Name.AsSpan();
+        var end = first.IndexOfAny(' ', ',');
+        if (end > 0) first = first[..end];
+        // On a single face, the full name and its short forms begin with the same first word.
+        var (marked, printedSelf) = card.Faces.Count != 0 || line.AsSpan().Contains(first, StringComparison.Ordinal)
+            ? MarkLiveGroupName(line, card) : (line, null);
+        if (marked.StartsWith("When ", StringComparison.Ordinal) || marked.StartsWith("Whenever ", StringComparison.Ordinal)
+            || marked.Contains(':')) return null;
         if (StaticClause.ReadGroupBonus(marked) is not { } clause || clause.Printed != marked) return null;
         var writer = new DefinitionSourceWriter(card.Name);
         var selected = (ZoneSelector)StaticClause.Affects(clause.Members, clause.Condition);
@@ -25,7 +26,18 @@ public sealed partial class StaticBonusFamily
 
         // A record separates proofs by commas. The clause retains its punctuation and ability word.
         var reading = new LineReading(Name, LiveGroupPrefix + marked.Replace(",", "%2C", StringComparison.Ordinal), Self: printedSelf);
-        return PrintLine(reading) == line ? reading : null;
+        return clause.Printed.Replace(OwnName, printedSelf ?? OwnName, StringComparison.Ordinal) == line ? reading : null;
+    }
+
+    private static (string Marked, string? PrintedSelf) MarkLiveGroupName(string line, CardEntity card)
+    {
+        string? printedSelf = null;
+        var marked = SelfReference.MarkNames(line, card, (name, _) =>
+        {
+            printedSelf = name;
+            return OwnName;
+        });
+        return (marked, printedSelf);
     }
 
     private static StaticClause.GroupBonus? ParseLiveGroup(string parameters) =>
