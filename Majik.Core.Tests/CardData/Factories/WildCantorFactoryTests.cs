@@ -11,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="WildCantorFactory"/>.
+/// Unit tests for Wild Cantor.
 ///
 /// Wild Cantor — Creature — Human Druid 1/1 {R/G}.
 ///   "({R/G} can be paid with either {R} or {G}.)
@@ -41,7 +41,7 @@ public class WildCantorFactoryTests
     [Fact]
     public void WildCantor_IsHumanDruid_OneOne_HybridRG()
     {
-        var cantor = WildCantorFactory.Create(_alice);
+        var cantor = (Creature)NamedCardFactory.Create("Wild Cantor", _alice);
 
         cantor.Name.Should().Be("Wild Cantor");
         cantor.HasType(CardType.Creature).Should().BeTrue();
@@ -72,7 +72,7 @@ public class WildCantorFactoryTests
     [Fact]
     public void WildCantor_HasFiveManaAbilities_OnePerColor()
     {
-        var cantor = WildCantorFactory.Create(_alice);
+        var cantor = (Creature)NamedCardFactory.Create("Wild Cantor", _alice);
         var mas = cantor.Abilities.OfType<ManaAbility>().ToList();
 
         mas.Should().HaveCount(5, "one ManaAbility per WUBRG colour ('any color')");
@@ -96,7 +96,7 @@ public class WildCantorFactoryTests
     [Fact]
     public void WildCantor_NotActivatable_WhileNotOnBattlefield()
     {
-        var cantor = WildCantorFactory.Create(_alice);
+        var cantor = (Creature)NamedCardFactory.Create("Wild Cantor", _alice);
         // Default zone is not Battlefield — the ability can't be activated.
         var ma = cantor.Abilities.OfType<ManaAbility>().First();
 
@@ -107,7 +107,7 @@ public class WildCantorFactoryTests
     [Fact]
     public void WildCantor_Activatable_WhileOnBattlefield()
     {
-        var cantor = WildCantorFactory.Create(_alice);
+        var cantor = (Creature)NamedCardFactory.Create("Wild Cantor", _alice);
         _alice.Zones.Battlefield.AddCard(cantor);
         cantor.SetZone(ZoneType.Battlefield);
 
@@ -125,7 +125,7 @@ public class WildCantorFactoryTests
     [Fact]
     public void WildCantor_Activate_ProducesChosenColor_AndSacrifices()
     {
-        var cantor = WildCantorFactory.Create(_alice);
+        var cantor = (Creature)NamedCardFactory.Create("Wild Cantor", _alice);
         _alice.Zones.Battlefield.AddCard(cantor);
         cantor.SetZone(ZoneType.Battlefield);
 
@@ -163,7 +163,7 @@ public class WildCantorFactoryTests
     [Fact]
     public void WildCantor_ActivateViaActivator_CreditsChosenColor()
     {
-        var cantor = WildCantorFactory.Create(_alice);
+        var cantor = (Creature)NamedCardFactory.Create("Wild Cantor", _alice);
         _alice.Zones.Battlefield.AddCard(cantor);
         cantor.SetZone(ZoneType.Battlefield);
 

@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="GoldhoundFactory"/> (The Lost Caverns of Ixalan,
+/// Unit tests for Goldhound (The Lost Caverns of Ixalan,
 /// {R}).
 ///
 /// Goldhound — Artifact Creature — Treasure Dog 1/1.
@@ -38,7 +38,7 @@ public class GoldhoundTests
 
     private Creature OnBattlefield()
     {
-        var card = GoldhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Goldhound", _alice);
         _alice.Zones.Battlefield.AddCard(card);
         card.SetZone(ZoneType.Battlefield);
         // CR 302.6 — the {T} mana ability requires Goldhound to have been
@@ -54,7 +54,7 @@ public class GoldhoundTests
     [Fact]
     public void Goldhound_Is_ArtifactCreature_TreasureDog_1_1_AtCostR()
     {
-        var dog = GoldhoundFactory.Create(_alice);
+        var dog = (Creature)NamedCardFactory.Create("Goldhound", _alice);
 
         dog.Name.Should().Be("Goldhound");
         dog.ManaCost.Should().Be("{R}");
@@ -88,7 +88,7 @@ public class GoldhoundTests
     [Fact]
     public void Goldhound_HasFirstStrike_And_Menace()
     {
-        var dog = GoldhoundFactory.Create(_alice);
+        var dog = (Creature)NamedCardFactory.Create("Goldhound", _alice);
 
         CombatAbilities.HasFirstStrike(dog).Should().BeTrue("CR 702.7");
         CombatAbilities.HasMenace(dog).Should().BeTrue("CR 702.110");
@@ -101,7 +101,7 @@ public class GoldhoundTests
     [Fact]
     public void Goldhound_HasFiveManaAbilities_OnePerColor()
     {
-        var dog = GoldhoundFactory.Create(_alice);
+        var dog = (Creature)NamedCardFactory.Create("Goldhound", _alice);
 
         dog.Abilities.OfType<ManaAbility>().Should().HaveCount(5,
             "\"Add one mana of any color\" is modelled as one ManaAbility per WUBRG");
@@ -110,7 +110,7 @@ public class GoldhoundTests
     [Fact]
     public void ManaAbility_CannotActivate_WhenNotOnBattlefield()
     {
-        var dog = GoldhoundFactory.Create(_alice);
+        var dog = (Creature)NamedCardFactory.Create("Goldhound", _alice);
 
         // Not on the battlefield -> the {T} / sacrifice cost can't be paid.
         dog.Abilities.OfType<ManaAbility>()
@@ -162,7 +162,7 @@ public class GoldhoundTests
         foreach (var (color, read) in expectations)
         {
             var alice = new Player("Alice", 20);
-            var dog = GoldhoundFactory.Create(alice);
+            var dog = (Creature)NamedCardFactory.Create("Goldhound", alice);
             alice.Zones.Battlefield.AddCard(dog);
             dog.SetZone(ZoneType.Battlefield);
             dog.HasSummoningSickness = false; // CR 302.6 — {T} needs no sickness

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coal Golem	hash	f889d47e387755d4	
+Coal Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Coal Golem	1	family:pay-and-tap-for-mana({3};RRR;;)	{3}, Sacrifice this creature: Add {R}{R}{R}.

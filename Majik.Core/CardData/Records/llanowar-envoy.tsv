@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Envoy	hash	485d331c8c6bf71b	
+Llanowar Envoy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Scout 3/2
+Llanowar Envoy	1	family:pay-and-tap-for-mana({1}{G};any color;;)	{1}{G}: Add one mana of any color.
