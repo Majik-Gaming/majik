@@ -11,12 +11,19 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Projects the public changes of an independent sequence in order (CR 608.2c, 704.3).</summary>
 internal ref struct SequenceWorth(GameContext game, ICard? source, object? target, Func<Permanent, bool>? givesUp)
 {
-    internal static bool Supports(EffectDef.Instructions joined)
+    internal static bool Supports(EffectDef.Instructions joined) => Supports(joined, out _);
+
+    internal static bool Supports(EffectDef.Instructions joined, out bool createsPredefinedTokens)
     {
+        createsPredefinedTokens = false;
         if (joined.Steps.Count is < 2 or > 3) return false;
         var targets = 0;
-        foreach (var step in joined.Steps)
+        for (var index = 0; index < joined.Steps.Count; index++)
+        {
+            var step = joined.Steps[index];
             if (!Supports(step) || Targets(step) && ++targets > 1) return false;
+            createsPredefinedTokens |= step is EffectDef.CreatePredefinedTokens;
+        }
         return true;
     }
 

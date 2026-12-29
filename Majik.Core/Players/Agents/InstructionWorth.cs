@@ -36,10 +36,12 @@ public static class InstructionWorth
         Func<Permanent, bool>? givesUp = null)
     {
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
-        if (!frame.Effect.HasInstructionValue) return null;
-        if (frame.Effect is EffectDef.Instructions sequence
-            && sequence.Steps.Any(static step => step is EffectDef.CreatePredefinedTokens)
-            && !PredefinedTokensWorth.CanTap(ability, game)) return (0, null);
+        if (frame.Effect is EffectDef.Instructions sequence)
+        {
+            if (!SequenceWorth.Supports(sequence, out var createsPredefinedTokens)) return null;
+            if (createsPredefinedTokens && !PredefinedTokensWorth.CanTap(ability, game)) return (0, null);
+        }
+        else if (!frame.Effect.HasInstructionValue) return null;
         if (frame.Targets is [var target])
         {
             var candidates = TargetEvaluator.Candidates(target, game, new TargetChooser(game.Self, source));
