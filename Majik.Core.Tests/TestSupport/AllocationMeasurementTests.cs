@@ -345,7 +345,9 @@ public sealed class AllocationMeasurementTests(ITestOutputHelper output)
         var clean = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm).RequireClean();
         var refill = AllocationMeasurement.MeasureBytes(() => rebuilt = new byte[4096]).RequireClean();
         collect = true;
-        var samples = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm);
+        // A full collection stops every test in the process, so this batch gets seven passes and no more.
+        var samples = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm,
+            retryBudget: ExpireAfterTwoExtraAttempts);
 
         Assert.Equal(0, clean);
         var disturbed = samples.ForGrowthBaseline();

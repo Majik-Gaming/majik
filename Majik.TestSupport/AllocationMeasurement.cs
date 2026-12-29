@@ -1,7 +1,5 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("Majik.Core.Tests")]
-
 namespace Majik.TestSupport;
 
 public static class AllocationMeasurement
