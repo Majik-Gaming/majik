@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashiok's Skulker	hash	bcd2464d83147575	
+Ashiok's Skulker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Nightmare 3/5
+Ashiok's Skulker	1	family:simple-activation(restrict-combat;{3}{U}: This creature can't be blocked this turn.)	{3}{U}: This creature can't be blocked this turn.

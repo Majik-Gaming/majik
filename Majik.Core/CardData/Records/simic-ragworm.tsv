@@ -1,0 +1,4 @@
+card	line	proved by	text
+Simic Ragworm	hash	15be9fe5281194db	
+Simic Ragworm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Worm 3/3
+Simic Ragworm	1	family:simple-activation(untap-source;{U}: Untap this creature.)	{U}: Untap this creature.

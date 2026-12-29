@@ -52,7 +52,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var name = Host(original).Name;
         var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
-            : line.Contains("Enchanted creature phases out", StringComparison.Ordinal)
+            : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
@@ -185,6 +185,18 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
                 : effect[..except] + "."));
         }
+        else if (partition == UntapSourceRow.Partition)
+            yield return With(costs + ": Untap target creature.", SimpleInstructionRows.UntapTarget);
+        else if (partition == TurnChangeActivationRow.Partition)
+        {
+            var power = Regex.Replace(effect, @"[+-]\d+(?=/)", number => $"+{Math.Abs(int.Parse(number.Value)) + 1}");
+            if (power != effect) yield return With(costs + power);
+            yield return With(costs + effect.Replace("until end of turn", "until your next turn", StringComparison.OrdinalIgnoreCase));
+            if (effect.Contains("flying", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
+        }
+        else if (partition == "restrict-combat")
+            yield return With(costs + effect.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
         else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
         {
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);

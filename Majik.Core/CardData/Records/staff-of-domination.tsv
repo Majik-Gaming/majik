@@ -1,0 +1,8 @@
+card	line	proved by	text
+Staff of Domination	hash	582bf44013af4732	
+Staff of Domination	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Staff of Domination	1	family:simple-activation(untap-source;{1}: Untap this artifact.)	{1}: Untap this artifact.
+Staff of Domination	2	family:simple-activation(gain-life;{2}%2C {T}: You gain 1 life.)	{2}, {T}: You gain 1 life.
+Staff of Domination	3	family:simple-activation(untap-target;{3}%2C {T}: Untap target creature.)	{3}, {T}: Untap target creature.
+Staff of Domination	4	family:pay-and-tap-target({4};tap;creature)	{4}, {T}: Tap target creature.
+Staff of Domination	5	family:simple-activation(draw;{5}%2C {T}: Draw a card.)	{5}, {T}: Draw a card.

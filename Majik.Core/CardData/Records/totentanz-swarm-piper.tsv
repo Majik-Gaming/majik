@@ -1,0 +1,5 @@
+card	line	proved by	text
+Totentanz, Swarm Piper	hash	a5ee11e4baf5ba81	
+Totentanz, Swarm Piper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Human Warlock Bard 2/3
+Totentanz, Swarm Piper	1	family:triggered(watched-event;Whenever ~ or another nontoken creature you control dies^ create a 1/1 black Rat creature token with "This token can't block.")	Whenever Totentanz or another nontoken creature you control dies, create a 1/1 black Rat creature token with "This token can't block."
+Totentanz, Swarm Piper	2	family:simple-activation(turn-change;{1}{B}: Target attacking Rat you control gains deathtouch until end of turn.)	{1}{B}: Target attacking Rat you control gains deathtouch until end of turn.

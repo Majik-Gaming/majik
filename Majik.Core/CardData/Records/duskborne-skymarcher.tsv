@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskborne Skymarcher	hash	1723b858e94d1fa2	
+Duskborne Skymarcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Vampire Cleric 1/1
+Duskborne Skymarcher	1	family:combat-keyword(flying)	Flying
+Duskborne Skymarcher	2	family:simple-activation(turn-change;{W}%2C {T}: Target attacking Vampire gets +1/+1 until end of turn.)	{W}, {T}: Target attacking Vampire gets +1/+1 until end of turn.

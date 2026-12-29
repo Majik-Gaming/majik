@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ballynock Trapper	hash	4bc77f3b4f4cf7be	
+Ballynock Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kithkin Soldier 2/2
+Ballynock Trapper	1	family:simple-activation(tap-target;{T}: Tap target creature.)	{T}: Tap target creature.
+Ballynock Trapper	2	family:triggered(watched-event;Whenever you cast a white spell^ you may untap ~.)	Whenever you cast a white spell, you may untap this creature.

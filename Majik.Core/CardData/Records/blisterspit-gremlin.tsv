@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blisterspit Gremlin	hash	e1bb2cb78f625304	
+Blisterspit Gremlin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Gremlin 1/1
+Blisterspit Gremlin	1	family:simple-activation(opponent-damage;{1}%2C {T}: This creature deals 1 damage to each opponent.)	{1}, {T}: This creature deals 1 damage to each opponent.
+Blisterspit Gremlin	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ untap ~.)	Whenever you cast a noncreature spell, untap this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blizzard Elemental	hash	b112195a6766f352	
+Blizzard Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Elemental 5/5
+Blizzard Elemental	1	family:combat-keyword(flying)	Flying
+Blizzard Elemental	2	family:simple-activation(untap-source;{3}{U}: Untap this creature.)	{3}{U}: Untap this creature.

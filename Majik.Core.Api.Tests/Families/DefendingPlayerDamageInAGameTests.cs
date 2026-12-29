@@ -613,18 +613,21 @@ public sealed class DefendingPlayerDamageInAGameTests
             if (frame is not null) definition.WithAbility(frame);
             var attacker = (Permanent)game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition.Build(), game.Alice));
             attacker.ClearSummoningSickness();
-            var dealt = int.Parse(System.Text.RegularExpressions.Regex.Match(printed.Parameters, @"deals (\d+) damage").Groups[1].Value,
-                System.Globalization.CultureInfo.InvariantCulture);
-            return Verify(game, game.Alice, game.Bob, attacker, dealt);
+            return Verify(game, game.Alice, game.Bob, attacker, PrintedDamage(printed.Parameters));
         }
 
         internal override Task PlayCard(TestGame game, Table table, string card)
         {
             var attacker = table.Put(card);
             attacker.ClearSummoningSickness();
-            var dealt = card == Whelp ? 1 : throw new NotSupportedException($"No expected damage for {card}.");
-            return Verify(game, table.You, table.Foe, attacker, dealt);
+            var line = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(card)!)
+                .Single(printed => printed.Text.EndsWith("damage to target creature defending player controls.", StringComparison.Ordinal));
+            return Verify(game, table.You, table.Foe, attacker, PrintedDamage(line.Text));
         }
+
+        private static int PrintedDamage(string line) =>
+            int.Parse(System.Text.RegularExpressions.Regex.Match(line, @"deals (\d+) damage").Groups[1].Value,
+                System.Globalization.CultureInfo.InvariantCulture);
 
         internal override IEnumerable<string> Mutations(string line)
         {

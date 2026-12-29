@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lobber Crew	hash	a356e91980b974aa	
+Lobber Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warrior 0/4
+Lobber Crew	1	family:combat-keyword(defender)	Defender
+Lobber Crew	2	family:simple-activation(opponent-damage;{T}: This creature deals 1 damage to each opponent.)	{T}: This creature deals 1 damage to each opponent.
+Lobber Crew	3	family:triggered(watched-event;Whenever you cast a multicolored spell^ untap ~.)	Whenever you cast a multicolored spell, untap this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blasting Station	hash	190dd2544a0187a5	
+Blasting Station	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Blasting Station	1	family:targeted-damage-activation(any-target;{T}%2C Sacrifice a creature: This artifact deals 1 damage to any target.)	{T}, Sacrifice a creature: This artifact deals 1 damage to any target.
+Blasting Station	2	family:triggered(watched-event;Whenever a creature enters^ you may untap ~.)	Whenever a creature enters, you may untap this artifact.

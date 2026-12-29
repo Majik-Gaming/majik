@@ -1,5 +1,7 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 
 namespace Majik.Core.Definitions;
@@ -9,11 +11,21 @@ public abstract partial record EffectDef
     /// <summary>CR 701.26b. Untap the object named by the instruction.</summary>
     public sealed record Untap(Affected Who) : EffectDef
     {
+        internal override string? SelfWords => Who.SelfWords;
+
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: true, LeavesTapped: false);
 
         // CR 603.5: "you may" is asked as the ability resolves.
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
-            Who is Affected.Target && targets is [var target] ? "untap " + target.Description : null;
+            Who is Affected.ThisObject self ? "untap " + (self.PrintedReference ?? "this permanent")
+                : Who is Affected.Target && targets is [var target] ? "untap " + target.Description : null;
+
+        internal override bool HasInstructionValue => Who is Affected.ThisObject;
+
+        internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+            Func<Permanent, bool>? givesUp) =>
+            Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
+                ? UntapWorth.For(game, permanent, activation.Costs, givesUp) : 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Untap({who})" : null;

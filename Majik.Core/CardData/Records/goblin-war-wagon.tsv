@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin War Wagon	hash	41593318b343e1cc	
+Goblin War Wagon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Juggernaut 3/3
+Goblin War Wagon	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Goblin War Wagon	2	family:triggered(watched-event;At the beginning of your upkeep^ you may pay {2}. If you do^ untap ~.)	At the beginning of your upkeep, you may pay {2}. If you do, untap this creature.

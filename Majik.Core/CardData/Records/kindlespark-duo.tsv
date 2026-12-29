@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kindlespark Duo	hash	c30228091d4c669d	
+Kindlespark Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Lizard Otter 1/3
+Kindlespark Duo	1	family:targeted-damage-activation(player;{T}: This creature deals 1 damage to target opponent.)	{T}: This creature deals 1 damage to target opponent.
+Kindlespark Duo	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ untap ~.)	Whenever you cast a noncreature spell, untap this creature.

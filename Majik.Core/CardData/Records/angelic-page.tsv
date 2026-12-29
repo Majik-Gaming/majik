@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Page	hash	9f2029d878866e36	
+Angelic Page	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Angel Spirit 1/1
+Angelic Page	1	family:combat-keyword(flying)	Flying
+Angelic Page	2	family:simple-activation(turn-change;{T}: Target attacking or blocking creature gets +1/+1 until end of turn.)	{T}: Target attacking or blocking creature gets +1/+1 until end of turn.

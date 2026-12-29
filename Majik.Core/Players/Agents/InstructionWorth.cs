@@ -32,7 +32,7 @@ public static class InstructionWorth
             return best;
         }
 
-        return (frame.Effect.InstructionValue(game, source, givesUp), null);
+        return (frame.Effect.ActivationInstructionValue(game, source, ability, givesUp), null);
     }
 
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
@@ -46,6 +46,8 @@ public static class InstructionWorth
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
             price += CreatureSacrificeActivationPolicy.PointsPerCard;
+        // CR 107.4f: a point for each life that a Phyrexian symbol takes when no mana pays for it.
+        if (judged.Value > price) price += BotLifePolicy.PhyrexianLifeNeeded(new PriorityAction.ActivateAbility(ability, []), game.Self);
         return judged.Value - price;
     }
 }

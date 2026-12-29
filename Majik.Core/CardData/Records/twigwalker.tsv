@@ -1,0 +1,4 @@
+card	line	proved by	text
+Twigwalker	hash	3c4ffdcfa9671c10	
+Twigwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 2/2
+Twigwalker	1	family:simple-activation(turn-change;{1}{G}%2C Sacrifice this creature: Two target creatures each get +2/+2 until end of turn.)	{1}{G}, Sacrifice this creature: Two target creatures each get +2/+2 until end of turn.

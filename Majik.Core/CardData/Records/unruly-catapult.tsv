@@ -1,0 +1,6 @@
+card	line	proved by	text
+Unruly Catapult	hash	e100f09786833249	
+Unruly Catapult	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact Creature — Construct 0/4
+Unruly Catapult	1	family:combat-keyword(defender)	Defender
+Unruly Catapult	2	family:simple-activation(opponent-damage;{T}: This creature deals 1 damage to each opponent.)	{T}: This creature deals 1 damage to each opponent.
+Unruly Catapult	3	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ untap ~.)	Whenever you cast an instant or sorcery spell, untap this creature.

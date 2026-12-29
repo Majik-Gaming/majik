@@ -356,7 +356,6 @@ Lotleth Troll	ReplacementBus	Factory:owner/name/args	-	-
 Lotus Cobra	TriggerManager	Factory:owner/name/args	-	-
 Lumbering Worldwagon	TriggerManager	Factory:owner/name/args	-	-
 Lumra, Bellow of the Woods	TriggerManager	Factory:owner/name/args	-	-
-Lurking Roper	TriggerManager	Factory:owner/name/args	-	-
 Mabel, Heir to Cragflame	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mabel, Heir to Cragflame	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mabel, Heir to Cragflame	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -429,7 +428,6 @@ Narnam Renegade	TurnState	Factory:owner/name/args	-	replacement:RevoltEntersWith
 Necropede	ReplacementBus	Factory:owner/name/args	-	-
 Necropede	TriggerManager	Factory:owner/name/args	-	-
 Nekrataal	TriggerManager	Factory:owner/name/args	-	-
-Nettle Drone	TriggerManager	Factory:owner/name/args	-	-
 Nightshade Assassin	TriggerManager	Factory:owner/name/args	-	-
 Nihil Spellbomb	TriggerManager	Factory:effects	-	-
 Niko, Light of Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -697,7 +695,6 @@ The Ozolith	TriggerManager	Factory:owner/name/args	-	-
 The Restoration of Eiganjo	TriggerManager	FrontFactory:owner/name/args	-	-
 The Restoration of Eiganjo	ZoneService	FrontFactory:owner/name/args	-	-
 The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
-Thermo-Alchemist	TriggerManager	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-

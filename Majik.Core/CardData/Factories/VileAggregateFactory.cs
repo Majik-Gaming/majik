@@ -31,13 +31,13 @@ namespace Majik.Core.CardData.Factories;
 /// Trample, and the Ingest combat-damage trigger are layered on in code — the
 /// JSON <c>AbilityDefinition</c> schema doesn't express Devoid, CDAs, Trample,
 /// or combat-damage triggers (same posture as
-/// <see cref="NettleDroneFactory"/> / <see cref="WrithingChrysalisFactory"/>).
+/// Nettle Drone / <see cref="WrithingChrysalisFactory"/>).
 ///
 /// ## Implemented (v1)
 /// - <b>Devoid (CR 702.114)</b> — stamped via <see cref="Card.SetDevoid"/> so
 ///   <see cref="CardColors.GetColors"/> returns empty regardless of the {R}
 ///   pip, plus a <see cref="KeywordAbility"/> marker. Same shape as
-///   <see cref="NettleDroneFactory"/>. Note Vile Aggregate is itself
+///   Nettle Drone. Note Vile Aggregate is itself
 ///   colorless, so it counts toward its own power.
 /// CR 604.3 — the characteristic-defining ability is the card's own
 /// (<see cref="CharacteristicPowerToughness"/>), declared in <c>Create</c>: it

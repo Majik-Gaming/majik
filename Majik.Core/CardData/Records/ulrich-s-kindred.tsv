@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ulrich's Kindred	hash	3352933d597c4b29	
+Ulrich's Kindred	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wolf 3/2
+Ulrich's Kindred	1	family:combat-keyword(trample)	Trample
+Ulrich's Kindred	2	family:simple-activation(turn-change;{3}{G}: Target attacking Wolf or Werewolf gains indestructible until end of turn.)	{3}{G}: Target attacking Wolf or Werewolf gains indestructible until end of turn.
