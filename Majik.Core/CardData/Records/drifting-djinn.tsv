@@ -1,0 +1,6 @@
+card	line	proved by	text
+Drifting Djinn	hash	a95821261bbf7baf	
+Drifting Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Djinn 5/5
+Drifting Djinn	1	family:combat-keyword(flying)	Flying
+Drifting Djinn	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {1}{U}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {1}{U}.
+Drifting Djinn	3	family:cycling({2})	Cycling {2}

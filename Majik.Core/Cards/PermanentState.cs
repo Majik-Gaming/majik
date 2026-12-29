@@ -26,6 +26,8 @@ public sealed class PermanentState
     /// it from another of its kind, apart from being tapped or summoning sick.
     /// A mana payment exchanges two equal tokens only then. A new member of this
     /// class is asked about here or is listed in ExchangeableTokenStateTests.
+    /// The upkeep it came under control in is left out: only echo reads that, and
+    /// a token with a trigger is never exchanged (CR 702.30a).
     /// </summary>
     internal bool IsUnmarked => Counters.All.Count == 0 && ReturnsOnDeparture is null or { Count: 0 }
         && UntapCount == 0 && ControlChangeCount == 0 && PastControllers is null
@@ -59,21 +61,72 @@ public sealed class PermanentState
     internal int UntapCount { get; set; }
     internal int ControlChangeCount { get; set; }
 
+    // Most permanents need neither history. Hideaway uses the array alone. Echo games can add
+    // an acquisition serial to the same slot, without growing every object and every snapshot.
+    private object? _controlHistory;
+    // Its arrays are replaced, never written to. Copies of the game share the serials.
+    private sealed class ControlHistory(Players.Player[]? previous, Players.Player[] acquirers, int[] serials)
+    {
+        public Players.Player[]? Previous { get; } = previous;
+        public Players.Player[] Acquirers { get; } = acquirers;
+        public int[] Serials { get; } = serials;
+    }
+
+    // CR 702.30a, 707.10. A copied firing can ask about a former controller. Zero is implicit before a
+    // seat's first upkeep. The current controller and the previous ones tell that apart from no acquisition.
+    internal int? ControlAcquiredAtUpkeep(Players.Player player, Players.Player? currentController)
+    {
+        if (_controlHistory is ControlHistory history && Array.IndexOf(history.Acquirers, player) is >= 0 and var at)
+            return history.Serials[at];
+        return ReferenceEquals(player, currentController) || PastControllers?.Contains(player) == true ? 0 : null;
+    }
+
+    internal void RecordControlAcquisition(Players.Player player) =>
+        RecordControlHistory(PastControllers, player);
+
     /// <summary>CR 702.75a. The players who controlled this object and lost control of it, whether or not they have it
     /// back; null when its controller never changed. With its controller, every player who "has controlled" it.
     /// The array is replaced, never written to: rollback copies share it.</summary>
-    internal Players.Player[]? PastControllers { get; private set; }
+    internal Players.Player[]? PastControllers => _controlHistory is ControlHistory history
+        ? history.Previous : _controlHistory as Players.Player[];
 
-    internal void ControlWasLostBy(Players.Player player)
+    private void RecordControlHistory(Players.Player[]? previous, Players.Player? acquiring)
     {
-        if (PastControllers is null) PastControllers = [player];
-        else if (Array.IndexOf(PastControllers, player) < 0) PastControllers = [.. PastControllers, player];
+        var history = _controlHistory as ControlHistory;
+        var (acquirers, serials) = (history?.Acquirers, history?.Serials);
+        if (acquiring is { UpkeepSerial: > 0 and var serial } player)
+        {
+            var at = acquirers is null ? -1 : Array.IndexOf(acquirers, player);
+            if (at < 0) (acquirers, serials) = ([.. acquirers ?? [], player], [.. serials ?? [], serial]);
+            else serials = [.. serials![..at], serial, .. serials[(at + 1)..]];
+        }
+        _controlHistory = acquirers is null ? previous : new ControlHistory(previous, acquirers, serials!);
+    }
+
+    internal void ControlWasLostBy(Players.Player player, Players.Player? acquiring)
+    {
+        var previous = PastControllers;
+        if (previous is null) previous = [player];
+        else if (Array.IndexOf(previous, player) < 0) previous = [.. previous, player];
+        RecordControlHistory(previous, acquiring);
     }
 
     /// <summary>The players of a copied game that stand for those of <paramref name="source"/>; a copy without one of
     /// them (a smaller simulation) has no seat that could look.</summary>
-    internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players) =>
-        PastControllers = source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray();
+    internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players)
+    {
+        var previous = source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray();
+        _controlHistory = previous;
+        if (source._controlHistory is not ControlHistory history) return;
+        var acquirers = history.Acquirers;
+        var serials = history.Serials;
+        if (!Array.TrueForAll(acquirers, players.ContainsKey))
+        {
+            serials = [.. serials.Where((_, at) => players.ContainsKey(acquirers[at]))];
+            acquirers = Array.FindAll(acquirers, players.ContainsKey);
+        }
+        _controlHistory = new ControlHistory(previous, Array.ConvertAll(acquirers, player => players[player]), serials);
+    }
 
     /// <summary>CR 708 — face down.</summary>
     public bool IsFaceDown { get; internal set; }

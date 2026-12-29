@@ -1,0 +1,5 @@
+card	line	proved by	text
+Junún Efreet	hash	1bfaed8cf5347623	
+Junún Efreet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Efreet 3/3
+Junún Efreet	1	family:combat-keyword(flying)	Flying
+Junún Efreet	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {B}{B}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {B}{B}.

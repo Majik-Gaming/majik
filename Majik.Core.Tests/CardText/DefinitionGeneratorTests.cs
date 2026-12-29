@@ -86,14 +86,14 @@ public sealed class DefinitionGeneratorTests
     }
 
     [Fact]
-    public void RadiantsDragoons_StillNeedsItsEchoLine()
+    public void RadiantsDragoons_GeneratesEchoAndItsEntryAbility()
     {
         var row = Pool("Radiant's Dragoons");
 
-        Refused(row).Should().Equal("line 1 is not read whole by any family");
-        NewCards.AwaitsDefinition(row.Name).Should().BeTrue();
-        CardImplementation.IsPlayable(row.Name, out var reason).Should().BeFalse();
-        reason.Should().Contain("new card with no card definition");
+        var generated = Written(row);
+        generated.Lines.Select(line => line.Line).Should().Equal(1, 2);
+        generated.Lines[0].Reading.Family.Should().Be("echo");
+        CardImplementation.IsPlayable(row.Name, out var reason).Should().BeTrue(reason);
     }
 
 

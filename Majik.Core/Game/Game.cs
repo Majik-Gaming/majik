@@ -53,6 +53,8 @@ public sealed partial class Game
     /// <summary>The step or main phase in progress (CR 500.1), as the turn driver set it; null before a turn.</summary>
     internal Majik.Core.StateMachine.StepStateType? CurrentStep { get; set; }
 
+    internal bool TracksUpkeepControl { get; set; }
+
     /// <summary>The players in the order the setup listed their seats: the
     /// same as <see cref="Players"/> unless the seating was drawn at random
     /// (<see cref="GameSetup.SeatingSeed"/>, CR 806.3).</summary>
@@ -362,6 +364,7 @@ public sealed partial class Game
             _isCopy = true, _idSource = ids, Commanders = commanders,
             TeamsByPlayer = source?.TeamsByPlayer,
             SetUpEnds = source?.SetUpEnds ?? 0,
+            TracksUpkeepControl = source?.TracksUpkeepControl == true,
         };
         if (source is not null)
         {

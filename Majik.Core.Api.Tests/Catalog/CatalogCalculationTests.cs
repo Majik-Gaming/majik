@@ -149,7 +149,7 @@ public sealed class CatalogCalculationTests
 
         var members = open.Values.Where(r => r.Family != AbilityCatalog.Unique)
             .ToLookup(r => Real(r.Family) ? "family:" + r.Family : "row:" + r.Id, StringComparer.Ordinal);
-        Catalog.Next.Where(u => !u.Id.StartsWith("node:", StringComparison.Ordinal) && u.Id != CatalogUnlocks.Definition)
+        Catalog.Next.Where(u => !u.Id.StartsWith("node:", StringComparison.Ordinal) && u.Id != CatalogUnlocks.Definition && !u.IsRefusalGroup)
             .Select(u => u.Id).Should().BeEquivalentTo(members.Select(m => m.Key), "every row to do that has a unit is on the list");
 
         var nodes = Catalog.Nodes.ToDictionary(n => "node:" + n.Id, StringComparer.Ordinal);
@@ -160,7 +160,7 @@ public sealed class CatalogCalculationTests
         foreach (var unit in Catalog.Next)
         {
             if (unit.Unlocks != unlocked.GetValueOrDefault(unit.Id)) wrong.Add($"{unit.Id}: unlocks");
-            if (unit.Id == CatalogUnlocks.Definition) continue;
+            if (unit.Id == CatalogUnlocks.Definition || unit.IsRefusalGroup) continue;
             var node = nodes.GetValueOrDefault(unit.Id);
             var texts = members[unit.Id].Select(r => r.Text).ToHashSet(StringComparer.Ordinal);
             var cards = (node is null ? texts.SelectMany(t => Catalog.Index.Rows[t]) : Catalog.Index.Nodes[(node.Kind, node.Reading)])

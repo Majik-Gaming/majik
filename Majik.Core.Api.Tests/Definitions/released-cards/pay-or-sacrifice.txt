@@ -1,0 +1,64 @@
+# Permanents you can keep by paying mana as they enter or during upkeep.
+Acridian
+Albino Troll
+Archway Commons
+Avalanche Riders
+Basalt Gargoyle
+Bone Shredder
+Breeding Pit
+Child of Gaea
+Cradle Guard
+Darba
+Deranged Hermit
+Dragon Tyrant
+Drifting Djinn
+Extruder
+Flamecore Elemental
+Gateway Plaza
+Ghitu Slinger
+Goblin Marshal
+Goblin Patrol
+Goblin War Buggy
+Hammerheim Deadeye
+Henchfiend of Ukor
+Herald of Serra
+Hungry Mist
+Hunting Moa
+Junún Efreet
+Kami of the Tended Garden
+Karmic Guide
+Keldon Champion
+Keldon Vandals
+Lightning Dragon
+Melancholy
+Mogg War Marshal
+Molting Harpy
+Multani's Acolyte
+Orcish Hellraiser
+Palladia-Mors
+Phantasmal Forces
+Pit Raptor
+Pouncing Jaguar
+Radiant's Dragoons
+Ring of Gix
+Rupture Spire
+School of Piranha
+Shivan Raptor
+Simian Grunts
+Spindrift Drake
+Stingscourger
+Sunken City
+Tectonic Fiend
+Thirst
+Thran War Machine
+Ticking Gnomes
+Timbermare
+Transguild Promenade
+Uktabi Drake
+Urza's Blueprints
+Vaevictis Asmadi
+Viashino Outrider
+Vug Lizard
+Whipstitched Zombie
+Wild Leotau
+Winding Wurm

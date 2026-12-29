@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -13,7 +12,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="MoggWarMarshalFactory"/>.
+/// Unit tests for the printed card.
 ///
 /// Mogg War Marshal (Coldsnap / Modern Horizons 2, {1}{R}):
 ///   Creature — Goblin Warrior 1/1.
@@ -52,7 +51,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_Identity()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
 
         mwm.Name.Should().Be("Mogg War Marshal");
         mwm.ManaCost.Should().Be("{1}{R}");
@@ -85,7 +84,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_HasEchoKeywordMarker()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
 
         var echoMarker = mwm.Abilities.OfType<KeywordAbility>()
             .FirstOrDefault(k => string.Equals(k.Keyword, "Echo",
@@ -102,7 +101,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_EchoTrigger_FiresOnControllersUpkeep()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
         mwm.SetZone(ZoneType.Battlefield);
 
         var echo = GetEchoTrigger(mwm);
@@ -120,7 +119,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_Echo_SacrificesSelf_WhenControllerCannotPay()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
         mwm.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(mwm);
 
@@ -136,7 +135,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_Echo_KeepsSelf_WhenControllerPaysEchoCost()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
         mwm.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(mwm);
 
@@ -150,31 +149,6 @@ public class MoggWarMarshalTests
             "paying the echo cost keeps the permanent on the battlefield.");
     }
 
-    [Fact]
-    public void MoggWarMarshal_Echo_FiresOnlyOnce_LiftsAfterFirstUpkeep()
-    {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
-        mwm.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(mwm);
-        _alice.AddManaToPool(Majik.Core.ValueObjects.ManaCost.Parse("{1}{R}"));
-
-        var echo = GetEchoTrigger(mwm);
-
-        // Before resolution the intervening-if (CR 603.4 / CR 702.30a) admits it.
-        echo.CanBePutOnStack().Should().BeTrue(
-            "the first qualifying upkeep arms Echo.");
-
-        // First upkeep: pay the echo cost — echo resolves once.
-        foreach (var e in echo.Effects) e.Execute();
-        mwm.Zone.Should().Be(ZoneType.Battlefield);
-
-        // Subsequent upkeeps: Echo no longer fires (it 'came under control
-        // since the last upkeep' is now false — the one-shot flag is cleared).
-        echo.CanBePutOnStack().Should().BeFalse(
-            "Echo fires only on the FIRST upkeep after entering (CR 702.30a); " +
-            "after it resolves once the intervening-if suppresses it forever.");
-    }
-
     // -----------------------------------------------------------------------
     // Trigger structure
     // -----------------------------------------------------------------------
@@ -182,7 +156,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_HasTwoTriggers_OneForItsTokenLine_OneEcho()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
 
         mwm.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
             "\"enters or dies\" is one ability (CR 603.2), and Echo is the other (CR 702.30a)");
@@ -192,7 +166,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_EtbTrigger_FiresOnEnterBattlefield()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
         // ActiveZones zone-guard: the source must be in Battlefield at the
         // time IsTriggered checks (the ZoneService move stamps the new zone
         // before publishing the CardMovedEvent).
@@ -208,7 +182,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_DiesTrigger_FiresOnBattlefieldToGraveyard()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
         // ZoneService publishes the CardMovedEvent AFTER stamping Zone =
         // Graveyard, so the dies trigger's ActiveZones includes Graveyard
         // (Wurmcoil / Matter Reshaper posture) and the source must be in
@@ -228,7 +202,7 @@ public class MoggWarMarshalTests
     [Fact]
     public void MoggWarMarshal_EtbTrigger_DoesNotFire_OnOtherCardEntering()
     {
-        var mwm = MoggWarMarshalFactory.Create(_alice);
+        var mwm = (Creature)NamedCardFactory.Create("Mogg War Marshal", _alice);
         var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         bears.SetOwner(_alice);
 

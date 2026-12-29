@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bone Shredder	hash	24cc5d3e579fdb1e	
+Bone Shredder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Minion 1/1
+Bone Shredder	1	family:combat-keyword(flying)	Flying
+Bone Shredder	2	family:echo({2}{B})	Echo {2}{B}
+Bone Shredder	3	family:triggered(watched-event;When ~ enters^ destroy target nonartifact^ nonblack creature.)	When this creature enters, destroy target nonartifact, nonblack creature.

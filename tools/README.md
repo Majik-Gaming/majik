@@ -9,7 +9,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `check-checkout-timeouts.py` | Every workflow that checks a repository out sets `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME`, so a fetch that receives nothing for a minute ends and the checkout tries again. A workflow that the merge queue runs (`merge_group`) gives each checkout one minute, then retries it in a second step; a checkout that only runs after a failure is left out, and so are pull-request-only workflows, where a slow one holds up one pull request and cannot remove it from the queue. A fetch or push that a workflow runs itself repeats three times in its own step. | the `plan` job of `ci.yml` runs it |
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
-| `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. `--releasable --check` is the [daily releasable check](../docs/reference/card-data.md#releasable-check). | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests`, `releasable-check.tests.sh` |
+| `catalog.sh` | Generates the catalog reports into `artifacts/catalog/` or `--out DIR`. It prints the summary and the first 20 entries from `parts.tsv` and `next.tsv`. Use `--update-facts` to refresh the tracked family facts and `pins.tsv`. `--releasable --check` is the [daily releasable check](../docs/reference/card-data.md#releasable-check). | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests`, `CatalogPartPlanTests`, `releasable-check.tests.sh` |
 | `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the rows of `covering-tests.tsv` and `covering-tests/`. | `scripts/covering-tests.py --self-test` |
 | `card-guards.sh` | Runs the per-card guards over only the cards your diff changes, against `origin/main` (or a base you name). | `scripts/covering-tests.py --self-test`, `CardFilterTests` |
 | `full-check.sh` | Before a push: builds the projects you changed against `origin/main` with analyzers on, which a local build skips, and runs the guard that asks for or refuses `[OwnCardRows]`. | `tools/full-check.tests.sh` |
@@ -155,6 +155,13 @@ reading of one card only (summary metric `cards not yet playable with a reading 
 `catalog-current.yml` checks the published revision, page HTML and every report daily. It independently builds the pinned main
 revision and compares the bytes before any repair. If it fails, dispatch `status-page` on current `main` and rerun
 `catalog-current` when deployment succeeds. `catalog-history.yml` records the daily totals on the `metrics` branch.
+
+For the cards whose only missing reading is a given part, supply its node ID from `parts.tsv`.
+This selection has a definition, clears the listed holds and has no separate wiring requirement.
+
+```sh
+awk -F '\t' -v id=NODE_ID 'NR > 1 && $2 == "no" && $4 == "no" && $7 == id && $9 == "" { print $1 }' artifacts/catalog/needs.tsv
+```
 
 ## pr-refresh.sh: prepare, publish and merge-only (#6178)
 

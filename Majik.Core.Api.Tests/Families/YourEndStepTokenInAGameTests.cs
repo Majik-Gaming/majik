@@ -203,6 +203,7 @@ public sealed partial class YourEndStepTokenInAGameTests
             var subtype = Enum.Parse<CardSubtype>(words.Groups["type"].Value);
             var colour = Enum.Parse<ManaColor>(words.Groups["colour"].Value, ignoreCase: true);
 
+            var alreadyThere = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).ToHashSet();
             await BeginEndStep(game, opponent);
             Made(you).Should().BeEmpty("another player's end step is not yours");
             await BeginEndStep(game, you);
@@ -215,7 +216,7 @@ public sealed partial class YourEndStepTokenInAGameTests
             Made(opponent).Should().BeEmpty();
 
             IEnumerable<Permanent> Made(Player player) => player.Zones.Battlefield.CardsView.OfType<Permanent>()
-                .Where(card => card.IsToken);
+                .Where(card => card.IsToken && !alreadyThere.Contains(card));
         }
 
         internal override IEnumerable<string> Mutations(string line)
