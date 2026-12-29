@@ -551,8 +551,10 @@ public sealed partial class ManaPaymentResolver
         var boardReaders = groups.SelectMany(group => group.Abilities).Where(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))).ToArray();
-        var readsBoard = boardReaders.Any(a => openingReads?.Varies(a) != false);
-        var departures = readsBoard ? PossibleDepartures(groups, sacrificeVictims) : null;
+        var materialVaries = openingReads?.MaterialChoicesVary == true || NoGrouping
+            && groups.Any(group => group.Abilities.Any(CanChangeMaterialChoices));
+        var readsBoard = materialVaries || boardReaders.Any(a => openingReads?.Varies(a) != false);
+        var departures = readsBoard && !materialVaries ? PossibleDepartures(groups, sacrificeVictims) : null;
         var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownDepartures: departures);
         var basicLandTypeEffects = typeEffects
             && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownDepartures: departures);
@@ -590,6 +592,7 @@ public sealed partial class ManaPaymentResolver
         // remaining taps. GroupAlike still checks costs and projected units.
         TapOrder RequiredOrder()
         {
+            if (materialVaries) return TapOrder.Distinct;
             if (!readsBoard) return TapOrder.Free;
             const PaymentReadInputs tapChanges = PaymentCharacteristicStability.TapChanges;
             var checkTypes = false;
@@ -672,7 +675,7 @@ public sealed partial class ManaPaymentResolver
         var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere,
             openingReads, exchangeDepartures, tokens, stableTaps, out byIdentity);
         var needsChoiceSearch = hasChoices || hasSourceOnlyCosts && !stableTaps;
-        var choiceGroups = !unknownVictims && needsChoiceSearch
+        var choiceGroups = !materialVaries && !unknownVictims && needsChoiceSearch
             ? GroupChoiceResources(groups, opening, payer, spend, openingReads, departures ?? PossibleDepartures(groups, sacrificeVictims),
                 otherCosts.ToHashSet(ReferenceEqualityComparer.Instance), groupSensitive)
             : null;
@@ -715,7 +718,7 @@ public sealed partial class ManaPaymentResolver
         // the point where what is left cannot reach the cost.
         var bound = everySource ? OutputBound.On(options, ordered, cost, spend, openingReads, FreeTap) : null;
         var countsAllUsed = everySource && !OutputBoundOff.Value;
-        var capacity = needsChoiceSearch ? ChoiceCapacity.On(groups, cost, openingReads) : null;
+        var capacity = !materialVaries && needsChoiceSearch ? ChoiceCapacity.On(groups, cost, openingReads) : null;
         if (capacity is not null && capacity.LeastActivations(initial) is null) return null;
         // The per-state capacity check pays for itself on boards with shared
         // resources. Keep the original traversal of distinct sources.
@@ -1157,13 +1160,16 @@ public sealed partial class ManaPaymentResolver
         // What lands could produce only shrinks during a payment (CR 106.7), so it is asked now.
         if (ManaPaymentState.BaseAbility(ability) is not ManaAbility
                 { ConditionRead.From: not (ManaReadFrom.FixedChoice or ManaReadFrom.CouldProduce) })
-            return CouldActivateWithFeeder(ability);
+            return CouldActivateWithFeeder(ability) || CanChangeMaterialChoices(ability) && CanStartActivation(ability);
         // A declared condition can become true during payment. Advance tests it
         // for each occurrence. Intrinsic restrictions still apply to the source.
-        return !Rules.ActivatedAbilityRestrictions.IsManaAbilityRestricted(ability) && !ability.IsUsedUpThisTurn
+        return CanStartActivation(ability);
+    }
+
+    private static bool CanStartActivation(IManaAbility ability) =>
+        !Rules.ActivatedAbilityRestrictions.IsManaAbilityRestricted(ability) && !ability.IsUsedUpThisTurn
             && (!ability.TapsAsCost || ability.Source is Permanent { IsTapped: false }
                 && SummoningSicknessTapGate.CanTapForAbility(ability.Source));
-    }
 
     internal static bool CouldActivate(IManaAbility ability, Players.Player payer) =>
         Rules.ActivationPermission.WhyNot(ManaPaymentState.BaseAbility(ability), payer) is null

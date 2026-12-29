@@ -2457,6 +2457,8 @@ public sealed partial class ContinuousEffectsService
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
             && (entering || !rule.KeepsExisting) && IsInForce(effect) && effect.AppliesTo(host));
 
+    internal bool HasSacrificeRestrictions => _sacrificeRestrictions is { Count: > 0 };
+
     internal bool ForbidsSacrificing(Permanent permanent)
     {
         if (_sacrificeRestrictions is not { } restrictions) return false;

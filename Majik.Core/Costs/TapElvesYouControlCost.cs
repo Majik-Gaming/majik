@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Costs;
 
@@ -21,6 +22,7 @@ public sealed class TapElvesYouControlCost : TapPermanentsCost
     }
 
     public override TapRequirement Requirement { get; }
+    internal override ObjectFilter ProjectedFilter { get; } = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Elf);
 
     public override string Description => $"tap {Count} untapped Elves you control";
 

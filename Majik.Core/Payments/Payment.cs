@@ -736,7 +736,7 @@ public static partial class Payment
                         if (objects.Count > prefix.Count) available.Add(objects[prefix.Count]);
                     }
                     else foreach (var card in objects.Skip(prefix.Count)) available.Add(card);
-                    return available.Count + prefix.Count == part.Eligible.Count
+                    return index == 0 && available.Count + prefix.Count == part.Eligible.Count
                         && (finish || !part.Allows(payer, prefix));
                 });
             if (available.Count == 0)
@@ -744,7 +744,13 @@ public static partial class Payment
                 if (finish) break;
                 throw new InvalidOperationException($"Cannot pay {part.Text} (CR 605.3).");
             }
-            var picks = await part.AskAsync(payer, decisions, game, part.Eligible.Where(available.Contains).ToArray(),
+            var candidates = part.Eligible.Where(available.Contains).ToList();
+            if (candidates.Count < available.Count)
+            {
+                available.ExceptWith(candidates);
+                candidates.AddRange(available);
+            }
+            var picks = await part.AskAsync(payer, decisions, game, candidates,
                 abilities[index].Source, finish, ct).ConfigureAwait(false);
             if (picks.Count == 0 && finish) break;
             prefix.Add(picks.Single());

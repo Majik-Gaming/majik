@@ -9,6 +9,7 @@ using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Mana;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -291,11 +292,19 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     internal static ISacrificeChoiceCost? SacrificeOf(IManaAbility ability) =>
         (BaseAbility(ability) as ManaAbility)?.SacrificeChoiceCost ?? ability.ExtraCost?.Component as ISacrificeChoiceCost;
 
-    internal static ObjectPayment.Part? CardChoiceOf(IManaAbility ability, Player payer)
+    internal static object? ChoiceCostOf(IManaAbility ability) =>
+        SacrificeOf(ability) ?? (object?)ability.ExtraCost?.Component;
+
+    private static void BindChoice(object? component, IManaAbility ability, Player payer)
     {
-        var component = SacrificeOf(ability) ?? (object?)ability.ExtraCost?.Component;
         CostWithSource.Bind(component, ability.Source as ICard);
         if (component is IObjectSelectionCost selected) selected.Selection.Bind(payer, ability.Source as ICard);
+    }
+
+    internal static ObjectPayment.Part? CardChoiceOf(IManaAbility ability, Player payer)
+    {
+        var component = ChoiceCostOf(ability);
+        BindChoice(component, ability, payer);
         return ObjectPayment.Describe(component, payer);
     }
 
@@ -597,7 +606,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand) : (IEnumerable<IManaAbility>)[ability];
-        foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix, canContinue))
+        foreach (var (selected, tap) in next.Choices(this, ability, spend, objects, equivalent, objectPrefix,
+                     canContinue, undecided, openingReads?.MaterialChoicesVary == false))
         {
             var paid = selected.Count == 0 ? next
                 : tap ? next with { Tapped = next.Tapped.Union(selected) }
@@ -782,15 +792,18 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return this with { CounterChanges = change == 0 ? CounterChanges.Remove(key) : CounterChanges.SetItem(key, change) };
     }
 
-    private IEnumerable<(IReadOnlyList<ICard> Selected, bool Tap)> Choices(IManaAbility ability,
-        ManaSpendContext? spend, IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, IReadOnlyList<ICard>? prefix, Func<bool>? canContinue)
+    private IEnumerable<(IReadOnlyList<ICard> Selected, bool Tap)> Choices(ManaPaymentState before, IManaAbility ability,
+        ManaSpendContext? spend, IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, IReadOnlyList<ICard>? prefix,
+        Func<bool>? canContinue, Action? undecided, bool fixedMaterial)
     {
-        if (CardChoiceOf(ability, Payer) is { } choice)
+        var component = ChoiceCostOf(ability);
+        BindChoice(component, ability, Payer);
+        var projected = fixedMaterial || !ObjectPayment.IsMaterial(component) || ability.Source is not Permanent source
+            ? null : ProjectMaterial(before, source, component!, spend, undecided);
+        if (ObjectPayment.Describe(component, Payer, projected) is { } choice)
         {
             bool tap = choice.Cost is ITapChoiceCost;
-            var eligible = choice.Eligible.Where(card => tap
-                ? !IsUnavailable(card) && !Tapped.Contains(card) && !Reserved(spend?.Tapped, card) && !Reserved(spend?.Attacking, card)
-                : CanTake(card, spend)).ToArray();
+            var eligible = projected ?? choice.Eligible.Where(card => CanChoose(card, spend, tap)).ToArray();
             prefix ??= [];
             if (prefix.Distinct().Count() != prefix.Count || !prefix.All(eligible.Contains)) yield break;
             if (named is not null)
@@ -809,6 +822,56 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         }
         else if (named is null or { Count: 0 }) yield return ([], false);
     }
+
+    // CR 601.2g, 605.3a, 613, 701.21a. Read eligibility between activations.
+    // The current activation's reserved objects are excluded, but its costs
+    // have not changed the characteristics used to choose those objects.
+    private IReadOnlyList<ICard>? ProjectMaterial(ManaPaymentState before, Permanent source, object cost,
+        ManaSpendContext? spend, Action? undecided)
+    {
+        var filter = ObjectPayment.MaterialFilter(cost);
+        var tap = cost is ITapChoiceCost;
+        var through = ManaRead.Through(filter?.Reads ?? CharacteristicSet.All);
+        if (before.ReservedByOpaqueCost.IsEmpty && !ObjectPayment.HasMaterialEffects(Payer, through, !tap)
+            && (filter is null || ManaRead.InputsOf(filter) == PaymentReadInputs.None)) return null;
+        var projection = before.CharacteristicView(through, needsBoardFacts: true);
+        if (projection is null && before.ReservedByOpaqueCost.IsEmpty) return null;
+        if (projection is null || filter is null || !before.ReservedByOpaqueCost.IsEmpty
+            || before.HasUnprojectedMana && (ManaRead.InputsOf(filter) & PaymentReadInputs.UnspentMana) != 0
+            || !tap && Payer.Game!.Services.Effects.HasSacrificeRestrictions)
+        {
+            undecided?.Invoke();
+            return [];
+        }
+
+        var view = projection.View;
+        var scope = new EffectScope(view, source.Ref, Payer.Ref);
+        if (!projection.IsKnown(source.Ref, CharacteristicSet.Controller))
+        {
+            undecided?.Invoke();
+            return [];
+        }
+        if (!view.TryGet(source.Ref, out var bearer) || bearer.Controller != scope.You) return [];
+
+        var eligible = new List<Permanent>();
+        foreach (var player in Payer.Game!.Players)
+        foreach (var card in player.Zones.Battlefield.CardsView)
+        {
+            if (card is not Permanent { IsPresentOnBattlefield: true } candidate
+                || !CanChoose(card, spend, tap) || tap && candidate.IsTapped
+                || view.Board.IndexOf(candidate.Ref) is not (>= 0 and var row)) continue;
+            if (projection.IsKnown(row, CharacteristicSet.Controller) && view.Row(row).Controller != scope.You) continue;
+            var matches = projection.Matches(filter, scope, row);
+            if (matches == false) continue;
+            if (matches is null || !projection.IsKnown(row, CharacteristicSet.Controller)) undecided?.Invoke();
+            else eligible.Add(candidate);
+        }
+        return tap ? eligible : SacrificeTradePolicy.LeastValuableFirst(eligible, source);
+    }
+
+    private bool CanChoose(ICard card, ManaSpendContext? spend, bool tap) => tap
+        ? !IsUnavailable(card) && !Tapped.Contains(card) && !Reserved(spend?.Tapped, card) && !Reserved(spend?.Attacking, card)
+        : CanTake(card, spend);
 
     private bool CanTake(ICard card, ManaSpendContext? spend) =>
         !IsUnavailable(card) && !Reserved(spend?.Tapped, card) && !Reserved(spend?.Taken, card);

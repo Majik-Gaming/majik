@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Costs;
 
@@ -27,10 +28,12 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
         _requirement = requirement;
         _noun = noun ?? throw new ArgumentNullException(nameof(noun));
         _alreadyTapping = alreadyTapping;
+        ProjectedFilter = alreadyTapping is null ? _noun.ToFilter() : _noun.ToFilter() & ObjectFilter.Other;
         _printed = printed;
     }
 
     public override TapRequirement Requirement => _requirement;
+    internal override ObjectFilter ProjectedFilter { get; }
 
     /// <summary>See <see cref="TapRequirement.PowerCountsFor"/>.</summary>
     internal Permanent? PowerCountsFor

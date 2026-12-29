@@ -1,0 +1,2 @@
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.MaterialManaPaymentInAGameTests	-	Material mana costs use each projected activation prefix
+Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.MaterialManaPaymentInAGameTests	-	Named plans and live choices use current eligibility
