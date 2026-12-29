@@ -1,0 +1,4 @@
+card	line	proved by	text
+Giant Tortoise	hash	63cd7ac5d9640aed	
+Giant Tortoise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Turtle 1/1
+Giant Tortoise	1	family:conditional-self-static(last;+0/+3;;it's untapped;)	This creature gets +0/+3 as long as it's untapped.

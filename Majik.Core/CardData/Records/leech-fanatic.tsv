@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leech Fanatic	hash	9061540aaa05d87a	
+Leech Fanatic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warlock 2/2
+Leech Fanatic	1	family:conditional-self-static(during;;lifelink;during your turn;)	During your turn, this creature has lifelink.

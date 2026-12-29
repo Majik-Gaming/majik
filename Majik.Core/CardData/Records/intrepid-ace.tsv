@@ -1,0 +1,4 @@
+card	line	proved by	text
+Intrepid Ace	hash	810a18f0ca1ccdd9	
+Intrepid Ace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Pilot 2/1
+Intrepid Ace	1	family:conditional-self-static(last;+2/+0;;it isn't attacking or blocking;)	This creature gets +2/+0 as long as it isn't attacking or blocking.

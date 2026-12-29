@@ -167,7 +167,6 @@ Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
 Overabundance: line 1
 Pacifism: line 2
-Paradise Druid: line 1
 Path to Exile: line 1
 Pearl of Wisdom: line 1
 Pernicious Deed: line 1

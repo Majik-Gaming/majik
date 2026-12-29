@@ -81,6 +81,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
         CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false, ImmutableArray<ProtectionGrantDef> Protections = default)
     {
+        internal StaticClause.Change? PrintedChange { get; init; }
         internal bool Equipment => Subject == Equipped;
         internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of or TurnHexproof;
         internal bool AttackingOnly => Subject == Attacking;

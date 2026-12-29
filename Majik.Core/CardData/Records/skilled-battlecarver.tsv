@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skilled Battlecarver	hash	c0c11a90418e074a	
+Skilled Battlecarver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 2/1
+Skilled Battlecarver	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Skilled Battlecarver	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.

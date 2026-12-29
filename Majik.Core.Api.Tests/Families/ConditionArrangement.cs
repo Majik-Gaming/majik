@@ -67,6 +67,7 @@ internal static class ConditionArrangement
     /// and returns an action that can make it false again.</summary>
     public static Action Satisfy(TestGame game, Player player, Permanent bearer, ObjectFilter filter)
     {
+        if (StaticSourceConditionGame.Satisfy(game, bearer, filter) is { } restore) return restore;
         switch (filter)
         {
             case ObjectFilter.Or either:

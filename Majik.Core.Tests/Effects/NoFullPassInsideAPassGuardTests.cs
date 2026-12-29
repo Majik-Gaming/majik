@@ -79,9 +79,10 @@ public sealed class NoFullPassInsideAPassGuardTests
             .Concat([("a count of legends", Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardSupertype.Legendary))))]);
 
     // Two creatures and a source; the effect is read while each of them is computed.
-    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false)
+    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false, bool opponentsTurn = false)
     {
         using var game = new TestGame();
+        if (opponentsTurn) game.SetTurn(game.Bob);
         var first = game.Place(game.Alice, new Creature("First", "1G", 2, 2, supertypes: [CardSupertype.Legendary]));
         var second = game.Place(game.Bob, new Creature("Second", "1G", 3, 3));
         var third = game.Place(game.Alice, new Creature("Third", "1G", 1, 1));
@@ -107,14 +108,15 @@ public sealed class NoFullPassInsideAPassGuardTests
     private static IEnumerable<(string Name, int? Passes)> Run() =>
         FilterCases()
             .Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
-                ContinuousEffectDefOf(Selector.Permanents(c.Filter)), Layer.PT_Modify, source), c.Filter is ObjectFilter.IsHistoricObject)))
+                ContinuousEffectDefOf(Selector.Permanents(c.Filter)), Layer.PT_Modify, source),
+                checkHistoric: c.Filter is ObjectFilter.IsHistoricObject, opponentsTurn: c.Filter is ObjectFilter.InAnotherTurn)))
             .Concat(QuantityCases().Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
                 ContinuousEffectDef.Of(Selector.Source,
                     new LayerPart.PtModify(new PtFormula(c.Quantity, 0))), Layer.PT_Modify, source)))));
 
-    private static int? Attempt(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false)
+    private static int? Attempt(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false, bool opponentsTurn = false)
     {
-        try { return NestedPasses(effect, checkHistoric); }
+        try { return NestedPasses(effect, checkHistoric, opponentsTurn); }
         catch (NotSupportedException) { return null; }
     }
 

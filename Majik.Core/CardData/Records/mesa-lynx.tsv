@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mesa Lynx	hash	bd0db03e4611715a	
+Mesa Lynx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat 2/1
+Mesa Lynx	1	family:conditional-self-static(during;+0/+2;;during turns other than yours;)	During turns other than yours, this creature gets +0/+2.
