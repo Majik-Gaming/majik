@@ -1,0 +1,4 @@
+card	line	proved by	text
+Godtracker of Jund	hash	4b8984163b4ff79b	
+Godtracker of Jund	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Elf Shaman 2/2
+Godtracker of Jund	1	family:triggered(watched-event;Whenever a creature you control with power 5 or greater enters^ you may put a +1/+1 counter on ~.)	Whenever a creature you control with power 5 or greater enters, you may put a +1/+1 counter on this creature.

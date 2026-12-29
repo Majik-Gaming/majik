@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oran-Rief Survivalist	hash	8f0802fea68b1008	
+Oran-Rief Survivalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warrior Ally 1/1
+Oran-Rief Survivalist	1	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on ~.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.

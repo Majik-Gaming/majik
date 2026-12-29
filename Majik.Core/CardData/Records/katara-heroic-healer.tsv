@@ -1,0 +1,5 @@
+card	line	proved by	text
+Katara, Heroic Healer	hash	c7a8d33e32024500	
+Katara, Heroic Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Warrior Ally 2/3
+Katara, Heroic Healer	1	family:combat-keyword(lifelink)	Lifelink
+Katara, Heroic Healer	2	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other creature you control.)	When Katara enters, put a +1/+1 counter on each other creature you control.

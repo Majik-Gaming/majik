@@ -40,15 +40,16 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || ProvedBefore(frame);
             if (!canWrite) return false;
             // CR 201.5: a named source in the condition can supply the instruction's "it".
+            var printed = Render(frame);
             var host = frame.If switch
             {
                 ConditionDef.SourceWasKicked(var linked) => LinkedKickerHost(linked, SelfOfFrame(frame)),
                 ConditionDef.SourceTapState(var source, _) => Host(source.PrintedReference),
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
                 _ when ReturnFromGraveyardRow.ReadsCastX(frame) => HostWithCastX(Host(SelfOfFrame(frame))),
-                _ => Host(SelfOfFrame(frame)),
+                _ => ControlledCreatureGroupCountersRow.HostFor(printed, SelfOfFrame(frame)),
             };
-            return FrameOf(Render(frame), host) == frame;
+            return FrameOf(printed, host) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {

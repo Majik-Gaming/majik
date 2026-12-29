@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rockslide Elemental	hash	5787978ebec0b973	
+Rockslide Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 1/1
+Rockslide Elemental	1	family:combat-keyword(first strike)	First strike
+Rockslide Elemental	2	family:triggered(watched-event;Whenever another creature dies^ you may put a +1/+1 counter on ~.)	Whenever another creature dies, you may put a +1/+1 counter on this creature.

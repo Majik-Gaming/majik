@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kazandu Blademaster	hash	516b71412e6017dc	
+Kazandu Blademaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier Ally 1/1
+Kazandu Blademaster	1	family:combat-keyword(first strike;vigilance)	First strike, vigilance
+Kazandu Blademaster	2	family:triggered(watched-event;Whenever ~ or another Ally you control enters^ you may put a +1/+1 counter on ~.)	Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Archangel of Thune	hash	f3696fa48ff7a391	
+Archangel of Thune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 3/4
+Archangel of Thune	1	family:combat-keyword(flying)	Flying
+Archangel of Thune	2	family:combat-keyword(lifelink)	Lifelink
+Archangel of Thune	3	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on each creature you control.)	Whenever you gain life, put a +1/+1 counter on each creature you control.

@@ -49,6 +49,17 @@ public sealed class ObjectEntersReaderTests
         Render(frame).Should().Be(line);
     }
 
+    [Fact]
+    public void AnOptionalEntryCounterRetainsItsTarget()
+    {
+        const string line = "Whenever another creature you control enters, you may put a +1/+1 counter on target creature.";
+        var frame = Read(line).Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().BeOfType<TriggerDef.ObjectEnters>();
+        frame.Optional.Should().BeTrue();
+        frame.Targets.Should().ContainSingle();
+        Render(frame).Should().Be(line);
+    }
+
     // "You" was added to TriggerPlayer for "you control": the record of combat damage must not take it for any player.
     [Fact]
     public void CombatDamageToYou_IsNotTheEventOfCombatDamageToAPlayer() =>
@@ -77,8 +88,7 @@ public sealed class ObjectEntersReaderTests
     [InlineData("Whenever a creature of the chosen type enters, target creature gets +1/+1 until end of turn.")]
     [InlineData("Whenever a creature you control enters this turn, target creature gets +1/+1 until end of turn.")]
     [InlineData("Whenever a creature you control enters tapped, target creature gets +1/+1 until end of turn.")]
-    // CR 603.5: "you may" is not read.
-    [InlineData("Whenever another creature you control enters, you may put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever another creature you control enters tapped, you may put a +1/+1 counter on target creature.")]
     public void AnEntersLineWithAWordNoRecordCarries_IsRefused(string line) =>
         Read(line).Should().BeNull();
 }

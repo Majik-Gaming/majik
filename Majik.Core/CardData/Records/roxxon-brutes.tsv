@@ -1,0 +1,6 @@
+card	line	proved by	text
+Roxxon Brutes	hash	e6b5d9fbae088f10	
+Roxxon Brutes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Berserker Villain 4/4
+Roxxon Brutes	1	family:combat-keyword(menace)	Menace
+Roxxon Brutes	2	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on target creature.)	Whenever you draw your second card each turn, put a +1/+1 counter on target creature.
+Roxxon Brutes	3	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

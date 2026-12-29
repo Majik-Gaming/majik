@@ -1,0 +1,5 @@
+card	line	proved by	text
+Citizen V, Helmut Zemo	hash	fca0daa490fd3a94	
+Citizen V, Helmut Zemo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Human Noble Villain 2/2
+Citizen V, Helmut Zemo	1	family:combat-keyword(lifelink)	Lifelink
+Citizen V, Helmut Zemo	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on each Villain you control.)	Whenever you gain life, put a +1/+1 counter on each Villain you control.
