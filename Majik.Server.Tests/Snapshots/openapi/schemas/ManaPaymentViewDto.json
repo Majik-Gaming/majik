@@ -68,6 +68,16 @@
         "array"
       ]
     },
+    "preference": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/components/schemas/PaymentPreferenceDto"
+        }
+      ]
+    },
     "proposal": {
       "oneOf": [
         {
