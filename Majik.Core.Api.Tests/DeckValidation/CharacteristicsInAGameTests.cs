@@ -98,7 +98,6 @@ public sealed partial class CharacteristicsInAGameTests
         Majik.Core.Api.Tests.DeckValidation.DeckValidation.Decks
             .SelectMany(Majik.Core.Api.Tests.DeckValidation.DeckValidation.Cards)
             .Concat(Majik.Core.Api.Tests.DeckValidation.DeckValidation.Attributed().Select(a => a.Item1.Card))
-            .Concat(ImplementedCardNames.InlineFallbackNames)
             .Concat(OnlyLineZero)
             .Concat(Majik.Core.Api.Tests.Families.FamilyRegistry.CardsMadeOfFamilies())
             .Concat(Majik.Core.Api.Tests.Families.FamilyCards.WithoutRulesText().Select(c => c.Name))

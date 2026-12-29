@@ -15,7 +15,6 @@ public sealed class DefinitionCatalogTests
     [Theory]
     [InlineData("Walking Ballista", "compiled class")]
     [InlineData("Assaultron Invader", "alias")]
-    [InlineData("Wastes", "inline fallback")]
     public void OtherCompiledRegistrationsAlsoReserveNames(string name, string origin)
     {
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
@@ -27,7 +26,7 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void LegacyJsonRegistrationsAlsoReserveNames()
     {
-        var name = NamedCardFactory.GeneratedJsonCardNames.First(name => !ImplementedCardNames.InlineFallbackNames.Contains(name));
+        var name = NamedCardFactory.GeneratedJsonCardNames.First();
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
         Assert.Contains(name, error.Message);
         Assert.Contains("legacy JSON", error.Message);

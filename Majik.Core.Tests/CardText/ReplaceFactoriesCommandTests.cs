@@ -76,14 +76,6 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
     }
 
     [Fact]
-    public void AnInlineFallbackName_IsRefused()
-    {
-        var card = Fixture(ImplementedCardNames.InlineFallbackNames[0], "ZzMountain");
-
-        Assess([card], claims: []).Single().Reasons.Should().Contain(r => r.Contains("inline fallback"));
-    }
-
-    [Fact]
     public void Apply_WritesTheGeneratorsBytes_RemovesTheCardsFiles_AndASecondRunChangesNothing()
     {
         var card = FactoryWithData("Balduvian Bears", "BalduvianBearsFactory");

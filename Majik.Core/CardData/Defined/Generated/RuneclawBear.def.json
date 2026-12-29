@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "RuneclawBear", "name": "Runeclaw Bear",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+  }}]}
+}

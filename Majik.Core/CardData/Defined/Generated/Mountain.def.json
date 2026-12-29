@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Mountain", "name": "Mountain",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Mountain"], "supertypes": ["Basic"]
+  }}]}
+}

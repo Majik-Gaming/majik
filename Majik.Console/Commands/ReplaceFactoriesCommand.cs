@@ -105,8 +105,6 @@ public static partial class ReplaceFactoriesCommand
     {
         var reasons = new List<string>();
         var file = card.File ?? sources.Declaring(card.TypeName);
-        if (ImplementedCardNames.InlineFallbackNames.Contains(card.Card))
-            reasons.Add("it is an inline fallback name: without the factory it is built with no controller");
 
         GeneratedCard? generated = null;
         var row = EmbeddedCardRepository.Shared.GetByName(card.Card);

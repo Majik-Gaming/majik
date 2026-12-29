@@ -11,10 +11,7 @@ namespace Majik.Core.CardData;
 /// for it (the bulk of the dispatch table — these are wired in by
 /// <c>Majik.Core.SourceGen.NamedCardFactoryGenerator</c>),</item>
 /// <item>the definition pack supplies it, or</item>
-/// <item>it is one of the inline fallbacks hand-listed in
-/// <see cref="NamedCardFactory.Create"/> (basic lands + a few vanilla
-/// test creatures that build a runtime card directly rather than through
-/// a <c>*Factory</c>).</item>
+/// <item>a legacy JSON card definition registers it.</item>
 /// </list>
 ///
 /// This set is computed once and cached. It is the
@@ -29,21 +26,8 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class ImplementedCardNames
 {
-    /// <summary>Inline fallbacks in <see cref="NamedCardFactory.Create"/>
-    /// (basic lands + a few vanilla creatures). These construct a runtime
-    /// card directly instead of dispatching to a <c>*Factory</c>, so they
-    /// are not discoverable by reflecting over <see cref="CardNameAttribute"/>.
-    /// Keep in sync if that inline switch grows.</summary>
-    public static readonly ImmutableArray<string> InlineFallbackNames =
-        ImmutableArray.Create(
-            "Mountain", "Forest", "Plains", "Island", "Swamp", "Wastes",
-            "Grizzly Bears", "Runeclaw Bear", "Hill Giant");
-
     private static readonly Lazy<ImmutableHashSet<string>> _all =
         new(Compute, LazyThreadSafetyMode.ExecutionAndPublication);
-
-    private static readonly Lazy<ImmutableHashSet<string>> _factoryBacked =
-        new(ComputeFactoryBacked, LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>The implemented-name set, computed once and cached.
     /// Case-sensitive (<see cref="StringComparer.Ordinal"/>) to match how
@@ -51,29 +35,18 @@ public static class ImplementedCardNames
     public static ImmutableHashSet<string> All => _all.Value;
 
     /// <summary>
-    /// The subset of <see cref="All"/> that is backed by a real
-    /// <c>[CardName]</c> <c>*Factory</c> class — i.e. <see cref="All"/> MINUS
-    /// the <see cref="InlineFallbackNames"/> (basic lands + the four vanilla
-    /// test creatures, which <c>NamedCardFactory.Create</c> builds inline
-    /// without dispatching to a factory). These are the names whose factory
-    /// can carry bespoke abilities the binder chain does not synthesize, so
-    /// they are the candidates for production routing through their factory.
+    /// Names eligible for registered construction. A factory can carry abilities
+    /// the binder chain does not synthesize.
     /// </summary>
-    public static ImmutableHashSet<string> FactoryBackedNames => _factoryBacked.Value;
+    public static ImmutableHashSet<string> FactoryBackedNames => All;
 
     /// <summary>True when <paramref name="name"/> is backed by a
-    /// <c>[CardName]</c> factory, a data definition or an inline fallback.</summary>
+    /// <c>[CardName]</c> factory or a registered definition.</summary>
     public static bool Contains(string name) =>
         !string.IsNullOrEmpty(name) && _all.Value.Contains(name);
 
-    /// <summary>True when <paramref name="name"/> is backed by a real
-    /// <c>[CardName]</c> <c>*Factory</c> class (i.e. it is in
-    /// <see cref="FactoryBackedNames"/>, not merely an inline fallback).</summary>
-    public static bool HasRealFactory(string name) =>
-        !string.IsNullOrEmpty(name) && _factoryBacked.Value.Contains(name);
-
-    private static ImmutableHashSet<string> ComputeFactoryBacked() =>
-        _all.Value.Except(InlineFallbackNames);
+    /// <summary>True when the card has a registered construction route.</summary>
+    public static bool HasRealFactory(string name) => Contains(name);
 
     private static ImmutableHashSet<string> Compute()
     {
@@ -92,7 +65,6 @@ public static class ImplementedCardNames
                 builder.Add(jsonName);
         }
 
-        foreach (var inline in InlineFallbackNames) builder.Add(inline);
         return builder.ToImmutable();
     }
 }

@@ -713,7 +713,7 @@ public static class AbilityCatalog
     /// <c>tools/catalog.sh --inventory &lt;id&gt;...</c>: for each row id or node id, every card that prints it, the distinct values the
     /// printed lines have where the row has <c>N</c> and <c>{M}</c>, the other lines and sections of each card, each card's record
     /// status and how the card is built today. How a card is built is read from the name routes (a definition, a JSON definition,
-    /// a factory, an inline fallback); a card with none is built from its printed text by a template (instants and sorceries) or by
+    /// a factory); a card with none is built from its printed text by a template (instants and sorceries) or by
     /// binders (the rest), and a card with none of these and no record is not built at all.
     /// </summary>
     public static string Inventory(Result result, IEnumerable<string> ids)
@@ -779,7 +779,6 @@ public static class AbilityCatalog
     {
         if (NamedCardFactory.DefinitionOf(card.Name) is not null) return "definition";
         if (NamedCardFactory.GeneratedJsonCardNames.Contains(card.Name)) return "json definition";
-        if (ImplementedCardNames.InlineFallbackNames.Contains(card.Name)) return "inline";
         if (ImplementedCardNames.HasRealFactory(card.Name)) return "factory";
         if (!hasRecord) return "not at all";
         return IsSpell(card.TypeLine) ? "template" : "binder";
