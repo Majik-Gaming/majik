@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -18,9 +19,22 @@ public abstract partial record QuantityDef
         internal override int OnEntry(ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
             LiveDefinition.Evaluate(Expression, new LiveScope(source, you, source.ActiveEffects));
 
+        internal override bool CanReadForPlayer => LiveDefinition.NeedsNoSource(Expression);
+
+        internal override int For(Players.Player you) =>
+            LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects));
+
+        internal override int ForCast(Players.Player you, Cards.Card spell) =>
+            LiveDefinition.Evaluate(Expression, new LiveScope(null, you, you.Game?.Services.Effects) { ProposedSpell = spell });
+
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
         internal override string? CountedNoun(bool plural) => CardText.Families.CountNoun.Print(Expression, plural, asItResolves: true);
+
+        internal override string? CountValueWords =>
+            Expression is Quantity.GreatestPowerOf { Selector: ZoneSelector selector }
+            && CountNoun.Print(Quantity.Count(selector), plural: true, asItResolves: true) is { } words
+                ? SharedQuantityWords.Greatest + words : null;
 
         // Before the cast: the card is still where it is cast from, and is not counted there (CR 601.2a). A count that reads
         // its source is not known yet.

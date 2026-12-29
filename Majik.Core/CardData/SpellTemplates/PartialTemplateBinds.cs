@@ -67,7 +67,6 @@ public static partial class PartialTemplateBinds
         @"Unholy Heat",
         @"Voltage Surge",
         @"Wildfire Howl",
-        @"Witchstalker Frenzy",
         @"Galvanic Blast",
         @"Lava Dart",
         @"March of Wretched Sorrow",

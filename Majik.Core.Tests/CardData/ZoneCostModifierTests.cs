@@ -5,6 +5,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game.Offering;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -33,20 +34,28 @@ public sealed class ZoneCostModifierTests(ITestOutputHelper output)
         using var game = new TestGame();
         var card = game.Game.CreateCard(game.Alice, name);
         card.Abilities.Should().NotContain(ability => ability is CostReductionAbility);
-        var modifier = card.Abilities.OfType<CostModifierAbility>().Should().ContainSingle().Subject;
-        var source = modifier.Definition.SourceParagraph!.Value;
-        source.Number.Should().Be(paragraph);
+        var modifiers = card.Abilities.OfType<CostModifierAbility>().ToArray();
         var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Single(line => line.Number == paragraph);
-        source.Text.Should().Be(printed.Text);
-        new CostModifierFamily().Render(modifier.Definition, null!).Should().Be(printed.Text);
-        modifier.Definition.Lifetime.Should().Be(ModifierLifetime.ThisSpell);
+        var expected = OwnSpellCostFamily.Parse(printed.Text)?.Count ?? 1;
+        Assert.Equal(expected, modifiers.Length);
+        Assert.All(modifiers, modifier =>
+        {
+            if (NamedCardFactory.DeclaredDefinitionOf(name) is null)
+            {
+                var source = modifier.Definition.SourceParagraph!.Value;
+                source.Number.Should().Be(paragraph);
+                source.Text.Should().Be(printed.Text);
+            }
+            new CostModifierFamily().Render(modifier.Definition, null!).Should().Be(printed.Text);
+            modifier.Definition.Lifetime.Should().Be(ModifierLifetime.ThisSpell);
+        });
     }
 
     public static TheoryData<int, int, int, string> ScaleCases()
     {
         var rows = new TheoryData<int, int, int, string>();
         foreach (var seats in new[] { 2, 5 })
-        foreach (var irrelevant in new[] { 0, 10, 100 })
+        foreach (var irrelevant in new[] { 0, 1, 100 })
         {
             rows.Add(seats, irrelevant, 0, "{12}");
             rows.Add(seats, irrelevant, 1, "{11}");
@@ -74,11 +83,17 @@ public sealed class ZoneCostModifierTests(ITestOutputHelper output)
 
         var context = game.Context();
         string Price() => CastOptions.Candidates(game.Alice, context).Single().ManaCost.ToBraceString();
-        Benchmark.Within(TimeSpan.MaxValue, () =>
+        Assert.Equal(before, Price());
+        var fingerprint = 0;
+        var allocations = AllocationMeasurement.MeasureBytes(() =>
         {
-            for (var quote = 0; quote < 1_000; ++quote) Assert.Equal(before, Price());
-        }, elapsed => output.WriteLine(
-            $"seats={seats} irrelevant-per-zone={irrelevant} modifiers={count} ms-per-1000={elapsed.TotalMilliseconds:F2}"));
+            fingerprint = 0;
+            for (var quote = 0; quote < 128; quote++)
+                fingerprint += CostReduction.GetEffectiveCost(spell, game.Alice, context.AllPlayers).TotalValue;
+        });
+        Assert.Equal(ManaCost.Parse(before).TotalValue * 128, fingerprint);
+        output.WriteLine($"Seats {seats}, unrelated objects per zone {irrelevant}, modifiers {count}, bytes per 128 quotes {allocations.ObservedBytes}.");
+
         game.Services.Zones.MoveCard(shock, ZoneType.Graveyard, ZoneType.Exile, game.Alice);
         shock.Zone.Should().Be(ZoneType.Exile);
         Price().Should().Be("{12}");

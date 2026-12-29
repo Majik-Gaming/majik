@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drag to the Underworld	hash	081a003140d813db	
+Drag to the Underworld	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Drag to the Underworld	1	family:own-spell-cost(This spell costs {X} less to cast^ where X is your devotion to black.)	This spell costs {X} less to cast, where X is your devotion to black.
+Drag to the Underworld	2	family:destroy-target(creature)	Destroy target creature.

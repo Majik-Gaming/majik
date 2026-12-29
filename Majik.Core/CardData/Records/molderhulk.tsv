@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molderhulk	hash	640fd1e81e3f940f	
+Molderhulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{B}{G} Creature — Fungus Zombie 6/6
+Molderhulk	1	family:own-spell-cost(Undergrowth — This spell costs {1} less to cast for each creature card in your graveyard.)	Undergrowth — This spell costs {1} less to cast for each creature card in your graveyard.
+Molderhulk	2	family:triggered(watched-event;When ~ enters^ return target land card from your graveyard to the battlefield.)	When this creature enters, return target land card from your graveyard to the battlefield.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wrath of the Bloodmane	hash	3fcf4ab624539c41	
+Wrath of the Bloodmane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Wrath of the Bloodmane	1	family:own-spell-cost(This spell costs {1} less to cast if you control a legendary creature.)	This spell costs {1} less to cast if you control a legendary creature.
+Wrath of the Bloodmane	2	family:targeted-damage(spell;4;creature-or-planeswalker)	Wrath of the Bloodmane deals 4 damage to target creature or planeswalker.

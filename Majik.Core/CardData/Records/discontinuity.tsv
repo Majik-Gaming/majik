@@ -1,0 +1,5 @@
+card	line	proved by	text
+Discontinuity	hash	38d6fdb24c77117b	
+Discontinuity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U}{U} Instant
+Discontinuity	1	family:own-spell-cost(During your turn^ this spell costs {2}{U}{U} less to cast.)	During your turn, this spell costs {2}{U}{U} less to cast.
+Discontinuity	2	family:spell-instruction(end-turn;end the turn)	End the turn.

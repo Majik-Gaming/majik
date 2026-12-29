@@ -1,0 +1,6 @@
+card	line	proved by	text
+Oakhame Adversary	hash	b75ead7c8e926e7c	
+Oakhame Adversary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Warrior 2/3
+Oakhame Adversary	1	family:own-spell-cost(This spell costs {2} less to cast if an opponent controls a green permanent.)	This spell costs {2} less to cast if an opponent controls a green permanent.
+Oakhame Adversary	2	family:combat-keyword(deathtouch)	Deathtouch
+Oakhame Adversary	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

@@ -57,8 +57,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Geistlight Snare")]
 public static class GeistlightSnareFactory
 {
-    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
-        "This spell costs {1} less to cast if you control a Spirit. It also costs {1} less to cast if you control an enchantment.");
+    private const string CostParagraph =
+        "This spell costs {1} less to cast if you control a Spirit. It also costs {1} less to cast if you control an enchantment.";
+    private static readonly Seq<Majik.Core.Layers.AbilityDef> Reductions = OwnSpellCostFamily.Parse(CostParagraph)!.Value;
 
     public const string CardName = "Geistlight Snare";
     public const string Slug = "geistlight-snare";
@@ -82,7 +83,11 @@ public static class GeistlightSnareFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Instant)CardDefinitionFactory.Build(definition, owner);
 
-        CostModifierFamily.Materialize(card, Reduction);
+        foreach (var reduction in Reductions)
+            CostModifierFamily.Materialize(card, (CostModifierDef)reduction with
+            {
+                SourceParagraph = new FaceParagraph(1, CostParagraph),
+            });
 
         return card;
     }

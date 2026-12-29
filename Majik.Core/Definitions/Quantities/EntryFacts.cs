@@ -3,19 +3,26 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
 public abstract partial record QuantityDef
 {
-    internal enum TurnFact { CreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast }
+    internal enum TurnFact
+    {
+        CreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
+        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast,
+    }
 
     /// <summary>Read only the existing turn record (CR 700.4, 601.2i, 119.3). Life gained is <see cref="LifeGainedThisTurn"/>;
     /// attackers are <see cref="ConditionDef.YouAttackedWithAtLeast"/>.</summary>
     internal sealed record TurnCount(TurnFact Fact, SpellColors OtherColor = SpellColors.None) : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => Count(context.Controller, context.SourceCard?.Ref);
+        internal override bool CanReadForPlayer => true;
+        internal override ObjectFilter AtLeastForPlayer(int minimum) => new ObjectFilter.LivePlayerCountAtLeast(this, minimum);
         internal override int For(Player you) => Count(you, null);
         internal override int OnSource(Permanent source, Player you) => Count(you, source.Ref);
 
@@ -26,6 +33,12 @@ public abstract partial record QuantityDef
             return Fact switch
             {
                 TurnFact.CreatureDeaths => turn.CreaturesDiedThisTurn,
+                TurnFact.Attackers => turn.DistinctCreaturesDeclaredAsAttackers(),
+                TurnFact.YourAttackers => turn.CreaturesDeclaredAsAttackersBy(you),
+                TurnFact.CardsDrawn => turn.CardsDrawnByPlayer(you),
+                TurnFact.CardsDiscarded => turn.DiscardsByPlayer(you),
+                TurnFact.InstantOrSorcerySpellsCast => turn.InstantOrSorcerySpellsCastByPlayer(you),
+                TurnFact.NoncreatureSpellsCast => turn.NoncreatureSpellsCastByPlayer(you),
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
                 TurnFact.OpponentLifeLost => game.Players.Where(p => game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
                 TurnFact.SpellsCast when OtherColor != SpellColors.None => turn.SpellsCast.Count(
@@ -40,6 +53,12 @@ public abstract partial record QuantityDef
         {
             TurnFact.CreatureDeaths => plural ? "creatures that died this turn" : "creature that died this turn",
             TurnFact.OtherSpellsCast => plural ? "other spells cast this turn" : "other spell cast this turn",
+            TurnFact.Attackers => plural ? "creatures that attacked this turn" : "creature that attacked this turn",
+            TurnFact.YourAttackers => plural ? "creatures you attacked with this turn" : "creature you attacked with this turn",
+            TurnFact.CardsDrawn => plural ? "cards you've drawn this turn" : "card you've drawn this turn",
+            TurnFact.CardsDiscarded => plural ? "cards you've cycled or discarded this turn" : "card you've cycled or discarded this turn",
+            TurnFact.InstantOrSorcerySpellsCast => plural ? "instant and sorcery spells you've cast this turn"
+                : "instant and sorcery spell you've cast this turn",
             _ => null,
         };
 

@@ -15,6 +15,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.Core.Payments;
+using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -143,6 +144,22 @@ public class HagraMaulingFactoryTests
 
         var cost = CostReduction.GetEffectiveCost(card, _alice, new[] { _alice, _bob });
         cost.Generic.Should().Be(1, "a nonbasic land is not a basic land (CR 205.4a)");
+    }
+
+    [Fact]
+    public void HagraMauling_QuotesFromTheLiveRoster()
+    {
+        using var game = new TestGame(carol: new());
+        var card = game.Place(game.Alice, "Hagra Mauling", ZoneType.Hand);
+        game.Place(game.Alice, "Swamp");
+        game.Place(game.Bob, "Island");
+        game.Place(game.Carol, HagraBroodpitFactory.Create(game.Carol));
+
+        CostReduction.GetEffectiveCost(card, game.Alice).Should().Be(ManaCost.Parse("{1}{B}{B}"));
+
+        game.Place(game.Carol, "Forest");
+
+        CostReduction.GetEffectiveCost(card, game.Alice).Should().Be(ManaCost.Parse("{2}{B}{B}"));
     }
 
     [Fact]
