@@ -1720,6 +1720,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             units, abilityOptions)
         {
             SourceIsToken = StateSnapshotter.IsVisibleToken(request.Source, _player),
+            Preference = request.Preference is { } preference
+                ? new PaymentPreferenceDto(preference.Measure.ToString(), preference.Color?.ToString(), preference.AtLeast,
+                    preference.AtMost, preference.Proposed, preference.Best)
+                    { Amounts = preference.Amounts?.Select(amount => amount.ToBraceString()).ToList() }
+                : null,
             FloatingChoice = request.FloatingChoice is { } choice
                 ? new FloatingManaChoiceDto(
                     choice.Units.Select(u => keys[u]).ToList(),

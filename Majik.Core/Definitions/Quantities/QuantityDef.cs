@@ -49,6 +49,9 @@ public abstract partial record QuantityDef : IDefinitionData
 
     internal virtual bool NeedsCastValues => false;
 
+    // CR 601.2h. A quantity may read how the cost was paid.
+    internal virtual Payments.PaymentPreference? PaymentWish => null;
+
     /// <summary>A division sets its total at announcement (CR 601.2d). Null for quantities available only at resolution.</summary>
     internal virtual DamageDivisionSpec? DivideAtAnnouncement(int targetSlot) => null;
 
