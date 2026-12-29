@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
 using Majik.Core.Services;

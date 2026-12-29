@@ -9,6 +9,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Events;
@@ -103,6 +104,27 @@ public sealed class TokensTogetherInAGameTests
         var batch = created[0].Simultaneous;
         batch.Should().NotBeNull();
         created.Should().OnlyContain(move => ReferenceEquals(move.Simultaneous, batch));
+    }
+
+    [Fact]
+    public async Task BotForecastUsesTheXAnnouncedForFarmerCottonsWholeCreation()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Parallel Lives");
+        var farmer = game.Place(game.Alice, "Farmer Cotton", ZoneType.Hand);
+        game.AddMana(game.Alice, "2GW");
+        game.Script(game.Alice).QueueX(2);
+        var forecasts = new List<double?>();
+        game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(firing =>
+        {
+            if (ReferenceEquals(firing.Ability.Source, farmer))
+                forecasts.Add(TokenTriggerValue.Of(firing.Ability));
+        });
+
+        (await game.CastAsync(game.Alice, farmer)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        forecasts.Should().Equal(12);
     }
 
     [Theory]

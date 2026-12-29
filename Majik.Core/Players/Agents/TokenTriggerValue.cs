@@ -30,7 +30,8 @@ public static class TokenTriggerValue
             // CR 603.10a, 608.2h: forecast the dying object's current characteristics and the visible graveyard.
             if (frame.Effect is EffectDef.CreateTokensTogether together)
             {
-                points += MixedPoints(together, source, you);
+                var aboutToDie = ResolutionContext.For(you, agent: null, game: null, chosenTargets: null, source: source);
+                points += MixedPoints(together, new EffectContext(aboutToDie, source), source);
                 continue;
             }
             if (frame.Effect is not EffectDef.CreateCreatureTokens tokens || !CreatureTokenEffectFamily.IsDeathCount(tokens.Count))
@@ -92,14 +93,14 @@ public static class TokenTriggerValue
         return total;
     }
 
-    private static double MixedPoints(EffectDef.CreateTokensTogether together, Permanent? leaving, Player creator)
+    private static double MixedPoints(EffectDef.CreateTokensTogether together, EffectContext context, Permanent? leaving)
     {
         TokenCreationIntent? proposed = null;
-        Func<QuantityDef, int> evaluate = quantity => quantity.For(creator);
+        Func<QuantityDef, int> evaluate = quantity => quantity.Evaluate(context);
         foreach (var effect in together.Parts)
         {
             if (effect.CreationPart(evaluate) is not { } part) continue;
-            proposed = proposed is null ? new(creator, part.Spec, part.Count)
+            proposed = proposed is null ? new(context.Controller, part.Spec, part.Count)
                 : proposed with { Additional = proposed.Additional.Add(part) };
         }
         return proposed is null ? 0 : Points(Forecast(proposed, leaving));
@@ -123,7 +124,18 @@ public static class TokenTriggerValue
     {
         if (trigger is not TriggeredAbility firing) return null;
         var effect = firing.DefinedEffect ?? (firing.Program as TriggerProgram.ChapterProgram)?.Chapter.Effect;
-        if (effect is EffectDef.CreateTokensTogether together) return MixedPoints(together, null, firing.Controller);
+        if (effect is EffectDef.CreateTokensTogether together)
+        {
+            var source = firing.Source as ICard;
+            var context = ResolutionContext.For(firing.Controller, agent: null, game: null, chosenTargets: null,
+                source: source as Permanent, chosenX: firing.Firing.CastX, sourceCard: source) with
+            {
+                SourceObject = firing.SourceObject,
+                TriggeringAmount = firing.TriggeringAmount,
+                TriggeringCastManaSpent = firing.TriggeringCastManaSpent,
+            };
+            return MixedPoints(together, new EffectContext(context, source), leaving: null);
+        }
         if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
         if (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn)
             return tokens.Count.For(firing.Controller);
