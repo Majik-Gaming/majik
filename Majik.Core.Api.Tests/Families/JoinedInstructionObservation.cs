@@ -95,18 +95,20 @@ internal sealed partial class JoinedInstructionObservation
         return seats.Skip(start).Concat(seats.Take(start)).Where(seat => seat != you && seat.IsInGame);
     }
 
-    internal (int Life, int Draws) SeatDelta(TestGame game, Player you, Player seat, Player target)
+    internal (int Life, int Draws, int Damage) SeatDelta(TestGame game, Player you, Player seat, Player target)
     {
         var life = 0;
         var draws = 0;
+        var damage = 0;
         foreach (var part in _parts)
         {
             if (!Players(game, you, target, part.Who).Contains(seat)) continue;
             if (part.Kind == "gain") life += part.Count;
             if (part.Kind is "lose" or "damage") life -= part.Count;
+            if (part.Kind == "damage") damage += part.Count;
             if (part.Kind == "draw") draws += part.Count;
         }
-        return (life, draws);
+        return (life, draws, damage);
     }
 
     internal Action Watch(TestGame game, Player you, Permanent source, object? target)
