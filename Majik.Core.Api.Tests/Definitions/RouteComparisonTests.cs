@@ -64,6 +64,7 @@ public sealed class RouteComparisonTests
     [InlineData("Tinker's Tote")]
     [InlineData("Bloodrage Vampire")]
     [InlineData("Glistener Elf")]
+    [InlineData("Pale Recluse")]
     public async Task ADefinitionWithoutOneOfItsAbilities_IsReported(string card)
     {
         var own = Own(card);

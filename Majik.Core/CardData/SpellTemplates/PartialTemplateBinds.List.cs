@@ -1052,7 +1052,6 @@ public static partial class PartialTemplateBinds
         @"Morgue Burst",
         @"Morsel Theft",
         @"Mourner's Surprise",
-        @"Muddle the Mixture",
         @"Multiple Choice",
         @"Murderous Spoils",
         @"Mutiny",

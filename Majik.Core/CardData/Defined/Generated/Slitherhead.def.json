@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Slitherhead", "name": "Slitherhead",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/G}", "types": ["Creature"], "subtypes": ["Plant", "Zombie"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{0}"}]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TimberlandAncient", "name": "Timberland Ancient",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Forest"}]
+      }
+    ]
+  }]}
+}

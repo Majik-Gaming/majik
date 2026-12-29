@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HuntingTriad", "name": "Hunting Triad",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery", "Kindred"], "subtypes": ["Elf"]},
+    "abilities": [{"$type": "ZoneKeywordDef",
+      "marker": {"name": "Reinforce", "value": 3},
+      "parameter": "3—{3}{G}"
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Elf", "Warrior"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TerrusWurm", "name": "Terrus Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Wurm"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{6}{B}"}]
+  }]}
+}

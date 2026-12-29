@@ -221,6 +221,25 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 
     private static readonly string[] Decoys = ["Grizzly Bears", "Darksteel Citadel", "Forest", "Ornithopter", "Island"];
 
+    [Fact]
+    [Majik.Core.Api.Tests.Families.SecondEffects.SecondEffectCase]
+    public async Task EmbalmStopsBeingOfferedWhenTheCardIsExiled()
+    {
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, "Anointer Priest", ZoneType.Graveyard);
+        var ability = ZoneKeywords.AbilityOf(source, ZoneKeywords.Embalm)!;
+        game.AddMana(game.Alice, "3W");
+        Offered().Should().BeTrue();
+
+        await game.EnterAsync(game.Bob, "Rest in Peace");
+        await game.ResolveAsync();
+        source.Zone.Should().Be(ZoneType.Exile);
+        Offered().Should().BeFalse();
+
+        bool Offered() => PriorityLegalActions.Build(game.Context(game.Alice)).ActivatableAbilities
+            .Any(offer => offer.AbilityId == ability.Id);
+    }
+
     internal static async Task Play(CardEntity row, PrintedKeyword keyword, bool threeSeats = false)
     {
         var family = ZoneKeywords.Family(keyword.Name)!;
@@ -304,7 +323,13 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
             _ => Regex.IsMatch(row.OracleText ?? "", @"(^|\n)Madness\b") ? ZoneType.Exile : ZoneType.Graveyard,
         };
         card.Zone.Should().Be(paidWith, because);
-        cycled.Should().HaveCount(family.Name is ZoneKeywords.Cycling or ZoneKeywords.Typecycling ? 1 : 0, because);
+        if (family.Name is ZoneKeywords.Cycling or ZoneKeywords.Typecycling)
+        {
+            var published = cycled.Should().ContainSingle(because).Which;
+            published.Card.Should().BeSameAs(card);
+            published.Player.Should().BeSameAs(alice);
+        }
+        else cycled.Should().BeEmpty(because);
 
         if (!bare)
         {

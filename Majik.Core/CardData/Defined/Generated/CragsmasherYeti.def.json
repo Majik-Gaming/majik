@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CragsmasherYeti", "name": "Cragsmasher Yeti",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Yeti"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Mountain"}]
+      },
+      {"$type": "Keyword", "name": "Backup", "value": 2},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 2, "abilities": [{"$type": "Keyword", "name": "Trample"}]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

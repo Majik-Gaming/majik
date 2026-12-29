@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DregscapeZombie", "name": "Dregscape Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{B}"}]
+  }]}
+}

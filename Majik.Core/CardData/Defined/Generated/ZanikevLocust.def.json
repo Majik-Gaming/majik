@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ZanikevLocust", "name": "Zanikev Locust",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{2}{B}{B}"}
+    ]
+  }]}
+}
