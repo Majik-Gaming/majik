@@ -42,6 +42,18 @@ public abstract partial record CostDef
         internal ICost BindForReturn(CostContext context, ReturnedUnder under) =>
             new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}", context.Card, Group, under) { Resolving = true };
 
+        internal override string? RequiredCastWords() => Group is null ? $"sacrifice {Noun}" : null;
+
+        internal override IAdditionalCost BindLegacyAdditionalCost(Events.IEventBus? bus) => Noun switch
+        {
+            "a creature" => new SacrificeACreatureAdditionalCost(bus),
+            "an artifact" => new SacrificeAnArtifactAdditionalCost(bus),
+            "a land" => new SacrificeALandAdditionalCost(bus),
+            "a Goblin" or "a goblin" => new SacrificeAGoblinAdditionalCost(bus),
+            "an artifact or creature" => new SacrificeAnArtifactOrCreatureAdditionalCost(bus),
+            _ => AsAdditionalCost(),
+        };
+
         internal override IAdditionalCost AsAdditionalCost() =>
             Group is null ? new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}") : base.AsAdditionalCost();
     }

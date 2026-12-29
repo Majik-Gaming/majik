@@ -25,6 +25,12 @@ public abstract partial record CostDef : IDefinitionData
     internal virtual IAdditionalCost AsAdditionalCost() =>
         throw new NotSupportedException($"{GetType().Name} is no part of a supported cast cost (CR 118.8).");
 
+    /// <summary>The required cast clause for this part, or null when its words have no reader.</summary>
+    internal virtual string? RequiredCastWords() => null;
+
+    // A legacy binder may still read what its concrete cost paid.
+    internal virtual IAdditionalCost BindLegacyAdditionalCost(Events.IEventBus? bus) => AsAdditionalCost();
+
     /// <summary>What paying this takes from a bot for good, in <see cref="Players.Agents.SacrificeTradePolicy.Value"/> points.
     /// Zero for mana and tapping, and for a sacrifice of a choice, which is valued on the board by its eligible permanents.</summary>
     internal virtual int PointsGivenUp(Cards.Permanent source) => 0;

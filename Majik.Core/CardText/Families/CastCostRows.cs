@@ -1,5 +1,4 @@
 using System.Globalization;
-using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
@@ -93,37 +92,7 @@ internal static class CastCostRows
 
     internal static string CountWord(int count) => count == 1 ? "a" : CostDef.TapPermanents.CountWords[count - 1];
 
-    internal static string? Print(CostDef cost) => cost switch
-    {
-        CostDef.Sacrifice { Group: null } sacrifice => $"sacrifice {sacrifice.Noun}",
-        CostDef.Discard { Group: null, Filter: null, Count: <= 10 } discard =>
-            discard.Count == 1 ? "discard a card" : $"discard {CountWord(discard.Count)} cards",
-        CostDef.Discard { Group: null, Count: 1 } discard when discard.Filter == ObjectFilter.Is(CardType.Land) => "discard a land card",
-        CostDef.Discard { Group: null, Count: 1 } discard when discard.Filter == ObjectFilter.Is(CardType.Creature) => "discard a creature card",
-        CostDef.TapPermanents { ExcludeSource: false, ChoosesX: false, PowerCounts: false } tap => $"tap {tap.Object}",
-        CostDef.ReturnPermanents returned => $"return {returned.Object}",
-        CostDef.ExileGraveyardCards { Type: null or CardType.Creature, Count: >= 1 and <= 10 } exile =>
-            $"exile {exile.Noun} from your graveyard",
-        CostDef.PutCounters
-        {
-            Recipient: CounterRecipient.ControlledCreature, Count: 1,
-            PrintedReference: "a creature you control",
-        } put when put.Counter == CounterType.MinusOneMinusOne => "put a -1/-1 counter on a creature you control",
-        CostDef.Life { Amount: > 0 } life => $"pay {DefinitionLiterals.Number(life.Amount)} life",
-        _ => null,
-    };
-
-    // The legacy binders still read payment results from some of the old cost types.
-    internal static IAdditionalCost BindLegacy(CostDef cost, Events.IEventBus? bus) => cost switch
-    {
-        CostDef.Sacrifice { Noun: "a creature" } => new SacrificeACreatureAdditionalCost(bus),
-        CostDef.Sacrifice { Noun: "an artifact" } => new SacrificeAnArtifactAdditionalCost(bus),
-        CostDef.Sacrifice { Noun: "a land" } => new SacrificeALandAdditionalCost(bus),
-        CostDef.Sacrifice { Noun: "a Goblin" or "a goblin" } => new SacrificeAGoblinAdditionalCost(bus),
-        CostDef.Sacrifice { Noun: "an artifact or creature" } => new SacrificeAnArtifactOrCreatureAdditionalCost(bus),
-        CostDef.TapPermanents { Count: 3, Noun: "white creatures" } => new TapWhiteCreaturesAdditionalCost(3),
-        _ => cost.AsAdditionalCost(),
-    };
+    internal static string? Print(CostDef cost) => cost.RequiredCastWords();
 
     internal static string UpperFirst(string words) => char.ToUpperInvariant(words[0]) + words[1..];
 }

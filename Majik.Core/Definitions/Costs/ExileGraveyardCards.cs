@@ -14,6 +14,9 @@ public abstract partial record CostDef
             + (Type is { } type ? $"{type.ToString().ToLowerInvariant()} " : "")
             + (Count == 1 ? "card" : "cards");
 
+        internal override string? RequiredCastWords() =>
+            Count is >= 1 and <= 10 && Type is null or CardType.Creature ? $"exile {Noun} from your graveyard" : null;
+
         internal override ICost Bind(CostContext context) =>
             throw new NotSupportedException("This is a cast cost.");
 

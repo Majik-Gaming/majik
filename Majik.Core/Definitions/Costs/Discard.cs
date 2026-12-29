@@ -34,6 +34,15 @@ public abstract partial record CostDef
                 ? Count == 1 ? new DiscardACardCost() : new DiscardCardsCost(Count)
                 : new DiscardFilteredCost(Filter ?? ObjectFilter.Any, Count, source: context.Card, group: Group);
 
+        internal override string? RequiredCastWords() => (Count, Filter, Group) switch
+        {
+            (1, null, null) => "discard a card",
+            (>= 2 and <= 10, null, null) => $"discard {CardText.Families.CastCostRows.CountWord(Count)} cards",
+            (1, _, null) when Filter == ObjectFilter.Is(Cards.Types.CardType.Land) => "discard a land card",
+            (1, _, null) when Filter == ObjectFilter.Is(Cards.Types.CardType.Creature) => "discard a creature card",
+            _ => null,
+        };
+
         internal override IAdditionalCost AsAdditionalCost() =>
             (Count, Filter, Group) switch
         {

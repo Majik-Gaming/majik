@@ -111,7 +111,7 @@ public static class AdditionalCostSentence
     private static IAdditionalCost? Single(string text, IEventBus? eventBus)
     {
         if (CastCostRows.ReadPart(text) is { } printed)
-            return CastCostRows.BindLegacy(printed, eventBus);
+            return printed.BindLegacyAdditionalCost(eventBus);
         foreach (var (wording, build) in Forms)
         {
             var m = wording.Match(text);

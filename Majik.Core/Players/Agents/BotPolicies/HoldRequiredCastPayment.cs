@@ -2,7 +2,6 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -64,24 +63,10 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
 
         // The existing sacrifice judge values material sacrificed and protects a needed blocker.
         // Compare known draw and counter effects with the other material paid here.
-        var gain = definition.Effect switch
-        {
-            EffectDef.Draw { Count: QuantityDef.Fixed draw } => draw.Value > self.Zones.Library.Count
-                ? 0 : draw.Value * CreatureSacrificeActivationPolicy.PointsPerCard,
-            EffectDef.CounterSpell => CounterValue(game, card, definition),
-            _ => (int?)null,
-        };
-        return gain is { } known && known < price;
+        return definition.Effect?.CastPaymentValue(game, card, definition) is { } gain && gain < price;
     }
 
     private static int CardGivenUp(Player self, ICard card) =>
         DiscardCostPolicy.IsSurplusLand(self, card) ? 1 : CreatureSacrificeActivationPolicy.PointsPerCard;
 
-    private static int CounterValue(GameContext game, ICard card, SpellDefinition spell)
-    {
-        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
-        return spell.TargetRequests.SelectMany(request => TargetEvaluator.Candidates(request.Spec, game, chooser))
-            .OfType<Spells.ISpell>().Where(target => target.Controller != game.Self && target.Card is not null)
-            .Select(target => SacrificeTradePolicy.CardValue(target.Card) + 2).DefaultIfEmpty().Max();
-    }
 }

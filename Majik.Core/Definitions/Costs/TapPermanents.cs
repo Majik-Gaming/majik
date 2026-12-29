@@ -93,6 +93,12 @@ public abstract partial record CostDef
                 PowerCountsFor = PowerCounts ? context.Card as Permanent : null,
             };
 
+        internal override string? RequiredCastWords() =>
+            !ExcludeSource && !ChoosesX && !PowerCounts ? $"tap {Object}" : null;
+
+        internal override IAdditionalCost BindLegacyAdditionalCost(Events.IEventBus? bus) =>
+            Count == 3 && Noun == "white creatures" ? new TapWhiteCreaturesAdditionalCost(3) : AsAdditionalCost();
+
         internal override IAdditionalCost AsAdditionalCost() => ExcludeSource || ChoosesX
             ? base.AsAdditionalCost()
             : new TapUntappedPermanentsAdditionalCost(Count, Object[..^" you control".Length], PermanentNoun.Parse(Noun)!.Matches);
