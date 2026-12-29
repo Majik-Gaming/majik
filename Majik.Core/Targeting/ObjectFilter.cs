@@ -31,6 +31,34 @@ public abstract record ObjectFilter
     /// <param name="now">Its characteristics in the view.</param>
     public abstract bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now);
 
+    internal bool MatchesCurrent(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+        obj is { FaceDown: true, Zone: ZoneType.Exile }
+            ? MatchesFaceDownExile((scope, obj, now), static (filter, state) =>
+                filter.Matches(state.scope, state.obj, state.now))
+            : Matches(scope, obj, now);
+
+    // CR 406.3a: a test of a missing characteristic gives no answer. Ownership and other facts
+    // about the object still answer, including in compound filters.
+    internal bool MatchesFaceDownExile<T>(T state, Func<ObjectFilter, T, bool> matches) =>
+        ReadFaceDownExile(state, matches) is true;
+
+    private bool? ReadFaceDownExile<T>(T state, Func<ObjectFilter, T, bool> matches)
+    {
+        switch (this)
+        {
+            case And(var left, var right):
+                var first = left.ReadFaceDownExile(state, matches);
+                return first is false ? false : first & right.ReadFaceDownExile(state, matches);
+            case Or(var left, var right):
+                var either = left.ReadFaceDownExile(state, matches);
+                return either is true ? true : either | right.ReadFaceDownExile(state, matches);
+            case Not(var inner):
+                return !inner.ReadFaceDownExile(state, matches);
+            default:
+                return (Reads & ~CharacteristicSet.Controller) == 0 ? matches(this, state) : null;
+        }
+    }
+
     /// <summary>The characteristics of <c>now</c> the answer depends on: with every one of
     /// them the same, the answer is the same. <see cref="LayerEngine"/> uses it to know that
     /// an effect which changes none of them cannot change what this filter picks (CR 613.8a).

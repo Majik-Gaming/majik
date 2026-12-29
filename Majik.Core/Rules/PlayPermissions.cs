@@ -260,7 +260,8 @@ public static class PlayPermissions
     {
         foreach (var card in players.SelectMany(p => p.Zones.Exile.GetCards()).ToList())
         {
-            if (card is not Card concrete || !CanBeSomeSpell(concrete)) continue;
+            if (card is not Card concrete || !ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, player)
+                || !CanBeSomeSpell(concrete)) continue;
             if (ExileWay(concrete, player) is { } way) yield return way;
         }
     }
