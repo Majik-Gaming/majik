@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sensory Deprivation	hash	523d73f21f91b486	
+Sensory Deprivation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Sensory Deprivation	1	family:enchant-creature(creature)	Enchant creature
+Sensory Deprivation	2	family:static-bonus(enchanted -3/-0)	Enchanted creature gets -3/-0.

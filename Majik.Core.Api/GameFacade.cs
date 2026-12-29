@@ -1072,7 +1072,8 @@ public sealed partial class GameFacade : IDisposable
     /// seat closes (all seats when the game ends), and the
     /// <see cref="PlayerLostEvent"/> is published then. The returned task
     /// completes after their departure and its immediate returns. The game can retire an
-    /// entry, priority, combat or announcement prompt and ask again with current choices.</para>
+    /// open prompt and ask again with current choices after the task completes.
+    /// Use <see cref="SubscribePrompts"/> to receive the new prompt before answering.</para>
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="playerId"/> is not a seat of this game.</exception>
     public async Task ConcedeAsync(Guid playerId)

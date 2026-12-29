@@ -41,6 +41,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         if (CreatureAuraEnchantGame.Selects(row)) return CreatureAuraEnchantGame.Play(row);
         if (AttackedPlayerRewardsInAGameTests.Selects(row)) return AttackedPlayerRewardsInAGameTests.PlayEnchantLine(name);
         if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
+        if (ReanimationAuraCardGames.Selects(row)) return ReanimationAuraCardGames.PlayEnchantLine(name);
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
         throw new InvalidOperationException($"No enchant game targets what {name} enchants.");
@@ -51,6 +52,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     internal static bool Selects(CardEntity card) => CreatureAuraEnchantGame.Selects(card)
         || AttackedPlayerRewardsInAGameTests.Selects(card)
         || ControllerAuraCardsInAGameTests.Selects(card)
+        || ReanimationAuraCardGames.Selects(card)
         || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card);
 

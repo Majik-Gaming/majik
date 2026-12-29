@@ -1,0 +1,6 @@
+card	line	proved by	text
+Torpor Dust	hash	d2ec04b7c90c5bf2	
+Torpor Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/B} Enchantment — Aura
+Torpor Dust	1	family:flash(this)	Flash
+Torpor Dust	2	family:enchant-creature(creature)	Enchant creature
+Torpor Dust	3	family:static-bonus(enchanted -3/-0)	Enchanted creature gets -3/-0.

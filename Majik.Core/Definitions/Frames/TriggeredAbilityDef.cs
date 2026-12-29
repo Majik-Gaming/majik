@@ -681,7 +681,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
             && (TriggerProduct.AmountNeeds(effect, targets) & TriggerOffer.SpellManaValueAmount) == TriggerOffer.SpellManaValueAmount)
             throw new ArgumentException("A cast trigger cannot capture both its target count and its mana value.", nameof(when));
-        DefinitionTargets.RefuseRuntimeBound(targets);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect);
         When = when;
         Targets = targets;
         Effect = effect;
