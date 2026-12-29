@@ -1,0 +1,5 @@
+card	line	proved by	text
+Launch Party	hash	3d5c82c16f9e18a6	
+Launch Party	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Launch Party	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Launch Party	2	family:target-controller-spell(loses-life;destroy target creature. Its controller loses 2 life)	Destroy target creature. Its controller loses 2 life.

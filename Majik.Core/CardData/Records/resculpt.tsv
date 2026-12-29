@@ -1,0 +1,4 @@
+card	line	proved by	text
+Resculpt	hash	e3004a8bb888eccc	
+Resculpt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Resculpt	1	family:target-controller-spell(creature-tokens;exile target artifact or creature. Its controller creates a 4/4 blue and red Elemental creature token)	Exile target artifact or creature. Its controller creates a 4/4 blue and red Elemental creature token.

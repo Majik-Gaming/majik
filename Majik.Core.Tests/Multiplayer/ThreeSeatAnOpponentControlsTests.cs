@@ -272,6 +272,7 @@ public partial class ThreeSeatAnOpponentControlsTests
 
     [Theory]
     [ThreeSeatCase("Assassin's Trophy", 1, An, "BG", "Grizzly Bears", Hit.Destroyed)]
+    [ThreeSeatCase("Price of Freedom", 1, An, "1R", "Mind Stone", Hit.Destroyed)]
     [ThreeSeatCase("Feed the Swarm", 1, An, "1B", "Grizzly Bears", Hit.Destroyed)]
     [ThreeSeatCase("Into the Flood Maw", 2, An, "U", "Grizzly Bears", Hit.Returned)]
     [ThreeSeatCase("Stern Dismissal", 1, An, "U", "Grizzly Bears", Hit.Returned)]

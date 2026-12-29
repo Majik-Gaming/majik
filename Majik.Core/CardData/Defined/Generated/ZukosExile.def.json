@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ZukosExile", "name": "Zuko's Exile",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Instant"], "subtypes": ["Lesson"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue"}
+      },
+      "targets": [{
+        "description": "target artifact, creature, or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

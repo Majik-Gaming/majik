@@ -1,0 +1,4 @@
+card	line	proved by	text
+Structural Distortion	hash	873a343b6d81c267	
+Structural Distortion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Structural Distortion	1	family:target-controller-spell(damage;exile target artifact or land. Structural Distortion deals 2 damage to that permanent's controller)	Exile target artifact or land. Structural Distortion deals 2 damage to that permanent's controller.

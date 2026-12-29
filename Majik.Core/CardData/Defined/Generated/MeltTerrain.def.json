@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MeltTerrain", "name": "Melt Terrain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "DealDamage", "amount": 2, "recipient": "ChosenPlayer",
+          "printedSource": "Melt Terrain"
+        },
+        "noun": "Land"
+      },
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}
