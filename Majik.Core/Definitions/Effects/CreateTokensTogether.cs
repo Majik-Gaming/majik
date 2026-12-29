@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
+using Majik.Core.Players;
 using Majik.Core.Tokens;
 
 namespace Majik.Core.Definitions;
@@ -35,6 +36,10 @@ public abstract partial record EffectDef
             Parts.Aggregate(TriggerOffer.None, (offers, part) => offers | part.EventAmountNeeds);
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Token;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) => 0;
+        public override bool TakesLife() => false;
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {

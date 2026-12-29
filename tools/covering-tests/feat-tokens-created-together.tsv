@@ -16,3 +16,4 @@ Majik.Core.Api.Tests/Families/TriggeredEffects/TokensTogetherEffectGame.cs	Majik
 Majik.Core.Api.Tests/Families/TriggeredRows/TokensTogetherInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	One mixed creation through the supported events
 Majik.Core.Tests/Definitions/Cases/CreateTokensTogetherCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	A creation and its joins are definition data
 Majik.Core.Tests/Definitions/Cases/Frames/TokenCreationReplacementDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	A standing token replacement is definition data
+Majik.Core.Api.Tests/Families/TokenCreationReplacementInAGameTests.Replay.cs	Majik.Core.Api.Tests	class	Families.TokenCreationReplacementInAGameTests	-	Saving the order choice replays one grouped creation

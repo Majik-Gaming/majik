@@ -8,6 +8,9 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -17,7 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(TokenCreationReplacementFamily.FamilyName)]
 [Trait("NotAGuard", "plays each token creation replacement")]
-public sealed class TokenCreationReplacementInAGameTests
+public sealed partial class TokenCreationReplacementInAGameTests
 {
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TokenCreationReplacementFamily.FamilyName);
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -38,6 +41,43 @@ public sealed class TokenCreationReplacementInAGameTests
             using var seating = Table.SeatAtLeast(seats);
             await Play(name, Family.LinesOf(name));
         }
+    }
+
+    [Fact]
+    public async Task ForksCreateIndependentBatchesFromTheSameSpell()
+    {
+        using var seating = Table.SeatAtLeast(4);
+        using var game = Table.New();
+        game.Place(game.Alice, "Parallel Lives");
+        game.Place(game.Alice, "Peregrin Took");
+        var spell = game.Place(game.Alice, "Bestial Menace", ZoneType.Hand);
+        game.AddMana(game.Alice, "3GG");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+
+        foreach (var (order, food) in new[] { (0, 2), (1, 1) })
+        {
+            var fork = SandboxGame.From(game.Players, new GameRandom(71), _ =>
+            {
+                var script = new ScriptedAgent { PlainAnswers = true };
+                script.QueueReplacementOrder(order);
+                return script;
+            }, game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+            Assert.True(fork.State.IsComplete);
+            var groups = new List<CardsMovedTogetherEvent>();
+            fork.Bus.Subscribe<CardsMovedTogetherEvent>(groups.Add);
+
+            using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+
+            var entries = Assert.Single(groups).Moves.Moves;
+            Assert.Equal(6 + food, entries.Count);
+            Assert.Equal(food, entries.Count(move => move.ArrivedCard.Name == "Food Token"));
+            Assert.All(entries, move => Assert.Same(fork.Game.Players[0], move.ArrivedCard.Controller));
+        }
+
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true });
+        game.Script(game.Alice).QueueReplacementOrder(0);
+        await game.ResolveAsync();
+        Assert.Equal(2, game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Food Token"));
     }
 
     private static async Task Play(string name, IReadOnlyList<FoundLine> lines)
