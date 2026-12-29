@@ -91,8 +91,41 @@ public sealed class ActivationConditionControlGuardTests
             .Concat(GraveyardLines.Select(row => (string)row[0]))
             .Append("Falkenrath Pit Fighter")
             .Append("Sungold Sentinel")
-            .Append("Skarrgan Hellkite");
+            .Append("Skarrgan Hellkite")
+            .Append("Hall of Oracles");
         scenarios.Should().BeEquivalentTo(cards);
+    }
+
+    [Fact]
+    public async Task HallOfOraclesChecksItsControllersInstantAndSorceryCasts()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob, turn: 2);
+        var hall = Steal(game, "Hall of Oracles");
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var ability = hall.Abilities.OfType<ActivatedAbility>().Single();
+
+        var opponentsSpell = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        (await game.CastAsync(game.Alice, opponentsSpell, game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeFalse();
+
+        var creatureSpell = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Bob, "1G");
+        (await game.CastAsync(game.Bob, creatureSpell)).Should().BeTrue();
+        await game.ResolveAsync();
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeFalse();
+        hall.IsTapped.Should().BeFalse();
+
+        var instant = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        (await game.CastAsync(game.Bob, instant, game.Alice)).Should().BeTrue();
+        await game.ResolveAsync();
+        (await game.ActivateAsync(game.Bob, ability, target)).Should().BeTrue();
+        await game.ResolveAsync();
+        hall.IsTapped.Should().BeTrue();
+        target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
 
     [Fact]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Writhing Necromass	hash	3b67570c263950e3	
+Writhing Necromass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Zombie Giant 5/5
+Writhing Necromass	1	family:own-spell-cost(This spell costs {1} less to cast for each creature card in your graveyard.)	This spell costs {1} less to cast for each creature card in your graveyard.
+Writhing Necromass	2	family:combat-keyword(deathtouch)	Deathtouch

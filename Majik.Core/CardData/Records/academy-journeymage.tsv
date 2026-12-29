@@ -1,0 +1,5 @@
+card	line	proved by	text
+Academy Journeymage	hash	df2e0cba3494cd45	
+Academy Journeymage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard 3/2
+Academy Journeymage	1	family:own-spell-cost(This spell costs {1} less to cast if you control a Wizard.)	This spell costs {1} less to cast if you control a Wizard.
+Academy Journeymage	2	family:triggered(watched-event;When ~ enters^ return target creature an opponent controls to its owner's hand.)	When this creature enters, return target creature an opponent controls to its owner's hand.

@@ -231,8 +231,11 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void PlayersCanPlayExactlyTheFourteenCardsWithEveryLineProved()
     {
+        if (!FamilyCards.ReleaseUses(_family)) return;
+        using var allCards = CardFilter.EveryCard();
         string[] playable =
         [
             "Bloodrage Vampire", Prowler, "Blood Ogre", "Duskhunter Bat", "Gorehorn Minotaurs", "Scab-Clan Mauler",

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fathom Fleet Captain	hash	0e6230650c30f306	
+Fathom Fleet Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Pirate 2/1
+Fathom Fleet Captain	1	family:combat-keyword(menace)	Menace
+Fathom Fleet Captain	2	family:triggered(watched-event;Whenever ~ attacks^ if you control another nontoken Pirate^ you may pay {2}. If you do^ create a 2/2 black Pirate creature token with menace.)	Whenever this creature attacks, if you control another nontoken Pirate, you may pay {2}. If you do, create a 2/2 black Pirate creature token with menace.

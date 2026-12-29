@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -12,7 +11,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="HollowOneFactory"/>.
+/// Tests for the registered Hollow One definition.
 ///
 /// Hollow One (Hour of Devotion, {5}):
 ///   Artifact Creature — Golem 4/4.
@@ -29,7 +28,7 @@ public class HollowOneTests
     [Fact]
     public void HollowOne_Identity_ArtifactGolem_4_4_At_5()
     {
-        var hollow = HollowOneFactory.Create(_alice);
+        var hollow = (Creature)NamedCardFactory.Create("Hollow One", _alice);
 
         hollow.Name.Should().Be("Hollow One");
         hollow.ManaCost.Should().Be("{5}");

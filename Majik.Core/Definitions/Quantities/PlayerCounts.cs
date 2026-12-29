@@ -21,6 +21,8 @@ public abstract partial record QuantityDef
     /// (CR 800.4a) as the instruction resolves (CR 608.2h).</summary>
     public sealed record Opponents : QuantityDef
     {
+        internal override bool CanReadForPlayer => true;
+        internal override string CountedNoun(bool plural) => plural ? "opponents you have" : "opponent";
         internal override int? OpponentMultiplier => 1;
 
         internal override int Evaluate(EffectContext context) => For(context.Controller);
@@ -50,6 +52,8 @@ public abstract partial record QuantityDef
     public sealed record OpponentsAttackedThisTurn : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => For(context.Controller);
+
+        internal override bool CanReadForPlayer => true;
 
         internal override int For(Player you) => you.Game?.Services.TurnState.OpponentsAttackedThisTurnBy(you) ?? 0;
 

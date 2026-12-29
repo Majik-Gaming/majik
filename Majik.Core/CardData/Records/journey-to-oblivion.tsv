@@ -1,0 +1,5 @@
+card	line	proved by	text
+Journey to Oblivion	hash	6d58f70b903f5b7e	
+Journey to Oblivion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment
+Journey to Oblivion	1	family:own-spell-cost(This spell costs {1} less to cast for each creature in your party.)	This spell costs {1} less to cast for each creature in your party.
+Journey to Oblivion	2	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

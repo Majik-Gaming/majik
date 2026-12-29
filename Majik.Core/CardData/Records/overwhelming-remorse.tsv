@@ -1,0 +1,5 @@
+card	line	proved by	text
+Overwhelming Remorse	hash	631b924c8589e4c3	
+Overwhelming Remorse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Overwhelming Remorse	1	family:own-spell-cost(This spell costs {1} less to cast for each creature card in your graveyard.)	This spell costs {1} less to cast for each creature card in your graveyard.
+Overwhelming Remorse	2	family:targeted-removal-spell(exile;target creature or planeswalker)	Exile target creature or planeswalker.

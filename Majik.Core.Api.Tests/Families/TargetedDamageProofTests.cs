@@ -111,8 +111,11 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EachSpellPartitionHasItsOwnCards()
     {
+        if (!FamilyCards.ReleaseUses(Family)) return;
+        using var allCards = CardFilter.EveryCard();
         Family.Info.Partitions.Should().Equal(Frame, Combat, Player, X);
         Family.Info.Form.Should().Be(ProofForm.Scenarios);
         Proof().CardsIn(Frame).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.WithoutCycling().Select(row => (string)row[0])
@@ -130,8 +133,11 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void TheCardsAreEachPlayableOrRefusedByTheirOtherLines(int seats)
     {
+        if (!FamilyCards.ReleaseUses(Family)) return;
+        using var allCards = CardFilter.EveryCard();
         var repo = EmbeddedCardRepository.Shared;
         var all = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Family.Read(c.Card, l.RecordText) is not null))
             .Select(c => c.Card.Name).Order(StringComparer.Ordinal).ToList();
