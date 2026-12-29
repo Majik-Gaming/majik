@@ -10,19 +10,21 @@ public sealed partial class StaticBonusFamily
 
     private LineReading? ReadAttachmentClause(string line, CardEntity card)
     {
-        if (!StaticClause.MayHaveGuard(line) || LineText.IsA(card, "Creature")
+        if (!line.Contains("quipped creature ", StringComparison.Ordinal) && !line.Contains("nchanted creature ", StringComparison.Ordinal)
+            || !StaticClause.MayHaveGuard(line) || LineText.IsA(card, "Creature")
             || !card.TypeLine.Contains("Aura", StringComparison.Ordinal) && !card.TypeLine.Contains("Equipment", StringComparison.Ordinal))
             return null;
-        var parameters = AttachmentClause + line.Replace(",", "%2C", StringComparison.Ordinal);
-        if (ParseAttachmentClause(parameters) is not { } parts
+        if (AttachmentPartsOf(line) is not { } parts
             || !card.TypeLine.Contains(parts.Equipment ? "Equipment" : "Aura", StringComparison.Ordinal))
             return null;
-        return new LineReading(Name, parameters);
+        return new LineReading(Name, AttachmentClause + line.Replace(",", "%2C", StringComparison.Ordinal));
     }
 
-    private static Parts? ParseAttachmentClause(string parameters)
+    private static Parts? ParseAttachmentClause(string parameters) =>
+        AttachmentPartsOf(parameters[AttachmentClause.Length..].Replace("%2C", ",", StringComparison.Ordinal));
+
+    private static Parts? AttachmentPartsOf(string line)
     {
-        var line = parameters[AttachmentClause.Length..].Replace("%2C", ",", StringComparison.Ordinal);
         if (!StaticClause.TryStripLabel(line, out var clause, out var label)) return null;
         Parts? found = null;
         foreach (var (guard, body) in StaticClause.SplitGuard(clause))

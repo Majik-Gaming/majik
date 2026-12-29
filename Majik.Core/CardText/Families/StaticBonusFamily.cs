@@ -114,7 +114,14 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is null || !HasBonusVerb(text) || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
+        // Every shape is one sentence that no trigger begins (CR 603.1, 604.1).
+        if (!line.EndsWith('.') || line.StartsWith("When ", StringComparison.Ordinal)
+            || line.StartsWith("Whenever ", StringComparison.Ordinal)
+            || line.StartsWith("At the beginning of ", StringComparison.Ordinal)) return null;
         if (ReadAttachmentClause(line, card) is { } attachment) return attachment;
+        // The one creature this card is attached to is no group.
+        if (line.StartsWith("Equipped creature ", StringComparison.Ordinal) || line.StartsWith("Enchanted creature ", StringComparison.Ordinal))
+            return ReadAttached(line, card);
         if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal) && ReadTurnHexproof(line, card) is { } hexproof)
             return hexproof;
         if ((ReadGroup(line, card) ?? ReadGroupPt(line, card) ?? ReadGroupOf(line, card)) is { } group) return group;
@@ -124,7 +131,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             && !ActivatedFrameFamily.IsRulesWord(line[..flavor])
             && ReadGroupOf(line[(flavor + dash.Length)..], card) is { } recent)
             return recent with { Rest = line[..flavor] };
-        if (ReadLiveGroup(line, card) is { } liveGroup) return liveGroup;
+        return ReadLiveGroup(line, card);
+    }
+
+    private LineReading? ReadAttached(string line, CardEntity card)
+    {
         if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
         var equipment = m.Groups["subject"].Value == "Equipped";
