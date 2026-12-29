@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marchesa's Smuggler	hash	b18d6ee264eff87b	
+Marchesa's Smuggler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Creature — Human Rogue 1/1
+Marchesa's Smuggler	1	family:triggered-keyword(Dethrone)	Dethrone
+Marchesa's Smuggler	2	family:combat-restriction-this-turn(beside;activated;{1}{U}{R}: Target creature you control gains haste until end of turn and can't be blocked this turn.)	{1}{U}{R}: Target creature you control gains haste until end of turn and can't be blocked this turn.

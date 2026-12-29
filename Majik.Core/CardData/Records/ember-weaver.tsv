@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ember Weaver	hash	3a85c1712ce6e7a9	
+Ember Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spider 2/3
+Ember Weaver	1	family:combat-keyword(reach)	Reach
+Ember Weaver	2	family:conditional-self-static(first;+1/+0;first strike;you control a red permanent;)	As long as you control a red permanent, this creature gets +1/+0 and has first strike.

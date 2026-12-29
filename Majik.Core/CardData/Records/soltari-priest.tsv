@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Priest	hash	4e0ea83fd51c6b20	
+Soltari Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Soltari Cleric 2/1
+Soltari Priest	1	family:intrinsic-color-protection(red)	Protection from red
+Soltari Priest	2	family:combat-keyword(shadow)	Shadow

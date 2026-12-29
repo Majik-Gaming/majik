@@ -1,0 +1,5 @@
+card	line	proved by	text
+Caller of the Pack	hash	5c71a5bb97a482e1	
+Caller of the Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Beast 8/6
+Caller of the Pack	1	family:combat-keyword(trample)	Trample
+Caller of the Pack	2	family:triggered-keyword(Myriad)	Myriad

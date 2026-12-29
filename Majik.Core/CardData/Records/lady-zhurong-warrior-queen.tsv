@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lady Zhurong, Warrior Queen	hash	bfee63a4b3314eb5	
+Lady Zhurong, Warrior Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Legendary Creature — Human Soldier Warrior 4/3
+Lady Zhurong, Warrior Queen	1	family:combat-keyword(horsemanship)	Horsemanship

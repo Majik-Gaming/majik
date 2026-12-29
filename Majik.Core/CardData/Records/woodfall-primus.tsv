@@ -1,0 +1,6 @@
+card	line	proved by	text
+Woodfall Primus	hash	2ab3d38f9448c837	
+Woodfall Primus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G}{G} Creature — Treefolk Shaman 6/6
+Woodfall Primus	1	family:combat-keyword(trample)	Trample
+Woodfall Primus	2	family:triggered(watched-event;When ~ enters^ destroy target noncreature permanent.)	When this creature enters, destroy target noncreature permanent.
+Woodfall Primus	3	family:triggered-keyword(Persist)	Persist

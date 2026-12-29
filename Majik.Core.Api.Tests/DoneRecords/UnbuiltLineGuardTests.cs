@@ -224,7 +224,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     private static partial Regex Cycling();
 
     // Every word that can print a triggered ability: the trigger words (CR 603.1) and the keywords that are triggers.
-    [GeneratedRegex(@"\b(?:when|whenever|at the|annihilator|backup|battle cry|bushido|cascade|dethrone|evoke|evolve|exalted|extort|fabricate|flanking|for mirrodin|gift|hideaway|job select|living weapon|melee|mentor|myriad|offspring|persist|prowess|rampage|renown|soulshift|squad|storm|training|undying|ward|afflict|dies or attacks|enters or dies)\b|\b(?:enters|dies) or (?:attacks|dies)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:when|whenever|at the|annihilator|backup|battle cry|bushido|cascade|dethrone|evoke|evolve|exalted|extort|fabricate|flanking|for mirrodin|gift|hideaway|ingest|job select|living weapon|melee|mentor|myriad|offspring|persist|prowess|rampage|renown|soulshift|squad|storm|training|undying|ward|afflict|dies or attacks|enters or dies)\b|\b(?:enters|dies) or (?:attacks|dies)\b", RegexOptions.IgnoreCase)]
     private static partial Regex TriggerWords();
 
     [GeneratedRegex(@"\{[^}]*\}|[+\-−]?\d+|[A-Za-z][A-Za-z'’-]*")]

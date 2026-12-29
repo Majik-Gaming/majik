@@ -107,14 +107,16 @@ internal static class BlockCombatEval
         if (candidates.Count == 0)
             return BlockPlan.None;
 
-        var sharedDamage = candidates.Any(plan => plan.Blockers.Count > 1
-            && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
+        // Every plan is scored the same way, or a block of a creature with flanking or rampage would not compare with the rest.
+        var damageSteps = attackers.Any(BlockKeywordForecast.CanChangeCombat)
+            || candidates.Any(plan => plan.Blockers.Count > 1
+                && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage, lifeAttackers);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, damageSteps, lifeAttackers);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage, lifeAttackers);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, damageSteps, lifeAttackers);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -155,18 +157,25 @@ internal static class BlockCombatEval
         IReadOnlyList<Permanent> allAttackers,
         int defenderLife,
         ArchetypeWeights weights,
-        bool sharedDamage,
+        bool damageSteps,
         IReadOnlySet<Permanent>? lifeAttackers)
     {
-        var (through, attackersLost, blockersLost) = sharedDamage
+        var (through, attackersLost, blockersLost) = damageSteps
             ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities)
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
-        var totalAttackPower = (sharedDamage && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+        var totalAttackPower = (damageSteps && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale
              + weights.BoardPower * (attackersLost - blockersLost);
+    }
+
+    private static bool HasCombatTriggers(BlockPlan plan)
+    {
+        for (var i = 0; i < plan.Blockers.Count; i++)
+            if (BlockKeywordForecast.CanChangeCombat(plan.Blockers[i].Attacker)) return true;
+        return false;
     }
 
     private static (int Through, double AttackersLost, double BlockersLost) ProjectSingleBlocks(
@@ -229,6 +238,10 @@ internal static class BlockCombatEval
         var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
             (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness())
             - c.MarkedDamage);
+        var keywordChanges = HasCombatTriggers(plan) ? BlockKeywordChanges(blockersByAttacker) : null;
+        if (keywordChanges is not null)
+            foreach (var (creature, change) in keywordChanges)
+                remaining[creature] = (int)Math.Clamp((long)remaining[creature] + change, int.MinValue, int.MaxValue);
         var through = 0;
         if (remaining.Keys.Any(StrikesFirst)) DamageStep(first: true);
         DamageStep(first: false);
@@ -256,7 +269,9 @@ internal static class BlockCombatEval
             }
 
             bool Alive(Permanent creature) => remaining[creature] > 0
-                || projection is not null && CombatAbilities.HasIndestructible(creature);
+                || projection is not null && CombatAbilities.HasIndestructible(creature)
+                && (keywordChanges is null || !keywordChanges.TryGetValue(creature, out var change)
+                    || (long)creature.GetEffectiveToughness() + change > 0);
 
             bool DealsDamage(Permanent creature)
                 => Alive(creature) && (first ? StrikesFirst(creature)
@@ -266,6 +281,8 @@ internal static class BlockCombatEval
             {
                 var power = boosted is not null && boosted.TryGetValue(source, out var stats)
                     ? stats.Damage : source.CombatDamagePower();
+                if (keywordChanges is not null && keywordChanges.TryGetValue(source, out var change))
+                    power = (int)Math.Clamp((long)power + change, 0, int.MaxValue);
                 if (power == 0) return;
                 var deathtouch = CombatAbilities.HasDeathtouch(source);
                 foreach (var recipient in recipients.Where(Alive)
@@ -295,6 +312,30 @@ internal static class BlockCombatEval
         }
 
         static bool StrikesFirst(Permanent c) => CombatAbilities.HasFirstStrike(c) || CombatAbilities.HasDoubleStrike(c);
+    }
+
+    private static Dictionary<Permanent, int>? BlockKeywordChanges(ILookup<Permanent, Permanent> blocks)
+    {
+        Dictionary<Permanent, int>? changes = null;
+        foreach (var pair in blocks)
+        {
+            var attacker = pair.Key;
+            if (!BlockKeywordForecast.CanChangeCombat(attacker)) continue;
+            var rampage = BlockKeywordForecast.RampageBonus(attacker, pair.Count());
+            if (rampage > 0) Change(attacker, rampage);
+            foreach (var blocker in pair)
+            {
+                var flanking = BlockKeywordForecast.FlankingLoss(attacker, blocker);
+                if (flanking > 0) Change(blocker, -flanking);
+            }
+        }
+        return changes;
+
+        void Change(Permanent creature, int delta)
+        {
+            changes ??= new();
+            changes[creature] = (int)Math.Clamp((long)changes.GetValueOrDefault(creature) + delta, int.MinValue, int.MaxValue);
+        }
     }
 
     internal static string PlanKey(BlockPlan plan)

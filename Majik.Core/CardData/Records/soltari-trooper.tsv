@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Trooper	hash	6a1197038f339556	
+Soltari Trooper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Soltari Soldier 1/1
+Soltari Trooper	1	family:combat-keyword(shadow)	Shadow
+Soltari Trooper	2	family:triggered(attacks;Whenever ~ attacks^ it gets +1/+1 until end of turn.)	Whenever this creature attacks, it gets +1/+1 until end of turn.

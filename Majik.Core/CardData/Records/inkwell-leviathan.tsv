@@ -1,0 +1,6 @@
+card	line	proved by	text
+Inkwell Leviathan	hash	b5c3ddfe81879670	
+Inkwell Leviathan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{U}{U} Artifact Creature — Leviathan 7/11
+Inkwell Leviathan	1	family:combat-keyword(trample)	Trample
+Inkwell Leviathan	2	family:landwalk(islandwalk)	Islandwalk
+Inkwell Leviathan	3	family:static-keyword(shroud)	Shroud

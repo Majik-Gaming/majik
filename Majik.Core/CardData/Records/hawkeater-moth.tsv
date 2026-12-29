@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hawkeater Moth	hash	59933432d8577680	
+Hawkeater Moth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Insect 1/2
+Hawkeater Moth	1	family:combat-keyword(flying)	Flying
+Hawkeater Moth	2	family:static-keyword(shroud)	Shroud

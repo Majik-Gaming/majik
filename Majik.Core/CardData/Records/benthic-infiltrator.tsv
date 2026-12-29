@@ -1,0 +1,6 @@
+card	line	proved by	text
+Benthic Infiltrator	hash	cdcb39dfb79366ac	
+Benthic Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Eldrazi Drone 1/4
+Benthic Infiltrator	1	family:devoid(devoid)	Devoid
+Benthic Infiltrator	2	family:triggered-keyword(Ingest)	Ingest
+Benthic Infiltrator	3	family:blocking-restriction(unblockable)	This creature can't be blocked.

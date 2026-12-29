@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why it gets its own factory
 /// Vampiric Rites is the repeatable, permanent-based cousin of
-/// <see cref="VillageRitesFactory"/>: instead of a one-shot Instant whose
+/// <c>Village Rites</c>: instead of a one-shot Instant whose
 /// additional cast cost is "sacrifice a creature" (and then draw two), it's a
 /// {B} Enchantment that sits on the battlefield carrying a repeatable
 /// <see cref="ActivatedAbility"/> (CR 602) whose cost is {1}{B} + sacrifice a

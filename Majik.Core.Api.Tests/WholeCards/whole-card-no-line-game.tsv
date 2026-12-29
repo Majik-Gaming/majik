@@ -14,11 +14,9 @@ attack-permission-this-turn
 attacker-count-tokens-and-prevention
 backup
 blessed-subtype-bonus
-bloodthirst
 cast-from-hand-keyword-grant
 cast-token-or-counters
 combat-damage-by-toughness
-combat-declaration
 combat-hit-play-exiled
 commander-identity-life-draw
 commander-identity-mana
@@ -32,7 +30,6 @@ countered-creature-mana
 create-tokens-that-fight
 creature-power-damage
 destroy-several-targets
-dethrone
 dies-optional-mana-reflexive-damage
 discard-then-draw-spell
 discover-treasure-shortfall
@@ -52,13 +49,11 @@ exert
 exile-and-manifest
 exile-top-for-play-spell
 expend-graveyard-return
-fabricate
 ferocious-mana
 fetch-land
 filter-mana
 first-attack-most-life-combat
 first-treasure-spell-cascade
-flash-permission
 graveyard-creature-keyword-grant
 graveyard-return-activation
 greatest-power-end-step-draw
@@ -76,9 +71,7 @@ linked-creature-type-copy
 linked-creature-type-library
 look-take-activation
 mana-from-tapped-opponent-lands
-melee
 modal-triggered
-myriad
 ordered-creature-draw-hand-pump
 ordered-creature-draw-life-gain
 ordered-power-draw-hand-cast
@@ -108,4 +101,3 @@ temporary-creature-entry-copy
 unleash
 vehicle-subtype-count-bonus
 vote-reveal-creatures-and-hand-entry
-wither

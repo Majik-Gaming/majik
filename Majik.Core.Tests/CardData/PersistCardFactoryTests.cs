@@ -30,7 +30,7 @@ namespace Majik.Core.Tests.CardData;
 ///    beginning of the next end step."
 ///
 /// Note: this is the named-card factory, distinct from the
-/// <see cref="Majik.Core.Keywords.PersistFactory"/> keyword-ability
+/// <see cref="KeywordTriggers"/> keyword-ability
 /// helper used by Kitchen Finks / Murderous Redcap / Glen Elendra
 /// Archmage.
 /// </summary>

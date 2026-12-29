@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunhome Stalwart	hash	3025b60bf5bd8ce0	
+Sunhome Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Sunhome Stalwart	1	family:combat-keyword(first strike)	First strike
+Sunhome Stalwart	2	family:triggered-keyword(Mentor)	Mentor

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angrath's Ambusher	hash	09c6d165e4add85c	
+Angrath's Ambusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Orc Pirate 2/3
+Angrath's Ambusher	1	family:conditional-self-static(last;+2/+0;;you control an Angrath planeswalker;)	This creature gets +2/+0 as long as you control an Angrath planeswalker.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marchesa's Infiltrator	hash	b8998f1366785a60	
+Marchesa's Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Rogue 1/1
+Marchesa's Infiltrator	1	family:triggered-keyword(Dethrone)	Dethrone
+Marchesa's Infiltrator	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

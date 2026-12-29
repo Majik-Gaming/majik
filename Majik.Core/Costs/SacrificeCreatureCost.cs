@@ -141,7 +141,7 @@ public sealed class PayLifeAdditionalCost : IAdditionalCost
 public sealed class SacrificeAGoblinAdditionalCost : SacrificeOneAdditionalCost
 {
     public SacrificeAGoblinAdditionalCost(IEventBus? eventBus = null)
-        : base(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Goblin)) { }
+        : base(ObjectFilter.Is(CardSubtype.Goblin)) { }
 
     public Permanent? Sacrificed => SacrificedPermanent;
 

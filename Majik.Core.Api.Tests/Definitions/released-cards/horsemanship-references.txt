@@ -1,0 +1,5 @@
+# Spells and abilities can include or exclude creatures with horsemanship.
+Borrowing the East Wind
+Rolling Earthquake
+Taoist Mystic
+Zuo Ci, the Mocking Sage

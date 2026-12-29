@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scuzzback Marauders	hash	c8748f5a6104a33c	
+Scuzzback Marauders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R/G} Creature — Goblin Warrior 5/2
+Scuzzback Marauders	1	family:combat-keyword(trample)	Trample
+Scuzzback Marauders	2	family:triggered-keyword(Persist)	Persist

@@ -34,6 +34,7 @@ public sealed class SpellParagraphsInAGameTests
     private const string BurnsEachCreature = "Explosive Getaway deals 4 damage to each creature.";
     private const string Convoke = "Convoke";
     private const string ShrinkAll = "All creatures get -3/-3 until end of turn.";
+    private const string DestroyCreature = "Destroy target creature.";
     private const string CounterOnTarget = "Put a +1/+1 counter on target creature.";
     private const string DestroyEnchantments = "Destroy all enchantments.";
     private const string Shakes = "Shake the Foundations deals 1 damage to each creature without flying.";
@@ -51,6 +52,8 @@ public sealed class SpellParagraphsInAGameTests
 
     /// <summary>Whether the card's definition makes one spell of several paragraphs, which this class plays whole.</summary>
     internal static bool Composes(string card) => Spells.TryGetValue(card, out var spell) && SpellParagraphs.IsComposed(spell);
+
+    internal static bool DestroysThenShrinks(string name) => Lines(name).Select(line => line.Text).ToArray() is [DestroyCreature, ShrinkAll];
 
     public static TheoryData<string, int> Cards()
     {
@@ -82,13 +85,30 @@ public sealed class SpellParagraphsInAGameTests
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
         var lines = Lines(name).Select(line => line.Text).ToList();
-        if (lines is [_, DrawOne]) await ActsThenDraws(name, Game(seats, name), Variant.Plain);
+        if (lines is [var firstLine, DrawOne])
+        {
+            await ActsThenDraws(name, Game(seats, name), Variant.Plain);
+            var targets = Spells[name].Targets;
+            if (targets.Count == 1)
+            {
+                await DrawAfterChangingTargets(name, seats, choose: true, expectDraw: false);
+                if (targets[0].Min == 0)
+                    await DrawAfterChangingTargets(name, seats, choose: false, expectDraw: true);
+            }
+            else if (targets.Count == 0 && firstLine.Contains("creatures", StringComparison.OrdinalIgnoreCase))
+                await DrawAfterChangingTargets(name, seats, choose: false, expectDraw: true);
+        }
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
         else if (lines is [ShrinkAll, CastUpToThree]) await ShrinksThenCastsFromHand(name, seats);
+        else if (lines is [DestroyCreature, ShrinkAll])
+        {
+            await DestroysThenShrinks(name, seats, leaves: false);
+            await DestroysThenShrinks(name, seats, leaves: true);
+        }
         else if (lines is [var first, var second] && first.StartsWith("Return up to ", StringComparison.Ordinal)
             && second.StartsWith("You may cast a spell with mana value ", StringComparison.Ordinal))
         {
@@ -98,6 +118,63 @@ public sealed class SpellParagraphsInAGameTests
         }
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    // CR 608.2b–c: no legal chosen targets means the spell does not resolve.
+    // A cast that chose zero targets, or a group spell on an empty board, still draws.
+    private static async Task DrawAfterChangingTargets(string name, int seats, bool choose, bool expectDraw)
+    {
+        using var game = Game(seats, name);
+        var caster = game.Alice;
+        var row = Row(name);
+        var card = InHand(game, name);
+        IReadOnlyList<Permanent> leaving = [];
+        if (Spells[name].Targets.Count > 0)
+        {
+            var board = await Arrange(game, row, Lines(name)[0].Text, caster);
+            if (choose)
+            {
+                if (board.Targets.Count == 0 || board.Targets.Any(target => target is not Permanent { IsPresentOnBattlefield: true })) return;
+                leaving = [.. board.Targets.Cast<Permanent>()];
+            }
+            game.Script(caster).QueueTargets(choose ? board.Targets : []);
+        }
+
+        game.AddMana(caster, SpellLines.Mana(row.ManaCost));
+        (await game.CastAsync(caster, card)).Should().BeTrue();
+        foreach (var permanent in leaving) game.Leave(permanent, ZoneType.Exile);
+        var drawn = game.Record<CardDrawnEvent>();
+        await game.ResolveAsync();
+        drawn.Select(draw => draw.Player).Should().Equal(expectDraw ? [caster] : []);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 608.2b–c: the other creatures still have their original size when the
+    // target is destroyed. If it is gone, even the untargeted shrink is skipped.
+    private static async Task DestroysThenShrinks(string name, int seats, bool leaves)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var card = InHand(game, name);
+        var chosen = (Permanent)game.Place(foe, "Rumbling Baloth");
+        var yourOther = (Permanent)game.Place(you, "Rumbling Baloth");
+        var theirOther = (Permanent)game.Place(foe, "Rumbling Baloth");
+        var atDestruction = new List<(int Mine, int Theirs)>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == chosen && move.ToZone == ZoneType.Graveyard)
+                atDestruction.Add((yourOther.GetEffectiveToughness(), theirOther.GetEffectiveToughness()));
+        });
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+        (await game.CastAsync(you, card, chosen)).Should().BeTrue();
+        if (leaves) game.Leave(chosen, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        chosen.Zone.Should().Be(leaves ? ZoneType.Exile : ZoneType.Graveyard);
+        atDestruction.Should().Equal(leaves ? [] : [(4, 4)]);
+        foreach (var creature in new[] { yourOther, theirOther })
+            (creature.GetEffectivePower(), creature.GetEffectiveToughness()).Should().Be(leaves ? (4, 4) : (1, 1));
     }
 
     // CR 115.6, 608.2b-c, 608.2g. Choosing no targets still lets the caster play a spell.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Altar's Reap	hash	bbca359dbcd5bf32	
+Altar's Reap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Altar's Reap	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Altar's Reap	2	family:draw-cards(2)	Draw two cards.

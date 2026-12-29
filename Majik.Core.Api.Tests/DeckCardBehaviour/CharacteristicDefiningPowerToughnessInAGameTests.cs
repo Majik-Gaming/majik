@@ -135,6 +135,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Scion of the Wild"] = ((4, 4), (3, 3), (3, 3)),
             ["Slag Fiend"] = ((1, 1), (1, 1), (1, 1)),
             ["Squelching Leeches"] = ((1, 1), (1, 1), (1, 1)),
+            ["Sumala Rumblers"] = ((4, 4), (3, 4), (3, 4)),
             ["Swarm of Rats"] = ((1, 1), (0, 1), (0, 1)),
             ["Zendikar Incarnate"] = ((5, 4), (5, 4), (5, 4)),
         };

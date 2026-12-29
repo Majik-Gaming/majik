@@ -43,7 +43,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     [
         "Akroan Phalanx", "Ambush Paratrooper", "Charismatic Vanguard", "Cliffside Lookout", "Dawnwing Marshal",
         "Dual-Sun Adepts", "Lavafume Invoker", Standard, "Purphoros, God of the Forge", "Sea Gate Banneret", "Selesnya Guildmage",
-        "Sunhome Guildmage", "Timid Shieldbearer", "Warren Elder", "Water Tribe Captain",
+        "Sunblade Elf", "Sunhome Guildmage", "Timid Shieldbearer", "Warren Elder", "Water Tribe Captain",
     ];
 
     private static readonly string[] ExpectedLimited =

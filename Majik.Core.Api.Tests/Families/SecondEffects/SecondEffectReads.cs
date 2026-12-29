@@ -140,7 +140,7 @@ internal static class SecondEffectReads
             }
             else switch (node)
             {
-                case AbilityDef.Keyword { Name: UndyingFactory.Keyword } when reader == "undying":
+                case AbilityDef.Keyword { Name: UndyingFactory.Keyword }:
                     Add("source/undying", "counter cancellation", ReadTime.PreCheck);
                     return;
                 case ContinuousEffectDef:

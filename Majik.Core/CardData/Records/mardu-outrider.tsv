@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Outrider	hash	f14cda0a08631ee2	
+Mardu Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Orc Warrior 5/5
+Mardu Outrider	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.

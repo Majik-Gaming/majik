@@ -60,6 +60,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Faith's Reward"] = nameof(GraveyardReturnReadAheadInAGameTests.AReturningSagaAsksForItsChapter),
         ["Flicker"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Scrollshift"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         [CopyTriggeringCastInAGameTests.CardName] = nameof(CopyTriggeringCastInAGameTests.ACopiedBlinkAsksForTheSagasReadAheadChapter),
         [DemonstrateInAGameTests.Technique] = nameof(DemonstrateInAGameTests.EachSagaTokenAsksItsControllerForItsOwnReadAheadChapter),
         ["Fractured Identity"] = nameof(CopiesForOtherPlayersInAGameTests.EachSagaCopyAsksItsCreatorForAChapter),

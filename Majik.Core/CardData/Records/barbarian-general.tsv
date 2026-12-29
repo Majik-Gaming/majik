@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barbarian General	hash	6e20a42ce0495df6	
+Barbarian General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Barbarian Soldier 3/2
+Barbarian General	1	family:combat-keyword(horsemanship)	Horsemanship

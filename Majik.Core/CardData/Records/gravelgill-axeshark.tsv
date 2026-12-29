@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gravelgill Axeshark	hash	c699063cbc905cc8	
+Gravelgill Axeshark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U/B} Creature — Merfolk Soldier 3/3
+Gravelgill Axeshark	1	family:triggered-keyword(Persist)	Persist

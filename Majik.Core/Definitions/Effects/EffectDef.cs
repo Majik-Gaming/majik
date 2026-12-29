@@ -136,6 +136,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The value this effect buys with the selected permanent (CR 118.12), or null to use its recipients.</summary>
     internal virtual int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => null;
 
+    /// <summary>What the spell buys for a bot weighing a required extra payment (CR 118.8).</summary>
+    internal virtual int? CastPaymentValue(Game.GameContext game, ICard card, Game.SpellDefinition spell) => null;
+
     /// <summary>What doing this is worth to a bot choosing a mode (<see cref="Players.Agents.ModeJudge"/>).</summary>
     internal virtual double ModeWorth(Players.Agents.ModeJudge.View view) => view.Recipients(this) ?? view.Unread;
 

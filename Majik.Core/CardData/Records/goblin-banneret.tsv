@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Banneret	hash	ae28a7bb089b5cd8	
+Goblin Banneret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Soldier 1/1
+Goblin Banneret	1	family:triggered-keyword(Mentor)	Mentor
+Goblin Banneret	2	family:pump-until-end-of-turn(fixed-self-power;2;0;{1}{R})	{1}{R}: This creature gets +2/+0 until end of turn.

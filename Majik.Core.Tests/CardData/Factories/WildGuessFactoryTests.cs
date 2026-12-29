@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -11,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="WildGuessFactory"/> — Sorcery {R}{R}
+/// Tests for <c>Wild Guess</c> — Sorcery {R}{R}
 /// (Time Spiral / reprints).
 ///
 /// "As an additional cost to cast this spell, discard a card.
@@ -40,7 +39,7 @@ public class WildGuessFactoryTests
     [Fact]
     public void Identity_NameTypeAndManaCost()
     {
-        var card = WildGuessFactory.Create(_alice);
+        var card = (Sorcery)NamedCardFactory.Create("Wild Guess", _alice);
 
         card.Name.Should().Be("Wild Guess");
         card.ManaCost.Should().Be("{R}{R}");
@@ -55,7 +54,7 @@ public class WildGuessFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresDiscardACardCost_NoTargets()
     {
-        var def = WildGuessFactory.BuildSpellDefinition(_alice);
+        var def = RequiredCastDefinitionTest.Build("Wild Guess", _alice);
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
             .Which.Should().BeOfType<DiscardACardAdditionalCost>(
@@ -76,7 +75,7 @@ public class WildGuessFactoryTests
         var top2 = SeedLibraryCard(_alice, "Top2");
         SeedLibraryCard(_alice, "Top3");
 
-        foreach (var e in WildGuessFactory.BuildResolveEffect(_alice)) e.Execute();
+        RequiredCastDefinitionTest.Resolve("Wild Guess", _alice);
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(2)
             .And.Contain(new[] { top1, top2 });
@@ -89,7 +88,7 @@ public class WildGuessFactoryTests
     {
         var only = SeedLibraryCard(_alice, "Only");
 
-        foreach (var e in WildGuessFactory.BuildResolveEffect(_alice)) e.Execute();
+        RequiredCastDefinitionTest.Resolve("Wild Guess", _alice);
 
         _alice.Zones.Hand.GetCards().Should().ContainSingle()
             .Which.Should().BeSameAs(only);

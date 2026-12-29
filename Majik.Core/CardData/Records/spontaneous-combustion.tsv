@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spontaneous Combustion	hash	87413bead01f2f2d	
+Spontaneous Combustion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Instant
+Spontaneous Combustion	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Spontaneous Combustion	2	family:group-damage(fixed;3;each creature)	Spontaneous Combustion deals 3 damage to each creature.

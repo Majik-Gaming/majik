@@ -343,7 +343,7 @@ public sealed partial class CharacteristicsInAGameTests
             // (Cursed Courtier) has base power and toughness 1/1 from then on.
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
             Matches(Snapshot(t, card), printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed));
+                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, entryTriggersResolved: true));
         }
         else
         {
@@ -766,15 +766,19 @@ public sealed partial class CharacteristicsInAGameTests
         if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
-        var spare = Enumerable.Repeat("Wastes", Math.Max(ScenarioKit.RequiredDiscardCount(text),
-            text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal) ? 1 : 0));
-        // The reminder text of Equip ("Attach to target creature you control") is no target of the spell: a Convoke Equipment
-        // given a creature to tap would be cast a mana short (CR 702.51a).
+        var costs = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<CastWayDef>().SelectMany(way => way.Costs).ToArray() ?? [];
+        var material = costs.Select(RequiredCastPaymentFixture.MaterialFor)
+            .OfType<RequiredCastPaymentFixture.Material>().ToArray();
+        IEnumerable<string> ForPrice(ZoneType zone) => material.Where(item => item.Origin == zone)
+            .SelectMany(item => Enumerable.Repeat(item.Name, item.Count));
+        var spare = costs.Length > 0 ? ForPrice(ZoneType.Hand) : Enumerable.Repeat("Wastes",
+            Math.Max(ScenarioKit.RequiredDiscardCount(text),
+                text.Contains("additional cost to cast this spell, discard a card", StringComparison.Ordinal) ? 1 : 0));
+        // Equip reminder text does not make a target for a spell with Convoke (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
-        var printedSacrifice = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
-            .OfType<PrintedSacrificeDef>().Any() == true;
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
-            || printedSacrifice || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
+            || costs.Length == 0 && text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
@@ -803,6 +807,8 @@ public sealed partial class CharacteristicsInAGameTests
         // A spell aimed at "target creature with flying", or at a white or blue one, has one to aim at.
         var flyer = text.Contains("target creature with flying", StringComparison.Ordinal)
             || text.Contains("target white or blue creature", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
+        var multicolored = text.Contains("target multicolored creature", StringComparison.OrdinalIgnoreCase)
+            ? new[] { "Watchwolf" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
@@ -821,8 +827,9 @@ public sealed partial class CharacteristicsInAGameTests
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
-            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
+                Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
+            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)
@@ -1155,19 +1162,22 @@ public sealed partial class CharacteristicsInAGameTests
     // ── printed vs observed ─────────────────────────────────────────────
 
     // CR 611.3a and 613.4c: a static bonus affects its own source when the source is in the printed group.
-    private static (int Power, int Toughness) OwnStaticBonus(Printed printed)
+    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool entryTriggersResolved = false)
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
         var family = new StaticBonusFamily();
         var conditional = new ConditionalSelfStaticFamily();
         var (power, toughness) = (0, 0);
-        foreach (var line in PrintedLines.Of(row))
+        var lines = PrintedLines.Of(row);
+        var investigated = entryTriggersResolved && lines.Any(line => line.Text is "When this creature enters, investigate."
+            || line.Text == $"When {row.Name} enters, investigate.");
+        foreach (var line in lines)
         {
-            // The characteristics fixture starts with an empty graveyard.
             if (conditional.Read(row, line.Text) is { } conditionalReading
                 && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
-                && ConditionPhrases.Condition(parts.Condition, row) is ConditionDef.GraveyardCount
-                    { Comparison: ConditionDef.CountComparison.None })
+                && ConditionPhrases.Condition(parts.Condition, row) is { } condition
+                && (condition is ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.None }
+                    || investigated && condition.AsFilter() is ObjectFilter.YouControlOne { Matching: ObjectFilter.IsAToken }))
             {
                 power += bonus.Power;
                 toughness += bonus.Toughness;

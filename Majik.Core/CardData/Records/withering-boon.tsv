@@ -1,0 +1,5 @@
+card	line	proved by	text
+Withering Boon	hash	5e74865947caac39	
+Withering Boon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Withering Boon	1	family:printed-sacrifice-cost(pay 3 life)	As an additional cost to cast this spell, pay 3 life.
+Withering Boon	2	family:spell-instruction(counter;counter target creature spell)	Counter target creature spell.

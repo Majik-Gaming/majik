@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demon of Catastrophes	hash	af3e0a1e579d8167	
+Demon of Catastrophes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Demon 6/6
+Demon of Catastrophes	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Demon of Catastrophes	2	family:combat-keyword(flying;trample)	Flying, trample

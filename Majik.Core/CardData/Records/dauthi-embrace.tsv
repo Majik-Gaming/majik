@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dauthi Embrace	hash	e118bd707b70c9c1	
+Dauthi Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Dauthi Embrace	1	family:pump-activation(target;{B}{B}: Target creature gains shadow until end of turn.)	{B}{B}: Target creature gains shadow until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Femeref Knight	hash	07f840f41168bfc7	
+Femeref Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/2
+Femeref Knight	1	family:combat-keyword(flanking)	Flanking
+Femeref Knight	2	family:self-keyword-grant({W};Vigilance)	{W}: This creature gains vigilance until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ohran Frostfang	hash	5018070fc984f3b6	
+Ohran Frostfang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Snow Creature — Snake 2/6
+Ohran Frostfang	1	family:static-bonus(attacking-creatures-you-control deathtouch)	Attacking creatures you control have deathtouch.
+Ohran Frostfang	2	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ draw a card.)	Whenever a creature you control deals combat damage to a player, draw a card.

@@ -50,7 +50,7 @@ internal static class DrawSpellGame
     internal static bool Drives(CardEntity card, PrintedLine other) =>
         (FamilyOf(card, other) is { } name && (DrivenFamilies.Contains(name)
             || name == FlashbackKeywordFamily.FamilyName && NamedCardFactory.DeclaredDefinitionOf(card.Name)
-                ?.Faces[0].Abilities.OfType<PrintedSacrificeDef>().Any() == true
+                ?.Faces[0].Abilities.OfType<CastWayDef>().Any() == true
             || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)
             || name == OwnSpellCostFamily.FamilyName && OwnSpellCostInAGameTests.PlaysCost(card, other)
             // The spell's own cost: these games hold the printed cost, which pays the lowered one (CR 601.2f).
@@ -137,7 +137,7 @@ internal static class DrawSpellGame
         var hands = seats.ToDictionary(p => p, p => p.Zones.Hand.GetCards().ToList());
         // The cast consumes these cards. Copying a spell does not pay its cost (CR 707.10).
         SupplyDiscards(game, needs, cast);
-        ScenarioKit.SupplyPrintedSacrifice(game, cast, row);
+        ScenarioKit.SupplyPrintedCastCosts(game, cast, row, includeDiscard: false);
 
         Card spell;
         if (variant == Variant.Copy)
@@ -241,7 +241,7 @@ internal static class DrawSpellGame
         var spell = game.Place(you, name, ZoneType.Hand);
         game.AddMana(you, Mana(row));
         SupplyDiscards(game, needs, you);
-        ScenarioKit.SupplyPrintedSacrifice(game, you, row);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row, includeDiscard: false);
         Answer(game, needs, you);
         (await game.CastAsync(you, spell, targets)).Should().BeTrue();
         var onTheStack = game.Services.Stack.GetAll().Single();
@@ -257,7 +257,7 @@ internal static class DrawSpellGame
         spell.Ref.Should().NotBe(first, "the card is a new object in its new zone (CR 400.7)");
         game.AddMana(you, Mana(row));
         SupplyDiscards(game, needs, you);
-        ScenarioKit.SupplyPrintedSacrifice(game, you, row);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row, includeDiscard: false);
         (await game.CastAsync(you, spell, targets)).Should().BeTrue("the new object is cast as a new spell");
         await game.ResolveAsync();
 
@@ -285,7 +285,7 @@ internal static class DrawSpellGame
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
         game.AddMana(game.Alice, Mana(row));
         SupplyDiscards(game, needs, game.Alice);
-        ScenarioKit.SupplyPrintedSacrifice(game, game.Alice, row);
+        ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row, includeDiscard: false);
         Answer(game, needs, game.Alice);
         (await game.CastAsync(game.Alice, spell, targets)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         await game.ResolveAsync();

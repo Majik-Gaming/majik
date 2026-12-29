@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sun Ce, Young Conquerer	hash	073796a80a921c61	
+Sun Ce, Young Conquerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Human Soldier 3/3
+Sun Ce, Young Conquerer	1	family:combat-keyword(horsemanship)	Horsemanship
+Sun Ce, Young Conquerer	2	family:triggered(watched-event;When ~ enters^ you may return target creature to its owner's hand.)	When Sun Ce enters, you may return target creature to its owner's hand.

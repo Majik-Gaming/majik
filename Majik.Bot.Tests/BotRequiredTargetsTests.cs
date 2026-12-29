@@ -3,6 +3,7 @@ using Majik.Bot.Search;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -71,6 +72,10 @@ public sealed class BotRequiredTargetsTests
             using var game = Table();
             Put(game, game.Alice, Things);
             var spell = game.Place(game.Alice, name, ZoneType.Hand);
+            // The empty stack makes a counterspell available to discard without offering a second play.
+            if (game.Context(game.Alice).SpellDefinitions?.Invoke(spell, game.Alice)?.AdditionalCostsOrEmpty
+                    .Any(cost => cost is IChooseCardToDiscardCost) == true)
+                game.Place(game.Alice, "Cancel", ZoneType.Hand);
             if (await Casts(game, client, spell)) wrong.Add($"{name}: cast at its own");
             Put(game, game.Bob, [.. Things, "Forest", "Forest"]);
             if (!await Casts(game, client, spell)) wrong.Add($"{name}: held with enough to take");

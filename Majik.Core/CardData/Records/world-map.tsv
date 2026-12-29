@@ -1,0 +1,5 @@
+card	line	proved by	text
+World Map	hash	f835ee040ad71ec7	
+World Map	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+World Map	1	family:land-search-activation(hand;{1}+{T}+Sacrifice this artifact;basic land;it)	{1}, {T}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+World Map	2	family:land-search-activation(hand;{3}+{T}+Sacrifice this artifact;land;it)	{3}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.

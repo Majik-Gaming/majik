@@ -201,7 +201,11 @@ public sealed class TapCostClassGuardTests
     ];
 
     // Tap costs paid to cast a spell; proven in their own real-game tests.
-    private static readonly HashSet<string> SpellCosts = ["Battle Screech"];
+    private static readonly HashSet<string> SpellCosts =
+    [
+        "Battle Screech", "Fear of Exposure", "Gaze of Justice", "Group Project", "Guardian of the Great Door",
+        "Shared Discovery", "Warlord's Elite",
+    ];
 
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]

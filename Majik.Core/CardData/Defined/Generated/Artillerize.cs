@@ -11,7 +11,7 @@ public static partial class Artillerize
     public const string CardName = "Artillerize";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{3}{R}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature"))))
         .Spell(static targets => targets.Target(TargetSpec.AnyTarget()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(5)));
 }

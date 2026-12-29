@@ -1,0 +1,6 @@
+card	line	proved by	text
+Twilight Shepherd	hash	9d692e1bfcbb187b	
+Twilight Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{W} Creature — Angel 5/5
+Twilight Shepherd	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Twilight Shepherd	2	family:triggered(watched-event;When ~ enters^ return to your hand all cards in your graveyard that were put there from the battlefield this turn.)	When this creature enters, return to your hand all cards in your graveyard that were put there from the battlefield this turn.
+Twilight Shepherd	3	family:triggered-keyword(Persist)	Persist

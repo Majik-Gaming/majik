@@ -112,6 +112,8 @@ At the per-prompt refusal limit or after two unsuccessful coordinated revisions,
 
 Trample over planeswalkers also offers the attacked planeswalker's defending player. Damage to that player requires both lethal for all blockers and damage equal to the planeswalker's loyalty from across the step (CR 702.19c). If the planeswalker has left combat, the defending player is still an eligible recipient after blocker lethal (CR 702.19e).
 
+Flanking fires once per instance for each qualifying blocker. Rampage fires once per instance when the attacker becomes blocked and counts its remaining blockers as each firing resolves (CR 509.3c–d, 702.23, 702.25). Both go through the stack before combat damage.
+
 `Permanent.CombatDamagePower()` is the one answer to how much a creature assigns in a combat damage step (CR 510.1a, 613.11): its toughness while a live `RuleChange.AssignsByToughness` matches it, otherwise its power, and never less than zero. Each step reads it again (CR 510.4). `CombatDamageAssignment.EstimateUnblockedDamage` is the forecast over both strikes that the bots and the declaration prompts (`UnblockedCombatDamage`) use. Power itself does not change: a fight, a power filter, skulk and a crew cost read `GetEffectivePower()`.
 
 An attack trigger can name the declared attacker for resolution (CR 508.3a, 608.2h). Atarka's ability checks

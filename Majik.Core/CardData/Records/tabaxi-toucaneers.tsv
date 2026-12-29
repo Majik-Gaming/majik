@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tabaxi Toucaneers	hash	a6526689deec3fd2	
+Tabaxi Toucaneers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Cat Ranger 3/2
+Tabaxi Toucaneers	1	family:combat-keyword(flying)	Flying
+Tabaxi Toucaneers	2	family:triggered-keyword(Myriad)	Myriad

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Teferi's Sentinel	hash	09a32d76b224f1e0	
+Teferi's Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 2/6
+Teferi's Sentinel	1	family:conditional-self-static(first;+4/+0;;you control a Teferi planeswalker;)	As long as you control a Teferi planeswalker, this creature gets +4/+0.

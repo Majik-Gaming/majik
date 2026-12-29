@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	flanking	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	flanking	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	flanking	LastKnownInformation	passed	CombatKeywordCells.FlankingDoesNotAffectABlockerThatLeftAndReturned	-
+combat-keyword	flanking	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	flanking	Replacement	excluded	-	CR 702.25a, 611.2, 614.1: flanking creates a continuous power and toughness effect
+combat-keyword	flanking	Copy	passed	CombatKeywordCells.Copy	-

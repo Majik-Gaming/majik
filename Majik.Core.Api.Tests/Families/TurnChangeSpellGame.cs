@@ -31,8 +31,9 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
 
     private static readonly string[] Watched =
     [
-        "Deathtouch", "Double strike", "Fear", "First strike", "Flying", "Haste", "Hexproof", "Indestructible", "Intimidate",
-        "Lifelink", "Menace", "Reach", "Shroud", "Trample", "Vigilance",
+        "Deathtouch", "Double strike", "Fear", "First strike", "Flanking", "Flying", "Haste", "Hexproof",
+        "Horsemanship", "Indestructible", "Intimidate", "Lifelink", "Menace", "Reach", "Shadow", "Shroud",
+        "Skulk", "Trample", "Vigilance",
     ];
 
     [GeneratedRegex(@"^(?:until end of turn, )?(?<who>.+?) (?:gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<kw>.+?))?|gains? (?<kw>.+?))(?: until end of turn)?$")]

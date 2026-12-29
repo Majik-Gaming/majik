@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pterodon Knight	hash	ebcd1a6698eeb1a2	
+Pterodon Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/3
+Pterodon Knight	1	family:conditional-self-static(last;;flying;you control a Dinosaur;)	This creature has flying as long as you control a Dinosaur.

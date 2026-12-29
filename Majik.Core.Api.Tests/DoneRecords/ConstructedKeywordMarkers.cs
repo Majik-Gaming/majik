@@ -12,7 +12,8 @@ internal static class ConstructedKeywordMarkers
     {
         "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
         "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic", "Unleash",
-        "Fear", "Intimidate", "Riot", Rebound.Keyword, AscendRules.Keyword,
+        "Fear", "Intimidate", "Shadow", "Horsemanship", "Skulk", "Shroud",
+        "Riot", Rebound.Keyword, AscendRules.Keyword,
     };
 
     // CR 702.14: a concrete landwalk marker is itself the installed static restriction.

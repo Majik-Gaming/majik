@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magmatic Insight	hash	35ad2628f4211ebe	
+Magmatic Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Magmatic Insight	1	family:printed-sacrifice-cost(discard a land card)	As an additional cost to cast this spell, discard a land card.
+Magmatic Insight	2	family:draw-cards(2)	Draw two cards.

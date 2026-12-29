@@ -1,0 +1,5 @@
+card	line	proved by	text
+Incendiary Sabotage	hash	b714d0292854f114	
+Incendiary Sabotage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Instant
+Incendiary Sabotage	1	family:printed-sacrifice-cost(an artifact)	As an additional cost to cast this spell, sacrifice an artifact.
+Incendiary Sabotage	2	family:group-damage(fixed;3;each creature)	Incendiary Sabotage deals 3 damage to each creature.

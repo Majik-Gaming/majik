@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauthi Horror	hash	f16f5028330b4a6f	
+Dauthi Horror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Dauthi Horror 2/1
+Dauthi Horror	1	family:combat-keyword(shadow)	Shadow
+Dauthi Horror	2	family:blocking-pair(by;white creatures)	This creature can't be blocked by white creatures.

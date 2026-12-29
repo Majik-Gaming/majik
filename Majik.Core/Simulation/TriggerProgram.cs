@@ -328,15 +328,14 @@ internal abstract partial record TriggerProgram
 
         internal override bool CanBuild => Keyword switch
         {
-            CascadeHelper.Keyword or StormHelper.Keyword or Demonstrate.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword => true,
+            CascadeHelper.Keyword or StormHelper.Keyword or Demonstrate.Keyword or EvokeFactory.Keyword => true,
             _ => EquipmentEntry.PrintedToken(Keyword) is not null
                 || KeywordTriggers.CanRestore(Keyword) && (KeywordTriggers.RequiresValue(Keyword) ? Value is >= 0 : Value is null),
         };
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
         internal override OptionalTriggerPrompt? Optional => Keyword == Soulshift.Keyword ? Soulshift.Prompt : null;
-        internal override bool HasInterveningIf =>
-            Keyword is PersistFactory.Keyword or UndyingFactory.Keyword or EvokeFactory.Keyword or Evolve.Keyword or Renown.Keyword;
+        internal override bool HasInterveningIf => Keyword == EvokeFactory.Keyword || KeywordTriggers.HasInterveningIf(Keyword);
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
         {
@@ -346,7 +345,6 @@ internal abstract partial record TriggerProgram
                 StormHelper.Keyword => StormHelper.Build((ICard)bearer, builtFor, restored),
                 Demonstrate.Keyword => Demonstrate.Build((ICard)bearer, builtFor, restored),
                 CascadeHelper.Keyword => CascadeHelper.Build((ICard)bearer, builtFor, restored),
-                PersistFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.MinusOneMinusOne, null, restored),
                 EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
                 _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>
                     EquipmentEntry.Build((Permanent)bearer, builtFor, Keyword, token, restored),
@@ -440,6 +438,9 @@ internal abstract partial record TriggerProgram
     /// <param name="Frame">The frame the card printed.</param>
     internal record FrameProgram(Definitions.TriggeredAbilityDef Frame) : TriggerProgram
     {
+        /// <summary>The keyword whose meaning this frame defines, if the frame came from <see cref="KeywordTriggers"/>.</summary>
+        internal string? Keyword { get; init; }
+
         /// <summary>The object that gave this ability, when its frame names it (CR 201.5a): the object as it was as it
         /// gave the ability, so a copy of the game finds the same one and a later object of the card does not.</summary>
         internal Cards.ObjectRef? Granter { get; init; }

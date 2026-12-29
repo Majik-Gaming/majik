@@ -83,6 +83,32 @@ public partial class FactorySpellsInAGameTests
         t.Find(t.Alice, "Swamp", ZoneType.Hand).Should().NotBeNull();
     }
 
+    // CR 118.8, 601.2h: a printed price names a permanent of the caster's. The player picks which, or takes the cast back.
+    [Theory]
+    [InlineData("Fear of Isolation", CardSubtype.Island, 2, ZoneType.Hand)]
+    [InlineData("Village Rites", CardSubtype.Swamp, 1, ZoneType.Graveyard)]
+    public async Task ARequiredPrice_IsPickedByThePlayer_AndCanBeCancelled(string card, CardSubtype land, int lands, ZoneType paidTo)
+    {
+        var alice = new Seat
+        {
+            Hand = [card], Battlefield = ["Grizzly Bears", "Memnite"], Picks = ["Memnite"], Lands = Lands(land, lands),
+        };
+        var bob = new Seat();
+        var t = Build(alice, bob);
+        var picks = new List<(int Min, int Max)>();
+        t.Observe = p =>
+        {
+            if (p.ChoiceView is { } view && p.ExpectedKinds.Contains(nameof(CancelCastCommand)))
+                lock (picks) picks.Add((view.Min, view.Max));
+        };
+
+        await Play(t, alice, bob, 1, 0, new Step(true, card, () => InMain(t)));
+
+        picks.Should().Equal((1, 1));
+        t.Find(t.Alice, "Memnite", paidTo).Should().NotBeNull();
+        t.Find(t.Alice, "Grizzly Bears", ZoneType.Battlefield).Should().NotBeNull();
+    }
+
     [Fact]
     public async Task GrappleWithThePast_AMayPickFromAGraveyard_OffersNone()
     {

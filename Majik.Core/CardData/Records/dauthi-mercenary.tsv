@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dauthi Mercenary	hash	8adab56ec6eb9b45	
+Dauthi Mercenary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Dauthi Knight Mercenary 2/1
+Dauthi Mercenary	1	family:combat-keyword(shadow)	Shadow
+Dauthi Mercenary	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{B})	{1}{B}: This creature gets +1/+0 until end of turn.

@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Rules;
@@ -122,6 +123,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             .Concat(TargetedDamageLinesInAGameTests.WithTypecycling().Select(row => (string)row[0]))
             .Concat(TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithCascade()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithRequiredPayment()).Select(row => (string)row[0]))
             .Concat(["Collision // Colossus", "Heated Debate", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast", "Sear", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut",
                 "Thundering Rebuke"]));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
@@ -148,7 +150,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         played.Should().HaveCount(TargetedDamageLinesInAGameTests.WithoutCycling().Count
             + TargetedDamageLinesInAGameTests.WithTypecycling().Count + TargetedDamageLinesInAGameTests.CombatInstants().Count
             + TargetedDamageLinesInAGameTests.OtherRecipients().Count + TargetedDamageLinesInAGameTests.WithCycling().Count
-            + TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Count + TargetedDamageLinesInAGameTests.WithCascade().Count + 1);
+            + TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Count + TargetedDamageLinesInAGameTests.WithCascade().Count + TargetedDamageLinesInAGameTests.WithRequiredPayment().Count + 1);
         // Devil's Play is proved by a game of its own (FlashbackCardsInAGameTests); the family has no definition of it.
         string[] provedByGame = ["Devil's Play"];
         foreach (var name in all.Where(n => !played.Contains(n) && !provedByGame.Contains(n)))
@@ -159,6 +161,41 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         refused.Keys.Should().BeEquivalentTo(all.Except(played).Except(provedByGame), "a claimed card is playable, every other card of the row is refused");
         foreach (var name in played) CardRecords.All[name].Lines.Should().OnlyContain(l => l.IsProved, name);
         output.WriteLine($"{played.Count} playable, {refused.Count} refused, {all.Count} cards");
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(TargetedDamageLinesInAGameTests.WithRequiredPayment), MemberType = typeof(TargetedDamageLinesInAGameTests))]
+    public async Task TheSpellPaysBeforeDamagingItsTarget(string name)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var clause = Assert.IsType<string>(AdditionalCostSentence.Find(row.OracleText));
+        var cost = Assert.Single(CastCostRows.ReadRequired(clause));
+        CastCostRows.Print(cost).Should().Be(clause);
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+            game.SetTurn(game.Alice);
+            var victim = (Permanent)game.Place(game.Bob, "Wall of Stone");
+            var spell = InHand(game, game.Alice, name);
+            var hits = game.Record<DamageDealtEvent>();
+
+            (await game.CastAsync(game.Alice, spell, victim)).Should().BeFalse("the required payment is unavailable");
+            spell.Zone.Should().Be(ZoneType.Hand);
+            game.Services.Stack.GetAll().Should().BeEmpty();
+
+            var payment = RequiredCastPaymentFixture.Supply(game, game.Alice, Seq.Of(cost));
+            payment.PreferReturnsAndSacrifices();
+            (await game.CastAsync(game.Alice, spell, victim)).Should().BeTrue();
+            payment.Check();
+            hits.Should().BeEmpty("the price is paid before the spell resolves");
+
+            await game.ResolveAsync();
+            var hit = hits.Should().ContainSingle().Which;
+            hit.Amount.Should().Be(TargetedDamageSpellGame.AmountOf(name));
+            hit.TargetCard.Should().BeSameAs(victim);
+            hit.SourceCard.Should().BeSameAs(spell);
+        }
     }
 
     // ── Baseline and mutations ──────────────────────────────────────────

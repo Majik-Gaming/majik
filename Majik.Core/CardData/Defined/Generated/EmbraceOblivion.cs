@@ -12,7 +12,7 @@ public static partial class EmbraceOblivion
     public const string CardName = "Embrace Oblivion";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{B}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature"))))
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardSubtype.Spacecraft))), 1, 1, new TargetRules()))),
             new EffectDef.Destroy(new Affected.Target(0)));
 }

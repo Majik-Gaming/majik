@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sphinx of Jwar Isle	hash	883282edba39edd9	
+Sphinx of Jwar Isle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Sphinx 5/5
+Sphinx of Jwar Isle	1	family:combat-keyword(flying)	Flying
+Sphinx of Jwar Isle	2	family:static-keyword(shroud)	Shroud
+Sphinx of Jwar Isle	3	family:library-top-look(private)	You may look at the top card of your library any time.

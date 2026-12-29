@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gaze of Justice	hash	7b5b40a4d0911729	
+Gaze of Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Gaze of Justice	1	family:printed-sacrifice-cost(tap three untapped white creatures you control)	As an additional cost to cast this spell, tap three untapped white creatures you control.
+Gaze of Justice	2	family:targeted-removal-spell(exile;target creature)	Exile target creature.
+Gaze of Justice	3	family:flashback-keyword({5}{W})	Flashback {5}{W}

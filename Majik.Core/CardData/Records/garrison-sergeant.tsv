@@ -1,0 +1,4 @@
+card	line	proved by	text
+Garrison Sergeant	hash	82e72f7e69606f1a	
+Garrison Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Creature — Lizard Soldier 3/3
+Garrison Sergeant	1	family:conditional-self-static(last;;double strike;you control a Gate;)	This creature has double strike as long as you control a Gate.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merciless Resolve	hash	bd80d9c58d7002c6	
+Merciless Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Merciless Resolve	1	family:printed-sacrifice-cost(a creature or land)	As an additional cost to cast this spell, sacrifice a creature or land.
+Merciless Resolve	2	family:draw-cards(2)	Draw two cards.

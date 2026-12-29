@@ -1,0 +1,5 @@
+card	line	proved by	text
+Suq'Ata Lancer	hash	2675e79625342847	
+Suq'Ata Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Knight 2/2
+Suq'Ata Lancer	1	family:combat-keyword(haste)	Haste
+Suq'Ata Lancer	2	family:combat-keyword(flanking)	Flanking

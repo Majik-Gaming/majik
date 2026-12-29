@@ -139,7 +139,9 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         var mana = SpellLines.Mana(row.ManaCost);
         foreach (var player in game.Players) LandSearchSpellProof.Stock(game, player);
         // A sorcery is cast in its caster's own main phase; in the copy scenario the owner casts and you copy.
-        game.SetTurn(variant == Variant.Copy ? owner : you);
+        var caster = variant == Variant.Copy ? owner : you;
+        game.SetTurn(caster);
+        ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
 
         if (variant == Variant.Copy)
         {
@@ -206,6 +208,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         var library = you.Zones.Library.GetCards().ToArray();
 
         var spell = game.Place(you, name, ZoneType.Hand);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         game.AddMana(you, mana);
         (await game.CastAsync(you, spell)).Should().BeTrue();
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().OfType<ISpell>().Single());
@@ -219,6 +222,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         await LandSearchSpellProof.Resolve(game, you, reading, async () =>
         {
+            ScenarioKit.SupplyPrintedCastCosts(game, you, row);
             game.AddMana(you, mana);
             (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
             await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);

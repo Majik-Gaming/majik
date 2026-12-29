@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/CastCostRows.cs	Majik.Core.Tests	class	CardData.AdditionalCostBindingGuardTests	-	CR 118.8: compare the required prices read by both casting routes
+Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class	Families.RequiredCastCostInAGameTests	-	CR 601.2h: pay required costs before priority
+Majik.Core/Costs/PrintedAdditionalCosts.cs	Majik.Core.Api.Tests	class	Families.RequiredCastCostInAGameTests	-	CR 601.2h: spend the nominated permanent or graveyard card
+Majik.Core/Definitions/Frames/CastWayDef.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	CR 118.8: round-trip the face's printed cost sequence
+Majik.Core/Players/Agents/BotPolicies/HoldRequiredCastPayment.cs	Majik.Core.Api.Tests	class	Families.RequiredCastCostInAGameTests	-	CR 704.5a: both bots decline lethal prices

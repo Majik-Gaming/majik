@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lashwrithe	hash	0fd75c3a8217550b	
+Lashwrithe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Lashwrithe	1	family:living-weapon(germ)	Living weapon
+Lashwrithe	2	family:static-count-bonus(equipped +1/+1; Swamp you control)	Equipped creature gets +1/+1 for each Swamp you control.
+Lashwrithe	3	family:equip({B/P}{B/P})	Equip {B/P}{B/P}

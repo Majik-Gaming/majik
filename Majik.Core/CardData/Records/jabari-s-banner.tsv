@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jabari's Banner	hash	f3589a9776abdd98	
+Jabari's Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Jabari's Banner	1	family:pump-activation(target;{1}%2C {T}: Target creature gains flanking until end of turn.)	{1}, {T}: Target creature gains flanking until end of turn.

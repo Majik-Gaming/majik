@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reckless Abandon	hash	f65a6d64c644461b	
+Reckless Abandon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Reckless Abandon	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Reckless Abandon	2	family:damage-to-any-target(4)	Reckless Abandon deals 4 damage to any target.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Broodbirth Viper	hash	4740e7d76abef1e1	
+Broodbirth Viper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Snake 3/3
+Broodbirth Viper	1	family:triggered-keyword(Myriad)	Myriad
+Broodbirth Viper	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may draw a card.)	Whenever this creature deals combat damage to a player, you may draw a card.

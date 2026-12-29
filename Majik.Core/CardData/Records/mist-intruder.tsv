@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mist Intruder	hash	30fb96c58e6ea4ca	
+Mist Intruder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Eldrazi Drone 1/2
+Mist Intruder	1	family:devoid(devoid)	Devoid
+Mist Intruder	2	family:combat-keyword(flying)	Flying
+Mist Intruder	3	family:triggered-keyword(Ingest)	Ingest

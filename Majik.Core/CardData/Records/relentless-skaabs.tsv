@@ -1,0 +1,5 @@
+card	line	proved by	text
+Relentless Skaabs	hash	62a064b1076e32b8	
+Relentless Skaabs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Zombie 4/4
+Relentless Skaabs	1	family:printed-sacrifice-cost(exile a creature card from your graveyard)	As an additional cost to cast this spell, exile a creature card from your graveyard.
+Relentless Skaabs	2	family:triggered-keyword(Undying)	Undying

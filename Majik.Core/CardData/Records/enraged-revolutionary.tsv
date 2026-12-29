@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enraged Revolutionary	hash	e01c35e6b0a9f43d	
+Enraged Revolutionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/1
+Enraged Revolutionary	1	family:triggered-keyword(Dethrone)	Dethrone

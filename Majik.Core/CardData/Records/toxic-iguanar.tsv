@@ -1,0 +1,4 @@
+card	line	proved by	text
+Toxic Iguanar	hash	f725f2bef291e28f	
+Toxic Iguanar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Lizard 1/1
+Toxic Iguanar	1	family:conditional-self-static(last;;deathtouch;you control a green permanent;)	This creature has deathtouch as long as you control a green permanent.

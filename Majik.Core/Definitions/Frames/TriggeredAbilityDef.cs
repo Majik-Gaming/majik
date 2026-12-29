@@ -872,7 +872,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
-        var description = $"{card.Name}: {When.Words}";
+        var description = $"{card.Name}: {carriedProgram?.Keyword ?? When.Words}";
         if (effect is EffectDef.GivePromisedCardGift)
             description = $"{card.Name}: {PermanentCardGiftDef.GiftKeyword}";
         else if (effect is EffectDef.ConniveSelf connive)
@@ -914,7 +914,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             IsReflexive = When is TriggerDef.Reflexive,
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
             // CR 702.1. The keyword supplied the ability.
-            KeywordName = effect.TriggerKeyword,
+            KeywordName = carriedProgram?.Keyword ?? effect.TriggerKeyword,
         };
         trigger.Program = carriedProgram ?? (EachModeOncePerTurn
             ? new TriggerProgram.ModeHistoryFrameProgram(this, trigger.Id, modeRequest!.Modes.Count) { Granter = granter }

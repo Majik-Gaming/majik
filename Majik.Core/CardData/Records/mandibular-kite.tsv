@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mandibular Kite	hash	aeeac72ad9b2c70b	
+Mandibular Kite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact — Equipment
+Mandibular Kite	1	family:living-weapon(germ)	Living weapon
+Mandibular Kite	2	family:static-bonus(equipped +1/+1 flying)	Equipped creature gets +1/+1 and has flying.
+Mandibular Kite	3	family:equip({3}{W})	Equip {3}{W}

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
@@ -28,39 +27,12 @@ public sealed class BushidoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         Partitions = [One, GreaterThanOne],
     };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
-    {
-        if (!text.Contains(Bushido.Keyword, StringComparison.Ordinal) || card is null
-            || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
+    protected override LineReading? ReadLine(string text, CardEntity? card) =>
+        NumberedCombatKeywordLine.Read(Name, Bushido.Keyword, text, card);
 
-        var line = LineText.Bare(text);
-        var parts = line.Split(", ");
-        var values = new string[parts.Length];
-        for (var i = 0; i < parts.Length; i++)
-        {
-            var prefix = i == 0 ? "Bushido " : "bushido ";
-            if (!parts[i].StartsWith(prefix, StringComparison.Ordinal) || !TryValue(parts[i].AsSpan(prefix.Length), out _))
-                return null;
-            values[i] = parts[i][prefix.Length..];
-        }
+    protected override string? PrintLine(LineReading reading) => NumberedCombatKeywordLine.Print(reading, Bushido.Keyword);
 
-        // A level band can print a bare keyword that only applies in that band (CR 711.2).
-        if (PrintedLines.Of(card).Any(printed => printed.Text == line
-                && (printed.Section.Kind != SectionKind.None || printed.Face is not null))) return null;
-
-        return new LineReading(Name, string.Join(';', values));
-    }
-
-    protected override string? PrintLine(LineReading reading) =>
-        Values(reading) is { } values
-            ? string.Join(", ", values.Select((value, i) =>
-                (i == 0 ? "Bushido " : "bushido ") + value.ToString(CultureInfo.InvariantCulture)))
-            : null;
-
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Family == Name && Values(reading) is { } values
-            ? new Seq<AbilityDef>(values.Select(value => (AbilityDef)new AbilityDef.Keyword(Bushido.Keyword) { Value = value }))
-            : null;
+    public override Seq<AbilityDef>? Define(LineReading reading) => NumberedCombatKeywordLine.Define(reading, Name, Bushido.Keyword);
 
     // A fixed keyword value uses the same builder call for triggered and static abilities.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
@@ -71,18 +43,4 @@ public sealed class BushidoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     private static bool SupportsFixedKeywordValue(string name, int value) =>
         KeywordTriggers.RequiresValue(name) || BloodthirstReplacement.IsKeyword(name)
         || value > 0 && KeywordMarkers.IsNumbered(name);
-
-    private static int[]? Values(LineReading reading)
-    {
-        if (reading.Self is not null || reading.Rest is not null) return null;
-        var parts = reading.Parameters.Split(';');
-        var values = new int[parts.Length];
-        for (var i = 0; i < parts.Length; i++)
-            if (!TryValue(parts[i], out values[i])) return null;
-        return values;
-    }
-
-    private static bool TryValue(ReadOnlySpan<char> text, out int value) =>
-        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value)
-        && value > 0 && text.SequenceEqual(value.ToString(CultureInfo.InvariantCulture));
 }

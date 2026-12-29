@@ -247,10 +247,13 @@ public static partial class Payment
         {
             var chosen = component is OneOfAdditionalCost { ChosenCost: { } option } ? option : component;
             CostWithSource.Bind(chosen, cost.Spell);
-            ApplyNomination(chosen, cost.Parts.Length + index);
+            var partIndex = cost.Parts.Length + index;
+            ApplyNomination(chosen, partIndex);
+            var receipt = RequiredCastReceipts.BeforePayment(cost, chosen, partIndex);
             if (!component.Pay(payer))
                 throw new InvalidOperationException($"Failed to pay additional cost: {component.Description}");
-            RememberObjects(chosen, cost.Parts.Length + index);
+            if (receipt is not null) paid.Add(receipt);
+            else RememberObjects(chosen, partIndex);
             yield return null;
         }
 

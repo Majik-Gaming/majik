@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frost Giant	hash	588c4c300b21fe53	
+Frost Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{R} Creature — Giant 4/4
+Frost Giant	1	family:rampage(2)	Rampage 2

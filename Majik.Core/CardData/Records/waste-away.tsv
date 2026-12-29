@@ -1,0 +1,5 @@
+card	line	proved by	text
+Waste Away	hash	0daaa610da8cc390	
+Waste Away	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Waste Away	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.
+Waste Away	2	family:target-creature-gets(-5/-5)	Target creature gets -5/-5 until end of turn.

@@ -2,4 +2,4 @@ card	line	proved by	text
 Strangleroot Geist	hash	0249bc8c756797c5	
 Strangleroot Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Spirit 2/1
 Strangleroot Geist	1	family:combat-keyword(haste)	Haste
-Strangleroot Geist	2	family:undying(this)	Undying
+Strangleroot Geist	2	family:triggered-keyword(Undying)	Undying

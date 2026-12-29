@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tezzeret's Strider	hash	c95ab9329399b7ff	
+Tezzeret's Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 3/1
+Tezzeret's Strider	1	family:conditional-self-static(first;;menace;you control a Tezzeret planeswalker;)	As long as you control a Tezzeret planeswalker, this creature has menace.

@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -18,12 +17,12 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="ShrapnelBlastFactory"/> — Instant {1}{R} (Fifth Dawn / Darksteel).
+/// Tests for <c>Shrapnel Blast</c> — Instant {1}{R} (Fifth Dawn / Darksteel).
 ///
 /// "As an additional cost to cast this spell, sacrifice an artifact.
 ///  Shrapnel Blast deals 5 damage to any target."
 ///
-/// Structural twin of <see cref="GoblinGrenadeFactory"/>: mandatory
+/// Structural twin of <c>Goblin Grenade</c>: mandatory
 /// additional sacrifice cost (CR 601.2f) + a single 1..1 "any target"
 /// 5-damage clause routed through <see cref="Primitives.Fx.DealDamageAny"/>.
 /// The cost swaps "sacrifice a Goblin" for the existing
@@ -49,7 +48,7 @@ public class ShrapnelBlastTests
     public void Identity_NameTypeAndManaCost()
     {
         var owner = new Player("Alice", 20);
-        var card = ShrapnelBlastFactory.Create(owner);
+        var card = (Instant)NamedCardFactory.Create("Shrapnel Blast", owner);
 
         card.Name.Should().Be("Shrapnel Blast");
         card.ManaCost.Should().Be("{1}{R}");
@@ -77,10 +76,10 @@ public class ShrapnelBlastTests
     [Fact]
     public void SpellDefinition_DeclaresSacArtifactCost_AndAnyTarget()
     {
-        var def = ShrapnelBlastFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Shrapnel Blast");
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeAnArtifactAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Shrapnel Blast prints 'As an additional cost to cast this spell, sacrifice an artifact.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -88,7 +87,7 @@ public class ShrapnelBlastTests
         def.TargetRequests[0].MinTargets.Should().Be(1);
         def.TargetRequests[0].MaxTargets.Should().Be(1);
         def.TargetRequests[0].Description.Should().Be("any target");
-        def.TargetRequests[0].Intent.Should().Be(BotIntent.Removal);
+        def.TargetRequests[0].Intent.Should().Be(BotIntent.Burn);
     }
 
     // -----------------------------------------------------------------------
@@ -191,7 +190,7 @@ public class ShrapnelBlastTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var card = ShrapnelBlastFactory.Create(alice);
+        var card = (Instant)NamedCardFactory.Create("Shrapnel Blast", alice);
         alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 
@@ -202,7 +201,7 @@ public class ShrapnelBlastTests
         var ctx = new GameContext(
             alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
 
-        var def = ShrapnelBlastFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Shrapnel Blast");
 
         var act = async () => await flow.CastAsync(alice, card, def, agent, ctx);
 
@@ -219,7 +218,7 @@ public class ShrapnelBlastTests
 
     private static void Resolve(object target)
     {
-        var def = ShrapnelBlastFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Shrapnel Blast");
         var chosen = new ChosenSpellParams(
             ModeIndex: null,
             X: null,

@@ -56,6 +56,7 @@ public sealed class CountedAmountsInAGameTests
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
         ["Crusader of Odric"] = (8, 8),          // seven creatures and itself
         ["Earth Servant"] = (4, 5),              // Stomping Ground is the Mountain
+        ["Gatebreaker Ram"] = (2, 2),            // no Gate
         ["Gatherer of Graces"] = (1, 2),        // no Aura
         ["Graceblade Artisan"] = (2, 3),         // no Aura
         ["Grim Strider"] = (3, 3),               // three cards in hand
@@ -169,6 +170,7 @@ public sealed class CountedAmountsInAGameTests
         ["Snow Villiers"] = (8, 3),
         ["Soulsurge Elemental"] = (8, 1),
         ["Spellheart Chimera"] = (1, 3),
+        ["Sumala Rumblers"] = (8, 4),          // seven other creatures
         ["Territorial Kavu"] = (3, 3),
         ["Tishana, Voice of Thunder"] = (3, 3),     // three cards in hand
         ["Uril, the Miststalker"] = (5, 5),

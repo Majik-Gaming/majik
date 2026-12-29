@@ -1,19 +1,19 @@
 pin	value
-rows	5fbe1b6e0321a55dac5722addf12ba3c6530deb8c0ed7cda03a47f520cae2cae
-row count	33077
-nodes	5afbf1769b3c23e47ea134f88e17d64a22438945175b97e6b9cb0458514225ae
-node count	26786
-coverage: cards wholly covered by rows on 2 or more cards	9262/32699
-coverage: cards wholly covered by node readings on 2 or more cards	19604/32699
-coverage: cards wholly covered by rows on 3 or more cards	7056/32699
-coverage: cards wholly covered by node readings on 3 or more cards	17129/32699
-coverage: cards wholly covered by rows on 5 or more cards	5382/32699
-coverage: cards wholly covered by node readings on 5 or more cards	14621/32699
-coverage: cards wholly covered by rows on 10 or more cards	3695/32699
-coverage: cards wholly covered by node readings on 10 or more cards	11531/32699
-coverage: node readings on 2 or more cards	7330/26786
-coverage: node readings on 3 or more cards	4745/26786
-coverage: node readings on 5 or more cards	3036/26786
-coverage: node readings on 10 or more cards	1682/26786
-coverage: node readings on one card	19456/26786
-coverage: cards holding a node reading on one card only	12724/32699
+rows	ce315f23dbb70767144903b2208030c40b6db40af3c5d371a32325447ee3907c
+row count	33073
+nodes	66020654075deee9a5b7ad98057180727c105e9f97bdc5265fc9103a73623afd
+node count	26782
+coverage: cards wholly covered by rows on 2 or more cards	9264/32699
+coverage: cards wholly covered by node readings on 2 or more cards	19606/32699
+coverage: cards wholly covered by rows on 3 or more cards	7061/32699
+coverage: cards wholly covered by node readings on 3 or more cards	17134/32699
+coverage: cards wholly covered by rows on 5 or more cards	5387/32699
+coverage: cards wholly covered by node readings on 5 or more cards	14626/32699
+coverage: cards wholly covered by rows on 10 or more cards	3707/32699
+coverage: cards wholly covered by node readings on 10 or more cards	11544/32699
+coverage: node readings on 2 or more cards	7328/26782
+coverage: node readings on 3 or more cards	4745/26782
+coverage: node readings on 5 or more cards	3036/26782
+coverage: node readings on 10 or more cards	1683/26782
+coverage: node readings on one card	19454/26782
+coverage: cards holding a node reading on one card only	12722/32699

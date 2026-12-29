@@ -1,0 +1,6 @@
+card	line	proved by	text
+Electric Revelation	hash	bf0caef89220dc1e	
+Electric Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Electric Revelation	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.
+Electric Revelation	2	family:draw-cards(2)	Draw two cards.
+Electric Revelation	3	family:flashback-keyword({3}{R})	Flashback {3}{R}

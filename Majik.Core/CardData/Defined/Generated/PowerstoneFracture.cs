@@ -12,7 +12,7 @@ public static partial class PowerstoneFracture
     public const string CardName = "Powerstone Fracture";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{B}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)), 1, "an artifact or creature"))))
         .Spell(static targets => targets.Target(DestroyTargetFamily.OfTypes(CardType.Creature, CardType.Planeswalker)),
             new EffectDef.Destroy(new Affected.Target(0)));
 }

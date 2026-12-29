@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shadow Rider	hash	f9927b34236e7916	
+Shadow Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Knight 3/3
+Shadow Rider	1	family:combat-keyword(flanking)	Flanking

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lethal Sting	hash	eb958d7f7307d6f3	
+Lethal Sting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Lethal Sting	1	family:printed-sacrifice-cost(put a -1/-1 counter on a creature you control)	As an additional cost to cast this spell, put a -1/-1 counter on a creature you control.
+Lethal Sting	2	family:destroy-target(creature)	Destroy target creature.

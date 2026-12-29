@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auriok Sunchaser	hash	26195655f2527ec6	
+Auriok Sunchaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 1/1
+Auriok Sunchaser	1	family:conditional-self-static(first;+2/+2;flying;you control three or more artifacts;)	Metalcraft — As long as you control three or more artifacts, this creature gets +2/+2 and has flying.

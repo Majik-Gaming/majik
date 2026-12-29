@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sickleslicer	hash	5163e05c938d2435	
+Sickleslicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Sickleslicer	1	family:living-weapon(germ)	Living weapon
+Sickleslicer	2	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
+Sickleslicer	3	family:equip({4})	Equip {4}

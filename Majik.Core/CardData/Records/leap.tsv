@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leap	hash	30f2d046fc051d9a	
+Leap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Leap	1	family:spell-instruction(turn-change;target creature gains flying until end of turn)	Target creature gains flying until end of turn.
+Leap	2	family:draw-cards(1)	Draw a card.

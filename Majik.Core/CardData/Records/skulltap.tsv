@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skulltap	hash	22cead194241617a	
+Skulltap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Skulltap	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Skulltap	2	family:draw-cards(2)	Draw two cards.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Balduvian War-Makers	hash	f576a9e731e5de19	
+Balduvian War-Makers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Barbarian 3/3
+Balduvian War-Makers	1	family:combat-keyword(haste)	Haste
+Balduvian War-Makers	2	family:rampage(1)	Rampage 1
