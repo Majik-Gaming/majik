@@ -14,5 +14,5 @@ public static partial class WindsOfRebuke
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{U}")
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((!ObjectFilter.Is(CardType.Land) & ObjectFilter.Any)), 1, 1, new TargetRules()))),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.ReturnToOwnersHand(new Affected.Target(0)),
-                new EffectDef.Mill(Millers.EachPlayer, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.Sentence) });
+                new EffectDef.Mill(new Drawers.Each(DamagedPlayers.Each), new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.Sentence) });
 }

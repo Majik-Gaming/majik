@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphinx Mindbreaker	hash	00e7753da2ee3b34	
+Sphinx Mindbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Sphinx 6/6
+Sphinx Mindbreaker	1	family:combat-keyword(flying)	Flying
+Sphinx Mindbreaker	2	family:triggered(watched-event;When ~ enters^ each opponent mills ten cards.)	When this creature enters, each opponent mills ten cards.

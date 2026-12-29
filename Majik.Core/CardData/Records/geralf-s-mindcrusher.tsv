@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geralf's Mindcrusher	hash	09f6c2ce78654265	
+Geralf's Mindcrusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Zombie Horror 5/5
+Geralf's Mindcrusher	1	family:triggered(watched-event;When ~ enters^ target player mills five cards.)	When this creature enters, target player mills five cards.
+Geralf's Mindcrusher	2	family:triggered-keyword(Undying)	Undying

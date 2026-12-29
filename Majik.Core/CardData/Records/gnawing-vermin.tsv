@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnawing Vermin	hash	8806bbb8eac1996e	
+Gnawing Vermin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Rat 1/1
+Gnawing Vermin	1	family:triggered(watched-event;When ~ enters^ target player mills two cards.)	When this creature enters, target player mills two cards.
+Gnawing Vermin	2	family:triggered(dies;When ~ dies^ target creature you don't control gets -1/-1 until end of turn.)	When this creature dies, target creature you don't control gets -1/-1 until end of turn.

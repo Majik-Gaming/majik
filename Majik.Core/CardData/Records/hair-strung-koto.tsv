@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hair-Strung Koto	hash	dc5032aab99c5020	
+Hair-Strung Koto	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Hair-Strung Koto	1	family:simple-activation(players-mill;Tap an untapped creature you control: Target player mills a card.)	Tap an untapped creature you control: Target player mills a card.

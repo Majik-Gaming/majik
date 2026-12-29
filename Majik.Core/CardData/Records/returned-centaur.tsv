@@ -1,0 +1,4 @@
+card	line	proved by	text
+Returned Centaur	hash	2991eb2fb74a64bf	
+Returned Centaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Centaur 2/4
+Returned Centaur	1	family:triggered(watched-event;When ~ enters^ target player mills four cards.)	When this creature enters, target player mills four cards.

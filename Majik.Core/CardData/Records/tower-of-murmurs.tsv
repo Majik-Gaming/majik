@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tower of Murmurs	hash	fe5e0d9035e126bd	
+Tower of Murmurs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Tower of Murmurs	1	family:simple-activation(players-mill;{8}%2C {T}: Target player mills eight cards.)	{8}, {T}: Target player mills eight cards.

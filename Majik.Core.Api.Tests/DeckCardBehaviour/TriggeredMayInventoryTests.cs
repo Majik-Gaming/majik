@@ -158,7 +158,8 @@ public sealed class TriggeredMayInventoryTests
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         OpponentCastTargetingYou,
         EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice,
+        Draw, SnowEnters, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -220,9 +221,15 @@ public sealed class TriggeredMayInventoryTests
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
             && IsEntrySearchChoice(line[(search + optionalSearch.Length)..]))
             return Drive.Cast;
-        const string equippedSearch = "Whenever equipped creature attacks, you may ";
-        if (line.StartsWith(equippedSearch, StringComparison.Ordinal)
-            && QualifiedLibrarySearchObserver.Reads(line[equippedSearch.Length..])) return Drive.EquippedAttack;
+        const string equippedChoice = "Whenever equipped creature attacks, you may ";
+        if (line.StartsWith(equippedChoice, StringComparison.Ordinal)
+            && QualifiedLibrarySearchObserver.Reads(line[equippedChoice.Length..])) return Drive.EquippedAttack;
+        if (comma >= 0 && MillInstructionGame.Read(line[(comma + 2)..].TrimEnd('.')) is not null)
+        {
+            if (line.StartsWith(equippedChoice, StringComparison.Ordinal)) return Drive.EquippedAttack;
+            if (line.StartsWith("Whenever another snow permanent you control enters, ", StringComparison.Ordinal)) return Drive.SnowEnters;
+            if (line.StartsWith("Whenever you draw a card, ", StringComparison.Ordinal)) return Drive.Draw;
+        }
         if (line.StartsWith(selfEntry, StringComparison.Ordinal)
             && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
@@ -300,6 +307,8 @@ public sealed class TriggeredMayInventoryTests
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
         if (drive == Drive.LifeGain) hand.Add("Sacred Nectar");
+        if (drive == Drive.Draw) hand.Add("Opt");
+        if (drive == Drive.SnowEnters) hand.Add("Snow-Covered Island");
         if (drive == Drive.FirstInstantOrSorcery) hand.Add("Lightning Strike");
         if (drive == Drive.CastTargetingSource) hand.Add("Giant Growth");
         if (ownCast is not null) hand.Add(ownCast);
@@ -462,6 +471,12 @@ public sealed class TriggeredMayInventoryTests
                 break;
             case Drive.LifeGain:
                 steps.Add(() => LiveTable.Cast(H("Sacred Nectar")));
+                break;
+            case Drive.Draw:
+                steps.Add(() => LiveTable.Cast(H("Opt")));
+                break;
+            case Drive.SnowEnters:
+                steps.Add(() => new PlayLandCommand(H("Snow-Covered Island").InstanceId));
                 break;
             case Drive.Sacrifice:
                 var seer = t.In(t.Alice, ZoneType.Battlefield, "Viscera Seer");

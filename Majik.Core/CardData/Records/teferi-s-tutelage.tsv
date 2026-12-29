@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teferi's Tutelage	hash	a8e8449c1e002886	
+Teferi's Tutelage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Teferi's Tutelage	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When this enchantment enters, draw a card, then discard a card.
+Teferi's Tutelage	2	family:triggered(watched-event;Whenever you draw a card^ target opponent mills two cards.)	Whenever you draw a card, target opponent mills two cards.
