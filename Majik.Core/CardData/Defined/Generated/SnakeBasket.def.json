@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SnakeBasket", "name": "Snake Basket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{X}"},
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+        "colors": ["Green"], "subtypes": ["Snake"], "keywords": []
+      },
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

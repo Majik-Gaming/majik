@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SellSwordBrute", "name": "Sell-Sword Brute",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Mercenary"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 2, "players": "You", "printedSource": "it"}
+    }]
+  }]}
+}

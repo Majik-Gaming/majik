@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Meltdown", "name": "Meltdown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+      "distributive": true,
+      "manaValue": {"value": "X", "atLeast": false}
+    }}}
+  }]}
+}

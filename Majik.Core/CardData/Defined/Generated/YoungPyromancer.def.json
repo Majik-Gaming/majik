@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "YoungPyromancer", "name": "Young Pyromancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Elemental"], "keywords": []
+      }
+    }]
+  }]}
+}

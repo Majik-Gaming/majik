@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SumalaWoodshaper", "name": "Sumala Woodshaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Creature"},
+          "right": {"$type": "Type", "value": "Enchantment"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

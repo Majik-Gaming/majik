@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "MinwuWhiteMage", "name": "Minwu, White Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Cleric"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DwarvenGrunt", "name": "Dwarven Grunt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Dwarf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Mountainwalk"}]
+  }]}
+}

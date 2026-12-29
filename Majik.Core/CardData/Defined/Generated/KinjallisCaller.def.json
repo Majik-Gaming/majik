@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KinjallisCaller", "name": "Kinjalli's Caller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Subtype", "value": "Dinosaur"}
+    }]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "MalevolentChandelier", "name": "Malevolent Chandelier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Bottom"}
+        },
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

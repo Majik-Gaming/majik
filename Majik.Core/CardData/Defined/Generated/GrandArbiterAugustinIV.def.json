@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GrandArbiterAugustinIV", "name": "Grand Arbiter Augustin IV",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Color", "value": "White"}
+      },
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Color", "value": "Blue"}
+      },
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 1
+      }
+    ]
+  }]}
+}

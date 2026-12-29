@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AdvancedHoverguard", "name": "Advanced Hoverguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Drone"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Shroud"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

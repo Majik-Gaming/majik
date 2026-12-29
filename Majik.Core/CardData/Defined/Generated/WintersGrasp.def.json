@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WintersGrasp", "name": "Winter's Grasp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

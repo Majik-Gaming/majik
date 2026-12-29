@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Salvage", "name": "Salvage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "LibraryTop"},
+      "targets": [{
+        "description": "target card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

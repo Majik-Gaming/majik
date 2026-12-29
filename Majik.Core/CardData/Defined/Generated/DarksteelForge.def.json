@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DarksteelForge", "name": "Darksteel Forge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{9}", "types": ["Artifact"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Indestructible"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

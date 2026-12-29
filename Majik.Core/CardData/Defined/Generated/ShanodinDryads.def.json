@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ShanodinDryads", "name": "Shanodin Dryads",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Nymph", "Dryad"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

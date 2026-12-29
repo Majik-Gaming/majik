@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Haystack", "name": "Haystack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "PhaseOut", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

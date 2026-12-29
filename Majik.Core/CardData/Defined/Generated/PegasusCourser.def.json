@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "PegasusCourser", "name": "Pegasus Courser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Pegasus"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "another target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PerimeterSergeant", "name": "Perimeter Sergeant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Human"},
+          "ControlledByYou", "NotTheSource"
+        ]}}},
+        "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Rootgrapple", "name": "Rootgrapple",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Instant", "Kindred"], "subtypes": ["Treefolk"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Treefolk"
+            }},
+            "then": {"$type": "Draw", "count": 1}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target noncreature permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

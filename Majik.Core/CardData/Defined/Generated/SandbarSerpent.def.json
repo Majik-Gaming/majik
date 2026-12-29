@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SandbarSerpent", "name": "Sandbar Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

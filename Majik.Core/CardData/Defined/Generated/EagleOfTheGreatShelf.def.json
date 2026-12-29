@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "EagleOfTheGreatShelf", "name": "Eagle of the Great Shelf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou", "NotTheSource"
+              ]}
+            }}},
+            "multiplier": 1
+          },
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "AfterInstruction"
+        }
+      }
+    ]
+  }]}
+}

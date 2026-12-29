@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CoastalBulwark", "name": "Coastal Bulwark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardSubtype", "subtype": "Island"
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "JenaraAsuraOfWar", "name": "Jenara, Asura of War",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}{U}", "types": ["Creature"], "subtypes": ["Angel"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Jenara"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

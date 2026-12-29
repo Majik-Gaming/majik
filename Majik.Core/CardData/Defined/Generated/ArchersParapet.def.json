@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ArchersParapet", "name": "Archers' Parapet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}"}, "TapSelf"],
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

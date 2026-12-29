@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ElvishPioneer", "name": "Elvish Pioneer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPutFromHand",
+        "what": {"$type": "Both",
+          "left": {"$type": "Supertype", "value": "Basic"},
+          "right": {"$type": "Type", "value": "Land"}
+        },
+        "entersTapped": true
+      }
+    }]
+  }]}
+}

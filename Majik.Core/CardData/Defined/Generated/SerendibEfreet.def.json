@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SerendibEfreet", "name": "Serendib Efreet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Efreet"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "this creature"}
+      }
+    ]
+  }]}
+}

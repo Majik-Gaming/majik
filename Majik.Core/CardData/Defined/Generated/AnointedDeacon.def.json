@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AnointedDeacon", "name": "Anointed Deacon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target Vampire",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Vampire"}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

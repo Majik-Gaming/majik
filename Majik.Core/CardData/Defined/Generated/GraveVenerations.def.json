@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "GraveVenerations", "name": "Grave Venerations",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": "BecomeMonarch"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "up to one target creature card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }],
+        "if": "YouAreTheMonarch"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

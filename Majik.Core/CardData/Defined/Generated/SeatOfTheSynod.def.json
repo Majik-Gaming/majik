@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SeatOfTheSynod", "name": "Seat of the Synod",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}"]}]
+  }]}
+}

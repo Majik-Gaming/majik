@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TirelessTracker", "name": "Tireless Tracker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+        "word": "Landfall"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Clue"}},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

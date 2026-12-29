@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SicarianInfiltrator", "name": "Sicarian Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "PrintedSquadDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "word": "Benediction of the Omnissiah"
+      }
+    ]
+  }]}
+}

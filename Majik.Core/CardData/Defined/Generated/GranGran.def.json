@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "GranGran", "name": "Gran-Gran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Peasant", "Ally"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "Gran-Gran"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "requirement": {"$type": "GraveyardCount",
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Lesson"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 3
+        }
+      }
+    ]
+  }]}
+}

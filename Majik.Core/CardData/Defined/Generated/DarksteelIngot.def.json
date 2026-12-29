@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DarksteelIngot", "name": "Darksteel Ingot",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

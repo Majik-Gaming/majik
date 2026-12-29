@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WylieDukeAtiinHero", "name": "Wylie Duke, Atiin Hero",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Ranger"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "Wylie Duke"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 1}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

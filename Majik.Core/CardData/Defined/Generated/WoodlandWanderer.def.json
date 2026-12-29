@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WoodlandWanderer", "name": "Woodland Wanderer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "NevaStalkedByNightmares", "name": "Neva, Stalked by Nightmares",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Noble"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Neva"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target creature or enchantment card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Enchantment"},
+          "to": "PutIntoGraveyard"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "Neva"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "CommaThen"}
+        ]}
+      }
+    ]
+  }]}
+}

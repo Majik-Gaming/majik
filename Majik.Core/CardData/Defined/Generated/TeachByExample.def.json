@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TeachByExample", "name": "Teach by Example",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U/R}{U/R}", "types": ["Instant"]},
+    "spell": {"effect": "CopyNextInstantOrSorcery"}
+  }]}
+}

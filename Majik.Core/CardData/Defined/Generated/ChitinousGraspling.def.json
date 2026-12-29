@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ChitinousGraspling", "name": "Chitinous Graspling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G/U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}, {"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

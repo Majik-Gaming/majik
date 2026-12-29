@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Attrition", "name": "Attrition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{B}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target nonblack creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

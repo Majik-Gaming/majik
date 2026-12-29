@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "UndercityDireRat", "name": "Undercity Dire Rat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+      "word": "Rat Tail"
+    }]
+  }]}
+}

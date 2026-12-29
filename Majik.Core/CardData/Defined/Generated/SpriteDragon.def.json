@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SpriteDragon", "name": "Sprite Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}", "types": ["Creature"], "subtypes": ["Faerie", "Dragon"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

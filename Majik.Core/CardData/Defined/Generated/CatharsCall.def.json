@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CatharsCall", "name": "Cathar's Call",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Vigilance"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "YourStep", "step": "End"},
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["White"], "subtypes": ["Human"], "keywords": []
+            }
+          }
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

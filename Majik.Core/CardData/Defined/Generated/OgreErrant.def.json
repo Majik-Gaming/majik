@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "OgreErrant", "name": "Ogre Errant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Knight"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0},
+        "keywords": [{"name": "Menace"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "another target attacking Knight",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardSubtype", "subtype": "Knight"}
+        ]}}
+      }]
+    }]
+  }]}
+}

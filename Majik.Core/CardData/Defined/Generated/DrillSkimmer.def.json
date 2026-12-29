@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DrillSkimmer", "name": "Drill-Skimmer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Thopter"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Artifact"},
+            "NotTheSource"
+          ]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Shroud"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

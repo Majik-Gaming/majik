@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ReconnaissanceMission", "name": "Reconnaissance Mission",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

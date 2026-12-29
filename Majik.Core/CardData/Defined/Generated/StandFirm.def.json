@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StandFirm", "name": "Stand Firm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

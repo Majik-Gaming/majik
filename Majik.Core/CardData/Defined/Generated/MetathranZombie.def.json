@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MetathranZombie", "name": "Metathran Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Metathran", "Zombie"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

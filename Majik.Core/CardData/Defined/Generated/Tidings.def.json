@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Tidings", "name": "Tidings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": 4}}
+  }]}
+}

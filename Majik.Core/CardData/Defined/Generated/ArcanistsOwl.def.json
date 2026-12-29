@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ArcanistsOwl", "name": "Arcanist's Owl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/U}{W/U}{W/U}{W/U}", "types": ["Creature", "Artifact"], "subtypes": ["Bird"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 4,
+          "what": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Artifact"},
+            "right": {"$type": "Type", "value": "Enchantment"},
+            "usesAnd": false
+          }
+        }
+      }
+    ]
+  }]}
+}

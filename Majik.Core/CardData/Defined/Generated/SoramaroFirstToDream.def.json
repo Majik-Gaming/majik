@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SoramaroFirstToDream", "name": "Soramaro, First to Dream",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "printedPower": "*", "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+          "zone": "Hand"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Hand"
+        }}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}"},
+          {"$type": "ReturnPermanents", "count": 1, "noun": "a land"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

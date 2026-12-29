@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "IntoTheFaeCourt", "name": "Into the Fae Court",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}},
+      {
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Faerie"], "keywords": ["Flying"],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "Keyword", "name": "CanBlockOnlyFlying"}],
+            "join": "And", "reference": "Token"
+          }]
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

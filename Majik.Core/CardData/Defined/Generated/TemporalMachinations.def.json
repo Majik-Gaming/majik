@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TemporalMachinations", "name": "Temporal Machinations",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "YouControl", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+            "then": {"$type": "Draw", "count": 1}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

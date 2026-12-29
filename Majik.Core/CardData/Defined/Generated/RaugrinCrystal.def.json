@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RaugrinCrystal", "name": "Raugrin Crystal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}", "{W}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

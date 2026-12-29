@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SpindriftDrake", "name": "Spindrift Drake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{U}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DreadReaper", "name": "Dread Reaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 5}
+      }
+    ]
+  }]}
+}

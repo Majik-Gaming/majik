@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BullRush", "name": "Bull Rush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

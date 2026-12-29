@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "KamiOfTheHunt", "name": "Kami of the Hunt",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Spirit"},
+          "right": {"$type": "Subtype", "value": "Arcane"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

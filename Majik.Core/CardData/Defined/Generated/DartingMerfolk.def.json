@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DartingMerfolk", "name": "Darting Merfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+    }]
+  }]}
+}

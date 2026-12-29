@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ProfoundJourney", "name": "Profound Journey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target permanent card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Battle"},
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

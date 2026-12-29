@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SpectralLynx", "name": "Spectral Lynx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat", "Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Green"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

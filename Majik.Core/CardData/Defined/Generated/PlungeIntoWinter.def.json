@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PlungeIntoWinter", "name": "Plunge into Winter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "up to one target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0
+      }]
+    }
+  }]}
+}

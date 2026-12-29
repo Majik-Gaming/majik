@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FirebrandRanger", "name": "Firebrand Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Ranger"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+        "left": {"$type": "Supertype", "value": "Basic"},
+        "right": {"$type": "Type", "value": "Land"}
+      }}
+    }]
+  }]}
+}

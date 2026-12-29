@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ClayStatue", "name": "Clay Statue",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

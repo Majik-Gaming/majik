@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DaggerfangDuo", "name": "Daggerfang Duo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat", "Squirrel"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2},
+        "optional": true
+      }
+    ]
+  }]}
+}

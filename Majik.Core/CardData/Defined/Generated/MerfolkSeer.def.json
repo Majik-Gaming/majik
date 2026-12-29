@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MerfolkSeer", "name": "Merfolk Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{U}"},
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}

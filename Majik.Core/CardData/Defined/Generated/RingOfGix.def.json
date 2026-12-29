@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "RingOfGix", "name": "Ring of Gix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{3}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact, creature, or land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Land"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

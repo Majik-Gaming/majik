@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ChargingBandits", "name": "Charging Bandits",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

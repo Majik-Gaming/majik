@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GoldenBear", "name": "Golden Bear",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 4, "toughness": 3
+  }}]}
+}

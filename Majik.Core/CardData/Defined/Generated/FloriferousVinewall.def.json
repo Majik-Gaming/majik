@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FloriferousVinewall", "name": "Floriferous Vinewall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Plant", "Wall"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 6, "what": {"$type": "Type", "value": "Land"}}
+      }
+    ]
+  }]}
+}

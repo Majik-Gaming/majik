@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AccordersShield", "name": "Accorder's Shield",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 0, "toughness": 3}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

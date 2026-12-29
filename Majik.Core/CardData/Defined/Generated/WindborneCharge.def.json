@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WindborneCharge", "name": "Windborne Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "targets": [{
+        "description": "two target creatures you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

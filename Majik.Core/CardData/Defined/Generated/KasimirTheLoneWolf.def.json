@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "KasimirTheLoneWolf", "name": "Kasimir the Lone Wolf",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+    "supertypes": ["Legendary"], "power": 5, "toughness": 3
+  }}]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BakersbaneDuo", "name": "Bakersbane Duo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Squirrel", "Raccoon"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Expend", "threshold": 4},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

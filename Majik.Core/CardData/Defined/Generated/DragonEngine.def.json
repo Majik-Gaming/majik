@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DragonEngine", "name": "Dragon Engine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Dragon", "Construct"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CoastalPiracy", "name": "Coastal Piracy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectHitsAPlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "AnOpponent"
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

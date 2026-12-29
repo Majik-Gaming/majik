@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BestialIncursion", "name": "Bestial Incursion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+      "colors": ["Green"], "subtypes": ["Beast"], "keywords": ["Trample"]
+    }}
+  }]}
+}

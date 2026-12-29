@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "JudithTheScourgeDiva", "name": "Judith, the Scourge Diva",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "to": "Dies"
+        },
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Judith"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

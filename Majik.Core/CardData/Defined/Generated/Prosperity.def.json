@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Prosperity", "name": "Prosperity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": "X"}}
+  }]}
+}

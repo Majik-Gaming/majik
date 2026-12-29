@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TheFirstSliver", "name": "The First Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Sliver"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "StaticSpellKeywordGrantDef",
+        "filter": {"$type": "Subtype", "value": "Sliver"},
+        "from": "Any", "granted": "Cascade"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GigastormTitan", "name": "Gigastorm Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 3,
+      "requirement": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "SpellsCast"},
+        "minimum": 1
+      }
+    }]
+  }]}
+}

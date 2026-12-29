@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FerozsBan", "name": "Feroz's Ban",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 2,
+      "filter": {"$type": "Type", "value": "Creature"}
+    }]
+  }]}
+}

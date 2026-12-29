@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DuskhunterBat", "name": "Duskhunter Bat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Bat"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 1},
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

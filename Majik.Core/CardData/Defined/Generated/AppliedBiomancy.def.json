@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AppliedBiomancy", "name": "Applied Biomancy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Target creature gets +1/+1 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Return target creature to its owner's hand.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

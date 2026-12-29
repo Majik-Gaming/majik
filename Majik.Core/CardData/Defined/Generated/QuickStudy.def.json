@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "QuickStudy", "name": "Quick Study",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

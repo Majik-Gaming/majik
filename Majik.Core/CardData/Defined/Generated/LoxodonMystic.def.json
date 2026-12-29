@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LoxodonMystic", "name": "Loxodon Mystic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Cleric"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target creature"}]
+    }]
+  }]}
+}

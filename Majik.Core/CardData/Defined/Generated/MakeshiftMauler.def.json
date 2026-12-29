@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MakeshiftMauler", "name": "Makeshift Mauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Horror"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1,
+      "type": "Creature"
+    }]}]
+  }]}
+}

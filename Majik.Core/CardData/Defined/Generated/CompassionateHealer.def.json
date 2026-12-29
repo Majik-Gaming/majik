@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CompassionateHealer", "name": "Compassionate Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric", "Ally"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainLife", "amount": 1}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

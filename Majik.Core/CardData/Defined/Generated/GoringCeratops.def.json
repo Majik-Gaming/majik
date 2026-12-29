@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GoringCeratops", "name": "Goring Ceratops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou", "NotTheSource"]
+          }}},
+          "keywords": [{"name": "Double strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

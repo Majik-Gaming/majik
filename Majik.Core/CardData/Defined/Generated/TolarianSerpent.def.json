@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TolarianSerpent", "name": "Tolarian Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Mill", "who": "You", "count": 7}
+    }]
+  }]}
+}

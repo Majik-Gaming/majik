@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HelmOfAwakening", "name": "Helm of Awakening",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Reduce", "generic": 1
+    }]
+  }]}
+}

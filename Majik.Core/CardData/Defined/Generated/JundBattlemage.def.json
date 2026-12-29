@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "JundBattlemage", "name": "Jund Battlemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MadameMasque", "name": "Madame Masque",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Villain"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Madame Masque"},
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "she"}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Villain"], "keywords": ["Menace"]
+        }
+      }
+    ]
+  }]}
+}

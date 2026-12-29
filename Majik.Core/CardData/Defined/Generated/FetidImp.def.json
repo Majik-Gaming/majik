@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FetidImp", "name": "Fetid Imp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 1, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

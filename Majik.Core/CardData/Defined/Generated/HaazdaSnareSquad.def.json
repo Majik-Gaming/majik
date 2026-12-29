@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "HaazdaSnareSquad", "name": "Haazda Snare Squad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{W}"},
+        "then": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}
+      },
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

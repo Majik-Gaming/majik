@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ReleaseTheDogs", "name": "Release the Dogs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Dog"], "keywords": []
+    }}
+  }]}
+}

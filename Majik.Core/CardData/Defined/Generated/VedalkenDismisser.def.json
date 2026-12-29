@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VedalkenDismisser", "name": "Vedalken Dismisser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Top"}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

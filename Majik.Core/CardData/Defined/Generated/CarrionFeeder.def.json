@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CarrionFeeder", "name": "Carrion Feeder",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

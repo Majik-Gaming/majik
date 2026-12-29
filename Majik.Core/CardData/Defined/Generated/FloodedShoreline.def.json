@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FloodedShoreline", "name": "Flooded Shoreline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{U}{U}"},
+        {"$type": "ReturnPermanents", "count": 2, "noun": "two Islands"}
+      ],
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

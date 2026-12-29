@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "MeetingOfMinds", "name": "Meeting of Minds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

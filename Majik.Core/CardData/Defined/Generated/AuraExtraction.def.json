@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AuraExtraction", "name": "Aura Extraction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Top"}
+      },
+      "targets": [{
+        "description": "target enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+      }]
+    }
+  }]}
+}

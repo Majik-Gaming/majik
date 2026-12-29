@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmberethPaladin", "name": "Embereth Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 4, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "CastManaSpent.OfColor", "color": "Red"},
+          "minimum": 3
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TuinvaleTreefolkOakenBoon", "name": "Tuinvale Treefolk // Oaken Boon",
+  "definition": {
+    "faces": [
+      {"printed": {
+        "name": "Tuinvale Treefolk", "manaCost": "{5}{G}", "types": ["Creature"],
+        "subtypes": ["Treefolk", "Druid"], "power": 6, "toughness": 5
+      }},
+      {
+        "printed": {
+          "name": "Oaken Boon", "manaCost": "{3}{G}", "types": ["Sorcery"], "subtypes": ["Adventure"]
+        },
+        "spell": {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "+1/+1"},
+            "count": 2
+          },
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }
+      }
+    ],
+    "layout": "Adventure"
+  }
+}

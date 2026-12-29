@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "PearledUnicorn", "name": "Pearled Unicorn",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Unicorn"], "power": 2, "toughness": 2
+  }}]}
+}

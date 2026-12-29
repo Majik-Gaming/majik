@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SylvanCaryatid", "name": "Sylvan Caryatid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Plant"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

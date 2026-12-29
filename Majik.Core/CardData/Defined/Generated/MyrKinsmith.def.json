@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MyrKinsmith", "name": "Myr Kinsmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Myr"},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

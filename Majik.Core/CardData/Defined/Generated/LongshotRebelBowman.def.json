@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LongshotRebelBowman", "name": "Longshot, Rebel Bowman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Ally"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "Longshot"}
+      }
+    ]
+  }]}
+}

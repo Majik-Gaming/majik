@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SavageMansion", "name": "Savage Mansion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

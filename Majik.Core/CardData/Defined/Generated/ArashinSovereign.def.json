@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ArashinSovereign", "name": "Arashin Sovereign",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{W}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "where": {"position": "ChooseEnd"},
+          "departedSource": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

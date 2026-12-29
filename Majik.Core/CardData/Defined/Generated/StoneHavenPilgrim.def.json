@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "StoneHavenPilgrim", "name": "Stone Haven Pilgrim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kor", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "if": {"$type": "YouControl", "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Enchantment"}
+      ]}}
+    }]
+  }]}
+}

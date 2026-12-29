@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BloodiedGhost", "name": "Bloodied Ghost",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W/B}{W/B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "-1/-1"}, "amount": 1}
+    ]
+  }]}
+}

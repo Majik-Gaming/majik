@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Mindslicer", "name": "Mindslicer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Each", "group": "Each"},
+        "count": 1, "amount": "Hand"
+      }
+    }]
+  }]}
+}

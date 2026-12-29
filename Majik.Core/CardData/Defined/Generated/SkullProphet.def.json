@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SkullProphet", "name": "Skull Prophet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Mill", "who": "You", "count": 2}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FungalBloom", "name": "Fungal Bloom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}{G}"}],
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "Spore"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target Fungus",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Fungus"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LockeCole", "name": "Locke Cole",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Locke Cole"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      }
+    ]
+  }]}
+}

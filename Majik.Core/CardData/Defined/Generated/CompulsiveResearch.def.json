@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CompulsiveResearch", "name": "Compulsive Research",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        {"$type": "PlayersDiscard",
+          "who": {"$type": "Target", "slot": 0},
+          "count": 2,
+          "unlessKind": {"$type": "HasCardType", "type": "Land"}
+        }
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

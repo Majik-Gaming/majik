@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TectonicFiend", "name": "Tectonic Fiend",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{4}{R}{R}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "Keyword", "name": "AttacksEachCombat"}
+    ]
+  }]}
+}

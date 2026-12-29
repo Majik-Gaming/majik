@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "FulminousForte", "name": "Fulminous Forte",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Fulminous Forte deals 1 damage to each creature and planeswalker your opponents control.",
+          "targets": [],
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]},
+                "ControlledByAnOpponent"
+              ]}},
+              "distributive": true
+            }
+          }
+        },
+        {
+          "text": "Fulminous Forte deals 5 damage to target creature or planeswalker.",
+          "targets": [{
+            "description": "target creature or planeswalker",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

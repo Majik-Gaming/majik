@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BenthicCriminologists", "name": "Benthic Criminologists",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        },
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}

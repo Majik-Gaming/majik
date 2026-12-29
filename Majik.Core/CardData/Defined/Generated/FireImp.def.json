@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FireImp", "name": "Fire Imp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Imp"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

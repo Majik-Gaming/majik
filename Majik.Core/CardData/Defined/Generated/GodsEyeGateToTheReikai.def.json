@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GodsEyeGateToTheReikai", "name": "Gods' Eye, Gate to the Reikai",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Gods' Eye", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Spirit"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

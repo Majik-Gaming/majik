@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WorldAtWar", "name": "World at War",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "AdditionalCombatAfterSecondMain",
+      "untapAtBeginning": "CreaturesThatAttackedThisTurn"
+    }}
+  }]}
+}

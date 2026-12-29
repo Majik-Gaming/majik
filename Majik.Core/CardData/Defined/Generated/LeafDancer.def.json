@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LeafDancer", "name": "Leaf Dancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Centaur"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

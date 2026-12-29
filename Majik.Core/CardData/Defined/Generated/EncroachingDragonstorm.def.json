@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "EncroachingDragonstorm", "name": "Encroaching Dragonstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dragon"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this enchantment"}
+      }
+    ]
+  }]}
+}

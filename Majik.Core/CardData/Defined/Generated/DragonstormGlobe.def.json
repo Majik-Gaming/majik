@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DragonstormGlobe", "name": "Dragonstorm Globe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "StaticAdditionalEntryCountersDef",
+        "recipients": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Dragon"},
+          "ControlledByYou"
+        ]},
+        "count": 1
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

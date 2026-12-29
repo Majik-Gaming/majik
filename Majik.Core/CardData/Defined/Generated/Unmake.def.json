@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Unmake", "name": "Unmake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W/B}{W/B}{W/B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

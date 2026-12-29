@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PleaForGuidance", "name": "Plea for Guidance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Enchantment"},
+      "to": "IntoYourHand", "count": 2, "upTo": true
+    }}
+  }]}
+}

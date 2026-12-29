@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TeferisWavecaster", "name": "Teferi's Wavecaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Teferi, Timeless Voyager"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

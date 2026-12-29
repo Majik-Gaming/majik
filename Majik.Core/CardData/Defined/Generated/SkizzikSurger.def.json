@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SkizzikSurger", "name": "Skizzik Surger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 6, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Land"}]},
+            "count": 2, "noun": "two lands"
+          },
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      }
+    ]
+  }]}
+}

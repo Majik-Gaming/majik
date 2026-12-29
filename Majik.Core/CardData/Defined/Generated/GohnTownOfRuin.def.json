@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GohnTownOfRuin", "name": "Gohn, Town of Ruin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]}]
+  }]}
+}

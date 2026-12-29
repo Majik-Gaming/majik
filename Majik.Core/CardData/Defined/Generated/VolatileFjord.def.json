@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "VolatileFjord", "name": "Volatile Fjord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "", "types": ["Land"], "subtypes": ["Island", "Mountain"], "supertypes": ["Snow"]
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

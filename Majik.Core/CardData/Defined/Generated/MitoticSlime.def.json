@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MitoticSlime", "name": "Mitotic Slime",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Ooze"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2, "colors": ["Green"],
+        "subtypes": ["Ooze"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TriggeredAbilityDef",
+            "when": {"$type": "DiesSelf", "printedReference": "this token"},
+            "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+              "colors": ["Green"], "subtypes": ["Ooze"], "keywords": []
+            }
+          }],
+          "join": "TheyHave"
+        }]
+      }
+    }]
+  }]}
+}

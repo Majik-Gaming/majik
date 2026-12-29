@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ArlinnVoiceOfThePack", "name": "Arlinn, Voice of the Pack",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Planeswalker"], "subtypes": ["Arlinn"], "supertypes": ["Legendary"],
+      "loyalty": 7
+    },
+    "abilities": [
+      {"$type": "StaticAdditionalEntryCountersDef",
+        "recipients": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou",
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Wolf"},
+            {"$type": "HasCardSubtype", "subtype": "Werewolf"}
+          ]}
+        ]},
+        "count": 1
+      },
+      {"$type": "LoyaltyAbilityDef", "change": -2, "targets": [],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

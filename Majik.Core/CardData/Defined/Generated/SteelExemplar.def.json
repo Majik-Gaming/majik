@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SteelExemplar", "name": "Steel Exemplar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Wizard"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 2,
+        "condition": {"$type": "CountAtLeast", "count": "CastManaSpent.Colors", "minimum": 2},
+        "unless": true
+      }
+    ]
+  }]}
+}

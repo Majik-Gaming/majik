@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "KeepersOfTheFaith", "name": "Keepers of the Faith",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+    "toughness": 3
+  }}]}
+}

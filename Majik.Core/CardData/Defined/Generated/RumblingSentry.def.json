@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RumblingSentry", "name": "Rumbling Sentry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+    }]
+  }]}
+}

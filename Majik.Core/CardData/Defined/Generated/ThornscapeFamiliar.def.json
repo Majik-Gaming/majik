@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThornscapeFamiliar", "name": "Thornscape Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Either",
+        "left": {"$type": "Color", "value": "Red"},
+        "right": {"$type": "Color", "value": "White"},
+        "usesAnd": true
+      }
+    }]
+  }]}
+}

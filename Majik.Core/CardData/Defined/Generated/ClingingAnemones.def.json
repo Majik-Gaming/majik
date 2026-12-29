@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ClingingAnemones", "name": "Clinging Anemones",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Jellyfish"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

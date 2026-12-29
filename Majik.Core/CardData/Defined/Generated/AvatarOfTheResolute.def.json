@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "AvatarOfTheResolute", "name": "Avatar of the Resolute",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou",
+              {"$type": "WithCounters", "kind": {"name": "+1/+1"}},
+              "NotTheSource"
+            ]}
+          }}},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

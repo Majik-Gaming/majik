@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KinTreeSeverance", "name": "Kin-Tree Severance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2/W}{2/B}{2/G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent with mana value 3 or greater",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "PermanentManaValue", "value": 3, "atLeast": true}
+        ]}}
+      }]
+    }
+  }]}
+}

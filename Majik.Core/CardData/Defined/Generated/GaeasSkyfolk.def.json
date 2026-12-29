@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GaeasSkyfolk", "name": "Gaea's Skyfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Elf", "Merfolk"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ThunderheadSquadron", "name": "Thunderhead Squadron",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

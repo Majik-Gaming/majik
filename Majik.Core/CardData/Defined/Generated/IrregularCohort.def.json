@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "IrregularCohort", "name": "Irregular Cohort",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Changeling"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+          "subtypes": ["Shapeshifter"], "keywords": ["Changeling"]
+        }
+      }
+    ]
+  }]}
+}

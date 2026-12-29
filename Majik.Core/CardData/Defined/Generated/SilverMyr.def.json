@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SilverMyr", "name": "Silver Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}"]}]
+  }]}
+}

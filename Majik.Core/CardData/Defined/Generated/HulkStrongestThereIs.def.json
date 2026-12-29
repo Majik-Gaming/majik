@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "HulkStrongestThereIs", "name": "Hulk, Strongest There Is",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}", "types": ["Creature"], "subtypes": ["Gamma", "Berserker", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DoubleCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardSubtype", "subtype": "Gamma"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RetributionOfTheMeek", "name": "Retribution of the Meek",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 4, "atLeast": true}
+      ]}}},
+      "cantBeRegenerated": true
+    }}
+  }]}
+}

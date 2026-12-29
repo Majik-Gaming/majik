@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AlenaKessigTrapper", "name": "Alena, Kessig Trapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Scout"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TapManaDef", "outputs": [],
+        "counted": {
+          "amount": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "EnteredThisTurn"
+            ]}
+          }}},
+          "type": "Red"
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

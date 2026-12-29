@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TurbulentMoor", "name": "Turbulent Moor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Swamp"]},
+    "abilities": [{"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled",
+      "whose": "YourOpponents", "count": 8,
+      "filter": {"$type": "HasCardType", "type": "Land"}
+    }}]
+  }]}
+}

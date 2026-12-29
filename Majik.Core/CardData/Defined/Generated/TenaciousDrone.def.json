@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TenaciousDrone", "name": "Tenacious Drone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Borg"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Borg"], "keywords": [], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

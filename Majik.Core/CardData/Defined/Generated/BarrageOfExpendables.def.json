@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BarrageOfExpendables", "name": "Barrage of Expendables",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{R}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this enchantment"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

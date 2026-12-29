@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "PeregrinTook", "name": "Peregrin Took",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Halfling", "Citizen"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TokenCreationReplacementDef", "wording": "UnderYourControl",
+        "extra": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"},
+        "additionalWord": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Food"}
+          ]},
+          "count": 3, "noun": "three Foods"
+        }],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

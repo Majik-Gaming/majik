@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BoskBanneret", "name": "Bosk Banneret",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Shaman"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Either",
+        "left": {"$type": "Subtype", "value": "Treefolk"},
+        "right": {"$type": "Subtype", "value": "Shaman"},
+        "usesAnd": true
+      }
+    }]
+  }]}
+}

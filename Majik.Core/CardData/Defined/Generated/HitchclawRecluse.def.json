@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HitchclawRecluse", "name": "Hitchclaw Recluse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

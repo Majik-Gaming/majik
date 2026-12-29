@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "HawkeyeBowslinger", "name": "Hawkeye, Bowslinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Archer", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "HasCardType", "type": "Creature"},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "Hawkeye"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+        ]}
+      }
+    ]
+  }]}
+}

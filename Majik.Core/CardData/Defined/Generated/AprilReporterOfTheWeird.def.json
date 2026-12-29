@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AprilReporterOfTheWeird", "name": "April, Reporter of the Weird",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Detective"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "April"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": "TriggeringCombatDamage"}},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

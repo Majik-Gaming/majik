@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ChildhoodHorror", "name": "Childhood Horror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        }}},
+        "changes": ["CantBlock"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}]
+      }
+    ]
+  }]}
+}

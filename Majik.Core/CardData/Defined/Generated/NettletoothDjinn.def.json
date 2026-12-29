@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "NettletoothDjinn", "name": "Nettletooth Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "this creature"}
+    }]
+  }]}
+}

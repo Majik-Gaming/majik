@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Shriekgeist", "name": "Shriekgeist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "TriggeringPlayer", "count": 2}
+      }
+    ]
+  }]}
+}

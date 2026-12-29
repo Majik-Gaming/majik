@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KavuPrimarch", "name": "Kavu Primarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}"},
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "KickedEntryCountersDef", "count": 4, "grantedKeyword": null,
+        "linkedCardName": "Kavu Primarch"
+      }
+    ]
+  }]}
+}

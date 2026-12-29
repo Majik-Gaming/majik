@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RivenTurnbull", "name": "Riven Turnbull",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 7
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}"]}]
+  }]}
+}

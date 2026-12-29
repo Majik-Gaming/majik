@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "YouthfulScholar", "name": "Youthful Scholar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "Draw", "count": 2}
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GeistFueledScarecrow", "name": "Geist-Fueled Scarecrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Increase", "generic": 1,
+      "filter": {"$type": "Type", "value": "Creature"}
+    }]
+  }]}
+}

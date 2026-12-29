@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WalkingCorpse", "name": "Walking Corpse",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+  }}]}
+}

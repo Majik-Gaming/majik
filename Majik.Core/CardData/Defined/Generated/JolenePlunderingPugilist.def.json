@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "JolenePlunderingPugilist", "name": "Jolene, Plundering Pugilist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Mercenary"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "with": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 4, "atLeast": true}
+        ]}},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Treasure"},
+            "count": 1, "noun": "a Treasure"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Jolene"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

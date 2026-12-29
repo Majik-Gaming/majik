@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FirebendingLesson", "name": "Firebending Lesson",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"], "subtypes": ["Lesson"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{4}"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "kicked": {
+        "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

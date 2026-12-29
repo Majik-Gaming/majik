@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MerrowWitsniper", "name": "Merrow Witsniper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

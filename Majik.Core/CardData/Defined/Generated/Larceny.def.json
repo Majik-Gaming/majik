@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Larceny", "name": "Larceny",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

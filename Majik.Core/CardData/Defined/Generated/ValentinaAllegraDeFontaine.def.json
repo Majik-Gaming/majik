@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ValentinaAllegraDeFontaine", "name": "Valentina Allegra de Fontaine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Villain"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Hero"],
+          "supertypes": []
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "KeywordAction", "action": "Connive", "subject": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Hero you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Hero"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

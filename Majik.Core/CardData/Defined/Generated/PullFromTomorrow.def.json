@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PullFromTomorrow", "name": "Pull from Tomorrow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": "X"},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

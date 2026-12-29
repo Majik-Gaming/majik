@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "FaithlessLooting", "name": "Faithless Looting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{R}"}]}],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 2},
+      {"$type": "Discard", "count": 2}
+    ]}}
+  }]}
+}

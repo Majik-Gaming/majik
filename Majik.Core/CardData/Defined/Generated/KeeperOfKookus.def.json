@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "KeeperOfKookus", "name": "Keeper of Kookus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Protection from red"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

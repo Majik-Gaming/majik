@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Tanglebloom", "name": "Tanglebloom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

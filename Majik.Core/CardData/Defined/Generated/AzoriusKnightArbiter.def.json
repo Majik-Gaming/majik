@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AzoriusKnightArbiter", "name": "Azorius Knight-Arbiter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}, {"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

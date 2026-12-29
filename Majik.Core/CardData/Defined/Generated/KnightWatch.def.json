@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KnightWatch", "name": "Knight Watch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+      "colors": ["White"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+    }}
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SkitteringInvasion", "name": "Skittering Invasion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}", "types": ["Sorcery", "Kindred"], "subtypes": ["Eldrazi"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 5, "power": 0, "toughness": 1,
+      "colors": [], "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+      "abilities": [{"$type": "QuotedAbilityDef",
+        "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+        "join": "TheyHave", "reference": "Token"
+      }]
+    }}
+  }]}
+}

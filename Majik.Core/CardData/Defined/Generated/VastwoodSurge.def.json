@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "VastwoodSurge", "name": "Vastwood Surge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{4}"}],
+    "spell": {
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+      },
+      "kicked": {"effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+        }},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}},
+              "distributive": true
+            },
+            "counter": {"name": "+1/+1"},
+            "count": 2
+          },
+          "join": "Sentence"
+        }
+      ]}}
+    }
+  }]}
+}

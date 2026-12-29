@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "JacesErasure", "name": "Jace's Erasure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}],
+      "optional": true
+    }]
+  }]}
+}

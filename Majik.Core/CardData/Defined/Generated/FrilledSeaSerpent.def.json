@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FrilledSeaSerpent", "name": "Frilled Sea Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 4, "toughness": 6
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{U}{U}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "restrictions": ["CannotBeBlocked"]
+      }
+    }]
+  }]}
+}

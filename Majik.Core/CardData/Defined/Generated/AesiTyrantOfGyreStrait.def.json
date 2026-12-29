@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AesiTyrantOfGyreStrait", "name": "Aesi, Tyrant of Gyre Strait",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      "StaticAdditionalLandPlayDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true, "word": "Landfall"
+      }
+    ]
+  }]}
+}

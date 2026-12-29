@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ThrenodySinger", "name": "Threnody Singer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Siren"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "DevotionCount", "color": "Blue"},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": {"$type": "Negated", "inner": "X"},
+            "toughness": {"$type": "Negated", "inner": 0},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        },
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

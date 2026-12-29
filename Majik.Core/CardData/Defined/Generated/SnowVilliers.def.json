@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SnowVilliers", "name": "Snow Villiers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Monk"],
+      "supertypes": ["Legendary"], "toughness": 3, "printedPower": "*", "printedToughness": "3"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+        }}},
+        "toughness": null
+      }
+    ]
+  }]}
+}

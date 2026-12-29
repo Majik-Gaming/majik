@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "FiremindsResearch", "name": "Firemind's Research",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this enchantment"},
+          "counter": {"name": "Charge"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{U}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 2, "printedReference": "this enchantment"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{R}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 5, "printedReference": "this enchantment"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 5,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

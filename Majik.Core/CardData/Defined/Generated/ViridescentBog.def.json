@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ViridescentBog", "name": "Viridescent Bog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}{G}"], "price": {"cost": "{1}"}}]
+  }]}
+}

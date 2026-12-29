@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WorfChiefTacticalOfficer", "name": "Worf, Chief Tactical Officer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior", "Officer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MalakirBloodPriest", "name": "Malakir Blood-Priest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX", "amount": "PartySize",
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": "X"}},
+          {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+        ]}
+      }
+    }]
+  }]}
+}

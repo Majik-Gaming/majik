@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BattlewingMystic", "name": "Battlewing Mystic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{R}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DiscardThenDrawThatMany", "selection": "WholeHand", "drawCount": 2},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Battlewing Mystic"}
+      }
+    ]
+  }]}
+}

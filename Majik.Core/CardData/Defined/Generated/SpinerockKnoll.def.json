@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SpinerockKnoll", "name": "Spinerock Knoll",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Hideaway", "value": 4},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf"],
+        "effect": {"$type": "PlayExiledCard", "if": {"$type": "AnOpponentWasDealtDamage", "atLeast": 7}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "TreetopScout", "name": "Treetop Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "Not", "a": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

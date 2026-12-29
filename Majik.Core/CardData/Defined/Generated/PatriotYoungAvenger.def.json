@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "PatriotYoungAvenger", "name": "Patriot, Young Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R/W}", "types": ["Creature"], "subtypes": ["Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "SourceMatches", "condition": {"$type": "WithAttached", "attachment": {
+            "$type": "HasCardSubtype", "subtype": "Equipment"
+          }}},
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou", "NotTheSource"
+          ]}
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

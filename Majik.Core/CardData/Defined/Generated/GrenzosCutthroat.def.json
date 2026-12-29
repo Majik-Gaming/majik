@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GrenzosCutthroat", "name": "Grenzo's Cutthroat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}, {"$type": "Keyword", "name": "Dethrone"}]
+  }]}
+}

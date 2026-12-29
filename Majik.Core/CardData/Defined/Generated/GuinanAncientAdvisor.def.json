@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "GuinanAncientAdvisor", "name": "Guinan, Ancient Advisor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["ElAurian", "Advisor"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "EnteredThisTurn"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "CountersPutThisWay", "kind": {"name": "+1/+1"}, "minimum": 2},
+            "then": {"$type": "Draw", "count": 1}
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

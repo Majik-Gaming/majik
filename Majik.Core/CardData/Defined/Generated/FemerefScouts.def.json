@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "FemerefScouts", "name": "Femeref Scouts",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 1, "toughness": 4
+  }}]}
+}

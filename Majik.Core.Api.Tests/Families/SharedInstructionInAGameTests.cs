@@ -1,4 +1,3 @@
-using System.Reflection;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -21,8 +20,7 @@ public sealed partial class SharedInstructionInAGameTests
     private static CardDefinition Generated(string card)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
-        var registration = GeneratedCardInventory.HandWrittenTypes.FirstOrDefault(type =>
-            type.GetCustomAttributes<CardNameAttribute>(false).Any(attribute => attribute.Name == card));
+        var registration = GeneratedCardInventory.HandWrittenTypeFor(card);
         var result = registration is null ? DefinitionGenerator.Generate(row) : DefinitionGenerator.GenerateReplacing(row, registration);
         Assert.True(result.Card is not null, string.Join("; ", result.Refusals));
         return result.Card!.Definition;

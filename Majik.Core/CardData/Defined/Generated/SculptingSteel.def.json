@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SculptingSteel", "name": "Sculpting Steel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Sculpting Steel", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Artifact"}]
+    }]
+  }]}
+}

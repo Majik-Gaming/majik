@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DaringDemolition", "name": "Daring Demolition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or Vehicle",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+        ]}}
+      }]
+    }
+  }]}
+}

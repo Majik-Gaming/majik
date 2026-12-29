@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Warthog", "name": "Warthog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Boar"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

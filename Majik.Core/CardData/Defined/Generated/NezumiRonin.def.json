@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NezumiRonin", "name": "Nezumi Ronin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat", "Samurai"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bushido", "value": 1}]
+  }]}
+}

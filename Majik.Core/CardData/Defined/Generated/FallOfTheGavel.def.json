@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FallOfTheGavel", "name": "Fall of the Gavel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {"effect": {"$type": "GainLife", "amount": 5}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

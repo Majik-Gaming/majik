@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AmbitiousAetherborn", "name": "Ambitious Aetherborn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Aetherborn", "Artificer"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fabricate", "value": 1}]
+  }]}
+}

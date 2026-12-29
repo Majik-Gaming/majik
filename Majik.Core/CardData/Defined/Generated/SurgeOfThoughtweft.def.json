@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SurgeOfThoughtweft", "name": "Surge of Thoughtweft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant", "Kindred"], "subtypes": ["Kithkin"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }},
+      {
+        "effect": {"$type": "Conditional",
+          "condition": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Kithkin"}},
+          "then": {"$type": "Draw", "count": 1}
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

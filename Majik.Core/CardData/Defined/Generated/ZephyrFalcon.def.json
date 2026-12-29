@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ZephyrFalcon", "name": "Zephyr Falcon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

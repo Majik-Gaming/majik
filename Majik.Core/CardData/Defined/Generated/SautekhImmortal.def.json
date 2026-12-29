@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SautekhImmortal", "name": "Sautekh Immortal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Necron"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

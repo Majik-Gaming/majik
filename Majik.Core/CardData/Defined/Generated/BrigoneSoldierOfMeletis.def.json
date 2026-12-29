@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "BrigoneSoldierOfMeletis", "name": "Brigone, Soldier of Meletis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+            "source": {"printedReference": "Brigone"}
+          }
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Brigone"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "word": "Heroic"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters", "counter": {"name": "+1/+1"}, "count": 1, "printedReference": "Brigone"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

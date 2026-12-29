@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "MercilessJavelineer", "name": "Merciless Javelineer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "-1/-1"},
+          "count": 1
+        },
+        {"$type": "RestrictCombat", "who": {"$type": "Target", "slot": 0}, "restrictions": ["CannotBlock"]}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ScabClanMauler", "name": "Scab-Clan Mauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 2},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

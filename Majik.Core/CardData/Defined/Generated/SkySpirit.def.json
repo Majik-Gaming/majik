@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SkySpirit", "name": "Sky Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PurpleWorm", "name": "Purple Worm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Worm"], "power": 8, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "requirement": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        }
+      },
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

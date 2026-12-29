@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FatefulDiscovery", "name": "Fateful Discovery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Artifact"}},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

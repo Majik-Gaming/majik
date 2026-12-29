@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "OrganicAvulsionUnit", "name": "Organic Avulsion Unit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Borg"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "Menace"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

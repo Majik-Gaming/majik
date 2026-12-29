@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "NaturesResurgence", "name": "Nature's Resurgence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayersDraw",
+      "who": {"$type": "Each", "group": "Each"},
+      "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }}},
+      "countedByDrawer": true
+    }}
+  }]}
+}

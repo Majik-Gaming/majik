@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AnointedProcession", "name": "Anointed Procession",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TokenCreationReplacementDef", "wording": "EffectUnderYourControl",
+      "multiplier": 2
+    }]
+  }]}
+}

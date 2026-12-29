@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "BloodFountain", "name": "Blood Fountain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{B}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        },
+        "targets": [{
+          "description": "up to two target creature cards from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

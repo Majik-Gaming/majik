@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "HootingMandrills", "name": "Hooting Mandrills",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Ape"], "power": 4, "toughness": 4},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}, {"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TombRobber", "name": "Tomb Robber",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "KeywordAction", "action": "Explore",
+          "subject": {"$type": "ThisObject", "printedReference": "this creature"}
+        }
+      }
+    ]
+  }]}
+}

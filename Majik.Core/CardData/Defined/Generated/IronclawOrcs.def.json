@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "IronclawOrcs", "name": "Ironclaw Orcs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Orc"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Blocker",
+        "other": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 2, "atLeast": true}
+        ]}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

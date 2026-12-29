@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "Rejuvenate", "name": "Rejuvenate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "GainLife", "amount": 6}}
+  }]}
+}

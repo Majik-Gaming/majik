@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MortalitySpear", "name": "Mortality Spear",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1}
+    }],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target nonland permanent"}]
+    }
+  }]}
+}

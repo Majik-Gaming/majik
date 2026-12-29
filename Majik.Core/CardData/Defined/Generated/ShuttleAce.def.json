@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ShuttleAce", "name": "Shuttle Ace",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Kelpien", "Pilot"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 2}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ChildOfNight", "name": "Child of Night",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

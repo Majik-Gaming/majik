@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Glimmerburst", "name": "Glimmerburst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Glimmer"], "keywords": [], "extraTypes": ["Enchantment"]
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

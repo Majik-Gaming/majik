@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BlindingSouleater", "name": "Blinding Souleater",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Cleric"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W/P}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target creature"}]
+    }]
+  }]}
+}

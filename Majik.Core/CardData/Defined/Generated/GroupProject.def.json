@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GroupProject", "name": "Group Project",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "TapPermanents", "noun": "creatures",
+      "count": 3
+    }]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+      "colors": ["Red", "White"], "subtypes": ["Spirit"], "keywords": []
+    }}
+  }]}
+}

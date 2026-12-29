@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RomanticRendezvous", "name": "Romantic Rendezvous",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Discard", "count": 1}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

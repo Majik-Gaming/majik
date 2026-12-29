@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SarkhansTriumph", "name": "Sarkhan's Triumph",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Dragon"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

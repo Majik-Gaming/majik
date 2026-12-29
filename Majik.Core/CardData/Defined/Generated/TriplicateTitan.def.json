@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TriplicateTitan", "name": "Triplicate Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{9}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 9, "toughness": 9
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokensTogether",
+          "parts": [
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": [],
+              "subtypes": ["Golem"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+            },
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": [],
+              "subtypes": ["Golem"], "keywords": ["Vigilance"], "extraTypes": ["Artifact"]
+            },
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": [],
+              "subtypes": ["Golem"], "keywords": ["Trample"], "extraTypes": ["Artifact"]
+            }
+          ],
+          "joins": ["Comma", "CommaAnd"]
+        }
+      }
+    ]
+  }]}
+}

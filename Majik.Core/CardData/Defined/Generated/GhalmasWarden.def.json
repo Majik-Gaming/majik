@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GhalmasWarden", "name": "Ghalma's Warden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 3,
+        "matching": {"$type": "HasCardType", "type": "Artifact"}
+      }},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Onulet", "name": "Onulet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

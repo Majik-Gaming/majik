@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LayOfTheLand", "name": "Lay of the Land",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

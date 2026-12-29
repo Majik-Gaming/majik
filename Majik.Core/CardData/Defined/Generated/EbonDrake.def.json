@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EbonDrake", "name": "Ebon Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Drake"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 1}
+      }
+    ]
+  }]}
+}

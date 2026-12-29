@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "LieutenantKirtar", "name": "Lieutenant Kirtar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "Lieutenant Kirtar"}
+        ],
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

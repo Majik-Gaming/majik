@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ThranTemporalGateway", "name": "Thran Temporal Gateway",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both", "left": "Historic",
+        "right": "PermanentCard"
+      }}
+    }]
+  }]}
+}

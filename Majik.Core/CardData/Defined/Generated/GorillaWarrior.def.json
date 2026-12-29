@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GorillaWarrior", "name": "Gorilla Warrior",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Ape", "Warrior"], "power": 3, "toughness": 2
+  }}]}
+}

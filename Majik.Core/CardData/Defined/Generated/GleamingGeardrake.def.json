@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "GleamingGeardrake", "name": "Gleaming Geardrake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Drake"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardType", "type": "Artifact"}},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

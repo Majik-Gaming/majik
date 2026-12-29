@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MoxJet", "name": "Mox Jet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}"]}]
+  }]}
+}

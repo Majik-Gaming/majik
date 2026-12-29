@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "IgnobleHierarch", "name": "Ignoble Hierarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Exalted"},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

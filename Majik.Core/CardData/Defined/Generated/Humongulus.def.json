@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Humongulus", "name": "Humongulus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Homunculus"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Ratcatcher", "name": "Ratcatcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Rogue"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Fear"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardSubtype", "subtype": "Rat"},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

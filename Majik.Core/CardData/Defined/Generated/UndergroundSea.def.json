@@ -1,0 +1,4 @@
+{
+  "version": 1, "classKey": "UndergroundSea", "name": "Underground Sea",
+  "definition": {"faces": [{"printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Island", "Swamp"]}}]}
+}

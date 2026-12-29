@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AmbitionsCost", "name": "Ambition's Cost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}, "subject": "Named"},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 3}, "join": "And", "subject": "Shared"}
+    ]}}
+  }]}
+}

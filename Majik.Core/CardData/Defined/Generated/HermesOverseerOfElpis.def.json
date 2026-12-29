@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "HermesOverseerOfElpis", "name": "Hermes, Overseer of Elpis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Elder", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Bird"], "keywords": ["Flying", "Vigilance"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "with": {"$type": "HasCardSubtype", "subtype": "Bird"}},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    ]
+  }]}
+}

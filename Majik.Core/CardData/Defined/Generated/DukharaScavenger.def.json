@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DukharaScavenger", "name": "Dukhara Scavenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 4, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "LibraryTop"},
+      "targets": [{
+        "description": "target artifact or creature card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }],
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "MesaLynx", "name": "Mesa Lynx",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "InAnotherTurn"},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ForceOfSavagery", "name": "Force of Savagery",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 8, "toughness": 0
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

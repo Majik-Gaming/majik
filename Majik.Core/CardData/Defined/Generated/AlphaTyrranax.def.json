@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AlphaTyrranax", "name": "Alpha Tyrranax",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Dinosaur", "Beast"], "power": 6,
+    "toughness": 5
+  }}]}
+}

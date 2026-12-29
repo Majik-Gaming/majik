@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WillOfTheNaga", "name": "Will of the Naga",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}],
+    "spell": {
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "subject": "those creatures", "tapFirst": true
+      },
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

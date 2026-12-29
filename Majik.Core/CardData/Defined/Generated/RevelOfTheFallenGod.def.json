@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RevelOfTheFallenGod", "name": "Revel of the Fallen God",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 2, "toughness": 2,
+      "colors": ["Red", "Green"], "subtypes": ["Satyr"], "keywords": ["Haste"]
+    }}
+  }]}
+}

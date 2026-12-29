@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "CapturedByLagacs", "name": "Captured by Lagacs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1, "isSupport": true
+        },
+        "targets": [{
+          "description": "up to two other target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "FesteringThicket", "name": "Festering Thicket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Forest"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

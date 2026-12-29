@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "SpiderHamPeterPorker", "name": "Spider-Ham, Peter Porker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Spider", "Boar", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Spider-Ham"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Spider"},
+            {"$type": "HasCardSubtype", "subtype": "Boar"},
+            {"$type": "HasCardSubtype", "subtype": "Bat"},
+            {"$type": "HasCardSubtype", "subtype": "Bear"},
+            {"$type": "HasCardSubtype", "subtype": "Bird"},
+            {"$type": "HasCardSubtype", "subtype": "Cat"},
+            {"$type": "HasCardSubtype", "subtype": "Dog"},
+            {"$type": "HasCardSubtype", "subtype": "Frog"},
+            {"$type": "HasCardSubtype", "subtype": "Jackal"},
+            {"$type": "HasCardSubtype", "subtype": "Lizard"},
+            {"$type": "HasCardSubtype", "subtype": "Mouse"},
+            {"$type": "HasCardSubtype", "subtype": "Otter"},
+            {"$type": "HasCardSubtype", "subtype": "Rabbit"},
+            {"$type": "HasCardSubtype", "subtype": "Raccoon"},
+            {"$type": "HasCardSubtype", "subtype": "Rat"},
+            {"$type": "HasCardSubtype", "subtype": "Squirrel"},
+            {"$type": "HasCardSubtype", "subtype": "Turtle"},
+            {"$type": "HasCardSubtype", "subtype": "Wolf"}
+          ]},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

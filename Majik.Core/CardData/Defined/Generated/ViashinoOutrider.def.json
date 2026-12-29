@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ViashinoOutrider", "name": "Viashino Outrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}{R}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Echo"
+      },
+      "if": "EchoAcquisition"
+    }]
+  }]}
+}

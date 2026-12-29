@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CloudDragon", "name": "Cloud Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Illusion", "Dragon"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "CanBlockOnlyFlying"}]
+  }]}
+}

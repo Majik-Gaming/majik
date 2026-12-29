@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Thundermare", "name": "Thundermare",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Horse"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "NotTheSource"]
+        }}}}
+      }
+    ]
+  }]}
+}

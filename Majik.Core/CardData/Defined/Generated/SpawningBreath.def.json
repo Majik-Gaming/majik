@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SpawningBreath", "name": "Spawning Breath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": [],
+            "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+            "abilities": [{"$type": "QuotedAbilityDef",
+              "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+              "join": "ItHas", "reference": "Token"
+            }]
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

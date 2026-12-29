@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ZealotOfTheGodPharaoh", "name": "Zealot of the God-Pharaoh",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Archer"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}{R}"}],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "target opponent or planeswalker"}]
+    }]
+  }]}
+}

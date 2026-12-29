@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "OrchardStrider", "name": "Orchard Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 6, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Food"}
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{1}{G}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

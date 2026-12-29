@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ScarlandThrinax", "name": "Scarland Thrinax",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}{G}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }],
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

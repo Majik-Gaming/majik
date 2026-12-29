@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "PurpleCrystalCrab", "name": "Purple-Crystal Crab",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

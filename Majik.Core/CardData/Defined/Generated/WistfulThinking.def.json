@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WistfulThinking", "name": "Wistful Thinking",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 4}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

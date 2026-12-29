@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "AlpineGrizzly", "name": "Alpine Grizzly",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 4, "toughness": 2
+  }}]}
+}

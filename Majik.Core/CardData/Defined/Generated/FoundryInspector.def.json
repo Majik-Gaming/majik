@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FoundryInspector", "name": "Foundry Inspector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Type", "value": "Artifact"}
+    }]
+  }]}
+}

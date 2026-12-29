@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "StormwingEntity", "name": "Stormwing Entity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "pips": {"blue": 1},
+        "requirement": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "InstantOrSorcerySpellsCast"},
+          "minimum": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    ]
+  }]}
+}

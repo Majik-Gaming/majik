@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BrutalNightstalker", "name": "Brutal Nightstalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Nightstalker"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target opponent"}],
+      "optional": true
+    }]
+  }]}
+}

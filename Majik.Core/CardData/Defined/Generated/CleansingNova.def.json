@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CleansingNova", "name": "Cleansing Nova",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy all creatures.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"}
+          }}}
+        },
+        {
+          "text": "Destroy all artifacts and enchantments.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]}
+          }}}
+        }
+      ]
+    }}
+  }]}
+}

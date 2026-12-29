@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GretchenTitchwillow", "name": "Gretchen Titchwillow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Halfling", "Druid"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}{U}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {
+          "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}},
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

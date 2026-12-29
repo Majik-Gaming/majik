@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "KrosanDrover", "name": "Krosan Drover",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Type", "value": "Creature"},
+      "minimumManaValue": 6
+    }]
+  }]}
+}

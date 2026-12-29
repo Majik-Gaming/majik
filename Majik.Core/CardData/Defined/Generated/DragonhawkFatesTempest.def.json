@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "DragonhawkFatesTempest", "name": "Dragonhawk, Fate's Tempest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Bird", "Dragon"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Dragonhawk"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "CountOf", "group": {"filter": {"$type": "ZoneSelector", "filter": {
+            "$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou",
+              {"$type": "PowerCompared", "value": 4, "atLeast": true}
+            ]
+          }}}},
+          "then": {"$type": "ExileTopForPlay", "count": "X", "expiry": "UntilYourNextEndStep",
+            "stillExiled": {"$type": "DamageEachOpponent", "perCard": 2},
+            "words": {"pronoun": false, "durationElsewhere": true}
+          }
+        }
+      }
+    ]
+  }]}
+}

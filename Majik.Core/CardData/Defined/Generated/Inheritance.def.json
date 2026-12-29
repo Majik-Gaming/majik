@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Inheritance", "name": "Inheritance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{3}"},
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}

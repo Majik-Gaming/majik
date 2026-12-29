@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "UrborgVolcano", "name": "Urborg Volcano",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{B}", "{R}"]}]
+  }]}
+}

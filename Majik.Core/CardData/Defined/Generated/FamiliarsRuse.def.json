@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FamiliarsRuse", "name": "Familiar's Ruse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ReturnPermanents", "count": 1,
+      "noun": "a creature"
+    }]}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

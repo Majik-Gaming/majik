@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AcademyDrake", "name": "Academy Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Academy Drake"
+      }
+    ]
+  }]}
+}

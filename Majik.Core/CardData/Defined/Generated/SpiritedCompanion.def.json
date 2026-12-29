@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SpiritedCompanion", "name": "Spirited Companion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Dog"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

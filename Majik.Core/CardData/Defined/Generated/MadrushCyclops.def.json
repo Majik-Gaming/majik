@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MadrushCyclops", "name": "Madrush Cyclops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Cyclops", "Warrior"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Haste"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

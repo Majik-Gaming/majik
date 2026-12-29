@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "HowlingMine", "name": "Howling Mine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "Draw"},
+      "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1, "additional": true},
+      "if": {"$type": "SourceTapState", "source": {"printedReference": "this artifact"}, "tapped": false}
+    }]
+  }]}
+}

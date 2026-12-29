@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MoltenNursery", "name": "Molten Nursery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Colorless"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "QuicksilverGargantuan", "name": "Quicksilver Gargantuan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Quicksilver Gargantuan", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature"}],
+      "except": {"powerToughness": [7, 7]}
+    }]
+  }]}
+}

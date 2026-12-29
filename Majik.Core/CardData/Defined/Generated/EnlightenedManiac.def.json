@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EnlightenedManiac", "name": "Enlightened Maniac",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 2, "colors": [],
+        "subtypes": ["Eldrazi", "Horror"], "keywords": []
+      }
+    }]
+  }]}
+}

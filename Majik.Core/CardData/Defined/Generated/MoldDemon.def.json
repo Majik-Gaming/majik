@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MoldDemon", "name": "Mold Demon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Fungus", "Demon"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Swamp"}
+          ]},
+          "count": 2, "noun": "two Swamps"
+        },
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

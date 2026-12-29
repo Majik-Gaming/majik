@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SweettoothWitch", "name": "Sweettooth Witch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Warlock"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+            "count": 1, "noun": "a Food"
+          }
+        ],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 2},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

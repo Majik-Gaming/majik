@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GoblinBully", "name": "Goblin Bully",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 1
+  }}]}
+}

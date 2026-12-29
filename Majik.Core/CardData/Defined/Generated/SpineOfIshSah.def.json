@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SpineOfIshSah", "name": "Spine of Ish Sah",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact"},
+        "effect": "ReturnDepartedSourceToHand"
+      }
+    ]
+  }]}
+}

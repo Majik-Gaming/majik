@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AncientGreenwarden", "name": "Ancient Greenwarden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 5, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "StandingZonePlayDef", "from": "Graveyard", "action": "PlayLand"},
+      {"$type": "RuleEffects.TriggerCountFrame",
+        "cause": {"$type": "BattlefieldMove", "objects": "Land", "onlyYourMoves": false,
+          "includesDeparture": false
+        },
+        "change": "AddOne"
+      }
+    ]
+  }]}
+}

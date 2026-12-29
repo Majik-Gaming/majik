@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SadisticSlash", "name": "Sadistic Slash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{1}{B}"}}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -5, "toughness": -5, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

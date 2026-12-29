@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PincerSpider", "name": "Pincer Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": null,
+        "linkedCardName": "Pincer Spider"
+      }
+    ]
+  }]}
+}

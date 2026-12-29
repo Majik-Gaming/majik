@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GameTrail", "name": "Game Trail",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Mountain", "Forest"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}
+    ]
+  }]}
+}

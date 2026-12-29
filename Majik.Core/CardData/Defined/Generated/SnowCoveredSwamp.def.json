@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SnowCoveredSwamp", "name": "Snow-Covered Swamp",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Swamp"], "supertypes": ["Basic", "Snow"]
+  }}]}
+}

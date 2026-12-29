@@ -1,0 +1,48 @@
+{
+  "version": 1, "classKey": "TheAncientOne", "name": "The Ancient One",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Spirit", "God"], "supertypes": ["Legendary"],
+      "power": 8, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "GraveyardQuantity",
+          "condition": {
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 8
+          }
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}{B}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "WhenYouDo",
+            "action": {"$type": "EffectDef.Discard", "count": 1},
+            "condition": "ActionResultCondition",
+            "then": {
+              "when": "Reflexive",
+              "effect": {"$type": "MillTarget", "who": {"slot": 0}, "count": "DiscardedCardManaValue"},
+              "targets": [{"description": "target player"}]
+            }
+          }
+        ]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BranchblightStalker", "name": "Branchblight Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Elf", "Scout"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Toxic", "value": 2}]
+  }]}
+}

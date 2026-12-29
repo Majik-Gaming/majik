@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ZendikarsRoil", "name": "Zendikar's Roil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Green"],
+        "subtypes": ["Elemental"], "keywords": []
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

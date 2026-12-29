@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "StoneHavenMedic", "name": "Stone Haven Medic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kor", "Cleric"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

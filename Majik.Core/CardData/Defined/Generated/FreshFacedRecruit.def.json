@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FreshFacedRecruit", "name": "Fresh-Faced Recruit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "First strike"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

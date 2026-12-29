@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "NecrogenCenser", "name": "Necrogen Censer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Charge"}, "amount": 2},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 1, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 2},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

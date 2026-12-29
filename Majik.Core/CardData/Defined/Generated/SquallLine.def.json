@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SquallLine", "name": "Squall Line",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

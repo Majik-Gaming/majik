@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SpringmantleCleric", "name": "Springmantle Cleric",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elf", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1}
+    }]
+  }]}
+}

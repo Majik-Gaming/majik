@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GrenzosRuffians", "name": "Grenzo's Ruffians",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Melee"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "AnOpponent", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": "TriggeringCombatDamage",
+          "players": "OpponentsExceptTriggeringPlayer", "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}

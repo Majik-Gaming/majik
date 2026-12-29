@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LightningVisionary", "name": "Lightning Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Shaman"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Prowess"}]
+  }]}
+}

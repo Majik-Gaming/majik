@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WatchfulRadstag", "name": "Watchful Radstag",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elk", "Mutant"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Evolve"},
+      {"$type": "TriggeredAbilityDef", "when": "SelfEvolves",
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "it"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

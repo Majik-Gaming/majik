@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "EshkiTemursRoar", "name": "Eshki, Temur's Roar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Eshki"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        {"$type": "IfCastSpellPower",
+          "bound": {"value": 4, "atLeast": true},
+          "then": {"$type": "Draw", "count": 1}
+        },
+        {"$type": "IfCastSpellPower",
+          "bound": {"value": 6, "atLeast": true},
+          "then": {"$type": "DealDamage",
+            "amount": {"$type": "SourcePower", "printedReference": "Eshki"},
+            "players": "Opponents"
+          }
+        }
+      ]}
+    }]
+  }]}
+}

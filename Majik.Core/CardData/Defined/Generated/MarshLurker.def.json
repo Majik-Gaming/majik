@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MarshLurker", "name": "Marsh Lurker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Swamp"},
+        "count": 1, "noun": "a Swamp"
+      }],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Fear"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

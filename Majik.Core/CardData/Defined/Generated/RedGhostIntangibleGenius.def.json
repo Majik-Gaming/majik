@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RedGhostIntangibleGenius", "name": "Red Ghost, Intangible Genius",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Scientist", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "Keyword", "name": "Unblockable"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Red"],
+          "subtypes": ["Ape", "Villain"], "keywords": ["Haste"]
+        }
+      }
+    ]
+  }]}
+}

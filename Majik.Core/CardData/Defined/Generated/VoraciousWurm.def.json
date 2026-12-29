@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "VoraciousWurm", "name": "Voracious Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "LifeGainedThisTurn"}]
+  }]}
+}
