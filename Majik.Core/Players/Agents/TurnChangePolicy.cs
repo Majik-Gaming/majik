@@ -165,7 +165,7 @@ public static class TurnChangePolicy
 
     internal static TargetObservation? ObserveTarget(TargetRequest? request, GameContext game)
     {
-        if (request?.Effect is not EffectDef.WhereX { AmountPlacement: not null } effect) return null;
+        if (request?.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null) return null;
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         return new(InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card), IsSorcery(cast));
     }
