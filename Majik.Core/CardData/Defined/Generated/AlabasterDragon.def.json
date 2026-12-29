@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AlabasterDragon", "name": "Alabaster Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "where": {"position": "Shuffled"},
+          "departedSource": true
+        }
+      }
+    ]
+  }]}
+}

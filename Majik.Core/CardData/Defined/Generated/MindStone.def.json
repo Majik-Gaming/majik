@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MindStone", "name": "Mind Stone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

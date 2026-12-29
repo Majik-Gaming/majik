@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BirthingBoughs", "name": "Birthing Boughs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+        "subtypes": ["Shapeshifter"], "keywords": ["Changeling"]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SramsExpertise", "name": "Sram's Expertise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Servo"], "keywords": [], "extraTypes": ["Artifact"]
+      }},
+      {"effect": {"$type": "CastFromHandForFree", "maximum": 3}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

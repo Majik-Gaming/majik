@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AdvocateOfTheBeast", "name": "Advocate of the Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target Beast creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Beast"},
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

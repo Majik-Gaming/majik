@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SnowCoveredPlains", "name": "Snow-Covered Plains",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Plains"], "supertypes": ["Basic", "Snow"]
+  }}]}
+}

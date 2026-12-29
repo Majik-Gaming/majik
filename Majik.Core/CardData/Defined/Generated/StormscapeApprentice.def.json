@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "StormscapeApprentice", "name": "Stormscape Apprentice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target creature"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

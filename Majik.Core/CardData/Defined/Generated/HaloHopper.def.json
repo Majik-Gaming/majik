@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HaloHopper", "name": "Halo Hopper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Frog"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}]
+  }]}
+}

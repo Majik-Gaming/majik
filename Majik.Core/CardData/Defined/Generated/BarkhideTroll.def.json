@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BarkhideTroll", "name": "Barkhide Troll",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Troll"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "+1/+1"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Hexproof"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

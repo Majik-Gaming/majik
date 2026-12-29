@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MoxRuby", "name": "Mox Ruby",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}"]}]
+  }]}
+}

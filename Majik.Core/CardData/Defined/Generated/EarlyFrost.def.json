@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EarlyFrost", "name": "Early Frost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to three target lands",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

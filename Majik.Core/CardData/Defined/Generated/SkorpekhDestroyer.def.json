@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SkorpekhDestroyer", "name": "Skorpekh Destroyer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Necron"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"}
+        },
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Hyperphase Threshers"
+      }
+    ]
+  }]}
+}

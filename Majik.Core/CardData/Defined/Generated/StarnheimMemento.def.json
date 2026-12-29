@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "StarnheimMemento", "name": "Starnheim Memento",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}, "TapSelf"],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Flying"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

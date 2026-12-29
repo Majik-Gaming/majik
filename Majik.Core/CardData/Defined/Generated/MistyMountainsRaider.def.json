@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MistyMountainsRaider", "name": "Misty Mountains Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+      "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Goblin"}, "amount": 2}
+    }]
+  }]}
+}

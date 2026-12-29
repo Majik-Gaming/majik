@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BoardingParty", "name": "Boarding Party",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 6, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Cascade"}]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SmokespewInvoker", "name": "Smokespew Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Mutant"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{7}{B}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

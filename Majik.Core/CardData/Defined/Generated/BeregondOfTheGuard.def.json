@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BeregondOfTheGuard", "name": "Beregond of the Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Human"},
+        "another": true, "orSelf": true, "printedReference": "Beregond"
+      },
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Vigilance"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]}
+    }]
+  }]}
+}

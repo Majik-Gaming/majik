@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "FaerieGuidemotherGiftOfTheFae", "name": "Faerie Guidemother // Gift of the Fae",
+  "definition": {
+    "faces": [
+      {
+        "printed": {
+          "name": "Faerie Guidemother", "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Faerie"],
+          "power": 1, "toughness": 1
+        },
+        "abilities": [{"$type": "Keyword", "name": "Flying"}]
+      },
+      {
+        "printed": {
+          "name": "Gift of the Fae", "manaCost": "{1}{W}", "types": ["Sorcery"], "subtypes": ["Adventure"]
+        },
+        "spell": {
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+            },
+            {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Flying"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          ]},
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }
+      }
+    ],
+    "layout": "Adventure"
+  }
+}

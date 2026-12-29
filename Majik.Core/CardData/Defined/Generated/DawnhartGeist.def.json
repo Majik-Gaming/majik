@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DawnhartGeist", "name": "Dawnhart Geist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Warlock"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Enchantment"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

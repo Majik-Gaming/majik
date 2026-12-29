@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DeltaBloodflies", "name": "Delta Bloodflies",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1},
+        "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithCounters", "kind": null}
+        ]}}
+      }
+    ]
+  }]}
+}

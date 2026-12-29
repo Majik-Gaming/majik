@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HeavyInfantry", "name": "Heavy Infantry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

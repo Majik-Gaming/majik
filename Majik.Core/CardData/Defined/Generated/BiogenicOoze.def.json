@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "BiogenicOoze", "name": "Biogenic Ooze",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Ooze"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Ooze"], "keywords": []
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Ooze"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}{G}{G}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Ooze"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

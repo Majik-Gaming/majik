@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "VodalianSoldiers", "name": "Vodalian Soldiers",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 1,
+    "toughness": 2
+  }}]}
+}

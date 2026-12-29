@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RelentlessSkaabs", "name": "Relentless Skaabs",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1, "type": "Creature"}]},
+      {"$type": "Keyword", "name": "Undying"}
+    ]
+  }]}
+}

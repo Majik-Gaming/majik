@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MarkovCrusader", "name": "Markov Crusader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Knight"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Vampire"}, "NotTheSource"]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Haste"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

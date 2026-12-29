@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DiabolicMachine", "name": "Diabolic Machine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

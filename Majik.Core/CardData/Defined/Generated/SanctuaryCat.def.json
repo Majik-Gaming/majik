@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SanctuaryCat", "name": "Sanctuary Cat",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 2
+  }}]}
+}

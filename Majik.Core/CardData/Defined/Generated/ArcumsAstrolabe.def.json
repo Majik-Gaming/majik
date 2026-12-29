@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ArcumsAstrolabe", "name": "Arcum's Astrolabe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{S}", "types": ["Artifact"], "supertypes": ["Snow"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}}
+    ]
+  }]}
+}

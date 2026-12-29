@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ZulaportCutthroat", "name": "Zulaport Cutthroat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue", "Ally"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

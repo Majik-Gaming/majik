@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ThopterArrest", "name": "Thopter Arrest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+      "effect": {"$type": "Exile",
+        "who": {"$type": "Target", "slot": 0},
+        "untilSourceLeaves": "this enchantment"
+      },
+      "targets": [{
+        "description": "target artifact or creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

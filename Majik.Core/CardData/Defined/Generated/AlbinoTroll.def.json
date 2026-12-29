@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AlbinoTroll", "name": "Albino Troll",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Troll"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{G}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

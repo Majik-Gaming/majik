@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ElendasHierophant", "name": "Elenda's Hierophant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "SourcePower", "printedReference": "its"},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Vampire"], "keywords": ["Lifelink"]
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ThopterSpyNetwork", "name": "Thopter Spy Network",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        },
+        "if": {"$type": "YouControl", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreaturesHitAPlayer", "creatures": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"}
+        ]}},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

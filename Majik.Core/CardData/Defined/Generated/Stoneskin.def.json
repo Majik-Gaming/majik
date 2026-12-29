@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Stoneskin", "name": "Stoneskin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 10}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

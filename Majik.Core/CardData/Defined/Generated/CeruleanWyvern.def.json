@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CeruleanWyvern", "name": "Cerulean Wyvern",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Green"}]
+  }]}
+}

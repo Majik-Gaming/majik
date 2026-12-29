@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Deliberate", "name": "Deliberate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

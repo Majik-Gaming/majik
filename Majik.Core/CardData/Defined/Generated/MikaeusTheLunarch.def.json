@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "MikaeusTheLunarch", "name": "Mikaeus, the Lunarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Mikaeus"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters", "counter": {"name": "+1/+1"}, "count": 1, "printedReference": "Mikaeus"}
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "NotTheSource"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

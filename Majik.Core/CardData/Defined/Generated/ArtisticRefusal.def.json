@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ArtisticRefusal", "name": "Artistic Refusal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Counter target spell.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Draw two cards, then discard a card.", "targets": [],
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "Draw", "count": 2},
+            {"$type": "Discard", "count": 1}
+          ]}
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThaliaTheSurvivor", "name": "Thalia, the Survivor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 1,
+        "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+      }
+    ]
+  }]}
+}

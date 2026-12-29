@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "NimbusSwimmer", "name": "Nimbus Swimmer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{U}", "types": ["Creature"], "subtypes": ["Leviathan"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"}
+    ]
+  }]}
+}

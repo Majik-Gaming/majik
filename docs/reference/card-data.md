@@ -53,22 +53,23 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 ## Adding card behaviour
 
 - **Definition (data, L5 #4623):** a card the definition records can say is a `public static CardDefinition Definition { get; }` on a `partial` `[CardName]` class in `Majik.Core/CardData/Defined/<CardName>.cs` (namespace `Majik.Core.CardData.Defined`; the 20 pilot cards, four of them in their old factory class, are the examples), written with `CardDefinition.Creature(...)`/`Instant(...)` and the node records of `Majik.Core/Definitions/`. It is built by `DefinitionBuild.Build` and nothing else: the binders, templates, JSON loader and cast-time lookup refuse it, and a class with a `Definition` and a hand-written `Create` or `Define()` fails the build (MJK006). The generator makes `Create(Player)` and the registry entry. A card whose lines need a node, a frame or a layout that does not exist yet is not defined by hand-built code: the first slice that needs it adds it with its game. A definition's static ability is an `AbilityDef.Static`, made live by `DefinitionBuild` while the permanent is on the battlefield and has it (CR 604.1, 611.3a, 707.2). The frame accepts one fixed layer 7c power and toughness change and one added-keyword change (layer 6) in one effect, each applied in its own layer (CR 613.1f, 613.4c, 613.6; #5940): the keywords are plain ones that work from their marker alone (no number, no triggered or counted keyword; `GrantedAbility.WorksFromItsMarker`), and a selector that reads abilities with an ability part is refused (CR 613.8, #3890). A selector or amount that reads power or toughness can depend on another 7c effect (CR 613.8) and is refused pending #5949.
-- <a id="generated-definitions"></a>**Generated definition (#5893):** a card whose printed lines are all read whole by [whole-line families](../../Majik.Core/CardText/WholeLineFamily.cs) that have a definition form (`WholeLineFamily.Define`) is not written by hand. `dotnet run --project Majik.Console -- generate-definitions` writes `Majik.Core/CardData/Defined/Generated/<Class>.cs` from the card data: `--card <name>`, `--family <id> --awaiting` or `--line0 --awaiting` (new cards without rules text) choose the cards, `--existing` rewrites every file and deletes one that no longer generates, `--check` writes nothing and fails on a difference, and the report names each refused card with its reason. Do not edit a generated file: `GeneratedDefinitionGuardTests` fails on a file that differs from the command's output, a printed line no family claims, or an ability the text does not print. `tools/pr-refresh.sh --regenerate <PR>` rewrites the folder. A new family gets a definition form by overriding `Define` and writes it with its own writer ([each family writes its own abilities](#family-definition-writers)); then its cards are generated and given their records in the same pull request. A card the generator can write gets no new hand-written factory or definition: `HandWrittenCopyGuardTests` lets the ones on `main` only be removed.
+- <a id="generated-definitions"></a>**Generated definition (#5893):** a card whose printed lines are all read whole by [whole-line families](../../Majik.Core/CardText/WholeLineFamily.cs) that have a definition form (`WholeLineFamily.Define`) is not written by hand. `dotnet run --project Majik.Console -- generate-definitions` writes `Majik.Core/CardData/Defined/Generated/<Class>.def.json` from the card data: `--card <name>`, `--family <id> --awaiting` or `--line0 --awaiting` (new cards without rules text) choose the cards, `--existing` rewrites every file and deletes one that no longer generates, `--check` writes nothing and fails on a difference, and the report names each refused card with its reason. Do not edit a generated file: `GeneratedDefinitionGuardTests` fails on a file that differs from the command's output, a printed line no family claims, or an ability the text does not print. `tools/pr-refresh.sh --regenerate <PR>` rewrites the folder. A new family gets a definition form by overriding `Define` and writes it with its own writer ([each family writes its own abilities](#family-definition-writers)); then its cards are generated and given their records in the same pull request. A card the generator can write gets no new hand-written factory or definition: `HandWrittenCopyGuardTests` lets the ones on `main` only be removed.
 
   The per-card checks give each generated card a fresh name with the same self-references and compare its definition bytes after restoring the names. `fixed-reader-values.tsv` lists the values that no reader varies, and only falls: a new one needs a growth row ([counts that only fall](generated-tables.md)). `tools/catalog.sh` records how many playable cards' text can generate a new card.
 
-  Compiled generated definitions are indexed on demand by `GeneratedCardInventory`. Use it for names and
+  Packed definitions are indexed on demand by `GeneratedCardInventory`. Use it for names and
   generated file keys, and use `NamedCardFactory` for the declaration and context routes, which also
-  include hand-written cards. Its `Source` is the one list of generated cards. Don't list the engine's types to
-  read `[CardName]` yourself: `GeneratedCardReferencesGuardTests` fails on it. The test-only `CompiledDefinitionDump` reads the compiled declarations directly
-  and combines them with the seed to compare later representations.
+  include hand-written cards. The pack index is the source of the generated entries. Don't list the engine's types to
+  read `[CardName]` yourself: `GeneratedCardReferencesGuardTests` fails on it.
 - <a id="releasable-cards"></a>**Releasing cards that are already read.** A family change can leave a refused card with every printed line read and no definition: nothing else names it. `tools/catalog.sh --releasable` lists those cards (class `generate`: every line is claimed already; class `line not claimed`: the lines a family reads but does not claim yet, which includes a proof that claims only a card with a definition, and the refusal the card gives today). Release them in batches a review can read: `generate-definitions --card <name>...`, write the records (`MAJIK_UPDATE_CARD_RECORDS=1`, filter `CardRecordGuardTests`), add the names to a new file in `Majik.Core.Api.Tests/Definitions/released-cards/` (`ReleasedCardsAtFourSeatsInAGameTests` plays each at four seats; `WholeCardInAGame` at two), and read every printed line of each card against its definition. A card whose record stays incomplete, that `WholeCardInAGame` cannot play whole, or whose family keeps a table of its cards without it, gets no definition. Run [`tools/release-cohort.sh`](generated-tables.md#release-inventories) after generating the records to refresh the cohort's inventories and surface cases that need a decision.
 - <a id="releasable-check"></a>**Cards a merge completed.** Two changes can together complete a card neither completes alone. A pull request defines the cards of its own plan. If the merged card has no definition or record and no test names it, it stays refused on `main` until release (`FamilyCards`, `LineFamilyGuardTests.ACardOnlyAMergeCompletes_WaitsForItsRelease`). A card already proved on `main` can be built from text that the generator cannot write. `CardRecordGuardTests` checks deleted records against the merge base so that an unchanged card keeps its complete record even when the release report cannot list it. `.github/workflows/releasable-cards.yml` runs `tools/catalog.sh --releasable --check` daily (and by hand) and goes red for a card of class `generate` that is not on `Majik.Core.Api.Tests/Definitions/releasable-held.tsv`; class `line not claimed` is listed only. It is also red for a held row without a reason and for a report that cannot be read or names no card (once nothing at all is left to release, delete the check). Release the named cards as one batch, by the steps above, or add a row (card, the reason) for one that cannot be released yet. It is never a pull request check.
 
-  `GeneratedSourceReviewGuardTests` checks that string values are builder data. It uses the constructor or builder
+  `GeneratedSourceReviewGuardTests` checks that string values are builder data. It walks the decoded records of every
+  stored definition (`GeneratedDataReview`), and reads the C# export of the writer (`generate-definitions --form cs`) as
+  source. There it uses the constructor or builder
   receiver and the declared parameter to decide which vocabulary applies, resolving explicit argument names first.
   Mana costs and tap-mana outputs have separate destinations. A string sequence must contain string literals throughout.
-  The reviewed file name and generated class must identify the same exact printed card as its `CardName` constant.
+  An exported file's name and class must identify the same exact printed card as its `CardName` constant.
   A `Seq.Of(...)` keyword list is valid only in an approved keyword parameter. The card supplies the context for its
   self-references and printed ability labels. Writer fixtures run the same review on the emitted source in memory.
 - <a id="generated-classes"></a>**Generated Class (CR 717):** a card of the `class` layout is read by its whole sections (`ClassSectionSource`), never line by line, since a level bar owns the lines under it. It is written only when `PrintedClassAndCaseFaces` reads every printed line once, its levels are in order and each record has a spelling (`FrameDef.SourceIn`). No family claims its lines: its done record holds a game for each.
@@ -92,11 +93,9 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 - <a id="record-examples"></a>**A record's example is its own file (#6085).** A new concrete type of definition data (anything that implements `IDefinitionData`, whatever its base) is covered by one small class in its own file, `Majik.Core.Tests/Definitions/Cases/<Outer><Type>Case.cs`, deriving `RecordCase<T>` ([testing](testing.md#record-examples)). A record added without one fails `DefinitionCaseRegistryTests` with the file to create; do not add a row to a list.
   - *Paired protection on Equipment.* The static-bonus family keeps the power and toughness change in layer 7c and adds each protection quality separately in layer 6. The reader uses the same quality parser as intrinsic protection. The grant follows the attachment and its timestamp (CR 613.7e, 702.16g).
   - *Regeneration.* After a family's change, `dotnet run --project Majik.Console -- generate-definitions --existing --check` must report no difference for the cards that already have a file; a new family's cards are written with `--family <id> --awaiting` or `--card <name>`. The command's help names no family.
-  - *Definition text export.* To write a canonical data file for review or comparison, run
-    `dotnet run --project Majik.Console -- generate-definitions --card <name> --form data --out <external folder>`.
-    C# is the active repository format. The alternate form writes one UTF-8 LF `<ClassName>.def.json` per card
-    outside the engine checkout. Use `--existing` to refresh an export and `--existing --check` to report drift without
-    writing. Keep each output folder in one form. Citations remain on the generated lines and in their proofs.
+  - *Definition text.* The command writes one UTF-8 LF `<ClassName>.def.json` per card. Use `--out <folder>` for exports.
+    Use `--existing --check` to report drift without writing. Citations remain on the generated lines and in their proofs.
+    See the [cutover guide](definition-cutover.md) for branches still using generated C#.
   - *Guards on what a definition says.* Read the declarations (`GeneratedCardInventory.Entries`, walked with
     `StoredDefinitionRecords.OfType<T>`), never the text of a generated file: a search for C# in that folder finds
     nothing once the files are data, and stays green. Plant the offence on a decoded definition.
@@ -211,18 +210,13 @@ creating a game, including when the log is empty.
 ## Compiled and packed declarations
 
 The named card catalog serves compiled declarations and the indexed definitions in
-`Majik.Core.CardData.definitions.pack` from the card data assembly. The pack currently
-ships with zero declarations. The catalog checks the index checksum and rejects names or
+`Majik.Core.CardData.definitions.pack` from the card data assembly. The catalog checks the index checksum and rejects names or
 class keys that overlap a compiled registration before serving cards. Names and class keys
 come from the index, which also holds a checksum of each text. A first lookup checks and
 decodes its declaration and caches either the definition or the error. A damaged index
 stops every card, a damaged text only its own. Builds use that shared declaration with the game's card build context.
 
-To exercise the packed route, set `MAJIK_TEST_PACKED_DEFINITIONS=1` in a fresh Core or API
-test process. Its initializer packs the generated declarations and installs a catalog that
-reads those cards from the pack.
-
-The schema guard also writes a compiled declaration to UTF-8 JSON and reads it back through
+The schema guard also writes a declaration to UTF-8 JSON and reads it back through
 the game's typed reader. Version 1 has a `version`, `classKey`, `name`
 and `definition` envelope. Object variants put `$type` first and use a slot-relative tag.
 A record's constructor or factory orders its members, followed by its init members.
@@ -234,7 +228,7 @@ A normal positional record needs its existing record case. An irregular shape de
 its projection and reconstruction next to the type using the definition metadata.
 When a tag or member name changes, regenerate any affected definition text. The reader
 reports malformed input with the card name, member path and byte offset. This guard
-uses in-memory text. The generator still writes the compiled definitions described above.
+uses in-memory text. The generator writes the committed definition data.
 
 ## Naming generated cards in tests
 

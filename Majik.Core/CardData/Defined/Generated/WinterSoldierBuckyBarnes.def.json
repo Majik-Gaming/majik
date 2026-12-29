@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WinterSoldierBuckyBarnes", "name": "Winter Soldier, Bucky Barnes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

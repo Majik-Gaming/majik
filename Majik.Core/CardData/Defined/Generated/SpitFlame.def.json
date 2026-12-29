@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SpitFlame", "name": "Spit Flame",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}
+      },
+      "effect": {"$type": "PayToReturnSelfFromGraveyard", "price": {"cost": "{R}"}},
+      "functionsIn": "Graveyard"
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

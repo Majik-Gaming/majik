@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RathiDragon", "name": "Rathi Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardSubtype", "subtype": "Mountain"}
+            ]},
+            "count": 2, "noun": "two Mountains"
+          },
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

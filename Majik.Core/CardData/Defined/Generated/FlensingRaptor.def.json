@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "FlensingRaptor", "name": "Flensing Raptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Bird"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Toxic", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Flying"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]},
+        "targets": [{
+          "description": "another target creature you control with toxic",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou",
+            {"$type": "WithKeyword", "keyword": "toxic"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

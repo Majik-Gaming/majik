@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SovereignsBite", "name": "Sovereign's Bite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 3}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SpoilsOfAdventure", "name": "Spoils of Adventure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1, "quantity": "PartySize"
+    }],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": 3}},
+      {"effect": {"$type": "Draw", "count": 3}, "join": "And"}
+    ]}}
+  }]}
+}

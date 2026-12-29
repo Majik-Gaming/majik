@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FlowstoneEmbrace", "name": "Flowstone Embrace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "power": 2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

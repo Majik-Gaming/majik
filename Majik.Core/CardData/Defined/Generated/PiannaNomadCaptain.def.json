@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PiannaNomadCaptain", "name": "Pianna, Nomad Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Nomad"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "Pianna"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow"
+        ]}}},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

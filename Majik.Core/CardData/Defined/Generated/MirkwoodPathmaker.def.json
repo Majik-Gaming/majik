@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MirkwoodPathmaker", "name": "Mirkwood Pathmaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Ranger"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+      }}},
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+      }}}
+    }]
+  }]}
+}

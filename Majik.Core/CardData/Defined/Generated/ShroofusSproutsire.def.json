@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ShroofusSproutsire", "name": "Shroofus Sproutsire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Saproling"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeHitsAPlayer", "subtype": "Saproling"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCombatDamage", "power": 1,
+          "toughness": 1, "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "JayasGreeting", "name": "Jaya's Greeting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

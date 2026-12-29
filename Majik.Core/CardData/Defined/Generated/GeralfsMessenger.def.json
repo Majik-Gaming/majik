@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GeralfsMessenger", "name": "Geralf's Messenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 2},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "Keyword", "name": "Undying"}
+    ]
+  }]}
+}

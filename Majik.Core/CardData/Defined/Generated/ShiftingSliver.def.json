@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShiftingSliver", "name": "Shifting Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Sliver"}}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

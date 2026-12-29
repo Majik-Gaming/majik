@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "FranticPurification", "name": "Frantic Purification",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{W}"}}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+      }]
+    }
+  }]}
+}

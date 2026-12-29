@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "OtarianJuggernaut", "name": "Otarian Juggernaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Juggernaut"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "HasCardSubtype", "subtype": "Wall"}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        }}},
+        "changes": ["MustAttack"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 0}}]
+      }
+    ]
+  }]}
+}

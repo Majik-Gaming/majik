@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "WaveElemental", "name": "Wave Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{U}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to three target creatures without flying",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+        ]}},
+        "min": 0, "max": 3
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Unwind", "name": "Unwind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {
+          "effect": {"$type": "UntapChosen",
+            "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}},
+            "count": 3
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target noncreature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+          "type": "Creature"
+        }}}
+      }]
+    }
+  }]}
+}

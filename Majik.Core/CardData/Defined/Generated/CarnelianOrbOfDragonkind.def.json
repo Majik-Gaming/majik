@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CarnelianOrbOfDragonkind", "name": "Carnelian Orb of Dragonkind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}"],
+      "rider": {"$type": "HasteForCreatureSubtype", "subtype": "Dragon"}
+    }]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DevourInFlames", "name": "Devour in Flames",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ReturnPermanents", "count": 1, "noun": "a land"
+    }]}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

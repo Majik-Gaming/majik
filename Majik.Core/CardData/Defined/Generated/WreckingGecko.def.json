@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "WreckingGecko", "name": "Wrecking Gecko",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature", "Artifact"], "subtypes": ["Lizard", "Construct"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}{G}{G}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

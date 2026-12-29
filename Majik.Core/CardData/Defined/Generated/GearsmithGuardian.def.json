@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GearsmithGuardian", "name": "Gearsmith Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, {"$type": "HasColor", "color": "Blue"}]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

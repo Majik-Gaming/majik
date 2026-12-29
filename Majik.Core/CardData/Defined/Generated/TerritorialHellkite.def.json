@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TerritorialHellkite", "name": "Territorial Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "ChooseRandomOpponent",
+          "then": {"$type": "AttackChosenPlayerThisCombat", "who": {"$type": "ThisObject",
+            "printedReference": "This creature"
+          }},
+          "among": "ThisCreatureDidNotAttackInYourLastCombat",
+          "otherwise": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }
+      }
+    ]
+  }]}
+}

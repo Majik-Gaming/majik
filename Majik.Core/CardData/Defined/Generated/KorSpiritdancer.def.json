@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "KorSpiritdancer", "name": "Kor Spiritdancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kor", "Wizard"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Aura"}, "IsAttachedToTheSource"]
+            }}},
+            "times": 2
+          },
+          "toughness": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Aura"}, "IsAttachedToTheSource"]
+            }}},
+            "times": 2
+          }
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Subtype", "value": "Aura"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

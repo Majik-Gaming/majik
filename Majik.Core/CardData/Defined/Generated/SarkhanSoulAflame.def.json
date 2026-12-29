@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SarkhanSoulAflame", "name": "Sarkhan, Soul Aflame",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Subtype", "value": "Dragon"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}
+        },
+        "effect": {"$type": "BecomeCopyOfTriggeringPermanent", "printedReference": "Sarkhan",
+          "except": {"name": "Sarkhan, Soul Aflame", "addSupertypes": ["Legendary"]}
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

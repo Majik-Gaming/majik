@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "StormFleetSprinter", "name": "Storm Fleet Sprinter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DeepSeaTerror", "name": "Deep-Sea Terror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "GraveyardQuantity",
+        "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        }
+      }}},
+      "changes": ["CantAttack"]
+    }]
+  }]}
+}

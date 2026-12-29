@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TotemGuideHartebeest", "name": "Totem-Guide Hartebeest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Antelope"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Aura"},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

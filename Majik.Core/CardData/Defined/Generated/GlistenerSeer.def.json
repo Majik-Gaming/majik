@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GlistenerSeer", "name": "Glistener Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Advisor"], "power": 0,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Oil"}, "amount": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Oil"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

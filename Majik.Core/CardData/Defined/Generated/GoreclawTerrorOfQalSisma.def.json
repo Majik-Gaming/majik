@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "GoreclawTerrorOfQalSisma", "name": "Goreclaw, Terror of Qal Sisma",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Bear"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "filter": {"$type": "CreaturePower", "bound": {"value": 4, "atLeast": true}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Goreclaw"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou",
+                {"$type": "PowerCompared", "value": 4, "atLeast": true}
+              ]}},
+              "distributive": true
+            },
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou",
+                {"$type": "PowerCompared", "value": 4, "atLeast": true}
+              ]}},
+              "distributive": true
+            },
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

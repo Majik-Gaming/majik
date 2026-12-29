@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "NomadOutpost", "name": "Nomad Outpost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{R}", "{W}", "{B}"]}]
+  }]}
+}

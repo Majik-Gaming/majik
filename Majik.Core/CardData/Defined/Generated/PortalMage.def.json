@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "PortalMage", "name": "Portal Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelfDuringStep", "step": "DeclareAttackers",
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "ReselectAttack", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

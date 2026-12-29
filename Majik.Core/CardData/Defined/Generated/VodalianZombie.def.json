@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VodalianZombie", "name": "Vodalian Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Merfolk", "Zombie"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Green"}]
+  }]}
+}

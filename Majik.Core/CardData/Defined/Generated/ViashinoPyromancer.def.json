@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ViashinoPyromancer", "name": "Viashino Pyromancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }]
+  }]}
+}

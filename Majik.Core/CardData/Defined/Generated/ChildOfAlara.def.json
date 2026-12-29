@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ChildOfAlara", "name": "Child of Alara",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Avatar"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Child of Alara"},
+        "effect": {"$type": "Destroy",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": ["AnyObject", {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}]
+          }}},
+          "cantBeRegenerated": true
+        }
+      }
+    ]
+  }]}
+}

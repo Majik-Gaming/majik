@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Swarmyard", "name": "Swarmyard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Insect, Rat, Spider, or Squirrel",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Insect"},
+            {"$type": "HasCardSubtype", "subtype": "Rat"},
+            {"$type": "HasCardSubtype", "subtype": "Spider"},
+            {"$type": "HasCardSubtype", "subtype": "Squirrel"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

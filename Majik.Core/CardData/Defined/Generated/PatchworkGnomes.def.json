@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PatchworkGnomes", "name": "Patchwork Gnomes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Gnome"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

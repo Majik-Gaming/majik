@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BrassMan", "name": "Brass Man",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "then": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }
+      }
+    ]
+  }]}
+}

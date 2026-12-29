@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ArgothianSwine", "name": "Argothian Swine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Boar"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

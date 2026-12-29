@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DranasEmissary", "name": "Drana's Emissary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric", "Ally"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

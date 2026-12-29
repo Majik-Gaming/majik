@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CinderGlade", "name": "Cinder Glade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Forest"]},
+    "abilities": [{"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled",
+      "whose": "You", "count": 2,
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]}
+    }}]
+  }]}
+}

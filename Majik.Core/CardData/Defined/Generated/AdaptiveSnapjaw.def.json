@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AdaptiveSnapjaw", "name": "Adaptive Snapjaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Lizard", "Beast"], "power": 6, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

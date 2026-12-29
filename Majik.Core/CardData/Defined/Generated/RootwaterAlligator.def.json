@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RootwaterAlligator", "name": "Rootwater Alligator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "count": 1, "noun": "a Forest"
+      }],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

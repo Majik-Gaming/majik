@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BrazenUpstart", "name": "Brazen Upstart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Type", "value": "Creature"}}
+      }
+    ]
+  }]}
+}

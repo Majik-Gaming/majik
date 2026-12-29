@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OrnithopterOfParadise", "name": "Ornithopter of Paradise",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Thopter"], "power": 0,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

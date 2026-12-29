@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Gumato", "name": "Gumato",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Ape", "Beast"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TapManaDef", "outputs": ["{G}{G}{G}"]}
+    ]
+  }]}
+}

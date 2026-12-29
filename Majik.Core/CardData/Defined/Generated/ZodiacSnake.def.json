@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ZodiacSnake", "name": "Zodiac Snake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Snake"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Whetstone", "name": "Whetstone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 2}
+    }]
+  }]}
+}

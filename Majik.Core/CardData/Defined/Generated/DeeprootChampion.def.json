@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DeeprootChampion", "name": "Deeproot Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Shaman"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

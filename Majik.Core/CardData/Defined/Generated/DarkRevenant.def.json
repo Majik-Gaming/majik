@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DarkRevenant", "name": "Dark Revenant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "where": {"position": "Top"},
+          "departedSource": true
+        }
+      }
+    ]
+  }]}
+}

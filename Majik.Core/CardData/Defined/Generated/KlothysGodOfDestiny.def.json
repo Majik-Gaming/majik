@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "KlothysGodOfDestiny", "name": "Klothys, God of Destiny",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature", "Enchantment"], "subtypes": ["God"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "DevotionBelow", "threshold": 7,
+          "colors": ["Red", "Green"]
+        }},
+        "parts": [{"$type": "Type", "change": {"$type": "RemoveTypes", "types": ["Creature"],
+          "supertypes": [], "subtypes": []
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "PreCombatMain"},
+        "effect": {"$type": "ExileTargetThenByType", "slot": 0, "type": "Land",
+          "ifType": {"$type": "AddManaOfChosenColor", "colors": ["Red", "Green"]},
+          "otherwise": {"$type": "Sequence", "steps": [
+            {"$type": "GainLife", "amount": 2},
+            {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "Klothys"}
+          ]}
+        },
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      }
+    ]
+  }]}
+}

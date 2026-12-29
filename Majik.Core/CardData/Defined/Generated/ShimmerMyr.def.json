@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ShimmerMyr", "name": "Shimmer Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Type", "value": "Artifact"}}
+    ]
+  }]}
+}

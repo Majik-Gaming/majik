@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WolfCoveVillager", "name": "Wolf Cove Villager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Peasant"], "power": 2, "toughness": 2
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

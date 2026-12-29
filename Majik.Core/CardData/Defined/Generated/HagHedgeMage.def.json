@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "HagHedgeMage", "name": "Hag Hedge-Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/G}", "types": ["Creature"], "subtypes": ["Hag", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{"description": "target player"}],
+        "if": {"$type": "YouControlAtLeast", "count": 2,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Swamp"}
+        },
+        "optional": true
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "LibraryTop"},
+        "targets": [{
+          "description": "target card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+            "zone": "Graveyard"
+          }
+        }],
+        "if": {"$type": "YouControlAtLeast", "count": 2,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Forest"}
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Amugaba", "name": "Amugaba",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }
+    ]
+  }]}
+}

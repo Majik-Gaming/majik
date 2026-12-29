@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Squeeze", "name": "Squeeze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 3,
+      "filter": {"$type": "Type", "value": "Sorcery"}
+    }]
+  }]}
+}

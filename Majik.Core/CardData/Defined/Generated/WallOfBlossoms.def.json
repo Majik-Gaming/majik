@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WallOfBlossoms", "name": "Wall of Blossoms",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Plant", "Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

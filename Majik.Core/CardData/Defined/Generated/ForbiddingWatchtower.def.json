@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ForbiddingWatchtower", "name": "Forbidding Watchtower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "AnimateSelf", "power": 1, "toughness": 5, "subtypes": ["Soldier"],
+          "colors": ["White"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true
+        }
+      }
+    ]
+  }]}
+}

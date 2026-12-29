@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ToothOfRamos", "name": "Tooth of Ramos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}"], "sacrificeSelf": true, "tap": false}
+    ]
+  }]}
+}

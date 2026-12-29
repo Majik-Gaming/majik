@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SelesnyaEvangel", "name": "Selesnya Evangel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        "TapSelf",
+        {"$type": "TapPermanents", "noun": "creature", "count": 1}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      }
+    }]
+  }]}
+}

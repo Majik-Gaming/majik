@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DenyReality", "name": "Deny Reality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

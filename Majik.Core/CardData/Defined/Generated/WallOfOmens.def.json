@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WallOfOmens", "name": "Wall of Omens",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

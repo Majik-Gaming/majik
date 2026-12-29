@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CompleteDisregard", "name": "Complete Disregard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Devoid"}],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with power 3 or less",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 3, "atLeast": false}
+        ]}}
+      }]
+    }
+  }]}
+}

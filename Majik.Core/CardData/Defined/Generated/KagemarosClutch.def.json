@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "KagemarosClutch", "name": "Kagemaro's Clutch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+              "zone": "Hand"
+            }},
+            "times": -1
+          },
+          "toughness": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+              "zone": "Hand"
+            }},
+            "times": -1
+          }
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

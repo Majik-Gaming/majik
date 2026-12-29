@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DragonflySuit", "name": "Dragonfly Suit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

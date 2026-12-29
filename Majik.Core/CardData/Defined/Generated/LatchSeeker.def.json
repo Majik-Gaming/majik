@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LatchSeeker", "name": "Latch Seeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

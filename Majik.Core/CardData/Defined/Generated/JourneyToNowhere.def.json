@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "JourneyToNowhere", "name": "Journey to Nowhere",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}, "forLinked": true},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToBattlefield"}
+    ]
+  }]}
+}

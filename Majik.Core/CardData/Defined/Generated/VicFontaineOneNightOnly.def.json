@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "VicFontaineOneNightOnly", "name": "Vic Fontaine, One Night Only",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Illusion", "Performer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "targets": [{
+        "description": "one or two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "max": 2
+      }],
+      "word": "Seek out"
+    }]
+  }]}
+}

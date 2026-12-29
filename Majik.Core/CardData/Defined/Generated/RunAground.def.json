@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RunAground", "name": "Run Aground",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Top"}
+      },
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

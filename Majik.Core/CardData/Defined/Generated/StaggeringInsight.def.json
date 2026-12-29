@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "StaggeringInsight", "name": "Staggering Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Lifelink"},
+            {"$type": "TriggeredAbilityDef",
+              "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+              "effect": {"$type": "Draw", "count": 1}
+            }
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "GlissaTheTraitor", "name": "Glissa, the Traitor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Zombie", "Elf"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "AnOpponent",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target artifact card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

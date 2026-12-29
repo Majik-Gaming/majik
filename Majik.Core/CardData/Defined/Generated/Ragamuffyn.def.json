@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "Ragamuffyn", "name": "Ragamuffyn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "count": 1, "noun": "a creature or land"
+        }
+      ],
+      "effect": {"$type": "Draw", "count": 1},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "None", "count": 0}
+      },
+      "flavorWord": "Hellbent"
+    }]
+  }]}
+}

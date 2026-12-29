@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Gargadon", "name": "Gargadon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 7, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "SuspendDef", "timeCounters": 4, "mana": "{1}{R}"}
+    ]
+  }]}
+}

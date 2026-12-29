@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GreatFurnace", "name": "Great Furnace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}"]}]
+  }]}
+}

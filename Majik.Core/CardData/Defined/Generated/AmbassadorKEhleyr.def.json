@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AmbassadorKEhleyr", "name": "Ambassador K'Ehleyr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Klingon", "Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "RevealTopBatch", "then": {"$type": "Sequence", "steps": [
+          {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1},
+          {"$type": "PutCountedCounters",
+            "who": {"$type": "ThisObject", "printedReference": "Ambassador K'Ehleyr"},
+            "counter": {"name": "+1/+1"},
+            "count": {"$type": "RevealedTopCount", "filter": "Nonland"}
+          }
+        ]}},
+        "word": "Parley"
+      }
+    ]
+  }]}
+}

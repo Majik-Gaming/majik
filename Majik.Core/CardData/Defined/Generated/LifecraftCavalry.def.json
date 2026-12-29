@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LifecraftCavalry", "name": "Lifecraft Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 2,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "Departures"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}

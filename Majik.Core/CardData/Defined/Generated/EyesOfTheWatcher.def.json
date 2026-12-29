@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EyesOfTheWatcher", "name": "Eyes of the Watcher",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    }]
+  }]}
+}

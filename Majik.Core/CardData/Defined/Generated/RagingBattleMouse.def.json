@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "RagingBattleMouse", "name": "Raging Battle Mouse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Mouse"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "SpellsCast", "history": "Any", "exactly": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "if": {"$type": "NonlandPermanentsEnteredUnderYourControl", "atLeast": 2},
+        "word": "Celebration"
+      }
+    ]
+  }]}
+}

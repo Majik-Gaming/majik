@@ -1,0 +1,44 @@
+{
+  "version": 1, "classKey": "KangSuspiciousCaptain", "name": "Kang, Suspicious Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior", "Officer"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Kang"},
+        "effect": {"$type": "Goad",
+          "who": {"$type": "Target", "slot": 0, "joinedSource": {"printedReference": "Kang"}},
+          "duration": {"$type": "Conditional",
+            "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+            "sourceWords": "Kang"
+          },
+          "sourceFirst": true
+        },
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "byAnyPlayer": true, "goaded": true},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "BlastingStation", "name": "Blasting Station",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this artifact"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this artifact"}},
+        "optional": true
+      }
+    ]
+  }]}
+}

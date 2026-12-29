@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "VoidRend", "name": "Void Rend",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target nonland permanent"}]
+    }
+  }]}
+}

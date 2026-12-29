@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "PharikasMender", "name": "Pharika's Mender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{G}", "types": ["Creature"], "subtypes": ["Gorgon"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target creature or enchantment card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }],
+      "optional": true
+    }]
+  }]}
+}

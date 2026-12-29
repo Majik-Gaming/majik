@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Unhinge", "name": "Unhinge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

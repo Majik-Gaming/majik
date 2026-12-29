@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Harmonize", "name": "Harmonize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

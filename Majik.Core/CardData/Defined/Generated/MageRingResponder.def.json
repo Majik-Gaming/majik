@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "MageRingResponder", "name": "Mage-Ring Responder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{7}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 7, "recipient": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+        }]
+      }
+    ]
+  }]}
+}

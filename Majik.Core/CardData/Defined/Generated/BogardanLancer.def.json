@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BogardanLancer", "name": "Bogardan Lancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 1},
+      {"$type": "Keyword", "name": "Flanking"}
+    ]
+  }]}
+}

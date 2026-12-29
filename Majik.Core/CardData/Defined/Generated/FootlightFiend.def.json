@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FootlightFiend", "name": "Footlight Fiend",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

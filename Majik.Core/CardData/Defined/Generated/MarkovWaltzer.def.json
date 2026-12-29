@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "MarkovWaltzer", "name": "Markov Waltzer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "up to two target creatures you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "min": 0, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

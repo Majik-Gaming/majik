@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ShatteringBlow", "name": "Shattering Blow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R/W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }
+  }]}
+}

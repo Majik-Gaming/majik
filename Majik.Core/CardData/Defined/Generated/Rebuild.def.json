@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Rebuild", "name": "Rebuild",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+      "$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Artifact"}
+    }}}}
+  }]}
+}

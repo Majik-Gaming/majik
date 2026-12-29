@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LanternSpirit", "name": "Lantern Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      }
+    ]
+  }]}
+}

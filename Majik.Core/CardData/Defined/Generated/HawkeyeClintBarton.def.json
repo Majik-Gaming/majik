@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HawkeyeClintBarton", "name": "Hawkeye, Clint Barton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Archer", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

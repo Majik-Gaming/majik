@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ConclaveEquenaut", "name": "Conclave Equenaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NightsWhisper", "name": "Night's Whisper",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "And", "subject": "Shared"}
+    ]}}
+  }]}
+}

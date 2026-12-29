@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RubblebeltRecluse", "name": "Rubblebelt Recluse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Berserker"], "power": 6,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

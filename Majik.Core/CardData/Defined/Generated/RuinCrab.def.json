@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "RuinCrab", "name": "Ruin Crab",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 0, "toughness": 3},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 3},
+      "word": "Landfall"
+    }]
+  }]}
+}

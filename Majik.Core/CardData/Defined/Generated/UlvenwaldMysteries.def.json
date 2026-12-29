@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "UlvenwaldMysteries", "name": "Ulvenwald Mysteries",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "to": "Dies"
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Clue"}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

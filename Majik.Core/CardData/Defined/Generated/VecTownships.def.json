@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VecTownships", "name": "Vec Townships",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"], "holdsSource": true}
+    ]
+  }]}
+}

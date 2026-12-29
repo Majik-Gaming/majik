@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FearOfExposure", "name": "Fear of Exposure",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature", "Enchantment"], "subtypes": ["Nightmare"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "TapPermanents", "noun": "creatures and/or lands",
+        "count": 2
+      }]},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

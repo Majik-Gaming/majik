@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ImaginaryPet", "name": "Imaginary Pet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"},
+      "if": {"$type": "PlayerCount", "who": "You", "measure": "Hand", "comparison": "ACard", "count": 1}
+    }]
+  }]}
+}

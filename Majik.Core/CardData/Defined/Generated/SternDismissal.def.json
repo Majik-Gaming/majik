@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SternDismissal", "name": "Stern Dismissal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or enchantment an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }
+  }]}
+}

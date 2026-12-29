@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "GoldmireBridge", "name": "Goldmire Bridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"]}
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AnointedChorister", "name": "Anointed Chorister",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

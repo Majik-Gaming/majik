@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Unsubstantiate", "name": "Unsubstantiate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnSpellToOwnersHand", "slot": 0},
+      "targets": [{
+        "description": "target spell or creature",
+        "filter": {"$type": "SpellOrPermanentSelector", "spell": "AnyObject",
+          "permanent": {"$type": "HasCardType", "type": "Creature"}
+        }
+      }]
+    }
+  }]}
+}

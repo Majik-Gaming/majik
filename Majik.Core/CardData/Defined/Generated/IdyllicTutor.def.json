@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "IdyllicTutor", "name": "Idyllic Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Enchantment"},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

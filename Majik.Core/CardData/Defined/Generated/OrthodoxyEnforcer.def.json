@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OrthodoxyEnforcer", "name": "Orthodoxy Enforcer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Cleric"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 2,
+          "matching": {"$type": "HasCardType", "type": "Artifact"}
+        }},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

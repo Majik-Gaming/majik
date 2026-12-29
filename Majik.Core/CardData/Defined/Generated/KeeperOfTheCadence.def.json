@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KeeperOfTheCadence", "name": "Keeper of the Cadence",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Bottom"}
+      },
+      "targets": [{
+        "description": "target artifact, instant, or sorcery card from a graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Instant"},
+            {"$type": "HasCardType", "type": "Sorcery"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RainSlickedCopse", "name": "Rain-Slicked Copse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Island"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

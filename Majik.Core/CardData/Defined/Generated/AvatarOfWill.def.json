@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AvatarOfWill", "name": "Avatar of Will",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{U}{U}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 6,
+        "requirement": {"$type": "PlayerCount", "who": "AnOpponent", "measure": "Hand", "comparison": "None",
+          "count": 0
+        }
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

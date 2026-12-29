@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BlackWaltzNo3", "name": "Black Waltz No. 3",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{R}", "types": ["Creature"], "subtypes": ["Wizard"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+          "printedSource": "Black Waltz No. 3"
+        }
+      }
+    ]
+  }]}
+}

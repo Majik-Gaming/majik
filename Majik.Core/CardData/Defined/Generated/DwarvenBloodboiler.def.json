@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DwarvenBloodboiler", "name": "Dwarven Bloodboiler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}{R}", "types": ["Creature"], "subtypes": ["Dwarf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Dwarf", "count": 1}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GenerousStray", "name": "Generous Stray",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

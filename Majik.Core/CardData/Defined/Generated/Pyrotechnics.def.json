@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Pyrotechnics", "name": "Pyrotechnics",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 4},
+      "targets": [{"description": "any target", "min": 0, "max": 4}]
+    }
+  }]}
+}

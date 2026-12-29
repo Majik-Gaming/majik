@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "GhostOfIllyria", "name": "Ghost of Illyria",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elemental", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "up to one other target nonland permanent you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByYou"
+          ]}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

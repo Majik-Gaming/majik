@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MirageMirror", "name": "Mirage Mirror",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "BecomeCopy",
+        "of": {"$type": "Target", "slot": 0},
+        "printedReference": "this artifact"
+      },
+      "targets": [{
+        "description": "target artifact, creature, enchantment, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }]
+  }]}
+}

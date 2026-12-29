@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RustedSlasher", "name": "Rusted Slasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Horror"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Artifact"},
+        "count": 1, "noun": "an artifact"
+      }],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

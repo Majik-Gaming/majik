@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LightningCloud", "name": "Lightning Cloud",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Color", "value": "Red"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{R}"},
+        "then": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        }
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

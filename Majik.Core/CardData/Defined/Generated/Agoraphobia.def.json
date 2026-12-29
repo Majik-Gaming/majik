@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Agoraphobia", "name": "Agoraphobia",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": -5, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this Aura"}
+      }
+    ]
+  }]}
+}

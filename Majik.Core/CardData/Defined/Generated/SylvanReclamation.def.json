@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SylvanReclamation", "name": "Sylvan Reclamation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{2}"},
+      "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+    }],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to two target artifacts and/or enchantments",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

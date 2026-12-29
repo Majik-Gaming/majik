@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AardvarkSloth", "name": "Aardvark Sloth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Sloth", "Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

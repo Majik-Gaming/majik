@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RabanastreRoyalCity", "name": "Rabanastre, Royal City",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{R}", "{W}"]}]
+  }]}
+}

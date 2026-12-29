@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ArgothianEnchantress", "name": "Argothian Enchantress",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Enchantment"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

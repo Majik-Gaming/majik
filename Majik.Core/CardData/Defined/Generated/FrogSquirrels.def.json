@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FrogSquirrels", "name": "Frog-Squirrels",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Frog", "Squirrel"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

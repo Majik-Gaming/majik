@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AmateurHero", "name": "Amateur Hero",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

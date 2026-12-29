@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EarsplittingRats", "name": "Earsplitting Rats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

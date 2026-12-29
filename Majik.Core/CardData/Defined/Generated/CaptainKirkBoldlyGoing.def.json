@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "CaptainKirkBoldlyGoing", "name": "Captain Kirk, Boldly Going",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Spacecraft"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Captain Kirk"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "Or", "operands": [
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardSupertype", "supertype": "Basic"}
+            ]},
+            {"$type": "HasName", "name": "Starship Enterprise"}
+          ]},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        }
+      }
+    ]
+  }]}
+}

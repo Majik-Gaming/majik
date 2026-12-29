@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TabaxiToucaneers", "name": "Tabaxi Toucaneers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Cat", "Ranger"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Myriad"}]
+  }]}
+}

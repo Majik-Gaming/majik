@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BrindleBoar", "name": "Brindle Boar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Boar"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "GainLife", "amount": 4}
+    }]
+  }]}
+}

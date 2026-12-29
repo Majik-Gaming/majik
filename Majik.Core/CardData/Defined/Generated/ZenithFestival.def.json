@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ZenithFestival", "name": "Zenith Festival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "HarmonizeDef", "cost": "{X}{R}{R}"}],
+    "spell": {"effect": {"$type": "ExileTopForPlay", "count": "X", "expiry": "EndOfYourNextTurn",
+      "words": {"pronoun": true, "durationElsewhere": true}
+    }}
+  }]}
+}

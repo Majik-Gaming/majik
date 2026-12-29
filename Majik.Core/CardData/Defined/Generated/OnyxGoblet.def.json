@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "OnyxGoblet", "name": "Onyx Goblet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

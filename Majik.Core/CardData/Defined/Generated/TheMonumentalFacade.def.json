@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "TheMonumentalFacade", "name": "The Monumental Facade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Sphere"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Oil"}, "amount": 2},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters", "counter": {"name": "Oil"}, "count": 1, "printedReference": "this land"}
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "Oil"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target artifact or creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

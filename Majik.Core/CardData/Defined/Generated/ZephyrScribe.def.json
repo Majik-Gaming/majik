@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ZephyrScribe", "name": "Zephyr Scribe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "Discard", "count": 1}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PatrolHound", "name": "Patrol Hound",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "First strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

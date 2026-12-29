@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VelomachusLorehold", "name": "Velomachus Lorehold",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{W}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Velomachus Lorehold"},
+        "effect": {"$type": "LookAndCastBySourcePower", "count": 7,
+          "ceiling": {"printedReference": "Velomachus Lorehold"}
+        }
+      }
+    ]
+  }]}
+}

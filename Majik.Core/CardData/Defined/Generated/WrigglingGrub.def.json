@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WrigglingGrub", "name": "Wriggling Grub",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Worm"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+        "colors": ["Black", "Green"], "subtypes": ["Worm"], "keywords": []
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ScarscaleRitual", "name": "Scarscale Ritual",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U/B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "PutCounters",
+      "counter": {"name": "-1/-1"},
+      "count": 1, "recipient": "ControlledCreature", "printedReference": "a creature you control"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

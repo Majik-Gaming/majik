@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "StirTheGrave", "name": "Stir the Grave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target creature card with mana value X or less from your graveyard",
+        "filter": {"$type": "AnnouncedXSelector",
+          "basis": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "comparison": {"measure": "ManaValue", "atLeast": false, "strict": false}
+        }
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ArrogantWurm", "name": "Arrogant Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{2}{G}"}}
+    ]
+  }]}
+}

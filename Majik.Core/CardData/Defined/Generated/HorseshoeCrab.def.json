@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HorseshoeCrab", "name": "Horseshoe Crab",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+    }]
+  }]}
+}

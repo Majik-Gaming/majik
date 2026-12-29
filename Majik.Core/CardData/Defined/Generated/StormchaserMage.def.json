@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StormchaserMage", "name": "Stormchaser Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Keyword", "name": "Prowess"}
+    ]
+  }]}
+}

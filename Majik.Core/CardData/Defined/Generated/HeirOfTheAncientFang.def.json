@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HeirOfTheAncientFang", "name": "Heir of the Ancient Fang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Snake", "Samurai"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 1,
+      "condition": {"$type": "CountAtLeast", "count": "ModifiedCreatures", "minimum": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RograkhSonOfRohgahh", "name": "Rograkh, Son of Rohgahh",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{0}", "types": ["Creature"], "subtypes": ["Kobold", "Warrior"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 1, "colorIndicator": ["Red"]
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

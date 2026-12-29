@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "PlowThrough", "name": "Plow Through",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target creature you control fights target creature an opponent controls.",
+          "targets": [
+            {
+              "description": "target creature you control",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}}
+            },
+            {
+              "description": "target creature an opponent controls",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByAnOpponent"
+              ]}}
+            }
+          ],
+          "effect": {"$type": "Fight", "first": 0, "second": 1}
+        },
+        {
+          "text": "Destroy target Vehicle.",
+          "targets": [{
+            "description": "target Vehicle",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Vehicle"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

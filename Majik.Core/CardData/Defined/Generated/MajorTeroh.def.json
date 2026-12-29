@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MajorTeroh", "name": "Major Teroh",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{W}{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "Major Teroh"}
+        ],
+        "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, {"$type": "HasColor", "color": "Black"}]
+        }}}}
+      }
+    ]
+  }]}
+}

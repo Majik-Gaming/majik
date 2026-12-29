@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "FieryImpulse", "name": "Fiery Impulse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "InsteadIf",
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 2, "andOr": true
+        },
+        "usually": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+        "instead": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

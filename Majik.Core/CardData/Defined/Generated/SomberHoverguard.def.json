@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SomberHoverguard", "name": "Somber Hoverguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Drone"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Type", "value": "Artifact"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

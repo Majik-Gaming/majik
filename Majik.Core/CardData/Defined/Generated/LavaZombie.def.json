@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "LavaZombie", "name": "Lava Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "Black"},
+              {"$type": "HasColor", "color": "Red"}
+            ]},
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

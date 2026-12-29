@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MalakirFamiliar", "name": "Malakir Familiar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Bat"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

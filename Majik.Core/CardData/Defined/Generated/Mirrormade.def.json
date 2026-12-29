@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Mirrormade", "name": "Mirrormade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Mirrormade", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Artifact"}, {"type": "Enchantment"}]
+    }]
+  }]}
+}

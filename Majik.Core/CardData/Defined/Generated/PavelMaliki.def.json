@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PavelMaliki", "name": "Pavel Maliki",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}", "types": ["Creature"], "subtypes": ["Human"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}{R}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "Pavel Maliki"},
+        "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

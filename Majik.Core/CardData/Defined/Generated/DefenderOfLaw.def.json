@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DefenderOfLaw", "name": "Defender of Law",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flash"}, {"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

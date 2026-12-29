@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ColossalWhale", "name": "Colossal Whale",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Whale"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Islandwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this creature"
+        },
+        "targets": [{
+          "description": "target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

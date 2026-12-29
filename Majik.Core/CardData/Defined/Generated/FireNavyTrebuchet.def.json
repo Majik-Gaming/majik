@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FireNavyTrebuchet", "name": "Fire Navy Trebuchet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": [],
+          "subtypes": ["Construct"], "keywords": ["Flying"], "attackWording": "AfterToken",
+          "extraTypes": ["Artifact"],
+          "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "ThatToken"},
+          "named": "Ballistic Boulder", "tappedAndAttacking": true
+        }
+      }
+    ]
+  }]}
+}

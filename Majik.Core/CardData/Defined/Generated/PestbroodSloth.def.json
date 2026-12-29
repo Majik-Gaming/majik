@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "PestbroodSloth", "name": "Pestbrood Sloth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Plant", "Sloth"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["Black", "Green"], "subtypes": ["Pest"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TriggeredAbilityDef",
+              "when": {"$type": "AttacksSelf", "printedReference": "this token"},
+              "effect": {"$type": "GainLife", "amount": 1}
+            }],
+            "join": "With"
+          }]
+        }
+      }
+    ]
+  }]}
+}

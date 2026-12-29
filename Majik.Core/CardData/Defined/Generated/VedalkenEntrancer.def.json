@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VedalkenEntrancer", "name": "Vedalken Entrancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Wizard"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

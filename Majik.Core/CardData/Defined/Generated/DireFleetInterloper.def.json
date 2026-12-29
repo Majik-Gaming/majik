@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DireFleetInterloper", "name": "Dire Fleet Interloper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+          "printedReference": "it"
+        }}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GiantsIre", "name": "Giant's Ire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery", "Kindred"], "subtypes": ["Giant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Giant"}},
+            "then": {"$type": "Draw", "count": 1}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

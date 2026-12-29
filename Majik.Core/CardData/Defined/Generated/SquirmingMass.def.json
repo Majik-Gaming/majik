@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SquirmingMass", "name": "Squirming Mass",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fear"}]
+  }]}
+}

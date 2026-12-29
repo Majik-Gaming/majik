@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "EarthElemental", "name": "Earth Elemental",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 5
+  }}]}
+}

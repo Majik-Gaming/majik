@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "OneWithNothing", "name": "One with Nothing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PlayersDiscard", "who": "You", "count": 1, "amount": "Hand"}}
+  }]}
+}

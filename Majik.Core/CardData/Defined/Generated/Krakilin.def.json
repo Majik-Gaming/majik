@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Krakilin", "name": "Krakilin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

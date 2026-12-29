@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DramaticEntrance", "name": "Dramatic Entrance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+      "left": {"$type": "Color", "value": "Green"},
+      "right": {"$type": "Type", "value": "Creature"}
+    }}}
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ChorusOfTheTides", "name": "Chorus of the Tides",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Siren"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+            "source": {"printedReference": "this creature"}
+          }
+        },
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1},
+        "word": "Heroic"
+      }
+    ]
+  }]}
+}

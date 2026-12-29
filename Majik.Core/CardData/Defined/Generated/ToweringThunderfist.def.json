@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ToweringThunderfist", "name": "Towering Thunderfist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Giant", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Vigilance"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

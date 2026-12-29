@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SpireSerpent", "name": "Spire Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 3,
+          "matching": {"$type": "HasCardType", "type": "Artifact"}
+        }},
+        "changes": ["AttacksAsThoughNoDefender"],
+        "characteristics": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}]
+      }
+    ]
+  }]}
+}

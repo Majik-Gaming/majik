@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "HurloonMinotaur", "name": "Hurloon Minotaur",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Minotaur"], "power": 2, "toughness": 3
+  }}]}
+}

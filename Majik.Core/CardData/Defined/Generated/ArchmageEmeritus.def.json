@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ArchmageEmeritus", "name": "Archmage Emeritus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      }},
+      "effect": {"$type": "Draw", "count": 1},
+      "word": "Magecraft"
+    }]
+  }]}
+}

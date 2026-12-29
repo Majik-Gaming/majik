@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MantleOfLeadership", "name": "Mantle of Leadership",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

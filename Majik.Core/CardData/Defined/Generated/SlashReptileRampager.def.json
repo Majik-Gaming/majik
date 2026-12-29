@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SlashReptileRampager", "name": "Slash, Reptile Rampager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Mutant", "Berserker", "Turtle"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "Slash"},
+        "word": "Alliance"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Slash"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Red"],
+          "subtypes": ["Mutant"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

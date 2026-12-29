@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ZhurTaaGoblin", "name": "Zhur-Taa Goblin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Goblin", "Berserker"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Riot"}]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MaraudingBlightPriest", "name": "Marauding Blight-Priest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+    }]
+  }]}
+}

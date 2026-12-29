@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EreborFlamesmith", "name": "Erebor Flamesmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "this creature"}
+    }]
+  }]}
+}

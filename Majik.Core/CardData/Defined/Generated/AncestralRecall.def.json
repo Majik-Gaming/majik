@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AncestralRecall", "name": "Ancestral Recall",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

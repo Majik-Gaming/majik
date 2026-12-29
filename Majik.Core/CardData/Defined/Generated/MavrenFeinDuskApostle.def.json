@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MavrenFeinDuskApostle", "name": "Mavren Fein, Dusk Apostle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerAttacks",
+        "with": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Vampire"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "byCreatures": true
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Vampire"], "keywords": ["Lifelink"]
+      }
+    }]
+  }]}
+}

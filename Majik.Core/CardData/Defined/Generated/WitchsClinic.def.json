@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "WitchsClinic", "name": "Witch's Clinic",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target commander",
+          "filter": {"$type": "ZoneSelector", "filter": "IsCommander"}
+        }]
+      }
+    ]
+  }]}
+}

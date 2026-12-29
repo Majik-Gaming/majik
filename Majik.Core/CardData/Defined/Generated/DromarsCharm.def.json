@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "DromarsCharm", "name": "Dromar's Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {"text": "You gain 5 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 5}},
+        {
+          "text": "Counter target spell.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Target creature gets -2/-2 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FaceOfFear", "name": "Face of Fear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Fear"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

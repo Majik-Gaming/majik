@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EmbraceTheParadox", "name": "Embrace the Paradox",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}},
+      {
+        "effect": {"$type": "MayPutFromHand",
+          "what": {"$type": "Type", "value": "Land"},
+          "entersTapped": true
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

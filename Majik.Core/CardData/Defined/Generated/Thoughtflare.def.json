@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Thoughtflare", "name": "Thoughtflare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 4},
+      {"$type": "Discard", "count": 2}
+    ]}}
+  }]}
+}

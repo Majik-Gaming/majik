@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RescuerChwinga", "name": "Rescuer Chwinga",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Elemental", "Spirit"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["AnyObject", "ControlledByYou", "NotTheSource"]}
+        }}},
+        "optional": true, "word": "Natural Shelter"
+      }
+    ]
+  }]}
+}

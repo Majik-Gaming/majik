@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OblivionRing", "name": "Oblivion Ring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}, "forLinked": true},
+        "targets": [{
+          "description": "another target nonland permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToBattlefield"}
+    ]
+  }]}
+}

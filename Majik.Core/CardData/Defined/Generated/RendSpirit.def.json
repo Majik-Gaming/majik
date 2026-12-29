@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RendSpirit", "name": "Rend Spirit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Spirit",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Spirit"}}
+      }]
+    }
+  }]}
+}

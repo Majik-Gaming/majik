@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KorDuelist", "name": "Kor Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kor", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+        "$type": "HasCardSubtype", "subtype": "Equipment"
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Double strike"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ShuGrainCaravan", "name": "Shu Grain Caravan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "GainLife", "amount": 2}
+    }]
+  }]}
+}

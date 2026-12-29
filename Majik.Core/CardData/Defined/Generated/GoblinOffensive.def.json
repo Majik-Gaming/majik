@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GoblinOffensive", "name": "Goblin Offensive",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{1}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Goblin"], "keywords": []
+    }}
+  }]}
+}

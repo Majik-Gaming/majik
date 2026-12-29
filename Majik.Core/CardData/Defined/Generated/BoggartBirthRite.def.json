@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BoggartBirthRite", "name": "Boggart Birth Rite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery", "Kindred"], "subtypes": ["Goblin"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target Goblin card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardSubtype", "subtype": "Goblin"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CatharticAdept", "name": "Cathartic Adept",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

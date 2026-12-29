@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SublimeExhalation", "name": "Sublime Exhalation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Opponents", "measure": "Count"},
+      "printedKeyword": "Undaunted"
+    }],
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Creature"}
+    }}}}
+  }]}
+}

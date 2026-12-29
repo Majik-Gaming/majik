@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Arachnogenesis", "name": "Arachnogenesis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "CreateCreatureTokens", "count": "CreaturesAttackingYou", "power": 1, "toughness": 2,
+        "colors": ["Green"], "subtypes": ["Spider"], "keywords": ["Reach"]
+      },
+      {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": "Spider"}
+    ]}}
+  }]}
+}

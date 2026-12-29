@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PhantomNinja", "name": "Phantom Ninja",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Illusion", "Ninja"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

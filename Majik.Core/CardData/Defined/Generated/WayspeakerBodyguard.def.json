@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "WayspeakerBodyguard", "name": "Wayspeaker Bodyguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Orc", "Monk"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target nonland permanent card with mana value 2 or less from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]},
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+                {"$type": "CardManaValue", "atMost": 2}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }],
+        "word": "Flurry"
+      }
+    ]
+  }]}
+}

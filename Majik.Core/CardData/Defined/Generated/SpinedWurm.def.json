@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SpinedWurm", "name": "Spined Wurm",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 5, "toughness": 4
+  }}]}
+}

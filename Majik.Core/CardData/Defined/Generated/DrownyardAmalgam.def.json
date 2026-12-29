@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DrownyardAmalgam", "name": "Drownyard Amalgam",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Horror"], "power": 3,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "McCoyNotABricklayer", "name": "McCoy, Not a Bricklayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Doctor"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Doctor"},
+          "another": true, "orSelf": true, "printedReference": "McCoy"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou",
+          {"$type": "WithCounters", "kind": null}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Lifelink"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

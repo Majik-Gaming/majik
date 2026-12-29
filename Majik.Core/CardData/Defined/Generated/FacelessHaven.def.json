@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FacelessHaven", "name": "Faceless Haven",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{S}{S}{S}"}],
+        "effect": {"$type": "AnimateSelf", "power": 4, "toughness": 3, "subtypes": [], "colors": [],
+          "keywords": ["Vigilance"], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true, "allCreatureTypes": true
+        }
+      }
+    ]
+  }]}
+}

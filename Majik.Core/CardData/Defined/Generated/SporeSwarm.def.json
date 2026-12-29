@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SporeSwarm", "name": "Spore Swarm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OscorpResearchTeam", "name": "Oscorp Research Team",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Scientist"], "power": 1,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{6}{U}"}],
+      "effect": {"$type": "Draw", "count": 2}
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VanishingVerse", "name": "Vanishing Verse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target monocolored permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "ColorsCounted", "several": false},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

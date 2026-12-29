@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ZeriamGoldenWind", "name": "Zeriam, Golden Wind",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeHitsAPlayer", "subtype": "Griffin"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White"], "subtypes": ["Griffin"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

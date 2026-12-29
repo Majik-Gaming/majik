@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Seahunter", "name": "Seahunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Mercenary"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Merfolk"},
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Battle"},
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Enchantment"},
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}
+        ]},
+        "to": "OntoTheBattlefield"
+      }
+    }]
+  }]}
+}

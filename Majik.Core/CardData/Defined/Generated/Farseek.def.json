@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Farseek", "name": "Farseek",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Plains"},
+        {"$type": "HasCardSubtype", "subtype": "Island"},
+        {"$type": "HasCardSubtype", "subtype": "Swamp"},
+        {"$type": "HasCardSubtype", "subtype": "Mountain"}
+      ]},
+      "to": "OntoTheBattlefieldTapped"
+    }}
+  }]}
+}

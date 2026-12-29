@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "JoinTheRanks", "name": "Join the Ranks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Soldier", "Ally"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DuskLegionDreadnought", "name": "Dusk Legion Dreadnought",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 4, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

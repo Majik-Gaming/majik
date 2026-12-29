@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Ornithopter", "name": "Ornithopter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{0}", "types": ["Creature", "Artifact"], "subtypes": ["Thopter"], "power": 0,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

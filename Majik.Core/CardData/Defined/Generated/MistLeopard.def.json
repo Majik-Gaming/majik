@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MistLeopard", "name": "Mist Leopard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 3, "toughness": 2},
+    "abilities": [{"$type": "Keyword", "name": "Shroud"}]
+  }]}
+}

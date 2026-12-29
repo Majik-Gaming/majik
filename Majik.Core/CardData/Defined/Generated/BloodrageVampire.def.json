@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BloodrageVampire", "name": "Bloodrage Vampire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bloodthirst", "value": 1}]
+  }]}
+}

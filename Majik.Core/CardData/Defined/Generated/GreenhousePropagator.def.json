@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GreenhousePropagator", "name": "Greenhouse Propagator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Cat", "Druid"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "TapManaDef", "outputs": ["{G}"]}
+    ]
+  }]}
+}

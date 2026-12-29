@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KnightOfGlory", "name": "Knight of Glory",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Black"}, {"$type": "Keyword", "name": "Exalted"}]
+  }]}
+}

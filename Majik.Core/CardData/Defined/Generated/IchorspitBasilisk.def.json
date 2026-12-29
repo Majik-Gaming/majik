@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "IchorspitBasilisk", "name": "Ichorspit Basilisk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Basilisk"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Toxic", "value": 1}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThatcherRevolt", "name": "Thatcher Revolt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Human"], "keywords": ["Haste"],
+      "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "ThoseTokens"}
+    }}
+  }]}
+}

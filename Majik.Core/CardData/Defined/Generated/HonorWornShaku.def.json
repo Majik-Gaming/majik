@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HonorWornShaku", "name": "Honor-Worn Shaku",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "legendary permanent", "count": 1}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this artifact"}}
+      }
+    ]
+  }]}
+}

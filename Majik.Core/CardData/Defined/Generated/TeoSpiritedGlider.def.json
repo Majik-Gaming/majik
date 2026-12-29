@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "TeoSpiritedGlider", "name": "Teo, Spirited Glider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Pilot", "Ally"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks",
+          "with": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "Flying"}
+          ]},
+          "byCreatures": true
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "WhenYouDo",
+            "action": {"$type": "EffectDef.Discard", "count": 1},
+            "condition": {"cardKind": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}},
+            "then": {
+              "when": "Reflexive",
+              "effect": {"$type": "PutCounters",
+                "who": {"$type": "Target", "slot": 0},
+                "counter": {"name": "+1/+1"},
+                "count": 1
+              },
+              "targets": [{
+                "description": "target creature you control",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  "ControlledByYou"
+                ]}}
+              }]
+            }
+          }
+        ]}
+      }
+    ]
+  }]}
+}

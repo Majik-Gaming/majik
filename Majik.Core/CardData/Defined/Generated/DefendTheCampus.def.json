@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "DefendTheCampus", "name": "Defend the Campus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Creatures you control get +1/+1 until end of turn.", "targets": [],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Destroy target creature with power 4 or greater.",
+          "targets": [{
+            "description": "target creature with power 4 or greater",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 4, "atLeast": true}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

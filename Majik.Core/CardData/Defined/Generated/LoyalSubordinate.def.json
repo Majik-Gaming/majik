@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "LoyalSubordinate", "name": "Loyal Subordinate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 3},
+        "if": "YouControlYourCommander", "word": "Lieutenant"
+      }
+    ]
+  }]}
+}

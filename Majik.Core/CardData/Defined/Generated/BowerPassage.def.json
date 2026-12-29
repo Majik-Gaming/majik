@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BowerPassage", "name": "Bower Passage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "WithKeyword", "keyword": "flying"}
+      ]}},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Blocker",
+        "other": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

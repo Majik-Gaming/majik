@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FortifiedVillage", "name": "Fortified Village",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Forest", "Plains"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WillOfTheJeskai", "name": "Will of the Jeskai",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Each player may discard their hand and draw five cards.", "targets": [],
+          "effect": {"$type": "OptionalHandRedraw", "count": 5}
+        },
+        {
+          "text": "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.",
+          "targets": [], "effect": "GrantGraveyardFlashback"
+        }
+      ],
+      "limit": {"condition": {"$type": "YouControl", "filter": "IsCommander"}, "otherwise": 1}
+    }}
+  }]}
+}

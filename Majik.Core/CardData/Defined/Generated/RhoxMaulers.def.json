@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RhoxMaulers", "name": "Rhox Maulers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Rhino", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}, {"$type": "Keyword", "name": "Renown", "value": 2}]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "IllTemperedCyclops", "name": "Ill-Tempered Cyclops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Cyclops"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{R}"}],
+        "effect": {"$type": "KeywordAction", "action": "Monstrosity", "subject": "ThisObject", "amount": 3}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AdarkarWastes", "name": "Adarkar Wastes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"], "damageToController": 1}
+    ]
+  }]}
+}

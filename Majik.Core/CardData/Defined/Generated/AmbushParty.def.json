@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AmbushParty", "name": "Ambush Party",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}, {"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "WillOfTheTemur", "name": "Will of the Temur",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Create a token that's a copy of target permanent, except it's a 4/4 Dragon creature with flying in addition to its other types.",
+          "targets": [{
+            "description": "target permanent",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "CreateTokenCopies",
+            "of": {"$type": "Target", "slot": 0},
+            "count": 1,
+            "except": {
+              "powerToughness": [4, 4], "addTypes": ["Creature"], "addSubtypes": ["Dragon"],
+              "addKeywords": ["Flying"]
+            }
+          }
+        },
+        {
+          "text": "Target player draws cards equal to the greatest mana value among permanents you control.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "PlayersDraw",
+            "who": {"$type": "Target", "slot": 0},
+            "count": {"$type": "InView", "expression": {"$type": "GreatestManaValueOf", "selector": {
+              "$type": "ZoneSelector", "filter": "ControlledByYou"
+            }}}
+          }
+        }
+      ],
+      "limit": {"condition": {"$type": "YouControl", "filter": "IsCommander"}, "otherwise": 1}
+    }}
+  }]}
+}

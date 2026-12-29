@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GlacialWall", "name": "Glacial Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 7
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

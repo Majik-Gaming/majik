@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "NephaliaDrownyard", "name": "Nephalia Drownyard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}{B}"}, "TapSelf"],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

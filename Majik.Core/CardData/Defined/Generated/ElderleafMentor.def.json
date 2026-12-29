@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ElderleafMentor", "name": "Elderleaf Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Elf", "Warrior"], "keywords": []
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WoodedRidgeline", "name": "Wooded Ridgeline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Forest"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

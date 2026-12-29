@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "InfectiousHorror", "name": "Infectious Horror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Horror"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}
+    }]
+  }]}
+}

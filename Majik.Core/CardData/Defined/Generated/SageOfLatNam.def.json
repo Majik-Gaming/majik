@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SageOfLatNam", "name": "Sage of Lat-Nam",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        }
+      ],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

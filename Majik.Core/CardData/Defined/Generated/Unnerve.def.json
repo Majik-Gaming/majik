@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Unnerve", "name": "Unnerve",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayersDiscard",
+      "who": {"$type": "Each", "group": "Opponents"},
+      "count": 2
+    }}
+  }]}
+}

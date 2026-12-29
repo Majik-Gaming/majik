@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "IntrepidAce", "name": "Intrepid Ace",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Pilot"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "Or", "operands": [
+        "IsAttackingNow", "Blocking"
+      ]}}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

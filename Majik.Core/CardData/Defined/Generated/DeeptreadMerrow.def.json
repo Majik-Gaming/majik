@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DeeptreadMerrow", "name": "Deeptread Merrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Islandwalk"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

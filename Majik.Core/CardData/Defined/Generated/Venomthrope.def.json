@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Venomthrope", "name": "Venomthrope",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Tyranid"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Hexproof"}
+    ]
+  }]}
+}

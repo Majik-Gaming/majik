@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "TheCrystalsChosen", "name": "The Crystal's Chosen",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Hero"], "keywords": []
+      }},
+      {
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "join": "SentenceThen"
+      }
+    ]}}
+  }]}
+}

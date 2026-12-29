@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "JhoirasFamiliar", "name": "Jhoira's Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Bird"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1, "filter": "Historic"
+      }
+    ]
+  }]}
+}

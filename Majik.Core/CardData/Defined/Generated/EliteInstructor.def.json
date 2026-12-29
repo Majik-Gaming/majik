@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "EliteInstructor", "name": "Elite Instructor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

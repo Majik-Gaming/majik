@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "NoRestForTheWicked", "name": "No Rest for the Wicked",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this enchantment"}],
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "YourGraveyardCards", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "GraveyardArrival", "origin": "Battlefield"}
+        ]}},
+        "to": "Hand"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PhyrexiasCore", "name": "Phyrexia's Core",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Artifact"},
+            "count": 1, "noun": "an artifact"
+          }
+        ],
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

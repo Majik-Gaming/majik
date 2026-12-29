@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CrushOfWurms", "name": "Crush of Wurms",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{G}{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{9}{G}{G}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 6, "toughness": 6,
+      "colors": ["Green"], "subtypes": ["Wurm"], "keywords": []
+    }}
+  }]}
+}

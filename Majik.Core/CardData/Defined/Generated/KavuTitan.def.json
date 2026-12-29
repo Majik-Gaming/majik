@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "KavuTitan", "name": "Kavu Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{G}"},
+      {"$type": "KickedEntryCountersDef", "count": 3, "grantedKeyword": "Trample",
+        "linkedCardName": "Kavu Titan"
+      }
+    ]
+  }]}
+}

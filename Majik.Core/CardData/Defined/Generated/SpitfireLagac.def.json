@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SpitfireLagac", "name": "Spitfire Lagac",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "this creature"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

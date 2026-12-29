@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PouncingJaguar", "name": "Pouncing Jaguar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{G}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Echo"
+      },
+      "if": "EchoAcquisition"
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TowerOfFortunes", "name": "Tower of Fortunes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 4}
+    }]
+  }]}
+}

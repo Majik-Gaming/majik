@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "SurgicalPrecision", "name": "Surgical Precision",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target creature with toughness 4 or greater. You gain 1 life.",
+          "targets": [{
+            "description": "target creature with toughness 4 or greater",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "ToughnessCompared", "value": 4, "atLeast": true}
+            ]}}
+          }],
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+            {"effect": {"$type": "GainLife", "amount": 1}, "join": "Sentence"}
+          ]}
+        },
+        {
+          "text": "You draw a card and gain 2 life.", "targets": [],
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+            {"effect": {"$type": "GainLife", "amount": 2}, "join": "And", "subject": "Shared"}
+          ]}
+        }
+      ]
+    }}
+  }]}
+}

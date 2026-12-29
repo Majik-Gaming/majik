@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SunkenRuins", "name": "Sunken Ruins",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}{U}", "{U}{B}", "{B}{B}"], "price": {"cost": "{U/B}"}}
+    ]
+  }]}
+}

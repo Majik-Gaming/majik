@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PeaceAndQuiet", "name": "Peace and Quiet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "two target enchantments",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

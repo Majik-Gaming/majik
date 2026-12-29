@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ApexDevastator", "name": "Apex Devastator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}{G}{G}", "types": ["Creature"], "subtypes": ["Chimera", "Hydra"], "power": 10,
+      "toughness": 10
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "Keyword", "name": "Cascade"}
+    ]
+  }]}
+}

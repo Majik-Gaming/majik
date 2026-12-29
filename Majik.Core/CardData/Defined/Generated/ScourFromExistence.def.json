@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ScourFromExistence", "name": "Scour from Existence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

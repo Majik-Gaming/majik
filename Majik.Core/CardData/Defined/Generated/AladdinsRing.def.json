@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AladdinsRing", "name": "Aladdin's Ring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}, "TapSelf"],
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this artifact"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

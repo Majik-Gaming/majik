@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BloodrageBrawler", "name": "Bloodrage Brawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": "You", "count": 1}
+    }]
+  }]}
+}

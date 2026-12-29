@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ReliquaryTower", "name": "Reliquary Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["NoMaximumHandSizeDef", {"$type": "TapManaDef", "outputs": ["{C}"]}]
+  }]}
+}

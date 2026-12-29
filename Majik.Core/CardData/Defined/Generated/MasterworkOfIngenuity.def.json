@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MasterworkOfIngenuity", "name": "Masterwork of Ingenuity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Masterwork of Ingenuity", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"subtype": "Equipment"}]
+    }]
+  }]}
+}

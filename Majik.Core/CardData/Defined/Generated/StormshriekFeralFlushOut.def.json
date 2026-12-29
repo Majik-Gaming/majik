@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "StormshriekFeralFlushOut", "name": "Stormshriek Feral // Flush Out",
+  "definition": {
+    "faces": [
+      {
+        "printed": {
+          "name": "Stormshriek Feral", "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dragon"],
+          "power": 3, "toughness": 3
+        },
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "Keyword", "name": "Haste"},
+          {"$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "This creature"},
+              "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+            }
+          }
+        ]
+      },
+      {
+        "printed": {"name": "Flush Out", "manaCost": "{1}{R}", "types": ["Sorcery"], "subtypes": ["Omen"]},
+        "spell": {"effect": {"$type": "DiscardThenDraw", "then": {"count": 2}}}
+      }
+    ],
+    "layout": "Adventure"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SkyshroudTroopers", "name": "Skyshroud Troopers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"]}]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SilvercoatLion", "name": "Silvercoat Lion",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 2
+  }}]}
+}

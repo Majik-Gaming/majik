@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ControlOfTheCourt", "name": "Control of the Court",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 4},
+      {"$type": "PlayersDiscard", "who": "You", "count": 3, "atRandom": true}
+    ]}}
+  }]}
+}

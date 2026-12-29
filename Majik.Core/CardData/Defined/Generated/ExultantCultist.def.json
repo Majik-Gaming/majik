@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ExultantCultist", "name": "Exultant Cultist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

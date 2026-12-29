@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GoreHouseChainwalker", "name": "Gore-House Chainwalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unleash"}]
+  }]}
+}

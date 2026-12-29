@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AltarsReap", "name": "Altar's Reap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

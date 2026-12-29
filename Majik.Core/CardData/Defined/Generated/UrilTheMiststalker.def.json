@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "UrilTheMiststalker", "name": "Uril, the Miststalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}{W}", "types": ["Creature"], "subtypes": ["Beast"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Aura"}, "IsAttachedToTheSource"]
+            }}},
+            "times": 2
+          },
+          "toughness": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Aura"}, "IsAttachedToTheSource"]
+            }}},
+            "times": 2
+          }
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FlowOfIdeas", "name": "Flow of Ideas",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Island"},
+          "ControlledByYou"
+        ]}
+      }}},
+      "multiplier": 1
+    }}}
+  }]}
+}

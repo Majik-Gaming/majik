@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EtheriumAstrolabe", "name": "Etherium Astrolabe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Artifact"},
+            "count": 1, "noun": "an artifact"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

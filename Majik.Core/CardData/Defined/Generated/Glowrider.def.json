@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Glowrider", "name": "Glowrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 1,
+      "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+    }]
+  }]}
+}

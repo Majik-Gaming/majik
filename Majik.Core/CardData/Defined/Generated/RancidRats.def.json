@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RancidRats", "name": "Rancid Rats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Rat"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Skulk"}, {"$type": "Keyword", "name": "Deathtouch"}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "InsatiableSouleater", "name": "Insatiable Souleater",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Beast"], "power": 5,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G/P}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Trample"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

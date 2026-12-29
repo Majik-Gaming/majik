@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "DakmorScorpion", "name": "Dakmor Scorpion",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Scorpion"], "power": 2, "toughness": 1
+  }}]}
+}

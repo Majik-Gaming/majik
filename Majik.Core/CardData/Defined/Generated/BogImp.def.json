@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BogImp", "name": "Bog Imp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

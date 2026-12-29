@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "OnakkeOgre", "name": "Onakke Ogre",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 4, "toughness": 2
+  }}]}
+}

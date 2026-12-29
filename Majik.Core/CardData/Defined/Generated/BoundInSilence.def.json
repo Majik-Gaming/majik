@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BoundInSilence", "name": "Bound in Silence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment", "Kindred"], "subtypes": ["Rebel", "Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock"]
+      }
+    ]
+  }]}
+}

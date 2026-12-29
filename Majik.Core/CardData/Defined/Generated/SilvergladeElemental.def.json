@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilvergladeElemental", "name": "Silverglade Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "to": "OntoTheBattlefield", "saysCard": true
+      },
+      "optional": true
+    }]
+  }]}
+}

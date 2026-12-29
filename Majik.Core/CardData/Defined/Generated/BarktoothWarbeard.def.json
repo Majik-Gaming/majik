@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BarktoothWarbeard", "name": "Barktooth Warbeard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{B}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+    "supertypes": ["Legendary"], "power": 6, "toughness": 5
+  }}]}
+}

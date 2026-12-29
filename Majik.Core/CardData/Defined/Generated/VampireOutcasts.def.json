@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "VampireOutcasts", "name": "Vampire Outcasts",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 2},
+      {"$type": "Keyword", "name": "Lifelink"}
+    ]
+  }]}
+}

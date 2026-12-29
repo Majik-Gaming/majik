@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "UnitedFront", "name": "United Front",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+        "colors": ["White"], "subtypes": ["Ally"], "keywords": []
+      }},
+      {
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "join": "CommaThen"
+      }
+    ]}}
+  }]}
+}

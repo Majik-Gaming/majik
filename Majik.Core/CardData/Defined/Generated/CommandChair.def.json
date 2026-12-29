@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CommandChair", "name": "Command Chair",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}{W}{W}", "{U}{U}{U}", "{B}{B}{B}", "{R}{R}{R}", "{G}{G}{G}"]},
+      {"$type": "TapManaDef", "outputs": [],
+        "counted": {"amount": {"$type": "InView", "expression": {"$type": "GreatestManaValueOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["IsCommander", "ControlledByYou"]}
+        }}}}
+      }
+    ]
+  }]}
+}

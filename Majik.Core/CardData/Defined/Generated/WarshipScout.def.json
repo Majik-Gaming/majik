@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WarshipScout", "name": "Warship Scout",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 2, "toughness": 1
+  }}]}
+}

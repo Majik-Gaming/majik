@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "ReefWorm", "name": "Reef Worm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Worm"], "power": 0, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Blue"],
+        "subtypes": ["Fish"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TriggeredAbilityDef",
+            "when": {"$type": "DiesSelf", "printedReference": "this token"},
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 6, "toughness": 6,
+              "colors": ["Blue"], "subtypes": ["Whale"], "keywords": [],
+              "abilities": [{"$type": "TriggeredAbilityDef",
+                "when": {"$type": "DiesSelf", "printedReference": "this token"},
+                "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 9, "toughness": 9,
+                  "colors": ["Blue"], "subtypes": ["Kraken"], "keywords": []
+                }
+              }]
+            }
+          }],
+          "join": "With"
+        }]
+      }
+    }]
+  }]}
+}

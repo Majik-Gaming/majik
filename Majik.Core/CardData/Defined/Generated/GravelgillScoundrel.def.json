@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "GravelgillScoundrel", "name": "Gravelgill Scoundrel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true},
+          "then": {"$type": "RestrictCombat",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "restrictions": ["CannotBeBlocked"]
+          }
+        }
+      }
+    ]
+  }]}
+}

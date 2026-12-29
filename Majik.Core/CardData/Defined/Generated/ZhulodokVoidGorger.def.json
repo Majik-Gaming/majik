@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ZhulodokVoidGorger", "name": "Zhulodok, Void Gorger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{C}", "types": ["Creature"], "subtypes": ["Eldrazi"], "supertypes": ["Legendary"],
+      "power": 7, "toughness": 4
+    },
+    "abilities": [{"$type": "StaticSpellKeywordGrantDef",
+      "filter": {"$type": "Color", "value": "Colorless"},
+      "from": "Hand", "granted": "Cascade", "instances": 2, "minimumManaValue": 7
+    }]
+  }]}
+}

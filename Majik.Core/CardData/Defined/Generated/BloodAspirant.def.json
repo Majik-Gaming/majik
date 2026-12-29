@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "BloodAspirant", "name": "Blood Aspirant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Satyr", "Berserker"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": "AnyObject"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{R}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]},
+            "count": 1, "noun": "a creature or enchantment"
+          }
+        ],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}},
+          {"$type": "RestrictCombat", "who": {"$type": "Target", "slot": 0}, "restrictions": ["CannotBlock"]}
+        ]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FreedomFighterRecruit", "name": "Freedom Fighter Recruit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Ally"], "toughness": 2,
+      "printedPower": "*", "printedToughness": "2"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+      }}},
+      "toughness": null
+    }]
+  }]}
+}

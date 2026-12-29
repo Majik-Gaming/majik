@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "InformedInkwright", "name": "Informed Inkwright",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "HasCardType", "type": "Creature"},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White", "Black"], "subtypes": ["Inkling"], "keywords": ["Flying"]
+        },
+        "word": "Repartee"
+      }
+    ]
+  }]}
+}

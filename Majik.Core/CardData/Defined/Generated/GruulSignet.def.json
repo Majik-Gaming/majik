@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GruulSignet", "name": "Gruul Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{G}"], "price": {"cost": "{1}"}}]
+  }]}
+}

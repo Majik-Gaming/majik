@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DragonArch", "name": "Dragon Arch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both", "left": "Multicolored",
+        "right": {"$type": "Type", "value": "Creature"}
+      }}
+    }]
+  }]}
+}

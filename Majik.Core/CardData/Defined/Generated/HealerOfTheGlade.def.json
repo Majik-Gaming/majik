@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "HealerOfTheGlade", "name": "Healer of the Glade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HotheadedGiant", "name": "Hotheaded Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "-1/-1"},
+        "amount": 2,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "SpellsCast", "otherColor": "Red"},
+          "minimum": 1
+        },
+        "unless": true
+      }
+    ]
+  }]}
+}

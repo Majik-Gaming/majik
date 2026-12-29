@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AirElemental", "name": "Air Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

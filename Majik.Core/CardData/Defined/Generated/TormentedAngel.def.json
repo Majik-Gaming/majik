@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TormentedAngel", "name": "Tormented Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 1, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

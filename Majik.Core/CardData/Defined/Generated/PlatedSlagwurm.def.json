@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PlatedSlagwurm", "name": "Plated Slagwurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

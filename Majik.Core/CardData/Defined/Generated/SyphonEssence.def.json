@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SyphonEssence", "name": "Syphon Essence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature or planeswalker spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ThassasDevourer", "name": "Thassa's Devourer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature", "Enchantment"], "subtypes": ["Elemental"], "power": 2,
+      "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}],
+      "word": "Constellation"
+    }]
+  }]}
+}

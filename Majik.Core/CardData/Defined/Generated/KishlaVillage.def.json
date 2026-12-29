@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "KishlaVillage", "name": "Kishla Village",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 1,
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Island"},
+          {"$type": "HasCardSubtype", "subtype": "Swamp"}
+        ]}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{G}"}, "TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+      }
+    ]
+  }]}
+}

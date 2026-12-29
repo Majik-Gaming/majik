@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GaeasTouch", "name": "Gaea's Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{0}"}],
+        "effect": {"$type": "MayPutFromHand", "what": {"$type": "Both",
+          "left": {"$type": "Supertype", "value": "Basic"},
+          "right": {"$type": "Subtype", "value": "Forest"}
+        }},
+        "timing": {"window": "Sorcery", "limit": "OnceEachTurn"}
+      },
+      {"$type": "TapManaDef", "outputs": ["{G}{G}"], "sacrificeSelf": true, "tap": false}
+    ]
+  }]}
+}
