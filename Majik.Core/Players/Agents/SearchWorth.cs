@@ -13,10 +13,11 @@ internal static class SearchWorth
         var limit = player.Game?.Services.Effects.LibrarySearchLimit(player) ?? int.MaxValue;
         var reachable = Math.Min(limit, player.Zones.Library.Count);
         if (reachable == 0) return 0;
+        var ramps = LandQuality.Words(search.Finds) is not null;
         var perCard = search.To switch
         {
-            FoundLandsGo.OntoTheBattlefield => 6,
-            FoundLandsGo.OntoTheBattlefieldTapped => 5,
+            FoundLandsGo.OntoTheBattlefield => ramps ? 9 : 6,
+            FoundLandsGo.OntoTheBattlefieldTapped => ramps ? 8 : 5,
             _ => CreatureSacrificeActivationPolicy.PointsPerCard,
         };
         return Math.Min(reachable, search.Count) * perCard;

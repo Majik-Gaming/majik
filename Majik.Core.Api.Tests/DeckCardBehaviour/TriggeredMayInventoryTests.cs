@@ -216,8 +216,7 @@ public sealed class TriggeredMayInventoryTests
         const string optionalSearch = " enters, you may ";
         if (line.StartsWith("When this", StringComparison.Ordinal)
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
-            && (QualifiedSearchWords.Read(line[(search + optionalSearch.Length)..].TrimEnd('.')) is not null
-                || QualifiedLibrarySearchObserver.Reads(line[(search + optionalSearch.Length)..])))
+            && IsEntrySearchChoice(line[(search + optionalSearch.Length)..]))
             return Drive.Cast;
         const string equippedSearch = "Whenever equipped creature attacks, you may ";
         if (line.StartsWith(equippedSearch, StringComparison.Ordinal)
@@ -260,6 +259,15 @@ public sealed class TriggeredMayInventoryTests
             return Drive.DragonEntersWithBattlefieldSource;
         if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
         return Drive.Unmeasured;
+    }
+
+    private static bool IsEntrySearchChoice(string words)
+    {
+        if (QualifiedSearchWords.Read(words.TrimEnd('.')) is not null || QualifiedLibrarySearchObserver.Reads(words)) return true;
+        const string paid = ". If you do, ";
+        return words.StartsWith("sacrifice ", StringComparison.Ordinal)
+            && words.IndexOf(paid, StringComparison.Ordinal) is >= 0 and var after
+            && QualifiedLibrarySearchObserver.Reads(words[(after + paid.Length)..]);
     }
 
     private sealed record Measure(bool Resolved, bool Asked, string Problems, string Asks);

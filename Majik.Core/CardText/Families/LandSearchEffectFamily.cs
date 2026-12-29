@@ -39,12 +39,13 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         Form = ProofForm.PerCardGames,
     };
 
-    public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar)
+    public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar) =>
+        ReadLibrary(phrase.Text) ?? QualifiedSearchWords.Read(phrase.Text);
+
+    internal static EffectDef.SearchForLands? ReadLibrary(string text)
     {
-        if (QualifiedSearchWords.Read(phrase.Text) is { } qualified) return qualified;
-        // Every other effect is rejected on two characters' worth of work, before any pattern runs.
-        if (phrase.Text.Length <= Head.Length || !phrase.Text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
-            || Printed().Match(phrase.Text) is not { Success: true } m) return null;
+        if (text.Length <= Head.Length || !text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
+            || Printed().Match(text) is not { Success: true } m) return null;
         var basic = m.Groups["basic"].Success;
         var quality = m.Groups["types"].Value;
         if ((Quality(basic, quality) ?? (basic ? null : LibrarySearchQuality.Read(quality))) is not { } finds) return null;
@@ -69,7 +70,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         };
         // The words must be the node's own: the article, the number of the nouns, the order of the types and the commas
         // of the list.
-        return Print(node) is { } printed && printed.AsSpan(1).SequenceEqual(phrase.Text.AsSpan(1)) ? node : null;
+        return Print(node) is { } printed && printed.AsSpan(1).SequenceEqual(text.AsSpan(1)) ? node : null;
     }
 
     public string Render(EffectDef.SearchForLands node, IRenderer renderer) => Print(node)
@@ -78,6 +79,10 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     private static ObjectFilter? Quality(bool basic, string named)
     {
         if (named == "land") return LandQuality.Of(basic, []);
+        if (named.Length == 0 || !char.IsAsciiLetterUpper(named[0])) return null;
+        if (!named.Contains(' '))
+            return Enum.TryParse<CardSubtype>(named, out var single) && BasicLandManaColors.IsBasicLandSubtype(single)
+                ? LandQuality.Of(basic, [single]) : null;
         var types = new List<CardSubtype>();
         foreach (var word in named.Split([", or ", " or ", ", "], StringSplitOptions.None))
         {

@@ -17,7 +17,7 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
     // The established spell, activation and fetch-land families keep their library land searches.
     // The trigger product uses Matches and can combine those same words with the watched events.
     internal override bool MatchesExposed(EffectDef effect) =>
-        effect is EffectDef.SearchForLands search && LandQuality.Words(search.Finds) is null && Admits(search);
+        effect is EffectDef.SearchForLands search && !LandQuality.IsSingleLand(search.Finds) && Admits(search);
     internal override bool MayBeOptional(EffectDef effect) => true;
     internal override bool UsesOnlyController => true;
     internal override bool ReservesLegacyRecords => false;
@@ -27,9 +27,15 @@ internal sealed class SearchInstructionRow : TriggerInstructionRow
         {
             Zones: SearchZones.Library, ShareALandType: false, UntapFoundIf: null,
             ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false, Reveal: null,
+            To: FoundLandsGo.IntoYourHand or FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped,
         } && search is { Count: 1, UpTo: false } or { Count: 2, UpTo: true }
-          && LandSearchEffectFamily.Print(search) is { } words && !words.Contains(" or ", StringComparison.Ordinal);
+          && (LandQuality.IsSingleLand(search.Finds)
+              || (search.To == FoundLandsGo.IntoYourHand || LibrarySearchQuality.GuaranteesPermanent(search.Finds))
+              && LibrarySearchQuality.Words(search.Finds) is not null);
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
-        session.Read<EffectDef.SearchForLands>(NodeKind.Effect, phrase);
+        LandSearchEffectFamily.ReadLibrary(phrase.Text);
+
+    internal override string? Render(EffectDef effect, IRenderer renderer) =>
+        effect is EffectDef.SearchForLands { Zones: SearchZones.Library } search ? LandSearchEffectFamily.Print(search) : null;
 }

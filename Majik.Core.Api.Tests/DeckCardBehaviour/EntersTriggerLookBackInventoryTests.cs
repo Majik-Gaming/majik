@@ -202,7 +202,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var destroysFlier = EntryDestroysFlier.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
-            ?? QualifiedLibrarySearchObserver.LibraryWitnesses(row.OracleText ?? "").FirstOrDefault()
+            ?? (NamedCardFactory.DeclaredDefinitionOf(name) is null ? null
+                : QualifiedLibrarySearchObserver.LibraryWitnesses(row.OracleText ?? "").FirstOrDefault())
             ?? PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
