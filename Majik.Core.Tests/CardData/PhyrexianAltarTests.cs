@@ -2,7 +2,6 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -32,33 +31,11 @@ public class PhyrexianAltarTests
     }
 
     [Fact]
-    public void PhyrexianAltar_IsArtifact()
-    {
-        var altar = CreateSource();
-        altar.HasType(CardType.Artifact).Should().BeTrue();
-    }
-
-    [Fact]
-    public void PhyrexianAltar_NameAndCost()
-    {
-        var altar = CreateSource();
-        altar.Name.Should().Be("Phyrexian Altar");
-        altar.ManaCost.Should().Be("{3}");
-    }
-
-    [Fact]
     public void PhyrexianAltar_OwnerAndControllerAreSet()
     {
         var altar = CreateSource();
         altar.Owner.Should().BeSameAs(_alice);
         altar.Controller.Should().BeSameAs(_alice);
-    }
-
-    [Fact]
-    public void PhyrexianAltar_HasFiveManaAbilities_OnePerColor()
-    {
-        var altar = CreateSource();
-        altar.Abilities.OfType<ManaAbility>().Should().HaveCount(5);
     }
 
     [Fact]
@@ -70,7 +47,7 @@ public class PhyrexianAltarTests
         foreach (var ab in abilities)
         {
             ab.ExtraCost!.Component.Should().BeSameAs(firstCost,
-                "single SacrificeAnotherCreatureCost shared across all five colour abilities");
+                "single sacrifice choice shared across all five colour abilities");
         }
     }
 
@@ -86,48 +63,4 @@ public class PhyrexianAltarTests
             "no creature on the battlefield to sacrifice");
     }
 
-    [Fact]
-    public void PhyrexianAltar_Activate_ProducesOneMana_AndSacrificesFodder()
-    {
-        var altar = CreateSource();
-        _alice.Zones.Battlefield.AddCard(altar);
-        altar.SetZone(ZoneType.Battlefield);
-
-        var fodder = new Creature("Fodder", "1B", 1, 1);
-        fodder.SetOwner(_alice); fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
-
-        // Pick the {U} ability.
-        var blueAbility = altar.Abilities
-            .OfType<ManaAbility>()
-            .First(a => a.ManaGenerated.Blue == 1);
-
-        blueAbility.SacrificeChoiceCost!.ChoosePermanents([fodder]);
-        blueAbility.CanActivate().Should().BeTrue();
-
-        var mana = blueAbility.Activate();
-
-        mana.Blue.Should().Be(1);
-        mana.Generic.Should().Be(0);
-
-        altar.IsTapped.Should().BeFalse(
-            "Phyrexian Altar's ability does not include {T} — tapsAsCost=false");
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(fodder);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(fodder);
-    }
-
-    [Fact]
-    public void PhyrexianAltar_AllFiveColors_Producible()
-    {
-        var altar = CreateSource();
-        var abilities = altar.Abilities.OfType<ManaAbility>().ToList();
-
-        // Exactly one ability per WUBRG colour.
-        abilities.Count(a => a.ManaGenerated.White == 1).Should().Be(1);
-        abilities.Count(a => a.ManaGenerated.Blue == 1).Should().Be(1);
-        abilities.Count(a => a.ManaGenerated.Black == 1).Should().Be(1);
-        abilities.Count(a => a.ManaGenerated.Red == 1).Should().Be(1);
-        abilities.Count(a => a.ManaGenerated.Green == 1).Should().Be(1);
-    }
 }

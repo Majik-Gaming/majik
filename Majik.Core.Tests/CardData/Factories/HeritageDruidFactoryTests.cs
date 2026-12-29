@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Costs;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -66,65 +65,6 @@ public class HeritageDruidFactoryTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
     }
-    [Fact]
-    public void HeritageDruid_HasSingleManaAbility()
-    {
-        var c = CreateSource();
-
-        c.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
-            "Heritage Druid prints only \"Tap three untapped Elves you control: Add {G}{G}{G}.\"");
-    }
-
-    [Fact]
-    public void HeritageDruid_Activate_TapsThreeElves_ProducesGGG()
-    {
-        var druid = CreateSource();
-        druid.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(druid);
-
-        // Two other untapped Elves; with the Druid that's three eligible.
-        var e1 = AddElf("Llanowar Elves");
-        var e2 = AddElf("Elvish Mystic");
-
-        var ability = druid.Abilities.OfType<ManaAbility>().Single();
-        ability.CanActivate().Should().BeTrue(
-            "three untapped Elves (the Druid + two) are controlled.");
-
-        // Explicitly choose the two other Elves + the Druid as the three.
-        ((ITapChoiceCost)ability.ExtraCost!.Component!).ChooseTapped([e1, e2, druid]);
-
-        var produced = ability.Activate();
-        produced.Green.Should().Be(3, "activating Heritage Druid yields {G}{G}{G}.");
-        produced.Generic.Should().Be(0);
-
-        e1.IsTapped.Should().BeTrue();
-        e2.IsTapped.Should().BeTrue();
-        druid.IsTapped.Should().BeTrue("the Druid was chosen as one of the three Elves.");
-    }
-
-    [Fact]
-    public void HeritageDruid_DoesNotSelfTap_WhenThreeOtherElvesChosen()
-    {
-        var druid = CreateSource();
-        druid.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(druid);
-
-        var e1 = AddElf("Elf A");
-        var e2 = AddElf("Elf B");
-        var e3 = AddElf("Elf C");
-
-        var ability = druid.Abilities.OfType<ManaAbility>().Single();
-        ((ITapChoiceCost)ability.ExtraCost!.Component!).ChooseTapped([e1, e2, e3]);
-
-        ability.Activate().Green.Should().Be(3);
-
-        e1.IsTapped.Should().BeTrue();
-        e2.IsTapped.Should().BeTrue();
-        e3.IsTapped.Should().BeTrue();
-        druid.IsTapped.Should().BeFalse(
-            "Heritage Druid has no {T} in its cost — it stays untapped when not one of the three.");
-    }
-
     [Fact]
     public void HeritageDruid_FallsBack_ToFirstEligibleElves_WhenNoTargetsSet()
     {

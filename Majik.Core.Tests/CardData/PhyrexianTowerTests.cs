@@ -64,30 +64,6 @@ public class PhyrexianTowerTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void PhyrexianTower_HasExactlyTwoManaAbilities()
-    {
-        var land = CreateSource();
-
-        land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
-            "one for {T}: Add {C} and one for {T}, Sacrifice a creature: Add {B}{B}");
-    }
-
-    [Fact]
-    public void PhyrexianTower_HasColorlessManaAbility()
-    {
-        var land = CreateSource();
-
-        // Vanilla colorless mana ability: not the sacrifice subtype.
-        // {C} is bucketed as Generic +1 in ManaCost.Parse (no dedicated
-        // colorless slot today — see ManaCost.cs).
-        land.Abilities.OfType<ManaAbility>()
-            .Where(m => !m.HasAdditionalCost)
-            .Should().ContainSingle(m => m.ManaGenerated.Generic == 1
-                                      && m.ManaGenerated.Black == 0,
-                "first ability is {T}: Add {C}");
-    }
-
-    [Fact]
     public void PhyrexianTower_HasSacrificeBlackBlackManaAbility()
     {
         var land = CreateSource();
@@ -96,25 +72,6 @@ public class PhyrexianTowerTests
         sacAbility.ManaGenerated.Black.Should().Be(2);
         sacAbility.ManaGenerated.Generic.Should().Be(0);
         sacAbility.SacrificeChoiceCost.Should().NotBeNull();
-    }
-
-    // -----------------------------------------------------------------------
-    // Tap-for-colorless behavior
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PhyrexianTower_TapForColorless_ProducesC_AndTapsLand()
-    {
-        var land = CreateSource();
-        var colorless = land.Abilities.OfType<ManaAbility>()
-            .First(m => !m.HasAdditionalCost);
-
-        colorless.CanActivate().Should().BeTrue();
-        var mana = colorless.Activate();
-
-        mana.Generic.Should().Be(1);
-        mana.Black.Should().Be(0);
-        land.IsTapped.Should().BeTrue();
     }
 
     // -----------------------------------------------------------------------

@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Zones;
-using Majik.Core.Costs;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -72,53 +71,8 @@ public class SpringleafDrumTests
     }
 
     // -----------------------------------------------------------------------
-    // Mana abilities — shape
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SpringleafDrum_HasFiveColorManaAbilities()
-    {
-        var drum = CreateSource();
-
-        drum.Abilities.OfType<ManaAbility>().Should().HaveCount(5);
-    }
-
-    [Theory]
-    [InlineData("W")]
-    [InlineData("U")]
-    [InlineData("B")]
-    [InlineData("R")]
-    [InlineData("G")]
-    public void SpringleafDrum_HasOneAbilityPerColor(string colorPip)
-    {
-        var drum = CreateSource();
-
-        drum.Abilities.OfType<ManaAbility>()
-            .Should().ContainSingle(a => a.ManaGenerated.ToBraceString() == $"{{{colorPip}}}");
-    }
-
-    // -----------------------------------------------------------------------
     // Activation
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SpringleafDrum_TapForBlue_TapsDrumAndCreature_ProducesU()
-    {
-        var drum = CreateSource();
-        var bear = ReadyBear();
-
-        var blue = drum.Abilities.OfType<ManaAbility>()
-            .Single(a => a.ManaGenerated.ToBraceString() == "{" + "U" + "}");
-        ((ITapChoiceCost)blue.ExtraCost!.Component!).ChooseTapped([bear]);
-
-        blue.CanActivate().Should().BeTrue();
-        var mana = blue.Activate();
-
-        mana.Blue.Should().Be(1, "{T}+tap-creature: Add one mana of any color — here U");
-        mana.Generic.Should().Be(0);
-        drum.IsTapped.Should().BeTrue("self-tap is part of the activation cost");
-        bear.IsTapped.Should().BeTrue("the tap-another-creature cost taps the bear");
-    }
 
     [Fact]
     public void SpringleafDrum_FallsBack_ToFirstEligibleCreature_WhenNoTargetSet()

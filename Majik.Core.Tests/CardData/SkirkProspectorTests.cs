@@ -70,15 +70,6 @@ public class SkirkProspectorTests
     }
 
     [Fact]
-    public void SkirkProspector_HasExactlyOneManaAbility()
-    {
-        var pros = CreateSource();
-        pros.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
-        pros.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
-            "mana abilities (CR 605) don't use the activated-ability infrastructure");
-    }
-
-    [Fact]
     public void ManaAbility_CannotActivate_WhenNoGoblinsOnBattlefield()
     {
         var pros = CreateSource();

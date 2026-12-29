@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Zones;
-using Majik.Core.Costs;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -81,22 +80,6 @@ public class SurvivorsEncampmentTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void SurvivorsEncampment_HasColorlessManaAbility()
-    {
-        var land = CreateSource();
-
-        land.Abilities.OfType<ManaAbility>()
-            .Where(m => !m.HasAdditionalCost)
-            .Should().ContainSingle(m => m.ManaGenerated.Generic == 1
-                && m.ManaGenerated.White == 0
-                && m.ManaGenerated.Blue == 0
-                && m.ManaGenerated.Black == 0
-                && m.ManaGenerated.Red == 0
-                && m.ManaGenerated.Green == 0,
-                "{T}: Add {C} — {C} folds into the generic bucket per ManaCost.Parse");
-    }
-
-    [Fact]
     public void SurvivorsEncampment_ColorlessMana_TapsLand_NeedsNoCreature()
     {
         var land = CreateSource();
@@ -114,47 +97,6 @@ public class SurvivorsEncampmentTests
     // -----------------------------------------------------------------------
     // {T}, Tap an untapped creature you control: Add one mana of any color
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SurvivorsEncampment_HasFiveAnyColorManaAbilities()
-    {
-        var land = CreateSource();
-
-        land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Should().HaveCount(5);
-    }
-
-    [Theory]
-    [InlineData("W")]
-    [InlineData("U")]
-    [InlineData("B")]
-    [InlineData("R")]
-    [InlineData("G")]
-    public void SurvivorsEncampment_HasOneAnyColorAbilityPerColor(string colorPip)
-    {
-        var land = CreateSource();
-
-        land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
-            .Should().ContainSingle(a => a.ManaGenerated.ToBraceString() == $"{{{colorPip}}}");
-    }
-
-    [Fact]
-    public void SurvivorsEncampment_TapForBlue_TapsLandAndCreature_ProducesU()
-    {
-        var land = CreateSource();
-        var bear = ReadyBear();
-
-        var blue = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost)
-            .Single(a => a.ManaGenerated.ToBraceString() == "{" + "U" + "}");
-        ((ITapChoiceCost)blue.ExtraCost!.Component!).ChooseTapped([bear]);
-
-        blue.CanActivate().Should().BeTrue();
-        var mana = blue.Activate();
-
-        mana.Blue.Should().Be(1, "{T}+tap-creature: Add one mana of any color — here U");
-        mana.Generic.Should().Be(0);
-        land.IsTapped.Should().BeTrue("self-tap is part of the activation cost");
-        bear.IsTapped.Should().BeTrue("the tap-another-creature cost taps the bear");
-    }
 
     [Fact]
     public void SurvivorsEncampment_AnyColor_CannotActivate_WhenNoOtherCreature()

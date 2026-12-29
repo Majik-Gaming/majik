@@ -104,6 +104,7 @@ public sealed class MaterialForManaLinesInAGameTests
             CostDef.TapPermanents tap => (tap.Noun, tap.Count),
             _ => throw new ArgumentException("Expected a material mana cost.", nameof(material)),
         };
+        if (noun.StartsWith("other ", StringComparison.Ordinal)) noun = noun["other ".Length..];
         var tapped = noun.StartsWith("tapped ", StringComparison.Ordinal);
         if (tapped) noun = noun["tapped ".Length..];
         if (noun.StartsWith("untapped ", StringComparison.Ordinal)) noun = noun["untapped ".Length..];
