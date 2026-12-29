@@ -61,6 +61,8 @@ public abstract partial record EffectDef
     /// (CR 608.2h).</summary>
     public sealed record Draw(QuantityDef Count) : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 
         internal override int? CastPaymentValue(Game.GameContext game, Cards.ICard card, Game.SpellDefinition spell) =>

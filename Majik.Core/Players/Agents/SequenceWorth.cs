@@ -9,7 +9,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Projects the public changes of an independent sequence in order (CR 608.2c, 704.3).</summary>
-internal static class SequenceWorth
+internal ref struct SequenceWorth(GameContext game, ICard? source, object? target, Func<Permanent, bool>? givesUp)
 {
     internal static bool Supports(EffectDef.Instructions joined)
     {
@@ -37,145 +37,174 @@ internal static class SequenceWorth
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
         or EffectDef.Destroy { Who: Affected.Target };
 
+    private readonly Player _you = game.Self;
+    private int _hand = game.Self.Zones.Hand.Count;
+    private int _library = game.Self.Zones.Library.Count;
+    private int _life = game.Self.LifeTotal;
+    private int _worth;
+    private bool _failed;
+    private Dictionary<Player, int>? _otherLife;
+    private Func<DamageIntent, DamageIntent?>? _damagePreview;
+
     internal static int Of(EffectDef.Instructions joined, GameContext game, ICard? source, object? target,
         Func<Permanent, bool>? givesUp = null)
     {
-        var you = game.Self;
-        var hand = you.Zones.Hand.Count;
-        var library = you.Zones.Library.Count;
-        var life = you.LifeTotal;
-        var worth = 0;
-        Dictionary<Player, int>? otherLife = null;
-        Func<DamageIntent, DamageIntent?>? damagePreview = null;
+        var projection = new SequenceWorth(game, source, target, givesUp);
         foreach (var step in joined.Steps)
         {
-            switch (step)
-            {
-                case EffectDef.Draw { Count: QuantityDef.Fixed draw }:
-                    if (!Draw(draw.Value)) return int.MinValue;
-                    break;
-                case EffectDef.Discard discard:
-                    var cards = Math.Min(hand, discard.Count);
-                    hand -= cards;
-                    worth -= CreatureSacrificeActivationPolicy.PointsPerCard * cards;
-                    break;
-                case EffectDef.GainLife { Amount: QuantityDef.Fixed gain }:
-                    var gained = you.PreviewLifeGain(gain.Value);
-                    life += gained;
-                    worth += gained;
-                    break;
-                case EffectDef.LoseLife { Amount: QuantityDef.Fixed loss } loses:
-                    if (loses.Who == LifeLosers.You)
-                        LoseLife(you, loss.Value);
-                    else if (loses.Who == LifeLosers.EachOpponent)
-                    {
-                        foreach (var opponent in game.AllPlayers)
-                            if (ContextOpponents.AreOpposed(you, opponent)) LoseLife(opponent, loss.Value);
-                    }
-                    else if (target is Player recipient)
-                        LoseLife(recipient, loss.Value);
-                    break;
-                case EffectDef.DealDamage { Amount: QuantityDef.Fixed damage } dealt:
-                    if (source is not null)
-                        damagePreview ??= you.Game?.Services.Replacements.PreviewDamageSequence(greatest: false);
-                    if (dealt.Players == DamagedPlayers.You)
-                        Damage(you, damage.Value);
-                    else if (dealt.Players == DamagedPlayers.Opponents)
-                    {
-                        foreach (var opponent in game.AllPlayers)
-                            if (!opponent.HasLost && ContextOpponents.AreOpposed(you, opponent))
-                                Damage(opponent, damage.Value);
-                    }
-                    else if (dealt.Recipient is Affected.Target && target is Player player)
-                        Damage(player, damage.Value);
-                    else if (dealt.Recipient is Affected.Target && target is Permanent hit)
-                        Damage(hit, damage.Value);
-                    break;
-                case EffectDef.PlayersDraw { Count: QuantityDef.Fixed draw } when target is Player player:
-                    if (player == you)
-                    {
-                        if (!Draw(draw.Value)) return int.MinValue;
-                    }
-                    else if (ContextOpponents.AreOpposed(you, player))
-                    {
-                        var theirs = PairedDrawPolicy.Expected(player, draw.Value);
-                        worth += theirs > player.Zones.Library.Count ? SacrificeGain.Win : -theirs;
-                    }
-                    break;
-                case EffectDef.PutCounters put when (put.Who is Affected.ThisObject ? source : target) is Permanent permanent
-                    && permanent.IsPresentOnBattlefield && (put.Who is not Affected.ThisObject || givesUp?.Invoke(permanent) != true):
-                    worth += CounterPlacementWorth.Project(permanent, you, put);
-                    break;
-                case EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed tokens }:
-                    worth += tokens.Value;
-                    break;
-                case EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed tokens }:
-                    worth += CreatureSacrificeActivationPolicy.PointsPerCard * tokens.Value;
-                    break;
-                case EffectDef.LibraryLook { Count: QuantityDef.Fixed look } instruction:
-                    var seen = Math.Min(look.Value, library);
-                    if (instruction.Operation == LibraryOperation.Surveil && library <= look.Value) break;
-                    worth += seen;
-                    break;
-                case EffectDef.Destroy when target is Permanent victim && victim.IsPresentOnBattlefield
-                    && !victim.HasEffectiveKeyword("Indestructible"):
-                    var value = SacrificeTradePolicy.Value(victim);
-                    worth += victim.Controller == you ? -value : value;
-                    break;
-            }
+            step.ProjectSequenceWorth(ref projection);
+            if (projection._failed) return int.MinValue;
         }
-        return life <= 0 || library == 0 && library < you.Zones.Library.Count ? int.MinValue : worth;
+        return projection._life <= 0 || projection._library == 0 && projection._library < game.Self.Zones.Library.Count
+            ? int.MinValue : projection._worth;
+    }
 
-        bool Draw(int count)
+    internal void Add(EffectDef.Draw step)
+    {
+        if (step.Count is QuantityDef.Fixed draw) Draw(draw.Value);
+    }
+
+    internal void Add(EffectDef.Discard step)
+    {
+        var cards = Math.Min(_hand, step.Count);
+        _hand -= cards;
+        _worth -= CreatureSacrificeActivationPolicy.PointsPerCard * cards;
+    }
+
+    internal void Add(EffectDef.GainLife step)
+    {
+        if (step.Amount is not QuantityDef.Fixed gain) return;
+        var gained = _you.PreviewLifeGain(gain.Value);
+        _life += gained;
+        _worth += gained;
+    }
+
+    internal void Add(EffectDef.LoseLife step)
+    {
+        if (step.Amount is not QuantityDef.Fixed loss) return;
+        if (step.Who == LifeLosers.You)
+            LoseLife(_you, loss.Value);
+        else if (step.Who == LifeLosers.EachOpponent)
         {
-            var draws = PairedDrawPolicy.Expected(you, count, you.Zones.Library.Count - library);
-            if (draws > library) return false;
-            library -= draws;
-            hand += draws;
-            worth += CreatureSacrificeActivationPolicy.PointsPerCard * draws;
-            return true;
+            foreach (var opponent in game.AllPlayers)
+                if (ContextOpponents.AreOpposed(_you, opponent)) LoseLife(opponent, loss.Value);
         }
+        else if (target is Player recipient)
+            LoseLife(recipient, loss.Value);
+    }
 
-        void LoseLife(Player recipient, int amount)
+    internal void Add(EffectDef.DealDamage step)
+    {
+        if (step.Amount is not QuantityDef.Fixed damage) return;
+        if (source is not null)
+            _damagePreview ??= _you.Game?.Services.Replacements.PreviewDamageSequence(greatest: false);
+        if (step.Players == DamagedPlayers.You)
+            Damage(_you, damage.Value);
+        else if (step.Players == DamagedPlayers.Opponents)
         {
-            if (amount <= 0 || recipient.HasLost || recipient.Replacements?.Prohibits(new LifeLossIntent(recipient, amount)) == true)
-                return;
-            if (recipient == you)
-            {
-                life -= amount;
-                worth -= amount;
-                return;
-            }
-            otherLife ??= [];
-            var before = otherLife.GetValueOrDefault(recipient, recipient.LifeTotal);
-            otherLife[recipient] = before - amount;
-            worth += !ContextOpponents.AreOpposed(you, recipient) ? -amount
-                : before > 0 && amount >= before ? SacrificeGain.Win : amount;
+            foreach (var opponent in game.AllPlayers)
+                if (!opponent.HasLost && ContextOpponents.AreOpposed(_you, opponent))
+                    Damage(opponent, damage.Value);
         }
+        else if (step.Recipient is Affected.Target && target is Player or Permanent)
+            Damage(target, damage.Value);
+    }
 
-        void Damage(object recipient, int amount)
+    internal void Add(EffectDef.PlayersDraw step)
+    {
+        if (step.Count is not QuantityDef.Fixed draw || target is not Player player) return;
+        if (player == _you)
+            Draw(draw.Value);
+        else if (ContextOpponents.AreOpposed(_you, player))
         {
-            if (source is not null && damagePreview is not null)
+            var theirs = PairedDrawPolicy.Expected(player, draw.Value);
+            _worth += theirs > player.Zones.Library.Count ? SacrificeGain.Win : -theirs;
+        }
+    }
+
+    internal void Add(EffectDef.PutCounters step)
+    {
+        if ((step.Who is Affected.ThisObject ? source : target) is Permanent { IsPresentOnBattlefield: true } permanent
+            && (step.Who is not Affected.ThisObject || givesUp?.Invoke(permanent) != true))
+            _worth += CounterPlacementWorth.Project(permanent, _you, step);
+    }
+
+    internal void Add(EffectDef.CreatePredefinedTokens step)
+    {
+        if (step.Count is QuantityDef.Fixed tokens) _worth += tokens.Value;
+    }
+
+    internal void Add(EffectDef.CreateCreatureTokens step)
+    {
+        if (step.Count is QuantityDef.Fixed tokens) _worth += CreatureSacrificeActivationPolicy.PointsPerCard * tokens.Value;
+    }
+
+    internal void Add(EffectDef.LibraryLook step)
+    {
+        if (step.Count is QuantityDef.Fixed look && (step.Operation != LibraryOperation.Surveil || _library > look.Value))
+            _worth += Math.Min(look.Value, _library);
+    }
+
+    internal void Add(EffectDef.Destroy step)
+    {
+        if (step.Who is not Affected.Target || target is not Permanent { IsPresentOnBattlefield: true } victim
+            || victim.HasEffectiveKeyword("Indestructible")) return;
+        var value = SacrificeTradePolicy.Value(victim);
+        _worth += victim.Controller == _you ? -value : value;
+    }
+
+    private void Draw(int count)
+    {
+        var draws = PairedDrawPolicy.Expected(_you, count, _you.Zones.Library.Count - _library);
+        if (draws > _library)
+        {
+            _failed = true;
+            return;
+        }
+        _library -= draws;
+        _hand += draws;
+        _worth += CreatureSacrificeActivationPolicy.PointsPerCard * draws;
+    }
+
+    private void LoseLife(Player recipient, int amount)
+    {
+        if (amount <= 0 || recipient.HasLost || recipient.Replacements?.Prohibits(new LifeLossIntent(recipient, amount)) == true)
+            return;
+        if (recipient == _you)
+        {
+            _life -= amount;
+            _worth -= amount;
+            return;
+        }
+        _otherLife ??= [];
+        var before = _otherLife.GetValueOrDefault(recipient, recipient.LifeTotal);
+        _otherLife[recipient] = before - amount;
+        _worth += !ContextOpponents.AreOpposed(_you, recipient) ? -amount
+            : before > 0 && amount >= before ? SacrificeGain.Win : amount;
+    }
+
+    private void Damage(object recipient, int amount)
+    {
+        if (source is not null && _damagePreview is not null)
+        {
+            var intent = recipient switch
             {
-                var intent = recipient switch
-                {
-                    Player player => new DamageIntent(source, amount, TargetPlayer: player),
-                    Permanent creature when creature.IsEffectivelyCreature() =>
-                        new DamageIntent(source, amount, TargetCreature: creature),
-                    _ => new DamageIntent(source, amount, TargetPlaneswalker: (Permanent)recipient),
-                };
-                if (damagePreview(intent) is not { Amount: > 0, Target: { } chosen } kept) return;
-                recipient = chosen;
-                amount = kept.Amount;
-            }
-            if (recipient is Player seat) LoseLife(seat, amount);
-            else if (recipient is Permanent { IsPresentOnBattlefield: true } permanent && amount > 0
-                && TargetedDamageActivationPolicy.Fells(permanent, amount,
-                    source is Permanent dealer && CombatAbilities.HasDeathtouch(dealer)))
-            {
-                var value = SacrificeTradePolicy.Value(permanent);
-                worth += ContextOpponents.AreOpposed(you, permanent.Controller) ? value : -value;
-            }
+                Player player => new DamageIntent(source, amount, TargetPlayer: player),
+                Permanent creature when creature.IsEffectivelyCreature() =>
+                    new DamageIntent(source, amount, TargetCreature: creature),
+                _ => new DamageIntent(source, amount, TargetPlaneswalker: (Permanent)recipient),
+            };
+            if (_damagePreview(intent) is not { Amount: > 0, Target: { } chosen } kept) return;
+            recipient = chosen;
+            amount = kept.Amount;
+        }
+        if (recipient is Player seat) LoseLife(seat, amount);
+        else if (recipient is Permanent { IsPresentOnBattlefield: true } permanent && amount > 0
+            && TargetedDamageActivationPolicy.Fells(permanent, amount,
+                source is Permanent dealer && CombatAbilities.HasDeathtouch(dealer)))
+        {
+            var value = SacrificeTradePolicy.Value(permanent);
+            _worth += ContextOpponents.AreOpposed(_you, permanent.Controller) ? value : -value;
         }
     }
 }
