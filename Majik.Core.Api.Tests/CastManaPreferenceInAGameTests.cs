@@ -216,12 +216,18 @@ public sealed class CastManaPreferenceInAGameTests
         game.Place(game.Alice, "Rain of Riches");
         var bear = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         game.AddMana(game.Alice, "GG");
-        await RainOfRichesInAGameTests.FloatTreasureAsync(game, game.Alice, ManaColor.Red);
+        await RainOfRichesInAGameTests.FloatTreasureAsync(game, game.Alice, ManaColor.Green);
+        PaymentPreferenceView? view = null;
+        game.Script(game.Alice).QueueMana(request =>
+        {
+            view = request.Preference;
+            return PaymentAnswer.Proposed;
+        });
 
         await Cast(game, Payer.Automatic, bear);
 
         RainOfRichesInAGameTests.Cascades(game).Should().ContainSingle();
-        game.Script(game.Alice).PaymentsAsked.Last().Preference.Should().Be(
+        view.Should().Be(
             new PaymentPreferenceView(PaymentMeasure.Treasure, null, 1, null, 1, 1));
     }
 
@@ -242,6 +248,8 @@ public sealed class CastManaPreferenceInAGameTests
     private sealed class AnnounceXThenAskBot(int x, IPlayerAgent bot) : StubAgent, IPlayerAgent
     {
         public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct) => Task.FromResult(x);
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) =>
+            Task.FromResult(PriorityAction.Pass);
         public Task<PaymentAnswer> ChoosePaymentAsync(GameContext ctx, PaymentRequest request, CancellationToken ct) =>
             bot.ChoosePaymentAsync(ctx, request, ct);
     }

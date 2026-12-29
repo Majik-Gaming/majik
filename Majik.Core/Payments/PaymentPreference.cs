@@ -40,48 +40,16 @@ internal readonly record struct PaymentPreference(PaymentMeasure Measure, ManaCo
         for (var i = 0; i < face.Abilities.Count; i++)
         {
             if (face.Abilities[i] is Layers.AbilityDef.Keyword { Name: "Sunburst" }) return new(PaymentMeasure.Colors);
-            if (face.Abilities[i] is not OwnEntryCountersDef entry) continue;
-            if (entry.Condition is ConditionDef.CountAtLeast { Count: var count, Minimum: var minimum }
-                && FromCount(count) is { } threshold)
-                return entry.Unless ? threshold with { AtMost = minimum - 1 } : threshold with { AtLeast = minimum };
-            if (FromCount(entry.Amount) is { } amount) return amount;
+            if (face.Abilities[i] is OwnEntryCountersDef { PaymentWish: { } wish }) return wish;
         }
 
-        return OfEffect(face.Spell?.Effect);
+        return face.Spell?.Effect.PaymentWish;
     }
-
-    private static PaymentPreference? OfEffect(EffectDef? effect)
-    {
-        switch (effect)
-        {
-            case EffectDef.Draw draw:
-                return FromCount(draw.Count);
-            case EffectDef.PlayersDraw draw:
-                return FromCount(draw.Count);
-            case EffectDef.Conditional { Condition: ConditionDef.CountAtLeast test } when FromCount(test.Count) is { } threshold:
-                return threshold with { AtLeast = test.Minimum };
-            case EffectDef.Conditional conditional:
-                return OfEffect(conditional.Then);
-            case EffectDef.Sequence sequence:
-                for (var i = 0; i < sequence.Steps.Count; i++)
-                    if (OfEffect(sequence.Steps[i]) is { } step) return step;
-                break;
-        }
-        return null;
-    }
-
-    internal static PaymentPreference? FromCount(QuantityDef count) => count switch
-    {
-        QuantityDef.CastManaSpent.Colors => new(PaymentMeasure.Colors),
-        QuantityDef.CastManaSpent.OfColor named => new(PaymentMeasure.OfColor, named.Color),
-        QuantityDef.CastManaSpent.MostOfAColor => new(PaymentMeasure.MostOfAColor),
-        QuantityDef.Scaled { Multiplier: > 0 } scaled => FromCount(scaled.Inner),
-        _ => null,
-    };
 
     internal int Count(PaymentPlan plan)
     {
-        Span<int> colors = stackalloc int[6];
+        Span<int> colors = stackalloc int[(int)ManaColor.Generic];
+        colors.Clear();
         var treasures = 0;
         foreach (var assignment in plan.Assignments)
         {
@@ -89,7 +57,7 @@ internal readonly record struct PaymentPreference(PaymentMeasure Measure, ManaCo
             if (assignment.Unit.Treasure) treasures++;
         }
         if (Measure == PaymentMeasure.Treasure) return treasures;
-        if (Color is { } named) return colors[(int)named];
+        if (Color is { } named) return named is >= ManaColor.White and <= ManaColor.Colorless ? colors[(int)named] : 0;
         var count = 0;
         for (var i = 0; i < (int)ManaColor.Colorless; i++)
             count = Measure == PaymentMeasure.Colors ? count + (colors[i] > 0 ? 1 : 0) : Math.Max(count, colors[i]);

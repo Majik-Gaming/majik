@@ -21,7 +21,7 @@ public sealed class PaymentPreferenceGuardTests
             {
                 foreach (var count in Reads(face))
                 {
-                    if (PaymentPreference.FromCount(count) is { } expected
+                    if (count.PaymentWish is { } expected
                         && PaymentPreference.OfFace(face) is { } found
                         && expected.Measure == found.Measure && expected.Color == found.Color) continue;
                     missing.Add($"{face.Printed.Name}: {count.GetType().Name}");

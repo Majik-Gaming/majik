@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Zones;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -52,6 +54,7 @@ public sealed class PaymentPreferenceSearchTests(ITestOutputHelper output)
         PutLands(game, 8);
         game.Place(game.Alice, "Plains");
         game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Mountain");
         var context = PaymentContext.For(game.Alice);
         var costs = new[] { "Grizzly Bears", "Counterspell", "Lightning Bolt", "Spectral Procession" }
             .Select(name => game.Place(game.Alice, name, ZoneType.Hand))
@@ -62,6 +65,8 @@ public sealed class PaymentPreferenceSearchTests(ITestOutputHelper output)
         candidate.States.Should().Be(control.States);
         for (var i = 0; i < costs.Length; i++)
         {
+            control.Plans[i].Should().NotBeNull("{0} has enough mana to pay", costs[i].What);
+            candidate.Plans[i].Should().NotBeNull();
             candidate.Plans[i].Activations.Should().Equal(control.Plans[i].Activations);
             candidate.Plans[i].Assignments.Should().Equal(control.Plans[i].Assignments);
         }
@@ -78,6 +83,34 @@ public sealed class PaymentPreferenceSearchTests(ITestOutputHelper output)
                 : Payment.Propose(cost, context, null, out _, preference: null)).ToArray();
             return (plans.Select(plan => plan!).ToArray(), ManaPaymentResolver.SearchStatesTotal);
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ColorPreferenceRespectsHybridAndTheObjectsPayingPartOfTheTotal(bool convoke)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Island");
+        var card = game.Place(game.Alice, "Engineered Explosives", ZoneType.Hand);
+        var source = (Permanent)game.Place(game.Alice, convoke ? "Birds of Paradise" : "Sol Ring");
+        source.ClearSummoningSickness();
+        var spend = ManaSpendContext.ForProspectiveCast(card, game.Alice);
+        var total = TotalCost.OfMana(ManaCost.Parse("{3}{G/U}"), spend, card);
+        IPaysPartOfTotal part = convoke ? new ConvokeAdditionalCost(card, [source])
+            : new ImproviseAdditionalCost(card, [source]);
+        var remainder = total.PaidWith([part]);
+        var context = PaymentContext.For(game.Alice);
+
+        var plan = Payment.Propose(remainder, context)!;
+
+        plan.Activations.Should().NotContain(use => use.Source == source.Ref);
+        plan.Assignments.Should().HaveCount(3);
+        plan.Assignments.Select(assignment => assignment.Unit.Color).Distinct().Should().HaveCount(3);
+        Payment.Validate(remainder, plan, context).IsValid.Should().BeTrue();
     }
 
     private static void PutLands(TestGame game, int count)

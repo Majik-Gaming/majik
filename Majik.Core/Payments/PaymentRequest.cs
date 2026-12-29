@@ -139,7 +139,7 @@ public sealed class PaymentRequest
         {
             if (PaymentPreference.For(Cost, Context) is not { } wish) return null;
             var count = Proposal is { } plan ? wish.Count(plan) : (int?)null;
-            return wish.View(count, count);
+            return wish.View(count, _budget.PreferenceWasLimited ? null : count);
         }
     }
 

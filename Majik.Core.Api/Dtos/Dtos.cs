@@ -1061,7 +1061,8 @@ public sealed record ManaPaymentViewDto(
     public PaymentPreferenceDto? Preference { get; init; }
 }
 
-/// <summary>The payment measure, any threshold printed on the spell, the proposal's value and the best value in its tier.</summary>
+/// <summary>The payment measure, any printed threshold, the proposal's value and the best value in its tier.
+/// A null best means the proposal search could not establish one.</summary>
 public sealed record PaymentPreferenceDto(string Measure, string? Color, int? AtLeast, int? AtMost, int? Proposed, int? Best);
 
 /// <summary>

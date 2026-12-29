@@ -33,6 +33,7 @@ public static partial class Payment
         var wanted = wish.AtMost ?? target;
         var allowance = limit?.Prompt?.Part(1_200) ?? new PromptSearchBudget(1_200);
         var status = new SearchLimitStatus(allowance);
+        var omittedAlternatives = false;
         var baseline = steps!;
         var ranks = baseline.Select(CostRank).Where(rank => rank > 0).OrderDescending().ToArray();
         // A cap is hard. A printed "unless" is met at its threshold. For a
@@ -43,6 +44,7 @@ public static partial class Payment
             var alternatives = (less || capped ? AtMost(match, wish, count, exactColors: capped) : AtLeast(match, wish, count))
                 .Distinct().Take(512).ToArray();
             if (alternatives.Length == 0) continue;
+            omittedAlternatives |= alternatives.Length == 512;
             var goal = match.WithPlanningResolutions(alternatives);
             var payer = context.Payer;
             List<IManaAbility> selected = [];
@@ -61,12 +63,19 @@ public static partial class Payment
             var result = wish.Count(plan);
             if (colorCap is { } bound && result > bound || (less ? result > count : result < count)) continue;
             steps = selected;
-            limit?.Prompt?.Spend(allowance.Used);
+            ChargePreferenceBudget(limit?.Prompt, allowance, omittedAlternatives);
             return plan;
         }
 
-        limit?.Prompt?.Spend(allowance.Used);
+        ChargePreferenceBudget(limit?.Prompt, allowance, omittedAlternatives);
         return original;
+    }
+
+    private static void ChargePreferenceBudget(PromptSearchBudget? parent, PromptSearchBudget share, bool omittedAlternatives)
+    {
+        if (parent is null) return;
+        parent.Spend(share.Used);
+        parent.PreferenceWasLimited |= omittedAlternatives || share.Stop.Reached || share.Remaining == 0;
     }
 
     private static bool SameTier(int[] original, List<IManaAbility> candidate)

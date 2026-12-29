@@ -412,6 +412,8 @@ public sealed partial class ManaPaymentResolver
         internal int Remaining { get; private set; } = states;
         internal OrderedSearchStop Stop { get; private set; }
 
+        internal bool PreferenceWasLimited { get; set; }
+
         internal int Used => _allowance - Remaining;
 
         internal void Spend(int count) => Remaining -= count;

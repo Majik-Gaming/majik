@@ -16,6 +16,9 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public abstract partial record EffectDef : IDefinitionData
 {
+    // CR 601.2h. A spell instruction can care how its mana was paid.
+    internal virtual Payments.PaymentPreference? PaymentWish => null;
+
     private protected EffectDef() { }
 
     /// <summary>"Gets +p/+t until end of turn."</summary>
