@@ -87,8 +87,10 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var card = (Permanent)game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
 
-        var before = Read(card);
         var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed))!;
+        if (condition is ConditionDef.GraveyardCount graveyard)
+            GraveyardCountArrangement.PrepareFalse(game, scene.You, graveyard);
+        var before = Read(card);
         var filter = condition.AsFilter();
         Action? undo = null;
         if (filter is ObjectFilter.EnteredThisTurn)
@@ -114,9 +116,15 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         }
         else if (parts.Quote is { } quote)
         {
-            ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+            var takeAway = ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
             game.CheckStateBasedActions();
-            if (quote == Attacks)
+            if (condition is ConditionDef.GraveyardCount
+                && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, host, out _) is { } graveyardTrigger)
+            {
+                drawn = await GraveyardGrantedTriggerGame.Play(game, scene.You, card, graveyardTrigger,
+                    graveyardTrigger.When is TriggerDef.EntersSelf ? takeAway : () => { }) ? 1 : 0;
+            }
+            else if (quote == Attacks)
             {
                 var victim = game.Place(game.Bob, new Creature("Fixture Victim", "", 1, 9));
                 game.Script(scene.You).OtherTargets = aim => [aim.LegalCandidates[0]];

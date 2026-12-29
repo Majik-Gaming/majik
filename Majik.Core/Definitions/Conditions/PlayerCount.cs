@@ -60,14 +60,16 @@ public abstract partial record ConditionDef
         private bool Meets(Player? player) => player is { IsInGame: true }
             && Matches(Measure == CountMeasure.Hand ? player.Zones.Hand.Count : player.LifeTotal);
 
-        internal bool Matches(int current) => Comparison switch
-        {
-            CountComparison.AtLeast => current >= Count,
-            CountComparison.AtMost => current <= Count,
-            CountComparison.Exactly => current == Count,
-            CountComparison.None => current == 0,
-            CountComparison.ACard => current >= 1,
-            _ => false,
-        };
+        internal bool Matches(int current) => CompareCount(Comparison, Count, current);
     }
+
+    private static bool CompareCount(CountComparison comparison, int bound, int current) => comparison switch
+    {
+        CountComparison.AtLeast => current >= bound,
+        CountComparison.AtMost => current <= bound,
+        CountComparison.Exactly => current == bound,
+        CountComparison.None => current == 0,
+        CountComparison.ACard => current >= 1,
+        _ => false,
+    };
 }

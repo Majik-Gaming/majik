@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gorilla Titan	hash	aaa1a3b39e5894b3	
+Gorilla Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Ape 4/4
+Gorilla Titan	1	family:combat-keyword(trample)	Trample
+Gorilla Titan	2	family:conditional-self-static(last;+4/+4;;there are no cards in your graveyard;)	This creature gets +4/+4 as long as there are no cards in your graveyard.

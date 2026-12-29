@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Enforcer	hash	92de7f1350698174	
+Mystic Enforcer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Human Nomad Mystic 3/3
+Mystic Enforcer	1	family:intrinsic-color-protection(black)	Protection from black
+Mystic Enforcer	2	family:conditional-self-static(first;+3/+3;flying;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +3/+3 and has flying.

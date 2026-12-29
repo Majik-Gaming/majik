@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Penitent	hash	dc20bc98c0be27d0	
+Mystic Penitent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Nomad Mystic 1/1
+Mystic Penitent	1	family:combat-keyword(vigilance)	Vigilance
+Mystic Penitent	2	family:conditional-self-static(first;+1/+1;flying;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has flying.

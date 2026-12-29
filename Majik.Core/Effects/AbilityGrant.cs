@@ -206,6 +206,8 @@ internal sealed class AbilityGrant
         ObjectFilter.YouControlSeveral several => Reads(several.Matching),
         ObjectFilter.WithAttached attached => Reads(attached.Attachment),
         ObjectFilter.SourceMatches source => Reads(source.Condition),
+        // A graveyard membership change already invalidates every grant.
+        ObjectFilter.GraveyardQuantity count => Reads(count.Condition.Cards.Filter),
         ObjectFilter.SourceCounters or ObjectFilter.WithCounters => GrantMutation.Counters,
         ObjectFilter.WithKeyword => GrantMutation.Keywords,
         ObjectFilter.IsTappedNow => GrantMutation.Tapped,

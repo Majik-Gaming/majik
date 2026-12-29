@@ -579,6 +579,13 @@ internal static class LegacyBoard
         void Include(ContinuousEffectDef definition)
         {
             if (!AffectsCapturedZone(definition)) return;
+            FilterQuantities(definition.Affects switch
+            {
+                SourceSelector source => source.Filter,
+                ZoneSelector zone => zone.Filter,
+                AttachedToSelector attached => attached.Filter,
+                _ => null,
+            });
             foreach (var part in definition.Parts)
             {
                 if (part.Sublayer > through) continue;
@@ -596,6 +603,28 @@ internal static class LegacyBoard
             }
         }
 
+        void FilterQuantities(ObjectFilter? filter)
+        {
+            switch (filter)
+            {
+                case ObjectFilter.GraveyardQuantity:
+                    // The projection must hold the actual graveyards even when other moves are prospective.
+                    zones |= 1 << (int)ZoneType.Graveyard;
+                    break;
+                case ObjectFilter.And(var left, var right):
+                    FilterQuantities(left);
+                    FilterQuantities(right);
+                    break;
+                case ObjectFilter.Or(var left, var right):
+                    FilterQuantities(left);
+                    FilterQuantities(right);
+                    break;
+                case ObjectFilter.Not(var inner):
+                    FilterQuantities(inner);
+                    break;
+            }
+        }
+
         void Quantities(Quantity? quantity)
         {
             if (quantity is Quantity.GreatestCommanderManaValueOfYou) readsCommanders = true;
@@ -608,6 +637,7 @@ internal static class LegacyBoard
             {
                 Quantity.CountOf count => count.Selector,
                 Quantity.CardTypesOf types => types.Selector,
+                Quantity.ManaValuesOf values => values.Selector,
                 Quantity.DistinctOf distinct => distinct.Selector,
                 Quantity.BasicLandTypesOf types => types.Selector,
                 Quantity.GreatestPowerOf power => power.Selector,

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
@@ -44,6 +45,9 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Is(CardSubtype.Elf),
         ObjectFilter.Is(CardSupertype.Legendary),
         ObjectFilter.Historic,
+        ObjectFilter.PermanentCard,
+        new ConditionDef.GraveyardCount(Quantity.Count(Selector.CardsIn(ZoneType.Graveyard,
+            ObjectFilter.OwnedByYou & ObjectFilter.PermanentCard)), ConditionDef.CountComparison.AtLeast, 1).AsFilter(),
         ObjectFilter.Is(ManaColor.Green),
         ObjectFilter.HasKeyword("Flying"),
         ObjectFilter.PermanentManaValueAtLeast(2),
@@ -119,6 +123,7 @@ public sealed class PtEffectsAsDataTests
         new Quantity.OfLastExiled(ObjectFilter.Is(CardType.Creature), true),
         Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
         Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
+        Quantity.ManaValuesAmong(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
         GreatestControlledCreaturePower,
         GreatestControlledArtifactManaValue,
         Quantity.YourLife,
@@ -151,6 +156,9 @@ public sealed class PtEffectsAsDataTests
         game.Game.Commanders.Designate(elf, game.Alice, cards: null);
         source.Counters.Add(CounterType.Charge, 3);
         game.Place(game.Alice, Creature("Dead", CardSubtype.Elf), ZoneType.Graveyard);
+        game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        game.Place(game.Alice, "Ornithopter", ZoneType.Graveyard); // Same mana value as Forest.
+        game.Place(game.Bob, "Colossal Dreadmaw", ZoneType.Graveyard);
         game.SetTurn(game.Alice);
         other.Tap();
         other.IsMonstrous = true;

@@ -1143,9 +1143,19 @@ public sealed partial class CharacteristicsInAGameTests
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
         var family = new StaticBonusFamily();
+        var conditional = new ConditionalSelfStaticFamily();
         var (power, toughness) = (0, 0);
         foreach (var line in PrintedLines.Of(row))
         {
+            // The characteristics fixture starts with an empty graveyard.
+            if (conditional.Read(row, line.Text) is { } conditionalReading
+                && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
+                && ConditionPhrases.Condition(parts.Condition, row) is ConditionDef.GraveyardCount
+                    { Comparison: ConditionDef.CountComparison.None })
+            {
+                power += bonus.Power;
+                toughness += bonus.Toughness;
+            }
             if (family.Read(row, line.Text) is not { } reading || family.Define(reading) is not { } defined) continue;
             IEnumerable<AbilityDef> abilities = defined;
             if (abilities.Single() is AbilityDef.Static { Effect: { Affects: ZoneSelector group } effect }

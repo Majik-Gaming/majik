@@ -28,7 +28,7 @@ internal static class ConditionalStep
 
     private static bool Supports(ConditionDef condition, Referent referent) => condition switch
     {
-        ConditionDef.PlayerCount or ConditionDef.CountersPutThisWay => true,
+        ConditionDef.PlayerCount or ConditionDef.CountersPutThisWay or ConditionDef.GraveyardCount => true,
         ConditionDef.SelfCounterThreshold => referent == Referent.Source,
         ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.YouControlNone => true,
         _ => false,

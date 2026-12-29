@@ -64,6 +64,7 @@ public abstract record ObjectFilter
         YouControlOne(var filter) => filter.CanProjectMana,
         YouControlSeveral(_, var filter) => filter.CanProjectMana,
         AnyOnTheBattlefield(var filter) => filter.CanProjectMana,
+        GraveyardQuantity count => count.Condition.Cards.CanProjectMana,
         ReadAs(var player, var filter) => player != PlayerRef.DefendingPlayer && filter.CanProjectMana,
         _ => true,
     };
@@ -73,6 +74,17 @@ public abstract record ObjectFilter
 
     /// <summary>An artifact, a legendary object or a Saga (CR 700.6).</summary>
     public static ObjectFilter Historic { get; } = new IsHistoricObject();
+
+    /// <summary>A card with at least one permanent type (CR 110.4a).</summary>
+    public static ObjectFilter PermanentCard { get; } = PermanentTypes();
+
+    private static ObjectFilter PermanentTypes()
+    {
+        var types = CurrentCharacteristics.PermanentCardTypes;
+        var filter = Is(types[0]);
+        foreach (var type in types[1..]) filter |= Is(type);
+        return filter;
+    }
 
     public static ObjectFilter Is(CardType type) => new HasCardType(type);
 
@@ -374,6 +386,16 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.Subtypes.Contains(Subtype);
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;
+    }
+
+    internal sealed record GraveyardQuantity(ConditionDef.GraveyardCount Condition) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            (!scope.View.Board.IsManaProjection || Condition.Measure.CanProjectMana(scope.View.Board))
+            && Condition.Matches(Condition.Measure.Evaluate(scope, obj.Ref));
+
+        [DefinitionDerived("The constructor captures the graveyard measure's characteristic reads.")]
+        internal override CharacteristicSet Reads { get; } = Condition?.Measure.Reads ?? CharacteristicSet.None;
     }
 
     internal sealed record IsHistoricObject : ObjectFilter

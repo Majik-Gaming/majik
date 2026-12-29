@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aang, A Lot to Learn	hash	54aeeef2a791c06d	
+Aang, A Lot to Learn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G/W} Legendary Creature — Human Avatar Ally 3/2
+Aang, A Lot to Learn	1	family:conditional-self-static(last;;vigilance;there's a Lesson card in your graveyard;)	Aang has vigilance as long as there's a Lesson card in your graveyard.
+Aang, A Lot to Learn	2	family:triggered(watched-event;Whenever another creature you control dies^ put a +1/+1 counter on ~.)	Whenever another creature you control dies, put a +1/+1 counter on Aang.

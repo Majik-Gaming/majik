@@ -1,0 +1,5 @@
+card	line	proved by	text
+Desperate Sentry	hash	e98d9330969c0d24	
+Desperate Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/2
+Desperate Sentry	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 3/2 colorless Eldrazi Horror creature token.)	When this creature dies, create a 3/2 colorless Eldrazi Horror creature token.
+Desperate Sentry	2	family:conditional-self-static(last;+3/+0;;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +3/+0 as long as there are four or more card types among cards in your graveyard.

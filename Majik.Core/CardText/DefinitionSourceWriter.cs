@@ -43,6 +43,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
         Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types"]);
         return filter switch
         {
+            _ when filter == ObjectFilter.PermanentCard => "ObjectFilter.PermanentCard",
             ObjectFilter.AnyObject => "ObjectFilter.Any",
             ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
             ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
@@ -101,6 +102,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.GraveyardCount count => count.SourceIn(this),
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"

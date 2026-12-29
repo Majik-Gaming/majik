@@ -62,7 +62,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     private const string Has = "has ";
     private const string WordDash = " — ";
 
-    [GeneratedRegex(@"^(?<word>[A-Z][A-Za-z' ]*) — ", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<word>[A-Z][A-Za-z0-9' ]*) — ", RegexOptions.CultureInvariant)]
     private static partial Regex AbilityWord();
 
     [GeneratedRegex(@"^gets (?<power>[+-]\d{1,3})/(?<toughness>[+-]\d{1,3})", RegexOptions.CultureInvariant)]
@@ -378,13 +378,14 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     // Exactly the effects Frame makes: a source under a condition, a change, then keywords and at most one trigger.
     private static AbilitySourceCall? Write(AbilityDef ability, string cardName)
     {
+        var writer = new DefinitionSourceWriter(cardName);
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
             || fixedAbility.Effect is not { Affects: SourceSelector { Filter: { } when } } effect
             || when is ObjectFilter.AnyObject
             || effect.Duration != DurationDef.WhileAbilityExists) return null;
 
-        var writer = new DefinitionSourceWriter(cardName);
-        var filter = when is ObjectFilter.EnteredThisTurn ? writer.Filter(when) : ConditionalCombatRestrictionFamily.WriteFilter(when);
+        var filter = when is ObjectFilter.EnteredThisTurn ? writer.Filter(when)
+            : ConditionalCombatRestrictionFamily.WriteFilter(when, writer);
         if (filter is null) return null;
         var rest = effect.Parts.ToList();
         var animates = rest.Any(part => part is LayerPart.Type);

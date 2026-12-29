@@ -32,11 +32,14 @@ internal static partial class CountNoun
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
         Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
 
-    [GeneratedRegex(@"^(?:(?<noun>[A-Za-z]+(?: and [a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards)$")]
+    [GeneratedRegex(@"^(?:(?<noun>[A-Za-z]+(?: and(?:/or)? [a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards)$")]
     private static partial Regex InGraveyards();
 
     [GeneratedRegex(@"^card types among cards in (?<where>your graveyard|all graveyards)$")]
     private static partial Regex CardTypes();
+
+    [GeneratedRegex(@"^mana values among cards in (?<where>your graveyard|all graveyards)$")]
+    private static partial Regex ManaValues();
 
     [GeneratedRegex(@"^(?<first>Auras?|Equipment)(?: and (?<second>Equipment))? attached to it$")]
     private static partial Regex Attached();
@@ -44,13 +47,13 @@ internal static partial class CountNoun
     /// <summary>The quantity of <paramref name="words"/>, or null when they are not a noun this reader reads whole.
     /// <paramref name="asItResolves"/>: the number is taken once as a spell or ability resolves (CR 608.2h), so a group may
     /// ask anything the board says, and "attached to it" is not read (it would need the source as it last was).</summary>
-    internal static Quantity? Read(string words, bool plural, bool asItResolves = false)
+    internal static Quantity? Read(string words, bool plural, bool asItResolves = false, bool andOr = false)
     {
         var distinct = plural && words.StartsWith(DifferentlyNamed, StringComparison.Ordinal);
         var read = Parse(distinct ? words[DifferentlyNamed.Length..] : words, plural, asItResolves);
         if (distinct)
             read = BattlefieldGroup(read) is { } selected ? Quantity.DistinctNamesAmong(selected) : null;
-        return read is not null && Print(read, plural, asItResolves) == words ? read : null;
+        return read is not null && Print(read, plural, asItResolves, andOr) == words ? read : null;
     }
 
     /// <summary>The group <paramref name="count"/> counts, or null when it is no count of permanents on the battlefield.</summary>
@@ -66,6 +69,8 @@ internal static partial class CountNoun
             return Quantity.Count(Selector.CardsIn(ZoneType.Hand, ObjectFilter.OwnedByYou));
         if (CardTypes().Match(words) is { Success: true } types)
             return plural ? Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null)) : null;
+        if (ManaValues().Match(words) is { Success: true } values)
+            return plural ? Quantity.ManaValuesAmong(Graveyards(values.Groups["where"].Value, null)) : null;
         if (InGraveyards().Match(words) is { Success: true } cards)
         {
             ObjectFilter? noun = null;
@@ -128,12 +133,15 @@ internal static partial class CountNoun
     };
 
     /// <summary>The words of <paramref name="quantity"/>, or null when it is not one these words say.</summary>
-    internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false)
+    internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false, bool andOr = false)
     {
         if (quantity == Domain) return DomainWords(plural);
-        if (quantity is Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } among })
+        if (quantity is Quantity.CardTypesOf or Quantity.ManaValuesOf && ConditionDef.GraveyardCount.CardsOf(quantity) is { } among)
+        {
+            var distinct = quantity is Quantity.CardTypesOf ? "card types" : "mana values";
             return plural && WhereOf(among.Filter, out var rest) is { } whose && rest is null
-                ? $"card types among cards in {whose}" : null;
+                ? $"{distinct} among cards in {whose}" : null;
+        }
         if (quantity is Quantity.DistinctOf
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
             return plural && PrintBattlefield(group, plural, asItResolves) is { } namedGroup
@@ -147,7 +155,7 @@ internal static partial class CountNoun
                 if (WhereOf(zone.Filter, out var noun) is not { } where) return null;
                 var card = plural ? "cards" : "card";
                 if (noun is null) return $"{card} in {where}";
-                return CardNounWords(noun) is { } named ? $"{named} {card} in {where}" : null;
+                return CardNounWords(noun, andOr) is { } named ? $"{named} {card} in {where}" : null;
             case ZoneType.Battlefield:
                 return PrintBattlefield(zone, plural, asItResolves);
             default:
@@ -241,16 +249,27 @@ internal static partial class CountNoun
     private static ObjectFilter? CardNoun(string words)
     {
         if (HistoricNoun.Read(words) is { } historic) return historic;
-        if (words == "instant and sorcery") return ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery);
+        if (words == "permanent") return ObjectFilter.PermanentCard;
+        var join = words.IndexOf(" and/or ", StringComparison.Ordinal);
+        if (join < 0) join = words.IndexOf(" and ", StringComparison.Ordinal);
+        if (join >= 0)
+        {
+            var skip = words.AsSpan(join).StartsWith(" and/or ", StringComparison.Ordinal) ? 8 : 5;
+            if (CardTypeWords.TryParse(words[..join], out var first)
+                && CardTypeWords.TryParse(words[(join + skip)..], out var second) && first != second)
+                return ObjectFilter.Is(first) | ObjectFilter.Is(second);
+            return null;
+        }
         if (CardTypeWords.TryParse(words, out var type)) return ObjectFilter.Is(type);
         return char.IsUpper(words[0]) && Enum.TryParse<CardSubtype>(words, out var subtype) && subtype.ToString() == words
             ? ObjectFilter.Is(subtype) : null;
     }
 
-    private static string? CardNounWords(ObjectFilter noun) => noun switch
+    private static string? CardNounWords(ObjectFilter noun, bool andOr) => noun switch
     {
-        ObjectFilter.Or(ObjectFilter.HasCardType { Type: CardType.Instant }, ObjectFilter.HasCardType { Type: CardType.Sorcery }) =>
-            "instant and sorcery",
+        _ when noun == ObjectFilter.PermanentCard => "permanent",
+        ObjectFilter.Or(ObjectFilter.HasCardType { Type: var first }, ObjectFilter.HasCardType { Type: var second }) =>
+            $"{first.ToString().ToLowerInvariant()} {(andOr ? "and/or" : "and")} {second.ToString().ToLowerInvariant()}",
         ObjectFilter.IsHistoricObject => HistoricNoun.Word,
         ObjectFilter.HasCardType t => t.Type.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardSubtype s => s.Subtype.ToString(),
