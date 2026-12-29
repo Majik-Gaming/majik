@@ -25,6 +25,7 @@ public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
     private const string HoldUntap = "hold-untap";
     private const string BorrowCreature = "borrow-creature";
     private const string Regenerate = "regenerate";
+    private const string ChosenProtection = "chosen-protection";
     private const string LifeLoss = "lose-life";
     private const string OpponentDamage = "opponent-damage";
     private const string Fog = "prevent-combat-damage";
@@ -77,34 +78,40 @@ public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
     public Task TurnChange_Countered() => Countered(TurnChange);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TurnChange)]
     public Task TurnChange_RestInPeace() => RestInPeace(TurnChange);
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage)]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection)]
     [ProvesFamily(F, Scenario.Baseline, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OpponentDamage)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = ChosenProtection)]
     public Task SharedInstruction_Baseline(string row) => Baseline(row);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage)]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OpponentDamage)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = ChosenProtection)]
     public Task SharedInstruction_ControlChange(string row) => Sweep(row, Variant.ControlChange);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage)]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OpponentDamage)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = ChosenProtection)]
     public Task SharedInstruction_ThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage)]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection)]
     [ProvesFamily(F, Scenario.Copy, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.Copy, Partition = OpponentDamage)]
+    [ProvesFamily(F, Scenario.Copy, Partition = ChosenProtection)]
     public Task SharedInstruction_Copy(string row) => Sweep(row, Variant.Copy);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage)]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OpponentDamage)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = ChosenProtection)]
     public Task SharedInstruction_Countered(string row) => Countered(row);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage)]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection)]
     [ProvesFamily(F, Scenario.Replacement, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.Replacement, Partition = OpponentDamage)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = ChosenProtection)]
     public Task SharedInstruction_RestInPeace(string row) => RestInPeace(row);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Counter)]

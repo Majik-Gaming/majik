@@ -430,6 +430,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+            if (instruction.GrantsChosenProtection) InstructionGame.QueueColor(_game, _you);
         }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);

@@ -10,6 +10,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal static class SimpleInstructionRows
 {
+    internal const string AdditionalBlock = "additional-block";
     internal const string Draw = "draw";
     internal const string GainLife = "gain-life";
     internal const string Scry = "scry";
@@ -37,6 +38,9 @@ internal static class SimpleInstructionRows
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
+        // CR 509.1a, 509.1b, 611.2a: the source may block one more creature this turn, and activations add up.
+        Untargeted(AdditionalBlock, " can block an additional creature this turn", static effect => effect is
+            EffectDef.BlockCapacityThisTurn { Who: Affected.ThisObject, Additional: 1 }),
         // CR 121.1, 121.2: one to five cards, no "for each" and no "equal to".
         Untargeted(Draw, ": Draw ", static effect => effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 5 } }),
         // CR 119.3, 608.2h: a number counted as the ability resolves. The pool prints no counted draw or loss here.
