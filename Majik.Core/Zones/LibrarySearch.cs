@@ -134,7 +134,7 @@ public static class LibrarySearch
 
     internal static async ValueTask<ICard?> PromptOnlyAsync(
         ResolutionContext ctx, Player searcher, IReadOnlyList<ICard> candidates, string kindLabel, string? revealReason,
-        IReadOnlyList<ICard>? shown, bool searchesLibrary, bool mayDecline, bool qualified = false)
+        IReadOnlyList<ICard>? shown, bool searchesLibrary, bool mayDecline, bool qualified = false, bool toBattlefield = false)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(searcher);
@@ -146,9 +146,9 @@ public static class LibrarySearch
         {
             // A hidden-zone search still shows the cards when nothing matches (CR 701.23b).
             // The question may require a pick when a public-zone match is available (CR 701.23a).
-            var view = qualified ? ctx.Game?.ForQualifiedSearchPick() : ctx.Game;
+            var view = Players.Agents.SearchWorth.PickView(ctx.Game, toBattlefield, qualified);
             pick = await (shown is null
-                ? decisions.SearchLibraryAsync(searcher, view, candidates, kindLabel, ctx.Ct)
+                ? decisions.SearchLibraryAsync(searcher, view, candidates, kindLabel, ctx.Ct, mayDecline)
                 : decisions.SearchZonesAsync(searcher, view, shown, candidates, kindLabel, searchesLibrary, mayDecline, ctx.Ct))
                 .ConfigureAwait(false);
         }

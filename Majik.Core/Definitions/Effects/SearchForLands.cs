@@ -61,10 +61,16 @@ public abstract partial record EffectDef
         /// <summary>The move to hand follows the reveal with “then” instead of “and”.</summary>
         public bool ThenPutInHand { get; init; }
 
-        internal override Cards.BotIntent Intent => Zones == SearchZones.Library ? Cards.BotIntent.Ramp : Cards.BotIntent.Tutor;
+        internal override Cards.BotIntent Intent => Zones != SearchZones.Library || LandQuality.Words(Finds) is null
+            ? Cards.BotIntent.Tutor : Cards.BotIntent.Ramp;
+
+        internal override bool HasInstructionValue => Zones == SearchZones.Library;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Players.Agents.SearchWorth.Gain(game.Self, this);
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
-            targets.Count == 0 ? QualifiedSearchWords.Print(this) : null;
+            targets.Count == 0 ? LandSearchEffectFamily.Print(this) : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -81,7 +87,8 @@ public abstract partial record EffectDef
             var filter = Finds;
             var rider = new LandSearchRider(
                 card => card is Card found && LiveDefinition.Matches(filter, scope, found),
-                QualifiedSearchWords.Quality(Finds) ?? LandQuality.Words(Finds) ?? "matching card")
+                QualifiedSearchWords.Quality(Finds) ?? LandQuality.Words(Finds)
+                    ?? (LibrarySearchQuality.Words(Finds) is { } quality ? $"{quality} card" : "card"))
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
@@ -92,6 +99,8 @@ public abstract partial record EffectDef
                 Reveal = Reveal,
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
+                HasQuality = Finds != ObjectFilter.Any,
+                JudgesDestination = true,
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;

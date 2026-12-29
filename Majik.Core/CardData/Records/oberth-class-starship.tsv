@@ -1,0 +1,6 @@
+card	line	proved by	text
+Oberth-Class Starship	hash	61910f5395cb3c07	
+Oberth-Class Starship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Spacecraft 2/2
+Oberth-Class Starship	1	family:triggered(watched-event;When ~ enters^ search your library for a basic Plains card^ reveal it^ put it into your hand^ then shuffle.)	When this Spacecraft enters, search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.
+Oberth-Class Starship	2	family:station()	Station
+Oberth-Class Starship	3	family:station-symbol(6|2/2|1|family:combat-keyword(flying))	6+ | Flying

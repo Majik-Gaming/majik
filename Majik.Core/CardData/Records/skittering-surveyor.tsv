@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skittering Surveyor	hash	de13bd5a85aafa06	
+Skittering Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 1/2
+Skittering Surveyor	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.

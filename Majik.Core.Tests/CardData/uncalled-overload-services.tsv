@@ -70,7 +70,6 @@ Bonehoard Dracosaur	TriggerManager	Factory:owner/name/args	-	-
 Bonehoard Dracosaur	ZoneService	Factory:owner/name/args	-	-
 Bonny Pall, Clearcutter	TriggerManager	Factory:owner/name/args	-	-
 Bonny Pall, Clearcutter	ZoneService	Factory:owner/name/args	-	-
-Borderland Ranger	TriggerManager	Factory:owner/name/args	-	-
 Boromir, Warden of the Tower	ContinuousEffectsService	Factory:owner/name/args	BorosEnergy	-
 Boromir, Warden of the Tower	Players	Factory:owner/name/args	BorosEnergy	-
 Boromir, Warden of the Tower	Stack	Factory:owner/name/args	BorosEnergy	-
@@ -108,7 +107,6 @@ Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Chromatic Star	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
-Civic Wayfinder	TriggerManager	Factory:owner/name/args	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
@@ -199,7 +197,6 @@ Falkenrath Noble	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	ZoneService	Factory:owner/name/args	-	-
 Fanatic of the Harrowing	TriggerManager	Factory:owner/name/args	-	-
-Farhaven Elf	TriggerManager	Factory:owner/name/args	-	-
 Favored Hoplite	ReplacementBus	Factory:owner/name/args	-	-
 Favored Hoplite	TriggerManager	Factory:owner/name/args	-	-
 Fblthp, the Lost	TriggerManager	Factory:owner/name/args	SultaiMidrange	-

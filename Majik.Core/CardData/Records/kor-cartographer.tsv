@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Cartographer	hash	6155cfdd75b59a4c	
+Kor Cartographer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kor Scout 2/2
+Kor Cartographer	1	family:triggered(watched-event;When ~ enters^ you may search your library for a Plains card^ put it onto the battlefield tapped^ then shuffle.)	When this creature enters, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.

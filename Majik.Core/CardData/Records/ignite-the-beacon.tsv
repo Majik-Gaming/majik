@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ignite the Beacon	hash	4e06487fca1bf42a	
+Ignite the Beacon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Ignite the Beacon	1	family:spell-instruction(search-library;search your library for up to two planeswalker cards%2C reveal them%2C put them into your hand%2C then shuffle)	Search your library for up to two planeswalker cards, reveal them, put them into your hand, then shuffle.

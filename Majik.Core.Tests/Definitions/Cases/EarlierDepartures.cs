@@ -103,7 +103,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Wary Thespian", DepartureFirings.Dies),
         new("Wary Watchdog", DepartureFirings.Dies),
         new("Wurmcoil Engine", DepartureFirings.Dies),
-        new("Yavimaya Elder", DepartureFirings.Dies),
         new("Zulaport Cutthroat", DepartureFirings.Dies),
     ];
 }

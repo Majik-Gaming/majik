@@ -57,6 +57,7 @@ internal static class CountedSizeGame
         counts.Should().NotBeEmpty($"{name} counts something");
 
         using var game = new TestGame(new TestSeat(Deck: ScenarioKitDeck), new TestSeat(Deck: ScenarioKitDeck), playersGame: true);
+        OtherLines.SilenceOwnEvents(game);
         var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
         Table.Count();
         game.MoveOntoBattlefield(game.Alice, card);

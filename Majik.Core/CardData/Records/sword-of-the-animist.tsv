@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sword of the Animist	hash	df8240cdd7f6449f	
+Sword of the Animist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact — Equipment
+Sword of the Animist	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Sword of the Animist	2	family:triggered(watched-event;Whenever equipped creature attacks^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Sword of the Animist	3	family:equip({2})	Equip {2}

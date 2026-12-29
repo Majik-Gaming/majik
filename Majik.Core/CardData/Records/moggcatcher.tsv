@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moggcatcher	hash	1daa6c39b463617f	
+Moggcatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Mercenary 2/2
+Moggcatcher	1	family:simple-activation(search-library;{3}%2C {T}: Search your library for a Goblin permanent card%2C put it onto the battlefield%2C then shuffle.)	{3}, {T}: Search your library for a Goblin permanent card, put it onto the battlefield, then shuffle.

@@ -138,6 +138,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == SearchInstructionRow.Name)
+        {
+            yield return With(costs + effect.Replace("then shuffle", "then shuffle and draw a card", StringComparison.Ordinal));
+            yield return With(costs + (effect.Contains("onto the battlefield", StringComparison.Ordinal)
+                ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
+                : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
+        }
         else if (partition == SimpleInstructionRows.PutOwnedCommander)
         {
             yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)

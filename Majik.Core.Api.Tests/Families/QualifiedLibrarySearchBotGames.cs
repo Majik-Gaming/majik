@@ -1,0 +1,60 @@
+using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("both bots take the private search choice at a four-seat table")]
+public sealed class QualifiedLibrarySearchBotGames
+{
+    [Theory]
+    [InlineData("Borderland Ranger", "CCG", false, false)]
+    [InlineData("Borderland Ranger", "CCG", false, true)]
+    [InlineData("Call the Gatewatch", "CCW", false, false)]
+    [InlineData("Call the Gatewatch", "CCW", false, true)]
+    [InlineData("Captain Sisay", "", true, false)]
+    [InlineData("Captain Sisay", "", true, true)]
+    public async Task TheBotSearchesDuringAFourSeatGame(string name, string mana, bool activation, bool shipped)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
+        using var game = new TestGame(seat, seat, seat, seed: 71, dave: seat);
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped ? BotSeat.Create(player, "Default", 71, "heuristic") : new HeuristicBotAgent());
+        var you = game.Alice;
+        var source = game.Place(you, name, activation ? ZoneType.Battlefield : ZoneType.Hand);
+        if (source is Majik.Core.Cards.Permanent permanent) permanent.ClearSummoningSickness();
+        game.Place(you, "Jace Beleren", ZoneType.Library);
+        game.Place(you, "Isamaru, Hound of Konda", ZoneType.Library);
+        game.SetTurn(you, turn: 2);
+        game.AddMana(you, mana);
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        var revealed = game.Record<CardRevealedEvent>();
+
+        await game.ResolveAsync();
+        var result = await game.PlayOnAsync(you, turn: 2, lastTurn: 5).WaitAsync(HangGuard.Bound);
+
+        Assert.True(result.TurnsPlayed > 0);
+        Assert.Single(shuffles, e => e.Player == you);
+        Assert.Single(revealed, e => e.Player == you && e.From == ZoneType.Library && e.Viewers is null);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotDoesNotPayToSearchAnEmptyLibrary(bool shipped)
+    {
+        var empty = new TestSeat(Deck: []);
+        using var game = new TestGame(empty, empty, empty, dave: empty);
+        var you = game.Alice;
+        game.Place(you, "Planar Bridge");
+        game.SetTurn(you);
+        game.AddMana(you, "CCCCCCCC");
+        IPlayerAgent agent = shipped ? BotSeat.Create(you, "Default", 71, "heuristic") : new HeuristicBotAgent();
+        Assert.IsType<PriorityAction.PassAction>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+    }
+}

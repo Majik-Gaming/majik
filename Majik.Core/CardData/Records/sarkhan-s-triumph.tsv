@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sarkhan's Triumph	hash	6ef50f98b7b47d41	
+Sarkhan's Triumph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Sarkhan's Triumph	1	family:spell-instruction(search-library;search your library for a Dragon creature card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for a Dragon creature card, reveal it, put it into your hand, then shuffle.

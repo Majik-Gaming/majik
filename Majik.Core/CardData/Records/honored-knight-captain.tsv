@@ -1,0 +1,5 @@
+card	line	proved by	text
+Honored Knight-Captain	hash	794cdeace6f395b5	
+Honored Knight-Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Advisor Knight 1/1
+Honored Knight-Captain	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Human Soldier creature token.)	When this creature enters, create a 1/1 white Human Soldier creature token.
+Honored Knight-Captain	2	family:simple-activation(search-library;{4}{W}{W}%2C Sacrifice this creature: Search your library for an Equipment card%2C put it onto the battlefield%2C then shuffle.)	{4}{W}{W}, Sacrifice this creature: Search your library for an Equipment card, put it onto the battlefield, then shuffle.

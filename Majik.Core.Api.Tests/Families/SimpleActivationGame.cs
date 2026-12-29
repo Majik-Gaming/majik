@@ -319,6 +319,8 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private QualifiedLibrarySearchObserver? _search;
+    private IReadOnlyList<ICard> _searchWitnesses = [];
 
     // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
     internal int LifeGained => _printed.Counted is not { } counted ? _printed.Life
@@ -395,8 +397,15 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
         if (_printed.SharedInstruction is { } instruction)
+        {
+            if (QualifiedLibrarySearchObserver.Reads(instruction.Words))
+            {
+                _search = new QualifiedLibrarySearchObserver(instruction.Words);
+                _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
+            }
             _instructionTarget = instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+        }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -616,6 +625,7 @@ internal sealed partial class SimpleActivationGame
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
+        if (_activated) QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
         _sourceZone = _source.Zone;
         if (_taps.Length > 0 && _activated)
         {
@@ -697,6 +707,7 @@ internal sealed partial class SimpleActivationGame
             after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
+                    + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
                     - (yours && _held is not null ? 1 : 0),
                 $"the hand of {seat.Name}");
         }
@@ -804,6 +815,12 @@ internal sealed partial class SimpleActivationGame
         {
             var yours = ReferenceEquals(seat, _you);
             var before = _libraries[seat];
+            if (yours && _search is not null)
+            {
+                seat.Zones.Library.GetCards().Select(card => card.InstanceId)
+                    .Should().BeEquivalentTo(before.Except(_searchWitnesses).Select(card => card.InstanceId), _line);
+                continue;
+            }
             var scried = yours && _printed.Scry > 0 ? Math.Min(seen ?? _printed.Scry, before.Length) : 0;
             var surveilled = yours && _printed.Surveil > 0 ? Math.Min(seen ?? _printed.Surveil, before.Length) : 0;
             var milled = yours || _printed.EachPlayerMills ? Math.Min(_printed.Mill, before.Length) : 0;

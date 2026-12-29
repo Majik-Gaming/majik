@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ulvenwald Hydra	hash	466045adbbcaa283	
+Ulvenwald Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Hydra */*
+Ulvenwald Hydra	1	family:combat-keyword(reach)	Reach
+Ulvenwald Hydra	2	family:counted-size(each the number of lands you control)	Ulvenwald Hydra's power and toughness are each equal to the number of lands you control.
+Ulvenwald Hydra	3	family:triggered(watched-event;When ~ enters^ you may search your library for a land card^ put it onto the battlefield tapped^ then shuffle.)	When this creature enters, you may search your library for a land card, put it onto the battlefield tapped, then shuffle.

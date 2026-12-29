@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	search-library	Baseline	passed	SimpleActivationProofTests.Search_Baseline	-
+simple-activation	search-library	ControlChange	passed	SimpleActivationProofTests.Search_ControlChange	-
+simple-activation	search-library	LastKnownInformation	passed	SimpleActivationProofTests.Search_SourceChanges	-
+simple-activation	search-library	ThreeSeats	passed	SimpleActivationProofTests.Search_ThreeSeats	-
+simple-activation	search-library	Replacement	passed	QualifiedLibrarySearchGames.PlanarBridgeShufflesAfterTheMoveEvenWhenTheMoveIsReplaced	-
+simple-activation	search-library	Copy	passed	SimpleActivationProofTests.Search_Copy	-

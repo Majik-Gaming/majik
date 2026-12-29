@@ -156,7 +156,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         OpponentCastTargetingYou,
-        EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
+        EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, Unmeasured,
     }
 
@@ -216,8 +216,12 @@ public sealed class TriggeredMayInventoryTests
         const string optionalSearch = " enters, you may ";
         if (line.StartsWith("When this", StringComparison.Ordinal)
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
-            && QualifiedSearchWords.Read(line[(search + optionalSearch.Length)..].TrimEnd('.')) is not null)
+            && (QualifiedSearchWords.Read(line[(search + optionalSearch.Length)..].TrimEnd('.')) is not null
+                || QualifiedLibrarySearchObserver.Reads(line[(search + optionalSearch.Length)..])))
             return Drive.Cast;
+        const string equippedSearch = "Whenever equipped creature attacks, you may ";
+        if (line.StartsWith(equippedSearch, StringComparison.Ordinal)
+            && QualifiedLibrarySearchObserver.Reads(line[equippedSearch.Length..])) return Drive.EquippedAttack;
         if (line.StartsWith(selfEntry, StringComparison.Ordinal)
             && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
@@ -413,11 +417,13 @@ public sealed class TriggeredMayInventoryTests
                 if (card is Creature) t.Attack.Add(card.InstanceId);
                 t.Attack.Add(bears.InstanceId);
                 break;
+            case Drive.EquippedAttack:
             case Drive.EquippedHit:
                 ((Permanent)bears).ClearSummoningSickness();
                 t.Attack.Add(bears.InstanceId);
                 t.PreferTargets.Add(bears.InstanceId);
-                t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
+                if (drive == Drive.EquippedHit)
+                    t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
                 var equip = ((Permanent)card).Abilities.OfType<EquipActivatedAbility>().Single();
                 steps.Add(() => new ActivateAbilityCommand(card.InstanceId, equip.Id));
                 break;

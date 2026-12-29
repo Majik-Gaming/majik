@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wirewood Herald	hash	8a8bb9865949dea1	
+Wirewood Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf 1/1
+Wirewood Herald	1	family:triggered(watched-event;When ~ dies^ you may search your library for an Elf card^ reveal that card^ put it into your hand^ then shuffle.)	When this creature dies, you may search your library for an Elf card, reveal that card, put it into your hand, then shuffle.

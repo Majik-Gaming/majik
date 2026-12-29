@@ -1,0 +1,4 @@
+card	line	proved by	text
+Call the Gatewatch	hash	503891155cfd78cd	
+Call the Gatewatch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Call the Gatewatch	1	family:spell-instruction(search-library;search your library for a planeswalker card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for a planeswalker card, reveal it, put it into your hand, then shuffle.
