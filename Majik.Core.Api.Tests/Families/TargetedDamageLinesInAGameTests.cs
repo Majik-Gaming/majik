@@ -9,6 +9,7 @@ using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -278,7 +279,10 @@ public sealed class TargetedDamageLinesInAGameTests
         LineText.IsA(row, "Instant").Should().Be(instant);
         var canTargetPlaneswalker = PrintedLines.Of(row).Any(line =>
             line.Text.Contains("damage to target creature or planeswalker", StringComparison.Ordinal));
-        var expectedTarget = canTargetPlaneswalker ? TargetSpec.CreatureOrPlaneswalker() : TargetSpec.CreaturePermanent;
+        var expectedTarget = canTargetPlaneswalker
+            ? new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)),
+                1, 1, TargetRules.None) { Description = "target creature or planeswalker" }
+            : TargetSpec.CreaturePermanent;
 
         foreach (var threeSeats in new[] { false, true })
         {
