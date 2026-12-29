@@ -1,0 +1,5 @@
+card	line	proved by	text
+Renegade Krasis	hash	3ff8656e10d74ff0	
+Renegade Krasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Beast Mutant 3/2
+Renegade Krasis	1	family:evolve(1)	Evolve
+Renegade Krasis	2	family:triggered(watched-event;Whenever ~ evolves^ put a +1/+1 counter on each other creature you control with a +1/+1 counter on it.)	Whenever this creature evolves, put a +1/+1 counter on each other creature you control with a +1/+1 counter on it.

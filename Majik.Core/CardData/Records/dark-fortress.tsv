@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dark Fortress	hash	e98bbd270015e8d7	
+Dark Fortress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dark Fortress	1	family:tap-for-mana(C)	{T}: Add {C}.
+Dark Fortress	2	family:recent-entry-mana({T}: Add {B} or {R}. Activate only if this land entered this turn or if you control a basic land.)	{T}: Add {B} or {R}. Activate only if this land entered this turn or if you control a basic land.

@@ -84,6 +84,7 @@ public sealed class BotPolicyDispatchGuardTests
             .. CoreBotPolicies.ActivationCheckList.Engine, .. ClientBotPolicies.ActivationCheckList.Client,
             .. CoreBotPolicies.XChoiceList.Engine, .. ClientBotPolicies.XChoiceList.Client,
             .. CoreBotPolicies.FutureCastValueList.Engine, .. ClientBotPolicies.FutureCastValueList.Client,
+            .. CoreBotPolicies.CastSetupList.Engine, .. ClientBotPolicies.CastSetupList.Client,
         ];
         Assert.Equal(PolicyTypes().Select(type => type.FullName).Order(),
             registered.Select(rule => rule.GetType().FullName).Distinct().Order());

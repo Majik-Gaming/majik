@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// counter+scry sorcery-speed activated ability) are layered on top here — the
 /// JSON <see cref="AbilityDefinition"/> schema expresses neither a
 /// counter-count-gated multi-keyword grant nor a printed-word tap-as-cost, so
-/// they live in the factory (same posture as <see cref="PeltCollectorFactory"/>
+/// they live in the factory (same posture as the original Pelt Collector factory
 /// whose counter-threshold keyword static this cribs directly).
 ///
 /// ## Implemented (v1)

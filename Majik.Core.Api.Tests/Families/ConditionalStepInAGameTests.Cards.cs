@@ -17,8 +17,10 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class ConditionalStepInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
-        new ConditionalStepInAGameTests().AnActivationChecksTheBattlefieldAfterItsSourceWasSacrificed(name));
+    public static IPlaysLine LineGame => new CardLineGame((name, lines) =>
+        lines.Any(line => line.Text.Contains(" counters on creatures this way, ", StringComparison.Ordinal))
+            ? ActivatedCounterFollowUpInAGameTests.Plays(name)
+            : new ConditionalStepInAGameTests().AnActivationChecksTheBattlefieldAfterItsSourceWasSacrificed(name));
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

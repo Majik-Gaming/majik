@@ -261,6 +261,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" with flying", ObjectFilter.HasKeyword("flying")),
         (" with toxic", ObjectFilter.HasKeyword("toxic")),
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
+        (" " + EntryHistoryPhrase.ShortRelativeClause, EntryHistoryPhrase.Short),
+        (" " + EntryHistoryPhrase.LongRelativeClause, EntryHistoryPhrase.Long),
         (" blocking this creature", new ObjectFilter.BlocksSource()),
         (" " + ControllerPhrase.Different, ObjectFilter.OpponentControls),
         (" " + ControllerPhrase.Yours, ObjectFilter.YouControl),
