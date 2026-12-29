@@ -31,7 +31,7 @@ public sealed class QualifiedLibrarySearchGames
     public async Task OptionalBasicSearchAsksBeforeOpeningTheLibrary(string name, int seats, bool accepts, bool hasBasics, bool finds)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var result = DefinitionGenerator.GenerateReplacing(row, typeof(QualifiedLibrarySearchGames));
+        var result = DefinitionGenerator.GenerateReplacing(row);
         result.Refusals.Should().BeEmpty();
         var seat = new TestSeat(Deck: ["Grizzly Bears"]);
         var extra = seats == 4 ? seat : null;

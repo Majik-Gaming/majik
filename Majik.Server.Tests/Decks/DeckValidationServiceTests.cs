@@ -29,14 +29,15 @@ public class DeckValidationServiceTests
         public void SetImplemented(string name, bool value) =>
             throw new NotImplementedException();
 
-        public void Add(string name, string typeLine, bool implemented = true)
+        public void Add(string name, string typeLine, bool implemented = true,
+            string manaCost = "", string? power = null, string? toughness = null)
         {
             Cards[name] = new CardEntity
             {
                 Legalities = new Dictionary<string, string> { ["modern"] = "legal" },
                 Name = name,
                 ScryfallId = Guid.NewGuid().ToString(),
-                ManaCost = "",
+                ManaCost = manaCost, Power = power, Toughness = toughness,
                 TypeLine = typeLine,
                 Set = "TST",
                 CollectorNumber = "1",
@@ -66,8 +67,8 @@ public class DeckValidationServiceTests
         r.Add("Forest", "Basic Land — Forest");
         r.Add("Mountain", "Basic Land — Mountain");
         r.Add("Lightning Bolt", "Instant");
-        r.Add("Grizzly Bears", "Creature — Bear");
-        r.Add("Hill Giant", "Creature — Giant");
+        r.Add("Grizzly Bears", "Creature — Bear", manaCost: "{1}{G}", power: "2", toughness: "2");
+        r.Add("Hill Giant", "Creature — Giant", manaCost: "{3}{R}", power: "3", toughness: "3");
         return r;
     }
 

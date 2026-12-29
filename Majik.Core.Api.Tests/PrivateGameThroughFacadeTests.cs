@@ -115,7 +115,7 @@ public sealed class PrivateGameThroughFacadeTests
         {
             duringBuild = DeterministicIdScope.Current;
             var setup = FacadeSeats.Table(2);
-            sideboard = new Land("Mountain");
+            sideboard = new Land("Registry Mountain");
             return setup with
             {
                 Seats = [setup.Seats[0] with { Sideboard = [sideboard] }, setup.Seats[1]],

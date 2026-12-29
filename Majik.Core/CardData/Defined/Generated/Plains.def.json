@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Plains", "name": "Plains",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Plains"], "supertypes": ["Basic"]
+  }}]}
+}

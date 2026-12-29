@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Island", "name": "Island",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Island"], "supertypes": ["Basic"]
+  }}]}
+}

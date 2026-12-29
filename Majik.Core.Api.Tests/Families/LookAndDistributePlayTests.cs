@@ -30,7 +30,7 @@ public sealed class LookAndDistributePlayTests
         var player = game.Alice;
         var found = player.Zones.Library.CardsView.ToArray();
         var definition = DefinitionGenerator.GenerateReplacing(
-            EmbeddedCardRepository.Shared.GetByName("Expressive Iteration")!, typeof(LookAndDistributePlayTests));
+            EmbeddedCardRepository.Shared.GetByName("Expressive Iteration")!);
         definition.Card.Should().NotBeNull();
         var spell = game.Place(player, DefinitionBuild.Build(definition.Card!.Definition, player), ZoneType.Hand);
         game.Script(player).QueueLibraryPick(options => options[2]);

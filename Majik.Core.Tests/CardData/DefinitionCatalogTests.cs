@@ -15,7 +15,6 @@ public sealed class DefinitionCatalogTests
     [Theory]
     [InlineData("Walking Ballista", "compiled class")]
     [InlineData("Assaultron Invader", "alias")]
-    [InlineData("Wastes", "inline fallback")]
     public void OtherCompiledRegistrationsAlsoReserveNames(string name, string origin)
     {
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
@@ -27,7 +26,7 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void LegacyJsonRegistrationsAlsoReserveNames()
     {
-        var name = NamedCardFactory.GeneratedJsonCardNames.First(name => !ImplementedCardNames.InlineFallbackNames.Contains(name));
+        var name = NamedCardFactory.GeneratedJsonCardNames.First();
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
         Assert.Contains(name, error.Message);
         Assert.Contains("legacy JSON", error.Message);
@@ -35,15 +34,17 @@ public sealed class DefinitionCatalogTests
     }
 
     [Fact]
-    public void ClassKeyCollisionsIgnoreCase()
+    public void PackedKeysAndCompiledTypeNamesAreIndependent()
     {
         const string other = "Second Card";
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory"))));
-        Assert.Contains("WalkingBallistaFactory", error.Message);
+        var catalog = NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory")));
+        Assert.Equal(other, catalog.Find(other)!.Name);
+
+        var error = Assert.Throws<FormatException>(() =>
+            Pack(Card(other, "walkingballistafactory"), Card("Third Card", "WalkingBallistaFactory")));
+        Assert.Contains("class key", error.Message);
         Assert.Contains(other, error.Message);
-        Assert.Contains("Class key", error.Message);
-        Assert.Contains(Resource, error.Message);
+        Assert.Contains("Third Card", error.Message);
     }
 
     [Fact]

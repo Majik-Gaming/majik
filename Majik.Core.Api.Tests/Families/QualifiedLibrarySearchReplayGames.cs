@@ -72,6 +72,8 @@ public sealed partial class QualifiedSearchBoundaryTests
     [Theory]
     [InlineData(2, "hand")]
     [InlineData(4, "hand")]
+    [InlineData(2, "artifact")]
+    [InlineData(4, "artifact")]
     [InlineData(2, "top")]
     [InlineData(4, "top")]
     [InlineData(2, "split")]
@@ -83,6 +85,7 @@ public sealed partial class QualifiedSearchBoundaryTests
         {
             "top" => ("Mystical Tutor", "Opt", "Lightning Bolt", "Island", 1),
             "split" => ("Cultivate", "Wastes", "Forest", "Forest", 3),
+            "artifact" => ("Fabricate", "Sphere of the Suns", "Mind Stone", "Island", 3),
             _ => ("Call the Gatewatch", "Jace Beleren", "Garruk Wildspeaker", "Plains", 3),
         };
         var saveAt = destination == "split" ? 2 : 1;

@@ -126,6 +126,8 @@ public sealed partial class QualifiedSearchBoundaryTests
 
     [Theory]
     [InlineData(Kirk, 1, true)]
+    [InlineData("Fabricate", 1, true)]
+    [InlineData("Fabricate", 1, false)]
     [InlineData("Mystical Tutor", 1, true)]
     [InlineData("Mystical Tutor", 1, false)]
     [InlineData("Cultivate", 1, true)]
@@ -135,7 +137,7 @@ public sealed partial class QualifiedSearchBoundaryTests
     public async Task ADepartureDuringAPickOnlyStopsTheDepartingPlayersSearch(string name, int afterPick, bool casterLeaves)
     {
         var library = name == Kirk ? new[] { "Forest", "Plains" }
-            : Enumerable.Repeat(name == "Cultivate" ? "Forest" : "Opt", 12).ToArray();
+            : Enumerable.Repeat(name switch { "Cultivate" => "Forest", "Fabricate" => "Sphere of the Suns", _ => "Opt" }, 12).ToArray();
         var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Plains", "Island", "Forest", "Forest"],
             Graveyard: [Enterprise], Library: library), new Seat(), new Seat(), new Seat());
         using var live = table.Facade;

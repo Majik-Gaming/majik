@@ -44,7 +44,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Boseiju, Who Endures: an opponent controls (as you control)"] = "the restriction is on the target request: AListedRestrictionIsApplied",
         ["Boseiju, Who Endures: an opponent controls (as you don't control)"] = "as above",
         ["Lavaclaw Reaches: without \"until end of turn\""] = "the quoted pump always ends at cleanup (PtEffects.AnimatedPump, CR 514.2), with the animation that gave it",
-        ["Wastes: without \"{T}: Add {C}.\""] = "the mana ability of Wastes is given with its name",
         ["Temple of the Dragon Queen: hand (as graveyard)"] = "as below",
         ["Temple of the Dragon Queen: hand (as library)"] = "as below",
         ["Temple of the Dragon Queen: enters (as dies)"] = "as below",
