@@ -23,7 +23,7 @@ public sealed class LandDefinitionFormsInAGameTests
     public void Generator_WritesTheSharedForm(string name, string family, Type form)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var generated = DefinitionGenerator.GenerateReplacing(row, typeof(LandDefinitionFormsInAGameTests));
+        var generated = DefinitionGenerator.GenerateReplacing(row);
         generated.Card.Should().NotBeNull(string.Join(", ", generated.Refusals));
         var ability = generated.Card!.Lines.Single(line => line.Reading.Family == family).Abilities.Single();
         ability.GetType().Should().BeAssignableTo(form);
