@@ -443,10 +443,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (FrameOf(bare, card) is not { } frame || printed.IsModal != (frame.Effect is EffectDef.Modal)
             || ProofOf(frame) is not { } proof || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        // A newly recognized join does not take a proved line from a legacy factory.
-        if (frame.Effect is EffectDef.Instructions joined && ImplementedCardNames.HasRealFactory(card.Name)
-            && NamedCardFactory.DeclaredDefinitionOf(card.Name) is null && !JoinedRow.WasJoinable(joined)
-            && CardRecords.UnprovedOf(card.Name) is null) return null;
         if (proof.CreatureOnly && !LineText.CanBeCreature(card)) return null;
         if (frame.When is TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true }
             && !TypeLineParser.Parse(card.TypeLine).Subtypes.Contains(CardSubtype.Aura)) return null;

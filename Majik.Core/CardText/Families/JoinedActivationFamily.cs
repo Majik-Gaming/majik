@@ -31,11 +31,13 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
     }
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => Older;
-    private protected override bool Leaves(CardEntity card, string line)
+    // The older readers are asked only about a line this family reads: most lines with a join are neither's.
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
+        if (base.ReadPrintedLine(printed, card, text) is not { } reading) return null;
         foreach (var writer in Older)
-            if (((WholeLineFamily)writer).Read(card, line) is not null) return true;
-        return false;
+            if (((WholeLineFamily)writer).Read(card, printed) is not null) return null;
+        return reading;
     }
 
     private protected override bool CouldWriteFrame(ActivatedAbilityDef frame) => frame.Effect is EffectDef.Instructions;

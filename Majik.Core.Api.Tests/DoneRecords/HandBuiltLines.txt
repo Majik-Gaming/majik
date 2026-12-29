@@ -250,7 +250,6 @@ Veteran Explorer: line 1
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
 Vivien's Stampede: line 2
-Voldaren Epicure: line 1
 Vorinclex, Monstrous Raider: line 2
 Vorinclex, Monstrous Raider: line 3
 Walking Ballista: line 2

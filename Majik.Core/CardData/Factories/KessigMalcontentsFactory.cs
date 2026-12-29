@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   as the damage source, so a future lifelink / "whenever a source you
 ///   control deals damage" grant won't observe it. Same primitive-level
 ///   posture as <see cref="ViashinoPyromancerFactory"/> /
-///   <see cref="VoldarenEpicureFactory"/>.
+///   Voldaren Epicure.
 /// </summary>
 [CardName("Kessig Malcontents")]
 public static class KessigMalcontentsFactory
