@@ -48,21 +48,26 @@ public sealed class EchoReplayInAGameTests
             facade => facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         var restored = await Next(replayPrompts);
         while (replayPrompts.Reader.TryRead(out var later)) restored = later;
-        Assert.Equal(waiting.YesNoView?.Question, restored.YesNoView?.Question);
-        Assert.Equal(waiting.ManaPayment?.RemainingCost, restored.ManaPayment?.RemainingCost);
-        Assert.Equal(waiting.PlayerId, restored.PlayerId);
+        AssertSameOffer(waiting, restored);
         if (leavingSeat >= 0)
         {
-            await live.ConcedeAsync(live.Seats[leavingSeat].Id).WaitAsync(HangGuard.Bound);
-            await replay.ConcedeAsync(replay.Seats[leavingSeat].Id).WaitAsync(HangGuard.Bound);
+            var payer = waiting.PlayerId;
+            var liveAfter = leavingSeat == 2 && choosingMana
+                ? await ConcedeWithPaymentHeldAsync(live, leavingSeat, livePrompts.Reader)
+                : await LiveTable.ConcedeAndReadPromptAsync(live, live.Seats[leavingSeat].Id, livePrompts.Reader);
+            var replayAfter = await LiveTable.ConcedeAndReadPromptAsync(replay, replay.Seats[leavingSeat].Id, replayPrompts.Reader);
             Assert.True(replay.Seats[leavingSeat].HasLost);
             if (leavingSeat == 0)
             {
-                Assert.False(replay.RemoteAgentOf(restored.PlayerId).HasPending);
+                Assert.False(replay.RemoteAgentOf(payer).HasPending);
                 Assert.Empty(replay.Alice.Zones.Battlefield.CardsView);
                 Assert.Equal(Fingerprint(live), Fingerprint(replay));
                 return;
             }
+            AssertSameOffer(waiting, liveAfter);
+            AssertSameOffer(waiting, replayAfter);
+            waiting = liveAfter;
+            restored = replayAfter;
         }
         GameCommand answer = choosingMana ? new ChooseManaCommand([]) : new ChooseYesNoCommand(false);
         await live.SubmitAsync(answer with { PlayerId = waiting.PlayerId });
@@ -72,6 +77,46 @@ public sealed class EchoReplayInAGameTests
         var destination = choosingMana ? replay.Alice.Zones.Battlefield.CardsView : replay.Alice.Zones.Graveyard.CardsView;
         Assert.Contains(destination, card => card.Name == "Mogg War Marshal");
         Assert.Equal(Fingerprint(live), Fingerprint(replay));
+    }
+
+    private static async Task<PromptDto> ConcedeWithPaymentHeldAsync(
+        GameFacade game, int leavingSeat, ChannelReader<PromptDto> prompts)
+    {
+        var payer = game.RemoteAgentOf(game.Alice.Id);
+        var leaving = game.Seats[leavingSeat];
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        payer.BeforePaymentPromptForTest = () =>
+        {
+            entered.TrySetResult();
+            if (!release.Wait(HangGuard.Bound))
+                throw new TimeoutException("The test did not release the replacement payment prompt.");
+        };
+
+        var next = LiveTable.ConcedeAndReadPromptAsync(game, leaving.Id, prompts);
+        try
+        {
+            Assert.Same(entered.Task, await Task.WhenAny(entered.Task, next).WaitAsync(HangGuard.Bound));
+            Assert.True(leaving.HasLost);
+            Assert.True(game.RemoteAgentOf(leaving.Id).IsClosed);
+            Assert.False(payer.HasPending);
+            Assert.False(next.IsCompleted);
+        }
+        finally
+        {
+            payer.BeforePaymentPromptForTest = null;
+            release.Set();
+            await next;
+        }
+        return await next;
+    }
+
+    private static void AssertSameOffer(PromptDto expected, PromptDto actual)
+    {
+        Assert.Equal(expected.PlayerId, actual.PlayerId);
+        Assert.Equal(expected.YesNoView?.Question, actual.YesNoView?.Question);
+        Assert.Equal(expected.ManaPayment?.TotalCost, actual.ManaPayment?.TotalCost);
+        Assert.Equal(expected.ManaPayment?.RemainingCost, actual.ManaPayment?.RemainingCost);
     }
 
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
