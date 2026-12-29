@@ -478,9 +478,18 @@ public sealed class PoolWideningCardsInAGameTests
     [InlineData(true)]
     public async Task VampiricTutor_ShufflesAnEmptyLibraryAndRequiresAFindingWhenPossible(bool hasCard)
     {
-        using var game = new TestGame();
+        using var game = new TestGame(alice: new(Deck: ["Forest"]));
+        if (!hasCard)
+        {
+            var opt = game.Place(game.Alice, "Opt", ZoneType.Hand);
+            game.AddMana(game.Alice, "U");
+            game.Script(game.Alice).QueueScryDecision(new Majik.Core.Keywords.ScryAction.ScryDecision([], game.Alice.Zones.Library.CardsView));
+            Assert.True(await game.CastAsync(game.Alice, opt));
+            await game.ResolveAsync();
+            game.Alice.Zones.Library.CardsView.Should().BeEmpty();
+        }
         var tutor = game.Place(game.Alice, "Vampiric Tutor", ZoneType.Hand);
-        var wanted = hasCard ? game.Place(game.Alice, "Forest", ZoneType.Library) : null;
+        var wanted = game.Alice.Zones.Library.CardsView.FirstOrDefault();
         var shuffles = game.Record<LibraryShuffledEvent>();
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();

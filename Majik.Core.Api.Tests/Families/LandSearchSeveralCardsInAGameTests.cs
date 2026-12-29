@@ -86,9 +86,15 @@ public sealed class LandSearchSeveralCardsInAGameTests
             return count > 1 ? sameName : null;
         });
         if (preventEntry)
+        {
             game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                 (move, _) => move.Card == wanted && move.ToZone == ZoneType.Battlefield,
-                (_, _) => null));
+                (move, _) => move with { ToZone = ZoneType.Exile }, tag: "Exile the entrant"));
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == wanted && move.ToZone == ZoneType.Battlefield,
+                (_, _) => null, tag: "Prevent entry"));
+            script.QueueReplacementOrder(1);
+        }
 
         var log = new List<string>();
         game.Services.EventBus.Subscribe<CardRevealedEvent>(e => log.Add(e.Card == wanted ? "reveal first" : "reveal second"));
