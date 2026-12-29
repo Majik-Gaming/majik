@@ -247,14 +247,13 @@ public class FactoryRoutingTests
 
     // -----------------------------------------------------------------------
     // Walking Ballista — enters with X +1/+1 counters (CR 614.1d / 202.3b).
-    // The prod routed build (NamedCardFactory.Create → WalkingBallistaFactory)
-    // then OverlayAdditiveBinders must register the variable-X ETB-counter
-    // replacement reading PendingCastX, so a cast Ballista enters with the
+    // The prod routed build (NamedCardFactory.Create) must leave the variable-X
+    // ETB-counter replacement registered, so a cast Ballista enters with the
     // chosen X counters instead of always 0/0.
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void WalkingBallista_RoutedThroughFactory_EntersWithXCounters()
+    public void WalkingBallista_Routed_EntersWithXCounters()
     {
         var deck = new List<ICard>
         {
@@ -281,7 +280,7 @@ public class FactoryRoutingTests
     }
 
     [Fact]
-    public void WalkingBallista_RoutedThroughFactory_ZeroX_EntersWithNoCounters()
+    public void WalkingBallista_Routed_ZeroX_EntersWithNoCounters()
     {
         var deck = new List<ICard>
         {

@@ -207,6 +207,8 @@ internal static class PaymentCharacteristicStability
             ObjectFilter.AnyOnTheBattlefield(var inner) => DepartureCanMatch(inner, you) || ReadsDepartingObjects(inner, you),
             ObjectFilter.YouControlTotalPowerAtLeast => DepartureCanMatch(ObjectFilter.Is(CardType.Creature), you, onlyYours: true),
             ObjectFilter.DevotionBelow devotion => departures!.Any(card => ContributesDevotion(card, you, devotion)),
+            // CR 601.2h. A departing card can add itself to the graveyard the filter counts.
+            ObjectFilter.GraveyardQuantity count => SelectorVaries(count.Condition.Cards, null, you),
             ObjectFilter.WithAttached or ObjectFilter.IsTheAttachedHost
                 or ObjectFilter.SourceIsAttached or ObjectFilter.SharesTypeWithHost => true,
             _ => false,

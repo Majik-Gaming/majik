@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -11,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Spells;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -266,24 +268,18 @@ public class HardenedScalesTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Retrofit_WalkingBallista_ActivatedPlusOne_BumpsByOne()
+    public async Task Retrofit_WalkingBallista_ActivatedPlusOne_BumpsByOne()
     {
-        var bus = new ReplacementBus();
-        var scales = HardenedScalesFactory.Create(_alice, bus);
-        PlaceOnBattlefield(scales, _alice);
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Hardened Scales");
+        game.Place(game.Alice, "Glorious Anthem"); // keeps the 0/0 alive until it has a counter
+        var ballista = (Permanent)game.Place(game.Alice, "Walking Ballista");
+        var putCounter = ballista.Abilities.OfType<ActivatedAbility>().First(a => a.Costs.OfType<ManaCostCost>().Any());
+        game.AddMana(game.Alice, "4");
 
-        var ballista = WalkingBallistaFactory.Create(_alice, bus);
-        ballista.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(ballista);
-        ballista.SetZone(ZoneType.Battlefield);
-
-        // Find the {4}: put-counter activated ability and execute its effect.
-        // (The other activated ability is the remove-counter ping stub.)
-        var putCounterAbility = ballista.Abilities
-            .OfType<ActivatedAbility>()
-            .First(a => a.Effects.Any(e => e.Description.Contains("+1/+1")));
-
-        foreach (var effect in putCounterAbility.Effects) effect.Execute();
+        (await game.ActivateAsync(game.Alice, putCounter)).Should().BeTrue();
+        await game.ResolveAsync();
 
         ballista.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2,
             "{4}: put counter places 1 + Hardened Scales bumps to 2");

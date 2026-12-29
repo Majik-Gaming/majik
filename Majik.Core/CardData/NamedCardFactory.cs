@@ -70,7 +70,8 @@ public static partial class NamedCardFactory
 
     static partial void ResolveDefinition(string name, ref CardDefinition? result, ref bool handled)
     {
-        result = Catalog.Find(name);
+        // CR 201.6: an alternate name has no effect on the game; the card it names is built.
+        result = Catalog.Find(name is null ? null! : CardNameAliases.Resolve(name));
         handled = true;
     }
 

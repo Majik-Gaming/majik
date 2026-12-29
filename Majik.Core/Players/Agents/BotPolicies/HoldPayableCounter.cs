@@ -1,5 +1,7 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Rules;
@@ -10,7 +12,8 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 
 /// <summary>Save a tax when no opponent's spell would be countered or worth making them spend mana on
 /// (CR 118.12a, 701.6a). A rider that is worth a card by itself, such as a draw, lets it be cast anyway. Scry and life
-/// are not: a payable tax with one of those waits too.</summary>
+/// are not: a payable tax with one of those waits too. A counter with storm asks for its price once more for each spell
+/// cast before it this turn (CR 702.40a).</summary>
 internal sealed class HoldPayableCounter() : CastHold(51, 36)
 {
     internal override bool Holds(ref CastHoldQuestion cast)
@@ -33,6 +36,7 @@ internal sealed class HoldPayableCounter() : CastHold(51, 36)
             x = AimedByXPolicy.FindX(game, cast.Card, definition, cast.Alternative, cast.Additional, null, _ => true);
             if (x is null) return true;
         }
+        var asked = TimesAsked(game, cast.Card);
         var chooser = new TargetChooser(caster, cast.Card, SourceIsSpell: true);
         var candidates = TargetEvaluator.Candidates(definition.TargetRequests[counter.Slot].Spec, game, chooser);
         foreach (var candidate in candidates)
@@ -43,6 +47,7 @@ internal sealed class HoldPayableCounter() : CastHold(51, 36)
             if (mana is null) return false;
             if (!CounterPaymentPolicy.KeepsFromCounter(spell, mana.CheapestTotal)) return false;
             if (mana.CheapestTotal == 0) continue;
+            if (asked > 1) mana = mana.AddGenericCost(mana.CheapestTotal * (asked - 1));
             var available = new ManaAvailability(PaymentContext.For(spell.Controller), static ability =>
                 ability.Source is Permanent { IsPresentOnBattlefield: true }
                 && (!ability.CostSacrificesOrDiscards || ability.CostSacrificesOnlyItsSource));
@@ -53,6 +58,15 @@ internal sealed class HoldPayableCounter() : CastHold(51, 36)
                 && mana.CheapestTotal > SpellManaValue.Of(cast.Card)) return false;
         }
         return true;
+    }
+
+    // The spell and its storm copies each ask their target's controller to pay.
+    private static int TimesAsked(Game.GameContext game, ICard card)
+    {
+        foreach (var ability in card.Abilities)
+            if (ability is TriggeredAbility { KeywordName: StormHelper.Keyword })
+                return 1 + (game.TurnState?.SpellsCastThisTurnByAnyone ?? 0);
+        return 1;
     }
 
     /// <summary>The payment of a counter that asks for one, first or alone among the spell's instructions.</summary>

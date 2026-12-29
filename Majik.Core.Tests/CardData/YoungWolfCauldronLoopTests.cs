@@ -32,7 +32,7 @@ public class YoungWolfCauldronLoopTests
         var effects = new Majik.Core.Effects.ContinuousEffectsService(bus);
         var zones = new Majik.Core.Services.ZoneService(bus);
 
-        var ballista = WalkingBallistaFactory.Create(alice);
+        var ballista = NamedCardFactory.Create("Walking Ballista", alice);
         alice.Zones.Graveyard.AddCard(ballista);
         ballista.SetZone(ZoneType.Graveyard);
 

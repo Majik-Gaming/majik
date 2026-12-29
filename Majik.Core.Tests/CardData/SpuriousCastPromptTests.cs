@@ -11,6 +11,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Majik.Core.Payments;
 
@@ -45,7 +46,8 @@ public class SpuriousCastPromptTests
     /// <summary>The EXACT prod cast-time resolver — same call
     /// <c>GameFacade.BuildSpellDefinitionResolver</c> wires into TurnDriver.</summary>
     private SpellDefinition? ProdResolve(string name, Player caster)
-        => new ScryfallCardFactory(_repo).LookupSpellDefinition(name, caster, raw => raw, stack: null);
+        => new ScryfallCardFactory(name == FixtureCardRepository.PermanentName ? new FixtureCardRepository() : _repo)
+            .LookupSpellDefinition(name, caster, raw => raw, stack: null);
 
     // -----------------------------------------------------------------------
     // Resolver layer — the prod binder must not synthesize a targeted spell
@@ -53,7 +55,7 @@ public class SpuriousCastPromptTests
     // -----------------------------------------------------------------------
 
     [Theory]
-    [InlineData("Walking Ballista")]       // base 0/0 artifact creature, ping ability
+    [InlineData(FixtureCardRepository.PermanentName)] // base 0/0 artifact creature, ping ability
     [InlineData("Agatha's Soul Cauldron")] // legendary artifact, NO ETB whatsoever
     public void Permanent_ProdResolver_ProducesNoTargetedSpellDefinition(string name)
     {
@@ -77,14 +79,15 @@ public class SpuriousCastPromptTests
     public void RealTargetedInstant_StillBindsWithTargets_NoRegression()
     {
         // Guard: the permanent skip must NOT break a legitimately-targeted
-        // instant. Flusterstorm's printed text IS its resolution effect.
+        // instant. An instant's printed text IS its resolution effect.
         var alice = new Player("Alice", 20);
 
-        var def = ProdResolve("Flusterstorm", alice);
+        var def = new ScryfallCardFactory(new FixtureCardRepository())
+            .LookupSpellDefinition(FixtureCardRepository.InstantName, alice, raw => raw, stack: null);
 
         def.Should().NotBeNull("an instant's oracle text is its resolution effect");
         def!.TargetRequests.Should().ContainSingle(
-            "Flusterstorm counters one target");
+            "it counters one target");
     }
 
     // -----------------------------------------------------------------------
@@ -95,27 +98,18 @@ public class SpuriousCastPromptTests
     [Fact]
     public async Task CastingWalkingBallista_PromptsOnlyForX_NeverForTargets()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var flow = new SpellCastFlow(stack, new ZoneService(bus), bus);
-        var alice = new Player("Alice", 20);
-        var bob = new Player("Bob", 20);
-
-        var card = new ScryfallCardFactory(_repo).Create("Walking Ballista", alice);
-        card.SetZone(ZoneType.Hand);
-        alice.Zones.Hand.AddCard(card);
-
-        var def = ProdResolve("Walking Ballista", alice)
-            ?? SpellDefinition.Vanilla(_ => System.Array.Empty<IEffect>());
-
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var card = game.Place(game.Alice, "Walking Ballista", ZoneType.Hand);
+        game.AddMana(game.Alice, "4");
         var agent = new NoTargetPromptAgent(xValue: 2);
-        var ctx = new GameContext(alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
+        game.SetAgent(game.Alice, agent);
 
         // Must NOT throw — the only prompts allowed are X (it's an {X}{X} cast)
         // and mana. A target/mode prompt would throw inside the agent.
-        await flow.CastAsync(alice, card, def, agent, ctx);
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
 
-        stack.Count.Should().Be(1, "the Ballista spell is on the stack");
+        game.Context().Stack!.Count.Should().Be(1, "the Ballista spell is on the stack");
         agent.TargetPromptCount.Should().Be(0, "no target prompt may fire when casting a permanent");
         agent.ModePromptCount.Should().Be(0, "no mode prompt may fire when casting a permanent");
         agent.ChoosePromptCount.Should().Be(0, "no destination/choice prompt may fire when casting a permanent");

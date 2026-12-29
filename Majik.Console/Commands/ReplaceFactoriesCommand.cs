@@ -80,13 +80,21 @@ public static partial class ReplaceFactoriesCommand
 
     public static Task<int> RunAsync(string[] args) => Task.FromResult(Run(args, System.Console.Out));
 
-    /// <summary>Every name a factory class of the engine registers, by its compiled <c>[CardName]</c>.</summary>
+    /// <summary>Every card a factory class of the engine registers, by its compiled <c>[CardName]</c>.</summary>
     internal static IReadOnlyList<HandWrittenCard> HandWritten() =>
         [.. GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
-            .SelectMany(t => t.GetCustomAttributes<CardNameAttribute>(false)
-                .Select(a => new HandWrittenCard(a.Name, t.Name, null, t)))
+            .SelectMany(CardsOf)
             .OrderBy(c => c.Card, StringComparer.Ordinal)];
+
+    // An alternate name is no card of its own (CR 201.6). A factory that also registers the card it names is one
+    // card, whose definition serves both names.
+    private static IEnumerable<HandWrittenCard> CardsOf(Type factory)
+    {
+        var names = factory.GetCustomAttributes<CardNameAttribute>(false).Select(a => a.Name).ToArray();
+        return names.Where(name => !CardNameAliases.HasAlias(name) || !names.Contains(CardNameAliases.Resolve(name)))
+            .Select(name => new HandWrittenCard(name, factory.Name, null, factory));
+    }
 
     /// <summary>Each card with every reason it cannot be replaced today; none when it can.</summary>
     /// <param name="claims">The family claims, or null to leave the claims unchecked: many proofs play a card only

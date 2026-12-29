@@ -12,8 +12,15 @@ public sealed class DefinitionCatalogTests
     private const string Second = "Expansion // Explosion";
     private const string Resource = "catalog-test.definitions.pack";
 
+    // Whichever hand-written card comes first: their number only falls, so none is named here.
+    private static (string Name, string Factory) HandWrittenCard => GeneratedCardInventory.HandWrittenTypes
+        .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
+        .OrderBy(t => t.Name, StringComparer.Ordinal)
+        .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>()
+            .Select(a => (a.Name, t.Name)))
+        .First();
+
     [Theory]
-    [InlineData("Walking Ballista", "compiled class")]
     [InlineData("Assaultron Invader", "alias")]
     [InlineData("Wastes", "inline fallback")]
     public void OtherCompiledRegistrationsAlsoReserveNames(string name, string origin)
@@ -21,6 +28,16 @@ public sealed class DefinitionCatalogTests
         var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
         Assert.Contains(name, error.Message);
         Assert.Contains(origin, error.Message);
+        Assert.Contains(Resource, error.Message);
+    }
+
+    [Fact]
+    public void CompiledClassesAlsoReserveNames()
+    {
+        var name = HandWrittenCard.Name;
+        var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
+        Assert.Contains(name, error.Message);
+        Assert.Contains("compiled class", error.Message);
         Assert.Contains(Resource, error.Message);
     }
 
@@ -39,8 +56,8 @@ public sealed class DefinitionCatalogTests
     {
         const string other = "Second Card";
         var error = Assert.Throws<InvalidOperationException>(() =>
-            NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory"))));
-        Assert.Contains("WalkingBallistaFactory", error.Message);
+            NamedCardFactory.WithPack(Pack(Card(other, HandWrittenCard.Factory.ToLowerInvariant()))));
+        Assert.Contains(HandWrittenCard.Factory, error.Message);
         Assert.Contains(other, error.Message);
         Assert.Contains("Class key", error.Message);
         Assert.Contains(Resource, error.Message);

@@ -310,7 +310,7 @@ public sealed class FactoryPowerToughnessInAGameTests
         source.IsTapped.Should().BeTrue();
         fetched.Zone.Should().Be(ZoneType.Battlefield);
         fetched.IsTapped.Should().BeTrue();
-        shuffles.Should().ContainSingle(e => e.Player == t.Alice && e.Reason == "elvish-reclaimer");
+        shuffles.Should().ContainSingle(e => e.Player == t.Alice && e.Reason == "search:Elvish Reclaimer");
         t.Alice.LifeTotal.Should().Be(20);
     }
 
