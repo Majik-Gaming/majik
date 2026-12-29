@@ -26,6 +26,10 @@ internal sealed class DamageRow : TriggerInstructionRow
     private const string XDamage = SourceDamagePhrase.AnnouncedX + SourceDamagePhrase.To;
 
     internal override string Id => "damage";
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect)
+        && effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed } damage
+        && (damage.Players == DamagedPlayers.You || damage.Recipient is Affected.Target);
 
     internal override TriggerOffer Needs(EffectDef effect)
     {

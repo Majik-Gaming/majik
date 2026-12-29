@@ -36,6 +36,15 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     private const string GroupPump = "Klingons and Warriors you control get +2/+2 until end of turn";
     private const string DrawThenPump = "draw a card, then " + GroupPump;
+    internal static bool OnlyController(string words) => words is
+        "you draw a card and you lose 1 life" or "you draw a card and lose 1 life"
+        or "draw two cards, then you lose 2 life" or "you lose 1 life and draw a card"
+        or "scry 2, then draw a card" or "draw a card, then discard a card"
+        or "draw two cards, then discard three cards" or "discard a card, then draw two cards";
+    private static readonly string[] SeatChanges =
+        ["target player loses 1 life and you gain 1 life", "target opponent loses 2 life and you gain 2 life",
+            "~ deals 1 damage to you and you draw a card", "~ deals 1 damage to each opponent and you gain 1 life",
+            "target opponent draws a card and you draw three cards"];
 
     private static readonly Dictionary<string, Change> Steps = new(StringComparer.Ordinal)
     {
@@ -68,7 +77,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
         if (at is PlayerDrawsEventGame
             && (Wordings.TryGetValue(words, out var change) && change.Draws > 0
-                || Steps.TryGetValue(words, out var step) && step.Draws > 0))
+                || Steps.TryGetValue(words, out var step) && step.Draws > 0
+                || SeatChanges.Contains(words) && words.Contains(" draw", StringComparison.Ordinal)))
             return PlayerDrawsEventGame.DrawAgain(head);
         return at is WatchedEntryEventGame && words.Contains(" creature token", StringComparison.Ordinal)
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
@@ -90,12 +100,20 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string GoadOne = "goad up to one target creature you don't control";
     private const string GoadThenPhase = GoadOne + " and " + Counter + ". This creature phases out";
 
-    internal override IReadOnlyList<string> Words => [DrawThenPhase, LifeAndPhase, GoadThenPhase, .. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
+    internal override IReadOnlyList<string> Words => [DrawThenPhase, LifeAndPhase, GoadThenPhase, .. Wordings.Keys, .. Steps.Keys,
+        .. SeatChanges, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (SeatChanges.Contains(words))
+        {
+            var seatChanges = JoinedInstructionObservation.Read(words)!;
+            if (seatChanges.TargetsPlayer)
+                for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
+            return;
+        }
         if (words is DrawThenPhase or LifeAndPhase or GoadThenPhase)
         {
             _phasing.Arrange(game, you, source, head, words == LifeAndPhase ? PhaseOutInstructionGame.Optional : PhaseOutInstructionGame.Self);
@@ -129,6 +147,22 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (SeatChanges.Contains(words))
+        {
+            var expected = JoinedInstructionObservation.Read(words)!;
+            var foe = InstructionGame.Opponent(game, you);
+            var seats = Snapshot.Of(game);
+            return times =>
+            {
+                for (var seat = 0; seat < game.Players.Count; seat++)
+                {
+                    var player = game.Players[seat];
+                    var delta = expected.SeatDelta(game, you, player, foe);
+                    Assert.Equal(seats[seat].Life + times * delta.Life, player.LifeTotal);
+                    Assert.Equal(seats[seat].Hand.Count + times * delta.Draws, player.Zones.Hand.Count);
+                }
+            };
+        }
         if (words is DrawThenPhase or LifeAndPhase or GoadThenPhase)
         {
             var phased = _phasing.Watch(game, you, source, words == LifeAndPhase ? PhaseOutInstructionGame.Optional : PhaseOutInstructionGame.Self);

@@ -198,6 +198,12 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// earlier step did, and a game joins it.</summary>
     internal virtual bool Joins(EffectDef effect) => OrderedSteps.Independent(effect);
 
+    /// <summary>Hosts with games for this row as an independent step. This does not expose a new standalone line.</summary>
+    internal virtual InstructionHost JoinedHosts => 0;
+    internal virtual bool MatchesJoined(EffectDef effect) => Matches(effect) && Joins(effect);
+    internal virtual bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Takes(effect, targets);
+    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => null;
+
     /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
 

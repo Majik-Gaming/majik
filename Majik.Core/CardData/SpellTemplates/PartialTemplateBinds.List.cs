@@ -806,7 +806,6 @@ public static partial class PartialTemplateBinds
         @"Homestead Courage",
         @"Homing Lightning",
         @"Honor's Reward",
-        @"Hornswoggle",
         @"Horobi's Whisper",
         @"Horrific Assault",
         @"Horrifying Revelation",

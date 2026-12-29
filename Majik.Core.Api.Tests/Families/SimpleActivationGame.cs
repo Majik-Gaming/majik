@@ -104,7 +104,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^Sacrifice (?<article>a|an|another) (?<noun>.+)$")]
     private static partial Regex SacrificeOther();
 
-    [GeneratedRegex(@"^Tap (?<n>an|another|two|three|four|five)(?<other> other)? untapped (?<noun>.+) you control$")]
+    [GeneratedRegex(@"^Tap (?<n>an|another|two|three|four|five|ten)(?<other> other)? untapped (?<noun>.+) you control$")]
     private static partial Regex Tapping();
 
     [GeneratedRegex(@"^Sacrifice (?<n>two|three|four|five)(?<other> other)? (?<noun>.+)$")]
@@ -124,7 +124,7 @@ internal sealed partial record PrintedActivation(
     internal (CounterType Type, int Count)? Places { get; init; }
 
     private static int Count(string word) => word switch
-        { "a" or "an" or "another" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
+        { "a" or "an" or "another" => 1, "two" => 2, "three" => 3, "four" => 4, "ten" => 10, _ => 5 };
 
     private static ChosenCost? ChosenOf(string cost)
     {
@@ -626,7 +626,7 @@ internal sealed partial class SimpleActivationGame
 
     // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
     // graveyard, so that a look that did not happen shows.
-    internal async Task<bool> ActivateAsync(ActivatedAbility ability)
+    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null)
     {
         if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
         {
@@ -647,6 +647,7 @@ internal sealed partial class SimpleActivationGame
         _sourceWasToken = _source.IsToken;
         RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
+        if (target is not null) _game.Script(_you).QueueTargets([target]);
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
         if (_instructionTarget is not ActivationTurnChangeBoard)

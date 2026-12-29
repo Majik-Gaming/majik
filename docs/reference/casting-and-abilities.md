@@ -199,6 +199,10 @@ by its event. A targeted instruction must also match the number and kind of anno
 leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
 existing claims. Joining an exposed instruction to others in one paragraph has its own admission and games.
 
+Set the row's `JoinedHosts` and `MatchesJoined` for the independent forms that have games in each host.
+Use `ReadJoined` and `TakesJoined` only when the joined words or target layout need a separate entry to the same reader.
+`JoinedInstructionSteps` uses `OrderedSteps` for printed order and checks the whole frame's offers and target before admission.
+
 Use `InstructionGame` for an observation independent of the parser. Supply a `TriggerInstructionGame` and the spell or
 activation proof for each exposed host. Add a game when the frame changes what the instruction can see. For instance, prove
 that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves

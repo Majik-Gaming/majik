@@ -1,0 +1,4 @@
+card	line	proved by	text
+Queza, Augur of Agonies	hash	a3a5ece8308f1b15	
+Queza, Augur of Agonies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B} Legendary Creature — Octopus Advisor 3/4
+Queza, Augur of Agonies	1	family:triggered(watched-event;Whenever you draw a card^ target opponent loses 1 life and you gain 1 life.)	Whenever you draw a card, target opponent loses 1 life and you gain 1 life.

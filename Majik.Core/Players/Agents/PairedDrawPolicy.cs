@@ -114,12 +114,12 @@ public static class PairedDrawPolicy
         return (1.0 + lands) / (2 + player.Zones.Hand.Count);
     }
 
-    private static int Expected(Player player, int count)
+    internal static int Expected(Player player, int count, int alreadyDrawn = 0)
     {
         var replacements = player.Replacements;
         if (replacements is null) return count;
         for (var draws = 0; draws < count; draws++)
-            if (replacements.Prohibits(new DrawCardIntent(player) { Ahead = draws })) return draws;
+            if (replacements.Prohibits(new DrawCardIntent(player) { Ahead = alreadyDrawn + draws })) return draws;
         return count;
     }
 

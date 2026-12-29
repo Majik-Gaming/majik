@@ -1,0 +1,191 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Cards;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Predicts the events of the printed instructions without inspecting their engine definitions.</summary>
+internal sealed partial class JoinedInstructionObservation
+{
+    [GeneratedRegex(@", then |\. Then |\. |, and | and (?=(?:you |each opponent |target |draw |create |put |gain |lose |discard |scry |surveil |investigate\b))")]
+    private static partial Regex Joints();
+
+    [GeneratedRegex(@"^(?:(you|each opponent|target player|target opponent) )?(draws?|discards?|gains?|loses?|scry|surveil) (a|two|three|four|five|[0-9]+)(?: cards?| life)?$")]
+    private static partial Regex PlayerInstruction();
+
+    [GeneratedRegex(@"^.+ deals ([0-9]+) damage to (each opponent|you|target opponent|target player|any target)$")]
+    private static partial Regex Damage();
+
+    [GeneratedRegex(@"^put (a|two|three) (.+?) counters? on (.+)$")]
+    private static partial Regex Counters();
+
+    [GeneratedRegex(@"^(?:you )?create (a|two|three) (Treasure|Food|Clue) tokens?$")]
+    private static partial Regex ResourceToken();
+
+    private sealed record Part(string Kind, int Count, string Who = "", string Detail = "", TokenWords? Token = null);
+    private sealed record Trace(string Kind, object? Who, int Amount, string Detail = "");
+
+    private readonly Part[] _parts;
+    private JoinedInstructionObservation(Part[] parts) => _parts = parts;
+    internal bool TargetsPlayer => _parts.Any(part => part.Who is "target player" or "target opponent" or "any target");
+    internal bool TargetsCreature => _parts.Any(part => part.Who.Contains("target creature", StringComparison.Ordinal));
+    internal bool TargetsLand => _parts.Any(part => part.Who == "target land");
+    internal int Draws => _parts.Where(part => part.Kind == "draw" && part.Who is "" or "you").Sum(part => part.Count);
+    internal int Gains => _parts.Where(part => part.Kind == "gain").Sum(part => part.Count);
+    internal bool SeatChangesOnly => _parts.All(part => part.Kind is "draw" or "gain" or "lose" or "damage");
+
+    internal static JoinedInstructionObservation? Read(string words)
+    {
+        var parts = Joints().Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
+        return parts.Length is 2 or 3 && parts.All(part => part is not null)
+            ? new JoinedInstructionObservation(parts.Select(part => part!).ToArray()) : null;
+    }
+
+    private static Part? ReadPart(string printed)
+    {
+        if (printed.Length == 0) return null;
+        var words = char.ToLowerInvariant(printed[0]) + printed[1..];
+        if (PlayerInstruction().Match(words) is { Success: true } player)
+        {
+            var kind = player.Groups[2].Value;
+            if (kind is "draws" or "discards" or "gains" or "loses") kind = kind[..^1];
+            return new(kind, Amount(player.Groups[3].Value), player.Groups[1].Value);
+        }
+        if (Damage().Match(words) is { Success: true } damage)
+            return new("damage", Amount(damage.Groups[1].Value), damage.Groups[2].Value);
+        if (Counters().Match(words) is { Success: true } counter)
+            return new("counter", Amount(counter.Groups[1].Value), counter.Groups[3].Value, counter.Groups[2].Value);
+        if (ResourceToken().Match(words) is { Success: true } token)
+            return new("token", Amount(token.Groups[1].Value), Detail: token.Groups[2].Value + " Token");
+        if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } creature)
+            return new("token", creature.Count, Token: creature);
+        if (words == "investigate") return new("token", 1, Detail: "Clue Token");
+        return words is "destroy target land" or "destroy target creature" ? new("destroy", 1, words[8..]) : null;
+    }
+
+    private static int Amount(string word) => word switch
+    {
+        "a" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
+        _ => int.Parse(word, CultureInfo.InvariantCulture),
+    };
+
+    private IEnumerable<Player> Players(TestGame game, Player you, object? target, string words) => words switch
+    {
+        "each opponent" => Opponents(game, you),
+        "target opponent" or "target player" or "any target" => target is Player player ? [player] : [],
+        _ => [you],
+    };
+
+    private static IEnumerable<Player> Opponents(TestGame game, Player you)
+    {
+        var seats = game.Players;
+        var active = game.Context(you).ActivePlayer;
+        var start = seats.ToList().IndexOf(active);
+        return seats.Skip(start).Concat(seats.Take(start)).Where(seat => seat != you && seat.IsInGame);
+    }
+
+    internal (int Life, int Draws) SeatDelta(TestGame game, Player you, Player seat, Player target)
+    {
+        var life = 0;
+        var draws = 0;
+        foreach (var part in _parts)
+        {
+            if (!Players(game, you, target, part.Who).Contains(seat)) continue;
+            if (part.Kind == "gain") life += part.Count;
+            if (part.Kind is "lose" or "damage") life -= part.Count;
+            if (part.Kind == "draw") draws += part.Count;
+        }
+        return (life, draws);
+    }
+
+    internal Action Watch(TestGame game, Player you, Permanent source, object? target)
+    {
+        var trace = new List<Trace>();
+        var tokens = new List<Permanent>();
+        var damageLoss = _parts.Any(part => part.Kind == "damage");
+        if (_parts.Any(part => part.Kind is "gain" or "lose"))
+            game.Services.EventBus.Subscribe<LifeChangedEvent>(change =>
+            {
+                var amount = change.NewLife - change.PreviousLife;
+                if (amount < 0 && damageLoss) return;
+                trace.Add(new(amount > 0 ? "gain" : "lose", change.Player, Math.Abs(amount)));
+            });
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(draw => trace.Add(new("draw", draw.Player, 1)));
+        game.Services.EventBus.Subscribe<DiscardedEvent>(discard =>
+        {
+            if (!discard.WasCost) trace.Add(new("discard", discard.Player, 1));
+        });
+        game.Services.EventBus.Subscribe<Core.Domain.DomainEvents.DamageDealtEvent>(damage =>
+        {
+            if (damage.SourceCard == source) trace.Add(new("damage", damage.TargetPlayer, damage.Amount));
+        });
+        game.Services.EventBus.Subscribe<CounterAddedEvent>(added =>
+            trace.Add(new("counter", added.Target, added.Amount, added.CounterType.Name.ToLowerInvariant())));
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(action =>
+        {
+            if (action.Action is "Scry" or "Surveil" or "scry" or "surveil")
+                trace.Add(new(action.Action.ToLowerInvariant(), action.Player, action.Amount));
+        });
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true } token)
+            {
+                tokens.Add(token);
+                trace.Add(new("token", token.Controller, 1));
+            }
+            if (move.Card == target && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard)
+                trace.Add(new("destroy", target, 1));
+        });
+
+        // Snapshot the hand after paying the costs, before observing the resolution.
+        var hand = you.Zones.Hand.Count;
+        var expected = new List<Trace>();
+        foreach (var part in _parts)
+        {
+            switch (part.Kind)
+            {
+                case "draw":
+                    foreach (var seat in Players(game, you, target, part.Who))
+                        for (var i = 0; i < part.Count; i++) expected.Add(new("draw", seat, 1));
+                    if (Players(game, you, target, part.Who).Contains(you)) hand += part.Count;
+                    break;
+                case "discard":
+                    for (var i = 0; i < Math.Min(hand, part.Count); i++) expected.Add(new("discard", you, 1));
+                    hand = Math.Max(0, hand - part.Count);
+                    break;
+                case "counter":
+                    var recipient = part.Who.Contains("target ", StringComparison.Ordinal) ? target as Permanent : source;
+                    if (recipient is { IsPresentOnBattlefield: true })
+                        expected.Add(new("counter", recipient, part.Count, part.Detail));
+                    break;
+                case "destroy":
+                    if (target is not null) expected.Add(new("destroy", target, 1));
+                    break;
+                case "token":
+                    for (var i = 0; i < part.Count; i++) expected.Add(new("token", you, 1));
+                    break;
+                default:
+                    foreach (var seat in Players(game, you, target, part.Who)) expected.Add(new(part.Kind, seat, part.Count));
+                    break;
+            }
+        }
+
+        return () =>
+        {
+            Assert.Equal(expected, trace);
+            var next = 0;
+            foreach (var part in _parts.Where(part => part.Kind == "token"))
+                for (var i = 0; i < part.Count; i++)
+                {
+                    var token = tokens[next++];
+                    if (part.Token is { } creature) creature.Check(token, "joined token instruction");
+                    else Assert.Equal(part.Detail, token.Name);
+                }
+        };
+    }
+}

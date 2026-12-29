@@ -9,10 +9,11 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         ref object? aim, IEnumerable<object>? ranked)
     {
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
+        if (request.Effect is EffectDef.Instructions { HasInstructionValue: true } joined) effect = joined;
         if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
                 or EffectDef.Mill { Who: Drawers.Target }
-                or EffectDef.RestrictCombat { HasInstructionValue: true } or EffectDef.PutIntoLibrary))
+                or EffectDef.RestrictCombat { HasInstructionValue: true } or EffectDef.PutIntoLibrary or EffectDef.Instructions))
             return null;
 
         object? best = null;
@@ -24,7 +25,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
             best = candidate;
             bestValue = value;
         }
-        if (bestValue <= 0 && request.MinTargets == 0) return [];
+        if (request.MinTargets == 0 && bestValue <= (effect is EffectDef.Instructions optional
+                ? SequenceWorth.Of(optional, game, null, null) : 0)) return [];
         return best is null || bestValue == 0 && effect is EffectDef.Regenerate or EffectDef.RestrictCombat ? null : [best];
     }
 }

@@ -102,7 +102,7 @@ public static class TargetedDamageActivationPolicy
     }
 
     // CR 704.5g, 704.5h, 704.5i: what that much damage from this source puts into a graveyard.
-    private static bool Fells(Permanent permanent, int amount, bool deathtouch)
+    internal static bool Fells(Permanent permanent, int amount, bool deathtouch)
     {
         if (CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))
             return permanent.Counters.Count(CounterType.Loyalty) <= amount;

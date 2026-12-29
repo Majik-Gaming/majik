@@ -1,5 +1,6 @@
 using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -11,6 +12,13 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     private const string EachOpponent = "each opponent draws a card";
 
     internal override string Id => "players-draw";
+    private static readonly OpponentDrawsSpellRow OpponentDraw = new();
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.PlayersDraw
+        { Who: Drawers.Target { Slot: 0 }, Count: QuantityDef.Fixed, CountedByDrawer: false, Additional: false };
+    internal override bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        MatchesJoined(effect) ? targets is [var target] && target == TargetSpec.Opponent() : Takes(effect, targets);
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => OpponentDraw.Read(phrase, grammar);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 
@@ -32,6 +40,7 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var draw = (EffectDef.PlayersDraw)effect;
+        if (draw.Who is Drawers.Target) return OpponentDrawsSpellRow.Print(draw.Count);
         return draw.Who is Drawers.Each { Group: DamagedPlayers.Opponents }
             ? EachOpponent : EachPlayer + DrawnCards.Words(draw.Count);
     }

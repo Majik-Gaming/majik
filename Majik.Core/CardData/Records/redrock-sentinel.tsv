@@ -1,0 +1,5 @@
+card	line	proved by	text
+Redrock Sentinel	hash	f81565fc2fc30489	
+Redrock Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 2/4
+Redrock Sentinel	1	family:combat-keyword(defender)	Defender
+Redrock Sentinel	2	family:joined-activation(;{2}%2C {T}%2C Sacrifice a land: Draw a card and create a Treasure token.)	{2}, {T}, Sacrifice a land: Draw a card and create a Treasure token.
