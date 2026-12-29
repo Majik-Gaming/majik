@@ -180,10 +180,9 @@ public static class DiscardChoice
 
         // CR 101.4a: finish one player's hidden choices before the next player starts.
         // Keep the card prompt and the departure handling in the shared decision path.
-        var ordered = rc.Game is { } gameView
-            ? ApnapOrdering.By(discarding, static player => player, gameView.AllPlayers, gameView.ActivePlayer)
-            : discarding;
-        foreach (var player in ordered)
+        var gameView = rc.Game;
+        foreach (var player in ApnapOrdering.By(discarding, static seat => seat,
+                     gameView?.AllPlayers ?? discarding, gameView?.ActivePlayer))
         {
             if (player.HasLost) continue;
             if (instead.TryGetValue(player, out var other))

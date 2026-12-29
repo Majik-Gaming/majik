@@ -296,8 +296,12 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     // These fixtures have no competing zone replacements for the card that the response returned.
     private static ZoneType? SweepDestination(EffectDef effect, Card subject, Player you)
     {
-        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent
-            || effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
+        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent) return null;
+        if (effect is EffectDef.ReturnChosenToOwnersHand { UpTo: false } returned
+            && returned.From.Includes(permanent, you)
+            && you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => returned.From.Includes(card, you)) <= returned.Count)
+            return ZoneType.Hand;
+        if (effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
             || !sweep.Includes(permanent, you)) return null;
 
         return effect switch
