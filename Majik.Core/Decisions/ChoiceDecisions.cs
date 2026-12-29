@@ -30,6 +30,8 @@ public sealed record YesNo(Player For, DecisionContext Context) : Decision<bool>
     /// <summary>The ability asking, when its answer may be remembered for later times; else null.</summary>
     public string? AbilityKey { get; init; }
 
+    internal bool ContinuesChoiceCircle { get; init; }
+
     public override DecisionCheck Check(bool answer) => DecisionCheck.Legal;
 
     /// <summary>No: what may be done may be left undone.</summary>

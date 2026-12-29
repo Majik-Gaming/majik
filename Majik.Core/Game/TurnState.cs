@@ -18,6 +18,8 @@ namespace Majik.Core.Game;
 /// </summary>
 public sealed class TurnState
 {
+    internal int ChoiceStep { get; set; }
+
     internal CleanupLifetime UntilCleanup { get; private set; }
 
     internal void ExpireAtCleanup() => UntilCleanup = UntilCleanup.Next();
@@ -621,6 +623,7 @@ public sealed class TurnState
             idRemap[orig.Id] = clone.Id;
 
         // ── Scalar globals ───────────────────────────────────────────────────
+        ChoiceStep = src.ChoiceStep;
         UntilCleanup = src.UntilCleanup;
         CreaturesDiedThisTurn = src.CreaturesDiedThisTurn;
         NontokenCreaturesDiedThisTurn = src.NontokenCreaturesDiedThisTurn;
