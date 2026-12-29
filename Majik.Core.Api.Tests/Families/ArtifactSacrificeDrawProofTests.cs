@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -18,7 +19,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// The proof of <see cref="ArtifactSacrificeDrawFamily"/> (#5996; line-shape proof design 4.5): an artifact with the reading's
 /// ability is activated by paying exactly its mana, taps and is sacrificed as the activation is made, and its controller draws
 /// exactly the printed number of cards from their own library as it resolves (CR 602.2b, 601.2h, 121.1, 109.5).
-/// Courier's Briefcase stays refused while its second line remains unread (#5996).
 /// </summary>
 public sealed class ArtifactSacrificeDrawProof : WholeLineProof<ArtifactSacrificeDrawFamily>
 {
@@ -84,6 +84,8 @@ public sealed class ArtifactSacrificeDrawProof : WholeLineProof<ArtifactSacrific
 [PlaysFamily("artifact-sacrifice-draw")]
 public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     internal const string One = ArtifactSacrificeDrawFamily.One;
     internal const string Plain = ArtifactSacrificeDrawFamily.SeveralPlain;
     internal const string Hybrid = ArtifactSacrificeDrawFamily.SeveralHybrid;
@@ -117,10 +119,10 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
         foreach (var seats in new[] { 2, 3, 4 })
         {
             var refused = CardPlayability.RefusedIn(lines.Select(l => l.Card.Name), EmbeddedCardRepository.Shared, seats);
-            refused.Select(r => r.Name).Should().BeEquivalentTo(["Courier's Briefcase", "Vexing Bauble"]);
+            refused.Select(r => r.Name).Should().Equal("Vexing Bauble");
             foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name} — {card.Reason}");
             lines.Count(l => !l.Reading!.Parameters.EndsWith(";1", StringComparison.Ordinal)
-                && !refused.Any(r => r.Name == l.Card.Name)).Should().Be(13);
+                && !refused.Any(r => r.Name == l.Card.Name)).Should().Be(14);
         }
         lines.Select(x => x.Reading!.Parameters.Substring(x.Reading.Parameters.LastIndexOf(';') + 1)).GroupBy(p => p)
             .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<string, int> { ["1"] = 23, ["2"] = 12, ["3"] = 2 });

@@ -19,21 +19,30 @@ public sealed class PayAndTapForManaWriterTests
     private static GeneratedCard Card(string text) =>
         Written(Row("Zz Fixture Prism", "Artifact", text, cost: "{2}", power: null, toughness: null));
 
-    private static string Call(string outputs) =>
-        $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", outputs.Split('|').Select(o => $"\"{o}\""))}), new CostDef.Mana(\"{{1}}\")))";
+    private static string Call(string outputs, string price = "{1}", bool tap = true, bool once = false) =>
+        $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", outputs.Split('|').Select(o => $"\"{o}\""))}), new CostDef.Mana(\"{price}\")"
+        + (tap ? "" : ", Tap: false") + (once ? ", OnceEachTurn: true" : "") + "))";
 
     [Theory]
     [InlineData("{1}, {T}: Add {U}{B}.", "{U}{B}")]
     [InlineData("{1}, {T}: Add {U}.", "{U}")]
     [InlineData("{1}, {T}: Add {G}{G}{G}.", "{G}{G}{G}")]
     [InlineData("{1}, {T}: Add one mana of any color.", "{W}|{U}|{B}|{R}|{G}")]
-    public void TheLine_IsOneRecordOfItsOutputsAndItsPrice_AndIsWrittenBack(string line, string outputs)
+    [InlineData("{2}, {T}: Add one mana of any color.", "{W}|{U}|{B}|{R}|{G}", "{2}")]
+    [InlineData("{G}, {T}: Add one mana of any color.", "{W}|{U}|{B}|{R}|{G}", "{G}")]
+    [InlineData("{1}, {T}: Add {B} or {R}.", "{B}|{R}")]
+    [InlineData("{1}, {T}: Add {W}, {U}, {B}, or {R}.", "{W}|{U}|{B}|{R}")]
+    [InlineData("{1}, {T}: Add {U}{B}{R}{G}.", "{U}{B}{R}{G}")]
+    [InlineData("{1}: Add one mana of any color.", "{W}|{U}|{B}|{R}|{G}", "{1}", false)]
+    [InlineData("{1}, {T}: Add {U}{B}. Activate only once each turn.", "{U}{B}", "{1}", true, true)]
+    public void TheLine_IsOneRecordOfItsOutputsAndItsPrice_AndIsWrittenBack(string line, string outputs,
+        string price = "{1}", bool tap = true, bool once = false)
     {
         var card = Card(line);
 
         card.Definition.Faces[0].Abilities.Should().Equal(
-            new TapManaDef(new Seq<string>(outputs.Split('|')), new CostDef.Mana("{1}")));
-        DefinitionSource.Write(card).Should().Contain(Call(outputs)).And.NotContain("Add ");
+            new TapManaDef(new Seq<string>(outputs.Split('|')), new CostDef.Mana(price), Tap: tap, OnceEachTurn: once));
+        DefinitionSource.Write(card).Should().Contain(Call(outputs, price, tap, once)).And.NotContain("Add ");
     }
 
     [Theory]
@@ -54,14 +63,14 @@ public sealed class PayAndTapForManaWriterTests
         Family.Define(new LineReading("pay-and-tap-for-mana", "1;UB", Rest: "Activate only once each turn.")).Should().BeNull();
     }
 
-    // Another price, choice, rider or cost is another line: the family reads none of them, so no card gets this frame.
+    // Extra instructions and unsupported prices stay outside the fixed mana frame.
     [Theory]
-    [InlineData("{2}, {T}: Add one mana of any color.")]
-    [InlineData("{G}, {T}: Add one mana of any color.")]
-    [InlineData("{1}, {T}: Add {B} or {R}.")]
-    [InlineData("{1}, {T}: Add {U}{B}. Activate only once each turn.")]
+    [InlineData("{X}, {T}: Add one mana of any color.")]
+    [InlineData("{1}{1}, {T}: Add one mana of any color.")]
+    [InlineData("{1}, {T}: Add {B} or {B}.")]
+    [InlineData("{1}, {T}: Add {U}{B}. Activate only as a sorcery.")]
     [InlineData("{1}, {T}, Sacrifice this artifact: Add one mana of any color.")]
-    [InlineData("{1}: Add one mana of any color.")]
+    [InlineData("{1}: Add one mana of any color. Draw a card.")]
     [InlineData("{T}: Add {C}.")]
     public void AnotherShape_IsNotTheFamilys(string text) =>
         Family.Read((CardEntity?)null, text).Should().BeNull();
@@ -83,8 +92,8 @@ public sealed class PayAndTapForManaWriterTests
     }
 
     [Theory]
-    [InlineData("{2}")]
-    [InlineData("{G}")]
+    [InlineData("{2/U}")]
+    [InlineData("{S}")]
     [InlineData("{X}")]
     [InlineData("{0}")]
     [InlineData("{1}{1}")]
@@ -96,9 +105,9 @@ public sealed class PayAndTapForManaWriterTests
     }
 
     [Theory]
-    [InlineData("{B}", "{R}")]
-    [InlineData("{W}", "{U}", "{B}", "{R}")]
-    [InlineData("{U}{B}{R}{G}")]
+    [InlineData("{B}", "{B}")]
+    [InlineData("{W}", "{U}", "{B}", "{R}", "{G}", "{C}")]
+    [InlineData("{U}{B}", "{R}{G}")]
     [InlineData("{2}")]
     public void AnotherListOfOutputsAtThisPrice_HasNoWriter(params string[] outputs)
     {
