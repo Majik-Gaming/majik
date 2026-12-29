@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 internal static class SharedQuantityWords
 {
     private const string Devotion = "your devotion to ";
-    private const string Greatest = "the greatest power among ";
+    internal const string Greatest = "the greatest power among ";
 
     internal static QuantityDef? Read(string words)
     {
@@ -18,7 +18,7 @@ internal static class SharedQuantityWords
             && color is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green)
         {
             var amount = new QuantityDef.DevotionCount(color);
-            return amount.SourceCountWords == words ? amount : null;
+            return amount.CountValueWords == words ? amount : null;
         }
 
         return words.StartsWith(Greatest, StringComparison.Ordinal)
@@ -27,11 +27,4 @@ internal static class SharedQuantityWords
             ? new QuantityDef.InView(Quantity.GreatestPower(selector)) : null;
     }
 
-    internal static string? Print(QuantityDef amount) => amount switch
-    {
-        QuantityDef.DevotionCount devotion => devotion.SourceCountWords,
-        QuantityDef.InView { Expression: Quantity.GreatestPowerOf { Selector: ZoneSelector selector } }
-            when CountNoun.Print(Quantity.Count(selector), plural: true, asItResolves: true) is { } words => Greatest + words,
-        _ => null,
-    };
 }

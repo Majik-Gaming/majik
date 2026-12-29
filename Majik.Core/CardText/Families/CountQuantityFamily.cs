@@ -93,7 +93,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     internal static string? CountedWords(QuantityDef amount)
     {
         if (amount == ControlledCommanderMaximum) return GreatestControlledCommanderWords;
-        if (SharedQuantityWords.Print(amount) is { } shared) return shared;
+        if (amount.CountValueWords is { } shared) return shared;
         var (counted, each) = amount is QuantityDef.Scaled scaled ? (scaled.Inner, (int?)scaled.Multiplier) : (amount, null);
         if (each is < 1 or > Largest) return null;
         if (counted.CountedNoun(plural: each is null) is not { } noun) return null;

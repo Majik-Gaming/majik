@@ -3,6 +3,7 @@ Abhorrent Oculus	3	each opponent	ThreeSeatEachOpponentTests.AbhorrentOculus_Mani
 Aboleth Spawn	3	an opponent	-	Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
 Abominable Treefolk	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Abraded Bluffs	2	target opponent	ThreeSeatOpponentTests.AbradedBluffs_DamagesTheTargetedOpponent	When this land enters, it deals 1 damage to target opponent.
+Academy Journeymage	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this creature enters, return target creature an opponent controls to its owner's hand.
 Act of Aggression	1	an opponent	BorrowCreatureThreeSeatTests.EitherOpponentCanBeTargetedAndOnlyTheChosenCreatureIsBorrowed	Gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.
 Adeline, Resplendent Cathar	3	each opponent	ThreeSeatEachOpponentTests.Adeline_WhenYouAttack_MakesAHumanAttackingEachOpponent	Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
 Aether Sting	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a creature spell, this enchantment deals 1 damage to that player.
@@ -43,6 +44,8 @@ Atarka's Command	1	an opponent	-	Choose two — • Your opponents can't gain li
 Aura of Silence	1	an opponent	ThreeSeatAnOpponentControlsTests.AuraOfSilence_TaxesTheArtifactSpellsOfBothOpponents	Artifact and enchantment spells your opponents cast cost {2} more to cast.
 Authority of the Consuls	1	an opponent	ThreeSeatOpponentTests.AuthorityOfTheConsuls_SeesTheThirdSeatsCreatureEnter	Creatures your opponents control enter tapped.
 Authority of the Consuls	2	an opponent	ThreeSeatOpponentTests.AuthorityOfTheConsuls_SeesTheThirdSeatsCreatureEnter	Whenever a creature an opponent controls enters, you gain 1 life.
+Avatar of Fury	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	If an opponent controls seven or more lands, this spell costs {6} less to cast.
+Avatar of Will	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	If an opponent has no cards in hand, this spell costs {6} less to cast.
 Aven Mindcensor	3	an opponent	-	If an opponent would search a library, that player searches the top four cards of that library instead.
 Badgey, Malicious Glitch	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever Badgey becomes tapped, each opponent loses 1 life and you gain 1 life.
 Baleful Mastery	2	an opponent	-	If the {1}{B} cost was paid, an opponent draws a card.
@@ -50,8 +53,8 @@ Bandit's Talent	1	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_EachOpp
 Bandit's Talent	3	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelTwo_AtEachOpponentsUpkeep_ThatPlayerLosesTwoWithOneOrFewerCards	At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life.
 Bandit's Talent	5	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelThree_DrawsACardForEachOpponentWithOneOrFewerCards	At the beginning of your draw step, draw an additional card for each opponent who has one or fewer cards in hand.
 Bane of Bala Ged	1	defending player	ThreeSeatDefendingPlayerTests.BaneOfBalaGed_ExilesTwoOfTheAttackedPlayersPermanents	Whenever this creature attacks, defending player exiles two permanents they control.
-Banisher Priest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Baneful Omen	1	each opponent	OptionalTopRevealThreeSeatTests.AThirdSeatsRevealCostsBothOtherSeatsTheRevealedManaValue	At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.
+Banisher Priest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Banishing Light	1	an opponent	ThreeSeatOpponentTests.BanishingLight_MayExileTheThirdSeatsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Bargain	1	target opponent	ThreeSeatDrawSpellTests.Bargain_TheThirdSeatMayBeTheOpponent	Target opponent draws a card.
 Bastion of Remembrance	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
@@ -160,6 +163,7 @@ Deceiver Exarch	2	an opponent	-	When this creature enters, choose one — • Un
 Deep-Cavern Bat	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, look at target opponent's hand. You may exile a nonland card from it until this creature leaves the battlefield.
 Deep-Sea Serpent	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Delete	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Delete deals X damage to each nonartifact creature and each player.
+Delta Bloodflies	2	each opponent	OwnSpellCostThreeSeatTests.BloodfliesDrainsBothOpponentsWhenItsControllerHasACounter	Whenever this creature attacks, if you control a creature with a counter on it, each opponent loses 1 life.
 Demolition Field	2	an opponent	ThreeSeatAnOpponentControlsTests.DemolitionField_DestroysANonbasicLandOfEitherOpponent	{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.
 Despise	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a creature or planeswalker card from it. That player discards that card.
 Detention Chariot	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this Vehicle enters, exile target artifact or creature an opponent controls until this Vehicle leaves the battlefield.
@@ -346,6 +350,7 @@ Isolation Zone	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOppo
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
 Jagged Barrens	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Jeskai Charm	1	target opponent	-	Choose one — • Put target creature on top of its owner's library. • Jeskai Charm deals 4 damage to target opponent or planeswalker. • Creatures you control get +1/+1 and gain lifelink until end of turn.
+Journey to Oblivion	2	an opponent	OwnSpellCostThreeSeatTests.EntryCanMoveEitherOpponentsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Kaito, Bane of Nightmares	4	each opponent	ThreeSeatEachOpponentTests.Kaito_DrawsACardForEachOpponentWhoLostLifeThisTurn	0: Surveil 2. Then draw a card for each opponent who lost life this turn.
 Kalastria Healer	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Rally — Whenever this creature or another Ally you control enters, each opponent loses 1 life and you gain 1 life.
 Kalitas, Traitor of Ghet	2	an opponent	ThreeSeatAnOpponentTests.Kalitas_ExilesTheCreaturesOfBothOpponentsThatWouldDieAtOnce	If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.
@@ -408,6 +413,7 @@ Magmatic Hellkite	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_It
 Maha, Its Feathers Night	3	an opponent	-	Creatures your opponents control have base toughness 1.
 Makeshift Binding	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield. You gain 2 life.
 Makindi Ox	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Landfall — Whenever a land you control enters, tap target creature an opponent controls.
+Malakir Blood-Priest	1	each opponent	OwnSpellCostThreeSeatTests.BloodPriestDrainsBothOpponentsForTheSameParty	When this creature enters, each opponent loses X life and you gain X life, where X is the number of creatures in your party.
 Malakir Cullblade	1	an opponent	ThreeSeatAnOpponentTests.ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature.
 Malboro	1	each opponent	-	Bad Breath — When this creature enters, each opponent discards a card, loses 2 life, and exiles the top three cards of their library.
 Malfunctioning Holodeck	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.
@@ -456,6 +462,7 @@ Nighthawk Scavenger	2	an opponent	ThreeSeatAnOpponentControlsTests.NighthawkScav
 Nocturnal Feeder	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
 Northern Air Temple	1	each opponent	WhereXThreeSeatTests.NorthernAirTempleEntering_DrainsEachOpponentForTheShrines	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
 Northern Air Temple	2	each opponent	WhereXThreeSeatTests.AnotherShrineEntering_DrainsEachOpponentForOne	Whenever another Shrine you control enters, each opponent loses 1 life and you gain 1 life.
+Oakhame Adversary	1	an opponent	OwnSpellCostThreeSeatTests.EitherOpponentCanChangeThePrice	This spell costs {2} less to cast if an opponent controls a green permanent.
 Oblivion Sower	1	target opponent	ThreeSeatTargetOpponentTests.OblivionSower_TheTargetedOpponentExilesTheirTopFour_AndYouTakeTheirLands	When you cast this spell, target opponent exiles the top four cards of their library, then you may put any number of land cards that player owns from exile onto the battlefield under your control.
 Obstinate Baloth	2	an opponent	-	If a spell or ability an opponent controls causes you to discard this card, put it onto the battlefield instead of putting it into your graveyard.
 Obyra, Dreaming Duelist	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another Faerie you control enters, each opponent loses 1 life.

@@ -35,6 +35,9 @@ public abstract partial record QuantityDef : IDefinitionData
     /// says it; null for a number that is not a count.</summary>
     internal virtual string? CountedNoun(bool plural) => null;
 
+    /// <summary>The words of a counted value that is neither a fixed number nor a count of nouns.</summary>
+    internal virtual string? CountValueWords => null;
+
     /// <summary>The source quantity's wording after "where X is", when it has such wording (CR 608.2h).</summary>
     internal virtual string? SourceCountWords => null;
 

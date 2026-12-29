@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -13,7 +14,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[OwnCardRows("Each released spell is quoted in a game before and after the fact that changes its cost.")]
+[Trait("Category", "Guard")]
 [PlaysFamily(OwnSpellCostFamily.FamilyName)]
 public sealed partial class OwnSpellCostInAGameTests
 {
@@ -139,7 +140,7 @@ public sealed partial class OwnSpellCostInAGameTests
             return;
         }
 
-        using var game = new TestGame(new TestSeat(Deck: ["Island", "Island", "Island", "Island"]));
+        using var game = Table.New(deck: ["Island", "Island", "Island", "Island"]);
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
         var printed = ManaCost.Parse(spell.ManaCost!);
         string Price() => Quote(game, spell);

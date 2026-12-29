@@ -201,6 +201,10 @@ public sealed class EntersTriggerLookBackInventoryTests
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
         string[] oppositeBoard = printedKickedEntry ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
+        // CR 700.8. Give a party-counting entry trigger all four roles with or without its source.
+        if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
+            && EntersSelf.IsMatch(SelfAsTilde(name, line.RecordText))))
+            board = [.. board, .. PartyLifeEffectGame.Members];
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];

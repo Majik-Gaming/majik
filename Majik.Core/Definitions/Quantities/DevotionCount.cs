@@ -12,7 +12,7 @@ public abstract partial record QuantityDef
         internal override bool CanReadForPlayer => true;
         internal override int For(Player you) => Game.Devotion.To(you, Color);
         internal override int Evaluate(EffectContext context) => For(context.Controller);
-        internal override string SourceCountWords => $"your devotion to {Color.ToString().ToLowerInvariant()}";
+        internal override string CountValueWords => $"your devotion to {Color.ToString().ToLowerInvariant()}";
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             writer.Using("Majik.Core.ValueObjects", $"new QuantityDef.DevotionCount(ManaColor.{Color})");
     }

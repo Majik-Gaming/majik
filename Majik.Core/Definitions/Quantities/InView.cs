@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -29,6 +30,11 @@ public abstract partial record QuantityDef
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
         internal override string? CountedNoun(bool plural) => CardText.Families.CountNoun.Print(Expression, plural, asItResolves: true);
+
+        internal override string? CountValueWords =>
+            Expression is Quantity.GreatestPowerOf { Selector: ZoneSelector selector }
+            && CountNoun.Print(Quantity.Count(selector), plural: true, asItResolves: true) is { } words
+                ? SharedQuantityWords.Greatest + words : null;
 
         // Before the cast: the card is still where it is cast from, and is not counted there (CR 601.2a). A count that reads
         // its source is not known yet.

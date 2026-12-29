@@ -297,10 +297,12 @@ public sealed class TriggeredMayInventoryTests
         // The attacking creatures may already be tapped. A fixed tap offer needs untapped creatures left
         // behind, including a creature that can pay for a specified subtype (CR 118.3, 702.73a).
         string[] tapFodder = tapPayment ? ["Universal Automaton", "Grizzly Bears"] : [];
+        string[] attackCompany = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
+            "if you control another nontoken Pirate", StringComparison.Ordinal) == true ? ["Universal Automaton"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food, .. tapFodder, .. outlet]
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food, .. tapFodder, .. outlet, .. attackCompany]
                     : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);

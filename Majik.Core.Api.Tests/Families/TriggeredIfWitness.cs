@@ -30,19 +30,20 @@ internal static partial class TriggeredIfWitness
     private const string Entries = "two or more nonland permanents entered the battlefield under your control this turn";
 
     private const string Greatest = "you control the artifact with the greatest mana value or tied for the greatest mana value";
+    private const string NoTappedLands = "you control no tapped lands";
 
     /// <summary>"N or more" of a thing; <see cref="Things"/> lists each thing the words allow ("artifact or
     /// enchantment").</summary>
     private sealed record Count(int Needed, bool Another, IReadOnlyList<Thing> Things);
 
     private sealed record Thing(CardType Type, CardSubtype[] Subtypes, int Power = 1, bool Green = false, bool Blue = false,
-        bool Token = false);
+        bool Token = false, bool Legendary = false, bool Marked = false, bool ExplicitColorless = false);
 
     internal const string Kicked = "it was kicked";
 
     public static bool Knows(string condition) =>
         condition is Kicked or EntrantNamesConditionGame.Text ||
-        condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
+        condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
@@ -76,6 +77,12 @@ internal static partial class TriggeredIfWitness
 
     private static Thing? ThingOf(string words)
     {
+        const string legendary = "legendary ";
+        const string nontoken = "nontoken ";
+        if (words.StartsWith(legendary, StringComparison.Ordinal) && ThingOf(words[legendary.Length..]) is { } legend)
+            return legend with { Legendary = true };
+        if (words.StartsWith(nontoken, StringComparison.Ordinal) && ThingOf(words[nontoken.Length..]) is { Token: false } permanent)
+            return permanent;
         if (words.EndsWith(" planeswalker", StringComparison.Ordinal))
             return SubtypeOf(words[..^" planeswalker".Length]) is { } walker ? new(CardType.Planeswalker, [walker]) : null;
         return words switch
@@ -83,6 +90,8 @@ internal static partial class TriggeredIfWitness
             "artifact" or "artifacts" => new(CardType.Artifact, []),
             "enchantment" => new(CardType.Enchantment, []),
             "creature" or "creatures" => new(CardType.Creature, []),
+            "colorless creature" => new(CardType.Creature, [], ExplicitColorless: true),
+            "creature with a counter on it" => new(CardType.Creature, [], Marked: true),
             "lands" => new(CardType.Land, []),
             "token" or "tokens" => new(CardType.Artifact, [], Token: true),
             "green permanent" => new(CardType.Enchantment, [], Green: true),
@@ -133,7 +142,8 @@ internal static partial class TriggeredIfWitness
         else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
         else if (condition == "you have max speed") you.Speed = 4;
         else if (condition == Greatest) Place(game, you, Artifact(you, 16));
-        else if (Read(condition) is { } count && count.Things[0].Type != CardType.Creature)
+        else if (Read(condition) is { } count && count.Things[0] is var first
+            && (first.Type != CardType.Creature || first.Legendary || first.Marked || first.ExplicitColorless))
             for (var i = 0; i < count.Needed; i++) Place(game, you, Fixture(you, count.Things[0], i));
     }
 
@@ -192,6 +202,11 @@ internal static partial class TriggeredIfWitness
             }
             else if (condition == "you have max speed") you.Speed = met ? 4 : 3;
             else if (condition == Entries) Enter(game, you, met ? 2 : 1);
+            else if (condition == NoTappedLands)
+            {
+                var land = (Permanent)game.Place(you, "Island");
+                if (!met) land.Tap();
+            }
             else if (condition == Greatest)
             {
                 // A tie meets the words; one more mana value on the other side misses them.
@@ -216,7 +231,8 @@ internal static partial class TriggeredIfWitness
     };
 
     private static bool Is(Permanent source, Thing thing) =>
-        thing is { Type: CardType.Creature, Subtypes.Length: 0 } && source.GetEffectivePower() >= thing.Power;
+        thing is { Type: CardType.Creature, Subtypes.Length: 0, Legendary: false, Marked: false }
+        && source.GetEffectivePower() >= thing.Power;
 
     private static Permanent Fixture(Player you, Thing thing, int number)
     {
@@ -231,8 +247,10 @@ internal static partial class TriggeredIfWitness
             _ => CardDefinition.Enchantment(name, cost),
         };
         if (thing.Subtypes.Length > 0) builder.WithSubtypes(thing.Subtypes);
+        if (thing.Legendary) builder.WithSupertype(CardSupertype.Legendary);
         var card = (Permanent)DefinitionBuild.Build(builder.Build(), you);
         card.IsToken = thing.Token;
+        if (thing.Marked) card.Counters.Add(CounterType.PlusOnePlusOne, 1);
         return card;
     }
 

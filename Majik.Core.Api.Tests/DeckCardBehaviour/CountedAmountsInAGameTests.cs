@@ -75,6 +75,7 @@ public sealed class CountedAmountsInAGameTests
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
         ["Squirrel Mob"] = (2, 2),             // no other Squirrel
         ["Swarm of Rats"] = (2, 1),              // Typhoid Rats and itself
+        ["Tempest Djinn"] = (0, 4),             // no basic Island on the battlefield
         ["Yavimaya Enchantress"] = (2, 2),       // no enchantment on the battlefield
         ["Zendikar Incarnate"] = (3, 4),         // three lands
         ["Akiri, Line-Slinger"] = (2, 3),           // Alice's artifacts: Ornithopter, Sol Ring
@@ -284,6 +285,7 @@ public sealed class CountedAmountsInAGameTests
     [InlineData("Goblin Gaveleer", "Bonesplitter", true, 5, 1)]
     [InlineData("Uril, the Miststalker", "Pacifism", true, 7, 7)]
     [InlineData("Serpent of the Endless Sea", "Island", false, 1, 1)]
+    [InlineData("Tempest Djinn", "Island", false, 1, 4)]
     [InlineData("Graceblade Artisan", "Pacifism", true, 4, 5)]
     [InlineData("Loxodon Punisher", "Bonesplitter", true, 6, 4)]
     [InlineData("Myr Adapter", "Bonesplitter", true, 4, 2)]
