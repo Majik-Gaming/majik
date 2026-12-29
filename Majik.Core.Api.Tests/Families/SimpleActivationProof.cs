@@ -266,6 +266,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "predefined-tokens")
+        {
+            var end = effect.IndexOf('.');
+            var creation = effect[..end] == ": Create a Treasure token" ? ": Create a Food token" : ": Create a Treasure token";
+            yield return With(costs + creation + effect[end..]);
+        }
+        else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
         else if (partition == "keyword-action" && !Numbered().IsMatch(effect))
             yield return With(costs + (effect.Contains(" explores.", StringComparison.Ordinal)
                 ? effect.Replace(" explores.", " connives.", StringComparison.Ordinal)

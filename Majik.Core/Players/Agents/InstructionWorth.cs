@@ -51,6 +51,8 @@ public static class InstructionWorth
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+        // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
+        if (effect is EffectDef.CreatePredefinedTokens && ability.Costs.Any(cost => cost is DiscardSelfCost)) return null;
         var source = ability.Source as Permanent;
         var selfSacrifice = concrete.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
         if (OfActivation(concrete, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;

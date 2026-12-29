@@ -42,7 +42,6 @@ public static class LandsBuiltByDefinition
         "Emeria, the Sky Ruin",
         "Eye of Ugin",
         "Field of the Dead",
-        "Fountainport",
         "Geier Reach Sanitarium",
         "Gingerbread Cabin",
         "Grasping Dunes",

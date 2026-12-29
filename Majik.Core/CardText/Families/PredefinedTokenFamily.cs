@@ -145,14 +145,10 @@ public sealed class PredefinedTokenFamily()
             : null;
     }
 
-    public override SpellDef? DefineSpell(LineReading reading)
-    {
-        if (reading.Self is not null || PrintLine(reading) is not { } words) return null;
-        var session = Grammar.Engine.Start();
-        return InstructionRows.Read(new Phrase(words.TrimEnd('.')), session, InstructionHost.Spell, TriggerOffer.Source)
-            is EffectDef.CreatePredefinedTokens effect && session.Targets.Count == 0
-                ? new SpellDef(Seq<Targeting.TargetSpec>.Empty, effect) : null;
-    }
+    private protected override LineReading? SharedSpellReading(LineReading reading) =>
+        reading.Self is null && PrintLine(reading) is { } words
+            ? new LineReading(InstructionSpellFamily.FamilyName, $"{PredefinedTokensRow.Name};{SliceInfo.Lower(words.TrimEnd('.'))}")
+            : null;
 
     protected override string? SelfOf(CardEntity? card) => card is null ? null
         : LineText.IsA(card, "Creature") ? "creature" : LineText.IsA(card, "Artifact") ? "artifact" : "enchantment";

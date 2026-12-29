@@ -5,7 +5,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Create one or two predefined tokens, investigate, or create a batch sized by one combat hit (CR 111.10, 701.16).</summary>
 internal sealed class PredefinedTokensRow : TriggerInstructionRow
 {
-    internal override string Id => "predefined-tokens";
+    internal const string Name = "predefined-tokens";
+    internal override string Id => Name;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.CreatePredefinedTokens),
         InstructionHost.Activation | InstructionHost.Spell, ["create ", "you create ", "investigate"]);
 
