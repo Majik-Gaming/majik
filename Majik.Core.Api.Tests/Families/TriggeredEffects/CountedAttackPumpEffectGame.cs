@@ -26,6 +26,8 @@ internal sealed class CountedAttackPumpEffectGame : TriggeredEffectGame
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
         trigger == Example.Trigger && effect.EndsWith(CountedAttackPumpInAGameTests.Pump, StringComparison.Ordinal)
+        && effect[..^CountedAttackPumpInAGameTests.Pump.Length] is "creatures you control" or "other creatures you control"
+            or "attacking creatures you control" or "other attacking creatures"
             ? new(trigger, effect[..^CountedAttackPumpInAGameTests.Pump.Length], 0, 0, [], null, 0, [])
                 { Own = this }
             : null;

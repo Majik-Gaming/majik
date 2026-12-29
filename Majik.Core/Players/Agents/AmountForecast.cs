@@ -34,8 +34,8 @@ internal static class AmountForecast
             _ => null,
         };
         if (selector is not ZoneSelector zone
-            || zone.Zone is not (ZoneType.Battlefield or ZoneType.Graveyard)
-                && (zone.Zone != ZoneType.Hand || zone.Filter != ObjectFilter.OwnedByYou)
+            || zone is not ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard }
+                && zone is not ZoneSelector { Zone: ZoneType.Hand, Filter: ObjectFilter.OwnedByTheController }
             || source is null && !view.CanReadForPlayer) return null;
         var scope = new LiveScope(source, you, you.Game?.Services.Effects) { ProposedSpell = spell };
         var remove = 0;
@@ -43,7 +43,8 @@ internal static class AmountForecast
         {
             // The priced object cannot contribute on the battlefield. A graveyard receipt depends on the actual move.
             if (zone.Zone == ZoneType.Graveyard) return null;
-            if (zone.Zone == ZoneType.Battlefield && LiveDefinition.Matches(zone.Filter, scope, source))
+            if (zone is ZoneSelector { Zone: ZoneType.Battlefield } && source.IsPresentOnBattlefield
+                && LiveDefinition.Matches(zone.Filter, scope, source))
             {
                 if (expression is not Quantity.CountOf) return null;
                 remove = 1;

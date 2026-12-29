@@ -64,11 +64,15 @@ public sealed class CountedAttackPumpInAGameTests
 
     [Theory]
     [InlineData("When this creature enters", "creatures you control" + Pump)]
-    [InlineData("Whenever this creature attacks", "target creature gets +X/+X until end of turn" + Count)]
     [InlineData("Whenever this creature attacks", "creatures you control get +X/+1 until end of turn" + Count)]
-    [InlineData("Whenever this creature attacks", "creatures you control get +X/+X until end of turn, where X is the number of creatures you control")]
     public void TheReaderLeavesOtherEventsAndAmountsUnclaimed(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
+
+    [Theory]
+    [InlineData("target creature gets +X/+X until end of turn" + Count)]
+    [InlineData("creatures you control get +X/+X until end of turn, where X is the number of creatures you control")]
+    public void TheGeneralCountedReaderOwnsOtherSubjectsAndAmounts(string words) =>
+        Assert.IsType<EffectDef.WhereX>(TriggerProductGame.Frame("Whenever this creature attacks", words).Effect);
 
     [Fact]
     public async Task FurtherCombatsStackTheirBonusesAndRememberTheOpponentWhoLeft()

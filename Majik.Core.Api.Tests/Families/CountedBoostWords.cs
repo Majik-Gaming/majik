@@ -20,7 +20,8 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
 
     internal static CountedBoostWords? Of(string words)
     {
-        if (!words.Contains(" get", StringComparison.Ordinal) || !words.Contains("until end of turn", StringComparison.Ordinal)) return null;
+        if (!words.Contains(" get", StringComparison.Ordinal)
+            || !words.Contains("until end of turn", StringComparison.OrdinalIgnoreCase)) return null;
         var match = CountSlot().Match(words);
         if (!match.Success) return null;
         var slot = match.Groups["slot"];
@@ -36,6 +37,12 @@ internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
         [CardSubtype.Cleric, CardSubtype.Rogue, CardSubtype.Warrior, CardSubtype.Wizard];
 
     internal bool CountsGraveyardCards => Noun == "cards in your graveyard";
+
+    internal bool CountsGreatestPower => Noun is "the greatest power among creatures you control"
+        or "the greatest power among other creatures you control";
+
+    internal CardSubtype? CreatureSubtype => Subtype(Noun) is { } subtype
+        && SubtypeClasses.PermanentType(subtype) == CardType.Creature ? subtype : null;
 
     internal void Arrange(TestGame game)
     {
@@ -209,8 +216,12 @@ internal sealed partial record TriggeredWords
 {
     internal CountedBoostWords? Boost { get; init; }
 
-    private static TriggeredWords? InterpretBoost(string trigger, string effect) =>
-        CountedBoostWords.Of(effect) is { } counted
+    private static TriggeredWords? InterpretBoost(string trigger, string effect)
+    {
+        if (effect.EndsWith(CountedAttackPumpInAGameTests.Pump, StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect) is { } attackPump) return attackPump;
+        return CountedBoostWords.Of(effect) is { } counted
             ? Of($"{trigger}, {counted.FixedWords}.") with { Boost = counted }
             : null;
+    }
 }
