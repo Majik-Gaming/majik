@@ -16,20 +16,41 @@ internal static class CatalogUnlocks
 
     /// <summary>One row on a printed line: the unit that would do it, whether it is already family proved, and the node
     /// readings of it.</summary>
-    internal sealed record LineRow(string Unit, bool FamilyProved, IReadOnlyList<string> Nodes);
+    internal sealed record LineRow(string Unit, bool FamilyProved, IReadOnlyList<string> Nodes, string Id = "", bool OwnProved = false);
 
     /// <summary>One printed line of a card (line 0 left out).</summary>
     /// <param name="Proved">The card's current done record proves the line.</param>
     /// <param name="Read">A family proof would claim the line once the card's other lines are proved.</param>
-    internal sealed record Line(bool Proved, bool Read, IReadOnlyList<LineRow> Rows);
+    internal sealed record Line(bool Proved, bool Read, IReadOnlyList<LineRow> Rows, int Number = 0)
+    {
+        public bool NamesUnbuiltText { get; init; }
+        public bool FamilyException { get; init; }
+    }
+
+    [Flags]
+    internal enum Hold
+    {
+        None = 0,
+        FamilyException = 1,
+        Characteristics = 2,
+        NoProofUnit = 4,
+    }
 
     /// <summary>One card a player's game refuses.</summary>
-    /// <param name="Held">Something no unit of the list does keeps it refused: a family proof's entry that leaves the card
-    /// out, an open line no unit would prove, or characteristics (line 0) that do not hold.</param>
     /// <param name="Rows">The row units and families its open lines need, each once.</param>
     /// <param name="Nodes">The node readings its open lines need, each once.</param>
-    internal sealed record Card(string Name, bool NeedsDefinition, bool Held, IReadOnlyList<string> Rows, IReadOnlyList<string> Nodes)
+    internal sealed record Card(string Name, bool NeedsDefinition, IReadOnlyList<string> Rows, IReadOnlyList<string> Nodes)
     {
+        public Hold Holds { get; init; }
+        public bool Held => Holds != Hold.None;
+        public bool NeedsWiring { get; init; }
+        public IReadOnlyList<Line> OpenLines { get; init; } = [];
+        public IReadOnlyList<string> Missing { get; init; } = [];
+        public IReadOnlyList<string> Exceptions { get; init; } = [];
+        public bool OnlyOwnProvedRows => Rows.Count > 0
+            && OpenLines.SelectMany(l => l.Rows).All(r => r.FamilyProved || r.OwnProved);
+        public bool NeedsCompositionOrProof => !Held && !NeedsDefinition && !NeedsWiring && !OnlyOwnProvedRows && Missing.Count == 0;
+
         /// <summary>Everything it needs on the row route: the row units and the definition.</summary>
         public IReadOnlyList<string> Blockers => NeedsDefinition ? [.. Rows, Definition] : Rows;
     }
@@ -68,22 +89,41 @@ internal static class CatalogUnlocks
     /// proves nothing here, and its unit is no unit of the list. An open line whose rows are all family proved has no unit
     /// that would prove it: the card is held.
     /// </summary>
-    internal static Card Of(string name, bool needsDefinition, bool held, IEnumerable<Line> lines)
+    internal static Card Of(string name, bool needsDefinition, bool held, IEnumerable<Line> lines,
+        IReadOnlySet<string>? witnessed = null, bool shell = false)
     {
         var rows = new SortedSet<string>(StringComparer.Ordinal);
         var nodes = new SortedSet<string>(StringComparer.Ordinal);
+        var missing = new SortedSet<string>(StringComparer.Ordinal);
+        var open = new List<Line>();
+        var holds = held ? Hold.FamilyException : Hold.None;
         foreach (var line in lines)
         {
-            if (line.Proved || line.Read) continue;
-            var needed = line.Rows.Where(r => !r.FamilyProved).ToList();
-            if (needed.Count == 0) held = true;
-            foreach (var row in needed)
+            if (line.Proved || (line.Read && !shell && !line.FamilyException)) continue;
+            var lineHasUnit = false;
+            var lineHasPart = false;
+            var openRows = new List<LineRow>(line.Rows.Count);
+            foreach (var row in line.Rows)
             {
-                rows.Add(row.Unit);
-                nodes.UnionWith(row.Nodes);
+                IReadOnlyList<string> unknown = [];
+                if (!line.Read && !row.FamilyProved)
+                {
+                    lineHasUnit = true;
+                    rows.Add(row.Unit);
+                    nodes.UnionWith(row.Nodes);
+                    unknown = witnessed is null ? row.Nodes : [.. row.Nodes.Where(n => !witnessed.Contains(n))];
+                    missing.UnionWith(unknown);
+                    lineHasPart |= unknown.Count > 0;
+                }
+                openRows.Add(row with { Nodes = unknown });
             }
+            if (!line.Read && !lineHasUnit) holds |= Hold.NoProofUnit;
+            open.Add(line with { Rows = openRows, NamesUnbuiltText = (line.Read && shell) || (line.NamesUnbuiltText && !lineHasPart) });
         }
-        return new Card(name, needsDefinition, held, [.. rows], [.. nodes]);
+        return new Card(name, needsDefinition, [.. rows], [.. nodes])
+        {
+            Holds = holds, OpenLines = open, Missing = [.. missing], NeedsWiring = open.Exists(l => l.NamesUnbuiltText),
+        };
     }
 
     /// <summary>The counts over the refused cards. Row units (families, candidate rows, the definition) and node readings

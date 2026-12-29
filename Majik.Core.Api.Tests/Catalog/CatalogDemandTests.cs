@@ -51,8 +51,12 @@ public sealed class CatalogDemandTests
         var report = CatalogDemand.Report([new(1, currentPoolCard, "Instant"), new(2, earlierCard, "Instant")], [], catalog, all: true);
         var ordering = report.Split("## Demand-weighted completions and today's catalog order", StringSplitOptions.None)[1]
             .Split("## Blockers for unplayable cards", StringSplitOptions.None)[0];
-        var row = Assert.Single(ordering.Split('\n'), line => line.Contains("| row:5f59563c8ee0 · ", StringComparison.Ordinal));
-        Assert.Equal("0 / 1.000", row.Split('|', StringSplitOptions.TrimEntries)[5]);
+        const string wording = "row:5f59563c8ee0 · ";
+        // The side-by-side Current unit column can show the same unit at a different rank.
+        var rows = ordering.Split('\n').Select(line => line.Split('|', StringSplitOptions.TrimEntries));
+        var row = Assert.Single(rows,
+            cells => cells.Length > 5 && cells[2].StartsWith(wording, StringComparison.Ordinal));
+        Assert.Equal("0 / 1.000", row[5]);
         var blockers = Assert.Single(report.Split('\n'), line => line.Contains($"| {currentPoolCard} |", StringComparison.Ordinal));
         Assert.Contains("one-off: add card definition", blockers);
     }
