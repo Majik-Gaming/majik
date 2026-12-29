@@ -19,6 +19,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>CR 121.6, 614.11. Each draw can suspend play for the player who would draw.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Checks when each draw replacement is offered and how resolution resumes after the player's choice.")]
 public sealed class AwaitedDrawsInAGameTests
 {
     [Theory]
