@@ -2,14 +2,13 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
-namespace Majik.Core.Players.Agents;
+namespace Majik.Core.Players.Agents.BotPolicies;
 
 /// <summary>Uses hand size, which every player may know (CR 402.3). The hand's contents are private.</summary>
-internal static class DiscardWorth
+internal sealed class DiscardWorth() : CastHold(86, 86)
 {
     internal static int For(Player self, Player recipient, int count)
     {
@@ -35,10 +34,7 @@ internal static class DiscardWorth
             benefit++;
         return benefit <= 0;
     }
-}
 
-internal sealed class HoldDiscardWithoutGain() : CastHold(86, 86)
-{
     internal override bool Holds(ref CastHoldQuestion cast) =>
-        cast.Definition is { } definition && DiscardWorth.HoldsSpell(definition, cast.Card, cast.Game);
+        cast.Definition is { } definition && HoldsSpell(definition, cast.Card, cast.Game);
 }

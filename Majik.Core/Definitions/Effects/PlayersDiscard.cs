@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;

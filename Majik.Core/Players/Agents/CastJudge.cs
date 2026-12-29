@@ -13,6 +13,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
