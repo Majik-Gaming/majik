@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DrownedRusalka", "name": "Drowned Rusalka",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{U}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Discard", "count": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

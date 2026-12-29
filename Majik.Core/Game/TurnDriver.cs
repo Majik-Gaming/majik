@@ -37,8 +37,9 @@ public sealed class TurnDriver
             var origin = Ability is ManaAbility { GivenBy: { } type } ? $"{type} ability" : "Printed or granted ability";
             var label = $"{Source.Name} — {origin}, add {Ability.ManaGenerated.ToBraceString()}";
             if (Ability.ExtraCost is { Note.Length: > 0 } cost) label += $". {cost.Note}";
-            if (Ability.CostSacrificesOrDiscards && Ability.ExtraCost is not { Note.Length: > 0 })
-                label += ". Sacrifice or discard";
+            // A note made from a mana or life price does not name the sacrifice beside it.
+            if (Ability.CostSacrificesOrDiscards && Ability.ExtraCost is not { Other.Length: > 0 })
+                label += Ability.CostSacrificesOnlyItsSource ? $". Sacrifices {Source.Name}" : ". Sacrifice or discard";
             if (Ability.SpendRestriction is { } restriction) label += $". {restriction.Description}";
             if (Ability.Rider is { } rider) label += $". {rider.Description}";
             return label;

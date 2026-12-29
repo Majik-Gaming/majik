@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyshroud Elf	hash	b45319d9054736c1	
+Skyshroud Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 1/1
+Skyshroud Elf	1	family:tap-for-mana(G)	{T}: Add {G}.
+Skyshroud Elf	2	family:pay-and-tap-for-mana({1};R or W;;)	{1}: Add {R} or {W}.

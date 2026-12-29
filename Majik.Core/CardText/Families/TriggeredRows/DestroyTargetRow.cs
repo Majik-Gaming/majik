@@ -14,6 +14,8 @@ namespace Majik.Core.CardText.Families;
 internal sealed class DestroyTargetRow : TriggerInstructionRow
 {
     internal override string Id => "destroy-target";
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["destroy "];
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.Destroy;
 

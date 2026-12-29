@@ -1,0 +1,5 @@
+card	line	proved by	text
+Intruding Soulrager	hash	37c9512f675c449c	
+Intruding Soulrager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Creature — Spirit 2/2
+Intruding Soulrager	1	family:combat-keyword(vigilance)	Vigilance
+Intruding Soulrager	2	family:joined-activation(;{T}%2C Sacrifice a Room: This creature deals 2 damage to each opponent. Draw a card.)	{T}, Sacrifice a Room: This creature deals 2 damage to each opponent. Draw a card.

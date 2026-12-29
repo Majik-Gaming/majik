@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ParasiticStrix", "name": "Parasitic Strix",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Bird"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]},
+        "targets": [{"description": "target player"}],
+        "if": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Black"}}
+      }
+    ]
+  }]}
+}

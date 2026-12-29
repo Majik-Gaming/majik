@@ -1,0 +1,6 @@
+card	line	proved by	text
+Koskun Keep	hash	8f3ba8614b25927e	
+Koskun Keep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Koskun Keep	1	family:tap-for-mana(C)	{T}: Add {C}.
+Koskun Keep	2	family:pay-and-tap-for-mana(1;R)	{1}, {T}: Add {R}.
+Koskun Keep	3	family:pay-and-tap-for-mana({2};B or G;tap;)	{2}, {T}: Add {B} or {G}.

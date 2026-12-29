@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treva's Attendant	hash	b9a5bfb777a9017c	
+Treva's Attendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Treva's Attendant	1	family:pay-and-tap-for-mana({1};GWU;;)	{1}, Sacrifice this creature: Add {G}{W}{U}.

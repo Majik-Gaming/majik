@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BloodriteInvoker", "name": "Bloodrite Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Shaman"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 3}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SlingGangLieutenant", "name": "Sling-Gang Lieutenant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Goblin"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "count": 1, "noun": "a Goblin"
+        }],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

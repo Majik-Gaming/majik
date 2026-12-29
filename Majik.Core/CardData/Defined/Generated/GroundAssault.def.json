@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GroundAssault", "name": "Ground Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Ground Assault"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

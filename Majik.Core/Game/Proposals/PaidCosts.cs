@@ -65,6 +65,14 @@ internal sealed class PaidCosts
         return simple ? null : new PaidCosts(game);
     }
 
+    /// <summary>A mana activation that moves its own permanent can be undone as one cost (CR 734.1).</summary>
+    internal static PaidCosts? RememberManaSacrifice(Player payer) =>
+        payer.Game is { } game && game.Services.Effects.EndedSince is null
+            && game.Services.Replacements?.UsedSince is null ? new PaidCosts(game) : null;
+
+    /// <summary>A library can shuffle or exchange objects without changing its size (CR 734.1).</summary>
+    internal bool LibraryChanged => WhatALibraryKeeps().Count != 0;
+
     /// <summary>Every cost has been paid.</summary>
     public void Paid()
     {

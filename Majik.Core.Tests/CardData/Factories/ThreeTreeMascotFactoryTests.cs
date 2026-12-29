@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -12,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="ThreeTreeMascotFactory"/>.
+/// Unit tests for Three Tree Mascot.
 ///
 /// Three Tree Mascot (Bloomburrow, {2}). Artifact Creature — Shapeshifter
 /// 2/1. Oracle text (verified against Scryfall):
@@ -35,7 +36,7 @@ public class ThreeTreeMascotFactoryTests
     [Fact]
     public void ThreeTreeMascot_Identity()
     {
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
 
         c.Name.Should().Be("Three Tree Mascot");
         c.ManaCost.Should().Be("{2}");
@@ -55,7 +56,7 @@ public class ThreeTreeMascotFactoryTests
         // engine's currently-modelled subtype set is stamped on the body, so
         // tribal-lord predicates (HasSubtype(Goblin), HasSubtype(Elf), …) all
         // return true. Also carries a Changeling keyword marker.
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Changeling");
@@ -69,7 +70,7 @@ public class ThreeTreeMascotFactoryTests
         // "{1}: Add one mana of any color." modeled as five ManaAbility
         // instances (one per WUBRG), same any-colour fan-out as Shimmering
         // Grotto / Mana Confluence.
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
 
         c.Abilities.OfType<ManaAbility>().Should().HaveCount(5,
             "one ManaAbility per WUBRG colour");
@@ -78,7 +79,7 @@ public class ThreeTreeMascotFactoryTests
     [Fact]
     public void ThreeTreeMascot_ManaAbilitiesCoverEveryColor()
     {
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
 
         var manaStrings = c.Abilities.OfType<ManaAbility>()
             .Select(a => a.ManaGenerated?.ToString())
@@ -94,7 +95,7 @@ public class ThreeTreeMascotFactoryTests
     {
         // {1}: Add one mana of any color. The {1} is paid from the controller's
         // pool; the source does NOT tap (no {T} in the printed cost).
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
         c.SetZone(ZoneType.Battlefield);
 
         // Seed {1} so the activation can pay its cost.
@@ -123,7 +124,7 @@ public class ThreeTreeMascotFactoryTests
     {
         // CR 602.5e activation legality also requires the {1} cost to be
         // payable. With an empty pool the ability can't be activated.
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
         c.SetZone(ZoneType.Battlefield);
 
         var any = c.Abilities.OfType<ManaAbility>().First();
@@ -138,7 +139,7 @@ public class ThreeTreeMascotFactoryTests
         // is shared across all five colour slots: activating one colour blocks
         // EVERY colour for the rest of the turn (it is one printed ability with
         // five modes, not five independent abilities).
-        var c = ThreeTreeMascotFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Three Tree Mascot", _alice);
         c.SetZone(ZoneType.Battlefield);
 
         // Seed enough generic to pay two activations if the gate let us.

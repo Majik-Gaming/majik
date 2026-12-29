@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cyclops Electromancer	hash	709835e919676e53	
+Cyclops Electromancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Cyclops Wizard 4/2
+Cyclops Electromancer	1	family:triggered(watched-event;When ~ enters^ it deals X damage to target creature an opponent controls^ where X is the number of instant and sorcery cards in your graveyard.)	When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of instant and sorcery cards in your graveyard.

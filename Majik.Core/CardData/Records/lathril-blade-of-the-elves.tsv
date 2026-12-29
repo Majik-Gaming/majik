@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lathril, Blade of the Elves	hash	a039a5239aa0282d	
+Lathril, Blade of the Elves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Legendary Creature — Elf Noble 2/3
+Lathril, Blade of the Elves	1	family:combat-keyword(menace)	Menace
+Lathril, Blade of the Elves	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create that many 1/1 green Elf Warrior creature tokens.)	Whenever Lathril deals combat damage to a player, create that many 1/1 green Elf Warrior creature tokens.
+Lathril, Blade of the Elves	3	family:joined-activation(;{T}%2C Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.)	{T}, Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.

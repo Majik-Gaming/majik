@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "LathrilBladeOfTheElves", "name": "Lathril, Blade of the Elves",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Elf", "Noble"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Lathril"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCombatDamage", "power": 1,
+          "toughness": 1, "colors": ["Green"], "subtypes": ["Elf", "Warrior"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "TapPermanents", "noun": "Elves", "count": 10}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 10}},
+          {"effect": {"$type": "GainLife", "amount": 10}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

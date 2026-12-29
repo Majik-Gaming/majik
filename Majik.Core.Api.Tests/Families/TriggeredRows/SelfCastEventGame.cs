@@ -27,6 +27,7 @@ internal sealed class SelfCastEventGame : TriggerEventGame
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
+            || then is JoinedInstructionGame joined && joined.UsesOnlyController(words)
             || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
             : "CR 601.2i, 707.10: this row proves a search, the top-card reveal, and copying the spell with its original targets.";
 

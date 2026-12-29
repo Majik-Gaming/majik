@@ -148,6 +148,9 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^~ deals (?<n>\d+|X) damage to (?<who>target|each|any target) ?(?<what>.*)$")]
     private static partial Regex Damage();
 
+    [GeneratedRegex(@"^~ deals damage equal to (?<count>the number of creatures you control|the greatest power among creatures you control) to target (?<what>.+)$")]
+    private static partial Regex CountedDamage();
+
     [GeneratedRegex(@"^(?<who>[^,]+?)(?: gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<keywords>.+))?| gains? (?<keywords>.+)) until end of turn$")]
     private static partial Regex Pump();
 
@@ -243,6 +246,13 @@ internal sealed partial class PrintedModeOutcome
         else if (words == "Create a Food token")
         {
             _rows.Add(new Row("Food Token", new(["artifact", "Food"], "", 0, 0, 0), You, ZoneType.Battlefield, null) { Token = "[artifact Food]" });
+        }
+        else if (CountedDamage().Match(words) is { Success: true } countedDamage)
+        {
+            var creatures = Battlefield("creatures you control");
+            var amount = countedDamage.Groups["count"].Value == "the number of creatures you control"
+                ? creatures.Count : Math.Max(0, creatures.Select(PowerOf).DefaultIfEmpty(0).Max());
+            Hurt(Pick(countedDamage.Groups["what"].Value, picks, offered, ref slot)!, amount);
         }
         else if (InstructionGame.Read(words) is { Regenerates: false } instruction)
         {

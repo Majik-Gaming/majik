@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reclusive Artificer	hash	3bd1ceef08bd5d68	
+Reclusive Artificer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Creature — Human Artificer 2/3
+Reclusive Artificer	1	family:combat-keyword(haste)	Haste
+Reclusive Artificer	2	family:triggered(watched-event;When ~ enters^ you may have it deal damage to target creature equal to the number of artifacts you control.)	When this creature enters, you may have it deal damage to target creature equal to the number of artifacts you control.

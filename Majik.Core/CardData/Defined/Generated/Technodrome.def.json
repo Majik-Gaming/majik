@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "Technodrome", "name": "Technodrome",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "PowerCompared",
+          "value": 6, "atLeast": true
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another artifact"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            },
+            "join": "Sentence"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

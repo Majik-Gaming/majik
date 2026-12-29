@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dwarven Ruins	hash	dd69f65247aff36f	
+Dwarven Ruins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dwarven Ruins	1	family:enters-tapped(this)	This land enters tapped.
+Dwarven Ruins	2	family:tap-for-mana(R)	{T}: Add {R}.
+Dwarven Ruins	3	family:sacrifice-for-mana(RR;tap)	{T}, Sacrifice this land: Add {R}{R}.

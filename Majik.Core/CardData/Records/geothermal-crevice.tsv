@@ -1,0 +1,6 @@
+card	line	proved by	text
+Geothermal Crevice	hash	11b519dfbf5091a3	
+Geothermal Crevice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Geothermal Crevice	1	family:enters-tapped(this)	This land enters tapped.
+Geothermal Crevice	2	family:tap-for-mana(R)	{T}: Add {R}.
+Geothermal Crevice	3	family:sacrifice-for-mana(BG;tap)	{T}, Sacrifice this land: Add {B}{G}.

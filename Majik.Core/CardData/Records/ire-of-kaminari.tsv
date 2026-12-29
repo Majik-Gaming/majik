@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ire of Kaminari	hash	28e98acebe652c96	
+Ire of Kaminari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant — Arcane
+Ire of Kaminari	1	family:spell-instruction(damage;Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard)	Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard.

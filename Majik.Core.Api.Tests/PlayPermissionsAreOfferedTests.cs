@@ -239,7 +239,7 @@ public class PlayPermissionsAreOfferedTests
         using var game = new TestGame(playersGame: true);
         game.AddMana(game.Alice, "WBWB");
         game.Place(game.Alice, "Crucible of Worlds");
-        var land = game.Place(game.Alice, "Bazaar of Baghdad", ZoneType.Graveyard);
+        var land = game.Place(game.Alice, "Dark Depths", ZoneType.Graveyard);
         var spell = game.Place(game.Alice, "Lurrus of the Dream-Den", ZoneType.Graveyard);
         spell.GrantRuntimeGraveyardCast();
         CardImplementation.IsLandPlayable(land, out _).Should().BeFalse("the case needs a refused land");

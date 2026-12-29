@@ -40,12 +40,19 @@ public sealed class ActivatedLootPauseTests
     [InlineData(true, false, "Erratic Visionary")]
     [InlineData(false, true, "Emmessi Tome")]
     [InlineData(true, false, "Emmessi Tome")]
-    public async Task ASaveMadeInsideTheResolutionResumesToTheSameGame(bool atDiscard, bool dredge, string source = Agna)
+    [InlineData(true, false, "Collector's Vault")]
+    [InlineData(true, true, "Collector's Vault")]
+    [InlineData(true, false, "Collector's Vault", 4)]
+    public async Task ASaveMadeInsideTheResolutionResumesToTheSameGame(bool atDiscard, bool dredge, string source = Agna, int seats = 2)
     {
         const int seed = 6108;
         var draws = source == "Emmessi Tome" ? 2 : 1;
-        LiveTable Position() => LiveTable.Create(new Seat(Hand: ["Shock"],
-            Battlefield: [source, .. Enumerable.Repeat("Island", draws == 2 ? 5 : 3)], Graveyard: [Imp]), new Seat());
+        LiveTable Position()
+        {
+            var alice = new Seat(Hand: ["Shock"],
+                Battlefield: [source, .. Enumerable.Repeat("Island", draws == 2 ? 5 : 3)], Graveyard: [Imp]);
+            return seats == 4 ? LiveTable.Create(alice, new Seat(), new Seat(), new Seat()) : LiveTable.Create(alice, new Seat());
+        }
         static string Print(GameFacade game) => StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         static bool Asks(PromptDto p, bool discard) => discard
             ? p.YesNoView is null && p.ChoiceView is not null && p.ExpectedKinds.Contains(nameof(ChoiceCommand))
@@ -115,11 +122,13 @@ public sealed class ActivatedLootPauseTests
         }
         resumedPrompt.Should().BeTrue();
         Print(restored).Should().Be(resolved);
-        liveEvents.Select(e => e.Type).Should().Equal(
-            Enumerable.Repeat(nameof(CardDrawnEvent), draws - (dredge ? 1 : 0)).Append(nameof(DiscardedEvent)));
+        var expectedEvents = Enumerable.Repeat(nameof(CardDrawnEvent), draws - (dredge ? 1 : 0)).Append(nameof(DiscardedEvent));
+        if (source == "Collector's Vault") expectedEvents = expectedEvents.Append("Treasure");
+        liveEvents.Select(e => e.Type).Should().Equal(expectedEvents);
         replayEvents.Should().Equal(liveEvents.Skip(eventsAtSave));
         restored.Alice.Zones.Graveyard.GetCards().Should().ContainSingle(c =>
-            c.InstanceId == replayEvents.Last().Card && c.Name == (dredge ? Imp : "Shock"));
+            c.InstanceId == replayEvents.Single(e => e.Type == nameof(DiscardedEvent)).Card
+            && c.Name == (dredge ? Imp : "Shock"));
         restored.Alice.Zones.Hand.GetCards().Any(c => c.Name == Imp).Should().BeFalse();
     }
 
@@ -134,6 +143,12 @@ public sealed class ActivatedLootPauseTests
         {
             if (game.LiveStack.CurrentlyResolving is StackActivation)
                 events.Add((nameof(DiscardedEvent), e.Player.Id, e.Card.InstanceId));
+        });
+        game.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (game.LiveStack.CurrentlyResolving is StackActivation && e.ToZone == ZoneType.Battlefield
+                && e.Card is Permanent { IsToken: true, Name: "Treasure Token" } token)
+                events.Add(("Treasure", token.Controller!.Id, token.InstanceId));
         });
     }
 

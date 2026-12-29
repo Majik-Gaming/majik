@@ -198,6 +198,15 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// earlier step did, and a game joins it.</summary>
     internal virtual bool Joins(EffectDef effect) => OrderedSteps.Independent(effect);
 
+    /// <summary>Hosts with games for this row as an independent step. This does not expose a new standalone line.</summary>
+    internal virtual InstructionHost JoinedHosts => 0;
+    /// <summary>The first words of each step this row reads in a joined activation, in lower case, or its verb between
+    /// spaces when the step starts with the source (" deals "). A line with none is turned down unread.</summary>
+    internal virtual IReadOnlyList<string> JoinedWords => [];
+    internal virtual bool MatchesJoined(EffectDef effect) => Matches(effect) && Joins(effect);
+    internal virtual bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Takes(effect, targets);
+    internal virtual EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) => null;
+
     /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
 
@@ -416,7 +425,8 @@ internal static class TriggerProduct
         if (condition is not null && Asks(on, trigger, condition))
         {
             var row = ConditionOf(condition)!;
-            if (!controllerOnly && !row.AcceptsInstruction(effect)) return false;
+            // CR 603.4: what only its own games prove stays with the instructions they play, whoever the instruction asks for.
+            if (!row.AcceptsInstruction(effect)) return false;
             offers |= row.Offers;
         }
         if (trigger.Referent is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;

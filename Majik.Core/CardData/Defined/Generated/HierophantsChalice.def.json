@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HierophantsChalice", "name": "Hierophant's Chalice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

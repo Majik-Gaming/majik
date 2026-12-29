@@ -1,0 +1,4 @@
+card	line	proved by	text
+Go Ninja Go	hash	be5a340c90ac7783	
+Go Ninja Go	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Sorcery
+Go Ninja Go	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Exile target creature you control%2C then return it to the battlefield under its owner's control|spell-instruction~Go Ninja Go deals damage equal to the greatest power among creatures you control to target creature an opponent controls)	Choose one or both — • Exile target creature you control, then return it to the battlefield under its owner's control. • Go Ninja Go deals damage equal to the greatest power among creatures you control to target creature an opponent controls.

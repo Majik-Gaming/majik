@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urn of Godfire	hash	11386e98831c3a7e	
+Urn of Godfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Urn of Godfire	1	family:pay-and-tap-for-mana({2};any color;;)	{2}: Add one mana of any color.
+Urn of Godfire	2	family:targeted-removal-activation(destroy;{6}%2C {T}%2C Sacrifice this artifact: Destroy target creature or enchantment.)	{6}, {T}, Sacrifice this artifact: Destroy target creature or enchantment.

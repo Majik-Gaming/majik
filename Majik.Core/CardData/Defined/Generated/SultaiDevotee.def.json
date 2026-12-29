@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SultaiDevotee", "name": "Sultai Devotee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Zombie", "Snake", "Druid"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}", "{U}"],
+        "price": {"cost": "{1}"},
+        "tap": false, "onceEachTurn": true
+      }
+    ]
+  }]}
+}

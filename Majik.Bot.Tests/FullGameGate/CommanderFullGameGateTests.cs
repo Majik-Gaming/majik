@@ -5,8 +5,10 @@ using Majik.Bot.Decks.Commander;
 using Majik.Bot.Probes;
 using Majik.Bot.Tests.Invariants;
 using Majik.Core.Api;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -51,6 +53,35 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         CommanderAdmission.Problems(deck, Core.CardData.EmbeddedCardRepository.Shared, seats: 3).Should().BeEmpty();
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
         await CheckGameAsync(Table(deck, seats: 4), seed: 0);
+    }
+
+    [Theory]
+    [InlineData("Dáin of the Ancient Halls", 0)]
+    [InlineData("Eivor, Battle-Ready", 0)]
+    public async Task CountedDamageCommandersDealAbilityDamageInAFourSeatGame(string commander, int seed)
+    {
+        var deck = new CommanderGateDeck(commander, Aurelia.List.Select(row => row.Name switch
+        {
+            "Aurelia, the Warleader" => row with { Name = commander },
+            "Volcanic Hammer" => row with { Name = "Bonesplitter" },
+            "Searing Spear" => row with { Name = "Short Sword" },
+            "Lava Spike" => row with { Name = "Sword of the Animist" },
+            "Lightning Strike" => row with { Name = "Swiftfoot Boots" },
+            _ => row,
+        }).ToArray());
+
+        using var faults = FullGameGateRunner.CaptureHandlerFaults();
+        var amounts = new List<int>();
+        var result = await FullGameGateRunner.RunDecksAsync(Table(deck, seats: 4), GameFormat.Commander,
+            seed, CommanderAcceptanceEvidence.MaxTurns, HangGuard.Bound, configure: facade => facade.EventBus.SubscribeAll(e =>
+            {
+                if (e is DamageDealtEvent { DamageType: DamageType.Ability } damage && damage.SourceCard?.Name == commander)
+                    amounts.Add(damage.Amount);
+            }));
+
+        result.Signatures.Should().BeEmpty();
+        IsTerminal(result).Should().BeTrue($"{result.Game} must end with a winner or a rules draw");
+        amounts.Should().NotBeEmpty().And.OnlyContain(amount => amount > 0);
     }
 
     [Fact]

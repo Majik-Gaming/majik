@@ -27,6 +27,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
     internal LibraryMoveObserver? LibraryMove => LibraryMoveObserver.Read(Words);
     internal bool DealsDamage => DamageWords().IsMatch(Words);
+    internal CountDamageWords? CountedDamage => Words.Contains(" damage", StringComparison.Ordinal) ? CountDamageWords.Read(Words) : null;
     internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
 
     internal FixedKeywordWords? Keyword => FixedKeywordWords.Read(Words);
@@ -35,7 +36,8 @@ internal sealed partial record InstructionGame(string Words)
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
-        || QualifiedLibrarySearchObserver.Reads(words) ? new(words) : null;
+        || QualifiedLibrarySearchObserver.Reads(words)
+        || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
 
@@ -73,6 +75,19 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (CountedDamage is { } counted)
+        {
+            var hits = game.Record<DamageDealtEvent>();
+            return times =>
+            {
+                var amount = counted.Amount(game, you, source);
+                var expected = amount == 0 ? [] : Enumerable.Range(0, times).SelectMany(_ =>
+                    counted.Recipients(game, you, chosen).Select(target => CountDamageWords.Receipt(target, amount)));
+                Assert.Equal(expected.Order(StringComparer.Ordinal),
+                    hits.Select(CountDamageWords.FromPacket).Order(StringComparer.Ordinal));
+                Assert.All(hits, hit => Assert.Same(source, hit.SourceCard));
+            };
+        }
         if (Keyword is { } action) return action.Watch(game, you, source, chosen);
         if (chosen is ActivationTurnChangeBoard turnChange) return turnChange.Watch();
         if (UntapsSource && source is not null) return WatchUntap(game, source);

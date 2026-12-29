@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cat-Gator	hash	65507b6168dc9a59	
+Cat-Gator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Fish Crocodile 3/2
+Cat-Gator	1	family:combat-keyword(lifelink)	Lifelink
+Cat-Gator	2	family:triggered(watched-event;When ~ enters^ it deals damage equal to the number of Swamps you control to any target.)	When this creature enters, it deals damage equal to the number of Swamps you control to any target.

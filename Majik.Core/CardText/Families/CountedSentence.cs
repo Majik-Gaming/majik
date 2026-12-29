@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 internal static partial class CountedSentence
 {
     internal const string ForEach = " for each ";
-    private const string EqualTo = " equal to ";
+    internal const string EqualTo = " equal to ";
     private const string Draw = "draw";
 
     [GeneratedRegex(@"^(?<head>.+?) (?<n>[1-9][0-9]?) life for each (?<noun>.+)$")]

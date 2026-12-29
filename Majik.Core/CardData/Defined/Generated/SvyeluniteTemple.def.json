@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SvyeluniteTemple", "name": "Svyelunite Temple",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}{U}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

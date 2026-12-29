@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BarretWallace", "name": "Barret Wallace",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Rebel"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Barret Wallace"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Equipment"}},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "DealDamage", "amount": "X", "players": "DefendingPlayer", "printedSource": "it"},
+          "amountPlacement": "EqualToBeforeRecipient"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "NomadicElf", "name": "Nomadic Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Nomad"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "price": {"cost": "{1}{G}"},
+      "tap": false
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Academy Elite	hash	45338d832339bc1b	
+Academy Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 0/0
+Academy Elite	1	family:own-entry-counters(;;;;X;+1/+1;it;%2C where X is the number of instant and sorcery cards in all graveyards)	This creature enters with X +1/+1 counters on it, where X is the number of instant and sorcery cards in all graveyards.
+Academy Elite	2	family:joined-activation(;{2}{U}%2C Remove a +1/+1 counter from this creature: Draw a card%2C then discard a card.)	{2}{U}, Remove a +1/+1 counter from this creature: Draw a card, then discard a card.
