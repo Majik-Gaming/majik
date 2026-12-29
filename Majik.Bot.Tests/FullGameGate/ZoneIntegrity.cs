@@ -5,7 +5,8 @@ using Majik.Core.Zones;
 namespace Majik.Bot.Tests.FullGameGate;
 
 /// <summary>
-/// CR 400.1 — every card is in exactly one zone. Shared by the full-game gate
+/// CR 400.1 — every card is in exactly one zone. Phased-out permanents keep
+/// their battlefield membership (CR 702.26d). Shared by the full-game gate
 /// and the bot-vs-bot fuzz observer (Majik.Bot.Tests.Integration).
 /// </summary>
 public static class ZoneIntegrity
@@ -48,7 +49,7 @@ public static class ZoneIntegrity
             {
                 var zone = p.Zones.GetZone(zt);
                 if (zone is null) continue;
-                foreach (var card in zone.GetCards())
+                foreach (var card in zone.RetainedCardsView)
                 {
                     if (seen.TryGetValue(card.InstanceId, out var first))
                         (found ??= new List<Duplicate>()).Add(new Duplicate(card, first, zt));
