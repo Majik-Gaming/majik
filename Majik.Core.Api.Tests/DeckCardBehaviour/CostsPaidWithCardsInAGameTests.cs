@@ -381,7 +381,7 @@ public sealed class CostsPaidWithCardsInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: new[] { "Metallic Rebuke" }, Battlefield: sources),
             new Seat(Hand: new[] { "Grizzly Bears" },
-                Battlefield: Enumerable.Repeat("Forest", bobCanPay ? 5 : 2).ToArray()));
+                Battlefield: Enumerable.Repeat("Forest", bobCanPay ? 5 : 4).ToArray())); // two for the Bears: three left or one short
         var rebuke = t.In(t.Alice, ZoneType.Hand, "Metallic Rebuke");
         var bears = t.In(t.Bob, ZoneType.Hand, "Grizzly Bears");
         t.ChoiceTake = artifacts;

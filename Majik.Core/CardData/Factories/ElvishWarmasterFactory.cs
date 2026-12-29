@@ -151,7 +151,7 @@ public static class ElvishWarmasterFactory
             $"{CardName}: create a 1/1 green Elf Warrior creature token",
             rc => TokenFactory.CreateOnBattlefieldAsync(
                 new TokenFactory.TokenSpec(1, 1, [CardSubtype.Elf, CardSubtype.Warrior], Colors: [ManaColor.Green]),
-                rc.You(card), 1, rc, fallback: zoneService));
+                rc.You(card), 1, rc, fallback: ResolvingGame.Zones(rc, zoneService)));
 
         var tokenTrigger = new TriggeredAbility(
             source: card,

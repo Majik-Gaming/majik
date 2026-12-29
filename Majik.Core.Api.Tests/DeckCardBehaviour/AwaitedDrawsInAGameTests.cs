@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
@@ -248,8 +249,12 @@ public sealed class AwaitedDrawsInAGameTests
     }
 
     // A castable body with the legacy gift hook, isolated from the gift
-    // factories' separate targeting and admission gaps.
-    private sealed class CardGiftSpell() : Sorcery("Of One Mind", "2U"), ICardDrawGiftClause
+    // factories' separate targeting and admission gaps. It borrows the name of a drawing spell that the cast-time
+    // lookup still binds, whichever of these has no definition yet.
+    private static readonly string StillLookedUp = new[] { "Brainstorm", "Consider", "Opt" }
+        .First(name => NamedCardFactory.DeclaredDefinitionOf(name) is null);
+
+    private sealed class CardGiftSpell() : Instant(StillLookedUp, "2U"), ICardDrawGiftClause
     {
         public string Description => "a card";
     }

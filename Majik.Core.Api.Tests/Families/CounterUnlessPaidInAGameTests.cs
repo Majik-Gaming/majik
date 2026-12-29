@@ -479,26 +479,30 @@ public sealed class CounterUnlessPaidInAGameTests
         }
     }
 
+    // Three lands are exactly the counter's price. Only the spell's controller is asked to pay (CR 118.12a).
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsKeepMetallicRebukeWhenTheOpponentCanPayThree(bool shipped)
+    [InlineData(false, "Grizzly Bears", "1G", 3, 0, false)]
+    [InlineData(true, "Grizzly Bears", "1G", 3, 0, false)]
+    [InlineData(false, "Grizzly Bears", "1G", 2, 5, true)]
+    [InlineData(true, "Grizzly Bears", "1G", 2, 5, true)]
+    [InlineData(false, "Craw Wurm", "4GG", 2, 0, true)]
+    [InlineData(true, "Craw Wurm", "4GG", 2, 0, true)]
+    public async Task BothBotsCastMetallicRebukeOnlyWhenItsPriceCannotBePaid(
+        bool shipped, string target, string mana, int payerLands, int anotherOpponentsLands, bool casts)
     {
         using var game = Table(4);
-        var spell = await Creature(game, "Grizzly Bears", "1G");
-        for (var i = 0; i < 3; i++)
-        {
-            game.Place(game.Alice, "Island");
-            game.Place(game.Bob, "Forest");
-        }
+        var spell = await Creature(game, target, mana);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Island");
+        for (var i = 0; i < payerLands; i++) game.Place(game.Bob, "Forest");
+        for (var i = 0; i < anotherOpponentsLands; i++) game.Place(game.Carol, "Forest");
         var rebuke = game.Place(game.Alice, "Metallic Rebuke", ZoneType.Hand);
         game.SetAgent(game.Alice, MakeBot(game.Alice, shipped));
         game.SetAgent(game.Bob, MakeBot(game.Bob, shipped));
 
         await game.ResolveAsync();
 
-        Assert.Equal(ZoneType.Hand, rebuke.Zone);
-        Assert.Equal(ZoneType.Battlefield, spell.Card.Zone);
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, rebuke.Zone);
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Battlefield, spell.Card.Zone);
     }
 
     private static IPlayerAgent MakeBot(Majik.Core.Players.Player player, bool shipped) =>
