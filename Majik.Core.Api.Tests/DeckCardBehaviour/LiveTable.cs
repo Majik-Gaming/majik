@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
@@ -30,6 +31,16 @@ public sealed record Seat(
 public sealed class LiveTable
 {
     private static readonly ICardRepository Repo = new EmbeddedCardRepository();
+
+    /// <summary>Apply a departure and read the next prompt when the game is expected to ask again.
+    /// Subscribe before conceding and consume the old prompt before calling.</summary>
+    internal static async Task<PromptDto> ConcedeAndReadPromptAsync(
+        GameFacade facade, Guid leaving, ChannelReader<PromptDto> prompts)
+    {
+        await facade.ConcedeAsync(leaving).WaitAsync(HangGuard.Bound);
+        using var timeout = new CancellationTokenSource(HangGuard.Bound);
+        return await prompts.ReadAsync(timeout.Token);
+    }
 
     public GameFacade Facade { get; }
     public Player Alice => Facade.Alice;
