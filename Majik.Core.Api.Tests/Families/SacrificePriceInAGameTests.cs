@@ -73,7 +73,7 @@ public sealed class SacrificePriceInAGameTests
         if (forests < 3) Assert.All(eligible, land => Assert.Equal(ZoneType.Battlefield, land.Zone));
         else
         {
-            var simultaneous = Assert.Single(batch.Where(move => move.Moves.Moves.Count == 3));
+            var simultaneous = Assert.Single(batch, move => move.Moves.Moves.Count == 3);
             Assert.True(eligible.Take(3).ToHashSet().SetEquals(simultaneous.Moves.Moves.Select(move => (Card)move.ArrivedCard)));
             Assert.Equal(ZoneType.Battlefield, eligible[3].Zone);
         }
@@ -245,6 +245,7 @@ public sealed class SacrificePriceInAGameTests
     [InlineData("When this creature enters", "sacrifice it unless you sacrifice any number of creatures with total power 12 or greater, then draw a card")]
     [InlineData("Whenever this creature attacks", "you may sacrifice another creature or artifact. If you do, draw a card and flip a coin")]
     [InlineData("Whenever you cast a spell", "you may sacrifice it. If you do, draw a card")]
+    [InlineData("Whenever you cast a noncreature spell", "you may sacrifice this creature. If you do, draw a card")]
     public void RefusesAnUnreadRiderOrUnboundReference(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
 

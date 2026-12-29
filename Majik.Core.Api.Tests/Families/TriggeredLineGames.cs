@@ -1373,7 +1373,9 @@ internal static partial class TriggeredLineGames
         await game.RunTurnAsync(you);
         before.Should().NotBeNull($"the turn reaches {step}");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
-        Compare(game, you, words, before!, after!);
+        var cannotPay = sourceLeaves && words.SacrificesToPay is { } sacrifice && SacrificePriceFixture.IsSelf(sacrifice);
+        if (cannotPay) game.Script(you).YesNoAsked.Should().BeEmpty("the departed source cannot pay (CR 118.3, 400.7)");
+        Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
 
         if (payments is not null && words.TapsToPay is { } price)
         {

@@ -19,7 +19,7 @@ public abstract partial record CostDef
             Filter = filter;
             Count = count;
             Noun = noun;
-            Group = group;
+            Group = group is { Slots.IsDefault: true } ? group with { Slots = [] } : group;
         }
 
         public ObjectFilter Filter { get; }

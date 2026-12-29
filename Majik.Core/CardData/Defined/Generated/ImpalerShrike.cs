@@ -13,5 +13,5 @@ public static partial class ImpalerShrike
         .WithSubtypes(CardSubtype.Phyrexian, CardSubtype.Bird)
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, "this creature"),
-            new EffectDef.MayPay(new CostDef.SacrificeSelf("it"), new EffectDef.Draw(new QuantityDef.Fixed(3)))));
+            new EffectDef.MayPay(CostDef.SacrificeSelf.It, new EffectDef.Draw(new QuantityDef.Fixed(3)))));
 }

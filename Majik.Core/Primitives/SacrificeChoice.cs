@@ -109,9 +109,9 @@ public static class SacrificeChoice
             Min: mayFinish ? 0 : count,
             Max: count,
             Candidates: ordered.Cast<object>().ToList(),
-            Intent: BotIntent.Sacrifice,
+            Intent: forTotalPower ? BotIntent.Sacrifice | BotIntent.SacrificeForTotalPower : BotIntent.Sacrifice,
             Optional: mayFinish)
-        { Cancellable = true, SacrificeForTotalPower = forTotalPower }), ct).ConfigureAwait(false);
+        { Cancellable = true }), ct).ConfigureAwait(false);
         return chosen.Cast<Permanent>().ToList();
     }
 

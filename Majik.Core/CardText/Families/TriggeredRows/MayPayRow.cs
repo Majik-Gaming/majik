@@ -41,9 +41,13 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
+        var offered = ((EffectDef.MayPay)effect).Price;
+        // The optional self-sacrifices proved here follow the source's combat damage (CR 510.3a).
+        if (offered is CostDef.SacrificeSelf) return trigger is TriggerDef.CombatDamageSelf;
+
         // A sacrifice can fire its own watched departure or sacrifice again (CR 603.2, 603.10a).
-        // The older prices keep their proved pairs. A source price does not need a new object to pay.
-        return ((EffectDef.MayPay)effect).Price is not CostDef.Sacrifice price
+        // The older prices keep their proved pairs.
+        return offered is not CostDef.Sacrifice price
             || ResolutionCostWords.OriginalSacrifice(price)
             || trigger is not (TriggerDef.ObjectLeaves or TriggerDef.Sacrifices);
     }

@@ -64,7 +64,8 @@ internal static class ActivationCostSource
         if (self == CostDef.SacrificeSelf.ThisEnchantment) return "CostDef.SacrificeSelf.ThisEnchantment";
         if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
         if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
-        return self.PrintedReference is { } reference && (reference == "it" || cardName.StartsWith(reference, StringComparison.Ordinal))
+        if (self == CostDef.SacrificeSelf.It) return "CostDef.SacrificeSelf.It";
+        return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)
             ? $"new CostDef.SacrificeSelf({DefinitionLiterals.SelfReference(reference, cardName)})"
             : null;
     }

@@ -218,7 +218,7 @@ public static class SacrificeTradePolicy
             && request.Intent.HasAny(BotIntent.Sacrifice)
             && candidates.Count > 0 && candidates.All(c => c is Permanent))
         {
-            if (request.SacrificeForTotalPower)
+            if (request.Intent.HasAny(BotIntent.SacrificeForTotalPower))
             {
                 answer = request.Optional ? [] : candidates.Where(card => ((Permanent)card).GetEffectivePower() > 0).Take(1).ToArray();
                 return true;

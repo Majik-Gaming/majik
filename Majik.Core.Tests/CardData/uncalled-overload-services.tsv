@@ -599,7 +599,6 @@ Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
-Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
 Spymaster's Vault	TurnState	Factory:owner/name/args	Yawg	-
 Squee, Dubious Monarch	TriggerManager	Factory:owner/name/args	-	-
 Squee, Dubious Monarch	ZoneService	Factory:owner/name/args	-	-

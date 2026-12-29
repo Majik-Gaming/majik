@@ -179,13 +179,24 @@ internal class ObjectCostSelection
     // Each negative-power option is legal only when that completion can absorb its contribution.
     internal IReadOnlyList<ICard> PowerOptions(IReadOnlyList<ICard> eligible, IReadOnlyList<ICard> prefix)
     {
-        var chosen = prefix.ToHashSet();
-        var remaining = eligible.Where(card => !chosen.Contains(card))
-            .Select(card => (Card: card, Power: PaidObjectView.PowerOf((Card)card))).ToList();
-        var available = prefix.Sum(card => (long)PaidObjectView.PowerOf((Card)card))
-            + remaining.Sum(candidate => (long)Math.Max(0, candidate.Power));
-        return [.. remaining.Where(candidate => available + Math.Min(0, candidate.Power) >= MinimumPower)
-            .Select(candidate => candidate.Card)];
+        if (eligible.Count == 0) return [];
+        var minimum = MinimumPower.GetValueOrDefault();
+        var chosen = prefix.Count == 0 ? null : prefix.ToHashSet();
+        long available = prefix.Sum(card => (long)PaidObjectView.PowerOf((Card)card));
+        var remaining = new List<(ICard Card, int Power)>(eligible.Count);
+        foreach (var card in eligible)
+        {
+            if (chosen?.Contains(card) == true) continue;
+            var power = PaidObjectView.PowerOf((Card)card);
+            available += Math.Max(0, power);
+            remaining.Add((card, power));
+        }
+        if (available < minimum) return [];
+
+        var options = new List<ICard>(remaining.Count);
+        foreach (var (card, power) in remaining)
+            if (available + Math.Min(0, power) >= minimum) options.Add(card);
+        return options;
     }
 
     public void Choose(IEnumerable<ICard>? cards, bool fallbackIfInvalid = false)

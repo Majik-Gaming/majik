@@ -22,11 +22,8 @@ public sealed class SacrificePriceWorkTests(ITestOutputHelper output)
             new ObjectCostGroup(MinimumTotalPower: 12, Range: new()));
         var options = new CountedCards(cards);
         IReadOnlyList<ICard> choices = [];
-        var measured = AllocationMeasurement.MeasureWarmBytes(() =>
-        {
-            options.Reset();
-            choices = payer.PowerOptions(options, []);
-        }).AtMost(512 + 96 * count, "One set of candidates and options per threshold choice.");
+        var measured = AllocationMeasurement.MeasureBytes(() => choices = payer.PowerOptions(options, []),
+            beforeEachPass: options.Reset).AtMost(512 + 96 * count, "One set of candidates and options per threshold choice.");
 
         Assert.Equal(count, options.Visits);
         Assert.Equal(count < 6 ? 0 : count, choices.Count);

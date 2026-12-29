@@ -201,20 +201,13 @@ public static class SacrificeGain
         var payer = context.Controller;
         var picks = cost.EligiblePermanents(payer).Take(cost.SacrificeCount).ToArray();
         if (picks.Length == 0 || picks.Length != cost.SacrificeCount) return false;
-        var gain = benefit switch
-        {
-            EffectDef.SearchForLands search => SearchWorth.Gain(payer, search),
-            EffectDef.DealDamage damage when damage.Recipient?.Resolve(context) is [Player opponent] && payer != opponent =>
-                PlayerDamageWorth(damage, context, opponent),
-            _ => OfResolution(benefit, context, picks[0]),
-        };
+        var gain = benefit.ResolutionTradeValue(context) ?? OfResolution(benefit, context, picks[0]);
         return gain > 0 && gain > picks.Sum(SacrificeTradePolicy.CostOfGivingUp)
             && (gain >= Win || !SacrificeSituation.OpensALethalAttack(payer, payer.Game?.Players ?? [payer], picks));
     }
 
-    private static int PlayerDamageWorth(EffectDef.DealDamage effect, EffectContext context, Player opponent)
+    internal static int PlayerDamageWorth(int dealt, EffectContext context, Player opponent)
     {
-        var dealt = effect.Amount.Evaluate(context);
         if (dealt <= 0 || context.SourceCard is not { } source || Lessened(source, dealt, opponent, combat: false))
             return 0;
         return dealt >= opponent.LifeTotal

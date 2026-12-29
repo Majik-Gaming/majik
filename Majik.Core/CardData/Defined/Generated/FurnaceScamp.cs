@@ -12,5 +12,5 @@ public static partial class FurnaceScamp
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{R}", 1, 1)
         .WithSubtypes(CardSubtype.Phyrexian, CardSubtype.Beast)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, "this creature"),
-            new EffectDef.MayPay(new CostDef.SacrificeSelf("it"), new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(3)) { PrintedSource = "this creature" })));
+            new EffectDef.MayPay(CostDef.SacrificeSelf.It, new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(3)) { PrintedSource = "this creature" })));
 }

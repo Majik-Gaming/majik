@@ -19,6 +19,9 @@ public abstract partial record CostDef
         /// <summary>"Sacrifice this land", named for the same reason (#6234).</summary>
         internal static SacrificeSelf ThisLand { get; } = new("this land");
 
+        /// <summary>The source named by the ability's event (CR 603.2).</summary>
+        internal static SacrificeSelf It { get; } = new("it");
+
         internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.SacrificeTradePolicy.GiveUpValue(source);
 
         // A land sacrificed for tokens is one the bot can spare.

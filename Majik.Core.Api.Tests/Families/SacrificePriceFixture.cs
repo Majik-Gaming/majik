@@ -6,6 +6,8 @@ using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -36,7 +38,9 @@ internal static partial class SacrificePriceFixture
         var power = Power().Match(price);
         var noun = power.Success ? power.Groups["noun"].Value : price[(price.IndexOf(' ') + 1)..];
         if (noun.StartsWith("other ", StringComparison.Ordinal)) noun = noun["other ".Length..];
-        var fodder = Enumerable.Range(0, Count(price) * times).Select(i => TapNouns.Fodder(game, payer, noun, i)).ToArray();
+        // Starting Blood belongs to the price fixture. Only the ability's own token creation should be doubled.
+        var fodder = Enumerable.Range(0, Count(price) * times).Select(i => noun == "Blood token"
+            ? game.Place(payer, TokenFactory.CreateBlood(payer)) : TapNouns.Fodder(game, payer, noun, i)).ToArray();
         if (power.Success)
             foreach (var card in fodder)
                 card.Counters.Add(CounterType.PlusOnePlusOne, int.Parse(power.Groups["power"].ValueSpan,
@@ -67,9 +71,23 @@ internal static partial class SacrificePriceFixture
                 && ReferenceEquals(offer.Payer, payer));
         Assert.All(questions, question =>
         {
-            var noun = price == "~" ? question.Offer!.Source!.Name : price;
-            Assert.Contains($": sacrifice {noun} ", question.Offer!.Question, StringComparison.Ordinal);
+            // A synthetic source can keep the printed self reference or name its fixture.
+            // The event above proves which source was actually paid.
+            var wording = price == "~" ? ": sacrifice " : $": sacrifice {price} ";
+            Assert.Contains(wording, question.Offer!.Question, StringComparison.Ordinal);
         });
+    }
+
+    // The paid arm starts with the price already in its owner's graveyard (CR 701.21a, 111.7).
+    internal static Snapshot AfterPayment(TestGame game, Snapshot before, IReadOnlySet<ICard>? sacrificed)
+    {
+        if (sacrificed is not { Count: > 0 }) return before;
+        var paidIntoGraveyards = sacrificed.Where(card => card is Permanent { IsToken: false, Zone: ZoneType.Graveyard })
+            .ToLookup(card => card.Owner, card => card.Name);
+        return new([.. game.Players.Select((player, seat) => before[seat] with
+        {
+            Graveyard = [.. before[seat].Graveyard, .. paidIntoGraveyards[player]],
+        })]);
     }
 
     internal static IEnumerable<string> Mutations(string line)
