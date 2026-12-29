@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Madness works engine-wide for every catalogued card: the central discard
 /// funnel <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> consults
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (Broken Concentration →
+/// the printed madness cost (Broken Concentration →
 /// {3}{U}) and routes a discarded madness card to exile + offers it for its
 /// madness cost automatically. The "Madness {3}{U}" oracle line therefore needs
 /// NO wiring here; this factory implements only the "Counter target spell."

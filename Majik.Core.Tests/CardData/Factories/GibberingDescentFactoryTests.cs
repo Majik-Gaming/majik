@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Hellbent — Skip your upkeep step if you have no cards in hand.
 ///    Madness {2}{B}{B} (…)"
 ///
-/// Covers ONLY the non-madness body (Madness is intrinsic via MadnessCatalog +
+/// Covers ONLY the non-madness body (Madness is intrinsic via the printed madness line +
 /// the Fx.DiscardCard funnel — see MadnessDiscardFunnelTests):
 ///   - Identity / shape ({4}{B}{B} Enchantment).
 ///   - Each-player's-upkeep trigger: the upkeep player loses 1 life AND

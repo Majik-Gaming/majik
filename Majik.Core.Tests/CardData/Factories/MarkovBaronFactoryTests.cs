@@ -132,11 +132,10 @@ public class MarkovBaronFactoryTests
     [Fact]
     public void MarkovBaron_Madness_IsCatalogued()
     {
-        // CR 702.35 — madness is supported intrinsically via MadnessCatalog;
+        // CR 702.35 — madness is supported intrinsically via the printed madness line;
         // Markov Baron's {2}{B} madness cost must be present.
         var baron = MarkovBaronFactory.Create(_alice);
-        MadnessCatalog.HasMadness(baron).Should().BeTrue();
-        MadnessCatalog.CostFor(baron).Should().Be(ManaCost.Parse("{2}{B}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(baron.Name)?.OracleText).Should().Be(ManaCost.Parse("{2}{B}"));
     }
 
     [Fact]

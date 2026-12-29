@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thalia, the Survivor	hash	0ef748806d78ec85	
+Thalia, the Survivor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Soldier 3/4
+Thalia, the Survivor	1	family:combat-keyword(lifelink)	Lifelink
+Thalia, the Survivor	2	family:battlefield-spell-price(Noncreature spells your opponents cast cost {1} more to cast.)	Noncreature spells your opponents cast cost {1} more to cast.

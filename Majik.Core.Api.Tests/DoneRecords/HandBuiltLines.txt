@@ -208,7 +208,6 @@ Smash to Smithereens: line 1
 Snakeskin Veil: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
-Sphere of Resistance: line 1
 Spineseeker Centipede: line 1
 Spineseeker Centipede: line 2
 Spirit Mantle: line 2

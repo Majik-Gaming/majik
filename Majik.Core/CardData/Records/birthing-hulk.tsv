@@ -1,0 +1,6 @@
+card	line	proved by	text
+Birthing Hulk	hash	1d3ef87cfc773449	
+Birthing Hulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Eldrazi Drone 5/4
+Birthing Hulk	1	family:devoid(devoid)	Devoid
+Birthing Hulk	2	family:triggered(watched-event;When ~ enters^ create two 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}.")	When this creature enters, create two 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."
+Birthing Hulk	3	family:regenerate-self({1}{C})	{1}{C}: Regenerate this creature.

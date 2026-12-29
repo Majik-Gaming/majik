@@ -1,0 +1,6 @@
+card	line	proved by	text
+Catacomb Sifter	hash	282ec12b29a9d11d	
+Catacomb Sifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Eldrazi Drone 2/3
+Catacomb Sifter	1	family:devoid(devoid)	Devoid
+Catacomb Sifter	2	family:triggered(watched-event;When ~ enters^ create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}.")	When this creature enters, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+Catacomb Sifter	3	family:triggered(watched-event;Whenever another creature you control dies^ scry 1.)	Whenever another creature you control dies, scry 1.

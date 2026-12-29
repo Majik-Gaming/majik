@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jhoira's Familiar	hash	7966c9e95e49670e	
+Jhoira's Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Bird 2/2
+Jhoira's Familiar	1	family:combat-keyword(flying)	Flying
+Jhoira's Familiar	2	family:battlefield-spell-price(Historic spells you cast cost {1} less to cast.)	Historic spells you cast cost {1} less to cast.

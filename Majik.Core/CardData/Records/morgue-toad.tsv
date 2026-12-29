@@ -1,0 +1,4 @@
+card	line	proved by	text
+Morgue Toad	hash	88c75cd651eeb94c	
+Morgue Toad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Frog 2/2
+Morgue Toad	1	family:sacrifice-for-mana(UR)	Sacrifice this creature: Add {U}{R}.

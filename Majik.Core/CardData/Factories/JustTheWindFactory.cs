@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness {U} (CR 702.35) — intrinsic, NOT wired here
 /// "Just the Wind" = {U} is catalogued in
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/>; the central discard funnel
+/// the printed madness cost; the central discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> routes the discarded card
 /// to exile + offers it for its madness cost. No factory code needed.
 /// </summary>

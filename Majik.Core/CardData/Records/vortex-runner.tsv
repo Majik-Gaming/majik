@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vortex Runner	hash	debf5f565bd8ebb6	
+Vortex Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/3
+Vortex Runner	1	family:conditional-self-static(first;+1/+0;# and can't be blocked;you control eight or more lands;)	As long as you control eight or more lands, this creature gets +1/+0 and can't be blocked.

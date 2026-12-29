@@ -119,6 +119,7 @@ public sealed class ChapterDiscardInAGameTests
         game.SetTurn(game.Alice);
         Library(game, game.Alice, 8);
         var hand = Hand(game, game.Alice, "Basking Rootwalla", "Island");
+        game.Script(game.Alice).QueueMode(1);
         Choose(game, game.Alice, hand[0], hand[1]);
         var draws = game.Record<CardDrawnEvent>();
 

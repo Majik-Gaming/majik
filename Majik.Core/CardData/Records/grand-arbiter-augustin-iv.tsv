@@ -1,0 +1,6 @@
+card	line	proved by	text
+Grand Arbiter Augustin IV	hash	d37dff6409211819	
+Grand Arbiter Augustin IV	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Creature — Human Advisor 2/3
+Grand Arbiter Augustin IV	1	family:spell-cost-reduction(1;white)	White spells you cast cost {1} less to cast.
+Grand Arbiter Augustin IV	2	family:spell-cost-reduction(1;blue)	Blue spells you cast cost {1} less to cast.
+Grand Arbiter Augustin IV	3	family:battlefield-spell-price(Spells your opponents cast cost {1} more to cast.)	Spells your opponents cast cost {1} more to cast.

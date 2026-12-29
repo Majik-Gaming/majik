@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raging Battle Mouse	hash	de3546f65ce634a5	
+Raging Battle Mouse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Mouse 2/1
+Raging Battle Mouse	1	family:battlefield-spell-price(The second spell you cast each turn costs {1} less to cast.)	The second spell you cast each turn costs {1} less to cast.
+Raging Battle Mouse	2	family:triggered(watched-event;Celebration — At the beginning of combat on your turn^ if two or more nonland permanents entered the battlefield under your control this turn^ target creature you control gets +1/+1 until end of turn.)	Celebration — At the beginning of combat on your turn, if two or more nonland permanents entered the battlefield under your control this turn, target creature you control gets +1/+1 until end of turn.

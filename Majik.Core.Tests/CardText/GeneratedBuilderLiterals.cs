@@ -193,13 +193,10 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax owner } }
             && NamesType(owner.Type, typeof(EffectDef.CreateCreatureTokens)));
         if (assignment?.Parent is not InitializerExpressionSyntax initializer) return false;
-        return value is "This token" or "this token"
-            || initializer.Expressions.OfType<AssignmentExpressionSyntax>().Any(member => member is
-                {
-                    Left: IdentifierNameSyntax { Identifier.ValueText: nameof(EffectDef.CreateCreatureTokens.Named) },
-                    Right: LiteralExpressionSyntax tokenName,
-                } && tokenName.Token.ValueText == value)
-            && IsPrintedTokenName(CardAt(literal), value);
+        var name = initializer.Expressions.OfType<AssignmentExpressionSyntax>()
+            .FirstOrDefault(member => member.Left is IdentifierNameSyntax
+                { Identifier.ValueText: nameof(EffectDef.CreateCreatureTokens.Named) })?.Right as LiteralExpressionSyntax;
+        return IsTokenSelfReference(CardAt(literal), value, name?.Token.ValueText);
     }
 
     // CR 201.5a: an ability an Aura or Equipment gives the object it is attached to calls that object "this creature".
@@ -378,6 +375,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         }
         return _isLastReference;
     }
+
+    internal static bool IsTokenSelfReference(CardEntity? card, string value, string? tokenName) =>
+        value is "This token" or "this token" || value == tokenName && IsPrintedTokenName(card, value);
 
     internal static bool IsPrintedTokenName(CardEntity? card, string value)
     {

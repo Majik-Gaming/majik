@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// blocks/blocked-by combat triggers or delayed destroys).
 ///
 /// <b>Madness {B}{B} (CR 702.35)</b> is intrinsic — the central discard funnel
-/// <see cref="Fx.DiscardCard"/> consults <c>MadnessCatalog</c> by name and
+/// <see cref="Fx.DiscardCard"/> consults the printed madness line by name and
 /// routes a discarded madness card to exile + offers it for its madness cost.
 /// No factory code is needed for it and none is added here.
 ///

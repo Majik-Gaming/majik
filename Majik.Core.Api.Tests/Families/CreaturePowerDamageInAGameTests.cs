@@ -28,8 +28,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The independently targeted dealer and recipient of Bite Down (CR 115.1a, 120.7, 120.8, 608.2b).
 /// A live animated permanent may fill either target. The dealer keeps its own damage abilities, and neither slot
-/// uses a new incarnation or last-known information when its target has become illegal.
-/// Hard-Hitting Question and Master's Rebuke share the wording and await their per-card games.</summary>
+/// uses a new incarnation or last-known information when its target has become illegal.</summary>
 [CatalogOwner(typeof(CreaturePowerDamageFamily))]
 [PlaysFamily(CreaturePowerDamageFamily.FamilyName)]
 [Trait("Category", "Guard")]
@@ -40,7 +39,7 @@ public sealed partial class CreaturePowerDamageInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty;
 
-    public static bool Selects(CardEntity card) => card.Name is BiteDown or RamThrough;
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     [Fact]
     [ProvesFamily(Family, Scenario.Baseline, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]

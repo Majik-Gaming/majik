@@ -44,8 +44,6 @@ public class WeirdedVampireFactoryTests
     {
         var card = WeirdedVampireFactory.Create(_alice);
 
-        MadnessCatalog.HasMadness(card).Should().BeTrue(
-            "madness {2}{B} is intrinsic via MadnessCatalog (CR 702.35)");
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{2}{B}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{2}{B}"));
     }
 }

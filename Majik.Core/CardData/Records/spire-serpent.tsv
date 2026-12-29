@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spire Serpent	hash	5aac85c54711e3e9	
+Spire Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Serpent 3/5
+Spire Serpent	1	family:combat-keyword(defender)	Defender
+Spire Serpent	2	family:conditional-self-static(first;+2/+2;# and can attack as though it didn't have defender;you control three or more artifacts;)	Metalcraft — As long as you control three or more artifacts, this creature gets +2/+2 and can attack as though it didn't have defender.

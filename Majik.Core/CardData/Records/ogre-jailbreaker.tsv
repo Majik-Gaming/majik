@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ogre Jailbreaker	hash	6d3c884e819ddc10	
+Ogre Jailbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Ogre Rogue 4/4
+Ogre Jailbreaker	1	family:combat-keyword(defender)	Defender
+Ogre Jailbreaker	2	family:conditional-self-static(last;;#can attack as though it didn't have defender;you control a Gate;)	This creature can attack as though it didn't have defender as long as you control a Gate.

@@ -123,13 +123,15 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             .Concat(TargetedDamageLinesInAGameTests.WithTypecycling().Select(row => (string)row[0]))
             .Concat(TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithCascade()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithDiscardCast()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithRequiredPayment()).Select(row => (string)row[0]))
             .Concat(["Collision // Colossus", "Heated Debate", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast", "Sear", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut",
                 "Thundering Rebuke", "Unholy Heat"]));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
         Proof().CardsIn(Player).Should().BeEquivalentTo(["Burning Fields", "Flame Jet", "Inferno Jet", "Lava Axe", "Lava Spike",
             "Sarkhan's Catharsis", "Scorching Missile", "Searing Flesh"]);
-        Proof().CardsIn(X).Should().BeEquivalentTo(["Blaze", "Heat Ray", "Volcanic Geyser"]);
+        Proof().CardsIn(X).Should().BeEquivalentTo(new[] { "Blaze", "Heat Ray", "Volcanic Geyser" }
+            .Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage)));
     }
 
     [Theory]
@@ -150,7 +152,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         played.Should().HaveCount(TargetedDamageLinesInAGameTests.WithoutCycling().Count
             + TargetedDamageLinesInAGameTests.WithTypecycling().Count + TargetedDamageLinesInAGameTests.CombatInstants().Count
             + TargetedDamageLinesInAGameTests.OtherRecipients().Count + TargetedDamageLinesInAGameTests.WithCycling().Count
-            + TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Count + TargetedDamageLinesInAGameTests.WithCascade().Count + TargetedDamageLinesInAGameTests.WithRequiredPayment().Count + 1);
+            + TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Count + TargetedDamageLinesInAGameTests.WithCascade().Count
+            + TargetedDamageLinesInAGameTests.WithDiscardCast().Count + TargetedDamageLinesInAGameTests.WithRequiredPayment().Count + 1);
         // Devil's Play is proved by a game of its own (FlashbackCardsInAGameTests); the family has no definition of it.
         string[] provedByGame = ["Devil's Play"];
         foreach (var name in all.Where(n => !played.Contains(n) && !provedByGame.Contains(n)))

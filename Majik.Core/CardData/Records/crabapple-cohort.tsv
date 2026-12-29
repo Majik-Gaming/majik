@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crabapple Cohort	hash	92421caf444f7787	
+Crabapple Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Treefolk Warrior 4/4
+Crabapple Cohort	1	family:conditional-self-static(last;+1/+1;;you control another green creature;)	This creature gets +1/+1 as long as you control another green creature.

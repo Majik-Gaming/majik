@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arrogant Wurm	hash	0e4a7b37676d7832	
+Arrogant Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Wurm 4/4
+Arrogant Wurm	1	family:combat-keyword(trample)	Trample
+Arrogant Wurm	2	family:discard-cast(Madness {2}{G})	Madness {2}{G}

@@ -464,7 +464,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
             if (TapCostPolicy.TryChoose(ctx, req, out var tapAnswer))
                 return tapAnswer;
             // A card discarded as a cost: the policy shared by both bots.
-            if (DiscardCostPolicy.TryChoose(req, out var discardAnswer))
+            if (DiscardCostPolicy.TryChoose(req, out var discardAnswer, ctx))
                 return discardAnswer;
             // Graveyard cards exiled as a cost: the policy shared by both bots.
             if (GraveyardExileCostPolicy.TryChoose(req, out var exileAnswer))

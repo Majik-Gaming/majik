@@ -29,11 +29,12 @@ public class CommanderReturnToCommandZoneTests
     private const string Thalia = "Thalia, Guardian of Thraben";
     private const string Yawgmoth = "Yawgmoth, Thran Physician";
 
-    private static TestGame Table(string[]? alice = null, string[]? bob = null, string[]? carol = null) =>
+    private static TestGame Table(string[]? alice = null, string[]? bob = null, string[]? carol = null, string[]? dave = null) =>
         new(format: GameFormat.Commander,
             alice: new TestSeat(Commanders: alice ?? [Isamaru]),
             bob: new TestSeat(Commanders: bob ?? [Ragavan]),
-            carol: carol is null ? null : new TestSeat(Commanders: carol));
+            carol: carol is null ? null : new TestSeat(Commanders: carol),
+            dave: dave is null ? null : new TestSeat(Commanders: dave));
 
     /// <summary>The commander on the battlefield, entered through the game.</summary>
     private static Card OnTheBattlefield(TestGame game, Player owner, int index = 0) =>
@@ -229,6 +230,28 @@ public class CommanderReturnToCommandZoneTests
 
         isamaru.Zone.Should().Be(ZoneType.Command);
         game.Script(game.Alice).YesNoAsked.Should().Equal(From(Isamaru, ZoneType.Graveyard));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACommanderDiscardedWithMadnessCanReturnFromExileBeforeTheTrigger(int seats)
+    {
+        const string name = "Emrakul, the World Anew";
+        using var game = seats == 2 ? Table(alice: [name]) : Table(alice: [name], carol: [Thalia], dave: [Yawgmoth]);
+        var commander = game.CommandersOf(game.Alice)[0];
+        game.Place(game.Alice, commander, ZoneType.Hand);
+        game.SetTurn(game.Bob);
+        game.Script(game.Bob).QueueFromHand(commander);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.AddMana(game.Alice, "CCCCCC");
+        var moves = game.Record<CardMovedEvent>();
+
+        await CastAndResolveAsync(game, game.Bob, "Thoughtseize", "B", game.Alice);
+
+        commander.Zone.Should().Be(ZoneType.Command);
+        game.Script(game.Alice).YesNoAsked.Should().Equal(From(name, ZoneType.Exile));
+        MovesOf(moves, commander).Should().Equal((ZoneType.Hand, ZoneType.Exile), (ZoneType.Exile, ZoneType.Command));
     }
 
     [Fact]

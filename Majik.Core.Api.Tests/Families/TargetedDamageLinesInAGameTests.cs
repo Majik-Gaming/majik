@@ -48,8 +48,10 @@ public sealed class TargetedDamageLinesInAGameTests
         && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
             || SiblingCycling(card, line) is not null
             || SelfCyclesEventGame.HasTypedFrame(card)
+            || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
+                || DiscardCastLineGames.IsIndependentPrice(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
@@ -126,12 +128,12 @@ public sealed class TargetedDamageLinesInAGameTests
     };
 
     /// <summary>Every other recipient, and an announced X.</summary>
-    public static TheoryData<string> OtherRecipients() =>
-    [
+    public static TheoryData<string> OtherRecipients() => new(new[]
+    {
         "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast",
         "Sarkhan's Catharsis", "Scorching Missile", "Sear",
         "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Unholy Heat", "Volcanic Geyser",
-    ];
+    }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage)));
 
     /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>
     public static TheoryData<string> WithCycling() => ["Flame Jet", "Inferno Jet"];
@@ -197,9 +199,26 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)SplitSpells()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithCascade()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)WithDiscardCast()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
             .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0])));
+
+    public static TheoryData<string> WithDiscardCast() => [.. Family.PlayedCards().Where(name =>
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        return PrintedLines.Of(card).Any(line => DiscardCastLineGames.IsIndependentPrice(card, line));
+    })];
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(WithDiscardCast))]
+    public async Task TheSpellDealsItsPrintedCreatureDamageBesideItsDiscardPrice(string name)
+    {
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+        using var floor = Table.SeatAtLeast(4);
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+    }
 
     public static TheoryData<string> WithCascade() => [.. Family.PlayedCards()
         .Where(name => CascadeKeywordProofTests.ReadsCascade(EmbeddedCardRepository.Shared.GetByName(name)!))];

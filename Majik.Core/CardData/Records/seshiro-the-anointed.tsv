@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seshiro the Anointed	hash	3034ed4812f55dac	
+Seshiro the Anointed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Snake Monk 3/4
+Seshiro the Anointed	1	family:static-bonus(of other_Snake_creatures_you_control +2/+2)	Other Snake creatures you control get +2/+2.
+Seshiro the Anointed	2	family:triggered(watched-event;Whenever a Snake you control deals combat damage to a player^ you may draw a card.)	Whenever a Snake you control deals combat damage to a player, you may draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Certarch	hash	db8f311d8bacdf68	
+Vedalken Certarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Vedalken Wizard 1/1
+Vedalken Certarch	1	family:simple-activation(tap-target;Metalcraft — {T}: Tap target artifact%2C creature%2C or land. Activate only if you control three or more artifacts.)	Metalcraft — {T}: Tap target artifact, creature, or land. Activate only if you control three or more artifacts.

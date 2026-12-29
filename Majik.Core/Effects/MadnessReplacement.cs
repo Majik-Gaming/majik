@@ -16,7 +16,7 @@ namespace Majik.Core.Effects;
 /// "exile discarded cards" rides), rewrite the destination to
 /// <see cref="ZoneType.Exile"/>. The subsequent "you may cast it for its
 /// madness cost, else put it into the graveyard" window is driven by
-/// <see cref="Keywords.MadnessHelper"/> after the move commits.</para>
+/// the madness trigger after the move commits.</para>
 ///
 /// <para>Self-scoped: this fires only for the card it was constructed with, so
 /// each Madness card carries its own replacement. <c>OneShot = false</c> — the
@@ -37,7 +37,7 @@ public sealed class MadnessReplacement : IReplacementEffect<ZoneMoveIntent>, IRe
     public object? Tag => this;
 
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
-        ReferenceEquals(intent.Card, _card)
+        intent is not DiscardCastMove && ReferenceEquals(intent.Card, _card)
         && intent.FromZone == ZoneType.Hand
         && intent.ToZone == ZoneType.Graveyard;
 

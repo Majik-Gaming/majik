@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aang's Defense	hash	7628c245218a3785	
+Aang's Defense	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Aang's Defense	1	family:spell-instruction(turn-change;target blocking creature you control gets +2/+2 until end of turn)	Target blocking creature you control gets +2/+2 until end of turn.
+Aang's Defense	2	family:draw-cards(1)	Draw a card.

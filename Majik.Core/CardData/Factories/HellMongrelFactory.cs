@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>+1/+1-until-end-of-turn self-pump</b> via
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+1, +1) on the card's
 ///   <see cref="Creature.ActiveEffects"/> (CR 602 / CR 613.1f Layer 7c) — the
-///   same self-pump shape as <see cref="BlazingRootwallaFactory"/> /
+///   same self-pump shape as <c>Blazing Rootwalla</c> /
 ///   <see cref="WallOfFireFactory"/>, just +1/+1 instead of firebreathing's
 ///   +N/+0. The effect expires at the cleanup step (CR 514.2) via
 ///   <see cref="ContinuousEffectsService.ExpireEndOfTurn"/>.
@@ -39,11 +39,11 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Madness {2}{B} rides the card while it is in hand, so it cannot hang off the
 /// per-permanent ability wiring. It is handled centrally by
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (already registers
+/// the printed madness cost (already registers
 /// "Hell Mongrel" → {2}{B}) consulted by the discard funnel
 /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/>. This factory therefore
 /// implements ONLY the card's non-madness body — same posture as
-/// <see cref="BlazingRootwallaFactory"/> and <see cref="InsolentNeonateFactory"/>.
+/// <c>Blazing Rootwalla</c> and <see cref="InsolentNeonateFactory"/>.
 ///
 /// ## Implemented (v1)
 ///
@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+1, +1) against the card's
 ///   <see cref="Creature.ActiveEffects"/>; null <c>ActiveEffects</c>
 ///   (shape-only path) is a silent no-op (same posture as
-///   <see cref="BlazingRootwallaFactory"/>).
+///   <c>Blazing Rootwalla</c>).
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -83,7 +83,7 @@ public static class HellMongrelFactory
     /// Construct Hell Mongrel — the <see cref="NamedCardFactory"/> dispatch
     /// target. The "discard a card: +1/+1 until end of turn" pump is attached;
     /// it is repeatable (no per-turn lock printed). Madness {2}{B} is intrinsic
-    /// (handled by <see cref="Majik.Core.Keywords.MadnessCatalog"/> + the
+    /// (handled by the printed madness cost + the
     /// discard funnel), so it is NOT wired here.
     /// </summary>
     public static Creature Create(Player owner)

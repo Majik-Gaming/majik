@@ -159,7 +159,9 @@ public record ZoneMoveIntent(
             {
                 var destination = $"{Card.Name} goes to {ToZone.ToString().ToLowerInvariant()}";
                 return this is Keywords.Rebound.Move { Rebounded: true, ToZone: ZoneType.Exile }
-                    ? $"{destination} with an optional cast at your next upkeep" : destination;
+                    ? $"{destination} with an optional cast at your next upkeep"
+                    : this is DiscardCastMove { ExiledByMadness: true, ToZone: ZoneType.Exile }
+                        ? $"{destination} with a madness trigger" : destination;
             }
             var counters = EntryAmounts.Select(c => CounterWording.Counted(c.Amount, c.Type)).ToList();
             return $"{Card.Name} enters the battlefield{(EntersTapped ? " tapped" : "")}"

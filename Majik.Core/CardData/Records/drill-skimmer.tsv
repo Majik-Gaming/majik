@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drill-Skimmer	hash	a2861b0a9ebb2115	
+Drill-Skimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Thopter 2/1
+Drill-Skimmer	1	family:combat-keyword(flying)	Flying
+Drill-Skimmer	2	family:conditional-self-static(last;;shroud;you control another artifact creature;)	This creature has shroud as long as you control another artifact creature.

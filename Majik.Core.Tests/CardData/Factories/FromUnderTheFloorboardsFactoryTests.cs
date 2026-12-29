@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    If this spell's madness cost was paid, instead create X of those tokens
 ///    and you gain X life." ({3}{B}{B} Sorcery)
 ///
-/// Madness itself is intrinsic (MadnessCatalog + Fx.DiscardCard funnel) and is
+/// Madness itself is intrinsic (the printed madness line + Fx.DiscardCard funnel) and is
 /// covered by MadnessDiscardFunnelTests — NOT re-tested here. These tests cover
 /// only the card's non-madness spell body:
 /// - Card identity (Sorcery, {3}{B}{B}, black, owner/controller).

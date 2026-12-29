@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thunderblust	hash	a1727ccf9b98c628	
+Thunderblust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{R} Creature — Elemental 7/2
+Thunderblust	1	family:combat-keyword(haste)	Haste
+Thunderblust	2	family:conditional-self-static(last;;trample;it has a -1/-1 counter on it;)	This creature has trample as long as it has a -1/-1 counter on it.
+Thunderblust	3	family:triggered-keyword(Persist)	Persist

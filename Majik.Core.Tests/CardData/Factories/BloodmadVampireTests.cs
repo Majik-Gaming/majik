@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   puts a +1/+1 counter on it (CR 603.1).
 /// - The trigger does NOT fire on combat damage to a creature.
 ///
-/// Madness {1}{R} is intrinsic (CR 702.35 — MadnessCatalog + the discard
+/// Madness {1}{R} is intrinsic (CR 702.35 — the printed madness line + the discard
 /// funnel cover it) so it is intentionally not tested here.
 /// </summary>
 [Trait("Color", "R")]

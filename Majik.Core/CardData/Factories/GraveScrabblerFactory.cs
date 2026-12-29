@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// stamps <see cref="Card.WasCastForMadnessCost"/> at madness-cost PAY time
 /// (TurnDriver's <c>PayCastMana</c>, when the cast pays a
 /// <see cref="Card.RuntimeExileCastIsMadness"/> exile-cast grant the
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> opened via
+/// the printed madness cost opened via
 /// <see cref="Fx.DiscardCard"/>). Because the same <see cref="Card"/> instance
 /// is the spell and the resolving permanent, the flag survives onto the
 /// battlefield permanent, so the ETB trigger's intervening-if (CR 603.4) reads
@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness (intrinsic, NOT wired here)
 /// Madness {1}{B} works for every catalogued card via
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> consulted by the central
+/// the printed madness cost consulted by the central
 /// discard funnel <see cref="Fx.DiscardCard"/>; "Grave Scrabbler" is catalogued
 /// at {1}{B}, so the madness line itself needs no factory code — only the
 /// "if its madness cost was paid" GATE (the seam above) is bespoke.

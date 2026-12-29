@@ -173,6 +173,7 @@ public class ThreeSeatEachPlayerTests
     [ThreeSeatCase("Fire Tempest", 1, Each, 6, "Hill Giant")]
     [ThreeSeatCase("Hurricane", 1, Each, 2, "Serra Angel")]
     [ThreeSeatCase("Inferno", 1, Each, 6, "Hill Giant")]
+    [ThreeSeatCase("Psychotic Haze", 1, Each, 1, "Hill Giant")]
     [ThreeSeatCase("Rain of Embers", 1, Each, 1, "Hill Giant")]
     [ThreeSeatCase("Squall Line", 1, Each, 2, "Serra Angel")]
     [ThreeSeatCase("Steam Blast", 1, Each, 2, "Hill Giant")]

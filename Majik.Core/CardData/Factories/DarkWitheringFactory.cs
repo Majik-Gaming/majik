@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness is intrinsic — NOT wired here
 /// CR 702.35 Madness is handled engine-wide via
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> (name → cost,
+/// the printed madness cost (name → cost,
 /// "Dark Withering" = {B}) consulted by the central discard funnel
 /// <c>Fx.DiscardCard</c>. The "Madness {B}" oracle line therefore needs no
 /// factory code; this factory implements only the spell body.

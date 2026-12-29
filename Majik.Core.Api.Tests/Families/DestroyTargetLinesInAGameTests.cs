@@ -35,6 +35,7 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("destroy-target");
     private static readonly CyclingFamily Cycling = new();
+    private static readonly ConvokeKeywordFamily Convoke = new();
     private static readonly FlashbackKeywordFamily Flashback = new();
     private static readonly Majik.Core.CardText.Families.SuspendKeywordFamily Suspend = new();
 
@@ -75,7 +76,8 @@ public sealed class DestroyTargetLinesInAGameTests
         return siblings.Length == 0 || siblings is [var sibling]
             && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-                || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
+                || DiscardCastLineGames.IsIndependentPrice(card, sibling)
+                || Convoke.Read(card, sibling) is not null || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || (UncounterableSibling.Is(card, sibling) || StormKeywordProofTests.ReadsStorm(card, sibling)
                     || CascadeKeywordProofTests.ReadsCascade(card, sibling))

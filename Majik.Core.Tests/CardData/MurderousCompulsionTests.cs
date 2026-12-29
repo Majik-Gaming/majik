@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData;
 /// <see cref="DestroyTappedCreatureTemplate"/> so the PROD cast path
 /// (oracle-text binder) honours the printed "tapped" restriction — the generic
 /// <see cref="DestroyCreatureTemplate"/> would otherwise drop it (CR 109.5 /
-/// CR 701.7 / CR 608.2b). Madness is engine-intrinsic (MadnessCatalog) — not
+/// CR 701.7 / CR 608.2b). Madness is engine-intrinsic (the printed madness line) — not
 /// re-tested here.
 ///
 /// Covers:

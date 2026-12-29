@@ -35,7 +35,7 @@ internal static class DrawSpellGame
     /// paragraph is one of them, or has a game of its own in a done record, is played here.</summary>
     internal static readonly IReadOnlySet<string> DrivenFamilies = new HashSet<string>(StringComparer.Ordinal)
     {
-        "target-creature-gets", PumpUntilEndOfTurnFamily.FamilyName, "cycling", PrintedSacrificeCostFamily.FamilyName, "zone-keyword", "proliferate", "scry", "surveil", "mill", HarmonizeKeywordFamily.FamilyName,
+        "target-creature-gets", PumpUntilEndOfTurnFamily.FamilyName, "cycling", PrintedSacrificeCostFamily.FamilyName, "zone-keyword", "proliferate", "scry", "surveil", "mill", HarmonizeKeywordFamily.FamilyName, "convoke",
     };
 
     private static readonly Lazy<IReadOnlySet<(string Card, int Line)>> Attributed =
@@ -51,6 +51,7 @@ internal static class DrawSpellGame
         (FamilyOf(card, other) is { } name && (DrivenFamilies.Contains(name)
             || name == FlashbackKeywordFamily.FamilyName && NamedCardFactory.DeclaredDefinitionOf(card.Name)
                 ?.Faces[0].Abilities.OfType<CastWayDef>().Any() == true
+            || name == DiscardCastFamily.FamilyName && DiscardCastLineGames.Selects(card)
             || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)
             || name == OwnSpellCostFamily.FamilyName && OwnSpellCostInAGameTests.PlaysCost(card, other)
             // The spell's own cost: these games hold the printed cost, which pays the lowered one (CR 601.2f).

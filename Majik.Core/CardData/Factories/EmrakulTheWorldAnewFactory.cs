@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// "Madness—Pay six {C}" is a <em>pure colorless</em> mana cost
 /// (<c>{C}{C}{C}{C}{C}{C}</c>, six colorless pips, mana value six — CR 107.4c),
 /// NOT a non-mana {special} rider. It rides the same name → mana-cost shape as
-/// every other entry in <see cref="Majik.Core.Keywords.MadnessCatalog"/>, which
+/// every other entry in the printed madness cost, which
 /// now catalogues Emrakul, so the whole intrinsic discard → exile →
 /// cast-for-madness funnel (<see cref="Majik.Core.Primitives.Fx.DiscardCard"/>)
 /// works for it with no per-card wiring.

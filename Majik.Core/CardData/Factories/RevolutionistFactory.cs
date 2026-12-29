@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness (NOT wired here — intrinsic)
 /// Madness {3}{R} works intrinsically for every catalogued card (CR 702.35)
-/// via <see cref="Majik.Core.Keywords.MadnessCatalog"/> consulted by the
+/// via the printed madness cost consulted by the
 /// central discard funnel <see cref="Fx.DiscardCard"/>; "Revolutionist" is
 /// catalogued at {3}{R}, so the madness line needs no factory code.
 ///
@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 608.2b — illegal-on-resolution: target must still be a legal
 ///   instant/sorcery in the controller's graveyard.
 /// - CR 701.11 — Return to hand.
-/// - CR 702.35 — Madness (intrinsic via MadnessCatalog).
+/// - CR 702.35 — Madness (intrinsic via the printed madness line).
 /// </summary>
 [CardName("Revolutionist")]
 public static class RevolutionistFactory

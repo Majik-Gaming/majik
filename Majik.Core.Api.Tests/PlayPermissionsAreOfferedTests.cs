@@ -145,7 +145,7 @@ public class PlayPermissionsAreOfferedTests
     private static readonly Type[] OfferedFromOutsideTheHand =
     [
         typeof(FlashbackAlternativeCost), typeof(EscapeAlternativeCost), typeof(ExileCastAlternativeCost),
-        typeof(PayLifeEqualToManaValueAlternativeCost), typeof(HarmonizeAlternativeCost),
+        typeof(PayLifeEqualToManaValueAlternativeCost), typeof(HarmonizeAlternativeCost), typeof(MayhemAlternativeCost),
     ];
 
     private static readonly Dictionary<Type, string> NotACastFromAnotherZoneAtPriority = new[]
@@ -210,6 +210,8 @@ public class PlayPermissionsAreOfferedTests
         using var graveyard = new TestGame();
         graveyard.Place(graveyard.Alice, "Wild Ride", ZoneType.Graveyard);
         graveyard.Place(graveyard.Alice, "Hill Giant");
+        var mayhem = graveyard.Place(graveyard.Alice, "Raging Goblinoids", ZoneType.Hand);
+        Majik.Core.Primitives.Fx.DiscardCard(graveyard.Alice, mayhem, wasCost: false);
         graveyard.AddMana(graveyard.Alice, "{R}{R}{R}{R}{R}{R}");
         offered.AddRange(PriorityLegalActions.BuildWithOptions(graveyard.Context(graveyard.Alice)).CastOptions
             .Select(o => o.Alternative?.GetType()));

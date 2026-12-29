@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -576,6 +577,11 @@ public sealed class TriggeredMayInventoryTests
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);
+            if (drive == Drive.Unmeasured && line.EndsWith(" you control deals combat damage to a player, you may draw a card.", StringComparison.Ordinal)
+                && NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0] is { } face
+                && face.Abilities.OfType<TriggeredAbilityDef>().Any(frame => frame is
+                    { Optional: true, When: TriggerDef.YourCreatureSubtypeHitsAPlayer(var subtype), Effect: EffectDef.Draw }
+                    && face.Printed.Subtypes.Contains(subtype))) drive = Drive.SelfHit;
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");
             var tapPayment = Regex.IsMatch(line, @"\byou may tap (?:X|[a-z ]+) untapped [^.]+ you control\. If you do,");
             var m = await Play(name, drive, card.TypeLine, OwnCastFor(line), tapPayment, stationAt);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skitterskin	hash	6801d6a72060d4c9	
+Skitterskin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Eldrazi Drone 4/3
+Skitterskin	1	family:devoid(devoid)	Devoid
+Skitterskin	2	family:blocking-restriction(cant-block)	This creature can't block.
+Skitterskin	3	family:simple-activation(regenerate;{1}{B}: Regenerate this creature. Activate only if you control another colorless creature.)	{1}{B}: Regenerate this creature. Activate only if you control another colorless creature.

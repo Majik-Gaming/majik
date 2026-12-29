@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sadistic Slash	hash	e161b2fa2eed9ec3	
+Sadistic Slash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Sadistic Slash	1	family:target-creature-gets(-5/-5)	Target creature gets -5/-5 until end of turn.
+Sadistic Slash	2	family:discard-cast(Mayhem {1}{B})	Mayhem {1}{B}

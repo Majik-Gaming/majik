@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -42,7 +41,7 @@ public class ThaliaGuardianOfThrabenTests
     [Fact]
     public void Create_HasCorrectCardShape()
     {
-        var thalia = ThaliaGuardianOfThrabenFactory.Create(_alice);
+        var thalia = (Creature)NamedCardFactory.Create("Thalia, Guardian of Thraben", _alice);
 
         thalia.Name.Should().Be("Thalia, Guardian of Thraben");
         thalia.HasType(CardType.Creature).Should().BeTrue();
@@ -61,7 +60,7 @@ public class ThaliaGuardianOfThrabenTests
     [Fact]
     public void Create_HasFirstStrikeKeyword()
     {
-        var thalia = ThaliaGuardianOfThrabenFactory.Create(_alice);
+        var thalia = (Creature)NamedCardFactory.Create("Thalia, Guardian of Thraben", _alice);
 
         thalia.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k =>
@@ -70,11 +69,11 @@ public class ThaliaGuardianOfThrabenTests
     }
 
     [Fact]
-    public void Create_HasSpellCostIncreaseAbility()
+    public void Create_HasCostModifierAbility()
     {
-        var thalia = ThaliaGuardianOfThrabenFactory.Create(_alice);
+        var thalia = (Creature)NamedCardFactory.Create("Thalia, Guardian of Thraben", _alice);
 
-        thalia.Abilities.OfType<SpellCostIncreaseAbility>()
+        thalia.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the noncreature-spell cost-increase rider must be attached");
     }
 
@@ -86,7 +85,7 @@ public class ThaliaGuardianOfThrabenTests
         card.Should().BeOfType<Creature>();
         card.Name.Should().Be("Thalia, Guardian of Thraben");
         card.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
-        card.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -----------------------------------------------------------------------
@@ -98,7 +97,7 @@ public class ThaliaGuardianOfThrabenTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var thalia = ThaliaGuardianOfThrabenFactory.Create(alice);
+        var thalia = (Creature)NamedCardFactory.Create("Thalia, Guardian of Thraben", alice);
         alice.Zones.Battlefield.AddCard(thalia);
         thalia.SetZone(ZoneType.Battlefield);
 

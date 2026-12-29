@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <summary>
 /// Bodies for a slice of the remaining catalogued Madness cards (CR 702.35).
 /// Madness itself is already engine-supported intrinsically via
-/// <see cref="MadnessCatalog"/> + the <c>Fx.DiscardCard</c> replacement funnel,
+/// the printed madness cost + the <c>Fx.DiscardCard</c> replacement funnel,
 /// so each card here only needs its BODY:
 ///
 /// <list type="bullet">
@@ -62,8 +62,7 @@ public class MadnessCardBodiesRemainingTests
         CombatAbilities.HasFlying((Permanent)card).Should().BeTrue("Kitchen Imp has Flying (CR 702.9)");
         CombatAbilities.HasHaste((Permanent)card).Should().BeTrue("Kitchen Imp has Haste (CR 702.10)");
 
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{B}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{B}"));
     }
 
     [Fact]
@@ -78,8 +77,7 @@ public class MadnessCardBodiesRemainingTests
         card.BasePower.Should().Be(3);
         card.BaseToughness.Should().Be(5);
 
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{2}{B}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{2}{B}"));
     }
 
     [Fact]
@@ -99,8 +97,7 @@ public class MadnessCardBodiesRemainingTests
             .Should().Contain(k => k.Keyword == "AttacksEachCombat",
                 "the attacks-each-combat restriction is shipped as a marker (CR 508.1c)");
 
-        MadnessCatalog.HasMadness(card).Should().BeTrue();
-        MadnessCatalog.CostFor(card).Should().Be(ManaCost.Parse("{3}{R}"));
+        Majik.Core.CardText.DiscardCastFamily.ReadLegacyMadness(Majik.Core.CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText).Should().Be(ManaCost.Parse("{3}{R}"));
     }
 
     [Fact]

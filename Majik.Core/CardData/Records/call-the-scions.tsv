@@ -1,0 +1,5 @@
+card	line	proved by	text
+Call the Scions	hash	d32f7dbafe247a31	
+Call the Scions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Call the Scions	1	family:devoid(devoid)	Devoid
+Call the Scions	2	family:fixed-creature-token-spell(Create two 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}.".)	Create two 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Griffin Rider	hash	bb3914d3724a9e52	
+Griffin Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 1/1
+Griffin Rider	1	family:conditional-self-static(first;+3/+3;flying;you control a Griffin creature;)	As long as you control a Griffin creature, this creature gets +3/+3 and has flying.

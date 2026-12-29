@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Madness {1}{R}
 ///
 /// Madness (CR 702.35) is handled intrinsically by the engine — the
-/// name→cost entry in <see cref="Keywords.MadnessCatalog"/> is consulted by
+/// printed madness cost is consulted by
 /// the central discard funnel (<see cref="Fx.DiscardCard"/>), which routes a
 /// discarded madness card to exile and offers it for its madness cost. No
 /// per-card wiring is required here; this factory implements only the
