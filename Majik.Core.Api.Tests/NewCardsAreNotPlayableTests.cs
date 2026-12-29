@@ -20,6 +20,15 @@ public class NewCardsAreNotPlayableTests
     private static IReadOnlyList<CardEntity> Pool =>
         Repo.Search(q: null, implementedOnly: false, limit: int.MaxValue);
 
+    /// <summary>What a list of the new cards without a definition lacks. Counted from the release dates and the done
+    /// records (a card with a definition has one), not from the query that made the list: a broken query is seen, and
+    /// the list may become empty once every new card has a definition.</summary>
+    private static IEnumerable<string> Without(IEnumerable<string> listed, Func<CardEntity, IEnumerable<string>> namesOf)
+    {
+        Pool.Should().HaveCount(Repo.Count);
+        return Pool.Where(c => NewCards.IsNew(c) && !CardRecords.All.ContainsKey(c.Name)).SelectMany(namesOf).Except(listed);
+    }
+
     /// <summary>The verdict a deck check gives, which is the game's: every
     /// card of the new sets, and every card a later refresh added, is refused
     /// unless it has a definition.</summary>
@@ -34,7 +43,7 @@ public class NewCardsAreNotPlayableTests
             .Where(c => !EmbeddedCardRepository.HasFactory(c.Name))
             .Select(c => c.Name)
             .ToList();
-        undefined.Count.Should().BeGreaterThan(900);
+        Without(undefined, card => [card.Name]).Should().BeEmpty("these and the new cards with a definition are all the new cards");
 
         var refused = CardPlayability.RefusedIn(undefined, Repo)
             .Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
@@ -52,12 +61,13 @@ public class NewCardsAreNotPlayableTests
     {
         var rowNames = Pool.Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
         var faces = Pool
-            .Where(c => NewSets.Contains(c.FirstSet) && !EmbeddedCardRepository.HasFactory(c.Name))
+            .Where(c => (NewSets.Contains(c.FirstSet) || c.JoinedPool is not null) && !EmbeddedCardRepository.HasFactory(c.Name))
             .SelectMany(c => c.Faces)
             .Select(f => f.Name)
             .Where(n => !rowNames.Contains(n) && !EmbeddedCardRepository.HasFactory(n))
             .ToList();
-        faces.Should().NotBeEmpty();
+        Without(faces, card => card.Faces.Select(f => f.Name).Where(n => !rowNames.Contains(n) && !EmbeddedCardRepository.HasFactory(n)))
+            .Should().BeEmpty("these are the faces of every new card without a definition");
 
         faces.Where(n => CardImplementation.IsImplementedInFull(n, out _)).Should().BeEmpty();
     }

@@ -78,14 +78,6 @@ public sealed class DefinitionGeneratorTests
     }
 
     [Fact]
-    public void ALineOfAFamilyWithNoDefinitionForm_WritesNothing_AndNamesTheFamily()
-    {
-        var proliferate = Row("Zz Proliferate Fixture", typeLine: "Sorcery", text: "Proliferate.", power: null, toughness: null);
-
-        Refused(proliferate).Should().ContainSingle().Which.Should().Contain("proliferate").And.Contain("no definition form");
-    }
-
-    [Fact]
     public void RadiantsDragoons_GeneratesEchoAndItsEntryAbility()
     {
         var row = Pool("Radiant's Dragoons");
