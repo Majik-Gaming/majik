@@ -105,6 +105,8 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
+    private static readonly Regex EntryTapsHost = new(EntersSelf + @", tap enchanted creature\.", EntersSelf.Options);
+    private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()
     {
@@ -192,6 +194,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
         var trackGroupTap = EntryTapsGroup.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
+        var tapsHost = EntryTapsHost.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
+        var destroysFlier = EntryDestroysFlier.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
             ?? PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
@@ -200,7 +204,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
-        string[] oppositeBoard = printedKickedEntry ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
+        string[] oppositeBoard = printedKickedEntry || destroysFlier ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
@@ -224,7 +228,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         if (needsExtraTarget)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
-        if (kicked)
+        if (kicked || tapsHost)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         if (trackGroupTap) t.PreferTargets.Add(t.Bob.Id);
         string? before = null, after = null;
@@ -250,13 +254,13 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },
             () =>
             {
-                after = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                after = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands);
                 newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
                 return null;
             });

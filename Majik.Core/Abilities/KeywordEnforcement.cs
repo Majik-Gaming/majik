@@ -100,6 +100,7 @@ public static class KeywordEnforcement
             "Annihilator",
             "Cascade",
             Keywords.Demonstrate.Keyword,
+            "Echo",
             Keywords.EvokeFactory.Keyword,
             EquipmentEntry.ForMirrodin,
             EquipmentEntry.JobSelect,

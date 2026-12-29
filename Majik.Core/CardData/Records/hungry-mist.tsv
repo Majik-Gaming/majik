@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hungry Mist	hash	d3c0b279902a704a	
+Hungry Mist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elemental 6/2
+Hungry Mist	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {G}{G}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {G}{G}.

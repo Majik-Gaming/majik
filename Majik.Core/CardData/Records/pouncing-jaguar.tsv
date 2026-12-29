@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pouncing Jaguar	hash	b6641c7518456e11	
+Pouncing Jaguar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Cat 2/2
+Pouncing Jaguar	1	family:echo({G})	Echo {G}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cradle Guard	hash	5eb60fd9d8ed4e79	
+Cradle Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Treefolk 4/4
+Cradle Guard	1	family:combat-keyword(trample)	Trample
+Cradle Guard	2	family:echo({1}{G}{G})	Echo {1}{G}{G}

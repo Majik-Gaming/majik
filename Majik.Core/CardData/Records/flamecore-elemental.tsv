@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flamecore Elemental	hash	3e08fca1976d0495	
+Flamecore Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Elemental 5/4
+Flamecore Elemental	1	family:echo({2}{R}{R})	Echo {2}{R}{R}

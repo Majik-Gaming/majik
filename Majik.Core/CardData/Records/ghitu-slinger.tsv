@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghitu Slinger	hash	8e2d1d5e1a74bea4	
+Ghitu Slinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Nomad 2/2
+Ghitu Slinger	1	family:echo({2}{R})	Echo {2}{R}
+Ghitu Slinger	2	family:triggered(watched-event;When ~ enters^ it deals 2 damage to any target.)	When this creature enters, it deals 2 damage to any target.
