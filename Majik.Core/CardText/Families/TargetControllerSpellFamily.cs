@@ -117,7 +117,7 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed } => CreatureTokens,
         EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed, Creator: null, Investigate: false, ExplicitYou: false } =>
             PredefinedTokens,
-        EffectDef.GainLife { Amount: QuantityDef.Fixed or QuantityDef.TargetPower { Slot: 0 } } => GainsLife,
+        EffectDef.GainLife { Amount: QuantityDef.Fixed or QuantityDef.TargetPower { Slot: 0 }, Who: null } => GainsLife,
         EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: LifeLosers.You } => LosesLife,
         EffectDef.DealDamage { Recipient: Affected.ChosenPlayer, Amount: QuantityDef.Fixed, Players: DamagedPlayers.None, Dealer: null } =>
             Damage,

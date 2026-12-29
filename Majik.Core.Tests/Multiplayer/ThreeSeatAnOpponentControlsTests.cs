@@ -282,6 +282,7 @@ public partial class ThreeSeatAnOpponentControlsTests
         var each = GiveEach(permanent);
         var spell = _game.Place(Alice, card, ZoneType.Hand);
         _game.AddMana(Alice, mana);
+        _game.Place(Alice, "Plains", ZoneType.Library); // For a spell that also draws (CR 704.5b).
         _game.Script(Carol).QueueYesNo(false);
 
         (await _game.CastAsync(Alice, spell, each[Carol])).Should().BeTrue($"{card} is cast");

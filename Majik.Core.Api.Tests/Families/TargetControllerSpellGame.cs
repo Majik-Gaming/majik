@@ -176,7 +176,9 @@ internal static class TargetControllerSpellGame
         if (variant == Variant.ControlChange)
         {
             var other = table.Foe;
-            foreach (var permanent in you.Zones.Battlefield.GetCards().OfType<Permanent>().ToList())
+            // The caster keeps their Glorious Anthem: a foe with two would have no creature of power 2 or less.
+            foreach (var permanent in you.Zones.Battlefield.GetCards().OfType<Permanent>()
+                         .Where(p => p.Name != "Glorious Anthem").ToList())
                 game.Services.Effects.Register(ControlEffects.Gain(permanent, other));
         }
 
@@ -191,6 +193,7 @@ internal static class TargetControllerSpellGame
 
         Card spell;
         Pay(game, caster, row);
+        DeclineDemonstrate(game, caster, row);
         if (variant == Variant.ControlChange)
         {
             // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
@@ -231,6 +234,39 @@ internal static class TargetControllerSpellGame
         if (debt.Damage > 0 && variant != Variant.Copy)
             damage.Should().ContainSingle(e => ReferenceEquals(e.TargetPlayer, controller))
                 .Which.SourceCard.Should().BeSameAs(spell, "the spell deals the damage (CR 120.7)");
+    }
+
+    internal const string Demonstrated = "Excavation Technique";
+
+    // CR 702.144a, 707.10: each copy is its own controller's spell, aimed at a permanent of their choice, and each pays
+    // the controller of the one it removes.
+    internal static async Task PlaysDemonstrate(int seats)
+    {
+        using var floor = seats > 2 ? TestGame.AtLeastSeats(seats) : null;
+        using var game = new TestGame(playersGame: true);
+        var (alice, opponent) = (game.Alice, game.Players.Count == 2 ? game.Bob : game.Carol);
+        game.SetTurn(alice);
+        var mine = new[] { game.Place(alice, "Grizzly Bears"), game.Place(alice, "Hill Giant") };
+        var theirs = game.Place(opponent, "Ornithopter");
+        var spell = await ScenarioKit.Cast(game, alice, Demonstrated, "3W", mine[0]);
+        game.Script(alice).QueueYesNo(true);
+        game.Script(alice).QueueTargets([mine[1]]);
+        game.Script(alice).QueueChoice(_ => [opponent]);
+        game.Script(opponent).QueueTargets([theirs]);
+        await game.ResolveAsync();
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        mine.Append(theirs).Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
+        foreach (var player in game.Players)
+            player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure").Should()
+                .Be(player == alice ? 4 : player == opponent ? 2 : 0, $"{player.Name}'s Treasures");
+    }
+
+    // CR 702.144a: a spell with demonstrate asks its caster whether to copy it; these games copy it only on purpose.
+    private static void DeclineDemonstrate(TestGame game, Player caster, CardEntity row)
+    {
+        if (row.OracleText!.StartsWith("Demonstrate", StringComparison.Ordinal))
+            game.Script(caster).QueueYesNo(false);
     }
 
     // CR 707.10, 707.10c: the copier chooses a new target. The copy resolves first and pays that permanent's
@@ -286,6 +322,7 @@ internal static class TargetControllerSpellGame
         var spell = game.Place(you, name, ZoneType.Hand);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         Pay(game, you, row);
+        DeclineDemonstrate(game, you, row);
         (await game.CastAsync(you, spell)).Should().BeTrue();
         var before = new Before(game);
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
@@ -300,6 +337,7 @@ internal static class TargetControllerSpellGame
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         Pay(game, you, row);
+        DeclineDemonstrate(game, you, row);
         (await game.CastAsync(you, spell)).Should().BeTrue();
         var target = chosen()!;
         var controller = target.Controller!;
