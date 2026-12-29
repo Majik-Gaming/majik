@@ -22,8 +22,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "Destroy target land. Search your library for a Forest card, put that
 ///    card onto the battlefield tapped, then shuffle."
 ///
-/// Shares the "destroy target land" front half with
-/// <see cref="CleansingWildfireFactory"/> / <see cref="StoneRainFactory"/>,
+/// Shares the "destroy target land" front half with Cleansing Wildfire and
+/// <see cref="StoneRainFactory"/>,
 /// and the put-onto-battlefield-tapped tutor back half with Cleansing
 /// Wildfire's compensation search — but here the searcher is the CASTER, the
 /// search is MANDATORY (no "may"), and the predicate is the Forest land

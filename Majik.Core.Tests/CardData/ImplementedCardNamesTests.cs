@@ -20,7 +20,7 @@ public class ImplementedCardNamesTests
         ImplementedCardNames.All.Should().Contain("Dovin's Veto",
             "DovinsVetoFactory carries [CardName(\"Dovin's Veto\")]");
         ImplementedCardNames.All.Should().Contain("Path to Exile",
-            "PathToExileFactory carries [CardName(\"Path to Exile\")]");
+            "Path to Exile is built from its definition");
     }
 
     [Fact]
