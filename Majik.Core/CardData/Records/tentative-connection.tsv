@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tentative Connection	hash	023b6a104e6e07a0	
+Tentative Connection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Tentative Connection	1	family:own-spell-cost(This spell costs {3} less to cast if you control a creature with menace.)	This spell costs {3} less to cast if you control a creature with menace.
+Tentative Connection	2	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.

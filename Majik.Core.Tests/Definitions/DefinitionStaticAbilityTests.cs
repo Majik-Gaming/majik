@@ -575,7 +575,7 @@ public class DefinitionStaticAbilityTests
     [Fact]
     public void AQuantityThatTheLiveServiceCannotEvaluate_IsRefusedAtBuildTime()
     {
-        var count = Quantity.CardTypesAmong(Selector.CardsIn(ZoneType.Graveyard));
+        var count = Quantity.GreatestManaValue(Selector.CardsIn(ZoneType.Graveyard));
         var definition = CardDefinition.Artifact("Fixture Graveyard", "{2}")
             .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
                 new LayerPart.PtModify(PtFormula.Each(count))))).Build();

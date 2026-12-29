@@ -1,0 +1,6 @@
+card	line	proved by	text
+Traxos, Academy Guardian	hash	8e93fa6fa73f6355	
+Traxos, Academy Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Artifact Creature — Dragon Construct 1/5
+Traxos, Academy Guardian	1	family:own-spell-cost(This spell costs {2} less to cast if you've cast a noncreature spell this turn.)	This spell costs {2} less to cast if you've cast a noncreature spell this turn.
+Traxos, Academy Guardian	2	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Traxos, Academy Guardian	3	family:prowess(prowess)	Prowess

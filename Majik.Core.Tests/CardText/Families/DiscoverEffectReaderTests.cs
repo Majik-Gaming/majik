@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.StateMachine;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText.Families;
@@ -56,15 +57,15 @@ public sealed class DiscoverEffectReaderTests
             node.SourceIn(new DefinitionSourceWriter("Test Discover")));
     }
 
-    [Theory]
-    [InlineData("Franklin Richards, Ascendant")]
-    public void TriggerReadersLeaveTheUnprovedDiscoverCompositionsUnclaimed(string name)
+    [Fact]
+    public void FranklinDiscoversSixAtYourCombatAfterYouCastANoncreatureSpell()
     {
-        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var card = EmbeddedCardRepository.Shared.GetByName("Franklin Richards, Ascendant")!;
         var line = Assert.Single(PrintedLines.Of(card), line => line.Text.Contains("discover ", StringComparison.Ordinal));
-        Assert.Null(Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _));
-        Assert.Null(Grammar.Engine.ReadLine<LineReading>(line, card, out _));
-        Assert.Null(DefinitionGenerator.Generate(card).Card);
+        var trigger = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _));
+        Assert.Equal(new TriggerDef.YourStep(StepStateType.BeginningOfCombat), trigger.When);
+        Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.NoncreatureSpellsCast), 1), trigger.If);
+        Assert.Equal(new EffectDef.Discover(new QuantityDef.Fixed(6)), trigger.Effect);
     }
 
     private static EffectDef? Read(string text, CardEntity? card = null) =>

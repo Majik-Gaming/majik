@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deadly Alliance	hash	dc3f046a8b1fefbf	
+Deadly Alliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Deadly Alliance	1	family:own-spell-cost(This spell costs {1} less to cast for each creature in your party.)	This spell costs {1} less to cast for each creature in your party.
+Deadly Alliance	2	family:destroy-target(creature or planeswalker)	Destroy target creature or planeswalker.

@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -18,6 +19,7 @@ internal static class ConditionArrangement
     private sealed record Wanted(List<CardType> Types, List<CardSubtype> Subtypes, List<CardSupertype> Supertypes, List<string> Colors)
     {
         public bool OpposingController { get; set; }
+        public ObjectFilter.WithCounters? Counters { get; set; }
     }
 
     /// <summary>The permanents that make the condition true for <paramref name="player"/> about <paramref name="bearer"/>,
@@ -93,7 +95,11 @@ internal static class ConditionArrangement
         var controller = wanted.OpposingController
             ? game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p))
             : player;
-        return game.Place(controller, Build(controller, wanted, token));
+        var enabler = game.Place(controller, Build(controller, wanted, token));
+        if (wanted.Counters is { } counters)
+            using (game.Game.EnterScope())
+                enabler.Counters.Add(counters.Kind ?? CounterType.Charge, counters.AtLeast);
+        return enabler;
     }
 
     private static Permanent Build(Player player, Wanted wanted, bool token)
@@ -103,11 +109,14 @@ internal static class ConditionArrangement
         var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(LandSubtypes.All.Contains) ? CardDefinition.Land(name)
             : wanted.Types.Contains(CardType.Planeswalker) || wanted.Subtypes.Any(SubtypeClasses.Planeswalkers.Contains)
                 ? CardDefinition.Planeswalker(name, cost, 3)
+            : wanted.Types.Contains(CardType.Creature) ? CardDefinition.Creature(name, cost, 1, 1)
             : wanted.Subtypes.Any(ArtifactSubtypes.All.Contains) ? CardDefinition.Artifact(name, cost)
             : wanted.Subtypes.Any(SubtypeClasses.Enchantments.Contains) || wanted.Types.Contains(CardType.Enchantment)
                 ? CardDefinition.Enchantment(name, cost)
             : wanted.Types.Contains(CardType.Artifact) ? CardDefinition.Artifact(name, cost)
             : CardDefinition.Creature(name, cost, 1, 1);
+        if (wanted.Types.Contains(CardType.Creature) && wanted.Types.Contains(CardType.Artifact))
+            builder.WithType(CardType.Artifact);
         foreach (var subtype in wanted.Subtypes) builder.WithSubtype(subtype);
         foreach (var supertype in wanted.Supertypes) builder.WithSupertype(supertype);
         // An Aura with no enchant ability may be attached to nothing (CR 704.5m).
@@ -145,6 +154,7 @@ internal static class ConditionArrangement
                     _ => "G",
                 });
                 return false;
+            case ObjectFilter.Not negated when negated == TargetPhraseFamily.Colorless:
             case ObjectFilter.NotTheSource or ObjectFilter.AnyObject:
                 return false;
             case ObjectFilter.ControlledByAnOpponent:
@@ -152,6 +162,9 @@ internal static class ConditionArrangement
                 return false;
             case ObjectFilter.IsAToken:
                 return true;
+            case ObjectFilter.WithCounters counters:
+                wanted.Counters = counters;
+                return false;
             default:
                 throw new NotSupportedException($"No arrangement for {filter}.");
         }

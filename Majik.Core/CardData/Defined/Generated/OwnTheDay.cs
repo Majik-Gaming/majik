@@ -10,7 +10,7 @@ public static partial class OwnTheDay
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{4}{R}{R}")
         .WithAbility(new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always,
-                CostOperation.Reduce, 1, Amount: new CostAmount.OpponentsAttackedThisTurn()))
+                CostOperation.Reduce, 1) { Quantity = new QuantityDef.OpponentsAttackedThisTurn() })
         .Spell(static _ => { },
             new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Untap(new Affected.CreaturesThatAttackedThisTurn()),
                 new EffectDef.AdditionalCombat(CombatAndMainAfterThisMain: true))));

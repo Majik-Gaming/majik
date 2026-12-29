@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prehistoric Turtlesaurus	hash	45a6e4d376ba900c	
+Prehistoric Turtlesaurus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Mutant Ninja Turtle Dinosaur 4/5
+Prehistoric Turtlesaurus	1	family:own-spell-cost(This spell costs {1} less to cast if you control a creature with a +1/+1 counter on it.)	This spell costs {1} less to cast if you control a creature with a +1/+1 counter on it.
+Prehistoric Turtlesaurus	2	family:combat-keyword(vigilance)	Vigilance

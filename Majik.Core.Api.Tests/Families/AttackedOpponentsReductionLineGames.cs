@@ -18,13 +18,12 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
-[PlaysFamily(AttackedOpponentsReductionFamily.FamilyName)]
 public sealed class AttackedOpponentsReductionLineGames
 {
     internal const string FastForward = "Fast Forward";
     private static readonly string[] Deck = ["Forest", "Forest", "Forest", "Forest"];
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2), canPlay: name => name is FastForward or "Own the Day");
 
     [Theory]
     [InlineData(2)]

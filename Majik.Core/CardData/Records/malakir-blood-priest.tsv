@@ -1,0 +1,4 @@
+card	line	proved by	text
+Malakir Blood-Priest	hash	b6b0a99b6355b6a6	
+Malakir Blood-Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Cleric 2/1
+Malakir Blood-Priest	1	family:triggered(watched-event;When ~ enters^ each opponent loses X life and you gain X life^ where X is the number of creatures in your party.)	When this creature enters, each opponent loses X life and you gain X life, where X is the number of creatures in your party.

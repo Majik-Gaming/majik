@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rowdy Research	hash	e8f84520a6362fa7	
+Rowdy Research	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Instant
+Rowdy Research	1	family:own-spell-cost(This spell costs {1} less to cast for each creature that attacked this turn.)	This spell costs {1} less to cast for each creature that attacked this turn.
+Rowdy Research	2	family:draw-cards(3)	Draw three cards.

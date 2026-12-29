@@ -52,7 +52,7 @@ internal static class DrawSpellGame
             || name == FlashbackKeywordFamily.FamilyName && NamedCardFactory.DeclaredDefinitionOf(card.Name)
                 ?.Faces[0].Abilities.OfType<PrintedSacrificeDef>().Any() == true
             || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)
-            || name == ControlledSubtypePresenceReductionFamily.FamilyName && ControlledSubtypePresenceReductionInAGameTests.Plays(card, other)
+            || name == OwnSpellCostFamily.FamilyName && OwnSpellCostInAGameTests.PlaysCost(card, other)
             // The spell's own cost: these games hold the printed cost, which pays the lowered one (CR 601.2f).
             || name == SelfCostReductionFamily.FamilyName))
         || Attributed.Value.Contains((card.Name, other.Number));

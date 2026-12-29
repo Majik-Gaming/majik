@@ -126,7 +126,7 @@ public static partial class CastJudge
     {
         for (var i = 0; i < abilities.Count; i++)
             if (abilities[i] is CostModifierAbility
-                { Definition: { Lifetime: ModifierLifetime.ThisSpell, Amount: CostAmount.OpponentsAttackedThisTurn } })
+                { Definition: { Lifetime: ModifierLifetime.ThisSpell, Quantity: QuantityDef.OpponentsAttackedThisTurn } })
                 return true;
         return false;
     }

@@ -148,7 +148,7 @@ public sealed class SelfCostReductionFamilyWriterTests
             frame with { Operation = CostOperation.Increase },
             frame with { Filter = new CostSpellFilter.Type(CardType.Creature) },
             frame with { Amount = null },
-            frame with { Amount = new CostAmount.BasicLandTypes() },
+            frame with { Amount = new CostAmount.SpellsCast(CostSpellHistory.Any) },
             frame with { Amount = amount with { Zone = ZoneType.Graveyard } },
             frame with { Amount = amount with { AtLeast = 1 } },
             frame with { Amount = amount with { Scope = CostZoneScope.Opponents } },

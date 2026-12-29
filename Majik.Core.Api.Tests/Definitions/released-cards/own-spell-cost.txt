@@ -1,0 +1,61 @@
+# Spells that cost less when you meet the condition printed on the card.
+Academy Journeymage
+Assassin's Ink
+Avatar of Fury
+Avatar of Will
+Bone Picker
+Chill of the Grave
+Chitin Gravestalker
+Cloak and Phaser
+Daybreak Chimera
+Deadly Alliance
+Diregraf Rebirth
+Discontinuity
+Drag to the Roots
+Drag to the Underworld
+Dreaded Bat-Cloud
+Dusk Feaster
+Focus the Mind
+Fungal Colossus
+Ghalta the Unstoppable
+Ghoultree
+Gigastorm Titan
+Huskburster Swarm
+Igneous Elemental
+Inspired Fire
+Journey to Oblivion
+Khalni Hydra
+Machine Over Matter
+Marshmist Titan
+Mistmeadow Council
+Molderhulk
+Molten Monstrosity
+Mortality Spear
+Oakhame Adversary
+Ore-Scale Guardian
+Overwhelming Remorse
+Prehistoric Turtlesaurus
+Purple Worm
+Rowdy Research
+Rumbleweed
+Sanguine Indulgence
+Scour the Laboratory
+Sea Gate Colossus
+Search Party Captain
+Shatterskull Minotaur
+Siren Reaver
+Spoils of Adventure
+Squash
+Stoic Rebuttal
+Stratadon
+Tentative Connection
+The Mary Janes
+Traxos, Academy Guardian
+Venom's Hunger
+Visions of Villainy
+Winged Words
+Witchstalker Frenzy
+Wizard's Retort
+Wrath of the Bloodmane
+Writhing Necromass
+Yavimaya Sojourner

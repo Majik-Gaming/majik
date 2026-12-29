@@ -49,8 +49,12 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
     [MemberData(nameof(FamiliesAndSeats))]
     // Some families' games declare what the rules refuse: any other contained fault fails below.
     [ExpectsContainedFault]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryPrintedLineDoesWhatItSays(string family, int seats)
     {
+        var cards = CardFilter.Current.Of(Cards.Value, card => card)
+            .Where(card => FamilyRegistry.LineFamily(family).LinesOf(card).Count > 0).ToArray();
+        if (cards.Length == 0) return;
         var games = FamilyLines.Sources.Single(type => FamilyLines.DeclaredFamilies(type).Contains(family));
         var theories = games.GetMethods().Where(m => m.IsDefined(typeof(TheoryAttribute))).ToList();
         // The class's data-driven theories are its game of every card; a card they have no row for is played by the
@@ -63,7 +67,7 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
         var failed = new List<string>();
         using var table = Table.SeatAtLeast(seats);
         using var minimum = TestGame.AtLeastSeats(seats);
-        foreach (var card in Cards.Value.Where(card => FamilyRegistry.LineFamily(family).LinesOf(card).Count > 0))
+        foreach (var card in cards)
         {
             var rows = generated[card].ToList();
             if (rows.Count == 0 && perCard is not null) rows.Add((perCard, [card, Variant.Plain]));

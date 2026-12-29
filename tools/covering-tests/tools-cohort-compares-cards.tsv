@@ -1,0 +1,13 @@
+# @cards rows for the filtered release checks. Project item 360756556.
+@cards	Majik.Bot.Tests	class	BotRequiredTargetsTests	0.6	#7408: several required targets
+@cards	Majik.Bot.Tests	class	Heuristic.PumpSpellsAreJudgedTests	0.1	#7403: pump offered to the wrong side
+@cards	Majik.Bot.Tests	class	Heuristic.RemovalWithARiderIsJudgedTests	3	#7403 and #7408: harmful casts with only the bot's own targets
+@cards	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	3	#7406: stale second-effect evidence
+@cards	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	3	#7408: play the readings of the released card's families
+@cards	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	3	#7403 and #7409: play the instruction rows used by the release
+@cards	Majik.Core.Api.Tests	class	Families.LineFamilyGuardTests	0.7	#7408: a line claim needs its card's game
+@cards	Majik.Core.Api.Tests	class	Families.PrintedSacrificeProofTests	0.3	#7408: sacrifice wording and payment
+@cards	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	3	#7408: round-trip the released cards' citations
+@cards	Majik.Core.Api.Tests	class	Families.TargetedDamageProofTests	1	#7403: partition membership and admission
+@cards	Majik.Core.Api.Tests	class	GeneratedDefinitions.ReplacedFactoryCardsAtEverySeatInAGameTests	1	#7403: play the lines of a replaced factory
+@cards	Majik.Core.Api.Tests	class	TapCostClassGuardTests	0.1	#7409: inventory tap costs
