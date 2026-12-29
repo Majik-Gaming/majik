@@ -38,7 +38,9 @@ public static class ModeJudge
         return needsLand ? 0 : 1;
     }
 
-    private static bool WantsMissingColor(Player player)
+    private static bool WantsMissingColor(Player player) => MissingColors(player) != ManaTypes.None;
+
+    private static ManaTypes MissingColors(Player player)
     {
         var heldLandColors = ManaTypes.None;
         var wanted = ManaTypes.None;
@@ -52,14 +54,22 @@ public static class ModeJudge
             foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
                 heldLandColors |= ManaCouldProduce.TypesOf(ability.ManaGenerated);
         }
-        return wanted != ManaTypes.None
-            && (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
+        return wanted == ManaTypes.None ? ManaTypes.None
+            : wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true));
     }
 
     /// <summary>Prefer a needed land drop or a spell within reach. Only offered cards and the player's resources matter.</summary>
     public static ICard? PickQualifiedSearch(Player player, IReadOnlyList<ICard> offered)
     {
         if (offered.Count <= 1) return offered.FirstOrDefault();
+        if (offered.All(BasicLand.Is))
+        {
+            var missing = MissingColors(player);
+            foreach (var card in offered)
+                foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
+                    if ((missing & ManaCouldProduce.TypesOf(ability.ManaGenerated)) != ManaTypes.None) return card;
+            return offered[0];
+        }
         var lands = player.Zones.Battlefield.CardsView.Count(static card =>
             card is Permanent { IsPresentOnBattlefield: true } && CurrentCharacteristics.HasType(card, CardType.Land));
         var landInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));

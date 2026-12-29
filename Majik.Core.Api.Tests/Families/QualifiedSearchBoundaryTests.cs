@@ -8,7 +8,9 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -22,6 +24,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("private searches across save and replay, player departures, and controller changes")]
 public sealed partial class QualifiedSearchBoundaryTests
 {
     private const string Kirk = "Captain Kirk, Boldly Going";
@@ -121,32 +124,172 @@ public sealed partial class QualifiedSearchBoundaryTests
         fork.Should().NotBe(replay);
     }
 
-    [Fact]
-    public async Task ConcedingAtThePickAbandonsTheSearch()
+    [Theory]
+    [InlineData(Kirk, 1, true)]
+    [InlineData("Mystical Tutor", 1, true)]
+    [InlineData("Mystical Tutor", 1, false)]
+    [InlineData("Cultivate", 1, true)]
+    [InlineData("Cultivate", 1, false)]
+    [InlineData("Cultivate", 2, true)]
+    [InlineData("Cultivate", 2, false)]
+    public async Task ADepartureDuringAPickOnlyStopsTheDepartingPlayersSearch(string name, int afterPick, bool casterLeaves)
     {
-        var table = LiveTable.Create(new Seat(Hand: [Kirk], Battlefield: ["Plains", "Island", "Forest", "Forest"],
-            Graveyard: [Enterprise], Library: ["Forest", "Plains"]), new Seat(), new Seat(), new Seat());
+        var library = name == Kirk ? new[] { "Forest", "Plains" }
+            : Enumerable.Repeat(name == "Cultivate" ? "Forest" : "Opt", 12).ToArray();
+        var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Plains", "Island", "Forest", "Forest"],
+            Graveyard: [Enterprise], Library: library), new Seat(), new Seat(), new Seat());
         using var live = table.Facade;
-        var source = table.In(table.Alice, ZoneType.Hand, Kirk);
+        var source = table.In(table.Alice, ZoneType.Hand, name);
+        var departing = casterLeaves ? table.Alice : table.Bob;
         PromptDto? abandoned = null;
         Task? concession = null;
         table.CancelPrompt = prompt => ReferenceEquals(prompt, abandoned);
+        var picks = 0;
         table.Observe = prompt =>
         {
-            if (abandoned is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))) return;
-            abandoned = prompt;
-            concession = live.ConcedeAsync(table.Alice.Id);
+            if (concession is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))
+                || ++picks != afterPick) return;
+            if (casterLeaves) abandoned = prompt;
+            concession = live.ConcedeAsync(departing.Id);
         };
         var found = new List<CardRevealedEvent>();
+        var shuffles = new List<LibraryShuffledEvent>();
         live.EventBus.Subscribe<CardRevealedEvent>(found.Add);
+        live.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+        {
+            if (e.Player == table.Alice && e.Reason != "game-start") shuffles.Add(e);
+        });
 
         await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
 
         table.Problems.Should().BeEmpty();
         concession.Should().NotBeNull();
         await concession!.WaitAsync(HangGuard.Bound);
-        table.Alice.IsInGame.Should().BeFalse();
-        found.Should().BeEmpty();
+        departing.IsInGame.Should().BeFalse();
+        found.Should().HaveCount(casterLeaves ? 0 : name == "Cultivate" ? 2 : 1);
+        shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
+    }
+
+    // CR 701.23a, b. The searcher looks at every card of the library even where none matches, and nobody else does.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASearchWithNoMatchStillShowsTheLibraryToItsSearcher(int seats)
+    {
+        foreach (var (spell, land, sources) in new[]
+        {
+            ("Mystical Tutor", "Island", 1), ("Worldly Tutor", "Forest", 1), ("Enlightened Tutor", "Plains", 1),
+            ("Loyal Tutor", "Plains", 1), ("Personal Tutor", "Island", 1), ("Sylvan Tutor", "Forest", 1),
+            ("Cultivate", "Forest", 3), ("Kodama's Reach", "Forest", 3),
+        })
+        {
+            var caster = new Seat(Hand: [spell], Battlefield: [.. Enumerable.Repeat(land, sources)],
+                Library: [.. Enumerable.Repeat("Urza's Mine", 12)], Wastes: 0);
+            var table = seats == 4 ? LiveTable.Create(caster, new Seat(), new Seat(), new Seat())
+                : LiveTable.Create(caster, new Seat());
+            using var live = table.Facade;
+            var source = table.In(table.Alice, ZoneType.Hand, spell);
+            Guid[] library = [];
+            table.Observe = prompt =>
+            {
+                if (prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand)))
+                    library = [.. table.Alice.Zones.Library.GetCards().Cast<Card>().Select(card => card.InstanceId)];
+            };
+            var shuffles = new List<LibraryShuffledEvent>();
+            live.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+            {
+                if (e.Reason != "game-start") shuffles.Add(e);
+            });
+
+            await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
+
+            table.Problems.Should().BeEmpty(spell);
+            var look = table.Prompts.Where(prompt => prompt.LibraryView is not null).Should().ContainSingle(spell).Which;
+            look.PlayerId.Should().Be(table.Alice.Id);
+            look.Candidates.Should().BeEmpty(spell);
+            look.ChoiceView!.Min.Should().Be(0);
+            library.Should().NotBeEmpty();
+            look.LibraryView!.Select(card => card.InstanceId).Should().Equal(library, spell);
+            shuffles.Should().ContainSingle(spell).Which.Player.Should().BeSameAs(table.Alice);
+        }
+    }
+
+    // CR 119.3, 608.2c, 704.5a. The life is lost after the search and is no price: at 2 life the spell resolves whole and
+    // its controller loses the game. CR 701.23e: the card found is shown to nobody.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APrivateTutorResolvesAtTwoLifeAndItsControllerLoses(int seats)
+    {
+        foreach (var (spell, mana) in new[] { ("Vampiric Tutor", "B"), ("Imperial Seal", "B"), ("Cruel Tutor", "2B") })
+        {
+            var stock = new TestSeat(Deck: ["Swamp", "Swamp", "Swamp"]);
+            var extra = seats == 4 ? stock : null;
+            using var game = new TestGame(stock with { Life = 2 }, stock, extra, dave: extra, playersGame: true);
+            var wanted = game.Place(game.Alice, "Opt", ZoneType.Library);
+            var tops = new List<ICard>();
+            game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e => tops.Add(e.Player.Zones.Library.CardsView[0]));
+            var reveals = game.Record<CardRevealedEvent>();
+            game.Script(game.Alice).QueueLibraryPick(cards => cards.Single(card => card == wanted));
+
+            await ScenarioKit.Cast(game, game.Alice, spell, mana);
+            game.Alice.LifeTotal.Should().Be(2, spell);
+            await game.ResolveAsync();
+
+            tops.Should().Equal([wanted], spell);
+            reveals.Should().BeEmpty(spell);
+            game.Alice.LifeTotal.Should().Be(0, spell);
+            game.Alice.HasLost.Should().BeTrue(spell);
+            game.Bob.HasLost.Should().BeFalse(spell);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartureDuringSplitEntryOnlyStopsTheDepartingPlayersSearch(bool casterLeaves)
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Cultivate"], Battlefield: ["Forest", "Forest", "Forest"],
+            Library: Enumerable.Repeat("Wastes", 12).ToArray()), new Seat(), new Seat(), new Seat());
+        using var live = table.Facade;
+        var source = table.In(table.Alice, ZoneType.Hand, "Cultivate");
+        live.Game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card.Owner == table.Alice && move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Battlefield,
+            (move, _) => move,
+            async (move, _, ctx) => await ctx.Decisions.MayAsync(table.Alice, ctx.Game, "Prevent this entry?",
+                BotIntent.None, sourceName: null, ctx.Ct) ? null : move));
+        var departing = casterLeaves ? table.Alice : table.Bob;
+        PromptDto? abandoned = null;
+        Task? concession = null;
+        table.CancelPrompt = prompt => ReferenceEquals(prompt, abandoned);
+        table.Observe = prompt =>
+        {
+            if (concession is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseYesNoCommand))) return;
+            abandoned = prompt;
+            concession = live.ConcedeAsync(departing.Id);
+        };
+        var revealed = new List<ICard>();
+        var hand = new List<ICard>();
+        var shuffles = new List<LibraryShuffledEvent>();
+        live.EventBus.Subscribe<CardRevealedEvent>(e => revealed.Add(e.Card));
+        live.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.ToZone == ZoneType.Hand && revealed.Contains(e.Card)) hand.Add(e.Card);
+        });
+        live.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+        {
+            if (e.Player == table.Alice && e.Reason != "game-start") shuffles.Add(e);
+        });
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
+
+        table.Problems.Should().BeEmpty();
+        concession.Should().NotBeNull();
+        await concession!.WaitAsync(HangGuard.Bound);
+        departing.IsInGame.Should().BeFalse();
+        revealed.Should().HaveCount(2);
+        hand.Should().Equal(casterLeaves ? [] : [revealed[1]]);
+        shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
     }
 
     [Fact]

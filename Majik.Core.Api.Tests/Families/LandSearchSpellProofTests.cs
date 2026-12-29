@@ -35,6 +35,8 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     private const string Battlefield = LandSearchSpellFamily.Battlefield;
     private const string Tapped = LandSearchSpellFamily.Tapped;
     private const string Hand = LandSearchSpellFamily.Hand;
+    private const string Split = LandSearchSpellFamily.Split;
+    private const string Top = LandSearchSpellFamily.Top;
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -64,6 +66,8 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Battlefield)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Tapped)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Hand)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Split)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Top)]
     public Task Baseline_EveryReadingSearchesAsTheSorceryResolves(LineReading reading) =>
         ProofRunner.For(new LandSearchSpellProof()).Baseline(reading);
 
@@ -72,9 +76,13 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
     [InlineData(Hand)]
+    [InlineData(Split)]
+    [InlineData(Top)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Battlefield)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Tapped)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Hand)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Split)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Top)]
     public Task ControlChange_TheCasterSearchesTheirOwnLibrary(string partition) => Sweep(partition, Variant.ControlChange);
 
     [Trait("ReleaseCohortFiltered", "check")]
@@ -82,9 +90,13 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
     [InlineData(Hand)]
+    [InlineData(Split)]
+    [InlineData(Top)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Battlefield)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Tapped)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Hand)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Split)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Top)]
     public Task ThreeSeats_OnlyTheThirdSeatSearches(string partition) => Sweep(partition, Variant.ThreeSeats);
 
     [Trait("ReleaseCohortFiltered", "check")]
@@ -92,9 +104,13 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
     [InlineData(Hand)]
+    [InlineData(Split)]
+    [InlineData(Top)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Battlefield)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Tapped)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Hand)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Split)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Top)]
     public Task Copy_TheCopySearchesForItsController(string partition) => Sweep(partition, Variant.Copy);
 
     [Trait("ReleaseCohortFiltered", "check")]
@@ -102,9 +118,13 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
     [InlineData(Hand)]
+    [InlineData(Split)]
+    [InlineData(Top)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Battlefield)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Tapped)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Hand)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Split)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Top)]
     public Task LastKnownInformation_ACounteredSpellSearchesNothing_AndTheNewObjectSearchesOnce(string partition) =>
         new LandSearchSpellProof().Sweep(partition, Variant.Plain, CounteredThenCastAgain, output);
 
@@ -114,9 +134,13 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
     [InlineData(Hand)]
+    [InlineData(Split)]
+    [InlineData(Top)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Battlefield)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Tapped)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Hand)]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Split)]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Top)]
     public Task Replacement_AnExiledSpellStillSearched(string partition) =>
         new LandSearchSpellProof().Sweep(partition, Variant.Plain,
             (name, variant) => Plays(name, variant, replacement: ScenarioKit.GraveyardReplacement), output);

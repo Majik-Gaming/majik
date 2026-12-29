@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why it gets its own factory
 /// Grim Tutor is the sorcery sibling of
-/// <see cref="VampiricTutorFactory"/>: any card in the library is a legal
+/// Vampiric Tutor: any card in the library is a legal
 /// pick (no type filter), but the destination is the controller's HAND
 /// (not the top of library, as with Vampiric / Worldly / Mystical Tutor),
 /// and a flat 3-life loss fires regardless of whether a card was found
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="Majik.Core.CardData.SpellTemplates.Templates.Search.SearchSpellFactory"/>
 /// pick-to-hand path doesn't compose a post-search life-loss rider, so
 /// this card hosts its own resolve closure, mirroring the pattern in
-/// <see cref="VampiricTutorFactory"/> (search-to-hand + flat life loss).
+/// Vampiric Tutor (search-to-hand + flat life loss).
 ///
 /// ## Implemented (v1)
 /// - Sorcery shape, mana cost {1}{B}{B}.
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the library; place pick into the controller's hand via
 ///   <see cref="IZone.AddCard"/>. No agent registered = the deterministic
 ///   first-match fallback used elsewhere (e.g.
-///   <see cref="VampiricTutorFactory"/>). Empty library / null pick = no
+///   Vampiric Tutor). Empty library / null pick = no
 ///   tutor (CR 701.19a permits declining).
 /// - CR 701.20a — the library is shuffled AFTER the (optional) search,
 ///   whether or not a card was found.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enlightened Tutor	hash	23b7cf78517ebf38	
+Enlightened Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Enlightened Tutor	1	family:land-search-spell(top;artifact or enchantment;it;that card)	Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PersonalTutor", "name": "Personal Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Sorcery"},
+      "to": "TopAfterShuffle"
+    }}
+  }]}
+}

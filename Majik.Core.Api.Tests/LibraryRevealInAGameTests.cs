@@ -72,6 +72,7 @@ public sealed class LibraryRevealInAGameTests
         ["Brightglass Gearhulk"] = Search(How.Enters, "Sol Ring", "Elvish Mystic"),
         ["Boggart Harbinger"] = new(How.Enters, ["Goblin Piker"], ["Goblin Piker"], ZoneType.Library),
         ["Conduit of Ruin"] = new(How.Cast, ["Ulamog's Crusher"], ["Ulamog's Crusher"], ZoneType.Library),
+        ["Loyal Tutor"] = new(How.Cast, ["Jace Beleren"], ["Jace Beleren"], ZoneType.Library),
         ["Sterling Grove"] = new(How.Activates, ["Pacifism"], ["Pacifism"], ZoneType.Library),
         ["Augur of Bolas"] = Search(How.Enters, "Lightning Bolt"),
         ["Peer Through Depths"] = Search(How.Cast, "Lightning Bolt"),

@@ -114,6 +114,8 @@ public partial class CastOptionsInAGameTests
                     : me.Zones.Battlefield.GetCards().OfType<Land>().Where(l => !l.IsTapped).Select(l => l.InstanceId).ToList());
             else if (kinds.Contains(nameof(ChooseXCommand))) answer = new ChooseXCommand(0);
             else if (kinds.Contains(nameof(ChooseYesNoCommand))) answer = new ChooseYesNoCommand(true);
+            else if (kinds.Contains(nameof(ChooseLibraryPickCommand)))
+                answer = new ChooseLibraryPickCommand(p.Candidates?.FirstOrDefault()?.InstanceId);
             else if (kinds.Contains(nameof(ChoiceCommand)) && p.ChoiceView is { } view && p.ChoiceOptions is { } options)
                 answer = new ChoiceCommand(view.Kind,
                     options.Take(Math.Max(view.Min, 1)).Select(o => o.Id).ToList());

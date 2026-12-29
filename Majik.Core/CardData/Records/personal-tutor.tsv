@@ -1,0 +1,4 @@
+card	line	proved by	text
+Personal Tutor	hash	240c5fa00c6b65d5	
+Personal Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Personal Tutor	1	family:land-search-spell(top;sorcery;it;that card)	Search your library for a sorcery card, reveal it, then shuffle and put that card on top.

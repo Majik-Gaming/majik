@@ -53,12 +53,15 @@ public sealed class GameRandom
     }
 
     /// <summary>Fisher-Yates shuffle of the given list (mutates in place).</summary>
-    public void Shuffle<T>(IList<T> list)
+    public void Shuffle<T>(IList<T> list) => Shuffle(list, start: 0);
+
+    /// <summary>Shuffle only the suffix beginning at <paramref name="start"/>.</summary>
+    internal void Shuffle<T>(IList<T> list, int start)
     {
         if (list == null) throw new ArgumentNullException(nameof(list));
-        for (var i = list.Count - 1; i > 0; i--)
+        for (var i = list.Count - 1; i > start; i--)
         {
-            var j = Next(i + 1);
+            var j = start + Next(i - start + 1);
             (list[i], list[j]) = (list[j], list[i]);
         }
     }
