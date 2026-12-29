@@ -26,13 +26,14 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
                 { EachOpponent: false, CountIsX: false, MaximumQuantity: null }
             : targets.Count == 0;
 
-    internal override TriggerOffer Needs(EffectDef effect) => TurnChangeRows.Of(effect)?.Who switch
+    internal override TriggerOffer Needs(EffectDef effect)
     {
-        Affected.ThisObject self => Changes(self),
-        Affected.AttachedHost => TriggerOffer.SourcePermanent,
-        Affected.Each { Filter: ZoneSelector { Filter: var filter } } when LiveDefinition.ReadsTheSource(filter) => TriggerOffer.Source,
-        _ => TriggerOffer.None,
-    };
+        var who = TurnChangeRows.Of(effect)?.Who;
+        if (who?.AsAntecedent == Referent.Source) return Changes(who);
+        if (who is Affected.AttachedHost) return TriggerOffer.SourcePermanent;
+        return who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }
+            && LiveDefinition.ReadsTheSource(filter) ? TriggerOffer.Source : TriggerOffer.None;
+    }
 
     internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session)
     {
