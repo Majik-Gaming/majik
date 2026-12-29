@@ -1,0 +1,7 @@
+card	line	proved by	text
+Aspect of Manticore	hash	5be0f8206cdb9a62	
+Aspect of Manticore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Aspect of Manticore	1	family:flash(this)	Flash
+Aspect of Manticore	2	family:enchant-creature(creature)	Enchant creature
+Aspect of Manticore	3	family:triggered(enters;When ~ enters^ enchanted creature gains first strike until end of turn.)	When this Aura enters, enchanted creature gains first strike until end of turn.
+Aspect of Manticore	4	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.

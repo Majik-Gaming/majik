@@ -78,11 +78,12 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 
     private static readonly Regex Conditional = new(@"^(?:LEVEL \d|STATION \d|\{[^}]+\}: Level \d)", RegexOptions.CultureInvariant);
 
-    /// <summary>The cards this proof plays: not a card with faces, not a card whose keyword cost is not built, and not an
-    /// Aura until its record is whole (#4895).</summary>
+    /// <summary>The cards this proof plays have one face and a supported keyword cost. A generated Aura has
+    /// the keyword ability before its record is complete. Older Auras still require a proved record (#4895).</summary>
     public static bool Selects(CardEntity row) =>
         row.Faces.Count == 0 && ZoneKeywords.UnbuiltLine(row.OracleText) is null
-        && (!row.TypeLine.Contains("Aura", StringComparison.Ordinal) || UnimplementedCards.ProvedAuras.Contains(row.Name));
+        && (!row.TypeLine.Contains("Aura", StringComparison.Ordinal)
+            || GeneratedCardInventory.Contains(row.Name) || UnimplementedCards.ProvedAuras.Contains(row.Name));
 
     /// <summary>The lines this proof plays: the ones before a card's first level, station or level-up line.</summary>
     public static bool Plays(CardEntity row, PrintedLine line) =>

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chosen by Heliod	hash	79ec144272b77648	
+Chosen by Heliod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Chosen by Heliod	1	family:enchant-creature(creature)	Enchant creature
+Chosen by Heliod	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Chosen by Heliod	3	family:static-bonus(enchanted +0/+2)	Enchanted creature gets +0/+2.

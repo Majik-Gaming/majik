@@ -1,0 +1,7 @@
+card	line	proved by	text
+Military Discipline	hash	0dc0f8517667f163	
+Military Discipline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Military Discipline	1	family:flash(this)	Flash
+Military Discipline	2	family:enchant-creature(creature)	Enchant creature
+Military Discipline	3	family:triggered(enters;When ~ enters^ enchanted creature gains first strike until end of turn.)	When this Aura enters, enchanted creature gains first strike until end of turn.
+Military Discipline	4	family:static-bonus(enchanted +1/+0)	Enchanted creature gets +1/+0.

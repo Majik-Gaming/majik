@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ancestral Vengeance	hash	a490a0c2c8c4c491	
+Ancestral Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Enchantment — Aura
+Ancestral Vengeance	1	family:enchant-creature(creature)	Enchant creature
+Ancestral Vengeance	2	family:triggered(enters;When ~ enters^ put a +1/+1 counter on target creature you control.)	When this Aura enters, put a +1/+1 counter on target creature you control.
+Ancestral Vengeance	3	family:static-bonus(enchanted -1/-1)	Enchanted creature gets -1/-1.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pillory of the Sleepless	hash	05260f4591a3d51d	
+Pillory of the Sleepless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Enchantment — Aura
+Pillory of the Sleepless	1	family:enchant-creature(creature)	Enchant creature
+Pillory of the Sleepless	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Pillory of the Sleepless	3	family:static-grant(Enchanted creature;;;At the beginning of your upkeep%2C you lose 1 life.)	Enchanted creature has "At the beginning of your upkeep, you lose 1 life."

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sigil of the Nayan Gods	hash	09b2d1905845a2fa	
+Sigil of the Nayan Gods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Enchantment — Aura
+Sigil of the Nayan Gods	1	family:enchant-creature(creature)	Enchant creature
+Sigil of the Nayan Gods	2	family:static-count-bonus(enchanted +1/+1; creature you control)	Enchanted creature gets +1/+1 for each creature you control.
+Sigil of the Nayan Gods	3	family:cycling({G/W})	Cycling {G/W}

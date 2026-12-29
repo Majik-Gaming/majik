@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nurturing Presence	hash	95486bd39baf257d	
+Nurturing Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Nurturing Presence	1	family:enchant-creature(creature)	Enchant creature
+Nurturing Presence	2	family:static-grant(Enchanted creature;;;Whenever a creature you control enters%2C this creature gets +1/+1 until end of turn.)	Enchanted creature has "Whenever a creature you control enters, this creature gets +1/+1 until end of turn."
+Nurturing Presence	3	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Spirit creature token with flying.)	When this Aura enters, create a 1/1 white Spirit creature token with flying.

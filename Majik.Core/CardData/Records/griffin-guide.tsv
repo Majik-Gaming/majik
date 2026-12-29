@@ -1,0 +1,6 @@
+card	line	proved by	text
+Griffin Guide	hash	4434b6f7e08f660d	
+Griffin Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Griffin Guide	1	family:enchant-creature(creature)	Enchant creature
+Griffin Guide	2	family:static-bonus(enchanted +2/+2 flying)	Enchanted creature gets +2/+2 and has flying.
+Griffin Guide	3	family:triggered(watched-event;When enchanted creature dies^ create a 2/2 white Griffin creature token with flying.)	When enchanted creature dies, create a 2/2 white Griffin creature token with flying.

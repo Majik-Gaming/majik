@@ -1,0 +1,7 @@
+card	line	proved by	text
+Fire-Rim Form	hash	412ee729c659f16a	
+Fire-Rim Form	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Fire-Rim Form	1	family:flash(this)	Flash
+Fire-Rim Form	2	family:enchant-creature(creature)	Enchant creature
+Fire-Rim Form	3	family:triggered(enters;When ~ enters^ enchanted creature gains first strike until end of turn.)	When this Aura enters, enchanted creature gains first strike until end of turn.
+Fire-Rim Form	4	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.

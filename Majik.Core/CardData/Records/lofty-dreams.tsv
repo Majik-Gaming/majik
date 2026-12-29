@@ -1,0 +1,7 @@
+card	line	proved by	text
+Lofty Dreams	hash	06c8f7d503fcf13c	
+Lofty Dreams	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment — Aura
+Lofty Dreams	1	family:convoke(convoke)	Convoke
+Lofty Dreams	2	family:enchant-creature(creature)	Enchant creature
+Lofty Dreams	3	family:enters-draw(1)	When this Aura enters, draw a card.
+Lofty Dreams	4	family:static-bonus(enchanted +2/+2 flying)	Enchanted creature gets +2/+2 and has flying.

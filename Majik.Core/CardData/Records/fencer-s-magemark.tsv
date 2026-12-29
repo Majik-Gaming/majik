@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fencer's Magemark	hash	934d5a53bcf46b0e	
+Fencer's Magemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Fencer's Magemark	1	family:enchant-creature(creature)	Enchant creature
+Fencer's Magemark	2	family:static-bonus(of creatures_you_control_that_are_enchanted +1/+1 first strike)	Creatures you control that are enchanted get +1/+1 and have first strike.
