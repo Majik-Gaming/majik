@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rathi Dragon	hash	1387c458e9d72629	
+Rathi Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 5/5
+Rathi Dragon	1	family:combat-keyword(flying)	Flying
+Rathi Dragon	2	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice two Mountains.)	When this creature enters, sacrifice it unless you sacrifice two Mountains.

@@ -154,6 +154,8 @@ internal static class ObjectPayment
         IReadOnlyList<ICard> prefix, IReadOnlyList<ICard> eligible, Func<ICard, bool> unavailable,
         Func<ICard, bool> unavailableToTap, Dictionary<int, Nomination> nominations)
     {
+        if (entries.Count == 1 && current.Part?.Selection is { IsUnboundedPower: true } threshold)
+            return threshold.PowerOptions(eligible, prefix);
         var taps = current.Cost is ITapChoiceCost;
         var blocked = new HashSet<ICard>(prefix);
         var remaining = new List<IReadOnlyList<ICard>>();
