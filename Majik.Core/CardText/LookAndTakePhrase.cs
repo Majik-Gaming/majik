@@ -14,11 +14,16 @@ internal static class LookAndTakePhrase
     private const string End = " card from among them and put it into your hand. "
         + "Put the rest on the bottom of your library in a random order";
 
+    private const string RevealStart = "Reveal the top ";
+    private const string RevealMiddle = " cards of your library. You may put ";
+    private const string RevealEnd = " card from among them into your hand. Put the rest into your graveyard";
+
     private static readonly string[] Numbers = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
     /// <summary>The effect of <paramref name="text"/>, or null when it is not wholly this instruction.</summary>
     internal static EffectDef.LookAndTakeToHand? Read(string text)
     {
+        if (text.StartsWith(RevealStart, StringComparison.Ordinal)) return ReadRevealed(text);
         if (!text.StartsWith(Start, StringComparison.Ordinal) || !text.EndsWith(End, StringComparison.Ordinal)) return null;
         var middle = text.IndexOf(Middle, Start.Length, StringComparison.Ordinal);
         if (middle < 0 || middle + Middle.Length >= text.Length - End.Length) return null;
@@ -26,6 +31,20 @@ internal static class LookAndTakePhrase
         var kind = text[(middle + Middle.Length)..^End.Length];
         var space = kind.IndexOf(' ');
         if (number < 0 || space < 0 || Effect(number + 2, kind[(space + 1)..]) is not { } effect) return null;
+        return Print(effect) == text ? effect : null;
+    }
+
+    // "Reveal the top four cards of your library. You may put a land card from among them into your hand. Put the rest
+    // into your graveyard": every card is shown and what is not taken is put into the graveyard.
+    private static EffectDef.LookAndTakeToHand? ReadRevealed(string text)
+    {
+        if (!text.EndsWith(RevealEnd, StringComparison.Ordinal)) return null;
+        var middle = text.IndexOf(RevealMiddle, RevealStart.Length, StringComparison.Ordinal);
+        if (middle < 0 || middle + RevealMiddle.Length >= text.Length - RevealEnd.Length) return null;
+        var number = Array.IndexOf(Numbers, text[RevealStart.Length..middle]);
+        if (number < 0 || CardKindPhrase.Read(text[(middle + RevealMiddle.Length)..^RevealEnd.Length]) is not { } what)
+            return null;
+        var effect = new EffectDef.LookAndTakeToHand(number + 2, what) { Reveals = true };
         return Print(effect) == text ? effect : null;
     }
 
@@ -38,7 +57,10 @@ internal static class LookAndTakePhrase
     /// <summary>The sentence of <paramref name="effect"/>, or null when this phrase does not write it.</summary>
     internal static string? Print(EffectDef.LookAndTakeToHand effect)
     {
-        if (effect.Count < 2 || effect.Count - 2 >= Numbers.Length || !Supported(effect.What)) return null;
+        if (effect.Count < 2 || effect.Count - 2 >= Numbers.Length) return null;
+        if (effect.Reveals)
+            return $"{RevealStart}{Numbers[effect.Count - 2]}{RevealMiddle}{CardKindPhrase.Print(effect.What)}{RevealEnd}";
+        if (!Supported(effect.What)) return null;
         return $"{Start}{Numbers[effect.Count - 2]}{Middle}{Kind(effect.What)}{End}";
     }
 

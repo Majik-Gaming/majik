@@ -73,7 +73,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         }
 
         try { return renderer.Render(NodeKind.Effect, step); }
-        catch (InvalidOperationException) { return null; }
+        // A step that only a row reads is printed by its row.
+        catch (InvalidOperationException) { return JoinedInstructionSteps.Spell.Row(step)?.Render(step, renderer); }
     }
 
     // Some families write the card's own name as the mark (CR 201.5).

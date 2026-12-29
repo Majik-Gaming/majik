@@ -65,6 +65,17 @@ public static class MillAction
         AnnounceAll(players, count, taken);
     }
 
+    /// <summary>As <see cref="ApplyAllAsync"/> for one player, for an instruction that goes on to the milled cards
+    /// (CR 701.17c).</summary>
+    internal static async ValueTask<IReadOnlyList<ICard>> ApplyAsync(Player player, int count, ResolutionContext context)
+    {
+        if (count <= 0) return [];
+        if (context.Controller is null) return Apply(player, count);
+        var (taken, moves) = Prepare([player], count);
+        await ZoneService.MoveCardsOfAsync(context.Controller, moves, context).ConfigureAwait(false);
+        return Announce(player, count, taken[0]);
+    }
+
     private static (List<ICard>[] Taken, List<ZoneMove> Moves) Prepare(IReadOnlyList<Player> players, int count)
     {
         var taken = new List<ICard>[players.Count];
