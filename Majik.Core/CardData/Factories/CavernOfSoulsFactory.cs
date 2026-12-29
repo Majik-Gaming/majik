@@ -37,25 +37,10 @@ namespace Majik.Core.CardData.Factories;
 ///   mana picker chooses whichever colour is needed when paying spell
 ///   costs.
 ///
-/// ## Spend-restriction (v1 data, payment-gate deferred)
-/// - <b>"Spend this mana only to cast a creature spell of the chosen
-///   type"</b>: the five "any colour" <see cref="ManaAbility"/> instances
-///   stamp a <see cref="Majik.Core.Mana.SpendRestriction"/> with the
-///   predicate <c>spell => spell.Card.HasType(Creature) &amp;&amp;
-///   spell.Card.HasSubtype(chosenType)</c> (or just "creature spell"
-///   when no type was chosen at factory time). When the chosen type is
-///   resolved post-factory, the restriction always evaluates as
-///   "creature spell" — the subtype refinement only kicks in when the
-///   ETB choice was eagerly resolved. The {T}: Add {C} ability is
-///   <b>unrestricted</b> per the printed oracle (the restriction rider
-///   only applies to the second activated mana ability).
+/// ## Spend restriction
+/// The colored mana carries the creature type chosen for the land at production
+/// (CR 106.6). The colorless mana is unrestricted.
 ///
-///   <b>Payment-gate enforcement is live</b>: the
-///   <see cref="Majik.Core.Costs.ManaPaymentResolver"/> rides the
-///   restriction onto each produced colored unit and treats those units as
-///   unavailable when the cast object doesn't satisfy the predicate
-///   (non-creature, or the wrong chosen type), rejecting the payment
-///   atomically.
 /// - <b>"That spell can't be countered"</b> (CR 701.5b / 106.4) — IMPLEMENTED
 ///   via the same per-slot provenance-reaction seam Boseiju, Who Shelters All
 ///   uses. Each any-color <see cref="ManaAbility"/> carries a
@@ -91,7 +76,7 @@ public static class CavernOfSoulsFactory
     /// <summary>
     /// #4160 — the land as a game builds it. CR 614.12: its controller chooses
     /// a creature type as it enters (<see cref="CreatureTypeChoice.AskAsItEnters"/>);
-    /// its restricted mana reads that choice when it is spent (CR 106.4).
+    /// its restricted mana keeps that choice from when it was produced (CR 106.6).
     /// </summary>
     public static Land Create(CardBuildContext ctx)
     {
@@ -100,11 +85,6 @@ public static class CavernOfSoulsFactory
         Majik.Core.Effects.CreatureTypeChoice.AskAsItEnters(ctx, land);
         return land;
     }
-
-    private static bool IsOfChosenType(ICard card, Permanent land) =>
-        Majik.Core.Effects.CreatureTypes.WrittenOn(land) is { } written
-            ? CurrentCharacteristics.HasSubtype(card, written)
-            : Majik.Core.Effects.CreatureTypes.IsOfChosenType(card, land);
 
     /// <summary>
     /// Construct a Cavern of Souls and resolve the printed ETB type
@@ -123,7 +103,6 @@ public static class CavernOfSoulsFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var land = new Land(CardName);
-        Permanent source = land;
         land.SetOwner(owner);
         land.SetController(owner);
 
@@ -151,21 +130,10 @@ public static class CavernOfSoulsFactory
         //   pattern as Delighted Halfling and the Treasure token. The
         //   source-picker satisfies any single colour pip via this land.
         //
-        //   Each instance stamps a SpendRestriction so that — once the
-        //   payment resolver grows tag-awareness — the generated mana
-        //   only pays a pip on a creature spell of the chosen type. When
-        //   the type was eagerly resolved at factory time the predicate
-        //   tightens to "creature spell of <chosenType>"; otherwise the
-        //   predicate stays "creature spell" (still strictly narrower
-        //   than vanilla mana — Lightning Bolt still gets rejected).
-        //   The uncounterable rider is deferred — see class xmldoc.
-        // ----------------------------------------------------------------
-        // #4160 — the chosen type is read when the mana is spent: the type
-        // chosen as this land entered the battlefield in a game (CR 614.12), or
-        // the one given at construction.
-        var restriction = new SpendRestriction(
-            "creature spell of the chosen type",
-            spell => CurrentCharacteristics.HasType(spell.Card, CardType.Creature) && IsOfChosenType(spell.Card, source));
+        // CR 106.6: bind the chosen type when the mana is produced.
+        var restriction = PrintedSpendRestriction.Parse(
+            "Spend this mana only to cast a creature spell of the chosen type"
+            + ", and that spell can't be countered.", land)!.Restriction;
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
         {

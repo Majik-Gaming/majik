@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.Zones;
 using Xunit;
@@ -235,6 +236,8 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
             new Seat());
         var spell = t.In(t.Alice, ZoneType.Hand, probe.Allowed!);
         var permanent = (Permanent)t.In(t.Alice, ZoneType.Battlefield, source);
+        if (probe.Allowed == "Goblin Guide" && source is "Cavern of Souls" or "Pillar of Origins" or "Unclaimed Territory" or "Secluded Courtyard")
+            new CreatureTypeChoice(permanent).Choose("Goblin");
         t.PreferTargets.Add(t.Bob.Id);
         bool? offered = null;
         var sent = false;

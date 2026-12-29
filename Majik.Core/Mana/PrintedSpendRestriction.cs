@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Spells;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Mana;
@@ -86,8 +87,8 @@ public static class PrintedSpendRestriction
             && ReadFixedCreatureSpell(body[5..]) is { } subtype)
             return new Printed(SpendRestriction.ForCreatureSpell(CostSpellFilter.CreatureOfSubtype(subtype)), false);
 
-        var spellTests = new List<Func<Majik.Core.Spells.ISpell, bool>>();
-        var abilityTests = new List<Func<ManaSpendContext, bool>>();
+        var spellTests = new List<Func<ISpell, CardSubtype?, bool>>();
+        var abilityTests = new List<Func<ManaSpendContext, CardSubtype?, bool>>();
         var description = new List<string>();
         foreach (var clause in ClauseSplit.Split(body))
         {
@@ -95,7 +96,7 @@ public static class PrintedSpendRestriction
             if (c.StartsWith("cast ", StringComparison.OrdinalIgnoreCase))
             {
                 var phrase = c[5..].Trim();
-                if (SpellAlternatives(phrase, source) is not { } alts) return null;
+                if (SpellAlternatives(phrase) is not { } alts) return null;
                 spellTests.AddRange(alts);
                 description.Add(StripArticle(phrase));
             }
@@ -103,11 +104,11 @@ public static class PrintedSpendRestriction
             {
                 if (!a.Groups["sources"].Success)
                 {
-                    abilityTests.Add(_ => true);
+                    abilityTests.Add(static (_, _) => true);
                     description.Add("an ability");
                     continue;
                 }
-                if (SourceAlternatives(a.Groups["sources"].Value.Trim(), source) is not { } alts) return null;
+                if (SourceAlternatives(a.Groups["sources"].Value.Trim()) is not { } alts) return null;
                 abilityTests.AddRange(alts);
                 description.Add("abilities of " + StripArticle(a.Groups["sources"].Value.Trim()));
             }
@@ -119,11 +120,22 @@ public static class PrintedSpendRestriction
 
         var spells = spellTests.ToArray();
         var abilities = abilityTests.ToArray();
-        var restriction = new SpendRestriction(
-            string.Join(" or ", description),
-            spell => spells.Any(t => t(spell)),
-            abilities.Length == 0 ? null : ctx => abilities.Any(t => t(ctx)));
+        var label = string.Join(" or ", description);
+        var restriction = OfTheChosenType.IsMatch(body)
+            ? SpendRestriction.ForChosenType(label, source, AllowsSpell, abilities.Length == 0 ? null : AllowsAbility)
+            : new SpendRestriction(label, spell => AllowsSpell(spell, null),
+                abilities.Length == 0 ? null : ctx => AllowsAbility(ctx, null));
         return new Printed(restriction, m.Groups["uncounterable"].Success);
+
+        bool AllowsSpell(ISpell spell, CardSubtype? choice) => Allows(spells, spell, choice);
+        bool AllowsAbility(ManaSpendContext spend, CardSubtype? choice) => Allows(abilities, spend, choice);
+
+        static bool Allows<T>(Func<T, CardSubtype?, bool>[] tests, T candidate, CardSubtype? choice)
+        {
+            foreach (var test in tests)
+                if (test(candidate, choice)) return true;
+            return false;
+        }
     }
 
     internal static CardSubtype? ReadFixedCreatureSpell(string phrase)
@@ -165,17 +177,17 @@ public static class PrintedSpendRestriction
     // "a creature spell of the chosen type", "creature spells with mana value 4
     // or greater or creature spells with {X} in their mana costs", "an instant
     // or sorcery spell", "colorless Eldrazi spells".
-    private static List<Func<Majik.Core.Spells.ISpell, bool>>? SpellAlternatives(string phrase, ICard source)
+    private static List<Func<ISpell, CardSubtype?, bool>>? SpellAlternatives(string phrase)
     {
         // "N or greater" is one qualifier, not two alternatives.
         phrase = ManaValueAtLeast.Replace(phrase, " with mana value ${n}+");
         var parts = AlternativeSplit.Split(phrase).Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
-        var result = new List<Func<Majik.Core.Spells.ISpell, bool>>();
+        var result = new List<Func<ISpell, CardSubtype?, bool>>();
         var anyQualifier = false;
         var anyBare = false;
         foreach (var part in parts)
         {
-            var tests = new List<Func<Majik.Core.Spells.ISpell, bool>>();
+            var tests = new List<Func<ISpell, bool>>();
             var words = part;
             if (Regex.Match(words, @"\s+with\s+mana\s+value\s+(?<n>\d+)\+", RegexOptions.IgnoreCase) is { Success: true } mv)
             {
@@ -190,9 +202,9 @@ public static class PrintedSpendRestriction
                 words = words.Remove(x.Index, x.Length);
                 anyQualifier = true;
             }
-            if (OfTheChosenType.Match(words) is { Success: true } chosen)
+            var chosen = OfTheChosenType.Match(words);
+            if (chosen.Success)
             {
-                tests.Add(spell => IsOfChosenType(spell.Card, source));
                 words = words.Remove(chosen.Index, chosen.Length);
                 anyQualifier = true;
             }
@@ -207,7 +219,10 @@ public static class PrintedSpendRestriction
                 if (Characteristic(token) is not { } test) return null;
                 tests.Add(spell => test.OfCard(spell.Card));
             }
-            result.Add(card => tests.All(t => t(card)));
+            result.Add(chosen.Success
+                ? (spell, choice) => choice is { } subtype && CurrentCharacteristics.HasSubtype(spell.Card, subtype)
+                    && tests.All(t => t(spell))
+                : (spell, _) => tests.All(t => t(spell)));
         }
         // "artifact or creature spells with …": a qualifier would bind only the
         // last alternative; not read.
@@ -217,39 +232,37 @@ public static class PrintedSpendRestriction
 
     // "creatures", "creature sources", "a creature source of the chosen type",
     // "land sources", "colorless Eldrazi", "an artifact source".
-    private static List<Func<ManaSpendContext, bool>>? SourceAlternatives(string phrase, ICard source)
+    private static List<Func<ManaSpendContext, CardSubtype?, bool>>? SourceAlternatives(string phrase)
     {
         // CR 109.2 — without "source(s)" the description names a permanent. The
         // closing word covers every alternative: "creature or land sources".
         var anyZone = NamesSources.IsMatch(OfTheChosenType.Replace(phrase, string.Empty));
-        var result = new List<Func<ManaSpendContext, bool>>();
+        var result = new List<Func<ManaSpendContext, CardSubtype?, bool>>();
         foreach (var part in AlternativeSplit.Split(phrase).Select(p => p.Trim()).Where(p => p.Length > 0))
         {
             var tests = new List<Func<ManaSpendContext, bool>>();
             var words = part;
-            if (OfTheChosenType.Match(words) is { Success: true } chosen)
-            {
-                tests.Add(spend => CreatureTypes.ChosenFor(source) is not { } name
-                    || CreatureTypes.ToSubtype(name) is { } subtype && spend.SourceHasSubtype(subtype));
+            var chosen = OfTheChosenType.Match(words);
+            if (chosen.Success)
                 words = words.Remove(chosen.Index, chosen.Length);
-            }
             var tokens = words.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
             if (tokens.Count > 0 && tokens[0] is "a" or "an" or "A" or "An") tokens.RemoveAt(0);
             if (tokens.Count > 0 && tokens[^1] is "source" or "sources") tokens.RemoveAt(tokens.Count - 1);
-            if (tokens.Count == 0) return null;
+            if (tokens.Count == 0 && !chosen.Success) return null;
             foreach (var token in tokens)
             {
                 if (Characteristic(token) is not { } test) return null;
                 tests.Add(test.OfSource);
             }
-            result.Add(spend => (anyZone || spend.AbilitySourceIsPermanent)
-                && spend.AbilitySource is not null && tests.All(t => t(spend)));
+            result.Add(chosen.Success
+                ? (spend, choice) => choice is { } subtype && spend.SourceHasSubtype(subtype) && Matches(spend)
+                : (spend, _) => Matches(spend));
+
+            bool Matches(ManaSpendContext spend) => (anyZone || spend.AbilitySourceIsPermanent)
+                && spend.AbilitySource is not null && tests.All(t => t(spend));
         }
         return result.Count == 0 ? null : result;
     }
-
-    // CR 205.3m, 614.12: the creature type chosen as the source entered.
-    private static bool IsOfChosenType(ICard card, ICard source) => CreatureTypes.IsOfChosenType(card, source);
 
     /// <summary>A characteristic asked of a proposed spell's card, and of an ability's source as it is or last was
     /// (CR 608.2h).</summary>

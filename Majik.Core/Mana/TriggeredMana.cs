@@ -296,7 +296,7 @@ internal static class TriggeredMana
     {
         firing.Recipient.DepositMana(output, firing.Source, firing.Duration, firing.Restriction,
             snow: ManaUnit.IsSnowSource(firing.Card, firing.Recipient.Game, firing.Source),
-            treasure: ManaUnit.IsTreasureSource(firing.Card, firing.Source));
+            treasure: ManaUnit.IsTreasureSource(firing.Card, firing.Source), producer: firing.Card);
         var added = AfterAddition(firing, output);
         if (firing.Rider?.Invoke() == false) retain?.Invoke();
         return added;
