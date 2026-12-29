@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="EnergyRefractorFactory"/> (Edge of Eternities,
+/// Unit tests for Energy Refractor (Edge of Eternities,
 /// {2}).
 ///
 /// Artifact cantrip mana rock. Oracle text (verified against Scryfall):

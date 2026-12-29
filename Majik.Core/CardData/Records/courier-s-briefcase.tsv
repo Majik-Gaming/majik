@@ -1,0 +1,6 @@
+card	line	proved by	text
+Courier's Briefcase	hash	ff221df19d7373d5	
+Courier's Briefcase	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Artifact — Treasure
+Courier's Briefcase	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 green and white Citizen creature token.)	When this artifact enters, create a 1/1 green and white Citizen creature token.
+Courier's Briefcase	2	family:sacrifice-for-mana(any color;tap)	{T}, Sacrifice this artifact: Add one mana of any color.
+Courier's Briefcase	3	family:artifact-sacrifice-draw({W}{U}{B}{R}{G};3)	{W}{U}{B}{R}{G}, {T}, Sacrifice this artifact: Draw three cards.

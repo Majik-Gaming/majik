@@ -57,22 +57,14 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                 "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
     };
 
-    private const string Symbol = @"\{[WUBRGC]\}";
-
     /// <summary>The amounts "N mana of any one color" is printed with, by the number of mana: two to nine. One is "one
     /// mana of any color" (<see cref="AnyColorMana"/>), and a counted amount has its own wording.</summary>
     private static readonly string[] AmountWords = ["two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
     private static readonly Regex Shape = new(
-        @"^\{T\}: Add (?:(?<fixed>(?:" + Symbol + @")+)"
-        + @"|(?<list>" + Symbol + @" or " + Symbol + @"|" + Symbol + @"(?:, " + Symbol + @"){1,3}, or " + Symbol + @")"
-        + @"|(?<any>one mana of any color)"
+        @"^\{T\}: Add (?:" + FixedManaOutputRow.Shape
         + @"|(?<amount>" + string.Join("|", AmountWords) + @") mana of any one color)\.\z",
         RegexOptions.CultureInvariant);
-
-    private static readonly Regex Fixed = new(@"^[WUBRGC]+\z", RegexOptions.CultureInvariant);
-
-    private static readonly Regex Choice = new(@"^[WUBRGC](?: or [WUBRGC]){1,4}\z", RegexOptions.CultureInvariant);
 
     private static readonly Regex AnyOne = new(@"^(?<n>[2-9]) of any one color\z", RegexOptions.CultureInvariant);
 
@@ -91,8 +83,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         : ReadCount(reading.Parameters) is not null ? CountedColorMana
         : RestrictedSubtype(reading.Parameters) is not null ? CreatureSpellMana
         : AnyOne.IsMatch(reading.Parameters) ? AnyOneColorMana
-        : Choice.IsMatch(reading.Parameters) ? ChoiceOfColours
-        : Fixed.IsMatch(reading.Parameters) ? FixedMana
+        : FixedManaOutputRow.IsChoice(reading.Parameters) ? ChoiceOfColours
+        : FixedManaOutputRow.IsBundle(reading.Parameters) ? FixedMana
         : "";
 
     /// <summary>The mana of each choice the parameters print, as a mana string: "G"; "B", "G", "U"; "CC"; the five
@@ -101,9 +93,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     public static IReadOnlyList<string> OptionsOf(string parameters) =>
         parameters == "any color" || RestrictedSubtype(parameters) is not null ? AnyColor
         : AnyOne.Match(parameters) is { Success: true } any ? [.. AnyColor.Select(c => new string(c[0], int.Parse(any.Groups["n"].Value)))]
-        : Choice.IsMatch(parameters) ? parameters.Split(" or ")
-        : Fixed.IsMatch(parameters) ? [parameters]
-        : [];
+        : FixedManaOutputRow.Options(parameters);
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         printed.Face is null ? ReadLine(text, card) : null;
@@ -129,12 +119,9 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                 ? new LineReading(Name, RestrictedParameters + subtype) : null;
         }
         if (Shape.Match(text) is not { Success: true } m) return null;
-        if (m.Groups["any"].Success) return new LineReading(Name, "any color");
-        if (m.Groups["amount"].Success) return new LineReading(Name, $"{Array.IndexOf(AmountWords, m.Groups["amount"].Value) + 2} of any one color");
-        if (m.Groups["fixed"].Success) return new LineReading(Name, LineText.Letters(m.Groups["fixed"].Value));
-        var options = Regex.Matches(m.Groups["list"].Value, Symbol).Select(g => LineText.Letters(g.Value)).ToList();
-        // The same colour twice is no choice the rules know, and the five colours in their order are "any color".
-        return options.Distinct().Count() == options.Count && !options.SequenceEqual(AnyColor) ? new LineReading(Name, string.Join(" or ", options)) : null;
+        return m.Groups["amount"].Success
+            ? new LineReading(Name, $"{Array.IndexOf(AmountWords, m.Groups["amount"].Value) + 2} of any one color")
+            : FixedManaOutputRow.From(m) is { } output ? new LineReading(Name, output) : null;
     }
 
     protected override string? PrintLine(LineReading reading)
@@ -144,16 +131,10 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         if (ReadCount(p) is { } count)
             return (p.EndsWith(BattlefrontSuffix, StringComparison.Ordinal) ? LineText.BattlefrontPrefix : "")
                 + CountedHead + CountQuantityFamily.CountedWords(count) + ".";
-        if (p == "any color") return "{T}: Add one mana of any color.";
         if (RestrictedSubtype(p) is { } subtype)
             return $"{RestrictedHead}{LineText.Article(subtype.ToString())} {subtype} creature spell.";
         if (AnyOne.Match(p) is { Success: true } any) return $"{{T}}: Add {AmountWords[int.Parse(any.Groups["n"].Value) - 2]} mana of any one color.";
-        if (Fixed.IsMatch(p)) return $"{{T}}: Add {LineText.Symbols(p)}.";
-        if (!Choice.IsMatch(p)) return null;
-        var options = p.Split(" or ");
-        if (options.Distinct().Count() != options.Length || options.SequenceEqual(AnyColor)) return null;
-        var symbols = options.Select(LineText.Symbols).ToList();
-        return options.Length == 2 ? $"{{T}}: Add {symbols[0]} or {symbols[1]}." : $"{{T}}: Add {string.Join(", ", symbols[..^1])}, or {symbols[^1]}.";
+        return FixedManaOutputRow.Print(p) is { } output ? $"{{T}}: Add {output}." : null;
     }
 
     /// <summary>One <see cref="TapManaDef"/> for the line: its outputs are the choices in printed order, each the mana one

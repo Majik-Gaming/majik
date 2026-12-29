@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ceta Disciple	hash	714307dba464ea40	
+Ceta Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Wizard 1/1
+Ceta Disciple	1	family:pump-activation(target;{R}%2C {T}: Target creature gets +2/+0 until end of turn.)	{R}, {T}: Target creature gets +2/+0 until end of turn.
+Ceta Disciple	2	family:pay-and-tap-for-mana({G};any color;tap;)	{G}, {T}: Add one mana of any color.
