@@ -51,6 +51,23 @@ public sealed class StaticControlInAGameTests
             : CardDefinition.Enchantment("Fixture Banner", "{4}");
         foreach (var ability in installed) definition.WithAbility(ability);
         var source = game.Place(table.You, (Permanent)DefinitionBuild.Build(definition.Build(), table.You));
+        var marker = source.Abilities.Should().ContainSingle("the card has exactly the printed static ability").Subject;
+        marker.Should().BeOfType<FrameBuildContext.StaticAbility>();
+        ContinuousEffectDef[] printedEffects = family.Define(expected)!.Value[0] switch
+        {
+            StaticBonusPair bonuses => [bonuses.SourceBonus.Effect, bonuses.GroupBonus.Effect],
+            AbilityDef.Static single => [single.Effect],
+            _ => throw new InvalidOperationException("The reading must define a static bonus."),
+        };
+        var effects = game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>()
+            .Where(effect => effect.Anchor == source).ToArray();
+        effects.Select(effect => effect.Def).Should().Equal(printedEffects, "each effect has exactly the printed selectors and parts");
+        effects.Should().AllSatisfy(effect =>
+        {
+            var (boundSource, boundMarker) = effect.RequiredAbility.GetValueOrDefault();
+            boundSource.Should().BeSameAs(source);
+            boundMarker.Should().BeSameAs(marker);
+        });
         if (pair) PlayCommanderBonus(game, table, source, expected.Parameters, family.TryRender(expected)!, parts);
         else PlaySoleCreature(game, table, source, parts);
     }
