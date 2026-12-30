@@ -31,7 +31,6 @@ public sealed class DiscardCostChoiceGuardTests(ITestOutputHelper output)
         ["RandomDiscardAdditionalCost"] = "the price calls for a random discard (CR 701.9b)",
         ["DiscardXCardsAdditionalCost"] = "asks for its X cards itself (Nahiri's Wrath)",
         ["PrintedAlternativeCost"] = "a spell alternative cost: the cast asks for its cards itself, with Cancel (AlternativeCostChoice)",
-        ["PitchAndDiscardAlternativeCost"] = "a spell alternative cost built with the card to discard already chosen (Foil)",
     };
 
     private static readonly Regex CostClass = new(

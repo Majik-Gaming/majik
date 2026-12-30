@@ -226,10 +226,6 @@ internal static class CastCosts
             SpectacleAlternativeCost spectacle => spectacle.AlternativeManaCost.Equals(PrintedCastCosts.SpectacleCost(card))
                 && spectacle.Opponents.All(o => ContextOpponents.AreOpposed(caster, o) && game.AllPlayers.Contains(o)),
             PrintedAlternativeCost printed => printed.Spec.Equals(concrete.PrintedAlternativeCost),
-            PitchAlternativeCost pitch => PitchAltCostProbe.DefaultLookup(card) is { } own
-                && own.RequiredColor == pitch.RequiredColor
-                && own.LifeCost == pitch.LifeCost
-                && own.OnlyIfNotYourTurn == pitch.OnlyIfNotYourTurn,
             // CR 702.94a
             MiracleAlternativeCost miracle => miracle.AlternativeManaCost.Equals(concrete.RuntimeMiracleCost),
             EnergyAlternativeCost energy => EnergyAltCostProbe.DefaultLookup(card) == energy.EnergyAmount,

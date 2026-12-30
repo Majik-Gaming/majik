@@ -164,6 +164,7 @@ public class ThreeSeatEachPlayerTests
 
     // #6518 — "deals N damage to each [creature] and each player". The X of an X card is 2.
     [Theory]
+    [ThreeSeatCase("Cave-In", 2, Each, 2, "Hill Giant")]
     [ThreeSeatCase("Claws of Wirewood", 1, Each, 3, "Serra Angel")]
     [ThreeSeatCase("Dakmor Plague", 1, Each, 3, "Hill Giant")]
     [ThreeSeatCase("Delete", 1, Each, 2, "Hill Giant")]

@@ -18,8 +18,6 @@ namespace Majik.Core.Players.Agents;
 /// decisions:</para>
 ///
 /// <list type="bullet">
-///   <item><see cref="PitchAltCostProbe"/> — CR 118.9 Force-cycle pitch
-///   (Force of Will / Force of Negation / Force of Vigor).</item>
 ///   <item><see cref="OverloadAltCostProbe"/> — CR 702.96 overload
 ///   (Mizzium Mortars).</item>
 ///   <item><see cref="EnergyAltCostProbe"/> — CR 118.9 + CR 106.13 energy
@@ -108,7 +106,6 @@ public sealed class AlternativeCostProbeRegistry : IAlternativeCostProbe
     public static AlternativeCostProbeRegistry CreateDefault()
     {
         return new AlternativeCostProbeRegistry()
-            .Register(new PitchAltCostProbe(PitchAltCostProbe.DefaultLookup))
             .Register(new OverloadAltCostProbe())
             .Register(new EnergyAltCostProbe(EnergyAltCostProbe.DefaultLookup))
             .Register(new EscapeAltCostProbe(EscapeAltCostProbe.DefaultLookup))

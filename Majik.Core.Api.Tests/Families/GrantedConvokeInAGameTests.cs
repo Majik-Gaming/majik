@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -21,7 +22,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[WholeCards.OwnCardRows("how a granted convoke pays the total of a spell with its own costs, not what the spell does")]
+[OwnCardRows("how a granted convoke pays the total after each card's own cost, which playing its lines does not show")]
 public sealed class GrantedConvokeInAGameTests
 {
     [Theory]

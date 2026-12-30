@@ -12,7 +12,7 @@ namespace Majik.Core.Players.Agents;
 /// enumeration.
 ///
 /// An energy-paying card is identified by the lookup delegate (data-driven,
-/// same shape as <see cref="PitchAltCostProbe"/>) — callers wire the named-
+/// same shape as <see cref="EscapeAltCostProbe"/>) — callers wire the named-
 /// card factories' descriptors, or eventually an oracle-text parser. For
 /// each hand-resident card the lookup returns an energy amount for, the
 /// probe yields one <see cref="EnergyAlternativeCost"/> candidate IFF the

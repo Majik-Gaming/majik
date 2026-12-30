@@ -27,11 +27,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Instant card shape ({2}{R}{R}, Red) — built via the fluent
 ///   <see cref="CardDef"/> DSL.
-/// - Pitch alternative cost (<see cref="Majik.Core.Costs.PitchAlternativeCost"/>,
-///   <c>RequiredColor = Red</c>, <c>LifeCost = 0</c>) — same primitive +
-///   not-your-turn timing gate as Force of Despair / Force of Negation.
-/// - Bot probe wired through <see cref="PitchAltCostProbe.DefaultLookup"/>
-///   (Red / 0-life).
+/// - The pitch is the printed alternative cost, read from the text
+///   (<see cref="Majik.Core.Costs.PrintedAlternativeCost"/>).
 /// - Resolve effect (<see cref="BuildSpellDefinition"/>):
 ///   1. Creates three 3/1 red Elemental tokens via
 ///      <see cref="TokenFactory.CreateOnBattlefield"/> on the caster's

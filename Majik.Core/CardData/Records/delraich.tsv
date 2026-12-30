@@ -1,0 +1,5 @@
+card	line	proved by	text
+Delraich	hash	536ff349a3e325bd	
+Delraich	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Horror 6/6
+Delraich	1	family:alternative-cast-price(You may sacrifice three black creatures rather than pay this spell's mana cost.)	You may sacrifice three black creatures rather than pay this spell's mana cost.
+Delraich	2	family:combat-keyword(trample)	Trample
