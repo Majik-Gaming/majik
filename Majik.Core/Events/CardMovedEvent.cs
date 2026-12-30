@@ -14,6 +14,9 @@ public class CardMovedEvent : GameEvent
     // CR 107.3m — available to triggers that see this entry.
     internal int? CastX { get; init; }
 
+    /// <summary>CR 603.6a. The permanent's tapped status when the move was committed.</summary>
+    internal bool? EnteredTapped { get; set; }
+
     /// <summary>The ability that put the object onto the battlefield, if its instruction recorded it. A fact of this
     /// entry only: it is on no card, and a later entry of the same card has its own.</summary>
     internal Abilities.PutWithAbility? PutWith { get; init; }

@@ -218,6 +218,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 product.Event.SourceStartsIn);
             return PlayProductLine(game, game.Alice, source, product, sourceLeaves);
         }
+        if ((doubled || sourceLeaves) && TriggeredLineFamily.Frame(printed) is { } expected
+            && LandAndTurnFactTriggerCardGame.PlanFixture(game, expected, frame, doubled, sourceLeaves) is { } play)
+            return play();
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
@@ -286,7 +289,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (words.Own is ConditionalStepEffectGame && frame is not null) ConditionalStepEffectGame.CheckCondition(words, frame);
         var card = SourceCard(you, words, frame);
         return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true
-            ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves)
+            ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null,
+                sourceLeaves, entryReplacedWithTapped: doubled && words.EntersUntapped)
             : TriggeredLineGames.Play(game, you, game.Bob, words, null, (Permanent)game.Place(you, card), sourceLeaves);
     }
 
@@ -353,7 +357,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Card SourceCard(Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
     {
         // CR 301.5, 303.4m: an attachment names its host by either word.
-        var definition = words.Own is DoubleCountersEffectGame && words.Subject == "enchanted creature"
+        var definition = words.EntersUntapped ? CardDefinition.Land("Fixture Source")
+            : words.Own is DoubleCountersEffectGame && words.Subject == "enchanted creature"
             ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             : words.Own is DoubleCountersEffectGame && words.Subject == "equipped creature"

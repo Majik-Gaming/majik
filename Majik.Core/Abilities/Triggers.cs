@@ -188,7 +188,7 @@ public static class Triggers
     /// "When ~ enters the battlefield" — fires when the given source card moves
     /// to the battlefield.
     /// </summary>
-    public static ITriggerCondition OnEnterBattlefieldSelf(ICard source)
+    public static ITriggerCondition OnEnterBattlefieldSelf(ICard source, bool untapped = false)
     {
         if (source == null)
         {
@@ -196,7 +196,8 @@ public static class Triggers
         }
 
         return new EventTriggerCondition<CardMovedEvent>(
-            (e, _) => ReferenceEquals(e.Card, source) && e.ToZone == ZoneType.Battlefield, ZoneTriggerTiming.Ordinary)
+            (e, _) => ReferenceEquals(e.ArrivedCard, source) && e.ToZone == ZoneType.Battlefield
+                && (!untapped || e.EnteredTapped is false), ZoneTriggerTiming.Ordinary)
         {
             FiresOnlyOnOwnEntry = true,
         };

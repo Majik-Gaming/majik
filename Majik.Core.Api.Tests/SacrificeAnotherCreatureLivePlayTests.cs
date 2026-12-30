@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -77,7 +78,7 @@ public sealed class SacrificeAnotherCreatureLivePlayTests
         // Build Yawgmoth via the production named factory + a second creature to
         // sacrifice. Yawgmoth must not be summoning sick (its ability has no tap
         // cost, but PriorityKinds narrows on summoning sickness for creatures).
-        var yawgmoth = YawgmothFactory.Create(alice);
+        var yawgmoth = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", alice);
         yawgmoth.ClearSummoningSickness();
         StartingPosition.Put(facade, alice, yawgmoth, ZoneType.Battlefield);
 

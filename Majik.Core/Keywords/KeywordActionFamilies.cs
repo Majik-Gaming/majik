@@ -89,6 +89,7 @@ public static class KeywordActionFamilies
     public const string Investigate = "investigate";
     public const string Proliferate = "proliferate";
     public const string Explore = "explore";
+    public const string Earthbend = "earthbend";
     public const string Connive = "connive";
     public const string Amass = "amass";
     public const string Adapt = "adapt";

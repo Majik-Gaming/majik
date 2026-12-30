@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -14,7 +15,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="LunarConvocationFactory"/> (Murders at Karlov
+/// Unit tests for <c>Lunar Convocation</c> (Murders at Karlov
 /// Manor Commander, {W}{B}). Enchantment.
 ///
 /// Covers ONLY the card's unique behaviour:
@@ -37,7 +38,7 @@ public class LunarConvocationTests
     [Fact]
     public void LunarConvocation_Identity()
     {
-        var c = LunarConvocationFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Lunar Convocation", _alice);
 
         c.Name.Should().Be("Lunar Convocation");
         c.ManaCost.Should().Be("{W}{B}");
@@ -54,7 +55,7 @@ public class LunarConvocationTests
     [Fact]
     public void DrawAbility_HasManaAndPayLifeCosts()
     {
-        var c = LunarConvocationFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Lunar Convocation", _alice);
 
         var draw = c.Abilities.OfType<ActivatedAbility>().Single();
         draw.Costs.OfType<ManaCostCost>().Should().ContainSingle();
@@ -65,7 +66,7 @@ public class LunarConvocationTests
     [Fact]
     public void EndStepTrigger_OpponentsEndStep_DoesNotFire()
     {
-        var convocation = LunarConvocationFactory.Create(_alice);
+        var convocation = (Enchantment)NamedCardFactory.Create("Lunar Convocation", _alice);
 
         // "your end step" — controller-filtered (CR 500.7). Bob's end step
         // must not trigger Alice's enchantment.

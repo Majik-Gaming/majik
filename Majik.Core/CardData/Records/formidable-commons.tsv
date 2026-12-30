@@ -1,0 +1,5 @@
+card	line	proved by	text
+Formidable Commons	hash	09cc743b81ac2115	
+Formidable Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Formidable Commons	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Formidable Commons	2	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.

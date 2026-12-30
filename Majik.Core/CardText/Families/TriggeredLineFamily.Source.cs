@@ -173,7 +173,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static string? LegacyTrigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {
         TriggerDef.ObjectLeaves t => ObjectLeaves(t, writer),
-        TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)}{(t.Untapped ? ", Untapped: true" : "")})",
         TriggerDef.EntersSelfDuringStep t => writer.Using("Majik.Core.StateMachine",
             $"new TriggerDef.EntersSelfDuringStep(StepStateType.{t.Step}, {writer.Self(t.PrintedReference)})"),
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),

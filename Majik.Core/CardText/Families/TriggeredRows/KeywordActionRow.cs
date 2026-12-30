@@ -22,8 +22,9 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal virtual string? OptionalQuestion => null;
     internal virtual string? Suffix => null;
     internal virtual string? NumberedSuffix => null;
+    internal virtual string? CountedSuffix => null;
     internal virtual bool DrawsForController(EffectDef.KeywordAction effect) => false;
-    internal virtual int CardsDrawn(EffectDef.KeywordAction effect) => 0;
+    internal virtual int CardsDrawn(EffectDef.KeywordAction effect, LibraryTakeProbe probe) => 0;
     internal abstract EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session);
     internal abstract bool Matches(EffectDef.KeywordAction effect);
     internal virtual bool TakesTarget(string description) => false;
@@ -74,7 +75,8 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         KeywordActionCase.All.Aggregate((InstructionHost)0, (hosts, action) => hosts | action.Hosts),
         [.. KeywordActionCase.All.Select(c => c.Prefix).OfType<string>().Distinct(StringComparer.Ordinal)])
     {
-        AdditionalSuffixes = [.. KeywordActionCase.All.Select(c => c.Suffix).OfType<string>().Distinct(StringComparer.Ordinal)],
+        AdditionalSuffixes = [.. KeywordActionCase.All.SelectMany(c => new[] { c.Suffix, c.CountedSuffix })
+            .OfType<string>().Distinct(StringComparer.Ordinal)],
         NumberedSuffixes = [.. KeywordActionCase.All.Select(c => c.NumberedSuffix).OfType<string>().Distinct(StringComparer.Ordinal)],
     };
 
@@ -125,7 +127,8 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         foreach (var action in KeywordActionCase.All)
         {
             if (!InstructionRows.Starts(phrase.Text, action.Prefix)
-                && !InstructionRows.Ends(phrase.Text, action.Suffix, action.NumberedSuffix)) continue;
+                && !InstructionRows.Ends(phrase.Text, action.Suffix, action.NumberedSuffix)
+                && !InstructionRows.Ends(phrase.Text, action.CountedSuffix, null)) continue;
             var trial = Grammar.Engine.Start(phrase.Card);
             if (start > 0) trial.UseTargets(session.Targets);
             if (action.Read(phrase, trial) is not { } read || !action.Matches(read)) continue;

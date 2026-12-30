@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "LunarConvocation", "name": "Lunar Convocation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1},
+        "if": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Bat"], "keywords": ["Flying"]
+        },
+        "if": {"$type": "Joined",
+          "left": {"$type": "CountAtLeast", "count": "LifeGainedThisTurn", "minimum": 1},
+          "right": {"$type": "CountAtLeast",
+            "count": {"$type": "TurnCount", "fact": "YourLifeLost"},
+            "minimum": 1
+          },
+          "either": false
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}"}, {"$type": "Life", "amount": 2}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

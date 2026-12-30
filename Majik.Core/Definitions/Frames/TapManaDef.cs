@@ -48,7 +48,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
     bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null, bool Tap = true,
-    bool OnceEachTurn = false, CostDef? MaterialCost = null, bool ChosenColor = false) : FrameDef
+    bool OnceEachTurn = false, CostDef? MaterialCost = null, bool ChosenColor = false, bool Exert = false) : FrameDef
 {
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
@@ -56,7 +56,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
     internal bool IsPlainMana => IsFixedOutput && Price is null && MaterialCost is null && !OnceEachTurn;
     private bool IsFixedOutput => Outputs.Count > 0 && DamageToController == 0 && Set is null
-        && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && Counted is null && !HoldsSource;
+        && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && Counted is null
+        && !HoldsSource && !Exert;
 
     /// <summary>One granted or quoted ability per output of a plain mana frame.</summary>
     internal ManaAbility Plain(Permanent bearer, Player controller, ManaCost mana, Func<bool>? canActivate) =>
@@ -85,6 +86,10 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             return;
         }
 
+        if (Exert && (this is not { Tap: true, Price: not null, Outputs.Count: > 0, MaterialCost: null, Set: null, Counted: null,
+                SacrificeSelf: false, HoldsSource: false, OnceEachTurn: false, DamageToController: 0,
+                ActivationCondition: null, DoubleOutputIf: null } || context.Card is not Permanent))
+            throw new InvalidOperationException("Exerting for mana requires a fixed output with a mana and tap cost.");
         if (MaterialCost is { } material)
         {
             var resource = material is CostDef.Life { Amount: > 0 } or CostDef.Energy;
@@ -221,6 +226,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         {
             var mana = ManaCost.Parse(output);
             var ability = SacrificeSelf ? Plain((Permanent)source, controller, mana, canActivate)
+                : Exert ? BuildExerted((Permanent)source, controller, mana, price!)
                 : price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price, canActivate)
                 : damage is not null ? new ManaAbility(source, controller, mana, canActivate, damage)
                 : HoldsSource ? new ManaAbility(source, controller, mana, canActivate, ManaAbilityCosts.HoldsItsSource())
@@ -230,6 +236,13 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             yield return ability;
         }
     }
+
+    private ManaAbility BuildExerted(Permanent source, Player controller, ManaCost output, ManaCost price) =>
+        new(source, controller, output, canActivateCheck: null, additionalCostPayer: ManaAbilityCosts.ExertsSource(source, price))
+        {
+            Rider = Rider?.Build(source),
+            RebuildFor = (copy, you) => BuildExerted(copy, you, output, price),
+        };
 
     private IEnumerable<ManaAbility> FixedCostAbilities(Permanent source, Player controller)
     {

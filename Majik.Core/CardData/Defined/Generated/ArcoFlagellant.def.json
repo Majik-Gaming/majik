@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ArcoFlagellant", "name": "Arco-Flagellant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "PrintedSquadDef", "price": {"cost": "{2}"}},
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Life", "amount": 3}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "flavorWord": "Endurant"
+      }
+    ]
+  }]}
+}

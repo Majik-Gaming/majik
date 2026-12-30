@@ -1,0 +1,5 @@
+card	line	proved by	text
+Theorix Annex	hash	b3d6aa8058a0bd55	
+Theorix Annex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Theorix Annex	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Theorix Annex	2	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.

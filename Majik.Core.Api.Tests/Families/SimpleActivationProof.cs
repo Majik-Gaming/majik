@@ -19,7 +19,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 {
     private const string Original = "original";
 
-    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity) (?<n>[0-9]+)")]
+    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity|Earthbend) (?<n>[0-9]+)")]
     private static partial Regex Numbered();
 
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
@@ -329,6 +329,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
+        else if (partition == "keyword-action" && effect.Contains(" connives X,", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace("connives X, where X is the number of creatures that died this turn",
+                "connives 3", StringComparison.Ordinal));
         else if (partition == "keyword-action" && !Numbered().IsMatch(effect))
             yield return With(costs + (effect.Contains(" explores.", StringComparison.Ordinal)
                 ? effect.Replace(" explores.", " connives.", StringComparison.Ordinal)

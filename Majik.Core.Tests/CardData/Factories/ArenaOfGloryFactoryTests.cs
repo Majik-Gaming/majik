@@ -22,7 +22,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="ArenaOfGloryFactory"/> (Modern Horizons 3, Land).
+/// Unit tests for Arena of Glory (Modern Horizons 3, Land).
 ///
 /// Oracle text:
 ///   "This land enters tapped unless you control a Mountain."
@@ -291,27 +291,17 @@ public class ArenaOfGloryFactoryTests : IDisposable
     }
 
     [Fact]
-    public void ArenaOfGlory_CreatureSpellPaidWithExertMana_GainsHaste()
+    public async Task ArenaOfGlory_CreatureSpellPaidWithExertMana_GainsHaste()
     {
         var alice = _game.Alice;
-        alice.AddManaToPool(ManaCost.Parse("R"));
-        var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
-        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
-
-        // Exert: produces {R}{R} provenance-tagged for haste.
+        var land = (Land)_game.Place(alice, "Arena of Glory");
+        _game.AddMana(alice, "R");
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
 
-        // Pay {R} for a creature spell from the exert-tagged floating pool —
-        // the realistic flow the engine drives in TurnDriver.DispatchCast.
-        var goblin = new Creature("Goblin", "R", 1, 1) { Owner = alice, ActiveEffects = _game.Services.Effects };
-        _game.Place(alice, goblin, ZoneType.Hand);
-        var resolver = new ManaPaymentResolver();
-        resolver.Pay(alice, ManaCost.Parse("R"), Array.Empty<ICard>(), spentOn: goblin, out _, out _)
-            .Should().BeTrue();
-
-        Resolve(goblin);
-CombatAbilities.HasHaste(goblin).Should().BeTrue(
-            "the exert-tagged {R} paid for a creature spell ⇒ it gains haste (CR 702.10)");
+        var creature = (Creature)_game.Place(alice, "Grim Lavamancer", ZoneType.Hand);
+        (await _game.CastAsync(alice, creature)).Should().BeTrue();
+        await _game.ResolveAsync();
+        CombatAbilities.HasHaste(creature).Should().BeTrue();
     }
 
     [Fact]
@@ -354,76 +344,42 @@ CombatAbilities.HasHaste(goblin).Should().BeFalse(
     }
 
     [Fact]
-    public void ArenaOfGlory_UnrelatedLaterSpell_DoesNotGetHaste()
+    public async Task ArenaOfGlory_UnrelatedLaterSpell_DoesNotGetHaste()
     {
-        // The bug the coarse player-scoped counter had: it granted haste to
-        // the FIRST spell cast after the exert, not the spell the exert mana
-        // actually paid for. With slot-level provenance, the exert {R}{R} that
-        // fully pays creature1 leaves NO tagged mana for a later creature2 paid
-        // with fresh untapped lands.
         var alice = _game.Alice;
-        alice.AddManaToPool(ManaCost.Parse("R"));
-        var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
-        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
+        var land = (Land)_game.Place(alice, "Arena of Glory");
+        _game.AddMana(alice, "R");
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
 
-        var resolver = new ManaPaymentResolver();
+        var first = (Creature)_game.Place(alice, "Young Pyromancer", ZoneType.Hand);
+        (await _game.CastAsync(alice, first)).Should().BeTrue();
+        await _game.ResolveAsync();
+        CombatAbilities.HasHaste(first).Should().BeTrue();
+        RiderUnits(alice).Should().BeEmpty();
 
-        // creature1 spends both exert {R}{R}.
-        var creature1 = new Creature("First", "RR", 2, 2) { Owner = alice, ActiveEffects = _game.Services.Effects };
-        _game.Place(alice, creature1, ZoneType.Hand);
-        resolver.Pay(alice, ManaCost.Parse("RR"), Array.Empty<ICard>(), spentOn: creature1, out _, out _)
-            .Should().BeTrue();
-        Resolve(creature1);
-CombatAbilities.HasHaste(creature1).Should().BeTrue("creature1 was paid with the exert mana");
-
-        // creature2 is paid with fresh (untagged) mountains — no exert mana left.
-        var m1 = _game.Game.CreateCard(alice, "Mountain");
-        var m2 = _game.Game.CreateCard(alice, "Mountain");
-        _game.Place(alice, m1);
-        _game.Place(alice, m2);
-        var creature2 = new Creature("Second", "RR", 2, 2) { Owner = alice, ActiveEffects = _game.Services.Effects };
-        _game.Place(alice, creature2, ZoneType.Hand);
-        resolver.Pay(alice, ManaCost.Parse("RR"),
-            new ICard[] { m1, m2 }, spentOn: creature2, out _, out _)
-            .Should().BeTrue();
-
-        Resolve(creature2);
-CombatAbilities.HasHaste(creature2).Should().BeFalse(
-            "the exert mana was already spent on creature1 — an unrelated later spell gets no haste");
+        var second = (Creature)_game.Place(alice, "Grim Lavamancer", ZoneType.Hand);
+        _game.AddMana(alice, "R");
+        (await _game.CastAsync(alice, second)).Should().BeTrue();
+        await _game.ResolveAsync();
+        CombatAbilities.HasHaste(second).Should().BeFalse();
     }
 
     [Fact]
-    public void ArenaOfGlory_ManaFromTaggedSource_TriggersReaction_UntaggedSourceDoesNot()
+    public async Task ArenaOfGlory_ManaFromTaggedSource_TriggersReaction_UntaggedSourceDoesNot()
     {
-        // Mana from source A (tagged with a reaction) spent on a spell fires
-        // the reaction; mana from source B (untagged) spent on the same spell
-        // does not. Strict per-source provenance.
         var alice = _game.Alice;
-        var land = (Land)_game.Game.CreateCard(alice, "Arena of Glory");
-        _game.Place(land.Owner!, land, Majik.Core.Zones.ZoneType.Battlefield);
-        alice.AddManaToPool(ManaCost.Parse("R")); // for the exert's {R} cost
+        var land = (Land)_game.Place(alice, "Arena of Glory");
+        _game.AddMana(alice, "R");
         new ManaAbilityActivator().ActivateManaAbility(ExertDoubleRed(land), alice);
-        // Now pool = {R}{R} both tagged by the exert (source A).
+        _game.AddMana(alice, "R");
+        RiderUnits(alice).Should().HaveCount(2, "only Arena's exert mana is tagged");
 
-        // Add one untagged {R} (source B — plain mana, no provenance).
-        alice.AddManaToPool(ManaCost.Parse("R"));
-
-        RiderUnits(alice).Should().HaveCount(2, "only source A's {R}{R} is tagged");
-
-        // Spend exactly {R} on a creature — FIFO consumes one source-A slot,
-        // firing its haste reaction.
-        var goblin = new Creature("Goblin", "R", 1, 1) { Owner = alice, ActiveEffects = _game.Services.Effects };
-        _game.Place(alice, goblin, ZoneType.Hand);
-        var resolver = new ManaPaymentResolver();
-        resolver.Pay(alice, ManaCost.Parse("R"), Array.Empty<ICard>(), spentOn: goblin, out _, out _)
-            .Should().BeTrue();
-
-        Resolve(goblin);
-CombatAbilities.HasHaste(goblin).Should().BeTrue(
-            "the spent {R} came from the tagged exert source ⇒ reaction fired");
-        RiderUnits(alice).Should().HaveCount(1,
-            "one tagged slot consumed; one tagged + one untagged {R} remain");
+        var creature = (Creature)_game.Place(alice, "Grim Lavamancer", ZoneType.Hand);
+        (await _game.CastAsync(alice, creature)).Should().BeTrue();
+        await _game.ResolveAsync();
+        CombatAbilities.HasHaste(creature).Should().BeTrue();
+        RiderUnits(alice).Should().HaveCount(1);
+        alice.ManaPool.Total.Should().Be(2);
     }
 
     [Fact]

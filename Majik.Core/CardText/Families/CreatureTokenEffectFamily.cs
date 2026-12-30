@@ -94,6 +94,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         Form = ProofForm.PerCardGames,
     };
 
+    private const string AttachSource = ". You may attach this Equipment to it";
+
     public EffectDef.CreateCreatureTokens? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
@@ -110,6 +112,12 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             || text.StartsWith("Create ", StringComparison.Ordinal);
         var opponents = ReadOpponentWording(ref text, creates);
         if (!creates && opponents is null) return null;
+        var attach = text.EndsWith(AttachSource, StringComparison.Ordinal);
+        if (attach)
+        {
+            if (!SelfReference.IsWholeReference("this Equipment", phrase.Card)) return null;
+            text = text[..^AttachSource.Length];
+        }
         var fate = TokenFateWords.Read(ref text);
         var haste = ReadGrantedHaste(ref text);
         var attackWording = ReadAttackingSuffix(ref text, out var namedEntrant, out var pluralAttack);
@@ -224,6 +232,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             EntersTapped = tapped,
             CannotBlock = cannotBlock,
             GrantedHaste = haste,
+            MayAttachEquipment = attach,
             ExtraTypes = match.Groups["type"] is { Success: true } type
                 ? Seq.Of(Enum.Parse<CardType>(type.Value, ignoreCase: true))
                 : default,
@@ -479,6 +488,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node)
     {
         if (node.AttackWording is not null && !node.TappedAndAttacking) return false;
+        if (node.MayAttachEquipment && (!IsOrdinary(node) || node is not
+            { Count: QuantityDef.Fixed { Value: 1 }, EachPlayer: false, OpponentWording: null, Abilities.Count: 0 })) return false;
         if (node.NumberedKeyword is not null && node is not
             { Abilities: [] or [QuotedAbilityDef], Keywords: [], NumberedKeyword: { Name: ToxicFamily.Keyword, Value: > 0 } })
             return false;
@@ -629,6 +640,6 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
             + $"{type}creature token{(singular ? "" : "s")}{keywords}{statedName}{attack}{ability}{quantity}"
             + (node.BodySize is QuantityDef.TriggeringCastManaSpent ? ManaSpentSize : "") + haste
-            + (node.Fate is { } fate ? ". " + fate.Sentence : "");
+            + (node.Fate is { } fate ? ". " + fate.Sentence : "") + (node.MayAttachEquipment ? AttachSource : "");
     }
 }

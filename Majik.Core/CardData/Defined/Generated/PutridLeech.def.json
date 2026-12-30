@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PutridLeech", "name": "Putrid Leech",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Zombie", "Leech"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Life", "amount": 2}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+    }]
+  }]}
+}

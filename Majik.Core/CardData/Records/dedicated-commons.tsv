@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dedicated Commons	hash	dca8eb041b78bd6e	
+Dedicated Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dedicated Commons	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Dedicated Commons	2	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.

@@ -53,6 +53,13 @@ public sealed class EntersTappedUnlessLinesInAGameTests
     public async Task EveryCheckLandLine_EntersTapped_UnlessItsControllerHasALandOfEitherType(string name)
     {
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
+        if (line.Parameters.StartsWith("a ", StringComparison.Ordinal)
+            || line.Parameters.StartsWith("an ", StringComparison.Ordinal)
+            || line.Parameters.StartsWith("three or more other ", StringComparison.Ordinal))
+        {
+            await PlayNamedCondition(name, line.Parameters);
+            return;
+        }
         var types = line.Parameters.Split(" or ");
         var neither = new[] { "Plains", "Island", "Swamp", "Mountain", "Forest" }.First(t => !types.Contains(t));
 
@@ -85,6 +92,40 @@ public sealed class EntersTappedUnlessLinesInAGameTests
             game.Enter(game.Alice, land);
             arrived().Should().Be(!with, $"{name} put onto the battlefield by an effect reads the same condition");
         }
+    }
+
+    private static async Task PlayNamedCondition(string name, string words)
+    {
+        var (matching, count) = words switch
+        {
+            "a basic land" => ("Wastes", 1),
+            "a legendary creature" => ("Isamaru, Hound of Konda", 1),
+            "a legendary green creature" => ("Questing Beast", 1),
+            "a Mount or Vehicle" => ("Smuggler's Copter", 1),
+            "an Equipment" => ("Bonesplitter", 1),
+            "a planeswalker" => ("Liliana of the Veil", 1),
+            "a Forest" => ("Temple Garden", 1),
+            "an Island" => ("Watery Grave", 1),
+            "a Mountain" => ("Stomping Ground", 1),
+            "a Plains" => ("Temple Garden", 1),
+            "a Swamp" => ("Watery Grave", 1),
+            "three or more other Forests" => ("Temple Garden", 3),
+            "three or more other Islands" => ("Watery Grave", 3),
+            "three or more other Mountains" => ("Stomping Ground", 3),
+            "three or more other Plains" => ("Temple Garden", 3),
+            "three or more other Swamps" => ("Watery Grave", 3),
+            _ => throw new InvalidOperationException($"No entry game for {words}."),
+        };
+
+        (await Played(name, game =>
+        {
+            for (var i = 0; i < count - 1; i++) game.Place(game.Alice, matching);
+            game.Place(game.Bob, matching);
+        })).Should().BeTrue();
+        (await Played(name, game =>
+        {
+            for (var i = 0; i < count; i++) game.Place(game.Alice, matching);
+        })).Should().BeFalse();
     }
 
     /// <summary>Whether the land, played from the hand, was tapped as it entered.</summary>

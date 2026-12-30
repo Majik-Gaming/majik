@@ -1,0 +1,5 @@
+card	line	proved by	text
+Badgermole	hash	8586c9722c861c1e	
+Badgermole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Badger Mole 4/4
+Badgermole	1	family:triggered(watched-event;When ~ enters^ earthbend 2.)	When this creature enters, earthbend 2.
+Badgermole	2	family:static-bonus(of creatures_you_control_with_+1/+1_counters_on_them trample)	Creatures you control with +1/+1 counters on them have trample.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grimclaw Bats	hash	6a1678305e979689	
+Grimclaw Bats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Bat 1/1
+Grimclaw Bats	1	family:combat-keyword(flying)	Flying
+Grimclaw Bats	2	family:pump-activation(self;{B}%2C Pay 1 life: This creature gets +1/+1 until end of turn.)	{B}, Pay 1 life: This creature gets +1/+1 until end of turn.

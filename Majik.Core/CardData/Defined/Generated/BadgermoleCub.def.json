@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "BadgermoleCub", "name": "Badgermole Cub",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Badger", "Mole"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Earthbend",
+          "subject": {"$type": "Target", "slot": 0},
+          "amount": 1
+        },
+        "targets": [{
+          "description": "target land you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "forColorless": false, "adds": "{G}", "additional": true
+      }
+    ]
+  }]}
+}

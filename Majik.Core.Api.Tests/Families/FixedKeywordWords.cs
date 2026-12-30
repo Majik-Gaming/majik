@@ -10,12 +10,18 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>The action expected from the printed words, independent of the engine's reader.</summary>
-internal sealed record FixedKeywordWords(FixedKeywordGame Game, int Count, string? Target)
+internal sealed record FixedKeywordWords(FixedKeywordGame Game, int Count, string? Target, bool CountDeaths = false)
 {
     internal static FixedKeywordWords? Read(string words) => FixedKeywordGame.All
         .Where(game => game.Printed.IsMatch(words)).Select(game => game.Read(words)).SingleOrDefault();
 
-    internal void Arrange(TestGame game, Player you) => Game.Arrange(game, you, Count);
+    internal void Arrange(TestGame game, Player you)
+    {
+        if (CountDeaths)
+            for (var i = 0; i < Count; i++)
+                game.Leave(game.Place(you, "Memnite"), Core.Zones.ZoneType.Graveyard);
+        Game.Arrange(game, you, Count);
+    }
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen) =>
         Game.Watch(game, you, this, source, chosen as Permanent ?? (Target is null ? source : null));
 }
@@ -28,16 +34,18 @@ internal abstract class FixedKeywordGame : ITriggeredPartition
     string ITriggeredPartition.Id => Id;
     internal abstract Regex Printed { get; }
     internal virtual IReadOnlyList<string> TriggerWords => [];
+    internal virtual string? ImplicitTarget => null;
     internal virtual bool NamesSubject => false;
     internal virtual bool UsesSubjectsController => false;
 
     internal FixedKeywordWords Read(string words)
     {
         var match = Printed.Match(words);
+        var deaths = match.Groups["deaths"].Success;
         var count = match.Groups["count"].Success
-            ? int.Parse(match.Groups["count"].ValueSpan, CultureInfo.InvariantCulture) : 1;
+            ? int.Parse(match.Groups["count"].ValueSpan, CultureInfo.InvariantCulture) : deaths ? 2 : 1;
         var subject = match.Groups["subject"].Value;
-        return new(this, count, subject.StartsWith("target ", StringComparison.OrdinalIgnoreCase) ? subject[7..] : null);
+        return new(this, count, subject.StartsWith("target ", StringComparison.OrdinalIgnoreCase) ? subject[7..] : ImplicitTarget, deaths);
     }
 
     internal virtual void Arrange(TestGame game, Player you, int count) { }

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ErebosGodOfTheDead", "name": "Erebos, God of the Dead",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature", "Enchantment"], "subtypes": ["God"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "DevotionBelow", "threshold": 5,
+          "colors": ["Black"]
+        }},
+        "parts": [{"$type": "Type", "change": {"$type": "RemoveTypes", "types": ["Creature"],
+          "supertypes": [], "subtypes": []
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "CantGainLifeDef", "whose": "AnOpponent"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}"}, {"$type": "Life", "amount": 2}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

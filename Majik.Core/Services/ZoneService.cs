@@ -1338,6 +1338,7 @@ public partial class ZoneService
         SettledEntry? settle = null;
         if (finalToZone == ZoneType.Battlefield && card is Permanent entrant)
         {
+            occurrence.Moved.EnteredTapped = entrant.IsTapped;
             if (onSettledEntry is not null) settle = new(entrant, entrant.Ref, onSettledEntry);
             onCommittedEntry?.Invoke(entrant, entrant.Ref);
         }

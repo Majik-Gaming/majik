@@ -25,7 +25,7 @@ public abstract partial record EffectDef
 
         /// <summary>The cards the action has its player draw (CR 701.50a).</summary>
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
-            ReferenceEquals(probe.Controller, player) ? KeywordActionCase.Of(Action).CardsDrawn(this) : 0;
+            ReferenceEquals(probe.Controller, player) ? KeywordActionCase.Of(Action).CardsDrawn(this, probe) : 0;
 
         internal override ValueTask Resolve(EffectContext context) =>
             KeywordActionCase.Of(Action).Resolve(this, context);

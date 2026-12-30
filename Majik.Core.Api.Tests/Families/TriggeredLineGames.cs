@@ -42,6 +42,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
         || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal) && Trigger.Contains(" enter", StringComparison.Ordinal);
 
+    public bool EntersUntapped => Trigger == "When ~ enters untapped";
+
     /// <summary>Whether the change lasts only while the ability's source is there.</summary>
     public bool WhileSource { get; init; }
 
@@ -263,7 +265,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"(?:an opponent draws a card except the first one they draw in each of their draw steps|you draw your third card each turn"
         + @"|you cast [^,]+? spell(?: with mana value [^,]+)?)";
 
-    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks for the first time each turn|attacks|dies"
+    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters(?: untapped)?|attacks for the first time each turn|attacks|dies"
         + @"|is put into a graveyard from the battlefield"
         + @"|blocks a creature|deals combat damage to (?:a player|an opponent|a creature))"
         + @"|When you cycle this card"
@@ -981,7 +983,8 @@ internal static partial class TriggeredLineGames
     /// <paramref name="enter"/> makes.
     /// </summary>
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
-        Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null)
+        Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null,
+        bool entryReplacedWithTapped = false)
     {
         words.Boost?.Arrange(game);
         if (words.Own is CounterThenRevealFirstLandEffectGame counterThenReveal)
@@ -1066,11 +1069,18 @@ internal static partial class TriggeredLineGames
                 LiveAttack.Declare(you, foe, [.. chosen ?? [.. board.Yours]]);
             }
             source = castEntry is null ? enter!() : await castEntry();
+            var firings = 1;
+            if (words.EntersUntapped)
+            {
+                source.IsTapped.Should().Be(entryReplacedWithTapped, "the entry has the expected tap state");
+                firings = entryReplacedWithTapped ? 0 : 1;
+                game.Services.Triggers.PendingCount.Should().Be(firings, "only an untapped entry triggers");
+            }
             Attach(source, words, board);
             if (sourceLeaves) Leave(game, source);
             var before = Look(game, words, source, you, chosen, [], board);
             await game.ResolveAsync();
-            Compare(game, you, words, before, Capture(game, words));
+            Compare(game, you, words, before, Capture(game, words), firings);
             // A source that has left is there to attack no more.
             if (sourceLeaves) return;
         }
@@ -1082,7 +1092,7 @@ internal static partial class TriggeredLineGames
         var bearer = source!;
         switch (words.Trigger)
         {
-            case "When ~ enters":
+            case "When ~ enters" or "When ~ enters untapped":
                 return;
             // CR 603.2: the entry was played above; the same ability triggers again for the other event.
             case var joined when joined.StartsWith(EntersAndWhenever + "you cast ", StringComparison.Ordinal):

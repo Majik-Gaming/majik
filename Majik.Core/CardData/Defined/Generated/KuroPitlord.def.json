@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "KuroPitlord", "name": "Kuro, Pitlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Demon", "Spirit"],
+      "supertypes": ["Legendary"], "power": 9, "toughness": 9
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{B}{B}{B}{B}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "Kuro"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Life", "amount": 1}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

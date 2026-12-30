@@ -199,6 +199,8 @@ public class IdleActivationTests
         var s = new BotTestScenario();
         var vault = Put(s, s.Self, "Spymaster's Vault");
         Put(s, s.Self, "Swamp");
+        s.Game.Place(s.Self, "Swamp", ZoneType.Library);
+        s.Game.Place(s.Self, "Swamp", ZoneType.Library);
         s.AddCreatureToBattlefield(s.Self, "Grizzly Bears", 2, 2);
         var turn = new TurnState();
         var ctx = new GameContext(s.Self, new[] { s.Self, s.Opponent }, s.Self, 1, StepStateType.PreCombatMain, s.Stack,
@@ -207,7 +209,14 @@ public class IdleActivationTests
         Activations(ctx, s.Self, vault).Should().BeEmpty("X = 0: conniving 0 changes nothing");
 
         turn.RecordCreatureDied(s.Opponent);
+        var ability = Assert.Single(vault.Abilities.OfType<ActivatedAbility>());
+        Assert.Contains(Majik.Core.Api.OfferedPriorityActions.For(ctx, vault.ActiveEffects),
+            action => action is PriorityAction.ActivateAbility offer && ReferenceEquals(offer.Ability, ability));
+        InstructionWorth.ActivationGain(ability, ctx).Should().BePositive("the target can connive once");
         Activations(ctx, s.Self, vault).Should().ContainSingle("X = 1");
+
+        turn.RecordCreatureDied(s.Opponent);
+        Activations(ctx, s.Self, vault).Should().BeEmpty("X = 2 would leave nothing for the next draw step");
     }
     [Theory]
     [InlineData("Basking Broodscale", "Forest")]

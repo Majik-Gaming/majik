@@ -1,0 +1,6 @@
+card	line	proved by	text
+Arco-Flagellant	hash	40138f40b1cba595	
+Arco-Flagellant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human 3/1
+Arco-Flagellant	1	family:printed-squad({2})	Squad {2}
+Arco-Flagellant	2	family:blocking-restriction(cant-block)	This creature can't block.
+Arco-Flagellant	3	family:pump-activation(self;Endurant — Pay 3 life: This creature gains indestructible until end of turn.)	Endurant — Pay 3 life: This creature gains indestructible until end of turn.

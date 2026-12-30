@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -138,6 +139,7 @@ public sealed class CompoundTypeTargetsInAGameTests
     }
 
     [Fact]
+    [Validates("Ba Sing Se", 3)]
     public async Task BaSingSe_Earthbend_IsOfferedALandCreatureYouControl_NotAnOpponentsLand()
     {
         var t = LiveTable.Create(
@@ -154,7 +156,7 @@ public sealed class CompoundTypeTargetsInAGameTests
         var offered = Offered(t);
         offered.Objects.Should().Contain(arbor.InstanceId, "Dryad Arbor is a land and a creature: it is a land you control (CR 205.2a)");
         offered.Objects.Should().NotContain(theirs.InstanceId, "\"you control\"");
-        arbor.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2, "earthbend 2 put two +1/+1 counters on it (CR 701.59a)");
+        arbor.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2, "earthbend 2 put two +1/+1 counters on it (CR 701.66a)");
     }
 
     [Fact]
