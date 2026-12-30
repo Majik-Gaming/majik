@@ -1040,7 +1040,9 @@ public sealed partial class CharacteristicsInAGameTests
         }
 
         // An activated counter on a permanent does not need a stack target to cast the permanent itself (CR 601.2c).
-        var castText = string.Join('\n', text.Split('\n').Where(line => !line.Contains(": ", StringComparison.Ordinal)));
+        var castText = printed.IsPermanent
+            ? string.Join('\n', text.Split('\n').Where(line => !line.Contains(": ", StringComparison.Ordinal)))
+            : text;
         return LegacySpellTarget(castText) is { } legacy
             ? new SpellAnswer(legacy.Name, legacy.Lands, counterDestination)
             : null;

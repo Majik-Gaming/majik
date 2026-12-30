@@ -32,7 +32,7 @@ internal static class InteractionWorth
             .OfType<Permanent>().Where(permanent => permanent.IsPresentOnBattlefield).ToDictionary(permanent => permanent.Ref);
         var blockers = combat.BlockRecords.ToLookup(block => block.Attacker);
         var players = game.AllPlayers.ToDictionary(player => player.Id);
-        var ownDamage = 0;
+        var ownHarm = new OpponentThreat.Harm();
         var enemyDamage = 0;
         var spared = 0;
         foreach (var attack in combat.AttackRecords)
@@ -40,6 +40,7 @@ internal static class InteractionWorth
             if (!battlefield.TryGetValue(attack.Attacker, out var attacker) || givesUp?.Invoke(attacker) == true) continue;
             var remaining = OpponentThreat.AttackDamage(attacker);
             var damageBack = 0;
+            var deathtouch = false;
             foreach (var block in blockers[attack.Attacker])
             {
                 if (!battlefield.TryGetValue(block.Blocker, out var blocker) || givesUp?.Invoke(blocker) == true) continue;
@@ -48,23 +49,30 @@ internal static class InteractionWorth
                     spared += Signed(blocker, blocker.Controller);
                 remaining = Math.Max(0, remaining - lethal);
                 var hit = OpponentThreat.AttackDamage(blocker);
-                if (Prevents(attacker, hit, blocker)) damageBack += hit;
+                if (!Prevents(attacker, hit, blocker)) continue;
+                damageBack += hit;
+                deathtouch |= CombatAbilities.HasDeathtouch(blocker);
             }
 
-            if (!CombatAbilities.HasIndestructible(attacker) && damageBack >= attacker.GetEffectiveToughness() - attacker.MarkedDamage)
+            if (!CombatAbilities.HasIndestructible(attacker)
+                && (deathtouch || damageBack >= attacker.GetEffectiveToughness() - attacker.MarkedDamage))
                 spared += Signed(attacker, attacker.Controller);
             if (attack.Target.IsPlayer && players.TryGetValue(attack.Target.DefendingPlayer, out var defender)
                 && (!combat.WasBlocked(attack.Attacker) || CombatAbilities.HasTrample(attacker))
                 && Prevents(defender, remaining, attacker))
             {
-                if (ReferenceEquals(defender, self)) ownDamage += remaining;
+                if (ReferenceEquals(defender, self))
+                {
+                    if (OpponentThreat.CommanderKills(self, attacker, remaining)) return 10_000;
+                    ownHarm += OpponentThreat.HarmOf(attacker, remaining);
+                }
                 else if (attacker.Controller == self) enemyDamage += remaining;
             }
         }
 
         // Keeping a player alive outweighs any ordinary permanent payment.
-        if (ownDamage >= self.LifeTotal) return 10_000;
-        return ownDamage + spared - enemyDamage;
+        if (ownHarm.Kills(self)) return 10_000;
+        return ownHarm.Life + ownHarm.Poison + spared - enemyDamage;
 
         bool Prevents(object target, int amount, Permanent source) =>
             amount > 0 && DamageFunnel.IntentFor(target, amount, source, combat: true) is { } hit

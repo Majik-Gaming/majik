@@ -127,7 +127,15 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
                 ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
                 : line + " Activate only as a sorcery.");
-        if (partition == SimpleInstructionRows.GraveyardReturn)
+        if (partition == CounterInstructionRow.Partition)
+        {
+            var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
+                ? "enchantment spell" : "creature spell";
+            yield return With(costs + ": Counter target " + otherKind + ".");
+            if (!effect.Contains("activated ability", StringComparison.Ordinal))
+                yield return With(costs + ": Counter target activated ability.");
+        }
+        else if (partition == SimpleInstructionRows.GraveyardReturn)
         {
             var destination = effect.Contains("to your hand", StringComparison.Ordinal)
                 ? ": Put target card from your graveyard on top of your library."

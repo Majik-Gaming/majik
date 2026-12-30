@@ -72,8 +72,13 @@ public sealed class TargetedRemovalActivationProof : WholeLineProof<TargetedRemo
             yield return With(costs + (effect.Contains(rider, StringComparison.Ordinal)
                 ? effect.Replace(rider, "", StringComparison.Ordinal) : effect.Insert(sentence, rider)));
         var restriction = line.IndexOf(" Activate only ", StringComparison.Ordinal);
-        if (!effect.Contains(" blocking this creature", StringComparison.Ordinal))
-            yield return With(restriction < 0 ? line + " Activate only as a sorcery." : line[..restriction]);
+        const string blocksSource = " blocking this creature";
+        if (effect.Contains(blocksSource, StringComparison.Ordinal))
+        {
+            yield return With(costs + effect.Replace(blocksSource, "", StringComparison.Ordinal));
+            yield break;
+        }
+        yield return With(restriction < 0 ? line + " Activate only as a sorcery." : line[..restriction]);
         var words = effect[..effect.IndexOf('.')];
         const string theirs = " you don't control";
         yield return With(costs + (words.EndsWith(theirs, StringComparison.Ordinal) ? words[..^theirs.Length] : words + theirs)

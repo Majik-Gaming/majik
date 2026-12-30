@@ -10,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Definitions;
@@ -175,6 +176,32 @@ public sealed class ActivatedInteractionGames
         game.SetTurn(foe, StepStateType.DeclareBlockers);
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         you.LifeTotal = 2;
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(frog, action.Ability.Source);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsPreventTheTwentyFirstPointOfCommanderDamage(bool clientBot)
+    {
+        var defender = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        var rival = new TestSeat(Commanders: ["Hope of Ghirapur"]);
+        using var game = new TestGame(defender, defender, defender, format: GameFormat.Commander, dave: rival);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var frog = game.Place(you, "Spore Frog");
+        var commander = (Permanent)game.Place(foe, game.CommandersOf(foe)[0]);
+        using var scope = game.Game.EnterScope();
+        Assert.Equal(20, DamageFunnel.Deal(you, 20, commander, combat: true, bus: game.Services.Replacements));
+        Assert.Equal(20, you.LifeTotal);
+        Assert.Equal(20, game.Game.Commanders.CombatDamageDealt(commander.Ref.CardId, you.Id));
+        game.SetTurn(foe, StepStateType.DeclareAttackers);
+        LiveAttack.Declare(foe, you, commander);
+        LiveAttack.NoBlocks(foe);
+        game.SetTurn(foe, StepStateType.DeclareBlockers);
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+
         var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(frog, action.Ability.Source);
     }
