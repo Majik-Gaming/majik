@@ -273,8 +273,7 @@ public static partial class CastJudge
                     && dry.Inspect(existing) is not null)) continue;
                 if (As(game, card, way.Alternative, way.BackFace == true, way.Additional,
                     view => WorthMaking(view, card, way.Alternative, free: false)
-                        && (future.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, card, future.X ?? 0, view, [self]), self) ?? 0)
-                            <= self.Zones.Library.Count))
+                        && future.Definition.Effect?.EmptiesLibrary(new LibraryTakeProbe(self, card, future.X ?? 0, view, [self]), self) != true))
                     return true;
             }
         }
@@ -494,7 +493,7 @@ public static partial class CastJudge
         if (card is Permanent entrant && TurnChangePolicy.HelpsOnEntry(frame, entrant, game) is { } helps) return helps;
 
         var probe = new LibraryTakeProbe(game.Self, card, X: 0, game, [game.Self]);
-        if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
+        if (frame.Effect.EmptiesLibrary(probe, game.Self)) return false;
 
         if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
         var chooser = new TargetChooser(game.Self, card);

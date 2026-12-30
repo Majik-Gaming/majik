@@ -23,8 +23,7 @@ namespace Majik.Core.Effects;
 /// <list type="number">
 ///   <item>Enumerate <c>caster.Wishboard</c>.</item>
 ///   <item>Filter by the predicate supplied at construction time
-///         (e.g. "artifact card" for Karn the Great Creator,
-///         "any card" for Mastermind's Acquisition mode 2).</item>
+///         ("any card" for Mastermind's Acquisition mode 2).</item>
 ///   <item>Prompt the caster's <see cref="IPlayerAgent.ChooseFromPileAsync"/>
 ///         (or <see cref="IPlayerAgent.ChooseFromPileAsync"/> when the text has no
 ///         "you may") with the filtered list and the human-readable
@@ -34,8 +33,7 @@ namespace Majik.Core.Effects;
 ///         to the caster's hand and stamp its zone.</item>
 /// </list>
 /// CR 408 owned-and-eligible — the predicate is responsible for ANY
-/// ownership / type checks. The default helper predicates supplied here
-/// (<see cref="Predicates.ArtifactCard"/> / <see cref="Predicates.AnyCard"/>) gate on type only; the caster's wishboard already contains only
+/// ownership / type checks; the caster's wishboard already contains only
 /// cards the caster owns, so an explicit owner check is redundant in v1.
 ///
 /// Empty filtered candidate list, or an agent that returns
@@ -46,10 +44,8 @@ namespace Majik.Core.Effects;
 /// Construction is decoupled from <see cref="IEffect"/> so the same
 /// primitive can be used:
 /// <list type="bullet">
-///   <item>From a <see cref="LoyaltyAbility"/> body
-///         (Karn, the Great Creator's -2) by calling
-///         <see cref="ResolveAsync"/> directly.</item>
-///   <item>From a definition's <c>take from outside the game</c> effect (the Wishes).</item>
+///   <item>From a definition's <c>take from outside the game</c> effect (the Wishes;
+///         Karn, the Great Creator's -2).</item>
 ///   <item>From a <see cref="SpellDefinition"/>'s
 ///         <see cref="SpellDefinition.EffectFactory"/> closure
 ///         (Mastermind's Acquisition mode 2, Wish) by
@@ -64,10 +60,6 @@ public sealed class WishTutorEffect
         /// <summary>Any card the caster owns from outside the game (Mastermind's
         /// Acquisition mode 2, Wish).</summary>
         public static bool AnyCard(ICard _) => true;
-
-        /// <summary>Artifact card — Karn, the Great Creator's -2.</summary>
-        public static bool ArtifactCard(ICard c) =>
-            CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Artifact);
     }
 
     /// <summary>Predicate the wishboard is filtered by.</summary>

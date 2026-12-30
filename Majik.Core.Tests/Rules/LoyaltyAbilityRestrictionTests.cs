@@ -52,7 +52,6 @@ public sealed class LoyaltyAbilityRestrictionTests
         theirs.AddCardType(CardType.Artifact);
         mine.AddCardType(CardType.Artifact);
 
-
         new LoyaltyAbility(theirs, +1, () => { }).CanActivate().Should().BeFalse("an artifact an opponent of Karn's controller controls");
         new LoyaltyAbility(mine, +1, () => { }).CanActivate().Should().BeTrue("Karn's controller's own artifact");
     }

@@ -223,7 +223,7 @@ public abstract partial record EffectDef
             var then = Then!;
             // A payment is optional, so it forces no draw. At the offer judge the whole instruction,
             // including joined steps, before volunteering for a loss (CR 704.5a-b).
-            if (probe is not null && ((CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
+            if (probe is not null && ((EmptiesLibrary(probe, payer)
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
                 || then.TakesLife() && LifePayment.IsLethal(payer, -then.LifeChange(probe, payer))))
                 return BotIntent.None;

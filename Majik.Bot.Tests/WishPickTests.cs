@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -25,7 +26,7 @@ public class WishPickTests
     private async Task<ICard?> TakeAsync()
     {
         for (var i = 0; i < 6; i++) Put("Wastes", ZoneType.Battlefield);
-        var tutor = new WishTutorEffect(WishTutorEffect.Predicates.ArtifactCard, includeFaceUpExile: true);
+        var tutor = new WishTutorEffect(card => CurrentCharacteristics.HasType(card, CardType.Artifact), includeFaceUpExile: true);
         return await tutor.ResolveAsync(
             _bot, Majik.Core.Decisions.AgentDecisions.Of(new BotPlayerAgent(_bot, new BotConfig("EldraziTron"))), game: null);
     }
