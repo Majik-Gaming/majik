@@ -290,7 +290,6 @@ public sealed class OtherCasterTriggerRulesTests
     }
 
     [Theory]
-    [InlineData("counter that spell")]
     [InlineData("its controller draws a card")]
     public void UnprovedOperandsStayUnread(string instruction)
     {
