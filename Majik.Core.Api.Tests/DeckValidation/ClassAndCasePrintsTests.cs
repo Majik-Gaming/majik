@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Tokens;
+using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -139,7 +140,29 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                     } }] && tokens.Token == PredefinedToken.Treasure, "printed Treasure triggers differ");
                 }
                 else
-                    Check(triggers.Length == 0, "unexpected newly read section trigger");
+                {
+                    var expectedTriggers = row.Name switch
+                    {
+                        "Artificer Class" => ("3", 5, StepStateType.End, typeof(EffectDef.CreateTokenCopies), false),
+                        "Hunter's Talent" => ("3", 5, StepStateType.End, typeof(EffectDef.Draw), true),
+                        "Innkeeper's Talent" => ("", 1, StepStateType.BeginningOfCombat, typeof(EffectDef.PutCounters), false),
+                        "Warlock Class" => ("", 1, StepStateType.End, typeof(EffectDef.LoseLife), true),
+                        _ => default,
+                    };
+                    if (expectedTriggers.Item4 is null)
+                        Check(triggers.Length == 0, "unexpected newly read section trigger");
+                    else
+                    {
+                        var (triggerSection, paragraph, step, effect, conditional) = expectedTriggers;
+                        Check(triggers is [{ Section: var actualSection, Frame: TriggeredAbilityDef
+                        {
+                            When: TriggerDef.YourStep triggerStep,
+                            SourceParagraph: { Number: var actualParagraph },
+                        } trigger }] && actualSection == triggerSection && actualParagraph == paragraph
+                            && triggerStep.Step == step && trigger.Effect.GetType() == effect && (trigger.If is not null) == conditional,
+                            "printed step trigger differs");
+                    }
+                }
                 var unread = abilities.Count(d => d.Frame is UnreadSectionLineDef or CaseToSolveDef { Condition: null });
                 lines += abilities.Length;
                 read += abilities.Length - unread;

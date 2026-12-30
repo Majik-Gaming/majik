@@ -13,7 +13,7 @@ public sealed class CannotActivateFamily : WholeLineFamily, IAbilitySourceWriter
     private const string Prefix = "Activated abilities of ";
     private const string Block = " can't be activated";
     internal const string ManaException = " unless they're mana abilities";
-    private const string Named = "sources with the chosen name";
+    private const string ChosenSourcePhrase = "sources with the chosen name";
     private const string Opponents = " your opponents control";
 
     public CannotActivateFamily() : base(FamilyName, "CR 602.5", "CR 605.1a", "CR 607.2d") =>
@@ -45,7 +45,7 @@ public sealed class CannotActivateFamily : WholeLineFamily, IAbilitySourceWriter
         var suffix = text[(end + Block.Length)..];
         if (suffix is not ("." or ManaException + ".")) return null;
         var sources = text[Prefix.Length..end];
-        if (sources == Named) return new(null, suffix == ".", ChosenName: true);
+        if (sources == ChosenSourcePhrase) return new(null, suffix == ".", ChosenName: true);
 
         var opponents = sources.EndsWith(Opponents, StringComparison.Ordinal);
         if (opponents) sources = sources[..^Opponents.Length];

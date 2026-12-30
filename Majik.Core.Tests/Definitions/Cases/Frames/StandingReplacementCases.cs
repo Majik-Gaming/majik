@@ -19,8 +19,8 @@ internal sealed class CounterPlacementDefCase : FrameCase<CounterPlacementDef>
     protected override Shown<BuiltAbility> Built(CounterPlacementDef frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
     protected override Shown<CopySighting> OnACopy(CounterPlacementDef frame) =>
-        Shown<CopySighting>.Nothing("The two counter recipients are covered by standing registrations.");
-    protected override int CopyReplacements(CounterPlacementDef frame) => 2;
+        Shown<CopySighting>.Nothing("The two counter recipients are covered by the copied face's replacements.");
+    protected override int Replacements(CounterPlacementDef frame) => 2;
 }
 
 internal sealed class DamageDoubledDefCase : FrameCase<DamageDoubledDef>

@@ -1,5 +1,9 @@
 using System.Runtime.CompilerServices;
 using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -49,12 +53,29 @@ public sealed class StepTriggerYouGuardTests(ITestOutputHelper output)
         foreach (var s in sites) output.WriteLine($"{s.File}: {s.Player}{(s.UsesIt ? "  USES IT in: " + s.Why : "")}");
 
         // Echo, Rotting Regisaur, Hulking Raptor, Lunar Convocation's two end-step triggers and Emeria's upkeep use shared
-        // step frames and no longer have legacy closures.
-        sites.Count.Should().BeGreaterThanOrEqualTo(35, "the inventory finds the legacy step triggers");
+        // step frames and no longer have legacy closures. Innkeeper's Talent joined them (verified below).
+        sites.Count.Should().BeGreaterThanOrEqualTo(34, "the inventory finds the remaining legacy step triggers");
         var offenders = sites.Where(s => s.UsesIt).Select(s => s.File).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
         offenders.Except(Known.Keys).Should().BeEmpty(
             "a \"your <step>\" trigger's effects read \"you\" from the resolution (rc.Controller, CR 603.3a), not the player it was built for");
         Known.Keys.Except(offenders).Should().BeEmpty("the list only shrinks");
+    }
+
+    [Fact]
+    public async Task TheGeneratedClassTriggerPlaysForItsCurrentController()
+    {
+        using var game = new TestGame(new(Deck: ["Forest", "Forest"]), new(Deck: ["Forest", "Forest"]));
+        var talent = (Permanent)game.Place(game.Alice, "Innkeeper's Talent");
+        var own = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var stolen = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(talent, game.Bob));
+
+        await game.RunTurnAsync(game.Alice);
+        game.Script(game.Bob).QueueTargets([stolen]);
+        await game.RunTurnAsync(game.Bob, turn: 2);
+
+        own.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        stolen.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
 
     /// <summary>The guard's reader finds a captured player in an effect.</summary>

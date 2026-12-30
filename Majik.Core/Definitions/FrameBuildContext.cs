@@ -257,11 +257,11 @@ public sealed class FrameBuildContext
     }
 
     /// <summary>Register a replacement effect for the card, or for the copy for as long as it lasts.</summary>
-    internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement) where TIntent : class
+    internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? standingAbility = null) where TIntent : class
     {
-        RefuseInASection();
-        IAbility? requirement = _condition is not null ? new ReplacementAbility() : null;
-        if (requirement is not null) Add(requirement);
+        if (standingAbility is null) RefuseInASection();
+        IAbility? requirement = standingAbility ?? (_condition is not null ? new ReplacementAbility() : null);
+        if (standingAbility is null && requirement is not null) Add(requirement);
         if (_host is null)
             Build.Services.Replacements.Register(new FaceReplacement<TIntent>(_card, FaceOrdinal, replacement, requirement: requirement));
         else _host.Replace(replacement, requirement);

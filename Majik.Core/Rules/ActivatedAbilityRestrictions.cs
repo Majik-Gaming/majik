@@ -62,7 +62,7 @@ public static class ActivatedAbilityRestrictions
         // Each entry: (token, chosen-name). The same token may register only
         // one chosen name in practice (one Needle = one chosen name) but the
         // structure tolerates re-registration without enforcing uniqueness.
-        internal readonly List<(object Token, string Name, Permanent? Source, bool AlsoMana)> ByName = new();
+        internal readonly List<(object Token, string Name, bool AlsoMana, Permanent? Source)> ByName = new();
         internal int NamesStoppingMana;
         // Each entry: (token, predicate). Predicate returns true when the
         // ability should be suppressed. Mana-ability exemption applies before
@@ -86,7 +86,7 @@ public static class ActivatedAbilityRestrictions
             {
                 Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
                 copy.NamesStoppingMana = NamesStoppingMana;
-                foreach (var (token, name, source, alsoMana) in ByName) copy.ByName.Add((rebinder.Bound(token), name, Of(source), alsoMana));
+                foreach (var (token, name, alsoMana, source) in ByName) copy.ByName.Add((rebinder.Bound(token), name, alsoMana, Of(source)));
                 foreach (var (token, match, source) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
@@ -130,7 +130,7 @@ public static class ActivatedAbilityRestrictions
                     return;
                 }
             }
-            store.ByName.Add((token, name, StandingSource.Current, alsoMana));
+            store.ByName.Add((token, name, alsoMana, StandingSource.Current));
             if (alsoMana) store.NamesStoppingMana++;
         }
     }

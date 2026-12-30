@@ -177,6 +177,7 @@ internal sealed class ChannelAgent : IPlayerAgent
             request?.NonlandOnly ?? false)
         {
             BotDefault = request?.BotDefault ?? string.Empty,
+            Default = request?.Default ?? string.Empty,
             Via = PromptMethod.ChooseCardNameByRequest,
         }, ct);
 
