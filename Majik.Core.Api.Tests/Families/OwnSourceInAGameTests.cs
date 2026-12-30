@@ -1,5 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -8,6 +10,8 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -48,6 +52,41 @@ public sealed class OwnSourceInAGameTests
         Assert.All(entrants, entrant => Assert.Equal(ZoneType.Battlefield, entrant.Zone));
     }
 
+    // CR 707.10 and 702.26b: copies keep the original source, even in a fork where it phases out.
+    [Fact]
+    public async Task ADrakesCopiedTriggerKeepsTheOriginalSourceInEachFork()
+    {
+        using var game = new TestGame(carol: new());
+        var drake = game.Place(game.Alice, "Timid Drake");
+        game.Enter(game.Bob, "Grizzly Bears");
+        var stack = game.Services.Stack;
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        var original = Assert.IsType<StackEntry>(Assert.Single(stack.TargetableEntries()));
+        var copy = OntoTheStack.CopyTriggeredMode(stack, original, game.Carol, game.Services.EventBus);
+        Assert.Equal(drake.Ref, copy.SourceObject);
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        Assert.Empty(fork.State.StackCopyIssues);
+
+        var owner = fork.State.PlayerFor(game.Alice);
+        var forkedDrake = Assert.IsAssignableFrom<Permanent>(Assert.Single(owner.Zones.Battlefield.CardsView));
+        using (fork.Driver.Open())
+        {
+            forkedDrake.SetPhasedStatus(new(owner.Id));
+            await fork.Driver.PriorityRoundAsync();
+        }
+        Assert.Empty(fork.Game.Services.Stack.TargetableEntries());
+        Assert.True(forkedDrake.IsPhasedOut);
+        Assert.Equal(ZoneType.Battlefield, forkedDrake.Zone);
+        Assert.Equal(ZoneType.Battlefield, drake.Zone);
+
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+        Assert.Single(moves, move => move.Card == drake && move.ToZone == ZoneType.Hand);
+        Assert.Contains(drake, game.Alice.Zones.Hand.CardsView);
+        Assert.DoesNotContain(drake, game.Carol.Zones.Hand.CardsView);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -66,10 +105,25 @@ public sealed class OwnSourceInAGameTests
         Assert.False(bystander.IsTapped);
     }
 
+    [Fact]
+    public async Task ATokenCopyOfTigerSealTapsOnItsOwnControllersUpkeep()
+    {
+        using var game = new TestGame();
+        var original = (Permanent)game.Place(game.Bob, "Tiger-Seal");
+        var copy = await BuildContextAurasInAGameTests.CopyToken(game, original);
+
+        game.SetTurn(game.Alice);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.True(copy.IsTapped);
+        Assert.False(original.IsTapped);
+    }
+
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ACartoucheCanLeaveButTheTrialsOriginalObjectMustStillExist(bool blink)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ACartoucheCanLeaveButTheTrialsOriginalObjectMustStillBePresent(bool blink, bool phaseOut)
     {
         using var game = new TestGame(carol: new());
         var controller = game.Carol!;
@@ -90,10 +144,16 @@ public sealed class OwnSourceInAGameTests
                 game.Services.Zones.MoveCard(trial, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
             Assert.NotEqual(firing.SourceObject, trial.Ref);
         }
+        if (phaseOut)
+        {
+            trial.SetPhasedStatus(new(controller.Id));
+            Assert.Equal(firing.SourceObject, trial.Ref);
+        }
 
         await game.ResolveAsync();
-        Assert.Equal(blink ? ZoneType.Battlefield : ZoneType.Hand, trial.Zone);
-        Assert.Equal(!blink, game.Alice.Zones.Hand.CardsView.Contains(trial));
+        var returned = !blink && !phaseOut;
+        Assert.Equal(returned ? ZoneType.Hand : ZoneType.Battlefield, trial.Zone);
+        Assert.Equal(returned, game.Alice.Zones.Hand.CardsView.Contains(trial));
         Assert.DoesNotContain(trial, controller.Zones.Hand.CardsView);
     }
 
@@ -213,6 +273,30 @@ public sealed class OwnSourceInAGameTests
         Assert.Equal(before - 1, game.Bob.LifeTotal);
     }
 
+    // CR 800.4a: the departing player's objects and abilities leave with them.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task AStolenHarpysReturnDependsOnWhoLeavesTheGame(int departingSeat, bool returns)
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Cavern Harpy");
+        source.ChangeController(game.Bob);
+        Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+
+        var leaver = game.Players[departingSeat];
+        leaver.LoseLife(leaver.LifeTotal);
+        game.CheckStateBasedActions();
+        Assert.True(leaver.HasLost);
+
+        var moves = game.Record<CardMovedEvent>();
+        await game.ResolveAsync();
+        Assert.Equal(returns ? 1 : 0, moves.Count(move => move.Card == source && move.ToZone == ZoneType.Hand));
+        Assert.Equal(returns, game.Alice.Zones.Hand.CardsView.Contains(source));
+    }
+
     [Theory]
     [InlineData(1, false, true)]
     [InlineData(0, false, false)]
@@ -287,16 +371,25 @@ public sealed class OwnSourceInAGameTests
         Assert.True(source.IsTapped);
     }
 
-    [Fact]
-    public async Task CactuarStaysThroughItsFirstEndStepAndReturnsOnTheNextOwnEndStep()
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task CactuarStaysThroughItsFirstTurnAndReturnsOnTheNextOwnEndStep(int seats, bool entersDuringEndStep)
     {
-        using var game = new TestGame(new TestSeat(Deck: ["Forest", "Forest"]), new TestSeat(Deck: ["Forest", "Forest"]));
+        var seat = new TestSeat(Deck: ["Forest", "Forest"]);
+        var extra = seats == 4 ? seat : null;
+        using var game = new TestGame(seat, seat, extra, dave: extra);
         game.SetTurn(game.Alice);
+        if (entersDuringEndStep) await game.BeginStepAsync(StepStateType.End);
         var source = game.Enter(game.Alice, "Cactuar");
-        await game.BeginStepAsync(StepStateType.End);
+        if (!entersDuringEndStep) await game.BeginStepAsync(StepStateType.End);
         Assert.Equal(ZoneType.Battlefield, source.Zone);
-        await game.RunTurnAsync(game.Bob);
-        Assert.Equal(ZoneType.Battlefield, source.Zone);
+        foreach (var opponent in game.Players.Skip(1))
+        {
+            await game.RunTurnAsync(opponent);
+            Assert.Equal(ZoneType.Battlefield, source.Zone);
+        }
         await game.RunTurnAsync(game.Alice);
         Assert.Contains(source, game.Alice.Zones.Hand.CardsView);
     }
