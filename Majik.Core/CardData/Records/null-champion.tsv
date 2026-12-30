@@ -1,0 +1,9 @@
+card	line	proved by	text
+Null Champion	hash	92a985df5c2103c6	
+Null Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Warrior 1/1
+Null Champion	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({3})	Level up {3}
+Null Champion	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 1-3
+Null Champion	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	4/2
+Null Champion	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 4+
+Null Champion	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	7/3
+Null Champion	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	{B}: Regenerate this creature.

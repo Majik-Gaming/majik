@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "BrimstoneMage", "name": "Brimstone Mage",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2,
+        "toughness": 2
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{3}{R}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 2, "power": 2, "toughness": 3},
+          "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "DealDamage", "amount": 1,
+              "recipient": {"$type": "Target", "slot": 0},
+              "printedSource": "this creature"
+            },
+            "targets": [{"description": "any target"}]
+          }]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 3, "maxLevel": 2147483647, "power": 2, "toughness": 4},
+          "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "DealDamage", "amount": 3,
+              "recipient": {"$type": "Target", "slot": 0},
+              "printedSource": "this creature"
+            },
+            "targets": [{"description": "any target"}]
+          }]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

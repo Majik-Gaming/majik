@@ -1,0 +1,11 @@
+card	line	proved by	text
+Coralhelm Commander	hash	8f0e59c4f0f139e7	
+Coralhelm Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Merfolk Soldier 2/2
+Coralhelm Commander	1	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack, family:level-up({1})	Level up {1}
+Coralhelm Commander	2	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 2-3
+Coralhelm Commander	3	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	3/3
+Coralhelm Commander	4	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Flying
+Coralhelm Commander	5	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	LEVEL 4+
+Coralhelm Commander	6	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	4/4
+Coralhelm Commander	7	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Flying
+Coralhelm Commander	8	LevelerAbilitiesInAGameTests.EachBandChangesAtItsBoundariesAndGivesItsAbilitiesBack	Other Merfolk creatures you control get +1/+1.

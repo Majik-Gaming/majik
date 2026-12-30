@@ -1,0 +1,10 @@
+# Levelers that gain activated abilities, bonuses or restrictions as they advance.
+Brimstone Mage
+Coralhelm Commander
+Enclave Cryptologist
+Guul Draz Assassin
+Kabira Vindicator
+Kargan Dragonlord
+Kazandu Tuskcaller
+Null Champion
+Zulaport Enforcer
