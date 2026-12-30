@@ -221,6 +221,9 @@ internal static class ConstructedTriggers
                 }
             }
             var definitions = Definitions(row, line, claim);
+            // CR 702.178a: the printed occurrence installs a static grant. The definition comparison
+            // checks the wrapper and its held trigger together.
+            if (definitions.Any(ability => ability is MaxSpeedDef)) continue;
             var frames = definitions.OfType<TriggeredAbilityDef>().ToArray();
 
             if (definitions.OfType<EquipDef>().FirstOrDefault() is { } equip)

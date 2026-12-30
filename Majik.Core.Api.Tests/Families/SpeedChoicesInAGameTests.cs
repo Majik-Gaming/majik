@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -32,6 +33,31 @@ public sealed class SpeedChoicesInAGameTests
         Assert.True(column.IsPresentOnBattlefield);
         Assert.Contains(game.Players.Skip(1), opponent => opponent.LifeTotal == 18);
         Assert.IsNotType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAimTheFreePingWhereItCanIncreaseSpeed(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var player = game.Alice;
+        var pinger = (Permanent)game.Place(player, "Prodigal Pyromancer");
+        pinger.ClearSummoningSickness();
+        var shielded = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        game.Services.Replacements.Register(new PreventAllDamageToPlayerShield(shielded));
+        SpeedRules.Change(player, 3);
+
+        IPlayerAgent bot = client ? BotSeat.Create(player, "Default", 31, "heuristic") : new HeuristicBotAgent();
+        game.SetAgent(player, bot);
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+        Assert.True(await game.ActAsync(player, action));
+        game.SetAgent(player, game.Script(player));
+        await game.ResolveAsync();
+
+        Assert.Equal(4, player.Speed);
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.Contains(game.Players.Skip(2), opponent => opponent.LifeTotal == 19);
     }
 
     [Theory]

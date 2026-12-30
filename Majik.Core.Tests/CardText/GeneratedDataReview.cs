@@ -124,6 +124,8 @@ internal static class GeneratedDataReview
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
         (ProtectionGrantDef or ProtectionDef, "Text") => ProtectionGrantDef.Read(text) is not null,
         (CostDef.Sacrifice, "Noun") => IsSacrificeNoun(text),
+        (CostDef.ExileSelf { FromYourGraveyard: true } exile, nameof(CostDef.ExileSelf.PrintedReference)) =>
+            exile == CostDef.ExileSelf.FromGraveyard,
         (CostDef.TapPermanents, "Noun") => PermanentNoun.Parse(text) is not null,
         (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
             .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {text} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),

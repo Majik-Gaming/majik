@@ -89,16 +89,17 @@ public static class TargetedDamageActivationPolicy
             .ToList();
 
         // The opponents it may target, the greatest threat first.
-        var opponents = OpponentThreat.Rank(game, game.Self).Select(r => r.Opponent).Where(theirs.Contains).ToList();
+        var opponents = OpponentThreat.Rank(game, game.Self).Where(r => theirs.Contains(r.Opponent)).ToList();
 
         if (amount is { } n)
         {
-            if (opponents.Where(p => p.LifeTotal <= n).ToList() is [var out_, ..]) return out_;
+            if (opponents.Where(r => r.Opponent.LifeTotal <= n).ToList() is [var out_, ..]) return out_.Opponent;
             var felled = theirs.OfType<Permanent>().Where(p => Fells(p, n, lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
             if (felled is not null && (givenUp is not { } price || SacrificeTradePolicy.Value(felled) >= price)) return felled;
             if (givenUp is null && SpeedChoices.CanAdvance(game.Self)
-                && opponents.FirstOrDefault(p => SpeedChoices.CanAdvanceWithDamage(game.Self, source, p, n)) is { } advances)
-                return advances;
+                && opponents.Where(r => SpeedChoices.CanAdvanceWithDamage(game.Self, source, r.Opponent, n)).ToList()
+                    is [var advances, ..])
+                return advances.Opponent;
         }
 
         // The source, or the card, is worth more than damage that takes nothing with it. An X is chosen after the judgement, so a
@@ -106,7 +107,7 @@ public static class TargetedDamageActivationPolicy
         if (givenUp is not null) return null;
         if (amount is > 0 && DamageReceivedWorth.CanMatter(game.Self)
             && RewardingFriendlyTarget(candidates, game.Self, source, amount.Value) is { } friendly) return friendly;
-        if (opponents is [var greatest, ..]) return greatest;
+        if (opponents is [var greatest, ..]) return greatest.Opponent;
         return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentCharacteristics.HasType(p, CardType.Planeswalker));
     }
 

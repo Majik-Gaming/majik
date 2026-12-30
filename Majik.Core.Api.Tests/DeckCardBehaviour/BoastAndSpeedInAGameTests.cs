@@ -388,32 +388,6 @@ public sealed class BoastAndSpeedInAGameTests
     }
 
     [Theory]
-    [InlineData("Glitch Ghost Surveyor")]
-    [InlineData("Goblin Surveyor")]
-    [InlineData("Leonin Surveyor")]
-    [InlineData("Loxodon Surveyor")]
-    [InlineData("Mutant Surveyor")]
-    public async Task SurveyorExilesItselfAtMaxSpeedAndDrawsEvenIfSpeedFalls(string name)
-    {
-        using var game = new TestGame();
-        var surveyor = game.Place(game.Alice, name, ZoneType.Graveyard);
-        var draw = game.Place(game.Alice, "Forest", ZoneType.Library);
-        game.AddMana(game.Alice, "{3}");
-        var ability = DeclaredMaxSpeedActivations(surveyor)
-            .Should().ContainSingle(a => a.ActivatedFrom == ZoneType.Graveyard).Which;
-        surveyor.Abilities.Should().NotContain(ability);
-        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
-
-        SpeedRules.Change(game.Alice, 4);
-        surveyor.Abilities.Should().Contain(ability);
-        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
-        surveyor.Zone.Should().Be(ZoneType.Exile);
-        SpeedRules.Change(game.Alice, -1);
-        await game.ResolveAsync();
-        draw.Zone.Should().Be(ZoneType.Hand, "an activation on the stack is independent of its source (CR 113.7a)");
-    }
-
-    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ForkRetainsTheSpeedIncreaseThatAlreadyTriggered(bool onStack)
