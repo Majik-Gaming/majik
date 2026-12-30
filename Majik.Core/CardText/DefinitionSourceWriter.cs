@@ -117,6 +117,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.TargetIs target when Filter(target.What) is { } what =>
                 $"new ConditionDef.TargetIs({DefinitionLiterals.Number(target.Slot)}, {what})",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
+            ConditionDef.LandEnteredUnderYourControl => "new ConditionDef.LandEnteredUnderYourControl()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",

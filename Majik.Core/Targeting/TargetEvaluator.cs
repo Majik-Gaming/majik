@@ -362,7 +362,9 @@ public static class TargetEvaluator
                 // chosen, for a permanent turned face up), if still legal.
                 // A slot with no requirement recorded has nothing else to be judged by.
                 if (target.Current is { } now && (i >= requests.Count
-                    || requests[i] is { } request && StillLegal(request.Spec, now, game, chooser)))
+                    || requests[i] is { } request && StillLegal(request.Spec, now, game, chooser)
+                    && (request.ControlledByRequest is not int by || by >= 0 && by < i
+                        && slots[by].Any(first => ControlsLinkedTarget(first, now)))))
                 {
                     kept.Add(now);
                     anyLegal = true;
@@ -417,6 +419,20 @@ public static class TargetEvaluator
             legal[i] = kept.Count == slot.Count ? slot : kept;
         }
         return (changed ? legal : chosen, !anyChosen || anyLegal);
+    }
+
+    // CR 608.2b,h. The reference is to the named object even if it becomes illegal. A blink
+    // cannot replace the named planeswalker's last controller with its new incarnation's.
+    internal static bool ControlsLinkedTarget(HeldTarget first, object linked)
+    {
+        if (linked is not Permanent permanent || TargetCollection.ControllerNamedBy(permanent) is not { } controller)
+            return false;
+        if (first.Current is { } now) return ReferenceEquals(controller, TargetCollection.ControllerNamedBy(now));
+        if (first.Object is not { } named || first.Chosen is not Card card) return false;
+        // CR 702.26b,g: phasing leaves the identity and its controller intact.
+        var last = (card.Owner ?? card.Controller)?.Game?.TryGetRetained(named) is { } phased
+            ? TargetCollection.ControllerNamedBy(phased) : card.Memory?.Of(named)?.Controller;
+        return ReferenceEquals(controller, last);
     }
 
     private static bool MatchesBattlefield(ZoneSelector battlefield, Permanent permanent, TargetChooser chooser) =>

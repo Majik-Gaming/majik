@@ -105,7 +105,9 @@ public sealed record SpellDef : IDefinitionData
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
                 TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
                     ? TargetRequest.For(spec, divided)
-                    : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue
+                    : announcedVariant || spec.EachOpponent
+                        || spec.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }
+                        || effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether }
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null

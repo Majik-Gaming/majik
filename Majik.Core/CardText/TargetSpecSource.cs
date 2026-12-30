@@ -38,6 +38,13 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.OpponentOrPlaneswalker()) return "TargetSpec.OpponentOrPlaneswalker()";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
+        if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkers)
+            return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkers";
+        if (spec.Rules.ControlledByRequest is int controller && spec == TargetSpec.Creature().ControlledByPickOf(controller))
+            return $"TargetSpec.Creature().ControlledByPickOf({DefinitionLiterals.Number(controller)})";
+        if (spec.Rules.DistinctFromRequest is int first && spec.Max is > 1 and <= 5
+            && spec == TargetSpec.OtherDamageTargets(spec.Max, first))
+            return $"TargetSpec.OtherDamageTargets({DefinitionLiterals.Number(spec.Max)}, {DefinitionLiterals.Number(first)})";
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.AnyGraveyardCard) return "GraveyardTargetPhrase.AnyGraveyardCard";

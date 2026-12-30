@@ -18,6 +18,7 @@ internal sealed class ConditionedSpellRow : SpellInstructionRow
 
     internal override string Id => Name;
     internal override bool Candidate(string paragraph) =>
+        paragraph.StartsWith(LinkedDamageSpellRow.Landfall, StringComparison.Ordinal) ||
         (paragraph.Contains("graveyard", StringComparison.Ordinal)
             || paragraph.Contains("left the battlefield under your control", StringComparison.Ordinal))
         && paragraph.Contains("if ", StringComparison.OrdinalIgnoreCase);
@@ -31,6 +32,12 @@ internal sealed class ConditionedSpellRow : SpellInstructionRow
         var separator = words.IndexOf(BasisSeparator, StringComparison.Ordinal);
         var clause = separator < 0 ? words : words[(separator + BasisSeparator.Length)..];
         if (!Candidate(clause)) return null;
+        if (clause.StartsWith(LinkedDamageSpellRow.Landfall, StringComparison.Ordinal))
+            return separator >= 0 && OneLineSpell.Read(words[..separator], face) is
+                { Spell: { Effect: EffectDef.DealDamageTogether usual } basis, Reading.Self: { } name }
+                && LinkedDamageSpellRow.ReadLandfall(clause, name) is { } upgraded
+                    ? (new SpellDef(basis.Targets, new EffectDef.InsteadIf(
+                        new ConditionDef.LandEnteredUnderYourControl(), usual, upgraded)), name) : null;
         var word = clause.IndexOf(" — ", StringComparison.Ordinal);
         if (word > 0) clause = clause[(word + 3)..];
         var end = clause.IndexOf(InsteadIf, StringComparison.Ordinal);
@@ -80,6 +87,8 @@ internal sealed class ConditionedSpellRow : SpellInstructionRow
 
     internal override string? Render(SpellDef spell, string self)
     {
+        if (spell.Effect is EffectDef.InsteadIf { If: ConditionDef.LandEnteredUnderYourControl } landfall)
+            return LinkedDamageSpellRow.RenderLandfall(spell, landfall, self);
         var leans = SpellParagraphs.LeansOnATarget(spell);
         var targets = leans ? Seq.Of(TargetSpec.CreaturePermanent) : spell.Targets;
         var session = Grammar.Engine.Start();
