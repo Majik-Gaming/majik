@@ -428,6 +428,8 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override string Words => YourCreatureSubtypeHitsAPlayerTriggerFamily.Subject(Subtype)
             + " deals combat damage to a player";
 
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CombatDamageDealtEvent>((hit, ability) =>
             {

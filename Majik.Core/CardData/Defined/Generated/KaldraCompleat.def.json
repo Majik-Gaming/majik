@@ -16,8 +16,7 @@
             {"$type": "Keyword", "name": "Trample"},
             {"$type": "Keyword", "name": "Indestructible"},
             {"$type": "Keyword", "name": "Haste"},
-            {"$type": "TriggeredAbilityDef",
-              "when": {"$type": "CombatDamageCreatureSelf", "printedReference": "this creature"},
+            {"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
               "effect": {"$type": "Exile", "who": {"$type": "TriggeringPermanent",
                 "printedReference": "that creature"
               }}

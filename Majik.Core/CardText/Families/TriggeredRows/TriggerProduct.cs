@@ -35,6 +35,9 @@ internal enum TriggerOffer
     /// <summary>The exact creature whose combat damage reached you (CR 400.7, 510.2).</summary>
     CombatDealer = 8388608,
 
+    /// <summary>The exact creature named by the event, still on the battlefield when the event happens (CR 400.7).</summary>
+    BattlefieldCreature = 1 << 28,
+
     /// <summary>The player the event names ("that player").</summary>
     Player = 16,
 

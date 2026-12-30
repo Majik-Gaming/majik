@@ -7,7 +7,8 @@ internal sealed class SelfBlocksCreatureRow : WatchedTriggerEventRow<TriggerDef.
     internal override string Id => "self-blocks-creature";
 
     internal override TriggerOffer Offers(TriggerDef trigger) =>
-        TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Object | TriggerOffer.NewToken | TriggerOffer.Once;
+        TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Object | TriggerOffer.BattlefieldCreature
+        | TriggerOffer.NewToken | TriggerOffer.Once;
 
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.BlocksCreatureSelf()];
     internal override string PrintedReference(TriggerDef trigger) => ((TriggerDef.BlocksCreatureSelf)trigger).PrintedReference;
@@ -23,7 +24,8 @@ internal sealed class SelfHitsCreatureRow : WatchedTriggerEventRow<TriggerDef.Hi
 
     // CombatDamageAmount currently means damage dealt to a player; this event supplies a permanent instead (CR 120.3).
     internal override TriggerOffer Offers(TriggerDef trigger) =>
-        TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Object | TriggerOffer.NewToken | TriggerOffer.Once;
+        TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Object | TriggerOffer.BattlefieldCreature
+        | TriggerOffer.NewToken | TriggerOffer.Once;
 
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.HitsCreatureSelf(), new TriggerDef.HitsCreatureSelf("this land")];
     internal override string PrintedReference(TriggerDef trigger) => ((TriggerDef.HitsCreatureSelf)trigger).PrintedReference;

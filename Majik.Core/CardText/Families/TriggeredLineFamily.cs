@@ -595,8 +595,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
     internal static (string Name, bool CreatureOnly)? ProofOf(TriggeredAbilityDef frame)
     {
-        // "Deals combat damage to a creature" is proved only as a quoted ability (StaticGrantFamily): no line of its own.
-        if (frame.When is TriggerDef.CombatDamageCreatureSelf) return null;
         if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
             return owner.Accepts(frame) ? (owner.CitationOf(frame), owner.RequiresCreatureFor(frame)) : null;
         if (frame.Effect is EffectDef.Modal || !ProvedBefore(frame)) return null;

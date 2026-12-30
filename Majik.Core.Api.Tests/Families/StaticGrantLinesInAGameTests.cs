@@ -238,7 +238,7 @@ public sealed partial class StaticGrantLinesInAGameTests
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
         int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false,
-        int LibraryToGraveyard = 0, int Discarded = 0);
+        int LibraryToGraveyard = 0, int Discarded = 0, bool DamagedCreatureExiled = false);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
@@ -265,7 +265,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
-            LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0);
+            LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0,
+            DamagedCreatureExiled: Says(ExileThatCreatureInstructionGame.Instruction));
     }
 
     private static Outcome CopyOutcome(string copies, bool haste, bool goneAtEndStep) =>
@@ -313,7 +314,13 @@ public sealed partial class StaticGrantLinesInAGameTests
             : null;
         bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
 
-        if (Starts("Whenever this creature deals combat damage"))
+        Permanent? damagedCreature = null;
+        if (Starts("Whenever this creature deals combat damage to a creature, "))
+        {
+            damagedCreature = TriggerEventGame.Creature(game, foe);
+            DamageFunnel.Deal(damagedCreature, 1, bearer, combat: true, events: game.Services.EventBus);
+        }
+        else if (Starts("Whenever this creature deals combat damage"))
         {
             game.Script(you).QueueYesNo(true);
             DamageFunnel.Deal(foe, 1, bearer, combat: true, events: game.Services.EventBus);
@@ -362,7 +369,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
             string.Join(',', looks), entered, landEntered,
             game.Services.Effects.HasRestriction(bearer, CombatRestriction.CannotBeBlocked),
-            library.Count(card => card.Zone == ZoneType.Graveyard), discards.Count(discard => discard.Player == you));
+            library.Count(card => card.Zone == ZoneType.Graveyard), discards.Count(discard => discard.Player == you),
+            DamagedCreatureExiled: damagedCreature?.Zone == ZoneType.Exile);
     }
 
     private static Permanent? StockOtherBearer(TestGame game, Player you, Player foe, string quote)

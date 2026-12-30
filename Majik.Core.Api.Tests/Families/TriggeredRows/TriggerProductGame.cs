@@ -35,6 +35,8 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <summary>Whether an initial "it" in an instruction names the source of this event.</summary>
     internal virtual bool ItNamesSource => false;
 
+    internal virtual bool ItNamesSourceFor(string head) => ItNamesSource;
+
     /// <summary>Whether the event names a player for an instruction that says "that player".</summary>
     internal virtual bool NamesPlayer(string head) => false;
 
@@ -89,6 +91,9 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
 
     /// <summary>Whether the words name the source's host, so they are played after <see cref="TriggerEventGame.HostedHeads"/>.</summary>
     internal virtual bool Hosted(string words) => false;
+
+    internal virtual IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        Hosted(words) ? at.HostedHeads : at.Heads;
 
     /// <summary>Why these words cannot be played after this head, independent of the runtime product.</summary>
     internal virtual string? Excludes(TriggerEventGame at, string head, string words) => null;
@@ -168,7 +173,7 @@ internal static class TriggerProductGame
         foreach (var at in TriggerEventGame.All)
         foreach (var then in TriggerInstructionGame.All)
         foreach (var words in then.Words)
-        foreach (var head in then.Hosted(words) ? at.HostedHeads : at.Heads)
+        foreach (var head in then.HeadsFor(at, words))
             yield return (at, then, head, words);
     }
 

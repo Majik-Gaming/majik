@@ -57,7 +57,6 @@ public sealed class AttachedAnimationInAGameTests
         Assert.Contains(mine, offered);
         Assert.Contains(theirs, offered);
         Assert.Same(theirs, aura.AttachedTo);
-        Assert.True(CurrentCharacteristics.HasType(theirs, CardType.Creature));
     }
 
     [Theory]

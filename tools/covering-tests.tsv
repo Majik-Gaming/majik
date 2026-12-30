@@ -978,7 +978,6 @@ Majik.Core/CardData/NamedCardFactory.cs	Majik.Server.Tests	class	Decks.RealDeckL
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.BloodMoonTests	0.1	#6287: one ability per basic type before and after a type change
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Tests	class	CardData.BloodMoonTests	0.1	#6287: typed duals acquire exactly one ability per subtype
 Majik.Core/Effects/CopyEffects.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
-Majik.Core/Effects/CopyEffects.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/CopyEffects.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: the source qualifies on effective stats and the copy gets legal copiable values
 Majik.Core/Effects/EntersAsCopy.cs	Majik.Core.Api.Tests	class	EntersAsCopyInAGameTests	-	#5222: ordinary candidates, choices and entry-copy termination
 Majik.Core/Effects/EntersAsCopy*.cs	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	-	#5222: qualified choices and copied replacements in a real game and fork
@@ -994,9 +993,7 @@ Majik.Core/Definitions/Frames/*EntryCopyDef.cs	Majik.Core.Tests	class	Definition
 Majik.Core/Definitions/Frames/*EntryCopyDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	0.046	#6669: each entry copy frame has one record equality example
 Majik.Core/Definitions/Frames/*EntryCopyDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	4	#6669: the named card builds with its entry copy replacement
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
-Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
-Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied triggers and cast modifiers use the current face
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied and independently granted ability identity
 Majik.Core/Effects/CopyGifts.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	CR 607.5 and 707.6: copied entry choices and copy overlays
@@ -1005,7 +1002,6 @@ Majik.Core/Definitions/Frames/LinkedAnchorTriggersDef.cs	Majik.Core.Api.Tests	cl
 Majik.Core/Cards/ObjectState.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	CR 400.7: classify each object-state field across zone changes and simulation copies
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	CR 614.12c: grouped anchor ownership and generated definitions
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
-Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
 Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
