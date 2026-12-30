@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -74,6 +75,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             var you = game.Alice;
             if (groupFirst) game.Place(you, group);
             var target = Put(game, name, group);
+            CountedSizeGame.BalanceLifePenalty(card, target);
             CurrentCharacteristics.IsCreature(target).Should().BeFalse();
             // CR 205.3m, 702.73a. A kindred artifact with changeling already has all creature types.
             var types = CurrentCharacteristics.Subtypes(target).ToArray();

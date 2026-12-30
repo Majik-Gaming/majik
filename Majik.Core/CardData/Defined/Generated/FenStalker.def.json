@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FenStalker", "name": "Fen Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Nightstalker"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "YouControlOne",
+        "matching": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "Not", "a": "IsTappedNow"}
+        ]}
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Fear"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

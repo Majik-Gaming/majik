@@ -17,6 +17,8 @@ public sealed class StaticCountBonusFamilyWriterTests
 
     [Theory]
     [InlineData(Equipment, "Equipped creature gets +1/+1 for each artifact you control.", "equipped +1/+1; artifact you control")]
+    [InlineData(Equipment, "Equipped creature gets +1/+1 for each color among permanents you control.", "equipped +1/+1; color among permanents you control")]
+    [InlineData("Enchantment", "All creatures get -X/-0, where X is the number of cards in your hand.", "of:all_creatures -X/-0; cards in your hand")]
     [InlineData(Equipment, "Equipped creature gets +1/+1 for each artifact and/or enchantment you control.", "equipped +1/+1; artifact and/or enchantment you control")]
     [InlineData(Equipment, "Equipped creature gets +X/+1, where X is the number of artifacts you control.", "equipped +X/+1; artifacts you control")]
     [InlineData(Equipment, "Equipped creature gets +1/+0 for each Gate you control and has vigilance and menace.", "equipped +1/+0 vigilance|menace; Gate you control")]
@@ -43,7 +45,6 @@ public sealed class StaticCountBonusFamilyWriterTests
     [InlineData("Enchantment", "Creatures you control get +1/+1 for each other creature you control.")]
     // Counts no reader reads, or a shape with no game.
     [InlineData(Equipment, "Equipped creature gets +1/+1 for each charge counter on this Equipment.")]
-    [InlineData(Equipment, "Equipped creature gets +1/+1 for each color among permanents you control.")]
     [InlineData(Equipment, "Equipped creature gets +0/+0 for each artifact you control.")]
     [InlineData(Equipment, "Equipped creature gets +1/+1 for each artifact you control until end of turn.")]
     [InlineData(Equipment, "Equipped creature gets +1/+1 for each artifact you control and can't be blocked.")]

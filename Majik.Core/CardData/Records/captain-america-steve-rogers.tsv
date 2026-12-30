@@ -1,0 +1,5 @@
+card	line	proved by	text
+Captain America, Steve Rogers	hash	3e39ad6df39a2668	
+Captain America, Steve Rogers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Soldier Hero 4/4
+Captain America, Steve Rogers	1	family:combat-keyword(lifelink)	Lifelink
+Captain America, Steve Rogers	2	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on another target creature you control. That creature gains indestructible until end of turn.)	Whenever Captain America attacks, put a +1/+1 counter on another target creature you control. That creature gains indestructible until end of turn.

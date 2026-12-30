@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Avenger	hash	092cceb9858f24dd	
+Gaea's Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Treefolk 1+*/1+*
+Gaea's Avenger	1	family:counted-size(each 1 plus the number of artifacts your opponents control)	Gaea's Avenger's power and toughness are each equal to 1 plus the number of artifacts your opponents control.

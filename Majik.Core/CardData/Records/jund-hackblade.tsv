@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jund Hackblade	hash	621ff923fc73fdba	
+Jund Hackblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/G}{R} Creature — Goblin Berserker 2/1
+Jund Hackblade	1	family:conditional-self-static(first;+1/+1;haste;you control another multicolored permanent;)	As long as you control another multicolored permanent, this creature gets +1/+1 and has haste.

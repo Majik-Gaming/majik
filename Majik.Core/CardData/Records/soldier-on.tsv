@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soldier On	hash	4af5abd792711bae	
+Soldier On	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Soldier On	1	family:ordered-steps-spell(put two +1/+1 counters on target creature. Untap it)	Put two +1/+1 counters on target creature. Untap it.

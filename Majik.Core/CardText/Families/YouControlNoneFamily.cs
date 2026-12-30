@@ -9,6 +9,9 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class YouControlNoneFamily : INodeFamily<ConditionDef.YouControlNone>
 {
+    private const string No = "You control no ";
+    private const string Untapped = "an untapped ";
+
     [GeneratedRegex(@"^You control no other (?<noun>[A-Za-z]+)s$")]
     private static partial Regex Printed();
 
@@ -29,9 +32,14 @@ public sealed partial class YouControlNoneFamily : INodeFamily<ConditionDef.YouC
     {
         if (Printed().Match(phrase.Text) is not { Success: true } m)
         {
-            const string none = "You control no ";
-            return phrase.Text.StartsWith(none, StringComparison.Ordinal)
-                && AffectedGroupFamily.ReadSweepGroup("all " + phrase.Text[none.Length..]) is { Filter: ZoneSelector zone, ManaValue: null }
+            if (!phrase.Text.StartsWith(No, StringComparison.Ordinal)) return null;
+            var plural = phrase.Text[No.Length..];
+            if (plural.StartsWith("untapped ", StringComparison.Ordinal) && plural.EndsWith('s'))
+            {
+                var singular = plural.EndsWith(" Plains", StringComparison.Ordinal) ? plural : plural[..^1];
+                if (PermanentNounFamily.ReadWords("an " + singular) is { } untapped) return new(untapped);
+            }
+            return AffectedGroupFamily.ReadSweepGroup("all " + plural) is { Filter: ZoneSelector zone, ManaValue: null }
                 && Effects.LiveDefinition.NeedsNoSource(zone.Filter) ? new(zone.Filter) : null;
         }
         return grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"another {m.Groups["noun"].Value}" }) is { } filter
@@ -41,10 +49,12 @@ public sealed partial class YouControlNoneFamily : INodeFamily<ConditionDef.YouC
 
     public string Render(ConditionDef.YouControlNone node, IRenderer renderer)
     {
+        if (PermanentNounFamily.Print(node.Filter) is { } singular && singular.StartsWith(Untapped, StringComparison.Ordinal))
+            return No + singular["an ".Length..] + (singular.EndsWith(" Plains", StringComparison.Ordinal) ? "" : "s");
         if (Effects.LiveDefinition.NeedsNoSource(node.Filter)
             && AffectedGroupFamily.PrintSweepGroup(new Affected.Each(Selector.Permanents(node.Filter))) is { } all
             && all.StartsWith("all ", StringComparison.Ordinal))
-            return "You control no " + all[4..];
+            return No + all[4..];
         var another = renderer.Render(NodeKind.Filter, node.Filter);
         return $"You control no other {another["another ".Length..]}s";
     }

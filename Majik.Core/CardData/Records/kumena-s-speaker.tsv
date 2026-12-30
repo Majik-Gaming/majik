@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kumena's Speaker	hash	2995236b68d6e871	
+Kumena's Speaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Merfolk Shaman 1/1
+Kumena's Speaker	1	family:conditional-self-static(last;+1/+1;;you control another Merfolk or an Island;)	This creature gets +1/+1 as long as you control another Merfolk or an Island.

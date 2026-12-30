@@ -1,0 +1,7 @@
+card	line	proved by	text
+Summoning Materia	hash	3195e360cc263664	
+Summoning Materia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Artifact — Equipment
+Summoning Materia	1	family:library-top-look(private)	You may look at the top card of your library any time.
+Summoning Materia	2	family:standing-zone-play(attached)	As long as this Equipment is attached to a creature, you may cast creature spells from the top of your library.
+Summoning Materia	3	family:quoted-mana-grant(Equipped creature gets +2/+2 and has vigilance and;{T}: Add {G}.)	Equipped creature gets +2/+2 and has vigilance and "{T}: Add {G}."
+Summoning Materia	4	family:equip({2})	Equip {2}

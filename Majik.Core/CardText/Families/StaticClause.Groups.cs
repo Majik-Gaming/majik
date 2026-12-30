@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
 using Majik.Core.Layers;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -68,14 +69,23 @@ internal static partial class StaticClause
         if (MatchGroupBonus(body) is not { Success: true } match || ReadGroupParts(match) is not { } parts) return null;
         var (size, keywords) = parts;
         var subject = match.Groups["subject"].Value;
-        var each = subject.StartsWith("Each ", StringComparison.OrdinalIgnoreCase);
+        var witness = subject == "that creature" && guard is { Placement: Placement.First };
+        var each = witness || subject.StartsWith("Each ", StringComparison.OrdinalIgnoreCase);
         var noun = each ? subject[5..] : subject;
-        if (AffectedGroupFamily.ReadLiveDeclarationGroup(noun, each) is not { } filter) return null;
+        var filter = witness ? ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl
+            : AffectedGroupFamily.ReadLiveDeclarationGroup(noun, each);
+        if (filter is null) return null;
 
         if (!StaticBonusFamily.GroupTerms.Reads(filter, !keywords.IsEmpty)) return null;
 
         ObjectFilter? condition = null;
-        if (guard is { } when)
+        if (witness)
+        {
+            if (ReadCondition(guard!.Value.Words, null) is not ConditionDef.YouControlExactlyOne
+                { Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } one) return null;
+            condition = one.AsFilter();
+        }
+        else if (guard is { } when)
         {
             if (when.Placement == Placement.Last && each && RecipientStatus(when.Words) is { } status)
                 filter &= status;

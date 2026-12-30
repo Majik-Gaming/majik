@@ -111,6 +111,9 @@ internal static class TurnChangeRows
 internal record TurnChange(Affected Who, int Power, int Toughness, ImmutableArray<string> Keywords)
 {
     internal QuantityDef? Amount => this is CountedTurnChange counted ? counted.Count : null;
+
+    /// <summary>Whether the instruction also taps (true) or untaps (false) the permanent; null when it does neither.</summary>
+    internal bool? LeavesTapped { get; init; }
 }
 
 internal sealed record CountedTurnChange(Affected Who, int Power, int Toughness, ImmutableArray<string> Keywords,

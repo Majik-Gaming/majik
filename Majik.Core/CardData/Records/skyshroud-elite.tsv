@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyshroud Elite	hash	45eef3e39c97b28b	
+Skyshroud Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf 1/1
+Skyshroud Elite	1	family:conditional-self-static(last;+1/+2;;an opponent controls a nonbasic land;)	This creature gets +1/+2 as long as an opponent controls a nonbasic land.

@@ -115,7 +115,10 @@ public class KindredCardTypeTests
         var tarfire = NamedCardFactory.Create("Tarfire", alice);
 
         Majik.Core.Rules.CardTypeCount.Distinct(new[] { tarfire }).Should().Be(2, "Kindred and Instant (CR 205.2a)");
-        NighthawkScavengerFactory.ComputePower(new[] { tarfire }).Should().Be(3, "1 + Kindred and Instant");
+        using var game = new Majik.TestSupport.TestGame();
+        game.Place(game.Bob, "Tarfire", Majik.Core.Zones.ZoneType.Graveyard);
+        var scavenger = (Creature)game.Place(game.Alice, "Nighthawk Scavenger");
+        scavenger.GetEffectivePower().Should().Be(3, "1 + Kindred and Instant");
     }
 
     [Fact]

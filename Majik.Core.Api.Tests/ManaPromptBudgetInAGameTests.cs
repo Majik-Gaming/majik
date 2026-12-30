@@ -3,16 +3,12 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
-using Majik.Core.Definitions;
-using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
-using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -115,7 +111,7 @@ public sealed class ManaPromptBudgetInAGameTests
     {
         var table = LiveTable.Create(new Seat(Battlefield: HardBoard), new Seat(), new Seat(), new Seat());
         using var facade = table.Facade;
-        BindFixture(table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), facade.ContinuousEffects);
+        BindAltar(table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>());
         var spell = new Artifact("Nine red payment", NineRed);
         table.StartInHand(table.Alice, spell);
         var named = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
@@ -189,17 +185,14 @@ public sealed class ManaPromptBudgetInAGameTests
     {
         foreach (var name in board)
             ((Permanent)game.Enter(game.Alice, name)).ClearSummoningSickness();
-        if (board.Contains("Cryptolith Rite")) BindFixture(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), game.Services.Effects);
+        BindAltar(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>());
         game.SetTurn(game.Alice);
     }
 
-    private static void BindFixture(IEnumerable<Permanent> board, ContinuousEffectsService effects)
+    private static void BindAltar(IEnumerable<Permanent> board)
     {
-        // CR 605.1a. The two unbound cards are given their typed mana lines for this fixture.
-        var rite = board.Single(card => card.Name == "Cryptolith Rite");
-        new StaticTapManaGrant(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl,
-            new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"))).Materialize(new FrameBuildContext(rite, 0, effects));
-        var altar = board.Single(card => card.Name == "Ashnod's Altar");
+        // CR 605.1a. Ashnod's Altar still needs its mana ability supplied by the test.
+        if (board.SingleOrDefault(card => card.Name == "Ashnod's Altar") is not { } altar) return;
         var sacrifice = SacrificeFilteredCost.ACreature(altar);
         altar.AddAbility(new ManaAbility(altar, altar.Controller!, ManaCost.Parse("{C}{C}"),
             canActivateCheck: ManaRead.Cost(static () => true), additionalCostPayer: ManaAbilityCosts.Pays(sacrifice),

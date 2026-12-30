@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battle Brawler	hash	7cbeab772f5eaf86	
+Battle Brawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Orc Warrior 2/2
+Battle Brawler	1	family:conditional-self-static(first;+1/+0;first strike;you control a red or white permanent;)	As long as you control a red or white permanent, this creature gets +1/+0 and has first strike.

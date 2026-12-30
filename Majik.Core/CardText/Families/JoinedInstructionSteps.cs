@@ -10,6 +10,8 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal static readonly JoinedInstructionSteps Activation = new(InstructionHost.Activation);
     internal static readonly JoinedInstructionSteps Trigger = new(InstructionHost.Trigger);
     internal static readonly JoinedInstructionSteps Spell = new(InstructionHost.Spell);
+    public bool ReadsEarlierTargets => true;
+
     private readonly InstructionHost _host = host;
     private readonly bool _trigger = host == InstructionHost.Trigger;
 
@@ -33,7 +35,8 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     /// joiner. It allocates nothing; most lines with a comma or an "and" end here.</summary>
     internal static bool MayJoin(ReadOnlySpan<char> words)
     {
-        if (!Opens(words)) return false;
+        var permanent = OrderedSteps.HasPermanentRider(words);
+        if (!Opens(words) && !(permanent && OpensPermanent(words))) return false;
         var joined = false;
         while (NextJoin(words, out var length) is var at and >= 0)
         {
@@ -41,7 +44,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
             words = words[(at + length)..];
             if (words.StartsWith("and ", StringComparison.Ordinal)) words = words[4..];
             if (words.StartsWith("then ", StringComparison.OrdinalIgnoreCase)) words = words[5..];
-            if (Opens(words)) joined = true;
+            if (Opens(words) || permanent && OpensPermanent(words)) joined = true;
             else if (sentence) return false;
         }
         return joined;
@@ -58,6 +61,13 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         length = 0;
         return -1;
     }
+
+    private static bool OpensPermanent(ReadOnlySpan<char> words) =>
+        words.StartsWith("it ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("that creature ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("tap ", StringComparison.OrdinalIgnoreCase)
+        || words.StartsWith("untap ", StringComparison.OrdinalIgnoreCase)
+        || words.Contains(" gets ", StringComparison.Ordinal) || words.Contains(" gains ", StringComparison.Ordinal);
 
     private static bool Opens(ReadOnlySpan<char> words)
     {
@@ -115,6 +125,10 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal bool Fits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets, TriggerOffer offers)
     {
         if (joined.Steps.Count is < 2 or > 3 || targets.Count > 1 || targets is [{ Max: not 1 }]) return false;
+        if (OrderedSteps.HasPermanentRider(joined))
+            return OrderedSteps.PermanentLayoutFits(joined, targets, step => Joins(step, targets))
+                && (offers.HasFlag(TriggerOffer.SourcePermanent)
+                    || !joined.Steps.Any(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject));
         var addressed = false;
         var saidSource = false;
         foreach (var step in joined.Steps)

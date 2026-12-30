@@ -1,0 +1,4 @@
+card	line	proved by	text
+Manaweft Sliver	hash	cb668db069f70950	
+Manaweft Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Sliver 1/1
+Manaweft Sliver	1	family:quoted-mana-grant(Sliver creatures you control have;{T}: Add one mana of any color.)	Sliver creatures you control have "{T}: Add one mana of any color."

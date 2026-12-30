@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scourge of Geier Reach	hash	05aadc021333d9c5	
+Scourge of Geier Reach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental 3/3
+Scourge of Geier Reach	1	family:self-count-bonus(+1/+1 creature your opponents control)	This creature gets +1/+1 for each creature your opponents control.

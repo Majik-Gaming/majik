@@ -18,13 +18,15 @@ internal interface IStepReader
     /// <summary>Whether <paramref name="step"/>, with the targets declared up to and including its own, may be a step.</summary>
     bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets);
 
-    /// <summary>Whether a later step may be about an earlier step's target: "it", "that creature" or a bare verb
-    /// (CR 608.2c). A spell's steps only; other frames have their own words for it.</summary>
+    /// <summary>Whether a permanent rider may use an earlier step's subject (CR 608.2c).</summary>
     bool ReadsEarlierTargets => false;
+
+    /// <summary>Whether a bare verb may keep the earlier step's target player.</summary>
+    bool ReadsEarlierPlayers => false;
 
     /// <summary>A change that lasts until end of turn, asked for words about an earlier target. Asked alone, not through
     /// every instruction of <see cref="Read"/>, which would cost the pool scan too much.</summary>
-    EffectDef? ReadChange(Phrase words, IGrammar grammar) => null;
+    EffectDef? ReadChange(Phrase words, IGrammar grammar) => TurnChangeRows.Read(words, grammar);
 }
 
 /// <summary>Steps read by the grammar's effect families, the ones <paramref name="joins"/> says.</summary>

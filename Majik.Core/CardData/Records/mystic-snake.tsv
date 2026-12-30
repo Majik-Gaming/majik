@@ -1,5 +1,5 @@
 card	line	proved by	text
 Mystic Snake	hash	32ee83971001ed16	
-Mystic Snake	0	-	{1}{G}{U}{U} Creature — Snake 2/2
+Mystic Snake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U}{U} Creature — Snake 2/2
 Mystic Snake	1	family:flash(this)	Flash
-Mystic Snake	2	-	When this creature enters, counter target spell.
+Mystic Snake	2	family:triggered(watched-event;When ~ enters^ counter target spell.)	When this creature enters, counter target spell.

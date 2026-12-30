@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "OvergrownBattlement", "name": "Overgrown Battlement",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TapManaDef", "outputs": [],
+        "counted": {
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou",
+              {"$type": "WithKeyword", "keyword": "defender"}
+            ]}
+          }}},
+          "type": "Green"
+        }
+      }
+    ]
+  }]}
+}

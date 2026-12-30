@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teferi's Care	hash	888d750656cfbc50	
+Teferi's Care	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Teferi's Care	1	family:targeted-removal-activation(destroy;{W}%2C Sacrifice an enchantment: Destroy target enchantment.)	{W}, Sacrifice an enchantment: Destroy target enchantment.
+Teferi's Care	2	family:simple-activation(counter;{3}{U}{U}: Counter target enchantment spell.)	{3}{U}{U}: Counter target enchantment spell.

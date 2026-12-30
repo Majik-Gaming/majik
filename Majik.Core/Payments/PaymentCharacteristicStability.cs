@@ -325,6 +325,8 @@ internal static class PaymentCharacteristicStability
             Quantity.DistinctOf distinct => SelectorVaries(distinct.Selector, anchor, you),
             Quantity.GreatestPowerOf greatest => SelectorVaries(greatest.Selector, anchor, you),
             Quantity.GreatestManaValueOf greatest => SelectorVaries(greatest.Selector, anchor, you),
+            Quantity.TotalManaValueOf total => SelectorVaries(total.Selector, anchor, you),
+            Quantity.AtLeastZero(var inner) => QuantityVaries(inner, anchor, you),
             Quantity.Negated(var operand) => QuantityVaries(operand, anchor, you),
             Quantity.Product(var each, _) => QuantityVaries(each, anchor, you),
             Quantity.BasicLandTypesOf types => SelectorVaries(types.Selector, anchor, you),

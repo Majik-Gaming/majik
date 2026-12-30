@@ -21,6 +21,7 @@ using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -299,12 +300,12 @@ public sealed partial class CharacteristicsInAGameTests
             t.YesNoAnswer = false;
 
         CardSnapshotDto? asEntered = null;
-        (int You, int Opponent) handsOnEntry = default;
+        CastBoard boardOnEntry = default;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
             if (!ReferenceEquals(move.Card, card) || move.ToZone != ZoneType.Battlefield) return;
             asEntered = Snapshot(t, card);
-            handsOnEntry = HandSizes(t);
+            boardOnEntry = Board(t);
         });
 
         GameCommand? Alice(PromptDto p)
@@ -336,12 +337,12 @@ public sealed partial class CharacteristicsInAGameTests
             .GetByName(printed.Name)!.OracleText ?? ""))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, handsOnEntry));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
         }
         else if (sacrificesOnDecline)
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before the sacrifice");
-            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, handsOnEntry));
+            Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
             card.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} is sacrificed after declining its entry price (CR 701.21a)");
         }
         else if (mayCopy && printed.Toughness == 0)
@@ -366,7 +367,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (card is Permanent { IsPhasedOut: true })
             {
                 asEntered.Should().NotBeNull($"{printed.Name} entered before phasing out");
-                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, handsOnEntry));
+                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
                 return;
             }
 
@@ -378,7 +379,7 @@ public sealed partial class CharacteristicsInAGameTests
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
             var snapshot = Snapshot(t, card);
             Matches(snapshot, printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped, HandSizes(t), entryTriggersResolved: true));
+                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed, snapshot.Tapped, Board(t), entryTriggersResolved: true));
         }
         else
         {
@@ -832,7 +833,8 @@ public sealed partial class CharacteristicsInAGameTests
         var combat = NeedsCombatTarget(printed);
         // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
         // for with them, so no extra land changes what its price can be paid with.
-        var counted = GraveyardForCountedSize(printed.Name);
+        var counted = text.Contains("the number of other creature cards in your graveyard", StringComparison.Ordinal)
+            ? new[] { "Grizzly Bears" } : GraveyardForCountedSize(printed.Name);
         if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
@@ -884,7 +886,9 @@ public sealed partial class CharacteristicsInAGameTests
         string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
-        var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" } : [];
+        var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" }
+            : text.Contains("the total mana value of other creatures you control", StringComparison.Ordinal)
+                ? new[] { "Grizzly Bears" } : [];
         // CR 704.5f. Sturmgeist, Soramaro, Maro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
                 or "Tishana, Voice of Thunder" or "Masumaro, First to Live" or "Maro"
@@ -903,6 +907,8 @@ public sealed partial class CharacteristicsInAGameTests
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
             new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+        // CR 704.5f. A creature with a life-total penalty needs to enter while the caster's life is low enough.
+        if (text.Contains(" gets -X/-X, where X is your life total", StringComparison.Ordinal)) t.Alice.SetLifeTotal(9);
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)
@@ -1039,7 +1045,11 @@ public sealed partial class CharacteristicsInAGameTests
             }
         }
 
-        return LegacySpellTarget(text) is { } legacy
+        // An activated counter on a permanent does not need a stack target to cast the permanent itself (CR 601.2c).
+        var castText = printed.IsPermanent
+            ? string.Join('\n', text.Split('\n').Where(line => !line.Contains(": ", StringComparison.Ordinal)))
+            : text;
+        return LegacySpellTarget(castText) is { } legacy
             ? new SpellAnswer(legacy.Name, legacy.Lands, counterDestination)
             : null;
     }
@@ -1055,7 +1065,7 @@ public sealed partial class CharacteristicsInAGameTests
         if (face is { HasFlash: true })
             foreach (var trigger in face.Abilities.OfType<TriggeredAbilityDef>())
                 if (trigger is { When: TriggerDef.EntersSelf, Targets: [var onEntry] }
-                    && (trigger.Effect is EffectDef.CounterThenCast
+                    && (trigger.Effect is EffectDef.CounterThenCast or EffectDef.CounterSpell
                         || trigger.Effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)))
                     return (onEntry, trigger.Effect);
         return null;
@@ -1243,10 +1253,16 @@ public sealed partial class CharacteristicsInAGameTests
     // ── printed vs observed ─────────────────────────────────────────────
 
     // CR 611.3a and 613.4c: a static bonus affects its own source when the source is in the printed group.
-    private static (int You, int Opponent) HandSizes(LiveTable table) =>
-        (table.Alice.Zones.Hand.Count, table.Bob.Zones.Hand.Count);
+    private readonly record struct CastBoard((int You, int Opponent) Hands, bool HasUntappedLand, bool OpponentHasWhiteOrBlueCreature);
 
-    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool tapped, (int You, int Opponent) hands,
+    private static CastBoard Board(LiveTable table) => new(
+        (table.Alice.Zones.Hand.Count, table.Bob.Zones.Hand.Count),
+        table.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Any(card => card.IsPresentOnBattlefield && !card.IsTapped
+            && table.Facade.ContinuousEffects.EffectiveTypes(card).Contains(CardType.Land)),
+        table.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Any(card => card.IsPresentOnBattlefield
+            && card.IsEffectivelyCreature() && card.GetEffectiveColors().Any(color => color is ManaColor.White or ManaColor.Blue)));
+
+    private static (int Power, int Toughness) OwnStaticBonus(Printed printed, bool tapped, CastBoard board,
         bool entryTriggersResolved = false)
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
@@ -1261,7 +1277,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (conditional.Read(row, line.Text) is { } conditionalReading
                 && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
                 && StaticClause.ReadCondition(parts.Condition, row) is { } condition
-                && (HoldsOnCastingTurn(condition, tapped, hands)
+                && (HoldsOnCastingTurn(parts.Condition, condition, tapped, board)
                     || investigated && condition.AsFilter() is ObjectFilter.YouControlOne { Matching: ObjectFilter.IsAToken }))
             {
                 power += bonus.Power;
@@ -1270,7 +1286,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (family.Read(row, line.Text) is not { } reading || family.Define(reading) is not { } defined) continue;
             IEnumerable<AbilityDef> abilities = defined;
             if (abilities.Single() is AbilityDef.Static { Effect: { Affects: ZoneSelector group } effect }
-                && Holds(group.Filter, printed, hands)
+                && Holds(group.Filter, printed, board.Hands)
                 && effect.Parts.OfType<LayerPart.PtModify>().SingleOrDefault() is
                     { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
             {
@@ -1282,13 +1298,18 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     // The cast fixture reads the creature on its controller's turn outside combat, with an empty graveyard.
-    private static bool HoldsOnCastingTurn(ConditionDef? condition, bool tapped, (int You, int Opponent) hands) => condition switch
+    private static bool HoldsOnCastingTurn(string words, ConditionDef condition, bool tapped, CastBoard board) => words switch
     {
-        ConditionDef.YourTurn or ConditionDef.StaticStatus { Status: StaticStatusKind.NeitherAttackingNorBlocking }
-            or ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.None } => true,
-        ConditionDef.SourceTapState state => state.Tapped == tapped,
-        ConditionDef.PlayerCount count => HoldsForHands(count, hands),
-        _ => false,
+        "you control no untapped lands" => !board.HasUntappedLand,
+        "no opponent controls a white or blue creature" => !board.OpponentHasWhiteOrBlueCreature,
+        _ => condition switch
+        {
+            ConditionDef.YourTurn or ConditionDef.StaticStatus { Status: StaticStatusKind.NeitherAttackingNorBlocking }
+                or ConditionDef.GraveyardCount { Comparison: ConditionDef.CountComparison.None } => true,
+            ConditionDef.SourceTapState state => state.Tapped == tapped,
+            ConditionDef.PlayerCount count => HoldsForHands(count, board.Hands),
+            _ => false,
+        },
     };
 
     // Whether the card as printed, alone and on its caster's side, is in a group.

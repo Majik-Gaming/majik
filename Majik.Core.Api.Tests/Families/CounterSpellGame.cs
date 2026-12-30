@@ -19,7 +19,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
 {
     // One card of each kind. Those of the first list need sorcery timing: Arrange gives each of them flash (CR 702.8a).
     private static readonly (string Name, string Mana)[] SorcerySpeed =
-        [("Grizzly Bears", "1G"), ("Mind Stone", "2"), ("Glorious Anthem", "1WW"), ("Chaplain's Blessing", "W"), ("Craw Wurm", "4GG")];
+        [("Grizzly Bears", "1G"), ("Mind Stone", "2"), ("Glorious Anthem", "1WW"), ("Chaplain's Blessing", "W"), ("Craw Wurm", "4GG"), ("Walking Corpse", "1B")];
 
     private static readonly (string Name, string Mana)[] Instants = [("Shock", "R"), ("Aetherize", "3U"), ("Lightning Helix", "RW")];
 
@@ -32,11 +32,14 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         "counter target Spirit or Arcane spell",
     ];
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        ArrangeCounter(game, casters[0], foe, words);
+
+    internal static Board ArrangeCounter(TestGame game, Player caster, Player foe, string words)
     {
         var noun = words["counter target ".Length..].Split('.', 2)[0].Split(" unless ", 2)[0];
         var exiles = words.Contains("exile it instead", StringComparison.Ordinal);
-        if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, casters[0], foe, noun);
+        if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, caster, foe, noun);
         var first = SorcerySpeed.FirstOrDefault(card => Is(card.Name, noun), SorcerySpeed[0]);
         game.SetTurn(foe);
         // Every kind is on the stack together, so that a spell the words don't name is there to be left out.
@@ -45,7 +48,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         {
             var card = game.Place(foe, name, ZoneType.Hand);
             if (!Instants.Contains((name, mana))) card.AddAbility(new KeywordAbility("Flash", card, foe));
-            object[] targets = name is "Shock" or "Lightning Helix" ? [casters[0]] : [];
+            object[] targets = name is "Shock" or "Lightning Helix" ? [caster] : [];
             spells.Add(CannotBeCounteredGames.Cast(game, foe, card, mana, targets).GetAwaiter().GetResult());
         }
 
@@ -164,7 +167,8 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         if (color.Count > 0) return color.Any(colors.Contains);
         // "blue instant": a colour and a type, both.
         if (named.FirstOrDefault(c => kind.StartsWith(c.Item1 + " ", StringComparison.Ordinal)) is { Item1: { } first } one)
-            return colors.Contains(one.Item2) && card.TypeLine.Contains(kind[(first.Length + 1)..], StringComparison.OrdinalIgnoreCase);
+            return colors.Contains(one.Item2) && kind[(first.Length + 1)..].Split(" or ", StringSplitOptions.None)
+                .Any(type => card.TypeLine.Contains(type, StringComparison.OrdinalIgnoreCase));
         return words.Any(word => card.TypeLine.Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 }

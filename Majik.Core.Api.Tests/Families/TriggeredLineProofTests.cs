@@ -786,6 +786,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 && program.Frame != selected);
             return;
         }
+        // A legacy source can fire a different target prompt as a result of the tap. The claimed line
+        // keeps its own target specification, and this game measures it without the separate trigger (CR 603.2).
+        if (printed is not null && TriggeredLineFamily.FrameOn(printed, line.Reading) is
+            { Effect: EffectDef.Instructions joined, Targets: [var target] } && OrderedSteps.HasPermanentRider(joined))
+        {
+            game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
+                { Source: ICard source, TargetRequests: [var request] } && source.Name == line.Card
+                && request.Description != target.Description);
+        }
         var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
         if (siblings.Length > 0)
             game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility

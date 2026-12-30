@@ -447,12 +447,9 @@ public sealed class ConditionalSelfStaticInAGameTests
     [InlineData("This creature gets +2/+2 as long as you have exactly seven cards in your graveyard.")]
     [InlineData("As long as its power is 4 or greater, this creature has flying.")]
     [InlineData("As long as you control a creature with flying, this creature gets +2/+2.")]
-    [InlineData("As long as you control a snow land, this creature has trample.")]
     [InlineData("As long as you control your commander, this creature has \"Whenever nothing reads this, draw.\"")]
     [InlineData("As long as you control your commander, this creature gets +2/+2 and has \"Whenever this creature attacks, draw a card.\""
         + " and \"Whenever this creature blocks, draw a card.\"")]
-    [InlineData("As long as you control a legendary creature, this creature has trample.")]
-    [InlineData("As long as you control another legendary creature, this creature has trample.")]
     [InlineData("Max speed — This creature gets +2/+2 as long as it's enchanted.")]
     [InlineData("Boast — This creature gets +2/+2 as long as it's enchanted.")]
     [InlineData("I — This creature gets +2/+2 as long as it's enchanted.")]
@@ -468,6 +465,9 @@ public sealed class ConditionalSelfStaticInAGameTests
     [InlineData("Fixture Lieutenant gets +1/+0 and has flying and haste as long as you control an artifact.",
         "last;+1/+0;flying|haste;you control an artifact;")]
     [InlineData("This creature has flying as long as you control your commander.", "last;;flying;you control your commander;")]
+    [InlineData("As long as you control a snow land, this creature has trample.", "first;;trample;you control a snow land;")]
+    [InlineData("As long as you control a legendary creature, this creature has trample.", "first;;trample;you control a legendary creature;")]
+    [InlineData("As long as you control another legendary creature, this creature has trample.", "first;;trample;you control another legendary creature;")]
     public void ALineItReadsPrintsBackAndIsCited(string text, string parameters)
     {
         var row = new CardEntity { Name = "Fixture Lieutenant", TypeLine = "Creature", OracleText = text };
@@ -475,6 +475,32 @@ public sealed class ConditionalSelfStaticInAGameTests
         reading.Parameters.Should().Be(parameters);
         Family.TryRender(reading).Should().Be(text);
         Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+    }
+
+    [Fact]
+    public void AChangedSupertypeImmediatelyChangesTheBonusOnKondasHatamoto()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Konda's Hatamoto");
+        var samurai = (Permanent)game.Place(game.Alice, "Devoted Retainer");
+
+        StaticBonusProof.Stats(source).Should().Be((1, 2));
+        source.HasEffectiveKeyword("Vigilance").Should().BeFalse();
+
+        using var scope = game.Game.EnterScope();
+        // CR 205.4, 613.1d, 613.1f, 613.4c: the bonus reads the Samurai's current supertype.
+        game.Services.Effects.Register(TypeEffects.AddSupertype(samurai, CardSupertype.Legendary));
+        StaticBonusProof.Stats(source).Should().Be((2, 4));
+        source.HasEffectiveKeyword("Vigilance").Should().BeTrue();
+
+        game.Services.Effects.Register(TypeEffects.RemoveSupertype(samurai, CardSupertype.Legendary));
+        StaticBonusProof.Stats(source).Should().Be((1, 2));
+        source.HasEffectiveKeyword("Vigilance").Should().BeFalse();
+
+        // The source answers its own question. The harness fails the test on a layer pass that enters itself.
+        game.Services.Effects.Register(TypeEffects.AddSupertype(source, CardSupertype.Legendary));
+        StaticBonusProof.Stats(source).Should().Be((2, 4));
+        source.HasEffectiveKeyword("Vigilance").Should().BeTrue();
     }
 
     [Fact]

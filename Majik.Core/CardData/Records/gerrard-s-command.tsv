@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gerrard's Command	hash	ade07880bac15171	
+Gerrard's Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Instant
+Gerrard's Command	1	family:ordered-steps-spell(untap target creature. It gets +3/+3 until end of turn)	Untap target creature. It gets +3/+3 until end of turn.

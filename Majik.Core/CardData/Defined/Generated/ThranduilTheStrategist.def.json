@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ThranduilTheStrategist", "name": "Thranduil the Strategist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{U}", "types": ["Creature"], "subtypes": ["Elf", "Noble"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Elf"},
+          "ControlledByYou", "NotTheSource"
+        ]},
+        "granted": {"outputs": ["{G}", "{U}"]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Elf"], "keywords": []
+        },
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifeforce	hash	40e8c7b30e47913d	
+Lifeforce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Enchantment
+Lifeforce	1	family:simple-activation(counter;{G}{G}: Counter target black spell.)	{G}{G}: Counter target black spell.

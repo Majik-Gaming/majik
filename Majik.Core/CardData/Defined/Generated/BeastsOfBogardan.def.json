@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BeastsOfBogardan", "name": "Beasts of Bogardan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "AnyOnTheBattlefield", "matching": {
+          "$type": "And",
+          "operands": [
+            "ControlledByAnOpponent",
+            {"$type": "And", "operands": [
+              {"$type": "HasColor", "color": "White"},
+              {"$type": "Not", "a": "IsAToken"}
+            ]}
+          ]
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

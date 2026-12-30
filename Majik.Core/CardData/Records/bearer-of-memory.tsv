@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bearer of Memory	hash	e70120e71f02eb91	
+Bearer of Memory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment Creature — Human Monk 3/2
+Bearer of Memory	1	family:joined-activation(;{5}{G}: Put a +1/+1 counter on target enchantment creature. It gains trample until end of turn.)	{5}{G}: Put a +1/+1 counter on target enchantment creature. It gains trample until end of turn.

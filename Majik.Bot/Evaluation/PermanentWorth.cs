@@ -43,7 +43,8 @@ internal static class PermanentWorth
     public static double Of(ICard card, Player? viewer)
     {
         if (card is not Permanent || card is Land) return 0;
-        if (card is Creature creature && creature.Toughness <= 0) return 0;
+        if (card is Creature { Toughness: <= 0 } && !((card.Controller ?? card.Owner) is { } enters
+            && Majik.Core.Players.Agents.EntrySizePolicy.SizeAsItEnters(card, enters) is { Toughness: > 0 })) return 0;
         if (CopiesAnExiledCard(card)) return 0;
 
         var does = false;

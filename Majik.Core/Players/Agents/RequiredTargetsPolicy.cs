@@ -58,6 +58,12 @@ public static class RequiredTargetsPolicy
     private static bool Worth(EffectDef effect, int slots, Func<int, TargetSpec> spec, int atLeast, TargetChooser chooser,
         GameContext ctx)
     {
+        if (slots == 1 && effect is EffectDef.Instructions bound && InstructionWorth.JudgesBoundTarget(bound))
+        {
+            var target = spec(0);
+            return InstructionWorth.BoundTargetHasValue(bound, ctx, TargetEvaluator.Candidates(target, ctx, chooser),
+                target.Min == 0);
+        }
         if (DoubleCountersPolicy.Worth(effect, spec, chooser, ctx) is { } doubled) return doubled;
         // The exact X and the value of each exchange are judged together by AimedByXPolicy.
         if (effect is EffectDef.TokensForExiledCreatures) return true;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vault Skyward	hash	563489888ada9a13	
+Vault Skyward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Vault Skyward	1	family:ordered-steps-spell(target creature gains flying until end of turn. Untap it)	Target creature gains flying until end of turn. Untap it.

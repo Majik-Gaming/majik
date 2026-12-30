@@ -124,6 +124,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (!line.EndsWith('.') || line.StartsWith("When ", StringComparison.Ordinal)
             || line.StartsWith("Whenever ", StringComparison.Ordinal)
             || line.StartsWith("At the beginning of ", StringComparison.Ordinal)) return null;
+        if (ReadControlPair(line, card) is { } pair) return pair;
         if (ReadAttachmentClause(line, card) is { } attachment) return attachment;
         // The one creature this card is attached to is no group.
         if (line.StartsWith("Equipped creature ", StringComparison.Ordinal) || line.StartsWith("Enchanted creature ", StringComparison.Ordinal))
@@ -180,6 +181,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     protected override string? PrintLine(LineReading reading)
     {
+        if (reading.Parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
+            return ReadControlPairParts(DecodeControlPair(reading.Parameters))?.Printed;
         if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal))
         {
             var line = LiveGroupWords(reading.Parameters);
@@ -215,6 +218,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
+        if (reading.Parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
+            return ReadControlPairParts(DecodeControlPair(reading.Parameters)) is { } pair ? Seq.Of<AbilityDef>(pair.Frame) : null;
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
         if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal)
             && StaticClause.ReadChosenContinuation(LiveGroupWords(reading.Parameters)) is { } continuation)
@@ -266,6 +271,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is GroupBonusWithConditionalKeywordsDef guarded) return WriteGuardedGroup(guarded, cardName);
+        if (ability is StaticBonusPair pair) return WriteControlPair(pair, cardName);
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
         if (fixedAbility.Effect.Affects is ZoneSelector)
             return WriteTurnHexproof(fixedAbility.Effect, cardName) ?? WriteGroup(fixedAbility.Effect, cardName);
@@ -377,6 +383,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a citation's parameters hold, or null when they are not ones this family reads.</summary>
     internal static Parts? Parse(string parameters)
     {
+        if (parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
+            return ReadControlPairParts(DecodeControlPair(parameters))?.Group;
         if (parameters.StartsWith(AttachmentClause, StringComparison.Ordinal)) return ParseAttachmentClause(parameters);
         if (parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal) && ParseLiveGroup(parameters) is { } live)
             return new Parts(Of, live.Size?.Values, live.Keywords, Group: live.Members)

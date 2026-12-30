@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drudge Sentinel	hash	8aebc43090dbce60	
+Drudge Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Skeleton Warrior 2/1
+Drudge Sentinel	1	family:joined-activation(;{3}: Tap this creature. It gains indestructible until end of turn.)	{3}: Tap this creature. It gains indestructible until end of turn.

@@ -2,7 +2,6 @@ using Majik.Core.Tests.Helpers;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -48,11 +47,9 @@ public class NighthawkScavengerTests
 
     // Nighthawk Scavenger counts only the controller's OPPONENTS' graveyards.
     // For Alice's copy, that is Bob's graveyard.
-    private Func<IEnumerable<ICard>> BobGraveyard => () => _bob.Zones.Graveyard.GetCards();
-
     private Creature WireScavenger(Player owner)
     {
-        var c = NighthawkScavengerFactory.Create(owner).InGame(_effects, _alice, _bob);
+        var c = ((Creature)NamedCardFactory.Create("Nighthawk Scavenger", owner)).InGame(_effects, _alice, _bob);
         c.ActiveEffects = _effects;
         return c;
     }
@@ -64,14 +61,14 @@ public class NighthawkScavengerTests
     [Fact]
     public void NighthawkScavenger_Identity()
     {
-        var c = NighthawkScavengerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Nighthawk Scavenger", _alice);
 
         c.Name.Should().Be("Nighthawk Scavenger");
         c.ManaCost.Should().Be("{1}{B}{B}");
         c.HasType(CardType.Creature).Should().BeTrue();
         c.HasSubtype(CardSubtype.Vampire).Should().BeTrue();
         c.HasSubtype(CardSubtype.Rogue).Should().BeTrue();
-        c.BasePower.Should().Be(1);
+        c.CardPowerAndToughness().Should().Be((1, 3));
         c.BaseToughness.Should().Be(3);
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
@@ -80,7 +77,7 @@ public class NighthawkScavengerTests
     [Fact]
     public void NighthawkScavenger_IsBlack()
     {
-        var c = NighthawkScavengerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Nighthawk Scavenger", _alice);
 
         CardColors.GetColors(c).Should().Contain(ManaColor.Black,
             "Nighthawk Scavenger has {B}{B} pips in its mana cost");
@@ -89,7 +86,7 @@ public class NighthawkScavengerTests
     [Fact]
     public void NighthawkScavenger_ManaValueIsThree()
     {
-        var c = NighthawkScavengerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Nighthawk Scavenger", _alice);
 
         // {1}{B}{B} → generic 1 + two coloured pips = mana value 3 (CR 202.3).
         ManaCost.Parse(c.ManaCost).TotalValue.Should().Be(3);
@@ -113,7 +110,7 @@ public class NighthawkScavengerTests
     [Fact]
     public void NighthawkScavenger_HasFlyingDeathtouchLifelink()
     {
-        var c = NighthawkScavengerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Nighthawk Scavenger", _alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Flying", "CR 702.9");
@@ -125,7 +122,7 @@ public class NighthawkScavengerTests
     [Fact]
     public void NighthawkScavenger_NoTriggeredOrActivatedAbilities()
     {
-        var c = NighthawkScavengerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Nighthawk Scavenger", _alice);
 
         c.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
         c.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();

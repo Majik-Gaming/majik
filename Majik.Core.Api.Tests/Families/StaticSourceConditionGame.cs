@@ -26,6 +26,12 @@ internal static class StaticSourceConditionGame
             case ObjectFilter.Not(ObjectFilter.Or(ObjectFilter.IsAttackingNow, ObjectFilter.Blocking)):
                 Attack(game, source);
                 break;
+            case ObjectFilter.Not(ObjectFilter.AnyOnTheBattlefield(
+                ObjectFilter.And(ObjectFilter.ControlledByAnOpponent, _))):
+            case ObjectFilter.Not(ObjectFilter.YouControlOne(ObjectFilter.And(
+                ObjectFilter.HasCardType { Type: Core.Cards.Types.CardType.Land }, ObjectFilter.Not(ObjectFilter.IsTappedNow)))):
+                ConditionArrangement.Deny(game, controller, source, condition);
+                break;
             default:
                 return false;
         }

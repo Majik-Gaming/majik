@@ -76,7 +76,7 @@ internal static partial class LiveDefinition
     /// <summary>The same of a number; a part that is no number asks nothing.</summary>
     public static bool NeedsNoSource(Quantity? quantity) => quantity switch
     {
-        null or Quantity.Constant or Quantity.LifeOfYou => true,
+        null or Quantity.Constant or Quantity.LifeOfYou or Quantity.PartyOfYou => true,
         Quantity.CountOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.ManaValuesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
@@ -84,6 +84,8 @@ internal static partial class LiveDefinition
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.GreatestPowerOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.TotalManaValueOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.AtLeastZero q => NeedsNoSource(q.A),
         Quantity.Sum q => NeedsNoSource(q.A) && NeedsNoSource(q.B),
         Quantity.Product q => NeedsNoSource(q.A),
         Quantity.Negated q => NeedsNoSource(q.A),
@@ -102,7 +104,8 @@ internal static partial class LiveDefinition
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
-            or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
+            or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
+            or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed
             or ObjectFilter.IsAttackingNow or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
     };
@@ -145,7 +148,8 @@ internal static partial class LiveDefinition
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.HasChosenColor
-            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsModified or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
+            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
+            or ObjectFilter.IsModified or ObjectFilter.IsTransformed
             or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
@@ -261,6 +265,8 @@ internal static partial class LiveDefinition
         ObjectFilter.HigherPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } greaterSource && greaterSource.IsEffectivelyCreature()
             && candidate.GetEffectivePower() > greaterSource.GetEffectivePower(),
+        ObjectFilter.ControlledByAnOpponent when obj.Zone == ZoneType.Graveyard =>
+            ObjectFilter.MatchesController(filter, scope.You, obj.Owner),
         ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent =>
             ObjectFilter.MatchesController(filter, scope.You, obj.Controller),
         // CR 400.7: a source that left and came back is another object than the one the ability is from.
@@ -275,8 +281,9 @@ internal static partial class LiveDefinition
         ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
-        ObjectFilter.IsModified => obj is Permanent modified && CurrentCharacteristics.IsModified(modified),
         ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
+        ObjectFilter.IsTransformed => obj is Permanent transformed && CurrentCharacteristics.IsTransformed(transformed),
+        ObjectFilter.IsModified => obj is Permanent modified && CurrentCharacteristics.IsModified(modified),
         ObjectFilter.SourceMatches f => SourceMatches(f.Condition, scope),
         ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
             && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
@@ -290,7 +297,7 @@ internal static partial class LiveDefinition
             : AnyMatches(bearer.Attachments, f.Attachment, scope)),
         ObjectFilter.IsAttackingAlone => obj is Permanent attacker && CombatStatus.Of(attacker)?.IsAttackingAlone(attacker) == true,
         ObjectFilter.BlocksSource => obj is Permanent blocker && (scope.TargetSource ?? scope.Source?.Ref) is { } source
-            && CombatStatus.Of(blocker)?.AttackerRefsBlockedBy(blocker).Contains(source) == true,
+            && CombatStatus.Of(blocker)?.IsBlocking(blocker, source) == true,
         ObjectFilter.IsCommander => (obj.Controller ?? obj.Owner)?.Game?.Commanders.IsCommander(obj) == true,
         ObjectFilter.ExactPt f => obj is Permanent creature && creature.IsEffectivelyCreature()
             && creature.GetEffectivePower() == f.Power && creature.GetEffectiveToughness() == f.Toughness,
@@ -361,8 +368,14 @@ internal static partial class LiveDefinition
         Quantity.CountOf { Selector: ZoneSelector zone } => Count(zone, scope),
         Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope) ?? 0,
         Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestManaValue(zone, scope),
+        Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } =>
+            ManaValueInGraveyards(zone, scope),
+        Quantity.TotalManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } =>
+            GreatestManaValue(zone, scope, total: true),
+        Quantity.AtLeastZero q => Math.Max(0, Evaluate(q.A, scope)),
         Quantity.UnspentMana q => q.Count(scope.You?.ManaPool.Counts ?? default),
         Quantity.LifeOfYou => LifeOf(scope.You),
+        Quantity.PartyOfYou => PartySize(scope),
         Quantity.GreatestCommanderManaValueOfYou => GreatestCommanderManaValue(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
         Quantity.Product q => Evaluate(q.A, scope) * q.Times,
@@ -371,6 +384,8 @@ internal static partial class LiveDefinition
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
         Quantity.DistinctOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone, Measure: Quantity.DistinctMeasure.Name } =>
             DistinctNamesAmong(zone, scope),
+        Quantity.DistinctOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone, Measure: Quantity.DistinctMeasure.Color } =>
+            ColorsAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
         Quantity.OfLastExiled q => scope.Source is { } holder && LastExiled(holder, q.Card, scope) is Permanent { IsExiledFaceDown: false } last
@@ -387,6 +402,9 @@ internal static partial class LiveDefinition
         Quantity.ManaValuesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.DistinctOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.TotalManaValueOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.AtLeastZero q => Math.Max(0, EvaluateInPass(q.A, scope)),
         Quantity.Sum q => EvaluateInPass(q.A, scope) + EvaluateInPass(q.B, scope),
         Quantity.Product q => EvaluateInPass(q.A, scope) * q.Times,
         Quantity.Negated q => -EvaluateInPass(q.A, scope),
@@ -421,13 +439,32 @@ internal static partial class LiveDefinition
         ObjectFilter.Not f => SharingOf(f.A) == Sharing.Whole ? Sharing.Whole : Sharing.No,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
-            or ObjectFilter.OwnedByTheController or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow => Sharing.Whole,
+            or ObjectFilter.OwnedByTheController or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
+            or ObjectFilter.HasName or ObjectFilter.WithCounters or ObjectFilter.IsModified
+            or ObjectFilter.IsTransformed => Sharing.Whole,
         _ => Sharing.No,
     };
 
     /// <summary><see cref="Evaluate"/> for an effect of <paramref name="source"/>.</summary>
     public static int In(this Quantity quantity, Permanent source) =>
         Evaluate(quantity, new LiveScope(source, source.Controller ?? source.Owner, source.ActiveEffects));
+
+    // CR 700.8. A creature can fill only one role, chosen to maximize the party.
+    private static int PartySize(in LiveScope scope)
+    {
+        if (scope.You is not { } you) return 0;
+        var party = new PartyMembership();
+        var cards = you.Zones.Battlefield.CardsView;
+        for (var i = 0; i < cards.Count; i++)
+        {
+            if (cards[i] is not Card { IsPresentOnBattlefield: true } card || !LiveRead.HasType(card, CardType.Creature)) continue;
+            if (party.Include(CurrentCharacteristics.HasSubtype(card, CardSubtype.Cleric),
+                CurrentCharacteristics.HasSubtype(card, CardSubtype.Rogue),
+                CurrentCharacteristics.HasSubtype(card, CardSubtype.Warrior),
+                CurrentCharacteristics.HasSubtype(card, CardSubtype.Wizard))) return 4;
+        }
+        return party.Size;
+    }
 
     private static int GreatestCommanderManaValue(Player? you)
     {
@@ -579,7 +616,8 @@ internal static partial class LiveDefinition
     /// <summary>The number of objects of the live game <paramref name="selector"/> picks.</summary>
     private static int Count(ZoneSelector selector, in LiveScope scope)
     {
-        var count = selector.Zone == ZoneType.Battlefield && scope.Entering is { } entering
+        var battlefield = selector.Zone == ZoneType.Battlefield;
+        var count = battlefield && scope.Entering is { } entering
             && Matches(selector.Filter, scope, entering) ? 1 : 0;
         // "Attached to it" is asked first: it needs no layer, and few objects pass it.
         var worn = selector.Filter is ObjectFilter.And { B: ObjectFilter.IsAttachedToTheSource };
@@ -588,6 +626,7 @@ internal static partial class LiveDefinition
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
                 if (cards[i] is Card card && (selector.Zone != ZoneType.Graveyard || card is not Permanent { IsToken: true })
+                    && (!battlefield || card is Permanent { IsPresentOnBattlefield: true })
                     && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
                     && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
                     && Matches(selector.Filter, scope, card)) count++;
@@ -610,6 +649,35 @@ internal static partial class LiveDefinition
                     names.Include(CardNames.Current(card));
         }
         return names.Value;
+    }
+
+    // CR 105.2, 613.1e: distinct colors of the permanents after the color layer.
+    private static int ColorsAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        uint colors = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Permanent { IsPresentOnBattlefield: true } card && Picks(selector, scope, card))
+                    foreach (var color in LiveRead.Colors(card)) colors |= Quantity.ColorBit(color);
+        }
+        if (scope.Entering is { } entering && Matches(selector.Filter, scope, entering))
+            foreach (var color in LiveRead.Colors(entering)) colors |= Quantity.ColorBit(color);
+        return System.Numerics.BitOperations.PopCount(colors);
+    }
+
+    private static int ManaValueInGraveyards(ZoneSelector selector, in LiveScope scope)
+    {
+        var greatest = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Graveyard.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (GraveyardCardMatches(cards[i], selector.Filter, scope) is { } card)
+                    greatest = Math.Max(greatest, CurrentCharacteristics.ManaValue(card));
+        }
+        return greatest;
     }
 
     // CR 205.2a: the different card types of the objects picked.
@@ -720,17 +788,20 @@ internal static partial class LiveDefinition
         return greatest;
     }
 
-    internal static int GreatestManaValue(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null)
+    internal static int GreatestManaValue(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null,
+        bool total = false)
     {
-        var greatest = 0;
+        var value = scope.Entering is { } entering && Matches(selector.Filter, scope, entering)
+            ? CurrentCharacteristics.ManaValue(entering) : 0;
         foreach (var player in scope.Players)
         {
             var cards = player.Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
-                if (cards[i] is Permanent card && unavailable?.Contains(card) != true && Picks(selector, scope, card))
-                    greatest = Math.Max(greatest, card.GetEffectiveManaValue());
+                if (cards[i] is Permanent { IsPresentOnBattlefield: true } card && unavailable?.Contains(card) != true
+                    && !ReferenceEquals(card, scope.Entering) && Picks(selector, scope, card))
+                    value = total ? value + card.GetEffectiveManaValue() : Math.Max(value, card.GetEffectiveManaValue());
         }
-        return greatest;
+        return value;
     }
 
     // CR 109.5: "you control" is the battlefield list of the player, which holds the permanents they control now.

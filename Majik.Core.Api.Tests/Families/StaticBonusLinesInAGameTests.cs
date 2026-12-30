@@ -69,6 +69,8 @@ public sealed class StaticBonusLinesInAGameTests
 
     private static bool IsOfAGroup(FoundLine line) =>
         StaticBonusFamily.Parse(line.Parameters) is { } parts && parts.Subject != StaticBonusFamily.TurnHexproof
+        && !StaticBonusFamily.IsControlPair(line.Parameters)
+        && !StaticControlInAGameTests.IsSoleCreature(parts.GroupCondition)
         && (parts.IsGroup || parts.Group is not null);
 
     /// <summary>A card with a factory or a definition has the ability; a card built from its text alone has none, so no
@@ -126,6 +128,10 @@ public sealed class StaticBonusLinesInAGameTests
         {
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
             if (parts.Subject == StaticBonusFamily.TurnHexproof) PlayTurnHexproof(name, variant, parts);
+            else if (StaticBonusFamily.IsControlPair(line.Parameters))
+                StaticControlInAGameTests.PlayCommanderBonus(name, variant, line, parts);
+            else if (StaticControlInAGameTests.IsSoleCreature(parts.GroupCondition))
+                StaticControlInAGameTests.PlaySoleCreature(name, variant, parts);
             else ordinary.Add(line);
         }
         // A card with a line for any group is played with all its lines at once: their groups can overlap.

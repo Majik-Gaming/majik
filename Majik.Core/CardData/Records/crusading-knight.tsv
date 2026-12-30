@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crusading Knight	hash	2e8fd0c735c613bb	
+Crusading Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Knight 2/2
+Crusading Knight	1	family:intrinsic-color-protection(black)	Protection from black
+Crusading Knight	2	family:self-count-bonus(+1/+1 Swamp your opponents control)	This creature gets +1/+1 for each Swamp your opponents control.

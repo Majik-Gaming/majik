@@ -106,7 +106,11 @@ public sealed partial class SpellParagraphsInAGameTests
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
         var lines = Lines(name).Select(line => line.Text).ToList();
-        if (lines is [var firstLine, DrawOne])
+        if (lines is [var opening, var follow]
+            && OrderedStepsSpellInAGameTests.ReadPermanentRiderSpell(opening + " " + follow)
+                is { Scry: not null } permanent)
+            await OrderedStepsSpellInAGameTests.PlayPermanentRider(name, permanent.Rider, seats, permanent.Scry);
+        else if (lines is [var firstLine, DrawOne])
         {
             await ActsThenDraws(name, Game(seats, name), Variant.Plain);
             var targets = Spells[name].Targets;
@@ -613,6 +617,13 @@ public sealed partial class SpellParagraphsInAGameTests
     private static async Task<Arranged> Arrange(
         TestGame game, CardEntity row, string instruction, Player you, IReadOnlyList<Player>? casters = null)
     {
+        if (PermanentRiderObservation.Read(instruction) is { Tapped: true, Counter: { } counter, Counters: > 0 } bound)
+        {
+            var foe = game.Players.First(player => player != you);
+            var victim = (Permanent)game.Place(foe, "Hill Giant");
+            return new([victim], null, () => victim.IsTapped && victim.Counters.Count(counter) >= bound.Counters,
+                times => Assert.Equal(times * bound.Counters, victim.Counters.Count(counter)), TargetsStay: true);
+        }
         if (ArrangeLibraryAction(game, instruction, you) is { } library) return library;
         if (BoardSpellGame.Of(row, instruction) is { } arrange)
         {

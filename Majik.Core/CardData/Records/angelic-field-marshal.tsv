@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Field Marshal	hash	7a09bd8c806995e7	
+Angelic Field Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 3/3
+Angelic Field Marshal	1	family:combat-keyword(flying)	Flying
+Angelic Field Marshal	2	family:static-bonus(control-pair Lieutenant — As long as you control your commander%2C this creature gets +2/+2 and creatures you control have vigilance.)	Lieutenant — As long as you control your commander, this creature gets +2/+2 and creatures you control have vigilance.
