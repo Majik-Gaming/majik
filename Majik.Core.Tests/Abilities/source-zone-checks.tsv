@@ -55,7 +55,6 @@ PyromancerAscensionFactory.cs	1	acts only on itself (counters, transform, tap, s
 RatchetBombFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 ReckonerBankbusterFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 RoadsideReliquaryFactory.cs	1	sacrifices, exiles or moves itself
-SanctumOfUginFactory.cs	1	"you may sacrifice this land. If you do": nothing to sacrifice once it has left
 SealOfCleansingFactory.cs	1	sacrifices, exiles or moves itself
 SearingBloodFactory.cs	1	checks a target or another object, not the source
 ShefetDunesFactory.cs	1	sacrifices, exiles or moves itself
