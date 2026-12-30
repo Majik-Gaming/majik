@@ -13,23 +13,24 @@ public abstract partial record QuantityDef
     internal enum TurnFact
     {
         CreatureDeaths, Departures, OpponentLifeLost, SpellsCast, OtherSpellsCast,
-        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast,
+        Attackers, YourAttackers, CardsDrawn, CardsDiscarded, InstantOrSorcerySpellsCast, NoncreatureSpellsCast, YourLifeLost,
     }
 
     /// <summary>Read only the existing turn record (CR 700.4, 601.2i, 119.3). Life gained is <see cref="LifeGainedThisTurn"/>;
     /// attackers are <see cref="ConditionDef.YouAttackedWithAtLeast"/>.</summary>
     internal sealed record TurnCount(TurnFact Fact, SpellColors OtherColor = SpellColors.None) : QuantityDef
     {
-        internal override int Evaluate(EffectContext context) => Count(context.Controller, context.SourceCard?.Ref);
+        internal override int Evaluate(EffectContext context) =>
+            Count(context.Controller, context.SourceCard?.Ref, context.Resolution.Game?.TurnState);
         internal override bool CanReadForPlayer => true;
         internal override ObjectFilter AtLeastForPlayer(int minimum) => new ObjectFilter.TurnCountAtLeast(this, minimum);
         internal override int For(Player you) => Count(you, null);
         internal override int OnSource(Permanent source, Player you) => Count(you, source.Ref);
 
-        internal int Count(Player you, ObjectRef? source)
+        internal int Count(Player you, ObjectRef? source, TurnState? currentTurn = null)
         {
             if (you.Game is not { } game) return 0;
-            var turn = game.Services.TurnState;
+            var turn = currentTurn ?? game.Services.TurnState;
             return Fact switch
             {
                 TurnFact.CreatureDeaths => turn.CreaturesDiedThisTurn,
@@ -41,6 +42,7 @@ public abstract partial record QuantityDef
                 TurnFact.NoncreatureSpellsCast => turn.NoncreatureSpellsCastByPlayer(you),
                 TurnFact.Departures => turn.PermanentsLeftByController(you),
                 // Life already lost this turn still counts after an opponent leaves (CR 800.4i).
+                TurnFact.YourLifeLost => you.LifeLostThisTurn,
                 TurnFact.OpponentLifeLost => game.Players.Where(p => game.AreOpponents(you.Id, p.Id)).Sum(p => p.LifeLostThisTurn),
                 TurnFact.SpellsCast when OtherColor != SpellColors.None => turn.SpellsCast.Count(
                     cast => cast.Caster == you.Id && cast.Spell != source && (cast.Colors & OtherColor) != 0),

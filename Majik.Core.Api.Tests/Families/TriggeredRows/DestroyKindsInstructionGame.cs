@@ -16,6 +16,7 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
     private const string Tapped = "destroy all tapped creatures";
     private const string Other = "destroy all other creatures";
     private const string Exile = "exile all creatures";
+    private const string ExileNightmares = "exile all Nightmares";
     private const string Opposing = "destroy all creatures your opponents control";
     private const string CannotRegenerate = "destroy all nonland permanents. They can't be regenerated";
     private const string Bounded = "exile each creature with mana value 2 or less";
@@ -34,14 +35,26 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         }
 
         var foe = game.Players.Last(player => player != you);
+        if (words == ExileNightmares)
+        {
+            Creature(game, you, Victim, "{2}", CardSubtype.Nightmare);
+            Creature(game, foe, Victim, "{2}", CardSubtype.Nightmare);
+            Creature(game, foe, Survivor, "{2}");
+            return;
+        }
+
         var survivor = words == Opposing ? you : foe;
         var victim = Creature(game, foe, Victim, "{2}");
         if (words == CannotRegenerate) ((Creature)victim).AddRegenerationShield();
         if (words is Tapped or Opposing or Bounded) Creature(game, survivor, Survivor, "{3}");
     }
 
-    private static Permanent Creature(TestGame game, Player owner, string name, string mana) =>
-        (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(CardDefinition.Creature(name, mana, 1, 4).Build(), owner));
+    private static Permanent Creature(TestGame game, Player owner, string name, string mana, CardSubtype? subtype = null)
+    {
+        var definition = CardDefinition.Creature(name, mana, 1, 4);
+        if (subtype is { } kind) definition.WithSubtype(kind);
+        return (Permanent)game.Place(owner, DefinitionBuild.Build(definition.Build(), owner));
+    }
 
     internal static Permanent[] PutVictims(TestGame game, Player you, string words)
     {
@@ -65,14 +78,15 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         if (words is not (Lands or SelfCyclingInAGameTests.Sweep))
         {
             var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>().ToArray();
-            var victim = Assert.Single(board, card => card.Name == Victim);
+            var group = board.Where(card => card.Name == Victim).ToArray();
+            Assert.Equal(words == ExileNightmares ? 2 : 1, group.Length);
             // An attacking seat may have untapped since Arrange. Tap the witness at the resolution boundary.
-            if (words == Tapped) victim.Tap();
+            if (words == Tapped) Assert.Single(group).Tap();
             var survivor = board.SingleOrDefault(card => card.Name == Survivor);
-            var destination = words is Exile or Bounded ? ZoneType.Exile : ZoneType.Graveyard;
+            var destination = words is Exile or ExileNightmares or Bounded ? ZoneType.Exile : ZoneType.Graveyard;
             return times =>
             {
-                Assert.Equal(times == 0 ? ZoneType.Battlefield : destination, victim.Zone);
+                Assert.All(group, victim => Assert.Equal(times == 0 ? ZoneType.Battlefield : destination, victim.Zone));
                 if (survivor is not null) Assert.Equal(ZoneType.Battlefield, survivor.Zone);
             };
         }

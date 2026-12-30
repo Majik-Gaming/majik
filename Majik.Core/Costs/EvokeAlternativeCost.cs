@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -15,7 +16,7 @@ namespace Majik.Core.Costs;
 ///      the Modern Horizons 2 incarnation cycle — Solitude, Endurance, Fury,
 ///      Grief, Subtlety — whose evoke cost is "exile a [color] card from your
 ///      hand"). When <see cref="PitchColor"/> is non-null, <see cref="ExiledCard"/>
-///      must be supplied and is exiled by <see cref="OnResolved"/>.
+///      must be supplied and is exiled by <see cref="PayAtCast"/>.
 ///   3. On resolution, sets <see cref="Creature.EvokeWasPaid"/> on the spell's
 ///      Creature so the printed "When ~ enters, if evoke was paid, sacrifice it"
 ///      trigger (CR 702.74a) can fire after the card enters the battlefield.
@@ -33,7 +34,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
     public ManaCost AlternativeManaCost { get; }
 
     /// <summary>When non-null, the evoke cost also requires exiling a card of
-    /// this color from the caster's hand (CR 118.9 + CR 701.21). Null when
+    /// this color from the caster's hand (CR 118.9, 701.13a). Null when
     /// the evoke cost is purely mana (e.g. classic Lorwyn evokers like Mulldrifter:
     /// "Evoke {3}{U}").</summary>
     public ManaColor? PitchColor { get; }
@@ -70,9 +71,9 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
 
     /// <summary>
     /// Evoke is announced at the same step as the normal cast (CR 601.2b).
-    /// It asks nothing of the zone the spell is cast from (CastFrom judges
-    /// that, CR 601.3), so it is paid under any permission that names no
-    /// price (CR 118.9a, #5246). When a pitch component is required, the
+    /// It asks nothing of the zone the spell is cast from or of the spell's
+    /// owner (CastFrom judges that, CR 601.3), so it is paid under any
+    /// permission that names no price (CR 118.9a, #5246). When a pitch component is required, the
     /// chosen <see cref="ExiledCard"/> must be a hand-resident card of the
     /// right color owned by the caster.
     /// </summary>
@@ -80,8 +81,6 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
 
     public bool ConditionsHold(ICard card, Player caster)
     {
-        if (!ReferenceEquals(card.Owner, caster)) return false;
-
         // Pitch validation (mirrors ExileColoredCardAlternativeCost).
         if (PitchColor.HasValue)
         {
@@ -121,9 +120,7 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
     {
         if (PitchColor.HasValue && ExiledCard != null && ExiledCard.Zone == ZoneType.Hand)
         {
-            caster.Zones.Hand.RemoveCard(ExiledCard);
-            caster.Zones.Exile.AddCard(ExiledCard);
-            ExiledCard.SetZone(ZoneType.Exile);
+            ZoneService.MoveNonbattlefieldCards([ExiledCard], ZoneType.Exile);
         }
     }
 }

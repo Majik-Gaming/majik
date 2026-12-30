@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "CynicalLoner", "name": "Cynical Loner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Survivor"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "HasCardSubtype", "subtype": "Glimmer"}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "PostCombatMain"},
+        "effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourGraveyard"},
+        "if": {"$type": "SourceTapState", "source": {"printedReference": "this creature"}, "tapped": true},
+        "optional": true, "word": "Survival"
+      }
+    ]
+  }]}
+}

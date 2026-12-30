@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EarthVillageRuffians", "name": "Earth Village Ruffians",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/G}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Rogue"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Earthbend",
+        "subject": {"$type": "Target", "slot": 0},
+        "amount": 2
+      },
+      "targets": [{
+        "description": "target land you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

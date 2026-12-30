@@ -42,15 +42,21 @@ public sealed class ExileGraveyardCardsAdditionalCost : IAdditionalCost, IChoose
     public IReadOnlyList<ICard> EligibleCards(Player player) =>
         player == null
             ? Array.Empty<ICard>()
-            : Majik.Core.Players.Agents.GraveyardExileCostPolicy.LeastValuableFirst(Eligible(player, null));
+            : Majik.Core.Players.Agents.GraveyardExileCostPolicy.LeastValuableFirst(Eligible(player));
 
-    private List<ICard> Eligible(Player caster, ICard? spell) =>
-        caster.Zones.Graveyard.GetCards().Where(c => !ReferenceEquals(c, spell) && _eligible(c)).ToList();
+    private IEnumerable<ICard> Eligible(Player caster) => caster.Zones.Graveyard.GetCards().Where(_eligible);
 
     public bool CanPay(Player caster) => CanPayToCast(caster, null);
 
-    /// <summary>A spell cast from the graveyard does not pay with itself.</summary>
-    public bool CanPayToCast(Player caster, ICard? spell) => caster != null && Eligible(caster, spell).Count >= Count;
+    /// <summary>CR 601.2a, 601.2h. The spell is already on the stack when the player pays this price.</summary>
+    public bool CanPayToCast(Player caster, ICard? spell)
+    {
+        if (caster is null) return false;
+        var remaining = Count;
+        foreach (var card in caster.Zones.Graveyard.CardsView)
+            if (!ReferenceEquals(card, spell) && _eligible(card) && --remaining == 0) return true;
+        return false;
+    }
 
     public bool Pay(Player caster)
     {

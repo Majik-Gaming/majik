@@ -10,7 +10,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.YouControlAtLeast>
 {
-    [GeneratedRegex(@"^You control (?<count>[a-z]+) or more (?<noun>[A-Za-z]+)s$")]
+    [GeneratedRegex(@"^You control (?<count>[a-z]+) or more (?<noun>[A-Za-z]+s)$")]
     private static partial Regex Printed();
 
     public string Id => "condition.you-control-at-least";
@@ -31,8 +31,10 @@ public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.Y
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         var count = Array.IndexOf(KeywordActionLineFamily.Words, m.Groups["count"].Value);
         if (count < 2) return null;
-        var noun = m.Groups["noun"].Value;
-        return grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"{SliceInfo.Article(noun)} {noun}" }) is { } filter
+        var plural = m.Groups["noun"].Value;
+        var noun = plural == "Plains" ? plural : plural[..^1];
+        return plural == Plural(noun)
+            && grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = $"{SliceInfo.Article(noun)} {noun}" }) is { } filter
             ? new ConditionDef.YouControlAtLeast(count, filter)
             : null;
     }
@@ -40,6 +42,8 @@ public sealed partial class YouControlAtLeastFamily : INodeFamily<ConditionDef.Y
     public string Render(ConditionDef.YouControlAtLeast node, IRenderer renderer)
     {
         var one = renderer.Render(NodeKind.Filter, node.Filter);
-        return $"You control {KeywordActionLineFamily.Words[node.Count]} or more {one[(one.IndexOf(' ') + 1)..]}s";
+        return $"You control {KeywordActionLineFamily.Words[node.Count]} or more {Plural(one[(one.IndexOf(' ') + 1)..])}";
     }
+
+    private static string Plural(string noun) => noun == "Plains" ? noun : noun + "s";
 }

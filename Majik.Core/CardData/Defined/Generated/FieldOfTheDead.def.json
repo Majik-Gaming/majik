@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "FieldOfTheDead", "name": "Field of the Dead",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Land"},
+          "another": true, "orSelf": true, "printedReference": "this land"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        },
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "InView", "expression": {"$type": "DistinctOf",
+            "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              "ControlledByYou"
+            ]}},
+            "measure": "Name"
+          }},
+          "minimum": 7
+        }
+      }
+    ]
+  }]}
+}

@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Costs;
+using Majik.Core.Decisions;
 using Majik.Core.Keywords;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -37,6 +38,9 @@ public abstract partial record EffectDef
 
         public ExilePlayExpiry Expiry { get; init; } = ExilePlayExpiry.EndOfTurn;
 
+        /// <summary>Choose just one of the cards that the instruction exiled (CR 608.2d).</summary>
+        public bool ChooseOne { get; init; }
+
         internal ExileWording Words { get; init; }
 
         /// <summary>The follow-up about the cards this exiled that are still exiled at your next end step; null for none.</summary>
@@ -64,6 +68,7 @@ public abstract partial record EffectDef
                 ExilePlayExpiry.UntilYourNextEndStep => nameof(ExilePlayExpiry.UntilYourNextEndStep),
                 _ => throw new InvalidOperationException($"No spelling for {Expiry}."),
             };
+            if (ChooseOne) initializers.Add("ChooseOne = true");
             if (expiry is not null) initializers.Add($"Expiry = ExilePlayExpiry.{expiry}");
             if (Words is { Pronoun: true, DurationElsewhere: false }) initializers.Add("SaysPlayIt = true");
             else if (Words != default)
@@ -85,8 +90,25 @@ public abstract partial record EffectDef
                 ?? throw new InvalidOperationException("Exile needs the resolving game's zones.");
             var count = Math.Max(0, Count.Evaluate(context));
             var cards = controller.Zones.Library.GetCards().Take(count).OfType<Card>().ToArray();
-            await zones.MoveCardsToAsync(cards.Select(card => new Services.ZoneMove(card, ZoneType.Exile)).ToArray(),
-                resolution).ConfigureAwait(false);
+            var proposed = cards.Select(card => new Services.ZoneMove(card, ZoneType.Exile)).ToArray();
+            if (ChooseOne)
+            {
+                var moves = await zones.MoveCardsReportingAsync(proposed, resolution).ConfigureAwait(false);
+                var exiled = moves.Where(move => move is { From: ZoneType.Library, To: ZoneType.Exile, Result: not null })
+                    .ToDictionary(move => move.Original.CardId, move => move.Result!.Value);
+                var offered = cards.Where(card => exiled.TryGetValue(card.InstanceId, out var reference)
+                    && card.Ref == reference && card.Zone == ZoneType.Exile && !card.IsExiledFaceDown).ToArray();
+                if (offered.Length == 0 || controller.HasLost) return;
+                var chosen = resolution.Decisions.IsSeated(controller)
+                    ? await resolution.Decisions.FromLookedAtAsync(controller, resolution.Game, offered, offered,
+                        "card to play this turn", resolution.Ct, mayDecline: false).ConfigureAwait(false)
+                    : offered[0];
+                if (chosen is Card selected && exiled.TryGetValue(selected.InstanceId, out var picked))
+                    PermitPlay.Grant(selected, picked, controller, Expiry, resolution);
+                return;
+            }
+
+            await zones.MoveCardsToAsync(proposed, resolution).ConfigureAwait(false);
             foreach (var card in cards)
             {
                 if (card.Zone != ZoneType.Exile) continue;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Featherbrained Filcher	hash	9f321b19c88187a9	
+Featherbrained Filcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Bird Mutant 0/2
+Featherbrained Filcher	1	family:combat-keyword(flying)	Flying
+Featherbrained Filcher	2	family:triggered(watched-event;When ~ leaves the battlefield^ create a Food token.)	When this creature leaves the battlefield, create a Food token.

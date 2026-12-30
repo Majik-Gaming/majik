@@ -38,9 +38,14 @@ public abstract partial record CostDef
             return counted && PermanentNoun.Parse(rest) is { } read && read.AgreesWith(count) ? read : null;
         }
 
-        // Only lands already used, and never one for a single use of another permanent.
+        // A land can contribute its mana to a paid reanimation before it is returned (CR 601.2g–h, 602.2b).
         internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.TapsOrUntaps
-            || !Players.Agents.ObjectCostActivationPolicy.OnlySpentLands(question.Ability, Count, question.Self);
+            || !PaysForReanimation(question)
+            && !Players.Agents.ObjectCostActivationPolicy.OnlySpentLands(question.Ability, Count, question.Self);
+
+        private bool PaysForReanimation(Players.Agents.BotCostQuestion question) => Count == 1 && Noun == "a land"
+            && question.Effect is EffectDef.ReturnFromGraveyard { Who: Affected.Target, To: ReturnTo.Battlefield }
+            && question.Ability.Costs.OfType<ManaCostCost>().Any(cost => cost.Cost.CheapestTotal > 0);
 
         internal override string? RequiredCastWords() => Count == 1 ? $"return {Object}" : null;
 

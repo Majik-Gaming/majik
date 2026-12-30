@@ -28,7 +28,6 @@ public static class AdditionalCostSentence
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private const string Mana = @"((?:\{[^}]+\})+)";
-    private const string Number = "(two|three|four|five|six|seven|eight|nine|ten)";
 
     private static readonly (Regex Wording, Func<Match, IEventBus?, IAdditionalCost> Build)[] Forms =
     {
@@ -44,8 +43,6 @@ public static class AdditionalCostSentence
             Enum.Parse<CardSubtype>(m.Groups[1].Value, ignoreCase: true), ManaCost.Parse(m.Groups[2].Value.ToUpperInvariant()))),
         // A modified creature is a creature, so either choice sacrifices one.
         (Form("sacrifice a creature or sacrifice a modified creature"), (_, bus) => new SacrificeACreatureAdditionalCost(bus)),
-        (Form("exile an instant or sorcery card from your graveyard"), (_, _) => new ExileGraveyardCardsAdditionalCost(1, "an instant or sorcery card", c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery))),
-        (Form("exile " + Number + " instant and/or sorcery cards from your graveyard"), (m, _) => new ExileGraveyardCardsAdditionalCost(WordToInt(m.Groups[1].Value), m.Groups[1].Value + " instant and/or sorcery cards", c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery))),
         (Form("reveal a creature card from your hand"), (_, _) => new RevealACardAdditionalCost("a creature card", c => CurrentCharacteristics.HasType(c, CardType.Creature))),
         (Form("reveal a colorless creature card from your hand"), (_, _) => new RevealACardAdditionalCost("a colorless creature card", c => CurrentCharacteristics.HasType(c, CardType.Creature) && Majik.Core.Cards.CardColors.GetColors(c).Count == 0)),
         (Form(@"behold an? (\w+)"), (m, _) => new BeholdAdditionalCost(Enum.Parse<CardSubtype>(m.Groups[1].Value, ignoreCase: true))),
@@ -177,11 +174,4 @@ public static class AdditionalCostSentence
 
     private static Regex Form(string wording) =>
         new("^" + wording + "$", RegexOptions.CultureInvariant);
-
-    private static int WordToInt(string word) => word switch
-    {
-        "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6,
-        "seven" => 7, "eight" => 8, "nine" => 9, "ten" => 10,
-        _ => throw new ArgumentException(word),
-    };
 }

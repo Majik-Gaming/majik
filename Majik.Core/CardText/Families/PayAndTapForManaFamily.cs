@@ -50,9 +50,11 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
         if (price is null) return null;
         if (read is { Price: "{1}", Tap: true, Sacrifice: null, Once: false, Limit: null } && LegacyMana.IsMatch(read.Output))
             return new LineReading(Name, "1;" + read.Output);
-        var limit = read.Limit is null ? "" : ";" + read.Limit.Replace(",", "%2C", StringComparison.Ordinal);
+        var limit = read.CreatureHaste ? ";creature-haste"
+            : read.Limit is null ? "" : ";" + read.Limit.Replace(",", "%2C", StringComparison.Ordinal);
+        var tap = read.Exert ? "exert" : read.Tap ? "tap" : "";
         return card is null || FixedManaActivation.IsPermanent(card)
-            ? new LineReading(Name, $"{price};{read.Output};{(read.Tap ? "tap" : "")};{(read.Once ? "once" : "")}{limit}", read.Sacrifice)
+            ? new LineReading(Name, $"{price};{read.Output};{tap};{(read.Once ? "once" : "")}{limit}", read.Sacrifice)
             : null;
     }
 
@@ -62,11 +64,13 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
         var parts = reading.Parameters.Split(';');
         if (parts is ["1", var output] && LegacyMana.IsMatch(output) && reading.Self is null)
             return new FixedManaActivation(output, "{1}", true, null, false);
-        if (parts is not ([_, _, "" or "tap", "" or "once"] or [_, _, "" or "tap", "" or "once", _])) return null;
+        if (parts is not ([_, _, "" or "tap" or "exert", "" or "once"] or [_, _, "" or "tap" or "exert", "" or "once", _])) return null;
         var resource = FixedManaActivation.ReadResource(parts[0]);
         if (resource is null && parts[0].Length > 0 && !FixedManaActivation.IsPrice(parts[0])) return null;
-        return new FixedManaActivation(parts[1], resource is null && parts[0].Length > 0 ? parts[0] : null, parts[2] == "tap", reading.Self,
-            parts[3] == "once", resource, parts.Length == 5 ? parts[4].Replace("%2C", ",", StringComparison.Ordinal) : null);
+        var haste = parts is [_, _, _, _, "creature-haste"];
+        return new FixedManaActivation(parts[1], resource is null && parts[0].Length > 0 ? parts[0] : null, parts[2] != "", reading.Self,
+            parts[3] == "once", resource, parts.Length == 5 && !haste ? parts[4].Replace("%2C", ",", StringComparison.Ordinal) : null,
+            Exert: parts[2] == "exert", CreatureHaste: haste);
     }
 
     private static CardSubtype? SubtypeOf(string name) =>

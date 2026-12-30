@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fatehold Annex	hash	0f7d9c44cc8ea4ef	
+Fatehold Annex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Fatehold Annex	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Fatehold Annex	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

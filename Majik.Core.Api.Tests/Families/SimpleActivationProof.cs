@@ -19,7 +19,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 {
     private const string Original = "original";
 
-    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity) (?<n>[0-9]+)")]
+    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil|Monstrosity|Earthbend) (?<n>[0-9]+)")]
     private static partial Regex Numbered();
 
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
@@ -139,6 +139,22 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 yield return With(costs + effect.Replace("target artifact card", "target creature card", StringComparison.Ordinal));
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
+        }
+        else if (partition == "exile-top-choose-play")
+        {
+            var count = effect[": Exile the top ".Length..effect.IndexOf(" cards", StringComparison.Ordinal)];
+            yield return With(costs + effect.Replace($"top {count} cards", count == "two" ? "top three cards" : "top two cards",
+                StringComparison.Ordinal));
+        }
+        else if (partition == "named-exile-search")
+        {
+            var capEnd = effect.IndexOf(" cards with that name", StringComparison.Ordinal);
+            var capStart = effect.LastIndexOf(" for ", capEnd, StringComparison.Ordinal) + " for ".Length;
+            var cap = effect[capStart..capEnd];
+            yield return With(costs + effect[..capStart] + (cap == "up to two" ? "up to one" : "up to two") + effect[capEnd..]);
+            var drawAt = effect.IndexOf(", then draws a card for each card exiled from their hand this way", StringComparison.Ordinal);
+            if (drawAt >= 0)
+                yield return With(costs + effect.Remove(drawAt, ", then draws a card for each card exiled from their hand this way".Length));
         }
         else if (partition == SearchInstructionRow.Name)
         {
@@ -313,6 +329,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "keyword-action" && effect.StartsWith(": Proliferate.", StringComparison.Ordinal))
             yield return With(costs + effect.Replace(": Proliferate.", ": This creature explores.", StringComparison.Ordinal));
+        else if (partition == "keyword-action" && effect.Contains(" connives X,", StringComparison.Ordinal))
+            yield return With(costs + effect.Replace("connives X, where X is the number of creatures that died this turn",
+                "connives 3", StringComparison.Ordinal));
         else if (partition == "keyword-action" && !Numbered().IsMatch(effect))
             yield return With(costs + (effect.Contains(" explores.", StringComparison.Ordinal)
                 ? effect.Replace(" explores.", " connives.", StringComparison.Ordinal)

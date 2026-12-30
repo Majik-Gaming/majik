@@ -17,8 +17,10 @@ internal sealed class GraveyardDepartureEventGame : TriggerEventGame
     internal override string Id => "graveyard-departures";
     internal override IReadOnlyList<string> Heads => [Head];
 
+    // An instant or sorcery card is neither of the two kinds the head counts, so taking one triggers nothing.
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is MillThenTakeInstructionGame || words.Contains("from your graveyard", StringComparison.Ordinal)
+            && !words.Contains("target instant or sorcery card from your graveyard", StringComparison.Ordinal)
             ? "CR 603.2: taking a card out of the graveyard triggers it again." : null;
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

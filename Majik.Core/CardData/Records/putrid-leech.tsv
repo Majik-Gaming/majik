@@ -1,0 +1,4 @@
+card	line	proved by	text
+Putrid Leech	hash	3b9efa48e4093961	
+Putrid Leech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Zombie Leech 2/2
+Putrid Leech	1	family:pump-activation(self;Pay 2 life: This creature gets +2/+2 until end of turn. Activate only once each turn.)	Pay 2 life: This creature gets +2/+2 until end of turn. Activate only once each turn.

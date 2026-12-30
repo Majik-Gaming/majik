@@ -20,6 +20,7 @@ namespace Majik.Core.CardText.Families;
 internal static partial class CountNoun
 {
     private const string DifferentlyNamed = "differently named ";
+    private const string DifferentNames = " with different names";
     private const string AttachedToIt = " attached to it";
     private const string OnTheBattlefield = " on the battlefield";
     private const string And = " and ";
@@ -66,6 +67,16 @@ internal static partial class CountNoun
             read = BattlefieldGroup(read) is { } selected ? Quantity.DistinctNamesAmong(selected) : null;
         return read is not null && Print(read, plural, asItResolves, andOr) == words ? read : null;
     }
+
+    // CR 201.2, 603.4. A condition can name the same group as "differently named [nouns] you control".
+    internal static Quantity? ReadControlledNames(string words) =>
+        words.EndsWith(DifferentNames, StringComparison.Ordinal)
+            ? Read(DifferentlyNamed + words[..^DifferentNames.Length] + YouControl, plural: true) : null;
+
+    internal static string? PrintControlledNames(Quantity quantity) =>
+        quantity is Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Name }
+        && Print(quantity, plural: true) is { } words && words.EndsWith(YouControl, StringComparison.Ordinal)
+            ? words[DifferentlyNamed.Length..^YouControl.Length] + DifferentNames : null;
 
     /// <summary>The group <paramref name="count"/> counts, or null when it is no count of permanents on the battlefield.</summary>
     internal static ZoneSelector? BattlefieldGroup(Quantity? count) =>

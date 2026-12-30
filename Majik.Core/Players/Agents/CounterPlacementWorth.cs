@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Services;
@@ -41,8 +42,19 @@ internal static class CounterPlacementWorth
         return Side(permanent, player) * count * body;
     }
 
-    internal static int Project(Permanent permanent, Player player, EffectDef.PutCounters placement) =>
-        CanPut(permanent, player, placement) ? ValueOfPlacement(permanent, player, placement.Count) : 0;
+    internal static int Project(Permanent permanent, Player player, EffectDef.PutCounters placement)
+    {
+        if (!CanPut(permanent, player, placement)) return 0;
+        if (placement.Counter != CounterType.MinusOneMinusOne)
+            return ValueOfPlacement(permanent, player, placement.Count);
+
+        // CR 704.5f–g. A shrink that kills buys the opposing creature's full value. A bot with an optional target
+        // can keep the counter off its own creature and let the rest of the instruction resolve.
+        if (SacrificeSituation.IsDoomed(permanent)) return 0;
+        if (SacrificeGain.ShrinksToDeath(permanent, placement.Count))
+            return -Side(permanent, player) * SacrificeTradePolicy.Value(permanent);
+        return Side(permanent, player) > 0 ? -ValueOfPlacement(permanent, player, placement.Count) : 0;
+    }
 
     private static int Side(Permanent permanent, Player player) =>
         permanent.Controller is { } current && current.Id != player.Id

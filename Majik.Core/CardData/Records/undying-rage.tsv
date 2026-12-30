@@ -1,0 +1,6 @@
+card	line	proved by	text
+Undying Rage	hash	560f1b14ca7213ec	
+Undying Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Undying Rage	1	family:enchant-creature(creature)	Enchant creature
+Undying Rage	2	family:static-bonus(enchanted +2/+2; can't block)	Enchanted creature gets +2/+2 and can't block.
+Undying Rage	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

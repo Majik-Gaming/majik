@@ -71,7 +71,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == DeathTokenBatchInAGameTests.SpiritWords
-            && head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell")
+            && (head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell"
+                || WatchedDepartureEventGame.WatchesReturnsToHand(head)))
             TriggerEventGame.Creature(game, you, ZoneType.Graveyard);
         if (words != DeathTokenBatchInAGameTests.SquidWords) return;
         using var scope = game.Game.EnterScope();
@@ -81,7 +82,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (at is not WatchedDepartureEventGame || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
+        if (at is not WatchedDepartureEventGame || WatchedDepartureEventGame.WatchesReturnsToHand(head)
+            || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
             return Watch(game, you, source, words);
 
         var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
@@ -105,7 +107,14 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        var multiplier = TokenAndCounterMultiplier(you);
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
+        if (QuotedTokenEvidence.Read(words) is { } quoted)
+        {
+            var beforeQuoted = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            return times => quoted.Check(you, DeathTokenBatchEffectGame.Tokens(game)
+                .Where(token => !beforeQuoted.Contains(token)).ToArray(), times * quoted.Token.Count * multiplier);
+        }
         if (DeathTokenBatchEffectGame.ReadBatch(words) is { } death)
         {
             var beforeDeathTokens = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
@@ -120,6 +129,12 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         }
         if (!Wordings.TryGetValue(words, out var token))
         {
+            if (TriggeredCreatureToken.Read(words) is { } fixedToken)
+            {
+                var beforeFixed = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+                return times => fixedToken.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
+                    .Where(token => !beforeFixed.Contains(token)), times * fixedToken.Count * multiplier);
+            }
             var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;
             var payments = usesPayment
                 ? game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
@@ -155,7 +170,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         return times =>
         {
             var made = Tokens().Where(card => !before.Contains(card)).ToArray();
-            Assert.Equal(token.Count == 0 ? expected : times * expected, made.Length);
+            Assert.Equal((token.Count == 0 ? expected : times * expected) * multiplier, made.Length);
             Assert.All(made, card =>
             {
                 Assert.Same(you, card.Controller);

@@ -60,6 +60,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     private enum Event
     {
         Enters,
+        EntersUntapped,
         Dies,
         Attacks,
         EntersOrAttacks,
@@ -72,7 +73,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     {
         private static readonly string[] Counts = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-        [GeneratedRegex(@"(?<when>enters or attacks|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?:(?<name>[A-Z][^.!?]*?), a legendary|(?<count>an|a|two|three|four|five|six|seven|eight|nine|ten)) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
+        [GeneratedRegex(@"(?<when>enters or attacks|enters untapped|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?:(?<name>[A-Z][^.!?]*?), a legendary|(?<count>an|a|two|three|four|five|six|seven|eight|nine|ten)) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
         private static partial Regex Printed();
 
         internal static Expected Of(string line)
@@ -85,6 +86,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                 {
                     "enters or attacks" => Event.EntersOrAttacks,
                     "enters" => Event.Enters,
+                    "enters untapped" => Event.EntersUntapped,
                     "dies" or "is put into a graveyard from the battlefield" => Event.Dies,
                     "attacks" => Event.Attacks,
                     _ => Event.CombatDamage,
@@ -144,7 +146,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             var before = Made(game).ToHashSet();
             var made = 0;
             Permanent? source = null;
-            if (expected.When is Event.Enters or Event.EntersOrAttacks)
+            if (expected.When is Event.Enters or Event.EntersUntapped or Event.EntersOrAttacks)
             {
                 source = enter();
                 await game.ResolveAsync();
@@ -152,7 +154,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                 Check();
             }
 
-            if (expected.When == Event.Enters)
+            if (expected.When is Event.Enters or Event.EntersUntapped)
             {
                 // Its death is not its entry. An Aura with nothing to enchant is in the graveyard already.
                 if (source!.Zone == ZoneType.Battlefield) DiesDrawProof.Kill(game, source);
@@ -204,6 +206,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             {
                 Event.EntersOrAttacks => ("enters or attacks", "enters"),
                 Event.Enters => ("enters", "dies"),
+                Event.EntersUntapped => ("enters untapped", "dies"),
                 Event.Dies => (text.Contains("graveyard", StringComparison.Ordinal)
                     ? "is put into a graveyard from the battlefield" : "dies", "enters"),
                 Event.Attacks => ("attacks", "enters"),

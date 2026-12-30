@@ -40,16 +40,15 @@ internal static class CastCostRows
             return (count, noun) switch
             {
                 (1, "creature card") or (> 1, "creature cards") => new CostDef.ExileGraveyardCards(count, CardType.Creature),
+                (1, "instant or sorcery card") or (> 1, "instant and/or sorcery cards") =>
+                    new CostDef.ExileGraveyardCards(count, CardType.Instant, CardType.Sorcery),
                 (> 1, "cards") => new CostDef.ExileGraveyardCards(count),
                 _ => null,
             };
         if (part == "put a -1/-1 counter on a creature you control")
             return CostDef.PutCounters.OnControlledCreature(CounterType.MinusOneMinusOne, 1);
         if (part == "pay X life") return new CostDef.LifeX();
-        if (part.Length > "pay  life".Length && part.StartsWith("pay ", StringComparison.Ordinal) && part.EndsWith(" life", StringComparison.Ordinal)
-            && int.TryParse(part.AsSpan(4, part.Length - 9), NumberStyles.None, CultureInfo.InvariantCulture, out var life)
-            && life > 0)
-            return new CostDef.Life(life);
+        if (LifeCostFamily.ReadPrice(part, "pay ") is { } life) return life;
         if (part.StartsWith("return ", StringComparison.Ordinal))
             return Grammar.Engine.Start().Read<CostDef.ReturnPermanents>(NodeKind.Cost, new Phrase(UpperFirst(part))) is { Count: 1 } returned ? returned : null;
         if (part.StartsWith("tap ", StringComparison.Ordinal))

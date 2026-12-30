@@ -19,7 +19,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="BadgermoleCubFactory"/>.
+/// Unit tests for Badgermole Cub.
 ///
 /// Badgermole Cub — Creature — Bear {G} 1/1.
 /// "When this creature enters, earthbend 1." (+ a deferred tap-for-mana clause).
@@ -94,17 +94,13 @@ public class BadgermoleCubTests
     }
 
     [Fact]
-    public void BadgermoleCub_EtbResolution_AnimatesChosenLandToOneOne()
+    public async Task BadgermoleCub_EtbResolution_AnimatesChosenLandToOneOne()
     {
         var svc = _game.Services.Effects;
-        var forest = MakeLandFor(_alice, "Forest", svc);
-
-        var b = (Creature)_game.Game.CreateCard(_alice, "Badgermole Cub");
-        b.ActiveEffects = svc; // prod build wires the creature's CES
-        var etb = b.Abilities.OfType<TriggeredAbility>().Single(t => t.TargetRequests.Count == 1);
-
-        etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { forest } });
-        foreach (var effect in etb.Effects) effect.Execute();
+        var forest = (Permanent)_game.Place(_alice, "Forest");
+        _game.Script(_alice).QueueTargets([forest]);
+        _game.Enter(_alice, "Badgermole Cub");
+        await _game.ResolveAsync();
 
         forest.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "Earthbend 1 puts one +1/+1 counter on the land (CR 701.66a)");
@@ -126,16 +122,13 @@ public class BadgermoleCubTests
     }
 
     [Fact]
-    public void BadgermoleCub_EtbResolution_NoTarget_IsNoOp()
+    public async Task BadgermoleCub_EtbResolution_NoTarget_IsNoOp()
     {
-        var svc = _game.Services.Effects;
-        var b = (Creature)_game.Game.CreateCard(_alice, "Badgermole Cub");
-        b.ActiveEffects = svc;
-        var etb = b.Abilities.OfType<TriggeredAbility>().Single(t => t.TargetRequests.Count == 1);
-
-        var act = () => { foreach (var effect in etb.Effects) effect.Execute(); };
-
-        act.Should().NotThrow("no chosen target → no-op");
+        var forest = (Permanent)_game.Place(_game.Bob, "Forest");
+        _game.Enter(_alice, "Badgermole Cub");
+        await _game.ResolveAsync();
+        forest.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        _game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty();
     }
 
     // -----------------------------------------------------------------------

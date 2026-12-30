@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CautiousSurvivor", "name": "Cautious Survivor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Survivor"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "PostCombatMain"},
+      "effect": {"$type": "GainLife", "amount": 2},
+      "if": {"$type": "SourceTapState", "source": {"printedReference": "this creature"}, "tapped": true},
+      "word": "Survival"
+    }]
+  }]}
+}

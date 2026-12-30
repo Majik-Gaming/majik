@@ -273,7 +273,7 @@ public static partial class SagaBinder
     ///     (<see cref="Card.GrantRuntimeExileCast"/>) so the controller may
     ///     play them; the grant clears at the end of the controller's NEXT
     ///     turn (CR 514.2) when an <paramref name="eventBus"/> is supplied —
-    ///     same Cleanup-counting shape as <see cref="LightUpTheStageFactory"/>.
+    ///     same Cleanup-counting shape as Light Up the Stage.
     /// II — Add one mana of any color (CR 106.1). Color chosen via
     ///     <paramref name="colorChoice"/>; default {R}.
     /// III — Exile this Saga and return it back face up (CR 712.11a).
@@ -308,7 +308,7 @@ public static partial class SagaBinder
     /// supplied, schedule the "until end of your next turn" cleanup on the
     /// controller's NEXT turn's Cleanup step (CR 514.2 — second Cleanup
     /// belonging to the controller after the Saga resolved on their turn).
-    /// Mirrors <see cref="LightUpTheStageFactory.BuildResolveEffect"/>.</summary>
+    /// Mirrors Light Up the Stage.</summary>
     private static void RokuImpulseExile(Player controller, int n, IEventBus? eventBus)
     {
         var grants = ExileTopAndGrantPlay(controller, n);

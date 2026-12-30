@@ -77,7 +77,7 @@ public static class PrintedCastCostParser
         return m.Success ? ManaCost.Parse(m.Groups[1].Value) : null;
     }
 
-    /// <summary>CR 702.118a — the spectacle cost ("Spectacle {R}"), or null.
+    /// <summary>CR 702.137a — the spectacle cost ("Spectacle {R}"), or null.
     /// Read with the same rule as <see cref="SpectacleBinder"/>.</summary>
     public static ManaCost? Spectacle(string? oracle) =>
         SpectacleBinder.TryParseCost(oracle, out var cost) ? cost : null;

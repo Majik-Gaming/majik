@@ -7,6 +7,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -133,6 +134,28 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
             foreach (var frame in DefinitionReflexiveFrames.In(effect))
                 foreach (var target in frame.Targets)
                     yield return (TargetRequest.For(target, frame.Effect), false);
+        }
+        // A quoted ability from a layer grant lives on its recipient (CR 613.1f).
+        // The granting card's printed requirement is carried by the grant's definition.
+        if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition)
+        {
+            var grants = definition.Faces.SelectMany(face => face.Abilities).OfType<AbilityDef.Static>()
+                .SelectMany(frame => frame.Effect.Parts).OfType<LayerPart.Abilities>()
+                .Select(part => part.Change).OfType<AbilityChange.AddAbilities>().SelectMany(change => change.Added);
+            foreach (var grant in grants)
+            {
+                var (targets, effect) = grant switch
+                {
+                    ActivatedAbilityDef activation => (activation.Targets, activation.Effect),
+                    TriggeredAbilityDef trigger => (trigger.Targets, trigger.Effect),
+                    _ => default,
+                };
+                if (effect is null) continue;
+                foreach (var target in targets) yield return (TargetRequest.For(target, effect), false);
+                foreach (var frame in DefinitionReflexiveFrames.In(effect))
+                    foreach (var target in frame.Targets)
+                        yield return (TargetRequest.For(target, frame.Effect), false);
+            }
         }
         if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
         {

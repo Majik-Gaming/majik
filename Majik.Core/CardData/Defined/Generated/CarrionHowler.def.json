@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CarrionHowler", "name": "Carrion Howler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Wolf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Life", "amount": 1}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 2, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

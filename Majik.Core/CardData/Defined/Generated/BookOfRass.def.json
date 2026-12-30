@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BookOfRass", "name": "Book of Rass",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, {"$type": "Life", "amount": 2}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

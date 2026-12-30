@@ -71,16 +71,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect)
     {
         var text = phrase.Text;
-        ActivationCostReduction? reduction = null;
-        if (text.IndexOf(ReductionPrefix, StringComparison.Ordinal) is var tail && tail >= 0)
-        {
-            if (CountedReduction().Match(text[(tail + ReductionPrefix.Length)..]) is not { Success: true } match
-                || !int.TryParse(match.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var each)) return null;
-            var noun = match.Groups[2].Value;
-            if (!HasReductionGame(noun) || CountNoun.Read(noun, plural: false) is not { } count) return null;
-            reduction = new ActivationCostReduction(each, count);
-            text = text[..(tail + 1)];
-        }
+        if (!ReadReduction(ref text, out var reduction)) return null;
         if (Printed().Match(text) is not { Success: true } m) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         var boast = word == Keywords.BoastAbility.Keyword;
@@ -112,6 +103,20 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         if (effect is null) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
             timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction };
+    }
+
+    internal static bool ReadReduction(ref string text, out ActivationCostReduction? reduction)
+    {
+        reduction = null;
+        if (text.IndexOf(ReductionPrefix, StringComparison.Ordinal) is not (>= 0 and var tail)) return true;
+        if (CountedReduction().Match(text[(tail + ReductionPrefix.Length)..]) is not { Success: true } match
+            || !int.TryParse(match.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var each))
+            return false;
+        var noun = match.Groups[2].Value;
+        if (!HasReductionGame(noun) || CountNoun.Read(noun, plural: false) is not { } count) return false;
+        reduction = new ActivationCostReduction(each, count);
+        text = text[..(tail + 1)];
+        return true;
     }
 
     // CR 118.3, 201.5: the separators join costs. Commas inside the source's printed name stay in its cost.
@@ -155,9 +160,9 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     }
 
     // These counts have activation games. A noun read for another purpose has no claim here until a game pays its reduced cost.
-    internal static bool HasReductionGame(string noun) => noun is "other artifact you control" or "Island you control" or "Shrine you control";
+    internal static bool HasReductionGame(string noun) => noun is "other artifact you control" or "Island you control" or "Shrine you control" or "legendary creature you control";
 
-    private static string PrintReduction(ActivationCostReduction reduction) =>
+    internal static string PrintReduction(ActivationCostReduction reduction) =>
         CountNoun.Print(reduction.Count, plural: false) is { } noun && HasReductionGame(noun)
             ? FormattableString.Invariant($" This ability costs {{{reduction.GenericEach}}} less to activate for each {noun}.")
             : throw new InvalidOperationException("This quantity has no wording as an activation cost reduction.");

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spellgorger Barbarian	hash	a95d72104eb6f343	
+Spellgorger Barbarian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Nightmare Barbarian 3/1
+Spellgorger Barbarian	1	family:triggered(watched-event;When ~ enters^ discard a card at random.)	When this creature enters, discard a card at random.
+Spellgorger Barbarian	2	family:triggered(watched-event;When ~ leaves the battlefield^ draw a card.)	When this creature leaves the battlefield, draw a card.

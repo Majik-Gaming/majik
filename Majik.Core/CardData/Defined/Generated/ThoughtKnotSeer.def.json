@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ThoughtKnotSeer", "name": "Thought-Knot Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{C}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+          "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "to": "Exile"
+        },
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

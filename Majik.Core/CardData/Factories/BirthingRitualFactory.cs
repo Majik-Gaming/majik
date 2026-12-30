@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Creature"/>s the live controller controls. Stops the
 ///   trigger from entering the stack when the count is zero; re-checked
 ///   defensively at resolve time per CR 603.4's second-pass requirement
-///   (mirrors <see cref="FieldOfTheDeadFactory"/>).
+///   (mirrors Field of the Dead).
 /// - <b>Resolution</b> body:
 ///   1. Peek the top seven of the controller's library — short library
 ///      is fine (CR 701.21 "top N" never throws; matches
@@ -152,7 +152,7 @@ public static class BirthingRitualFactory
                 // CR 603.4 second-pass: re-check the intervening-if at
                 // resolution. If the controller no longer controls a
                 // creature, the ability does nothing (matches
-                // FieldOfTheDeadFactory).
+                // Field of the Dead).
                 // CR 603.3a (#4225): "you" is the ability's controller at resolution.
                 var controller = ctx.You(abilitySource);
                 if (!ControllerHasCreature(controller)) return;
@@ -210,7 +210,7 @@ public static class BirthingRitualFactory
         if (!ControllerHasCreature(controller))
         {
             // Conservative no-op: leave the library alone (matches
-            // FieldOfTheDeadFactory's second-pass defence).
+            // Field of the Dead's second-pass defence).
             return;
         }
 

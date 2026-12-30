@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -16,7 +15,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="AgnaQelaFactory"/> (Murders at Karlov Manor).
+/// Tests for Agna Qel'a (Murders at Karlov Manor).
 ///
 /// Oracle:
 ///   "This land enters tapped unless you control a basic land.
@@ -44,7 +43,7 @@ public class AgnaQelaFactoryTests
 
     private Land PlaceOnBattlefield()
     {
-        var land = AgnaQelaFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Agna Qel'a", _alice);
         _game.Place(_alice, land);
         return land;
     }
@@ -140,7 +139,7 @@ public class AgnaQelaFactoryTests
     [Fact]
     public void AgnaQela_HasExactlyOneActivatedAbility_WithCorrectCosts()
     {
-        var land = AgnaQelaFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Agna Qel'a", _alice);
 
         var activated = land.Abilities.OfType<ActivatedAbility>().ToList();
         activated.Should().HaveCount(1,

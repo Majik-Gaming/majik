@@ -71,7 +71,7 @@ public class RiderManaPaymentTests
     [Fact]
     public void ANamedArenaOfGlory_IsNotExertedForItsRider()
     {
-        var arena = OnBattlefield(ArenaOfGloryFactory.Create(_alice));
+        var arena = OnBattlefield((Land)NamedCardFactory.Create("Arena of Glory", _alice));
         _alice.AddManaToPool(ManaCost.Parse("R"));
         var creature = new Creature("Test Creature", manaCost: "RR", power: 2, toughness: 2);
 
@@ -99,7 +99,7 @@ public class RiderManaPaymentTests
     [InlineData(true, 1, 1)]  // for a creature spell the exert mana pays (CR 106.6)
     public void FloatingExertMana_IsSpentFirst_OnlyOnASpellItsEffectApplies(bool creatureSpell, int redLeft, int whiteLeft)
     {
-        var arena = OnBattlefield(ArenaOfGloryFactory.Create(_alice));
+        var arena = OnBattlefield((Land)NamedCardFactory.Create("Arena of Glory", _alice));
         _alice.AddManaToPool(ManaCost.Parse("R"));
         new Majik.Core.Services.ManaAbilityActivator().ActivateManaAbility(
             arena.Abilities.OfType<Majik.Core.Abilities.ManaAbility>().Single(a => a.Rider is not null),

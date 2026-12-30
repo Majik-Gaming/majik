@@ -24,8 +24,8 @@ public static class BotLifePolicy
 
     private static int LifePaidBy(PriorityAction action, Player? payer) => action switch
     {
-        PriorityAction.ActivateAbility a => a.Ability.Costs.Sum(cost => LifeOf(cost,
-            payer ?? (a.Ability.Source as Cards.ICard)?.Controller ?? a.Ability.Controller)),
+        PriorityAction.ActivateAbility a => ActivationLifePaidBy(a.Ability,
+            payer ?? (a.Ability.Source as Cards.ICard)?.Controller ?? a.Ability.Controller),
         PriorityAction.CastSpell c => c.PermissionLife + AlternativeLife(c) + (c.AdditionalCosts?.Sum(x => x is ICost cost ? LifeOf(cost, payer) : 0) ?? 0),
         _ => 0,
     };
@@ -100,6 +100,13 @@ public static class BotLifePolicy
     public static bool RefusesOffer(Player self, string? question) =>
         PayLife.Match(question ?? string.Empty) is { Success: true } m
         && Rules.LifePayment.IsLethal(self, int.Parse(m.Groups[1].Value));
+
+    internal static int ActivationLifePaidBy(IActivatedAbility ability, Player? payer)
+    {
+        var total = 0;
+        foreach (var cost in ability.Costs) total += LifeOf(cost, payer);
+        return total;
+    }
 
     private static int LifeOf(ICost cost, Player? payer) => cost switch
     {

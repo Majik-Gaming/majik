@@ -7,5 +7,5 @@ internal sealed class ManaRiderDefHasteForCreatureSubtypeCase : RecordCase<ManaR
 {
     protected override ManaRiderDef.HasteForCreatureSubtype Make() => new(CardSubtype.Dragon);
 
-    internal override IEnumerable<object> Different() => [new ManaRiderDef.HasteForCreatureSubtype(CardSubtype.Dinosaur)];
+    internal override IEnumerable<object> Different() => [new ManaRiderDef.HasteForCreatureSubtype(CardSubtype.Dinosaur), new ManaRiderDef.HasteForCreatureSubtype()];
 }

@@ -1357,7 +1357,7 @@ public partial class Card : ICard
 
     /// <summary>Record the card's printed kicker and evoke costs (deck build time).</summary>
     /// <summary>
-    /// CR 702.118a — the card's printed spectacle cost, read from its oracle
+    /// CR 702.137a — the card's printed spectacle cost, read from its oracle
     /// text when a deck card is built. Null for a card without spectacle.
     /// </summary>
     public ValueObjects.ManaCost? PrintedSpectacleCost { get; private set; }
@@ -1411,6 +1411,10 @@ public partial class Card : ICard
 
     /// <summary>A definition card's printed escape, which its definition records (CR 702.138a).</summary>
     internal void SetPrintedEscape(Majik.Core.CardData.EscapeDescriptor escape) => PrintedEscape = escape;
+
+    internal void SetPrintedSpectacleCost(ValueObjects.ManaCost cost) => PrintedSpectacleCost = cost;
+
+    internal void SetPrintedEvoke(Majik.Core.CardData.EvokeDescriptor price) => PrintedEvoke = price;
 
     public void SetPrintedCastCosts(
         ValueObjects.ManaCost? kicker, Majik.Core.CardData.EvokeDescriptor? evoke, ValueObjects.ManaCost? spectacle = null,
@@ -3108,7 +3112,7 @@ public partial class Card : ICard
         PrintedKickerCost = src.PrintedKickerCost;      // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;
         PrintedEvoke = src.PrintedEvoke;                // printed evoke (CR 702.74a)
-        PrintedSpectacleCost = src.PrintedSpectacleCost; // printed spectacle (CR 702.118a)
+        PrintedSpectacleCost = src.PrintedSpectacleCost; // printed spectacle (CR 702.137a)
         PrintedEscape = src.PrintedEscape;              // printed escape (CR 702.138a)
         PrintedGraveyardCastCost = src.PrintedGraveyardCastCost; // printed graveyard cast (CR 601.3)
         PaymentWish = src.PaymentWish;                  // what it reads of its payment (CR 601.2h)

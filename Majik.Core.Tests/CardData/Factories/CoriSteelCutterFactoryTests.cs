@@ -14,7 +14,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="CoriSteelCutterFactory"/> — Cori-Steel Cutter
+/// Unit tests for Cori-Steel Cutter — Cori-Steel Cutter
 /// (Tarkir: Dragonstorm, Artifact — Equipment {1}{R}).
 ///
 /// Oracle text (Scryfall, 2025-04-11):
@@ -61,7 +61,7 @@ public class CoriSteelCutterFactoryTests
     [Fact]
     public void CoriSteelCutter_Identity_ArtifactEquipment_AtCost1R()
     {
-        var c = CoriSteelCutterFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Cori-Steel Cutter", _alice);
 
         c.Name.Should().Be("Cori-Steel Cutter");
         c.ManaCost.Should().Be("{1}{R}");
@@ -80,7 +80,7 @@ public class CoriSteelCutterFactoryTests
     [Fact]
     public void CoriSteelCutter_HasOneTriggeredAbility_Flurry()
     {
-        var c = CoriSteelCutterFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Cori-Steel Cutter", _alice);
 
         c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "Flurry (second-spell-each-turn) is the only triggered ability");
@@ -89,7 +89,7 @@ public class CoriSteelCutterFactoryTests
     [Fact]
     public void CoriSteelCutter_HasOneActivatedAbility_Equip()
     {
-        var c = CoriSteelCutterFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Cori-Steel Cutter", _alice);
 
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "Equip {1}{R} is the only activated ability");
@@ -201,7 +201,7 @@ public class CoriSteelCutterFactoryTests
     [Fact]
     public void EquipActivation_AttachesToFirstControllerSideCreature()
     {
-        var cutter = CoriSteelCutterFactory.Create(_alice);
+        var cutter = (Artifact)NamedCardFactory.Create("Cori-Steel Cutter", _alice);
         cutter.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(cutter);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nihilistic Glee	hash	9adca68a91078e64	
+Nihilistic Glee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Enchantment
+Nihilistic Glee	1	family:joined-activation(;{2}{B}%2C Discard a card: Target opponent loses 1 life and you gain 1 life.)	{2}{B}, Discard a card: Target opponent loses 1 life and you gain 1 life.
+Nihilistic Glee	2	family:simple-activation(draw;Hellbent — {1}%2C Pay 2 life: Draw a card. Activate only if you have no cards in hand.)	Hellbent — {1}, Pay 2 life: Draw a card. Activate only if you have no cards in hand.

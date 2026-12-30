@@ -181,7 +181,31 @@ public sealed class FrameBuildContext
         RefuseInASection();
         if (_condition is not null || FaceOrdinal != 0)
             throw new NotSupportedException("A printed alternative price requires an unconditional front-face ability.");
-        if (_host is null) _card.SetPrintedAlternativeCost(price);
+        switch (price.Keyword)
+        {
+            case AlternativePriceKeyword.Spectacle:
+                if (_host is null) _card.SetPrintedSpectacleCost(price.Mana);
+                AddMarker(new KeywordAbility("Spectacle", Card, Owner) { Parameter = price.Mana.ToBraceString() });
+                break;
+            case AlternativePriceKeyword.Evoke:
+                if (_card is not Permanent permanent || price.NamedPart?.Filter.Color is not { } color)
+                    throw new NotSupportedException("Pitch evoke requires a permanent spell and the color of the card to exile.");
+                if (_host is null) _card.SetPrintedEvoke(new EvokeDescriptor(price.Mana, color));
+                AddMarker(new KeywordAbility(Keywords.EvokeFactory.Keyword, Card, Owner));
+                Add(Keywords.EvokeFactory.Build(permanent, Owner));
+                break;
+            default:
+                if (_host is null) _card.SetPrintedAlternativeCost(price);
+                break;
+        }
+    }
+
+    internal void PrintedGraveyardCast(string cost)
+    {
+        RefuseInASection();
+        if (_condition is not null || FaceOrdinal != 0)
+            throw new NotSupportedException("A graveyard cast price requires an unconditional front-face ability.");
+        if (_host is null) _card.PrintedGraveyardCastCost = cost;
     }
 
     internal void PrintedFlashback(CardData.FlashbackDescriptor flashback)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Appetite for Brains	hash	0ab788c1b8ae492a	
+Appetite for Brains	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Appetite for Brains	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a card from it with mana value 4 or greater and exile that card)	Target opponent reveals their hand. You choose a card from it with mana value 4 or greater and exile that card.

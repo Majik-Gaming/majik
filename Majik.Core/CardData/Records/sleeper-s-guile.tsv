@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sleeper's Guile	hash	cef6676ea2107d09	
+Sleeper's Guile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Sleeper's Guile	1	family:enchant-creature(creature)	Enchant creature
+Sleeper's Guile	2	family:static-bonus(enchanted fear)	Enchanted creature has fear.
+Sleeper's Guile	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

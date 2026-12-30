@@ -133,7 +133,7 @@ internal static class CastOptions
     public const string KickedKind = "Kicked";
     /// <summary>CR 702.74 — cast for the evoke cost.</summary>
     public const string EvokeKind = "Evoke";
-    /// <summary>CR 702.118 — cast for the spectacle cost.</summary>
+    /// <summary>CR 702.137 — cast for the spectacle cost.</summary>
     public const string SpectacleKind = "Spectacle";
     /// <summary>One half of a split card (CR 709.3).</summary>
     public const string SplitHalfKind = "SplitHalf";
@@ -646,7 +646,7 @@ internal static class CastOptions
                     $"Evoke {card.Name} for {Braces(evoke.AlternativeManaCost)}", evoke, Additional: null);
         }
 
-        // CR 702.118a — spectacle: an alternative cost, offered (by
+        // CR 702.137a — spectacle: an alternative cost, offered (by
         // PriorityLegalActions) only while an opponent has lost life this turn.
         if (PrintedCastCosts.Spectacle(card, self, ctx.AllPlayers) is { } spectacle)
         {

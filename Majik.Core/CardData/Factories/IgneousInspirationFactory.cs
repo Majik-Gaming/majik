@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   of the caster's second Cleanup step (CR 514.2 — sorcery resolves
 ///   during caster's own turn → first cleanup = this turn, second =
 ///   the caster's next turn). Mirrors
-///   <see cref="LightUpTheStageFactory.BuildResolveEffect"/>'s
+///   Light Up the Stage's
 ///   subscription pattern.
 ///
 /// ## Deferred (v1 gaps)
@@ -173,7 +173,7 @@ public static class IgneousInspirationFactory
     /// supplied, schedule the grant to clear on the caster's SECOND
     /// Cleanup step (CR 514.2 — sorcery resolves during caster's own
     /// turn so the first cleanup is this turn; the grant survives until
-    /// the second). Mirrors <see cref="LightUpTheStageFactory"/>'s
+    /// the second). Mirrors Light Up the Stage's
     /// cleanup-counting pattern.
     /// </summary>
     private static void ExileTopAndGrantMayPlay(Player caster, IEventBus? eventBus)

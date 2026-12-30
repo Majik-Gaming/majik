@@ -1,6 +1,6 @@
 card	line	proved by	text
 Ba Sing Se	hash	b88b70b8451949ff	
-Ba Sing Se	0	-	(no mana cost) Land
-Ba Sing Se	1	-	This land enters tapped unless you control a basic land.
+Ba Sing Se	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ba Sing Se	1	family:enters-tapped-unless-you-control(a basic land)	This land enters tapped unless you control a basic land.
 Ba Sing Se	2	family:tap-for-mana(G)	{T}: Add {G}.
-Ba Sing Se	3	-	{2}{G}, {T}: Earthbend 2. Activate only as a sorcery.
+Ba Sing Se	3	CompoundTypeTargetsInAGameTests.BaSingSe_Earthbend_IsOfferedALandCreatureYouControl_NotAnOpponentsLand, family:simple-activation(keyword-action;{2}{G}%2C {T}: Earthbend 2. Activate only as a sorcery.)	{2}{G}, {T}: Earthbend 2. Activate only as a sorcery.

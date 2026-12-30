@@ -100,7 +100,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 34FEE5D8A7DA43100A60DA0E9A3FE361A0E8288E2B2A45A5096DA1EAB8ABBD49.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/ToothAndNailFactory.cs)
 3522C630A7D0724330FC2918479C88EDBB57268E95EC9B61D003F4560406E49A.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/PullFactory.cs)
 358B700B0A37BF7DF92A136B68CB46EF6C1351B11C8F8AB4A1B429EC0DFEB1AD.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/RagavanNimblePilfererFactory.cs)
-35C6EAF3457156AF2115BC882229698422849209F6081EFB0C77B63F6AE6D242.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/EmeriaTheSkyRuinFactory.cs)
 35D8DEA30B7FADE91F61C36B4C3A1B61D0CFED370747BE1EF494F7DD865BDE91.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/SorinImperiousBloodlordFactory.cs)
 373C408E3BECC3697BD1C441AF1731400131D1BE8E72D7E518E3CCF3787F8D5C.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/SpellTemplates/Templates/Bespoke/SacrificeCostTemplates.cs)
 37943E01326B64E364D858BFFA7ED9826870BA8ACD053C637D9C542692DF3028.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/ScapeshiftFactory.cs)

@@ -52,9 +52,17 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
 
-    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        (effect is EffectDef.CreateCreatureTokens { ExtraTypes.Count: 0, Count: QuantityDef.Fixed }
+            ? TriggerOffer.NoLandToken : TriggerOffer.NewToken)
+        | (effect is EffectDef.CreateCreatureTokens { MayAttachEquipment: true } ? TriggerOffer.SourcePermanent : TriggerOffer.None)
+        | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
+
+    internal override TriggerOffer Needs(EffectDef effect, InstructionHost host) => host == InstructionHost.Activation
+        ? (Needs(effect) & ~TriggerOffer.NoLandToken) | TriggerOffer.NewToken
+        : Needs(effect);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         (TokenBatchCount.Starts(phrase.Text)

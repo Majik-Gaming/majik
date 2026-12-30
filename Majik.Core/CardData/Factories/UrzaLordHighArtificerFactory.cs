@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///   When an <see cref="IEventBus"/> is supplied the grant is revoked on
 ///   the first <see cref="StepStateType.Cleanup"/> step seen afterwards
 ///   ("until end of turn" — CR 514.2), mirroring
-///   <see cref="LightUpTheStageFactory"/> / Containment Construct's
+///   Light Up the Stage / Containment Construct's
 ///   end-of-turn clear. Without a bus the stamp persists until cleared
 ///   manually (test posture).
 ///
@@ -80,7 +80,7 @@ namespace Majik.Core.CardData.Factories;
 ///   trigger is attached structurally for shape inspection; the runtime
 ///   overload registers it on the supplied <see cref="TriggerManager"/> so
 ///   bus-driven ETB firing works (same posture as
-///   <see cref="ContainmentConstructFactory"/>).
+///   Containment Construct).
 /// </summary>
 [CardName("Urza, Lord High Artificer")]
 public static class UrzaLordHighArtificerFactory

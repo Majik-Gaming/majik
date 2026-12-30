@@ -26,8 +26,20 @@ public static class ActivationTargetPreview
         var what = Activatable.Of(ability);
         var payer = new PaymentContext(ctx.Self, layers, ctx.Self.Bus);
         var proposal = new ActivationProposal { Activator = ctx.Self, What = what, Payer = payer, Costs = what.Costs };
-        return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source,
-            ActivationTotal.PayableTargets(proposal, new ManaAvailability(payer)));
+        var mana = new ManaAvailability(payer);
+        var payable = ActivationTotal.PayableTargets(proposal, mana);
+        // A mana-value ceiling grows monotonically with X. Its largest payable value shows every reachable target.
+        var x = 0;
+        if (request.Spec.Filter is AnnouncedXSelector
+            { Comparison: { Measure: XMeasuredBy.ManaValue, AtLeast: false, Strict: false } })
+        {
+            var ceiling = payable is null
+                ? ActivationTotal.AffordableXCeiling(proposal, ctx, mana, checkTargets: false)
+                : ActivationTotal.SuggestedX(proposal, ctx, mana);
+            if (ceiling is null) return request.WithCandidates([]);
+            x = ceiling.Value;
+        }
+        return TargetCollection.PreviewActivation(request, ctx, ctx.Self, ability.Source, payable, x);
     }
 
     /// <summary>The largest X <paramref name="ability"/> could be activated with now (CR 107.3, 602.2b), as the engine would

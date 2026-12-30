@@ -14,14 +14,6 @@ public class BespokeTemplateTests
             new Player("A", 20), _ => _, null, null);
 
     [Fact]
-    public void ThoughtseizePatternTemplate_MatchesThoughtseizeOracle()
-    {
-        new ThoughtseizePatternTemplate().TryBind(
-            Ctx("Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life."))
-            .Should().NotBeNull();
-    }
-
-    [Fact]
     public void MalevolentRumblePatternTemplate_MatchesMalevolentRumbleOracle()
     {
         new MalevolentRumblePatternTemplate().TryBind(
@@ -65,7 +57,7 @@ public class BespokeTemplateTests
 
     [Theory]
     // "Target player" variant now binds — Distress, Inquisition of Kozilek.
-    // (Thoughtseize itself still binds via ThoughtseizePatternTemplate which
+    // (Thoughtseize itself binds from its definition which
     // has higher priority in the live registry.)
     [InlineData("Target player reveals their hand. You choose a nonland card from it. That player discards that card.")]
     [InlineData("Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.")]

@@ -68,7 +68,7 @@ internal static class ConstructedTriggers
         ["Scavenge"] = "#6319", ["Transmute"] = "#6319", ["Unearth"] = "#6319",
         ["Convoke"] = "#6320", ["Affinity"] = "#6320", ["Delve"] = "#6320", ["Improvise"] = "#6320",
         ["Assist"] = "#6320",
-        ["Flashback"] = "#6320", ["Spectacle"] = "#6320", ["Fuse"] = "#6320",
+        ["Flashback"] = "#6320", ["Fuse"] = "#6320",
         ["Enchant"] = "#6321", ["Protection"] = "#6321", ["Bloodthirst"] = "#6321",
         ["Madness"] = "#6321",
     };
@@ -348,9 +348,17 @@ internal static class ConstructedTriggers
                     if (BattlefieldActivations.Contains(name)) found.UncheckedFaces.Add(side);
                     if (name == "Evoke")
                     {
-                        // CR 702.74a: the sacrifice trigger; the alternative cost is #6320's.
+                        // CR 702.74a: the alternative cost and its linked sacrifice trigger.
                         KeywordTrigger(name, value);
-                        NotCompared("Keyword, Evoke cost (#6320)");
+                        if (PrintedCastCostParser.Evoke(line.Text) is { } evoke && card.PrintedEvoke == evoke)
+                            Count(found.Compared, "keyword: Evoke cost");
+                        else Report("the printed evoke price is missing");
+                    }
+                    else if (name == "Spectacle")
+                    {
+                        if (PrintedCastCostParser.Spectacle(line.Text) is { } spectacle && card.PrintedSpectacleCost == spectacle)
+                            Count(found.Compared, "keyword: Spectacle cost");
+                        else Report("the printed spectacle price is missing");
                     }
                     else if (IsTriggering(name))
                     {

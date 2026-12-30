@@ -59,26 +59,6 @@ public class CardRevealedEventEmissionTests
     }
 
     [Fact]
-    public void Thoughtseize_RevealsEntireOpponentHand_BeforeDiscard()
-    {
-        var (bolt, forest, bear) = SeedBobHand();
-        var (bus, reveals) = NewBus();
-
-        ExecuteSpell("Thoughtseize", "{B}",
-            "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
-            bus);
-
-        reveals.Should().HaveCount(3, "every card in the target's hand becomes public");
-        reveals.Select(r => r.Card.InstanceId).Should().BeEquivalentTo(
-            new[] { forest.InstanceId, bolt.InstanceId, bear.InstanceId });
-        reveals.Should().OnlyContain(r => r.Player == _bob);
-        reveals.Should().OnlyContain(r => r.From == ZoneType.Hand);
-        reveals.Should().OnlyContain(r => r.Reason == "Thoughtseize");
-        // And bolt was discarded — discard fires after the reveals.
-        _bob.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().Be(bolt);
-    }
-
-    [Fact]
     public void Duress_EmitsRevealEventsPerHandCard()
     {
         SeedBobHand();

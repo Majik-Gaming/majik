@@ -120,33 +120,4 @@ public class OracleSpellBinderReanimateDiscardTests
 
         giant.Zone.Should().Be(ZoneType.Battlefield);  // CMC 4 > 2, survives
     }
-
-    // ---------- Thoughtseize ----------
-
-    [Fact]
-    public void Thoughtseize_DiscardsFirstNonLandCard_AndCasterLosesTwoLife()
-    {
-        var forest = new Land("Forest")
-        { Owner = _bob, Zone = ZoneType.Hand };
-        var bolt = new Instant("Lightning Bolt", "{R}")
-        { Owner = _bob, Zone = ZoneType.Hand };
-        _bob.Zones.Hand.AddCard(forest);
-        _bob.Zones.Hand.AddCard(bolt);
-
-        var def = OracleSpellBinder.Bind(
-            new CardEntity { Name = "Thoughtseize", ManaCost = "{B}",
-              OracleText = "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life." },
-            _alice, raw => raw, null);
-        def.Should().NotBeNull();
-
-        var chosen = new ChosenSpellParams(null, null,
-            new[] { new object[] { _bob } }, PaymentPlan.Empty);
-        foreach (var e in def!.EffectFactory(chosen)) e.Execute();
-
-        // Bolt is discarded; Forest remains in hand.
-        _bob.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().Be(forest);
-        _bob.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().Be(bolt);
-        // Alice loses 2 life.
-        _alice.LifeTotal.Should().Be(18);
-    }
 }

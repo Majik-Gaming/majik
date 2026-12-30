@@ -18,19 +18,21 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
     internal override string Id => "controlled-creature-counter";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["put "];
-    internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect)
+        || Placement(effect) is { Counter: var counter } && counter == CounterType.MinusOneMinusOne;
     internal override bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [var target] && (Takes(effect, targets) || One(targets, Zones.ZoneType.Battlefield)
             && target.Filter == Selector.Permanents(ObjectFilter.Is(CardType.Creature)));
 
-    internal override bool Records(EffectDef effect) => Matches(effect);
+    internal override bool Records(EffectDef effect) => MatchesJoined(effect);
+    internal override bool Matches(EffectDef effect) => Placement(effect) is { Counter: var counter }
+        && counter == CounterType.PlusOnePlusOne;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.PutCounters
+    private static EffectDef.PutCounters? Placement(EffectDef effect) => effect is EffectDef.PutCounters
     {
         Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null, NoEach: false },
-        Counter: var counter,
         Count: 1,
-    } && counter == CounterType.PlusOnePlusOne;
+    } put ? put : null;
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [var target] && (target == CreatureYouControl || target == CreatureOrEnchantmentYouControl);

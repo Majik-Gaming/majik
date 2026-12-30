@@ -71,7 +71,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>True random shuffle hook</b>: <see cref="IZone"/> has no central
 ///   <c>Shuffle</c> entry point yet, so the activated ability mirrors
-///   <see cref="EnduranceFactory"/>'s "remove all → Fisher-Yates → re-add"
+///   Endurance's "remove all → Fisher-Yates → re-add"
 ///   helper. The observable contract (both cards end in the right libraries,
 ///   off the battlefield) is preserved.
 /// </summary>
@@ -246,7 +246,7 @@ public static class FloodpitsDrownerFactory
     }
 
     /// <summary>
-    /// CR 701.19 shuffle. Mirrors <see cref="EnduranceFactory"/>'s helper:
+    /// CR 701.19 shuffle. Mirrors Endurance's helper:
     /// remove all → shuffle with the game's seeded RNG → re-add.
     /// </summary>
     private static void ShuffleLibrary(Player player)

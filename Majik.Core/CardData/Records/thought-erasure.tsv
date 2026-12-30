@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thought Erasure	hash	c8e613328fc29bc6	
+Thought Erasure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Sorcery
+Thought Erasure	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Thought Erasure	2	family:surveil(you;1)	Surveil 1.

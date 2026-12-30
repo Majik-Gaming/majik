@@ -24,7 +24,8 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        if (PredefinedTokenWords.Read(words) is { } fixedTokens) return fixedTokens.Watch(game, you);
+        var multiplier = TokenAndCounterMultiplier(you);
+        if (PredefinedTokenWords.Read(words) is { } fixedTokens) return fixedTokens.Watch(game, you, multiplier);
         var name = words.Contains("Treasure", StringComparison.Ordinal) ? "Treasure Token" : "Blood Token";
         var tapped = words.Contains(" tapped ", StringComparison.Ordinal);
         var eventAmount = words.StartsWith("create that many ", StringComparison.Ordinal);
@@ -37,7 +38,7 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
             foreach (var seat in game.Players)
             {
                 var created = Tokens(seat).Where(token => !before.Contains(token)).ToArray();
-                Assert.Equal(seat == you ? eventAmount ? amount : times * amount : 0, created.Length);
+                Assert.Equal(seat == you ? (eventAmount ? amount : times * amount) * multiplier : 0, created.Length);
                 Assert.All(created, token => Assert.Equal(tapped, token.IsTapped));
             }
         };

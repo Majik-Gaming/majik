@@ -81,6 +81,15 @@ public enum AlternativeCostTurn
     Yours,
 }
 
+/// <summary>The keyword form of a printed alternative cost.</summary>
+public enum AlternativePriceKeyword
+{
+    /// <summary>CR 702.137a — the mana price allowed after an opponent loses life.</summary>
+    Spectacle,
+    /// <summary>CR 702.74a — the price linked to the sacrifice-on-entry trigger.</summary>
+    Evoke,
+}
+
 /// <summary>
 /// CR 118.9 — a card's printed "You may [cost] rather than pay this spell's
 /// mana cost", read from its text (<see cref="PrintedAlternativeCostParser"/>):
@@ -95,22 +104,26 @@ public sealed record PrintedAlternativeCostSpec(
     int Life,
     Seq<AlternativeCostPart> Parts,
     AlternativeCostTurn Turn = AlternativeCostTurn.Any,
-    CardSubtype? ControlsSubtype = null) : IDefinitionData
+    CardSubtype? ControlsSubtype = null,
+    AlternativePriceKeyword? Keyword = null) : IDefinitionData
 {
     /// <summary>Whether a part's chosen card defines X (CR 107.3b).</summary>
     public bool DeclaresX => Parts.Any(p => p.ManaValueIsX);
 
     /// <summary>The part whose card the offer itself names: the one card of a
-    /// colour exiled from hand, beside a life payment or a turn condition (the
-    /// Force cycle). Each card in hand that pays it is its own way to cast
+    /// colour exiled from hand for pitch evoke, or beside a life payment or a
+    /// turn condition (the Force cycle). Each card that pays it is its own way to cast
     /// (CR 601.2b). Null: one offer, and the cast asks what the cost takes.</summary>
     public AlternativeCostPart? NamedPart =>
         Parts is [{ Action: AlternativeCostAction.ExileFromHand, Count: 1, ManaValueIsX: false } part]
-        && (Life > 0 || Turn != AlternativeCostTurn.Any) ? part : null;
+        && (Life > 0 || Turn != AlternativeCostTurn.Any || Keyword == AlternativePriceKeyword.Evoke) ? part : null;
 
     /// <summary>The printed line of this price, its condition first.</summary>
     public string Print()
     {
+        if (Keyword is AlternativePriceKeyword.Spectacle) return $"Spectacle {Mana.ToBraceString()}";
+        if (Keyword is AlternativePriceKeyword.Evoke) return $"Evoke—{Words}.";
+
         var condition = Turn switch
         {
             AlternativeCostTurn.NotYours => "If it's not your turn, you",
@@ -250,6 +263,29 @@ public static class PrintedAlternativeCostParser
         if (parts.Count == 0 && life == 0) return null;
         return new PrintedAlternativeCostSpec(
             char.ToUpperInvariant(words[0]) + words[1..], mana, life, new Seq<AlternativeCostPart>(parts), turn, controls);
+    }
+
+    internal static PrintedAlternativeCostSpec? TryParseKeyword(string line)
+    {
+        if (line.StartsWith("Spectacle {", StringComparison.Ordinal)
+            && CardData.SpectacleBinder.TryParseCost(line, out var mana)
+            && line == $"Spectacle {mana.ToBraceString()}")
+            return new PrintedAlternativeCostSpec("", mana, 0, [], Keyword: AlternativePriceKeyword.Spectacle);
+
+        const string prefix = "Evoke—Exile a ";
+        const string suffix = " card from your hand.";
+        if (!line.StartsWith(prefix, StringComparison.Ordinal) || !line.EndsWith(suffix, StringComparison.Ordinal)
+            || line.Length <= prefix.Length + suffix.Length)
+            return null;
+
+        if (CardData.PrintedCastCostParser.Evoke(line)?.PitchColor is not { } color
+            || line != prefix + color.ToString().ToLowerInvariant() + suffix)
+            return null;
+
+        var words = line["Evoke—".Length..^1];
+        return new PrintedAlternativeCostSpec(words, ManaCost.Zero, 0,
+            Seq.Of(new AlternativeCostPart(AlternativeCostAction.ExileFromHand, 1, new AlternativeCostFilter(Color: color),
+                "exile" + words["Exile".Length..])), Keyword: AlternativePriceKeyword.Evoke);
     }
 
     private static int? Number(string word) => word.ToLowerInvariant() switch

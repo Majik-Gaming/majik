@@ -8,6 +8,7 @@ public sealed class LifeGainReplacementThreeSeatTests
 {
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
+    [ThreeSeatCase("Erebos, God of the Dead", 3, OpponentWordings.AnOpponent, 0)]
     [ThreeSeatCase("Knight of Dusk's Shadow", 2, OpponentWordings.AnOpponent, 0)]
     [ThreeSeatCase("Plague Drone", 2, OpponentWordings.AnOpponent, -3)]
     [ThreeSeatCase("Tainted Remedy", 1, OpponentWordings.AnOpponent, -3)]
