@@ -208,7 +208,7 @@ public sealed class HandBuiltLinesAcrossSeatsInAGameTests
         (await t.CastAsync(t.Alice, bolt, t.Carol)).Should().BeTrue();
         await t.ResolveAsync();
         (t.Alice.LifeTotal, t.Bob.LifeTotal, t.Carol.LifeTotal).Should().Be((18, 18, 17));
-        seen!.Should().NotContain(p);
+        seen!.Should().Contain(p, "the resolving spell is still a source on the stack (CR 608.2n, 609.7a)");
     }
 
     /// <summary>CR 400.7 - a new object, not the chosen source.</summary>
