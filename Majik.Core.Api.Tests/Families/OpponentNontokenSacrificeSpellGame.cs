@@ -26,29 +26,40 @@ internal sealed class OpponentNontokenSacrificeSpellGame : BoardSpellGame
         Words.Replace("of their choice", "if able", StringComparison.Ordinal),
     ];
 
+    // A mutant that reads another kind plays on the board of the words.
+    internal override bool SharesItsBoardWithMutants => true;
+
     internal static string PermanentThat(EffectDef.OpponentsSacrifice effect)
     {
+        // The last kind the words name, so that a reading of fewer kinds finds nothing to take.
         var noun = OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!;
-        bool Says(string word) => noun.Contains(word, StringComparison.Ordinal);
-        if (Says("artifact")) return "Mind Stone";
-        if (Says("creature")) return Says("flying") ? "Storm Crow" : "Grizzly Bears";
-        return Says("enchantment") ? "Glorious Anthem" : Says("land") ? "Forest"
-            : Says("planeswalker") ? "Jace Beleren" : "Grizzly Bears";
+        bool Ends(string word) => noun.EndsWith(word, StringComparison.Ordinal);
+        return Ends("flying") ? "Storm Crow" : Ends("artifact") ? "Mind Stone" : Ends("enchantment") ? "Glorious Anthem"
+            : Ends("land") ? "Forest" : Ends("planeswalker") ? "Jace Beleren" : "Grizzly Bears";
     }
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var effect = OpponentsSacrificeNontokenEffectFamily.ReadWords(words)!;
+        var noun = OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!;
         var name = PermanentThat(effect);
-        Card pick;
-        if (OpponentsSacrificeNontokenEffectFamily.Noun(effect.What)!.EndsWith("token", StringComparison.Ordinal))
-        {
-            var model = (Permanent)game.Place(foe, name, ZoneType.Exile);
-            using (game.Game.EnterScope()) pick = TokenFactory.CreateCopies(model, foe, 1, game.Services.Zones).Single();
-        }
-        // A planeswalker gets its loyalty as it enters (CR 306.5b); one with none would leave on its own.
-        else pick = name == "Jace Beleren" ? (Card)game.Enter(foe, name) : game.Place(foe, name);
-        return new Board(() => pick.Zone.ToString(), nameof(ZoneType.Graveyard));
+        var pick = noun.EndsWith("token", StringComparison.Ordinal) ? Token(game, foe, name)
+            // A planeswalker gets its loyalty as it enters (CR 306.5b); one with none would leave on its own.
+            : name == "Jace Beleren" ? (Card)game.Enter(foe, name) : game.Place(foe, name);
+        if (!noun.Contains("nontoken", StringComparison.Ordinal))
+            return new Board(() => pick.Zone.ToString(), nameof(ZoneType.Graveyard));
+
+        // "nontoken" spares a token of the same kind. A reading that takes tokens too takes that one.
+        var spared = Token(game, foe, name);
+        game.Script(foe).QueueChoice(options =>
+            [options.OrderByDescending(option => option is Permanent { IsToken: true }).First()]);
+        return new Board(() => $"{pick.Zone}, {spared.Zone}", $"{ZoneType.Graveyard}, {ZoneType.Battlefield}");
+    }
+
+    private static Card Token(TestGame game, Player owner, string name)
+    {
+        var model = (Permanent)game.Place(owner, name, ZoneType.Exile);
+        using (game.Game.EnterScope()) return TokenFactory.CreateCopies(model, owner, 1, game.Services.Zones).Single();
     }
 }
 
