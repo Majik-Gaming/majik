@@ -37,14 +37,14 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 or EffectDef.Instructions { HasInstructionValue: true }))
             return null;
 
-        // CR 514.2: of what is gone at cleanup, first a creature of the bot's own that the change matters for now.
+        // CR 514.2: for what ends at cleanup, prefer a creature the change helps now or one the shrink kills.
         var brief = OrderedSteps.TurnChangeOf(effect);
         object? best = null;
         var bestValue = int.MinValue;
         foreach (var candidate in request.LegalCandidates)
         {
             if (effect.InstructionTargetValue(game, candidate) is not { } value) continue;
-            if (brief is not null && value > 0 && candidate is Permanent { Controller: var owner } permanent && owner == self
+            if (brief is not null && value > 0 && candidate is Permanent permanent
                 && TurnChangePolicy.ServesNow(brief, permanent, game)) value += MattersNow;
             if (!InstructionWorth.Prefers(candidate, value, best, bestValue, effect)) continue;
             best = candidate;
