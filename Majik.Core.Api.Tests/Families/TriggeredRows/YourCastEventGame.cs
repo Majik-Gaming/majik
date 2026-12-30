@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -27,6 +28,9 @@ internal sealed class YourCastEventGame : TriggerEventGame
             "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
             CastWithTargetsInAGameTests.Head, "Whenever you cast an instant or sorcery spell that targets a creature",
             CopyTriggeringCastInAGameTests.Head,
+            "Whenever a player casts a spell with mana value 3 or less",
+            "Whenever you cast a spell with mana value 5 or greater",
+            "Whenever a player casts a spell with mana value equal to the number of charge counters on this creature",
             .. OrdinalCastGame.Heads];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
@@ -41,6 +45,9 @@ internal sealed class YourCastEventGame : TriggerEventGame
             return;
         }
 
+        // CR 603.2: the number of counters is the one the source has as each spell is cast.
+        if (head.EndsWith("counters on this creature", StringComparison.Ordinal))
+            source.Counters.Add(CounterType.Charge, CastSpells.CountersForManaValue);
         var (matching, miss) = CastSpells.Of(head);
         var wrongCaster = head.StartsWith("Whenever a player casts ", StringComparison.Ordinal) ? null : matching;
         var aimed = CastAtTargetGame.IsTargetingHead(head);
@@ -149,11 +156,27 @@ internal static class CastSpells
         ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
     };
 
+    // Three: the counter instructions watch the permanents with two charge counters, which the source is not to be.
+    internal const int CountersForManaValue = 3;
+    private const string WithManaValue = " spell with mana value ";
+
+    // CR 202.3: the last mana value that meets the head, and the first that does not.
+    private static (Spell Match, Spell Miss) OfManaValue(string test) => test switch
+    {
+        "3 or less" => (Of("{2}{R}", CardType.Instant), Of("{3}{R}", CardType.Instant)),
+        "5 or greater" => (Of("{4}{U}", CardType.Instant), Of("{3}{U}", CardType.Instant)),
+        "equal to the number of charge counters on this creature" =>
+            (Of("{2}{R}", CardType.Instant), Of("{3}{R}", CardType.Instant)),
+        _ => throw new InvalidOperationException("The games have no spells for the mana value: " + test),
+    };
+
     /// <summary>The spells of a cast head.</summary>
     internal static (Spell? Match, Spell? Miss) Of(string head)
     {
         if (head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             return (Trick with { Cost = "{1}{R}", TargetsPlayer = true }, Trick);
+        var manaValue = head.IndexOf(WithManaValue, StringComparison.Ordinal);
+        if (manaValue >= 0) return OfManaValue(head[(manaValue + WithManaValue.Length)..]);
         var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
         var tail = CastAtTargetGame.IsTargetingHead(head) ? head.IndexOf(CastAtTargetGame.Targeting, StringComparison.Ordinal) : head.Length;
         var kind = head[(head.IndexOf(' ', start) + 1)..(tail - " spell".Length)];
