@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Torment of Gollum	hash	766203485548a58b	
+The Torment of Gollum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+The Torment of Gollum	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+The Torment of Gollum	2	family:spell-instruction(keyword-action;amass Orcs 2)	Amass Orcs 2.

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Stonecloaker", "name": "Stonecloaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Gargoyle"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kalastria Highborn	hash	9e54856808c9f8f1	
+Kalastria Highborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Vampire Shaman 2/2
+Kalastria Highborn	1	family:triggered(watched-event;Whenever ~ or another Vampire you control dies^ you may pay {B}. If you do^ target player loses 2 life and you gain 2 life.)	Whenever this creature or another Vampire you control dies, you may pay {B}. If you do, target player loses 2 life and you gain 2 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fruit of Tizerus	hash	1f87fb593b866383	
+Fruit of Tizerus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Fruit of Tizerus	1	family:spell-instruction(lose-life;target player loses 2 life)	Target player loses 2 life.
+Fruit of Tizerus	2	family:escape-keyword({3}{B};3)	Escape—{3}{B}, Exile three other cards from your graveyard.

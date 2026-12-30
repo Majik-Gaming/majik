@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sewerdreg	hash	2dcea126730ad8a2	
+Sewerdreg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Spirit 3/3
+Sewerdreg	1	family:landwalk(swampwalk)	Swampwalk
+Sewerdreg	2	family:simple-activation(exile-graveyard;Sacrifice this creature: Exile target card from a graveyard.)	Sacrifice this creature: Exile target card from a graveyard.

@@ -47,7 +47,7 @@ public class SpellBindTimeTests(ITestOutputHelper output)
             services.Triggers, services.EventBus, services.Zones, services.Players);
 
         var reads = new Dictionary<string, long>();
-        foreach (var name in SlowSpells)
+        foreach (var name in SlowSpells.Where(name => NamedCardFactory.DefinitionOf(name) is null))
         {
             var card = factory.Create(name, game.Alice);
             SpellTemplateCoverage.ForgetForTests();
@@ -56,6 +56,7 @@ public class SpellBindTimeTests(ITestOutputHelper output)
             reads[name] = count.Reads;
         }
 
+        reads.Should().NotBeEmpty("this guard exercises the remaining legacy cast-time binders");
         foreach (var (name, count) in reads.OrderByDescending(r => r.Value))
             output.WriteLine($"{count,8} reads  {name}");
         reads.Values.Should().OnlyContain(count => count > 0, "a cold bind reads templates, or the count proves nothing");

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Weatherseed Treefolk	hash	81e9b9eeeea774c5	
+Weatherseed Treefolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G} Creature — Treefolk 5/3
+Weatherseed Treefolk	1	family:combat-keyword(trample)	Trample
+Weatherseed Treefolk	2	family:triggered(watched-event;When ~ dies^ return it to its owner's hand.)	When this creature dies, return it to its owner's hand.

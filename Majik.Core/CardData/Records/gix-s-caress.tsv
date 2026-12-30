@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gix's Caress	hash	64591899dceac47e	
+Gix's Caress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Gix's Caress	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Gix's Caress	2	family:powerstone(you;1;tapped)	Create a tapped Powerstone token.

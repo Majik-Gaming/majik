@@ -1,0 +1,4 @@
+card	line	proved by	text
+Automated Artificer	hash	8166fc6e31691917	
+Automated Artificer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Artificer 1/3
+Automated Artificer	1	family:pay-and-tap-for-mana(;C;tap;;activate an ability or cast an artifact spell)	{T}: Add {C}. Spend this mana only to activate an ability or cast an artifact spell.

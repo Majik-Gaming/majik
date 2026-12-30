@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nimble Larcenist	hash	f3ca71025640a59c	
+Nimble Larcenist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B} Creature — Bird Rogue 2/1
+Nimble Larcenist	1	family:combat-keyword(flying)	Flying
+Nimble Larcenist	2	family:triggered(watched-event;When ~ enters^ target opponent reveals their hand. You choose an artifact^ instant^ or sorcery card from it and exile that card.)	When this creature enters, target opponent reveals their hand. You choose an artifact, instant, or sorcery card from it and exile that card.

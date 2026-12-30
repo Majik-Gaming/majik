@@ -1,0 +1,4 @@
+card	line	proved by	text
+Perilous Vault	hash	dbd066411562c8ce	
+Perilous Vault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Perilous Vault	1	family:simple-activation(exile-group;{5}%2C {T}%2C Exile this artifact: Exile all nonland permanents.)	{5}, {T}, Exile this artifact: Exile all nonland permanents.

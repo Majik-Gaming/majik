@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Echoverse Fulcrum	hash	36d8bcc0fd5f3121	
+The Echoverse Fulcrum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact
+The Echoverse Fulcrum	1	family:triggered(watched-event;When ~ enters^ draw a card^ then discard a card.)	When The Echoverse Fulcrum enters, draw a card, then discard a card.
+The Echoverse Fulcrum	2	family:simple-activation(destroy-group;{5}%2C {T}%2C Exile The Echoverse Fulcrum: Destroy all creatures. Activate only as a sorcery.)	{5}, {T}, Exile The Echoverse Fulcrum: Destroy all creatures. Activate only as a sorcery.

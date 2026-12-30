@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodtithe Collector	hash	571070330c5cc654	
+Bloodtithe Collector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Noble 3/4
+Bloodtithe Collector	1	family:combat-keyword(flying)	Flying
+Bloodtithe Collector	2	family:triggered(watched-event;When ~ enters^ if an opponent lost life this turn^ each opponent discards a card.)	When this creature enters, if an opponent lost life this turn, each opponent discards a card.

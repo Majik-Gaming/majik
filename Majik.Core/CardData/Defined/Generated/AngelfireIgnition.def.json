@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "AngelfireIgnition", "name": "Angelfire Ignition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{R}{W}"}]}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [
+              {"name": "Vigilance"},
+              {"name": "Trample"},
+              {"name": "Lifelink"},
+              {"name": "Indestructible"},
+              {"name": "Haste"}
+            ],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

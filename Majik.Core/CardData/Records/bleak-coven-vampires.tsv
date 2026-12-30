@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bleak Coven Vampires	hash	b9668270dce3cd27	
+Bleak Coven Vampires	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Warrior 4/3
+Bleak Coven Vampires	1	family:triggered(watched-event;Metalcraft — When ~ enters^ if you control three or more artifacts^ target player loses 4 life and you gain 4 life.)	Metalcraft — When this creature enters, if you control three or more artifacts, target player loses 4 life and you gain 4 life.

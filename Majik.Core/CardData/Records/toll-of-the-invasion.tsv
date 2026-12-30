@@ -1,0 +1,5 @@
+card	line	proved by	text
+Toll of the Invasion	hash	407650b7c07492aa	
+Toll of the Invasion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Toll of the Invasion	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Toll of the Invasion	2	family:spell-instruction(keyword-action;amass Zombies 1)	Amass Zombies 1.
