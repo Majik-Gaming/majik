@@ -237,12 +237,13 @@ public sealed class WatchedEventsInAGameTests
             game.SetAgent(player, index % 2 == 0
                 ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed + index, Strategy: "heuristic"))
                 : new HeuristicBotAgent());
-            foreach (var land in new[] { "Mountain", "Plains", "Swamp", "Forest", "Wastes", "Wastes" }) game.Place(player, land);
+            foreach (var land in new[] { "Mountain", "Mountain", "Plains", "Swamp", "Forest", "Wastes" }) game.Place(player, land);
             game.Place(player, "Grizzly Bears");
+            game.Place(player, "Forest", ZoneType.Hand);
         }
 
         var casts = game.Record<SpellCastEvent>();
-        var result = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 36).WaitAsync(HangGuard.Bound);
+        var result = await game.PlayOnAsync(game.Carol, turn: 1, lastTurn: 36).WaitAsync(HangGuard.Bound);
         Assert.All(cards, card => Assert.Contains(casts, cast => ReferenceEquals(cast.Spell.Card, card)));
         Assert.NotNull(result.Winner);
         Assert.Equal(4, result.Standing.Rows.Count);

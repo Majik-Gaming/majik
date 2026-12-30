@@ -385,6 +385,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return losesGraveyardCondition ? _ => check(0) : check;
         }
 
+        if (on is SelfDeathEventGame && !source.IsToken
+            && words.Contains("damage equal to its power", StringComparison.Ordinal))
+        {
+            var start = game.Services.Triggers.PendingCount;
+            game.Leave(source, ZoneType.Exile);
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(start), firing => firing.Source == source);
+            game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield);
+            if (!ReferenceEquals(source.Controller, you)) source.ChangeController(you);
+        }
         if (enter is null)
             await on.Cause(game, you, source, head, Watch);
         else

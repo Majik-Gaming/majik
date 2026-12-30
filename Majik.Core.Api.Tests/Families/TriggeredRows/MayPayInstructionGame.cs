@@ -24,7 +24,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         var instruction = Paid(words);
-        if (IsSacrifice(words) && at is WatchedDepartureEventGame or SacrificeEventGame)
+        if (IsSacrifice(words) && at is WatchedDepartureEventGame or OwnerGraveyardDepartureEventGame or SacrificeEventGame)
             return "CR 603.2, 603.10a: paying for this trigger may cause another watched sacrifice or departure.";
         return Inner(instruction).Excludes(at, head, instruction);
     }

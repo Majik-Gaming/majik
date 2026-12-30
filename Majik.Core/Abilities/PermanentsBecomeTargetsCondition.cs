@@ -30,17 +30,17 @@ internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player
             || who == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, actor)) return 0;
 
         var bearer = (Permanent)ability.Source!;
+        var targets = chosen.Targets;
         if (self)
         {
-            foreach (var target in chosen.Targets)
-                if (target is Target { TargetObject: Permanent permanent } && ReferenceEquals(permanent, bearer))
+            for (var i = 0; i < targets.Count; i++)
+                if (targets[i] is Target { TargetObject: Permanent permanent } && ReferenceEquals(permanent, bearer))
                     return 1;
             return 0;
         }
         var scope = new LiveScope(bearer, you, bearer.ActiveEffects);
         Permanent? first = null;
         HashSet<ObjectRef>? matched = null;
-        var targets = chosen.Targets;
         for (var i = 0; i < targets.Count; i++)
         {
             if (targets[i] is not Target { TargetType: TargetType.Permanent, TargetObject: Permanent permanent }
