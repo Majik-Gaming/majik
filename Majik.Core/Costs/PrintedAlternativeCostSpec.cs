@@ -84,7 +84,7 @@ public enum AlternativeCostTurn
 /// <summary>The keyword form of a printed alternative cost.</summary>
 public enum AlternativePriceKeyword
 {
-    /// <summary>CR 702.118a — the mana price allowed after an opponent loses life.</summary>
+    /// <summary>CR 702.137a — the mana price allowed after an opponent loses life.</summary>
     Spectacle,
     /// <summary>CR 702.74a — the price linked to the sacrifice-on-entry trigger.</summary>
     Evoke,

@@ -9,7 +9,7 @@ using Xunit;
 using Majik.TestSupport;
 
 /// <summary>
-/// CR 702.118 (Spectacle) — alt-cost legality + binder parsing + per-turn
+/// CR 702.137 (Spectacle) — alt-cost legality + binder parsing + per-turn
 /// life-loss tracking on <see cref="Player"/>.
 ///
 /// Card under test: Skewer the Critics — "Spectacle {R} (You may cast this
@@ -101,7 +101,7 @@ public class SpectacleAlternativeCostTests
     [Fact]
     public void CanCastFor_OnlyCasterLostLife_False()
     {
-        // CR 702.118a — must be an OPPONENT's life loss, not the caster's.
+        // CR 702.137a — must be an OPPONENT's life loss, not the caster's.
         var alice = _game.Alice;
         var bob = _game.Bob;
         alice.LoseLife(3);

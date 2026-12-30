@@ -86,12 +86,12 @@ public sealed class BurnInteractionSequencesInAGameTests
 
     private static string[] Mountains(int n) => Enumerable.Repeat("Mountain", n).ToArray();
 
-    // ── 1. Spectacle (CR 702.118) ───────────────────────────────────────
+    // ── 1. Spectacle (CR 702.137) ───────────────────────────────────────
 
     [Fact]
     public async Task Spectacle_SkewerIsNotOfferedBeforeAnOpponentLostLife_ThenIsOfferedForRAfterABolt()
     {
-        // CR 702.118a: spectacle is available only if an opponent lost life this turn.
+        // CR 702.137a: spectacle is available only if an opponent lost life this turn.
         var t = LiveTable.Create(
             new Seat(Hand: ["Lightning Bolt", "Skewer the Critics"], Battlefield: Mountains(2)), new Seat());
         var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
@@ -114,7 +114,7 @@ public sealed class BurnInteractionSequencesInAGameTests
         await t.RunAsync(alice.Run);
 
         t.Problems.Should().BeEmpty();
-        before.Should().BeFalse("no opponent has lost life yet this turn (CR 702.118a)");
+        before.Should().BeFalse("no opponent has lost life yet this turn (CR 702.137a)");
         bobAfterBolt.Should().Be(17);
         after.Should().BeTrue("Bob lost 3 life to the Bolt");
         spectacleCost.Should().Be("{R}");

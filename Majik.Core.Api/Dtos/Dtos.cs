@@ -1320,7 +1320,7 @@ public sealed record UnavailableAbilityDto(
 /// <c>"Kicked"</c> (the kicker paid with the mana cost, CR 702.33;
 /// <paramref name="ManaCost"/> is the total cost, kicker included),
 /// <c>"Evoke"</c> (the evoke cost, CR 702.74: mana, or a card exiled from hand
-/// that the label names), <c>"Spectacle"</c> (the spectacle cost, CR 702.118:
+/// that the label names), <c>"Spectacle"</c> (the spectacle cost, CR 702.137:
 /// offered only while an opponent of the caster has lost life this turn),
 /// <c>"Suspend"</c> (CR 702.62: pay the suspend cost and
 /// exile the card with time counters; not a cast, and nothing goes on the

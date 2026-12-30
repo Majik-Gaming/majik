@@ -5,7 +5,7 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Whole printed alternative prices (CR 118.9), including spectacle (CR 702.118a) and pitch evoke (CR 702.74a).</summary>
+/// <summary>Whole printed alternative prices (CR 118.9), including spectacle (CR 702.137a) and pitch evoke (CR 702.74a).</summary>
 public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "alternative-cast-price";

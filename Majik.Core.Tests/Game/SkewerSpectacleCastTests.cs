@@ -16,7 +16,7 @@ using Xunit;
 using Majik.Core.Payments;
 
 /// <summary>
-/// End-to-end check that Skewer the Critics (CR 702.118 — Spectacle)
+/// End-to-end check that Skewer the Critics (CR 702.137 — Spectacle)
 /// resolves through <see cref="SpellCastFlow"/> at the spectacle cost
 /// when an opponent's <see cref="Player.LifeLostThisTurn"/> &gt; 0, and at
 /// the printed cost otherwise.

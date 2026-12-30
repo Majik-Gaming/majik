@@ -7,15 +7,15 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 702.118 — Spectacle. "You may cast this spell for its spectacle cost
+/// CR 702.137 — Spectacle. "You may cast this spell for its spectacle cost
 /// rather than its mana cost if an opponent lost life this turn."
 ///
-/// Eligibility (CR 702.118a):
+/// Eligibility (CR 702.137a):
 ///   • Card is in the caster's hand (the default casting zone — spectacle
 ///     does not relax the zone restriction).
 ///   • At least one of the supplied <see cref="_opponents"/> has
 ///     <see cref="Player.LifeLostThisTurn"/> &gt; 0 at announce time
-///     (CR 702.118a checks the condition only as part of casting; once
+///     (CR 702.137a checks the condition only as part of casting; once
 ///     legal, the cost lock-in survives a later life-gain — see
 ///     <see cref="SpellCastFlow"/> which calls <see cref="CanCastFor"/>
 ///     exactly once during cost determination).
@@ -40,7 +40,7 @@ public sealed class SpectacleAlternativeCost : IAlternativeCost
     /// <param name="opponents">The caster's opponents — checked at cast
     /// time for any non-zero <see cref="Player.LifeLostThisTurn"/>. The
     /// caster is intentionally excluded; spectacle does not key on the
-    /// caster's own life loss (CR 702.118a — "an opponent").</param>
+    /// caster's own life loss (CR 702.137a — "an opponent").</param>
     public SpectacleAlternativeCost(ManaCost spectacleCost, IReadOnlyList<Player> opponents)
     {
         AlternativeManaCost = spectacleCost ?? throw new ArgumentNullException(nameof(spectacleCost));
@@ -49,7 +49,7 @@ public sealed class SpectacleAlternativeCost : IAlternativeCost
 
     /// <summary>
     /// Legal iff any opponent of the caster has lost life this turn
-    /// (CR 702.118a), including a historical loss by a player on the opposing side (CR 800.4i).
+    /// (CR 702.137a), including a historical loss by a player on the opposing side (CR 800.4i).
     /// </summary>
     public bool CanCastFor(ICard card, Player caster) => ConditionsHold(card, caster);
 
@@ -69,6 +69,6 @@ public sealed class SpectacleAlternativeCost : IAlternativeCost
     /// engine's normal disposition).</summary>
     public void OnResolved(ICard card, Player caster)
     {
-        // intentionally empty (CR 702.118 imposes no resolution hook)
+        // intentionally empty (CR 702.137 imposes no resolution hook)
     }
 }

@@ -5,7 +5,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// CR 702.118a — every card in the card data whose printed text has a
+/// CR 702.137a — every card in the card data whose printed text has a
 /// spectacle line gets its spectacle cost read when the deck card is built
 /// (PrintedCastCostParser.Spectacle, the parser GameFacade uses), so the cast
 /// option is offered for the whole class, not per card. Fails when a card has

@@ -3,7 +3,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData;
 
-/// <summary>CR 702.118. Reads the printed spectacle mana price from oracle text.</summary>
+/// <summary>CR 702.137. Reads the printed spectacle mana price from oracle text.</summary>
 public static class SpectacleBinder
 {
     // "Spectacle {R}" — captures the cost expression inside the braces.

@@ -268,7 +268,7 @@ public static class AbilityPresence
                 ? new LineVerdict(l, Presence.Present, "kicked cast option")
                 : new LineVerdict(l, Presence.Absent, "Kicker: this kicker cost is never offered to a player seat");
         }
-        // CR 702.118a — spectacle is offered as a cast option when the deck
+        // CR 702.137a — spectacle is offered as a cast option when the deck
         // card carries the printed cost (read from its text).
         if (string.Equals(k, "Spectacle", StringComparison.OrdinalIgnoreCase))
         {

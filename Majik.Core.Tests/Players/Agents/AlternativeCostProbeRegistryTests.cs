@@ -35,7 +35,7 @@ public class AlternativeCostProbeRegistryTests
         var registry = AlternativeCostProbeRegistry.CreateDefault();
 
         // Overload + Energy + Escape + Kicker + Multikicker + Suspend + DiscardedThisTurn + Miracle + Spectacle
-        // (CR 118.9 + CR 106.13 + CR 702.138 + CR 702.33 + CR 702.32 + CR 702.62 + CR 702.94 + CR 702.118).
+        // (CR 118.9 + CR 106.13 + CR 702.138 + CR 702.33 + CR 702.32 + CR 702.62 + CR 702.94 + CR 702.137).
         registry.Probes.Should().HaveCount(9);
         registry.Probes.Should().ContainSingle(p => p is OverloadAltCostProbe);
         registry.Probes.Should().ContainSingle(p => p is EnergyAltCostProbe);
