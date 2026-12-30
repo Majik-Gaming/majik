@@ -245,7 +245,7 @@ public sealed class SacrificePriceInAGameTests
     [InlineData("When this creature enters", "sacrifice it unless you sacrifice any number of creatures with total power 12 or greater, then draw a card")]
     [InlineData("Whenever this creature attacks", "you may sacrifice another creature or artifact. If you do, draw a card and flip a coin")]
     [InlineData("Whenever you cast a spell", "you may sacrifice it. If you do, draw a card")]
-    [InlineData("Whenever you cast a noncreature spell", "you may sacrifice this creature. If you do, draw a card")]
+    [InlineData("Whenever you cast a noncreature spell", "you may sacrifice this creature. If you do, draw a card and flip a coin")]
     public void RefusesAnUnreadRiderOrUnboundReference(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
 

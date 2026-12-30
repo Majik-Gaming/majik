@@ -78,7 +78,8 @@ public abstract partial record EffectDef
                 ? counter.ModeWorth(view)
                 : base.ModeWorth(view);
 
-        internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords;
+        internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords
+            ?? (Price as CostDef.SacrificeSelf)?.PrintedReference;
 
         internal override bool ReadsAnnouncedX =>
             Price is CostDef.CountedMana { Amount.NeedsCastValues: true }

@@ -520,7 +520,6 @@ SaiOfTheShinobiFactory
 SakuraTribeScoutFactory
 SamwiseGamgeeFactory
 SanctifierEnVecFactory
-SanctumOfUginFactory
 SandstormSalvagerFactory
 SanguineBondFactory
 SanguineEvangelistFactory

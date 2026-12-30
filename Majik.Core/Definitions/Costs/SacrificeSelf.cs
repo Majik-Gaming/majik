@@ -27,7 +27,7 @@ public abstract partial record CostDef
         // A land sacrificed for tokens is one the bot can spare.
         internal override bool BotKeeps(Players.Agents.BotCostQuestion question) =>
             question.Effect is EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens
-            && Players.Agents.ObjectCostActivationPolicy.NeedsTheLand(question);
+            && Players.Agents.ObjectCostActivationPolicy.NeedsTheLand(question.Source, question.Self);
 
         internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (true, null);
 

@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Game.Offering;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -105,6 +106,9 @@ internal static partial class RouteComparison
             .Select(ability => ability.When).FirstOrDefault(when => when is TriggerDef.BlocksCreatureSelf or TriggerDef.HitsCreatureSelf);
         var events = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Select(ability => ability.When).ToArray();
+        var castWithSelfPayment = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .FirstOrDefault(ability => ability.When is TriggerDef.SpellCast
+                && ability.Effect is EffectDef.MayPay { Price: CostDef.SacrificeSelf })?.When as TriggerDef.SpellCast;
         var discards = events.Any(trigger => trigger is TriggerDef.PlayerDiscards);
         var opponentGains = events.Any(trigger => trigger is TriggerDef.LifeGain { Who: TriggerPlayer.AnOpponent });
         var attachedGains = after.Faces.SelectMany(face => face.Abilities).OfType<AbilityDef.Static>()
@@ -115,11 +119,11 @@ internal static partial class RouteComparison
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
-            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains);
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
-            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains);
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -153,7 +157,8 @@ internal static partial class RouteComparison
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
         bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
         bool needsUnpaidCast = false, bool needsCombatDamage = false, TriggerDef? creatureCombat = null,
-        bool discards = false, bool opponentGains = false, bool attachedGains = false)
+        bool discards = false, bool opponentGains = false, bool attachedGains = false,
+        TriggerDef.SpellCast? castWithSelfPayment = null)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -230,6 +235,15 @@ internal static partial class RouteComparison
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (castWithSelfPayment is not null)
+                    await Game("qualifying cast for a self-sacrifice", ZoneType.Battlefield, async (table, _) =>
+                    {
+                        var game = table.Game;
+                        var you = game.Alice;
+                        var (matching, _) = CastSpells.Of($"Whenever {SpellCastTriggerFamily.WordsOf(castWithSelfPayment)}");
+                        await CastSpells.Cast(game, you, CastSpells.Hold(game, you, matching!));
+                        return true;
+                    });
                 if (discards)
                     await Game("its controller discards together", ZoneType.Battlefield, (table, _) =>
                     {
