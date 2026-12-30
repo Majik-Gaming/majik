@@ -491,6 +491,7 @@ public sealed class BotCastJudgeTests
     [InlineData("weakens", TargetPolarity.Harmful)]
     [InlineData("strengthens", TargetPolarity.Beneficial)]
     [InlineData("pins", TargetPolarity.Harmful)]
+    [InlineData("sets a land type", TargetPolarity.Harmful)]
     public void AnAurasSide_IsReadFromItsDefinition(string does, TargetPolarity side)
     {
         using var game = new TestGame();
@@ -498,6 +499,9 @@ public sealed class BotCastJudgeTests
         {
             "weakens" => new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(-2, -2)))),
             "strengthens" => new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(2, 2)))),
+            "sets a land type" => new AbilityDef.Static(ContinuousEffectDef.Of(
+                Selector.AttachedToMatching(ObjectFilter.Is(CardType.Land)),
+                new LayerPart.Type(TypeChange.SetLandTypes(CardSubtype.Island)))),
             _ => new Majik.Core.Effects.RuleEffects.StaticCombatRule(Selector.AttachedTo, Seq.Of<RuleChange>(new RuleChange.CantBlock())),
         };
         var aura = DefinitionBuild.Build(CardDefinition.Enchantment($"Fixture Aura that {does}", "{W}")

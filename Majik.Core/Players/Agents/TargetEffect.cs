@@ -402,6 +402,8 @@ public readonly record struct TargetEffect(
     {
         LayerPart.PtModify { Delta: { Power: Quantity.Constant power, Toughness: Quantity.Constant toughness } } =>
             Weakens(power.Value, toughness.Value) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,
+        // CR 305.7: setting a land's types takes its previous land types and rules-text abilities.
+        LayerPart.Type { Change: TypeChange.SetLandSubtypes } => TargetPolarity.Harmful,
         LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities } => TargetPolarity.Harmful,
         LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } } =>
             added.Any(static a => a is AbilityDef.Keyword { Name: "Defender" }) ? TargetPolarity.Harmful : TargetPolarity.Beneficial,

@@ -23,6 +23,40 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
         group.AtMost(half * 23 / 10, $"Base type and size for 40 creatures against {half:N0} bytes for 20.");
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void ReadingLandTypesSharesTheOrderedPass(int count)
+    {
+        using var game = new TestGame();
+        var lands = Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(game.Alice, "Bayou")).ToArray();
+        Read();
+        game.Services.Effects.TypePasses.Should().Be(0);
+        var ordinary = AllocationMeasurement.MeasureBytes(Read).ForGrowthBaseline("Warm reads without a land type effect.");
+
+        game.Enter(game.Alice, "Urborg, Tomb of Yawgmoth");
+        game.Enter(game.Alice, "Harbinger of the Seas");
+        Read();
+        var before = game.Services.Effects.TypePasses;
+        game.Services.Effects.BumpGeneration();
+        Read();
+        var ordered = game.Services.Effects.TypePasses;
+        (ordered - before).Should().Be(count == 0 ? 0 : 1);
+        var bytes = AllocationMeasurement.MeasureBytes(Read).ForGrowthBaseline("Warm reads with two land type effects.");
+        game.Services.Effects.TypePasses.Should().Be(ordered);
+        output.WriteLine($"{count} lands: {ordinary} bytes without land type effects, {bytes} with two; {ordered - before} ordered passes.");
+
+        void Read()
+        {
+            foreach (var land in lands)
+            {
+                _ = game.Services.Effects.EffectiveSubtypes(land);
+                _ = game.Services.Effects.Compute(land);
+            }
+        }
+    }
+
     private AllocationMeasurement.Samples Measure(int count, string name = "Kudo, King Among Bears")
     {
         using var game = new TestGame();

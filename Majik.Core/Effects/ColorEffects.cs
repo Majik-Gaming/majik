@@ -15,6 +15,8 @@ public static class ColorEffects
     private static readonly ManaColor[] AllFive =
         [ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green];
 
+    internal static LayerPart.Color SetAllColors { get; } = new(ColorChange.Set(AllFive));
+
     /// <summary>"Becomes [colours]", of the effect a resolving ability creates on
     /// the object itself (a manland's animation, CR 611.2).</summary>
     public static DefinedEffect BecomesColors(
@@ -33,7 +35,7 @@ public static class ColorEffects
 
     /// <summary>"[Objects] are all colors".</summary>
     public static DefinedStaticEffect AllColors(Permanent source, Selector affects) =>
-        SetColors(source, affects, AllFive);
+        Static(source, affects, SetAllColors);
 
     /// <summary>"[Objects] are [colours] in addition to their other colors".</summary>
     public static DefinedStaticEffect AddColors(Permanent source, Selector affects, IEnumerable<ManaColor> colors) =>

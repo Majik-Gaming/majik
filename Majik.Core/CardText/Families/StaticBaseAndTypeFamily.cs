@@ -10,17 +10,26 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A live group with a fixed base, an additional creature type, or both. CR 613.6: one ability, even
+/// A live group's base size, types or colors. CR 613.6: one ability, even
 /// when the size is printed before the type. No chosen type, other zone, duration or ability change.
 /// The citation keeps the group, the base (or "-"), the subtype and the optional word "creature".
 /// </summary>
-public sealed class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "static-base-and-type";
 
     public StaticBaseAndTypeFamily() : base(FamilyName, "CR 109.5", "CR 205.1b", "CR 611.3a", "CR 613.1d",
-        "CR 613.4b", "CR 613.6", "CR 613.8") =>
+        "CR 613.4b", "CR 613.6", "CR 613.8", "CR 305.6", "CR 305.7") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938" };
+
+    internal const string AllColorsText = "Each nonland permanent you control is all colors.";
+    private const string AllColorsCitation = "your nonland permanents all colors";
+    private static readonly ObjectFilter YourNonlands = !ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl;
+    private static readonly AbilityDef.Static YourNonlandsAreAllColors =
+        new(ContinuousEffectDef.Of(Selector.Permanents(YourNonlands), ColorEffects.SetAllColors));
+
+    private static bool ReadsAllColors(LineReading reading) =>
+        reading is { Family: FamilyName, Parameters: AllColorsCitation, Self: null, Rest: null };
 
     private const string Base = "have base power and toughness ";
     private static readonly Regex Printed = new(
@@ -35,10 +44,12 @@ public sealed class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWri
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (!text.Contains(Base, StringComparison.Ordinal) && !text.Contains("in addition to their other", StringComparison.Ordinal))
+        if (StartsLandClause(text)) return ReadLand(printed, card, text);
+        if (text != AllColorsText && !text.Contains(Base, StringComparison.Ordinal) && !text.Contains("in addition to their other", StringComparison.Ordinal))
             return null;
         if (printed.Face is not null || card.Faces.Count != 0 || card.Layout is not ("normal" or null)
             || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
+        if (text == AllColorsText) return new(Name, AllColorsCitation);
         var line = LineText.Bare(text);
         if (Printed.Match(line) is not { Success: true } match) return null;
         var size = match.Groups["pt"].Success ? match.Groups["pt"].Value : "-";
@@ -118,6 +129,8 @@ public sealed class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWri
 
     protected override string? PrintLine(LineReading reading)
     {
+        if (ReadsAllColors(reading)) return AllColorsText;
+        if (ParseLand(reading) is { } land) return land.Text();
         if (Parse(reading) is not { } change) return null;
         List<string> clauses = [];
         if (change.Size is { } size)
@@ -129,6 +142,8 @@ public sealed class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWri
 
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
+        if (ReadsAllColors(reading)) return Seq.Of<AbilityDef>(YourNonlandsAreAllColors);
+        if (ParseLand(reading) is { } land) return Seq.Of<AbilityDef>(land.Define());
         if (Parse(reading) is not { } change) return null;
         List<LayerPart> parts = [];
         if (change.Type is { } type) parts.Add(new LayerPart.Type(TypeChange.Add(subtypes: [type])));
@@ -138,9 +153,17 @@ public sealed class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWri
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not AbilityDef.Static { Effect.Affects: ZoneSelector group } frame
-            || frame != new AbilityDef.Static(frame.Effect) || frame.Effect.Duration != DurationDef.WhileAbilityExists
-            || Words(group.Filter) is not { } words || Group(words) != group.Filter || group != Selector.Permanents(group.Filter))
+        if (ability is not AbilityDef.Static frame || frame != new AbilityDef.Static(frame.Effect)
+            || frame.Effect.Duration != DurationDef.WhileAbilityExists) return null;
+        if (WriteLand(frame, cardName) is { } land) return land;
+        if (frame == YourNonlandsAreAllColors)
+        {
+            var colorWriter = new DefinitionSourceWriter(cardName);
+            var nonlands = colorWriter.Filter(YourNonlands);
+            return AbilitySourceCall.Needing($"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({nonlands}),\n"
+                + "            ColorEffects.SetAllColors)))", ["Majik.Core.Effects", "Majik.Core.Layers", .. colorWriter.Namespaces]);
+        }
+        if (frame.Effect.Affects is not ZoneSelector group || Words(group.Filter) is not { } words || Group(words) != group.Filter || group != Selector.Permanents(group.Filter))
             return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (writer.Filter(group.Filter) is not { } filter) return null;

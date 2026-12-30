@@ -214,6 +214,40 @@ public sealed class LandRetypingInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task ATriggeredManaAbilityReadsTheTypeTheLandHasWhenTapped(int seats)
+    {
+        using var game = Table(seats);
+        var land = (Permanent)game.Place(game.Alice, "Bayou");
+        game.Place(game.Alice, "Vernal Bloom");
+
+        await Tap("G");
+        game.Alice.ManaPool.Green.Should().Be(2);
+
+        land.Untap();
+        game.Alice.EmptyManaPool();
+        var aura = await Set(game, "Sea's Claim", land);
+        game.Alice.EmptyManaPool();
+
+        await Tap("U");
+        game.Alice.ManaPool.Blue.Should().Be(1);
+        game.Alice.ManaPool.Green.Should().Be(0);
+
+        land.Untap();
+        game.Alice.EmptyManaPool();
+        ScenarioKit.Leave(game, aura);
+        await Tap("G");
+        game.Alice.ManaPool.Green.Should().Be(2);
+
+        async Task Tap(string mana)
+        {
+            var ability = Payment.AbilitiesOf(land, game.Services.Effects).Single(a => a.ManaGenerated.ToString() == mana);
+            (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task RemovingTheSetterInAForkLeavesTheOriginalPaymentIntact(int seats)
     {
         using var game = Table(seats);
