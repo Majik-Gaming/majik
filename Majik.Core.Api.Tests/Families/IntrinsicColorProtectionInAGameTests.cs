@@ -85,9 +85,17 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
             faults.Faults.Should().BeEmpty("only a block that flying refuses is a contained fault here");
         }
 
-        // The keywords of a joined line ("Flying, protection from red") are part of the line.
+        // The keywords of a joined line ("Flying, protection from red") are part of the line. Against
+        // protection from creatures no creature blocks it, so flying shows nothing more in combat.
+        // Against protection from artifacts the colorless blockers would be refused for that, so two green or
+        // white creatures block instead.
+        var types = lines.SelectMany(line => Qualities(line.Parameters)).Select(item => item.Quality)
+            .OfType<ProtectionQuality.OfCardType>().Select(quality => quality.Type).ToHashSet();
         foreach (var keyword in lines.SelectMany(line => Keywords(line.Parameters)).Distinct())
-            await (keyword == "flying" ? CombatKeywordLinesInAGameTests.FliesPastColorless(name) : PlayCompanion(name, keyword));
+            if (keyword != "flying") await PlayCompanion(name, keyword);
+            else if (types.Contains(CardType.Artifact))
+                await CombatKeywordLinesInAGameTests.FliesPastColorless(name, "Grizzly Bears", "Suntail Hawk");
+            else if (!types.Contains(CardType.Creature)) await CombatKeywordLinesInAGameTests.FliesPastColorless(name);
     }, containedFaults: true);
 
     private const string FamilyId = "line." + IntrinsicColorProtectionFamily.FamilyName;
@@ -210,10 +218,14 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         // Against protection from creatures no creature is neutral: an artifact deals the damage and nothing blocks.
         var neutral = Neutral(game, table.Foe, qualities, flying: true, blocking: card);
         if (neutral.HasType(CardType.Creature)) CheckBlock(game, card, neutral, mayBlock: true);
-        var neutralEquipment = Equipment(game, table.Foe, null);
-        neutralEquipment.AttachTo(card);
-        CheckAttachments(game);
-        neutralEquipment.AttachedTo.Should().BeSameAs(card);
+        // Against protection from artifacts no Equipment is neutral (CR 702.16c-d).
+        if (qualities.All(item => item.Quality is not ProtectionQuality.OfCardType { Type: CardType.Artifact }))
+        {
+            var neutralEquipment = Equipment(game, table.Foe, null);
+            neutralEquipment.AttachTo(card);
+            CheckAttachments(game);
+            neutralEquipment.AttachedTo.Should().BeSameAs(card);
+        }
         if (qualities.All(item => item.Quality is not ProtectionQuality.OfCardType { Type: CardType.Instant }))
         {
             (await game.CastAsync(table.Foe, TargetingSpell(game, table.Foe, (ProtectionQuality?)null), card)).Should().BeTrue();
@@ -364,10 +376,8 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
     [InlineData("Blood Knight", "first strike")]
     public Task ACompanionKeywordStillPlaysItsOwnCombatRules(string name, string keyword) => PlayCompanion(name, keyword);
 
-    private static Task PlayCompanion(string name, string keyword) =>
-        CombatKeywordLinesInAGameTests.Plays(
-            new CombatKeywordLinesInAGameTests.CombatSubject(name, Variant.Plain, word => word == keyword, CanBlock: true),
-            keyword);
+    // Every printed keyword of the card frames the game: a first striker that also flies is blocked by fliers.
+    private static Task PlayCompanion(string name, string keyword) => CombatKeywordLinesInAGameTests.Plays(name, keyword);
 
     [Fact]
     public async Task AnAuraFallsOffWhenItsCurrentColorMatchesAndProtectionCanBeSuppressed()
@@ -427,6 +437,9 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
                 $"a spell with {quality} cannot target the protected creature");
             return [legal];
         };
+        // A spell with a mana value is paid for.
+        if (quality is ProtectionQuality.ManaValueAtLeast(var value))
+            game.AddMana(caster, string.Concat(Enumerable.Repeat("{C}", value)));
         try
         {
             (await game.CastAsync(caster, TargetingSpell(game, caster, quality))).Should().BeTrue();

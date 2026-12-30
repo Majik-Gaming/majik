@@ -325,8 +325,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     internal static void ExpectRestriction(TestGame game, Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
     {
         if (parts.Restriction is not { } cant) return;
-        var other = game.Players.First(p => !ReferenceEquals(p, creature.Controller));
-        var fixture = (Permanent)game.Place(other, StaticBonusLinesInAGameTests.Host);
+        // A creature already there is asked, so the game keeps what it had.
+        var fixture = game.Players.Where(p => !ReferenceEquals(p, creature.Controller))
+            .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .FirstOrDefault(c => c.Name == StaticBonusLinesInAGameTests.Host && c.Attachments.Count == 0);
+        var placed = fixture is null;
+        fixture ??= (Permanent)game.Place(game.Players.First(p => !ReferenceEquals(p, creature.Controller)),
+            StaticBonusLinesInAGameTests.Host);
         using (game.Game.EnterScope())
         {
             fixture.ClearSummoningSickness();
@@ -338,7 +343,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             ConditionalCombatRestrictionInAGameTests.CanAttack(game, creature)
                 .Should().Be(!has || cant != "attack or block", because);
         }
-        ScenarioKit.Leave(game, fixture);
+        if (placed) ScenarioKit.Leave(game, fixture);
     }
 
     internal static (int Power, int Toughness) Stats(Permanent creature) =>

@@ -3,8 +3,6 @@ Aether Tunnel
 Angelic Curator
 Azorius First-Wing
 Beloved Chaplain
-Blood Baron of Vizkopa
-Chains of Custody
 Commander Eesha
 Crystal Carapace
 Dragonstalker
@@ -12,7 +10,6 @@ Elite Inquisitor
 Enemy of the Guildpact
 First Sliver's Chosen
 Grave Bramble
-Greensleeves, Maro-Sorcerer
 Guardian of the Guildpact
 Guildscorn Ward
 Harbinger of Spring
@@ -22,7 +19,6 @@ Kitsune Riftwalker
 Maniacal Rage
 Merchant of Truth
 Midnight Duelist
-Mistcutter Hydra
 Mistmeadow Skulk
 Nacatl Savage
 Nath's Buffoon
@@ -33,9 +29,7 @@ Rashel, Fist of Torm
 Sabertooth Nishoba
 Shoreline Raider
 Skylasher
-Soldier of the Pantheon
 Sparkhunter Masticore
-Spectrum Sentinel
 Spirit of the Night
 Strength of Isolation
 Strength of Lunacy

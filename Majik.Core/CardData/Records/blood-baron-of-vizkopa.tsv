@@ -1,5 +1,0 @@
-card	line	proved by	text
-Blood Baron of Vizkopa	hash	5b7e9cc82663d896	
-Blood Baron of Vizkopa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Creature — Vampire 4/4
-Blood Baron of Vizkopa	1	family:intrinsic-color-protection(lifelink;white;black)	Lifelink, protection from white and from black
-Blood Baron of Vizkopa	2	family:conditional-self-static(first;+6/+6;flying;you have 30 or more life and an opponent has 10 or less life;)	As long as you have 30 or more life and an opponent has 10 or less life, this creature gets +6/+6 and has flying.

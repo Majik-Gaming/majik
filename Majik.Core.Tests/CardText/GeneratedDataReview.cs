@@ -105,7 +105,7 @@ internal static class GeneratedDataReview
             or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
-        (ProtectionGrantDef, "Text") => ProtectionGrantDef.Read(text) is not null,
+        (ProtectionGrantDef or ProtectionDef, "Text") => ProtectionGrantDef.Read(text) is not null,
         (CostDef.Sacrifice, "Noun") => IsSacrificeNoun(text),
         (CostDef.TapPermanents, "Noun") => PermanentNoun.Parse(text) is not null,
         (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()

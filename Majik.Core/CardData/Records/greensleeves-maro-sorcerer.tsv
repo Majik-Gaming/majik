@@ -1,6 +1,0 @@
-card	line	proved by	text
-Greensleeves, Maro-Sorcerer	hash	6c19345e60500415	
-Greensleeves, Maro-Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Elemental Sorcerer */*
-Greensleeves, Maro-Sorcerer	1	family:intrinsic-color-protection(planeswalkers;Wizards)	Protection from planeswalkers and from Wizards
-Greensleeves, Maro-Sorcerer	2	family:counted-size(each the number of lands you control)	Greensleeves's power and toughness are each equal to the number of lands you control.
-Greensleeves, Maro-Sorcerer	3	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 3/3 green Badger creature token.)	Landfall — Whenever a land you control enters, create a 3/3 green Badger creature token.

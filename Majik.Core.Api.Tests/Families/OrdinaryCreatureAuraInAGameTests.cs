@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
@@ -158,7 +159,9 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         Assert.Same(bearer, aura.AttachedTo);
         Assert.Same(bearer, bearerAtEntry);
         Assert.Single(aura.Abilities.OfType<KeywordAbility>(), marker => marker.Keyword == "Enchant creature");
-        Assert.Single(aura.Abilities.OfType<FrameBuildContext.StaticAbility>());
+        // CR 508.1c, 509.1b: a "can't" clause is a static ability of its own beside the bonus.
+        Assert.Equal(printed.Any(line => line.Text.Contains(" can't ", StringComparison.Ordinal)) ? 2 : 1,
+            aura.Abilities.OfType<FrameBuildContext.StaticAbility>().Count());
         Expect(bearer, expected);
         Expect(other, default);
 
@@ -257,6 +260,18 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     private static void Expect(Permanent wearer, PrintedChange change)
     {
         Assert.Equal((3 + change.Power, 5 + change.Toughness), StaticBonusProof.Stats(wearer));
-        Assert.Equal(change.Keywords ?? [], StaticBonusProof.Keywords(wearer));
+        const string protection = "protection from ";
+        const string ward = "ward {";
+        var keywords = change.Keywords ?? [];
+        Assert.Equal(keywords.Where(k => !k.StartsWith(protection, StringComparison.Ordinal))
+                .Select(k => k.StartsWith(ward, StringComparison.Ordinal) ? "ward" : k),
+            StaticBonusProof.Keywords(wearer));
+        // CR 702.16, 702.21a: a protection is its own ability, and a ward has its printed price.
+        Assert.Equal(keywords.Where(k => k.StartsWith(protection, StringComparison.Ordinal))
+                .Select(k => ProtectionQuality.ParseOne(k[protection.Length..])),
+            wearer.Abilities.OfType<ProtectionAbility>().SelectMany(a => a.Qualities));
+        Assert.Equal(keywords.Where(k => k.StartsWith(ward, StringComparison.Ordinal))
+                .Select(k => (int?)int.Parse(k[ward.Length..^1], CultureInfo.InvariantCulture)),
+            wearer.Abilities.OfType<KeywordAbility>().Where(k => k.Keyword == "Ward").Select(k => k.Arg));
     }
 }
