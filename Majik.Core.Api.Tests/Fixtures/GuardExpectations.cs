@@ -16,11 +16,20 @@ internal static class GuardExpectations
     // A row of a group no guard reads would be a check nobody runs.
     private static readonly FrozenSet<string> Groups =
         FrozenSet.Create(StringComparer.Ordinal, "tap.activated", "tap.mana", "unbuilt.read", "unproven.deck", "unproven.cast",
-            "constructed.trigger", "constructed.later", "constructed.activation");
+            "constructed.trigger", "constructed.later", "constructed.activation", "counted.size",
+            "pump.claim.enters", "pump.claim.team", "pump.claim.limited-self",
+            "pump.claim.spell-team", "pump.claim.spell-trample", "pump.claim.spell-first-strike",
+            "pump.read.team", "pump.read.limited-self", "pump.read.spell-team", "pump.read.spell-trample",
+            "pump.read.spell-first-strike", "pump.read.spell-grant");
+
+    private const string SizeExample = "counted.size | Gatebreaker Ram | [2,2] | no Gate";
+    private const string ClaimExample = "pump.claim.enters | Affa Guard Hound | 1";
+    private const string ReadingExample = """pump.read.spell-team | ["Charge",1] | "Creatures you control get +1/+1 until end of turn." """;
 
     private static string AnyRow => Format(string.Join(", ", Groups.Order(StringComparer.Ordinal)),
         "unproven.cast | Memory Deluge | null | #4076")
-        + " The fields are group, key, JSON value and, for a null value only, the reason.";
+        + $" The fields are group, key, JSON value and optional reason where supported. Rows: {SizeExample};"
+        + $" {ClaimExample}; {ReadingExample}";
 
     private static readonly Lazy<ILookup<string, Row>> Working = new(() =>
         Read(Ratchet.Working.Read(Path) ?? throw new InvalidOperationException($"Missing {Path}. {AnyRow}")));
@@ -36,6 +45,21 @@ internal static class GuardExpectations
 
     internal static IReadOnlySet<string> Membership(string group, StringComparer comparer) =>
         Rows(group).Select(row => row.Key).ToFrozenSet(comparer);
+
+    internal static string[] ClaimCards(string group) =>
+        Rows(group).SelectMany(row => Enumerable.Repeat(row.Key, row.Value.GetInt32())).ToArray();
+
+    internal static (string Card, int Line) PrintedLineKey(string key)
+    {
+        using var json = JsonDocument.Parse(key);
+        if (json.RootElement.ValueKind == JsonValueKind.Array
+            && json.RootElement.GetArrayLength() == 2
+            && json.RootElement[0].ValueKind == JsonValueKind.String
+            && json.RootElement[0].GetString() is { } card && !string.IsNullOrWhiteSpace(card) && card == card.Trim()
+            && IsInt(json.RootElement[1], out var line) && line > 0)
+            return (card, line);
+        throw new InvalidOperationException($"Invalid printed-line key {key}. {Format("pump.read", ReadingExample)}");
+    }
 
     internal static void OnlyShrinks(string group, IReadOnlyDictionary<string, string> working,
         string legacyFile, string legacyMember, string example, Func<string, string>? key = null)
@@ -80,6 +104,7 @@ internal static class GuardExpectations
     {
         var keys = new HashSet<(string Group, string Key)>();
         var constructedKeys = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var printedKeys = new HashSet<(string Card, int Line)>();
         var rows = new List<(string Group, Row Row)>();
         foreach (var fields in Ratchet.Rows(text))
         {
@@ -93,6 +118,16 @@ internal static class GuardExpectations
                 var row = new Row(fields[1], value.RootElement.Clone(), fields.Length == 4 ? fields[3] : null);
                 if (fields[0].StartsWith("constructed.", StringComparison.Ordinal))
                     ValidateConstructed(fields[0], row, constructedKeys);
+                else if (fields[0] == "counted.size")
+                    Require(fields[0], row, SizeExample, row.Value.ValueKind == JsonValueKind.Array
+                        && row.Value.GetArrayLength() == 2 && IsInt(row.Value[0], out _) && IsInt(row.Value[1], out _));
+                else if (fields[0].StartsWith("pump.claim.", StringComparison.Ordinal))
+                    Require(fields[0], row, ClaimExample, row.Reason is null
+                        && IsInt(row.Value, out var multiplicity) && multiplicity > 0);
+                else if (fields[0].StartsWith("pump.read.", StringComparison.Ordinal))
+                    Require(fields[0], row, ReadingExample, row.Reason is null
+                        && row.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(row.Value.GetString())
+                        && printedKeys.Add(PrintedLineKey(row.Key)));
                 rows.Add((fields[0], row));
             }
             catch (JsonException exception)
@@ -101,6 +136,18 @@ internal static class GuardExpectations
             }
         }
         return rows.ToLookup(entry => entry.Group, entry => entry.Row, StringComparer.Ordinal);
+    }
+
+    private static bool IsInt(JsonElement value, out int number)
+    {
+        number = 0;
+        return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out number);
+    }
+
+    private static void Require(string group, Row row, string example, bool valid)
+    {
+        if (!valid)
+            throw new InvalidOperationException($"Invalid or duplicate {group}/{row.Key}. {Format(group, example)}");
     }
 
     private static void ValidateConstructed(string group, Row row, Dictionary<string, HashSet<string>> keys)
