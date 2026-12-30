@@ -125,6 +125,7 @@ public record TargetRequest(
     internal TargetRequest? LaterDistinct { get; init; }
 
     internal bool IsEquipTarget { get; init; }
+    internal Permanent? EquipSource { get; init; }
     internal Permanent? AttackRewardingEquipment { get; init; }
 
     /// <summary>The source is not a candidate although the phrase does not say
@@ -328,6 +329,7 @@ public record TargetRequest(
         return this with
         {
             Description = $"{name}: {Description}",
+            EquipSource = IsEquipTarget ? source as Permanent : null,
             AttackRewardingEquipment = IsEquipTarget && source is Permanent equipment && AttackRewardPolicy.RewardsEquip(equipment)
                 ? equipment : null,
         };

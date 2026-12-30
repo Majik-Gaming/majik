@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serra's Boon	hash	63333fbb340715cb	
+Serra's Boon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Serra's Boon	1	family:enchant-creature(creature)	Enchant creature
+Serra's Boon	2	family:static-bonus(attachment-clause Enchanted creature gets +1/+2 as long as it's white. Otherwise%2C it gets -2/-1.)	Enchanted creature gets +1/+2 as long as it's white. Otherwise, it gets -2/-1.

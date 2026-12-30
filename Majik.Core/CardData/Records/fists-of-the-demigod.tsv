@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fists of the Demigod	hash	44cc4302a7f979d7	
+Fists of the Demigod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/R} Enchantment — Aura
+Fists of the Demigod	1	family:enchant-creature(creature)	Enchant creature
+Fists of the Demigod	2	family:static-bonus(attachment-clause As long as enchanted creature is black%2C it gets +1/+1 and has wither.)	As long as enchanted creature is black, it gets +1/+1 and has wither.
+Fists of the Demigod	3	family:static-bonus(attachment-clause As long as enchanted creature is red%2C it gets +1/+1 and has first strike.)	As long as enchanted creature is red, it gets +1/+1 and has first strike.

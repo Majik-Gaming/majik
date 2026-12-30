@@ -1,0 +1,6 @@
+card	line	proved by	text
+Predator's Gambit	hash	cb66ffc190cd6b97	
+Predator's Gambit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Predator's Gambit	1	family:enchant-creature(creature)	Enchant creature
+Predator's Gambit	2	family:static-bonus(enchanted +2/+1)	Enchanted creature gets +2/+1.
+Predator's Gambit	3	family:static-bonus(attachment-clause Enchanted creature has intimidate as long as its controller controls no other creatures.)	Enchanted creature has intimidate as long as its controller controls no other creatures.

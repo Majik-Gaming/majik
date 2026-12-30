@@ -1,0 +1,6 @@
+card	line	proved by	text
+Edge of the Divinity	hash	5289526b391d5377	
+Edge of the Divinity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B} Enchantment — Aura
+Edge of the Divinity	1	family:enchant-creature(creature)	Enchant creature
+Edge of the Divinity	2	family:static-bonus(attachment-clause As long as enchanted creature is white%2C it gets +1/+2.)	As long as enchanted creature is white, it gets +1/+2.
+Edge of the Divinity	3	family:static-bonus(attachment-clause As long as enchanted creature is black%2C it gets +2/+1.)	As long as enchanted creature is black, it gets +2/+1.
