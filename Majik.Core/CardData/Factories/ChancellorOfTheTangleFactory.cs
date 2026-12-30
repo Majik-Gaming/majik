@@ -21,16 +21,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - 6/7 Creature — Phyrexian Beast, mana cost {4}{G}{G}{G} (MV 7, green).
 ///
-/// - <b>Opening-hand reveal rider</b> (CR 103.6 / CR 603.7) — implemented
-///   as the <see cref="KeywordAbility"/> marker
-///   <c>"OpeningHandRevealAddMana:{G}"</c>.
-///   The shared <see cref="OpeningHandRevealAddManaTrigger"/> subscriber
-///   (wired by <see cref="GameDriver"/> at game start) prompts via
-///   <see cref="Majik.Core.Players.Agents.IPlayerAgent.ChooseYesNoAsync"/>
-///   on the <see cref="Majik.Core.Events.OpeningHandCheckEvent"/>; on yes
-///   it registers a <see cref="DelayedTriggeredAbility"/> with the supplied
-///   <see cref="TriggerManager"/> that fires once on the revealer's first
-///   <see cref="Majik.Core.StateMachine.StepStateType.PreCombatMain"/>.
+/// - <b>Opening-hand reveal</b> (CR 103.6b, 603.7b): an <see cref="OpeningHandAbility"/> that adds {G} at its
+///   revealer's first main phase of the game.
 ///   The delayed trigger adds {G} to the revealer's mana pool (CR 605.1a)
 ///   then auto-unregisters (CR 603.7d).
 ///

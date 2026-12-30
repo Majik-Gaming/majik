@@ -31,11 +31,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented
 /// - Enchantment shape with mana cost {2}{R}{R}, owner / controller wired.
-/// - <b>Opening-hand alt-cost</b> (CR 702.95) — marker
-///   <see cref="KeywordAbility"/>
-///   (<see cref="OpeningHandLeylineAlternativeCost.LeylineKeyword"/>)
-///   so the shared subscriber picks Lightning up from
-///   <see cref="Majik.Core.Events.OpeningHandCheckEvent"/>.
+/// - <b>Opening hand</b> (CR 103.6a): an <see cref="OpeningHandAbility"/>; the game asks its owner,
+///   in the order they choose, before the first turn.
 /// - <b>"Whenever you cast a spell, you may pay {1}..."</b> (CR 603.1 / 603.3)
 ///   — a <see cref="SpellCastEvent"/> trigger gated to the controller's own
 ///   casts (CR 109.5 — "you cast"). Same on-cast attachment point as
@@ -85,7 +82,7 @@ public static class LeylineOfLightningFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.95 — Leyline keyword marker.
+        // CR 103.6a — may begin the game with it on the battlefield.
         card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         // ----------------------------------------------------------------

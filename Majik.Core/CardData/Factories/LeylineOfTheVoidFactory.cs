@@ -23,14 +23,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implementation
 ///
 /// Two halves:
-/// 1. <b>Opening-hand alt-cost</b> (CR 702.95 — Leyline keyword) via the
-///    shared <see cref="OpeningHandLeylineAlternativeCost"/> subscriber:
-///    the factory stamps a <see cref="KeywordAbility"/> with marker
-///    <c>"OpeningHandLeyline"</c> (
-///    <see cref="OpeningHandLeylineAlternativeCost.LeylineKeyword"/>),
-///    which the subscriber scans for on the
-///    <see cref="Majik.Core.Events.OpeningHandCheckEvent"/> fired by
-///    <see cref="GameDriver"/> AFTER the mulligan loop resolves.
+/// 1. <b>Opening hand</b> (CR 103.6a): an <see cref="OpeningHandAbility"/>; the game asks its owner,
+///    in the order they choose, before the first turn.
 /// 2. <b>Static replacement</b> (CR 614) — opponent-graveyard rewrites
 ///    to exile while Leyline is on the battlefield.
 ///
@@ -114,8 +108,7 @@ public static class LeylineOfTheVoidFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.95 — Leyline keyword marker. Scanned by
-        // OpeningHandLeylineAlternativeCost on OpeningHandCheckEvent.
+        // CR 103.6a — may begin the game with it on the battlefield.
         card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         if (replacements != null)

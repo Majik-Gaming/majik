@@ -27,11 +27,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented
 /// - Enchantment shape with mana cost {2}{R}{R}, owner / controller wired.
-/// - <b>Opening-hand alt-cost</b> (CR 702.95) — marker
-///   <see cref="KeywordAbility"/>
-///   (<see cref="OpeningHandLeylineAlternativeCost.LeylineKeyword"/>)
-///   so the shared subscriber picks Combustion up from
-///   <see cref="Majik.Core.Events.OpeningHandCheckEvent"/>.
+/// - <b>Opening hand</b> (CR 103.6a): an <see cref="OpeningHandAbility"/>; the game asks its owner,
+///   in the order they choose, before the first turn.
 /// - <b>"Whenever you and/or at least one permanent you control becomes the
 ///   target of a spell or ability an opponent controls..."</b>
 ///   (CR 603.6c / 109.5 / 102.1) — a <see cref="TargetsChosenEvent"/> trigger
@@ -94,7 +91,7 @@ public static class LeylineOfCombustionFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.95 — Leyline keyword marker.
+        // CR 103.6a — may begin the game with it on the battlefield.
         card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         // ----------------------------------------------------------------

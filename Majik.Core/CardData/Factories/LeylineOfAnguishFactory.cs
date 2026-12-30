@@ -20,11 +20,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Enchantment shape with mana cost {2}{B}{B}, owner / controller
 ///   wired.
-/// - <b>Opening-hand alt-cost</b> (CR 702.95) — marker
-///   <see cref="KeywordAbility"/>
-///   (<see cref="OpeningHandLeylineAlternativeCost.LeylineKeyword"/>)
-///   so the shared subscriber picks Anguish up from
-///   <see cref="Majik.Core.Events.OpeningHandCheckEvent"/>.
+/// - <b>Opening hand</b> (CR 103.6a): an <see cref="OpeningHandAbility"/>; the game asks its owner,
+///   in the order they choose, before the first turn.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Power-bump auras</b> ("Creatures you control get +1/+0" / "Other
@@ -53,7 +50,7 @@ public static class LeylineOfAnguishFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.95 — Leyline keyword marker.
+        // CR 103.6a — may begin the game with it on the battlefield.
         card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         return card;
