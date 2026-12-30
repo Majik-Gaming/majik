@@ -42,6 +42,10 @@ public static class LandPlayPreference
         return true;
     }
 
+    /// <summary>False for a land in hand that keeps a creature alive there: one whose size counts the hand would die as the
+    /// land is played (CR 704.5f-g).</summary>
+    internal static bool SparesCreatures(ICard land, Player player) => !EntrySizePolicy.EndsACreature(land, player);
+
     /// <summary>Use expiring permissions first, then clear the known library top or keep a land in hand for later.</summary>
     public static (int Deadline, int Zone) Order(ICard land) => (ExilePlayPermission.PlayPriority(land), land.Zone switch
     {

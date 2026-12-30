@@ -93,5 +93,6 @@ internal static class LegacyGateIssues
         [4913] = "I_kwDOQo1KOs8AAAABmOQW9g",
         [4931] = "I_kwDOQo1KOs8AAAABmQHYYg",
         [4986] = "I_kwDOQo1KOs8AAAABmTed_w",
+        [5293] = "I_kwDOQo1KOs8AAAABm5nJsg",
     }.ToFrozenDictionary();
 }

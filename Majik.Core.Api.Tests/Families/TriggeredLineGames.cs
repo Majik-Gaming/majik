@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -1799,10 +1800,13 @@ internal static partial class TriggeredLineGames
                     && permanent.ExiledBy(permanent.Ref).OfType<Permanent>().Any(card => card.HasType(CardType.Creature));
                 var (landPower, landToughness) = returnedLands > 0 && permanent.Controller == you
                     ? LandBonusPerLand(permanent.Name) : default;
+                var (tokenPower, tokenToughness) = words.Token is not null
+                    ? CountedSizeGame.NewTokenBonus(permanent,
+                        after.Keys.Where(token => token.IsToken && !moment.States.ContainsKey(token))) : default;
                 now2.Should().Be(takesASize
                     ? was with { Power = now2.Power, Toughness = now2.Toughness }
-                    : was with { Power = was.Power + grown + artifacts - returnedLands * landPower,
-                        Toughness = was.Toughness + grown - returnedLands * landToughness }, label);
+                    : was with { Power = was.Power + grown + artifacts + tokenPower - returnedLands * landPower,
+                        Toughness = was.Toughness + grown + tokenToughness - returnedLands * landToughness }, label);
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;

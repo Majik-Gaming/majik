@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earthen Ally	hash	fd019717f793def6	
+Earthen Ally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Soldier Ally 0/2
+Earthen Ally	1	family:self-count-bonus(+1/+0 color among Allies you control)	This creature gets +1/+0 for each color among Allies you control.
+Earthen Ally	2	family:simple-activation(keyword-action;{2}{W}{U}{B}{R}{G}: Earthbend 5.)	{2}{W}{U}{B}{R}{G}: Earthbend 5.

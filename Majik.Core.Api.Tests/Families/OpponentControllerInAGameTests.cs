@@ -102,6 +102,58 @@ public sealed class OpponentControllerInAGameTests
         Assert.All(otherSeats, creature => Assert.True(CountedAsOpposing(creature)));
     }
 
+    [Fact]
+    public void ACountOfOpposingPermanentsExcludesTheControllersTeammate()
+    {
+        using var game = Table(4, teams: true);
+        var scourge = Put(game, game.Alice, "Scourge of Geier Reach");
+        Put(game, game.Bob, "Grizzly Bears");
+        var bear = Put(game, game.Carol, "Grizzly Bears");
+        Put(game, game.Players[3], "Grizzly Bears");
+        Holds(5);
+
+        game.Services.Effects.Register(ControlEffects.Gain(bear, game.Bob));
+        Holds(4);
+
+        void Holds(int size)
+        {
+            Assert.Equal((size, size), (scourge.GetEffectivePower(), scourge.GetEffectiveToughness()));
+            var captured = LegacyBoard.Capture(game.Game).Compute()[scourge.Ref];
+            Assert.Equal((size, size), (captured.Power, captured.Toughness));
+        }
+    }
+
+    [Fact]
+    public void ACountOfOpposingGraveyardsExcludesTheControllersTeammate()
+    {
+        using var game = Table(4, teams: true);
+        var wight = Put(game, game.Alice, "Wight of Precinct Six");
+        var allied = (Card)game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var stolen = Put(game, game.Carol, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Bob));
+        var last = game.Place(game.Players[3], "Grizzly Bears", ZoneType.Graveyard);
+        Holds(2);
+
+        ScenarioKit.Leave(game, stolen);
+        Assert.Equal(ZoneType.Graveyard, stolen.Zone);
+        Assert.False(Counts(allied));
+        Assert.True(Counts(stolen));
+        Holds(3);
+        game.Services.Zones.MoveCard(last, ZoneType.Graveyard, ZoneType.Exile);
+        Holds(2);
+
+        bool Counts(Card card) => CountedSizeGame.Matches(ObjectFilter.AnOpponentControls,
+            new CountedSizeGame.Put(card, EmbeddedCardRepository.Shared.GetByName(card.Name)!,
+                Yours: false, ZoneType.Graveyard, OnSource: false), game.Alice);
+
+        void Holds(int size)
+        {
+            Assert.Equal((size, size), (wight.GetEffectivePower(), wight.GetEffectiveToughness()));
+            var captured = LegacyBoard.Capture(game.Game).Compute()[wight.Ref];
+            Assert.Equal((size, size), (captured.Power, captured.Toughness));
+        }
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(4, false)]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shambling Suit	hash	2fb68e003db8a75f	
+Shambling Suit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct */3
+Shambling Suit	1	family:counted-size(power the number of artifacts and/or enchantments you control)	Shambling Suit's power is equal to the number of artifacts and/or enchantments you control.

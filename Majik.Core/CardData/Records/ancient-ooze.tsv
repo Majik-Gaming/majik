@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancient Ooze	hash	1eeed9d19a9050a8	
+Ancient Ooze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Ooze */*
+Ancient Ooze	1	family:counted-size(each the total mana value of other creatures you control)	Ancient Ooze's power and toughness are each equal to the total mana value of other creatures you control.

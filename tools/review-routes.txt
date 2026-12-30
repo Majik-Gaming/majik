@@ -1,7 +1,8 @@
 # Which changes need the architect (#204): the umbrella CLAUDE.md list of crucial or complex
-# pull requests, as paths of this repository. tools/pr-shepherd.sh reads it for a pull request it
-# reports READY: the first row that matches a changed file routes it to the architect, no match to
-# the reviewer. Change it with that list. Tab separated: a Python regex over the path, then what it is.
+# pull requests, as paths of this repository. tools/pr-shepherd.sh reads the complete file list
+# before taking the first matching row for READY. A complete list with no match routes to the
+# reviewer. Incomplete lists and uncertain renames route to the architect. Change this file with
+# the umbrella list. Tab separated: a Python regex over the path, then what it is.
 # tools/pr-shepherd.tests.sh fails when a row matches no tracked file.
 ^Majik\.Core\.Api/	the engine API the client uses
 ^Majik\.Server/	networking and online play

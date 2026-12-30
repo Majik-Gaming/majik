@@ -80,11 +80,11 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     internal static QuantityDef? Counted(string noun, bool plural)
     {
         if (noun == Attacked.CountedNoun(plural)) return Attacked;
-        if (noun == Party.CountedNoun(plural)) return Party;
         if (noun == Opponents.CountedNoun(plural)) return Opponents;
         foreach (var turn in CountedTurnFacts)
             if (turn.CountedNoun(plural) == noun) return turn;
-        return CountNoun.Read(noun, plural, asItResolves: true) is { } counted ? new QuantityDef.InView(counted) : null;
+        var counted = CountNoun.Read(noun, plural, asItResolves: true);
+        return counted == Quantity.YourParty ? Party : counted is not null ? new QuantityDef.InView(counted) : null;
     }
 
     /// <summary>Whether <paramref name="amount"/> is a counted one this family writes.</summary>

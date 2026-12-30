@@ -27,6 +27,13 @@ public static class CurrentCharacteristics
             && (HasSubtype(attachment, CardSubtype.Equipment) || HasSubtype(attachment, CardSubtype.Aura)
                 && ReferenceEquals(attachment.Controller, permanent.Controller)));
 
+    // CR 701.27h: the face showing matters, including when the back face entered directly.
+    internal static bool IsTransformed(Permanent permanent) =>
+        permanent is { IsPresentOnBattlefield: true, IsFaceDown: false }
+        && (permanent.MdfcState is { IsBackFace: true }
+            || permanent.PrintedDefinition is { Layout: Definitions.Layout.Transform or Definitions.Layout.ModalDfc }
+                && permanent.CastFace?.Selection == Definitions.FaceSelection.Back);
+
     public static IReadOnlySet<ManaColor> Colors(ICard card) =>
         card is Permanent { IsPresentOnBattlefield: true } permanent
             ? permanent.GetEffectiveColors()
