@@ -61,4 +61,92 @@ public sealed class ManaPaymentPoolRegressionTests(ITestOutputHelper output)
         Assert.Null(stop.Reason);
         Assert.Equal(expected is not null, actual is not null);
     }
+
+    // CR 601.2g, 605.3a. A bound that is too low would hide each of these.
+    [Theory]
+    // The price of {G/W} is paid with white, so the filter adds two green.
+    [InlineData("{1}{G}{G}", "Wooded Bastion", "Plains", "Eldrazi Temple")]
+    // The Attendant taps for the mana that then pays for its sacrifice.
+    [InlineData("{W}{U}{B}{G}", "Dromar's Attendant", "Citanul Hierophants")]
+    // The two creatures are sacrificed one after the other.
+    [InlineData("{1}{B}{R}", "Prismite", "Skirk Prospector", "Phyrexian Altar", "Wastes")]
+    // Seton taps itself and another Druid for its own ability.
+    [InlineData("{G}{G}", "Bog Initiate", "Seton, Krosan Protector", "Heritage Druid")]
+    public void ABoundDoesNotHideAPayment(string symbols, params string[] names)
+    {
+        using var game = new TestGame();
+        var options = Options(game, names, creatures: 0, ManaCost.Parse(symbols));
+
+        var steps = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, ManaCost.Parse(symbols), null, everySource: false);
+
+        Assert.NotNull(steps);
+        Assert.True(Payment.PoolAfter(game.Alice, steps)?.CanPay(ManaCost.Parse(symbols)));
+    }
+
+    private static readonly string[] Filters =
+        ["Prismite", "Skyshroud Elf", "Energy Refractor", "Salvaged Manaworker", "Wooded Bastion", "Graven Cairns", "Dromar's Attendant"];
+
+    private static readonly string[] Others =
+    [
+        "Phyrexian Altar", "Ashnod's Altar", "Skirk Prospector", "Heritage Druid", "Seton, Krosan Protector",
+        "Citanul Hierophants", "Dromar's Attendant", "Salvaged Manaworker", "Eldrazi Temple", "Plains", "Swamp", "Forest", "Wastes",
+    ];
+
+    private static readonly string[] Costs =
+    [
+        "{G}{G}", "{1}{G}{G}", "{W}{W}", "{2}{B}{B}", "{W}{U}{B}", "{W}{U}{B}{G}", "{4}", "{6}", "{B}{B}{B}{R}", "{C}{C}{G}",
+        "{3}{W}{W}", "{2}{R}{R}{R}", "{2/W}{G}{G}", "{B/R}{B}{B}",
+    ];
+
+    // Seeded boards with repeatable filters, sacrifice outlets and taps paid as a cost:
+    // the answer and the price are those of the ordered search without the bounds.
+    [Fact]
+    public void TheBoundsKeepTheAnswerAndThePriceOnSeededBoards()
+    {
+        var random = new System.Random(7497);
+        var faults = new List<string>();
+        var (paid, refused) = (0, 0);
+        for (var board = 0; board < 250; board++)
+        {
+            string[] names = [Filters[random.Next(Filters.Length)], .. Enumerable.Range(0, random.Next(1, 4)).Select(_ => Others[random.Next(Others.Length)])];
+            var creatures = random.Next(3);
+            var symbols = Costs[random.Next(Costs.Length)];
+            var cost = ManaCost.Parse(symbols);
+            using var game = new TestGame();
+            var options = Options(game, names, creatures, cost);
+
+            var actual = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false);
+            List<IManaAbility>? expected;
+            ManaPaymentResolver.OrderedSearchStop stop;
+            using (ManaPaymentResolver.WithoutOutputBound())
+                expected = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false, out stop);
+
+            if (stop.Reached && expected is null) continue;
+            if (actual is null) refused++;
+            else paid++;
+            if (expected is null != actual is null || !stop.Reached && Price(expected) != Price(actual))
+                faults.Add($"board {board}, {symbols}, {creatures} creatures, {string.Join(", ", names)}: {Price(expected)} without the bounds, {Price(actual)} with them");
+        }
+
+        output.WriteLine($"{paid} paid, {refused} refused");
+        Assert.Empty(faults);
+        Assert.InRange(paid, 40, 210);
+        Assert.InRange(refused, 40, 210);
+
+        // Fewest sources, then the fewest that cost more than a tap.
+        static (int Steps, int Spending)? Price(List<IManaAbility>? steps) => steps is null ? null
+            : (steps.Count, steps.Count(step => !step.TapsAsCost || !ManaPaymentResolver.IsFree(step)
+                || ManaPaymentState.ReasonFor(step) != OrderedReason.None));
+    }
+
+    private static IReadOnlyList<IManaAbility>[] Options(TestGame game, IEnumerable<string> names, int creatures, ManaCost cost)
+    {
+        foreach (var name in names)
+            ((Permanent)game.Place(game.Alice, name)).ClearSummoningSickness();
+        for (var i = 0; i < creatures; i++)
+            game.Place(game.Alice, new Creature($"Creature {i}", "{1}{G}", i + 1, 2)).ClearSummoningSickness();
+        var search = PaymentContext.For(game.Alice).Search;
+        return Payment.ManaSources(game.Alice).Select(card => search.ManualAbilities(game.Alice, card, null, cost))
+            .Where(group => group.Count != 0).ToArray();
+    }
 }
