@@ -126,16 +126,6 @@ internal static class XCastRule
             largest = Math.Max(0, Math.Min(largest, DrawRule.Spare(ctx, self)));
         else if (ctx.SuggestedActivationX is { } suggested) return suggested;
 
-        // Tameshi — aim X at the best reanimation target's mana value.
-        if (string.Equals(source.Name, "Tameshi, Reality Architect", StringComparison.Ordinal))
-        {
-            var best = self.Zones.Graveyard.GetCards()
-                .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Enchantment))
-                .Select(c => ManaCost.Parse(c.ManaCost).TotalValue)
-                .DefaultIfEmpty(0)
-                .Max();
-            return Math.Min(largest, best);
-        }
         return largest;
     }
 

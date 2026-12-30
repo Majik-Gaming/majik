@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -207,6 +208,29 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         Assert.Equal(ZoneType.Graveyard, land.Zone);
         if (older is null) Assert.Empty(you.Zones.Hand.GetCards());
         else Assert.Same(older, Assert.Single(you.Zones.Hand.GetCards()));
+    }
+
+    [Fact]
+    public async Task TheClientBotUsesAnAffordableXAndReturnsALandForReanimation()
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat, seed: 1, dave: seat, playersGame: true);
+        var you = game.Alice;
+        game.SetAgent(you, new BotPlayerAgent(you, new BotConfig("Midrange")));
+        game.SetTurn(you);
+        var source = game.Place(you, "Tameshi, Reality Architect");
+        foreach (var name in new[] { "Plains", "Island", "Forest" }) game.Place(you, name);
+        var affordable = game.Place(you, "Mind Stone", ZoneType.Graveyard);
+        var costly = game.Place(you, "Gilded Lotus", ZoneType.Graveyard);
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var preview = ActivationTargetPreview.Single(ability, game.Context(), game.Services.Effects);
+        Assert.NotNull(preview);
+        Assert.Same(affordable, Assert.Single(preview.LegalCandidates));
+
+        await game.PlayOnAsync(you, turn: 2, lastTurn: 2).WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(ZoneType.Battlefield, affordable.Zone);
+        Assert.Equal(ZoneType.Graveyard, costly.Zone);
     }
 
     [Fact]
