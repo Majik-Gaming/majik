@@ -247,11 +247,23 @@ public class Spell : ISpell, IHoldsObjects
             X: ChosenX ?? 0) { Self = this };
         game ??= _resolvingIn;
         if (RequestForTarget(index) is { } request)
-            return Majik.Core.Targeting.TargetEvaluator.StillLegal(request.Spec, target, game, who) ? target : null;
+            return TargetEvaluator.StillLegal(request.Spec, target, game, who)
+                && (request.ControlledByRequest is not int by || HasLinkedController(by, target))
+                ? target : null;
 
         // A slot with no requirement recorded (a copy of a spell cast with
         // none): the same object, and targetable by this spell.
         return Majik.Core.Targeting.TargetCandidateService.IsTargetableBy(target, Controller, Card) ? target : null;
+    }
+
+    private bool HasLinkedController(int slot, object target)
+    {
+        if (slot < 0 || slot >= _slotSizes.Length) return false;
+        var offset = 0;
+        for (var i = 0; i < slot; i++) offset += _slotSizes[i];
+        for (var i = offset; i < offset + _slotSizes[slot]; i++)
+            if (TargetEvaluator.ControlsLinkedTarget(_chosen.Held(i), target)) return true;
+        return false;
     }
 
     /// <summary>

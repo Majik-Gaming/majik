@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Zones;
@@ -17,6 +18,66 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class AttachedAttackReplayTests
 {
     private const int Seed = 350947785;
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DrakusethReplaysTheOptionalTargetsWithoutChangingThePrimaryTarget(int seats)
+    {
+        const string dragon = "Drakuseth, Maw of Flames";
+        GameFacade Start()
+        {
+            var caster = new Seat(Battlefield: [dragon]);
+            var recipient = new Seat(Battlefield: ["Wall of Stone"]);
+            return (seats == 4 ? LiveTable.Create(caster, recipient, new Seat(), new Seat()) : LiveTable.Create(caster, recipient)).Facade;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Start();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var watching = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var attacker = live.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == dragon);
+        var wallId = live.Bob.Zones.Battlefield.CardsView.Single(card => card.Name == "Wall of Stone").InstanceId;
+        var first = await Next(prompts);
+        while (first.TargetsView is null)
+        {
+            var command = first.AttackOptions is not null
+                ? new DeclareAttackersCommand([new(attacker.InstanceId, live.Bob.Id)])
+                : SnapshotReplayTests.NextCommand(live, first);
+            var next = Answer(live, prompts, first, command);
+            Assert.Same(next, await Task.WhenAny(next, live.FullGameTask!));
+            first = await next;
+        }
+        Assert.Contains(first.PlayerCandidates!, candidate => candidate.Id == live.Bob.Id);
+        var pending = await Answer(live, prompts, first, new ChooseTargetsCommand([live.Bob.Id]));
+        Assert.Equal(0, pending.TargetsView!.MinTargets);
+        Assert.Equal(2, pending.TargetsView.MaxTargets);
+        Assert.DoesNotContain(pending.PlayerCandidates ?? [], candidate => candidate.Id == live.Bob.Id);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await Finish(live, prompts, pending);
+
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var replay = await GameFacade.FromSnapshot(saved, Start,
+            game => game.SubscribePrompts(prompt => repeated.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(pending.PlayerId, restored.PlayerId);
+        Assert.Equal((pending.Candidates ?? []).Select(card => card.InstanceId),
+            (restored.Candidates ?? []).Select(card => card.InstanceId));
+        Assert.Equal(expected, await Finish(replay, repeated, restored));
+
+        async Task<string> Finish(GameFacade game, Channel<PromptDto> queue, PromptDto choice)
+        {
+            var hits = new List<DamageDealtEvent>();
+            game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+            var priority = await Answer(game, queue, choice, new ChooseTargetsCommand([wallId]));
+            while (game.LiveStack.Count > 0) priority = await Answer(game, queue, priority, new PassPriorityCommand());
+            Assert.Equal([(game.Bob.Id, 4), (wallId, 3)], hits.Select(hit => (hit.TargetInstanceId, hit.Amount)));
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+        }
+    }
 
     // CR 508.3a, 603.3d: both the outstanding choice and the chosen target survive a save and replay.
     [Theory]

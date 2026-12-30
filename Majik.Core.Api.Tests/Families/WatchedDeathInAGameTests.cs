@@ -340,7 +340,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
             || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain } or TriggerDef.LeavesSelf)
-                && frame.Effect is not EffectDef.ChooseFromRevealedHand)
+                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether))
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
         var line = TriggeredLineProof.Line(reading);

@@ -69,12 +69,14 @@ public readonly record struct TargetEffect(
     {
         if (request.CopyRetarget is not null || ctx.Stack.LatestCastBy(self)?.Card is not Card card) return null;
         var (effect, slot) = InstructionOf(request.Effect ?? PrintedEffect(card), request, request.RequirementIndex);
-        if (effect is not EffectDef.InsteadIf
+        if (effect is not EffectDef.InsteadIf { If.AsksOnlyPlayers: true } choice) return null;
+        if (choice is { Usually: EffectDef.DealDamageTogether, Instead: EffectDef.DealDamageTogether })
+            return OfSlot(choice.If.HoldsFor(self, card, ctx.AllPlayers) ? choice.Instead : choice.Usually, slot)?.Damage;
+        if (choice is not
             {
-                If.AsksOnlyPlayers: true,
                 Usually: EffectDef.DealDamage { Recipient: Affected.Target usual, Amount: QuantityDef.Fixed baseDamage },
                 Instead: EffectDef.DealDamage { Recipient: Affected.Target other, Amount: QuantityDef.Fixed extraDamage },
-            } choice || usual.Slot != slot || other != usual) return null;
+            } || usual.Slot != slot || other != usual) return null;
         return choice.If.HoldsFor(self, card, ctx.AllPlayers) ? extraDamage.Value : baseDamage.Value;
     }
 
@@ -142,6 +144,10 @@ public readonly record struct TargetEffect(
         if (effect is EffectDef.MayPay { Then: null, Otherwise: EffectDef.CounterSpell unpaid })
             return OfSlot(unpaid, slot);
         if (effect is EffectDef.CounterThenCast then) return OfSlot(then.Counter, slot);
+        if (effect is EffectDef.DealDamageTogether batch)
+            return OfSlot(batch.First, slot) ?? OfSlot(batch.Second, slot);
+        if (effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether basis, Instead: EffectDef.DealDamageTogether })
+            return OfSlot(basis, slot);
         if (effect is EffectDef.DivideDamage divided)
             return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;
         // CR 701.17a: the player named by the mill loses cards. A later draw for the caster does not change that slot.
