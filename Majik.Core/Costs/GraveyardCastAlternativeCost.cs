@@ -36,7 +36,7 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
     /// alt cost is just "play it from the graveyard for its mana cost").
     /// &gt; 0 for grants that tack on a life payment — Festival of Embers'
     /// "by paying 1 life in addition to their other costs". Paid in
-    /// <see cref="OnResolved"/>, mirroring <see cref="PitchAlternativeCost.LifeCost"/>.
+    /// <see cref="OnResolved"/>.
     /// </summary>
     public int LifeCost { get; }
 

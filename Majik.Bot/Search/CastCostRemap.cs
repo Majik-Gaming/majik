@@ -47,8 +47,18 @@ internal static class CastCostRemap
         }
 
         // CR 601.2h — a printed alternative cost holds the objects chosen for
-        // one cast in one game: each copy of the game gets its own, unchosen.
-        if (alternative is PrintedAlternativeCost printed) alternative = printed.ForNewCast();
+        // one cast in one game: each copy of the game gets its own, unchosen
+        // but for the card its offer named.
+        if (alternative is PrintedAlternativeCost printed)
+        {
+            if (printed.NamedCard is { } named)
+            {
+                var liveNamed = self.Zones.Hand.GetCards().FirstOrDefault(c => c.InstanceId == named.InstanceId);
+                if (liveNamed is null) return null;
+                alternative = new PrintedAlternativeCost(printed.Spec, liveNamed);
+            }
+            else alternative = printed.ForNewCast();
+        }
 
         var additional = action.AdditionalCosts?
             .Select(c => c switch

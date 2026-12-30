@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
@@ -11,6 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "Guard")]
+[OwnCardRows("what the record of permanents that left the battlefield holds after each way of leaving")]
 public sealed class BattlefieldExitLedgerInAGameTests
 {
     [Theory]

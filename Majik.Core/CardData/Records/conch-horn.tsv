@@ -1,0 +1,4 @@
+card	line	proved by	text
+Conch Horn	hash	57404fb8a4781478	
+Conch Horn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Conch Horn	1	family:joined-activation(;{1}%2C {T}%2C Sacrifice this artifact: Draw two cards%2C then put a card from your hand on top of your library.)	{1}, {T}, Sacrifice this artifact: Draw two cards, then put a card from your hand on top of your library.

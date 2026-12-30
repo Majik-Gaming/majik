@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// deck's cards on her turn, Bob plays Burn on his.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("how Burn's spells and attackers play against the Yawgmoth deck's creature lands and protection")]
 public sealed class BurnVersusYawgmothInAGameTests
 {
     public static TheoryData<string, string> Cases => new()

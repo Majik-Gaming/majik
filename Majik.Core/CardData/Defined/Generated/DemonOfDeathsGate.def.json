@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DemonOfDeathsGate", "name": "Demon of Death's Gate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 9, "toughness": 9
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Pay 6 life and sacrifice three black creatures", "mana": "{0}", "life": 6,
+        "parts": [{
+          "action": "Sacrifice", "count": 3,
+          "filter": {"color": "Black", "type": "Creature"},
+          "words": "sacrifice three black creatures"
+        }]
+      }},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

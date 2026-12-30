@@ -1,0 +1,5 @@
+card	line	proved by	text
+Neurok Familiar	hash	f24cee1734c70be1	
+Neurok Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/1
+Neurok Familiar	1	family:combat-keyword(flying)	Flying
+Neurok Familiar	2	family:triggered(watched-event;When ~ enters^ reveal the top card of your library. If it's an artifact card^ put it into your hand. Otherwise^ put it into your graveyard.)	When this creature enters, reveal the top card of your library. If it's an artifact card, put it into your hand. Otherwise, put it into your graveyard.

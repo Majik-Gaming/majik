@@ -466,10 +466,6 @@ public sealed class BattlefieldCurrentTypesInAGameTests
             (await game.CastAsync(game.Bob, bolt, game.Bob)).Should().BeTrue();
             var target = game.Services.Stack.Top!;
             var flare = game.Place(game.Alice, name, ZoneType.Hand);
-            IAlternativeCostProbe probe = name == "Flare of Denial" ? new FlareOfDenialAltCostProbe() : new FlareOfDuplicationAltCostProbe();
-            probe.CandidatesFor(flare, game.Alice, game.Context())
-                .OfType<SacrificeRatherThanPayAlternativeCost>()
-                .Should().Contain(c => c.Chosen!.Any(p => ReferenceEquals(p, permanent)));
             var cast = OfferedPriorityActions.For(game.Context(), game.Services.Effects)
                 .OfType<PriorityAction.CastSpell>().Single(o => ReferenceEquals(o.Card, flare) && o.AlternativeCost != null);
             game.Script(game.Alice).QueueTargets([target]);

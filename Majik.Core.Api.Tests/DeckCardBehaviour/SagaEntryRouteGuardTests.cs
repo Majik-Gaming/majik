@@ -35,7 +35,6 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     private static readonly IReadOnlyDictionary<string, string> HarmlessSites = new Dictionary<string, string>
     {
         ["GreenSunsZenithFactory"] = "the fallback with no zone service, outside any game",
-        ["MatterReshaperFactory"] = "the fallback with no zone service, outside any game",
         ["VeteranExplorerFactory"] = "moves basic lands only",
         ["WhirOfInventionFactory"] = "the fallback with no zone service, outside any game",
     };
@@ -98,6 +97,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     /// <summary>Playable cards the text search names although no Saga can take their route, and why.</summary>
     private static readonly IReadOnlyDictionary<string, string> HarmlessText = new Dictionary<string, string>
     {
+        ["Assassin's Trophy"] = "destroys a permanent, but puts only a basic land card onto the battlefield",
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Broken Bond"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Didgeridoo"] = "puts only a Minotaur permanent card, and no Saga is one",

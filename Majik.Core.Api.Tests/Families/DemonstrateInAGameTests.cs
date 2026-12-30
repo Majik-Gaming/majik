@@ -88,6 +88,12 @@ public sealed partial class DemonstrateInAGameTests
             return;
         }
 
+        if (name == TargetControllerSpellGame.Demonstrated)
+        {
+            await TargetControllerSpellGame.PlaysDemonstrate(seats);
+            return;
+        }
+
         using var floor = seats > 2 ? TestGame.AtLeastSeats(seats) : null;
         using var game = new TestGame(playersGame: true);
         var (alice, bob) = (game.Alice, game.Bob);

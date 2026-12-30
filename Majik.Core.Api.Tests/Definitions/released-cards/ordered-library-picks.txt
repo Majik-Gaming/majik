@@ -1,0 +1,6 @@
+# Cards that put cards from your hand on top of your library, and Neurok Familiar, now work.
+Brainstone
+Brainsurge
+Conch Horn
+Neurok Familiar
+Riverwise Augur

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DestructiveRevelry", "name": "Destructive Revelry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "DealDamage", "amount": 2, "recipient": "ChosenPlayer",
+          "printedSource": "Destructive Revelry"
+        },
+        "noun": "Permanent"
+      },
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

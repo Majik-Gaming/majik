@@ -264,6 +264,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
         + @"|" + LifeGainEventGame.Head
+        + @"|" + GraveyardDepartureEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card(?: except the first one they draw in each of their draw steps)?|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
@@ -1116,6 +1117,9 @@ internal static partial class TriggeredLineGames
             case LifeGainEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
                 return;
+            case GraveyardDepartureEventGame.Head:
+                await Happens(game, you, words, bearer, board, () => LeaveGraveyard(game, you), sourceLeaves);
+                return;
             case var sacrificeHead when sacrificeHead.StartsWith(SacrificeHead, StringComparison.Ordinal):
                 await PlaySacrifice(game, you, words, bearer, board, sourceLeaves);
                 return;
@@ -1151,6 +1155,14 @@ internal static partial class TriggeredLineGames
                 await Step(game, you, words, bearer, board, step, sourceLeaves);
                 return;
         }
+    }
+
+    // CR 603.2c: a creature card of the controller's leaves their graveyard.
+    private static void LeaveGraveyard(TestGame game, Player you)
+    {
+        var card = game.Place(you, "Memnite", ZoneType.Graveyard);
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile);
     }
 
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]

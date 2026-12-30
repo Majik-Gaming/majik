@@ -58,7 +58,8 @@ public sealed partial class SelfCyclingInAGameTests
             {
                 Assert.Equal(amount, evt.Amount);
                 Assert.All(top[evt.Player], obj => Assert.Equal(cycle ? ZoneType.Exile : ZoneType.Graveyard, obj.Zone));
-                Assert.Equal(cycle ? [] : top[evt.Player], evt.Objects);
+                // CR 701.17c: cards exiled face up instead are still the milled cards.
+                Assert.Equal(top[evt.Player], evt.Objects);
             });
             Assert.Equal(cycle ? ZoneType.Exile : ZoneType.Graveyard, card.Zone);
             Assert.Equal(cycle ? 1 : 0, game.Alice.Zones.Hand.GetCards().Count());

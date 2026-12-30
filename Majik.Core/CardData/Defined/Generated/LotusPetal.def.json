@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LotusPetal", "name": "Lotus Petal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "sacrificeSelf": true
+    }]
+  }]}
+}

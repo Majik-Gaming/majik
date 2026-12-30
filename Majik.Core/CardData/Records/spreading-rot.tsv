@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spreading Rot	hash	6147fbfb77f8c6ef	
+Spreading Rot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Spreading Rot	1	family:target-controller-spell(loses-life;destroy target land. Its controller loses 2 life)	Destroy target land. Its controller loses 2 life.

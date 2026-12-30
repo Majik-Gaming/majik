@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MindDrillAssailant", "name": "Mind Drill Assailant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U/B}{U/B}", "types": ["Creature"], "subtypes": ["Rat", "Warlock"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U/B}"}],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

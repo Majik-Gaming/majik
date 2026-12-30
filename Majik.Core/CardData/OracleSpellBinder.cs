@@ -191,7 +191,6 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Bespoke.GrappleWithThePastPatternTemplate(),
         new SpellTemplates.Templates.Bespoke.ArcTrailTemplate(),
         new SpellTemplates.Templates.Bespoke.LoreCounterOnSagaTemplate(),
-            new SpellTemplates.Templates.Bespoke.BrainstormTemplate(),
             new SpellTemplates.Templates.Bespoke.RevealUntilNonlandDamageTemplate(),
             new SpellTemplates.Templates.Bespoke.RevealUntilArtifactToBattlefieldTemplate(),
             new SpellTemplates.Templates.Bespoke.RevealUntilLandToBattlefieldTemplate(),

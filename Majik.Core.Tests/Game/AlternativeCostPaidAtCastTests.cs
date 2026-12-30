@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -36,6 +37,9 @@ public class AlternativeCostPaidAtCastTests
         _flow = new SpellCastFlow(_stack, _game.Services.Zones, _bus);
     }
 
+    // The price the card prints, the named card of the hand paying its exile.
+    private static PrintedAlternativeCost Printed(Card card, ICard pitched) => new(card.PrintedAlternativeCost!, pitched);
+
     private T InHand<T>(Player p, T card) where T : Card => _game.Place(p, card, ZoneType.Hand);
 
     private Majik.Core.Spells.Spell BobsBolt()
@@ -52,7 +56,7 @@ public class AlternativeCostPaidAtCastTests
     [Fact]
     public async Task ThePitchedCardIsExiled_WhenTheSpellIsCast_BeforeItResolves()
     {
-        var fon = InHand(_alice, ForceOfNegationFactory.Create(_alice));
+        var fon = _game.Place(_alice, "Force of Negation", ZoneType.Hand);
         var opt = InHand(_alice, new Instant("Opt", "{U}"));
         var target = BobsBolt();
         var agent = new ScriptedAgent();
@@ -60,7 +64,7 @@ public class AlternativeCostPaidAtCastTests
         agent.QueueMana(PaymentAnswer.Proposed);
 
         await _flow.CastAsync(_alice, fon, ForceOfNegationFactory.BuildDefinition(o => o, _stack), agent, OnBobsTurn(),
-            alternativeCost: new PitchAlternativeCost(ManaColor.Blue, opt));
+            alternativeCost: Printed(fon, opt));
 
         fon.Zone.Should().Be(ZoneType.Stack, "the spell is cast and has not resolved");
         opt.Zone.Should().Be(ZoneType.Exile, "CR 601.2h — the pitch is paid as the spell is cast");
@@ -70,13 +74,13 @@ public class AlternativeCostPaidAtCastTests
     [Fact]
     public async Task AnAlternativeCostThatCanNoLongerBePaid_ReversesTheCast_WithNothingPaid()
     {
-        var fon = InHand(_alice, ForceOfNegationFactory.Create(_alice));
+        var fon = _game.Place(_alice, "Force of Negation", ZoneType.Hand);
         var opt = InHand(_alice, new Instant("Opt", "{U}"));
         var target = BobsBolt();
         var agent = new ScriptedAgent();
         agent.QueueTargets(new[] { (object)target });
         agent.QueueMana(PaymentAnswer.Proposed);
-        var cost = new UnpayableAtCast(new PitchAlternativeCost(ManaColor.Blue, opt));
+        var cost = new UnpayableAtCast(Printed(fon, opt));
 
         var cast = () => _flow.CastAsync(_alice, fon, ForceOfNegationFactory.BuildDefinition(o => o, _stack), agent,
             OnBobsTurn(), alternativeCost: cost);
@@ -91,7 +95,7 @@ public class AlternativeCostPaidAtCastTests
     [Fact]
     public async Task ForceOfWillsPitch_IsLegal_OnItsCastersOwnTurn_AndPaysTheLifeAtCast()
     {
-        var fow = InHand(_alice, ForceOfWillFactory.Create(_alice));
+        var fow = _game.Place(_alice, "Force of Will", ZoneType.Hand);
         var opt = InHand(_alice, new Instant("Opt", "{U}"));
         var bolt = new Instant("Lightning Bolt", "{R}") { Owner = _alice, Controller = _alice };
         var target = new Majik.Core.Spells.Spell(bolt, _alice);
@@ -101,8 +105,8 @@ public class AlternativeCostPaidAtCastTests
         agent.QueueMana(PaymentAnswer.Proposed);
         var ownTurn = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
-        await _flow.CastAsync(_alice, fow, ForceOfWillFactory.BuildDefinition(o => o, _stack), agent, ownTurn,
-            alternativeCost: new PitchAlternativeCost(ManaColor.Blue, opt, lifeCost: 1, onlyIfNotYourTurn: false));
+        await _flow.CastAsync(_alice, fow, ForceOfNegationFactory.BuildDefinition(o => o, _stack), agent, ownTurn,
+            alternativeCost: Printed(fow, opt));
 
         fow.Zone.Should().Be(ZoneType.Stack);
         opt.Zone.Should().Be(ZoneType.Exile);
@@ -195,7 +199,8 @@ public class AlternativeCostPaidAtCastTests
         var creature = new Creature("Blue Creature", "{1}{U}", power: 1, toughness: 1);
         _game.Place(_alice, creature);
 
-        await CastWith(spell, new SacrificeNontokenBlueCreatureAlternativeCost(creature));
+        await CastWith(spell, new PrintedAlternativeCost(PrintedAlternativeCostParser.TryParse(
+            "You may sacrifice a nontoken blue creature rather than pay this spell's mana cost.")!));
 
         creature.Zone.Should().Be(ZoneType.Graveyard);
     }

@@ -27,6 +27,9 @@ internal sealed partial class JoinedInstructionObservation
     [GeneratedRegex(@"^(?:you )?create (a|two|three) (Treasure|Food|Clue) tokens?$")]
     private static partial Regex ResourceToken();
 
+    [GeneratedRegex(@"^put (a|two) cards? from your hand on top of your library(?: in any order)?$")]
+    private static partial Regex HandToTop();
+
     private sealed record Part(string Kind, int Count, string Who = "", string Detail = "", TokenWords? Token = null);
     private sealed record Trace(string Kind, object? Who, int Amount, string Detail = "");
 
@@ -65,6 +68,8 @@ internal sealed partial class JoinedInstructionObservation
             if (kind is "draws" or "discards" or "gains" or "loses") kind = kind[..^1];
             return new(kind, Amount(player.Groups[3].Value), player.Groups[1].Value);
         }
+        if (HandToTop().Match(words) is { Success: true } back)
+            return new("back", Amount(back.Groups[1].Value));
         if (Damage().Match(words) is { Success: true } damage)
             return new("damage", Amount(damage.Groups[1].Value), damage.Groups[2].Value);
         if (Counters().Match(words) is { Success: true } counter)
@@ -155,6 +160,8 @@ internal sealed partial class JoinedInstructionObservation
                 tokens.Add(token);
                 trace.Add(new("token", token.Controller, 1));
             }
+            if (move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Library)
+                trace.Add(new("back", move.Card.Owner, 1));
             if (move.Card == target && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard)
                 trace.Add(new("destroy", target, 1));
         });
@@ -173,6 +180,10 @@ internal sealed partial class JoinedInstructionObservation
                     break;
                 case "discard":
                     for (var i = 0; i < Math.Min(hand, part.Count); i++) expected.Add(new("discard", you, 1));
+                    hand = Math.Max(0, hand - part.Count);
+                    break;
+                case "back":
+                    for (var i = 0; i < Math.Min(hand, part.Count); i++) expected.Add(new("back", you, 1));
                     hand = Math.Max(0, hand - part.Count);
                     break;
                 case "counter":

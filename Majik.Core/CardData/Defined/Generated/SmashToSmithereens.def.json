@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SmashToSmithereens", "name": "Smash to Smithereens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "DealDamage", "amount": 3, "recipient": "ChosenPlayer",
+          "printedSource": "Smash to Smithereens"
+        },
+        "noun": "Artifact"
+      },
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }
+  }]}
+}
