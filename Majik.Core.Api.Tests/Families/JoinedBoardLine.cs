@@ -212,6 +212,7 @@ internal sealed partial class JoinedBoardLine
         var counters = game.Record<CounterAddedEvent>();
         var requests = game.Script(you).TargetRequestsSeen;
         var startingCount = requests.Count;
+        var checkOrder = WatchOrder(game, you, source, aimed, witnesses);
 
         var discard = _parts.Any(part => part.Verb == "discard")
             ? aimed.Values.SelectMany(picks => picks).OfType<ICard>().FirstOrDefault()
@@ -243,6 +244,7 @@ internal sealed partial class JoinedBoardLine
                         request.LegalCandidates.Contains(artifact));
             }
 
+            checkOrder();
             foreach (var part in _parts)
                 if (part.AGroup && !board.ContainsKey(part))
                     board[part] = [.. you.Zones.Battlefield.CardsView.OfType<Permanent>()
@@ -349,6 +351,65 @@ internal sealed partial class JoinedBoardLine
                         throw new InvalidOperationException(part.Verb);
                 }
             }
+        }
+    }
+
+    // CR 608.2c: a step that publishes an event comes after the event of the step before it. A step that only changes what a
+    // permanent is or may do is there already when the next step's event comes, and not yet at the event of the step before it.
+    private Action WatchOrder(TestGame game, Player you, Func<ICard?> source, Dictionary<Part, object[]> aimed,
+        List<Permanent> witnesses)
+    {
+        var trace = new List<(int Step, bool?[] Done)>();
+        var bus = game.Services.EventBus;
+        void Note(Func<Part, bool> made)
+        {
+            var step = Array.FindIndex(_parts, part => made(part));
+            if (step >= 0) trace.Add((step, [.. _parts.Select(Done)]));
+        }
+
+        bus.Subscribe<CardMovedEvent>(move => Note(part => part.Verb switch
+        {
+            "create" => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true } && move.Card.Owner == you,
+            "discard" => move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Graveyard && move.Card.Owner == you,
+            "return-self" => move.Card == source() && move.ToZone == ZoneType.Hand,
+            "return" or "bounce" or "destroy" or "exile" => part.Source ? move.Card == source() && move.ToZone == ZoneType.Exile
+                : aimed[part].Contains(move.Card),
+            "counter" => aimed[part].OfType<Majik.Core.Spells.ISpell>().Any(spell => spell.Card == move.Card),
+            _ => false,
+        }));
+        bus.Subscribe<CardDrawnEvent>(_ => Note(part => part.Verb == "draw"));
+        bus.Subscribe<Majik.Core.Domain.DomainEvents.DamageDealtEvent>(_ => Note(part => part.Verb == "damage"));
+        bus.Subscribe<LifeChangedEvent>(life => Note(part => part.Verb == (life.NewLife > life.PreviousLife ? "gain" : "lose")));
+        bus.Subscribe<KeywordActionEvent>(look => Note(part => part.Verb == "scry"
+            && look.Action.Equals("scry", StringComparison.OrdinalIgnoreCase)));
+        bus.Subscribe<CounterAddedEvent>(_ => Note(part => part.Verb == "mark"));
+        return () =>
+        {
+            for (var next = 1; next < _parts.Length; next++)
+            {
+                var (before, after) = (trace.FindIndex(entry => entry.Step == next - 1), trace.FindIndex(entry => entry.Step == next));
+                if (before >= 0 && after >= 0) Assert.True(before < after, $"{_parts[next].Verb} before {_parts[next - 1].Verb}");
+                else if (after >= 0) Assert.NotEqual(false, trace[after].Done[next - 1]);
+                else if (before >= 0) Assert.NotEqual(true, trace[before].Done[next]);
+            }
+        };
+
+        // Null for a step that publishes an event, or has nothing to change.
+        bool? Done(Part part)
+        {
+            if (part.Verb is not ("change" or "can't block" or "tap" or "untap")) return null;
+            var subject = part.AGroup ? witnesses.Find(witness => part.Who == "attacking creatures"
+                    ? game.Game.Combat?.IsAttacking(witness) == true : witness.Controller == you && MatchesGroup(witness, part.Who))
+                : part.Source ? source() as Permanent : aimed.GetValueOrDefault(part, []).OfType<Permanent>().FirstOrDefault();
+            if (subject is not Creature { IsPresentOnBattlefield: true } creature) return null;
+            return part.Verb switch
+            {
+                "can't block" => game.Services.Effects.HasRestriction(creature, CombatRestriction.CannotBlock),
+                "tap" => creature.IsTapped,
+                "untap" => !creature.IsTapped,
+                _ when Keywords(part) is [var keyword, ..] => creature.HasEffectiveKeyword(keyword),
+                _ => creature.GetEffectivePower() != creature.BasePower || creature.GetEffectiveToughness() != creature.BaseToughness,
+            };
         }
     }
 
