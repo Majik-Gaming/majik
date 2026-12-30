@@ -1,0 +1,6 @@
+card	line	proved by	text
+Angry Rabble	hash	e301ef14e62b3051	
+Angry Rabble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Citizen 2/2
+Angry Rabble	1	family:combat-keyword(trample)	Trample
+Angry Rabble	2	family:triggered(watched-event;Whenever you cast a spell with mana value 4 or greater^ ~ deals 1 damage to each opponent.)	Whenever you cast a spell with mana value 4 or greater, this creature deals 1 damage to each opponent.
+Angry Rabble	3	family:put-counters-activation({5}{R};2;this;Activate only as a sorcery.)	{5}{R}: Put two +1/+1 counters on this creature. Activate only as a sorcery.

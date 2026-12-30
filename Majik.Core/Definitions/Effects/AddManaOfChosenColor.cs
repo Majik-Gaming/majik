@@ -26,6 +26,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Ramp;
 
+        internal override IReadOnlyList<ManaCost>? ManaForThisStep(Players.Player caster, ICard spell,
+            IReadOnlyList<Players.Player> players) =>
+            Lasts == ManaDuration.Step ? [.. Colors.Select(color => ManaCost.OfType(color, 1))] : null;
+
         internal override string SourceIn(DefinitionSourceWriter writer)
         {
             var duration = Lasts == ManaDuration.Step ? "" : writer.Using("Majik.Core.Mana", $", ManaDuration.{Lasts}");
@@ -38,8 +42,16 @@ public abstract partial record EffectDef
             var player = context.Controller;
             if (player.HasLost) return;
             var resolution = context.Resolution;
-            var request = new ChoiceRequest(ChoiceKind.PickOne, "Choose a color of mana",
-                Min: 1, Max: 1, Candidates: [.. Colors.Select(c => (object)c)], Intent: BotIntent.Ramp)
+            // With no seat the first candidate is the fallback. Keep the former green default for
+            // "any color" without changing the order offered to a player (CR 105.4, 608.2d).
+            var anyColorThisStep = Lasts == ManaDuration.Step && Colors.Count == 5;
+            var options = anyColorThisStep && !resolution.Decisions.IsSeated(player)
+                ? Colors.OrderByDescending(c => c == ManaColor.Green).Cast<object>().ToArray()
+                : Colors.Cast<object>().ToArray();
+            var label = anyColorThisStep && context.SourceName.Length > 0
+                ? $"{context.SourceName}: mana color" : "Choose a color of mana";
+            var request = new ChoiceRequest(ChoiceKind.PickOne, label,
+                Min: 1, Max: 1, Candidates: options, Intent: BotIntent.Ramp)
                 { ProducedManaDuration = Lasts };
             var answer = await resolution.Decisions.Ask(
                 DeclarativeChoice.Of(player, resolution.Game?.AsSeenBy(player), request), resolution.Ct)

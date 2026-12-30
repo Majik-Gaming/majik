@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "UpTheBeanstalk", "name": "Up the Beanstalk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrWatched",
+        "watched": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "AtLeast", "value": 5}
+        },
+        "printedReference": "this enchantment"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Pyroblast", "name": "Pyroblast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target spell if it's blue.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "TargetIs", "slot": 0, "what": {"$type": "HasColor", "color": "Blue"}},
+            "then": {"$type": "CounterSpell", "slot": 0}
+          }
+        },
+        {
+          "text": "Destroy target permanent if it's blue.",
+          "targets": [{"description": "target permanent"}],
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "TargetIs", "slot": 0, "what": {"$type": "HasColor", "color": "Blue"}},
+            "then": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+          }
+        }
+      ]
+    }}
+  }]}
+}

@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   pipeline because that path only carries the +1/+1 channel. We
 ///   model the printed effect inline via an ETB <see cref="TriggeredAbility"/>
 ///   that places three <see cref="CounterType.Charge"/> counters at
-///   battlefield entry — same shape <see cref="ChaliceOfTheVoidFactory"/>
+///   battlefield entry — same shape Chalice of the Void
 ///   uses for its X-charge ETB).
 /// - <b>Attack trigger</b> (CR 508.1f / CR 603.1): "Whenever Reckoner
 ///   Bankbuster attacks, put a charge counter on it." Wired via

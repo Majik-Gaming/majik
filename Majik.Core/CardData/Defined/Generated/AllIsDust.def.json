@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AllIsDust", "name": "All Is Dust",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}", "types": ["Sorcery", "Kindred"], "subtypes": ["Eldrazi"]},
+    "spell": {"effect": {"$type": "EachPlayerSacrificesAll", "what": {"$type": "Not", "a": {"$type": "Not",
+      "a": {"$type": "Or", "operands": [
+        {"$type": "HasColor", "color": "White"},
+        {"$type": "HasColor", "color": "Blue"},
+        {"$type": "HasColor", "color": "Black"},
+        {"$type": "HasColor", "color": "Red"},
+        {"$type": "HasColor", "color": "Green"}
+      ]}
+    }}}}
+  }]}
+}

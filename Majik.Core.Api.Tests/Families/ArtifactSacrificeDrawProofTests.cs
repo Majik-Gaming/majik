@@ -119,10 +119,8 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
         foreach (var seats in new[] { 2, 3, 4 })
         {
             var refused = CardPlayability.RefusedIn(lines.Select(l => l.Card.Name), EmbeddedCardRepository.Shared, seats);
-            refused.Select(r => r.Name).Should().Equal("Vexing Bauble");
-            foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name} — {card.Reason}");
-            lines.Count(l => !l.Reading!.Parameters.EndsWith(";1", StringComparison.Ordinal)
-                && !refused.Any(r => r.Name == l.Card.Name)).Should().Be(14);
+            refused.Should().BeEmpty();
+            lines.Count(l => !l.Reading!.Parameters.EndsWith(";1", StringComparison.Ordinal)).Should().Be(14);
         }
         lines.Select(x => x.Reading!.Parameters.Substring(x.Reading.Parameters.LastIndexOf(';') + 1)).GroupBy(p => p)
             .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<string, int> { ["1"] = 23, ["2"] = 12, ["3"] = 2 });

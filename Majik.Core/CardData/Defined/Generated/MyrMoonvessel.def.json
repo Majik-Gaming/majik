@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MyrMoonvessel", "name": "Myr Moonvessel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{C}"}
+    }]
+  }]}
+}

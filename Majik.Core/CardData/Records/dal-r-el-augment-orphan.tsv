@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dal R'El, Augment Orphan	hash	4466a905cd407c40	
+Dal R'El, Augment Orphan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Human Mutant Rogue 3/3
+Dal R'El, Augment Orphan	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ add {R} or {G}.)	Landfall — Whenever a land you control enters, add {R} or {G}.
+Dal R'El, Augment Orphan	2	family:simple-activation(draw;{3}%2C Sacrifice a land: Draw a card.)	{3}, Sacrifice a land: Draw a card.

@@ -4,10 +4,17 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>The one instruction shared by spell and chapter frames (CR 101.4, 701.21a).</summary>
+/// <summary>"Each opponent sacrifices [a kind] of their choice", the one instruction shared by spell and chapter frames
+/// (CR 101.4, 102.3, 701.21a). The kind is any noun the shared permanent noun reads ("an artifact", "a creature with
+/// flying"), a "nontoken" kind of <see cref="Nouns"/> or "a creature token" (CR 111.1). "Another" needs the source and is
+/// not read here.</summary>
 public sealed class OpponentsSacrificeNontokenEffectFamily : INodeFamily<EffectDef.OpponentsSacrifice>
 {
-    internal const string Prefix = "each opponent sacrifices a nontoken ";
+    internal const string Prefix = "each opponent sacrifices a";
+    private const string Verb = "each opponent sacrifices ";
+    private const string NontokenArticle = "a nontoken ";
+    private const string CreatureToken = "a creature token";
+    private const string AnyPermanent = "a permanent";
     private const string Suffix = " of their choice";
 
     // The closed set of kinds the games play. Another noun is one more row, with its game.
@@ -39,18 +46,34 @@ public sealed class OpponentsSacrificeNontokenEffectFamily : INodeFamily<EffectD
     {
         if (text.Length <= Prefix.Length + Suffix.Length || !text.StartsWith(Prefix, StringComparison.Ordinal)
             || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
-        var words = text.AsSpan(Prefix.Length, text.Length - Prefix.Length - Suffix.Length);
-        foreach (var (noun, what) in Nouns)
-            if (words.SequenceEqual(noun)) return new(what);
-        return null;
+        var words = text[Verb.Length..^Suffix.Length];
+        return KindOf(words) is { } what && Noun(what) == words ? new(what) : null;
     }
 
-    /// <summary>"a nontoken creature"; null for a filter these words do not print.</summary>
+    private static ObjectFilter? KindOf(string words)
+    {
+        if (words.StartsWith(NontokenArticle, StringComparison.Ordinal))
+        {
+            foreach (var (noun, what) in Nouns)
+                if (words.AsSpan(NontokenArticle.Length).SequenceEqual(noun)) return what;
+            return null;
+        }
+
+        if (words == CreatureToken) return ObjectFilter.Is(CardType.Creature) & ObjectFilter.Token;
+        if (words == AnyPermanent) return ObjectFilter.Any;
+        return words.StartsWith("another ", StringComparison.Ordinal) ? null : PermanentNounFamily.ReadWords(words);
+    }
+
+    /// <summary>"a nontoken creature", "a creature token", "an artifact"; null for a filter these words do not print.</summary>
     internal static string? Noun(ObjectFilter what)
     {
         foreach (var (noun, filter) in Nouns)
-            if (filter == what) return "a nontoken " + noun;
-        return null;
+            if (filter == what) return NontokenArticle + noun;
+        if (what == (ObjectFilter.Is(CardType.Creature) & ObjectFilter.Token)) return CreatureToken;
+        if (what == ObjectFilter.Any) return AnyPermanent;
+        // "a nontoken creature" is one word of the shared noun too; the table above already wrote it.
+        return PermanentNounFamily.Print(what) is { } words && !words.StartsWith("another ", StringComparison.Ordinal)
+            && !words.Contains("nontoken", StringComparison.Ordinal) ? words : null;
     }
 
     public string Render(EffectDef.OpponentsSacrifice node, IRenderer renderer) => Noun(node.What) is { } noun

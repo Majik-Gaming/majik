@@ -7,16 +7,20 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Both bots choose a mana color from their own casting needs (CR 106.1, 608.2d).</summary>
+/// <summary>Both bots choose a mana color from their own casting needs (CR 106.1, 608.2d). Mana that lasts the step
+/// only counts casts this step still allows (CR 106.4, 117.1a).</summary>
 public static class ManaColorChoicePolicy
 {
     public static IReadOnlyList<object>? Choose(GameContext? game, ChoiceRequest request)
     {
-        if (game is null || request is not { ProducedManaDuration: ManaDuration.Turn, Candidates: var options }) return null;
+        if (game is null
+            || request is not { ProducedManaDuration: { } lasts and (ManaDuration.Step or ManaDuration.Turn), Candidates: var options })
+            return null;
 
         var player = game.Self;
         var step = game.CurrentPhase ?? StepStateType.PreCombatMain;
-        var hasMain = game.ActivePlayer == player && step is not (StepStateType.End or StepStateType.Cleanup);
+        var hasMain = game.ActivePlayer == player
+            && (lasts == ManaDuration.Step ? step.IsMain() : step is not (StepStateType.End or StepStateType.Cleanup));
         var poolForLater = hasMain && !step.IsMain()
             ? player.ManaPool.Where(unit => unit.Lasts == ManaDuration.Turn)
             : player.ManaPool;

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why it gets its own factory
 /// Blasphemous Edict combines two already-supported shapes:
 /// - <b>Each-player forced sacrifice</b>: the symmetric edict body of
-///   <see cref="SmallpoxFactory"/> / <see cref="SheoldredsEdictFactory"/>,
+///   <see cref="SmallpoxFactory"/> / <c>SheoldredsEdictFactory</c>,
 ///   scaled from "a creature" to thirteen creatures per player. For every
 ///   player, in order (CR 608.2), that player sacrifices up to thirteen
 ///   creatures OF THEIR CHOICE (CR 701.16) — the affected player's agent
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Forced-sacrifice prompt UI</b>: each affected player's agent receives
 ///   the full eligible creature list; surfacing the choice to the portal
 ///   decision panel is deferred — same queue as <see cref="SmallpoxFactory"/> /
-///   <see cref="SheoldredsEdictFactory"/>.
+///   <c>SheoldredsEdictFactory</c>.
 /// </summary>
 [CardName("Blasphemous Edict")]
 public static class BlasphemousEdictFactory

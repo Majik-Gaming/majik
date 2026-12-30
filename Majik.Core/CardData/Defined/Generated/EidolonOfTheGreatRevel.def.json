@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "EidolonOfTheGreatRevel", "name": "Eidolon of the Great Revel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}", "types": ["Creature", "Enchantment"], "subtypes": ["Spirit"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None",
+        "manaValue": {"$type": "AtMost", "value": 3}
+      },
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+        "printedSource": "this creature"
+      }
+    }]
+  }]}
+}

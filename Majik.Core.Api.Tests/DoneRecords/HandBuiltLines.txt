@@ -1,6 +1,5 @@
 Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
-All Is Dust: line 1
 Arena of Glory: line 1
 Arena of Glory: line 3
 Atog: line 1
@@ -11,14 +10,12 @@ Boa Constrictor: line 1
 Bound in Gold: line 2
 Bridge from Below: line 1
 Bridge from Below: line 2
-Burning Wish: line 1
 Cackling Witch: line 1
 Caged Sun: line 1
 Caged Sun: line 2
 Caged Sun: line 3
 Cavern of Souls: line 1
 Cavern of Souls: line 3
-Chalice of the Void: line 2
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
@@ -28,26 +25,22 @@ Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
-Cunning Wish: line 1
 Cursed Totem: line 1
 Cynical Loner: line 2
 Dauntless Bodyguard: line 1
 Dauntless Bodyguard: line 2
-Death Wish: line 1
 Defense Grid: line 1
 Demilich: line 1
 Demilich: line 2
 Demilich: line 3
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
-Devourer of Destiny: line 1
 Devourer of Destiny: line 2
 Drakuseth, Maw of Flames: line 2
 Dreadwing: line 1
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
 Dross Hopper: line 1
-Eidolon of the Great Revel: line 1
 Endurance: line 3
 False Dawn: line 1
 Field of the Dead: line 3
@@ -67,7 +60,6 @@ Heartfire Hero: line 1
 Heartfire Hero: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
-Hulking Raptor: line 2
 Innkeeper's Talent: line 1
 Innkeeper's Talent: line 2
 Innkeeper's Talent: line 3
@@ -85,13 +77,9 @@ Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
 Krosan Archer: line 2
-Leyline of Sanctity: line 1
-Leyline of Sanctity: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
-Living Wish: line 1
-Lotus Cobra: line 1
 Lunar Convocation: line 1
 Lunar Convocation: line 2
 Lunar Convocation: line 3
@@ -108,7 +96,6 @@ Pithing Needle: line 1
 Pithing Needle: line 2
 Plague Engineer: line 2
 Plague Engineer: line 3
-Pyroblast: line 1
 Rancor: line 3
 Reality Smasher: line 2
 Relentless Hunter: line 1
@@ -136,7 +123,6 @@ Thought-Knot Seer: line 1
 Thought-Knot Seer: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
-Up the Beanstalk: line 1
 Urza's Mine: line 1
 Urza's Power Plant: line 1
 Urza's Tower: line 1
@@ -148,7 +134,6 @@ Vivien's Stampede: line 2
 Vorinclex, Monstrous Raider: line 2
 Vorinclex, Monstrous Raider: line 3
 Wall of Frost: line 2
-Warping Wail: line 1
 Whiptongue Hydra: line 2
 Yawgmoth, Thran Physician: line 2
 Yawgmoth, Thran Physician: line 3

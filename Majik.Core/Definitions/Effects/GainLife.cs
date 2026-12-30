@@ -41,6 +41,9 @@ public abstract partial record EffectDef
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
             Forecast(context, context.Controller, Amount.Evaluate(context));
 
+        internal override string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is null && Amount is QuantityDef.Fixed ? OptionalQuestion(targets) : null;
+
         internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Amount is QuantityDef.Fixed amount ? $"gain {DefinitionLiterals.Number(amount.Value)} life" : "gain life";
 

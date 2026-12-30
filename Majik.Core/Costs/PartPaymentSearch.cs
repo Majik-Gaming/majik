@@ -290,7 +290,7 @@ internal sealed class PartPaymentSearch
     {
         if (_caster.Game?.Services.Triggers.HasManaAdded == true) return true;
         var need = _rest.CheapestTotal - _rest.PhyrexianPips.Count;
-        long units = _caster.ManaPool.Total;
+        long units = _mana.Pool.Total;
         if (units >= need) return true;
         var payers = new HashSet<ICard>(_groups!.SelectMany(g => g.Members).Select(m => m.Card),
             ReferenceEqualityComparer.Instance);

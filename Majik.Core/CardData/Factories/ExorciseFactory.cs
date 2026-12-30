@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// Same exile-target-removal shape as Swords to Plowshares
 /// (a 1..1 target request whose effect routes the chosen permanent to exile),
 /// but with a broadened target predicate like
-/// <see cref="WarpingWailFactory"/>'s modal exile: the legal target is any
+/// <c>WarpingWailFactory</c>'s modal exile: the legal target is any
 /// <see cref="Permanent"/> that is an artifact, an enchantment, OR a creature
 /// with power 4 or greater. Per the oracle grammar the "power 4 or greater"
 /// clause binds ONLY to the creature option — artifacts and enchantments

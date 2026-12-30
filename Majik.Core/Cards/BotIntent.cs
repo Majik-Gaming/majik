@@ -89,8 +89,7 @@ public enum BotIntent : ulong
     HandHate     = 1UL << 24,
 
     /// <summary>"Begin the game with this Leyline on the battlefield?"
-    /// CR 702.95 opening-hand alt-cost prompt. Pure upside — the card
-    /// is on the battlefield turn 0 instead of being a {4}-mana enchant.
+    /// CR 103.6a — begin the game with this card on the battlefield.
     /// Heuristic bots accept by default (classified under the upside-tag
     /// branch alongside <see cref="CheatIntoPlay"/>).</summary>
     OpeningHandLeyline = 1UL << 25,

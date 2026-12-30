@@ -50,9 +50,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
             "Brainstorm", "Brainsurge",
-            "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
-            "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
-            "Crushing Disappointment", "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
+            "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Burning Wish", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
+            "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Bargain", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
+            "Cunning Wish", "Death Wish",             "Crushing Disappointment", "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
             "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
@@ -61,12 +61,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Failed Fording", "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
-            "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
+            "Glittering Wish", "Golden Wish",             "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hornswoggle", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
-            "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
+            "Improvised Weaponry", "Infernal Contract", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
-            "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Magma Opus",
+            "Living Wish",             "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Magma Opus",
             "Maw of the Mire", "Memory Drain", "Merciful Mandate", "Moment of Craving", "Moment of Triumph", "Morbid Hunger",
             "Narrow Escape", "Natural End", "Night's Whisper", "Offering to Asha", "On the Job", "Overrule", "Pharika's Cure",
             "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Pillage", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
@@ -181,6 +181,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
             return;
         }
+        if (WishStepsInAGameTests.Plays(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 }) await WishStepsInAGameTests.Play(name, seats);
+            return;
+        }
         if (ContainsConditionalStep(Family.LinesOf(name)[0].Text))
         {
             foreach (var seats in new[] { 2, 4 }) await ConditionalStepInAGameTests.PlayConditionalSpell(name, seats);
@@ -278,6 +283,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
             // Whole-card games arrange objects. Play released halves here as well, using their own targets and cost.
             .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
                 || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
+            // These need cards outside the game or the card's own name: the whole-card games play them.
+            .Where(entry => !WishStepsInAGameTests.Plays(entry.Line.Text))
             .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
         var text = lines.Select(entry => entry.Line.Text);
         text.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brinelin, the Moon Kraken	hash	3eccd7a769afff8d	
+Brinelin, the Moon Kraken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Legendary Creature — Kraken 6/8
+Brinelin, the Moon Kraken	1	family:triggered(watched-event;When ~ enters and whenever you cast a spell with mana value 6 or greater^ you may return target nonland permanent to its owner's hand.)	When Brinelin enters and whenever you cast a spell with mana value 6 or greater, you may return target nonland permanent to its owner's hand.
+Brinelin, the Moon Kraken	2	family:partner(this)	Partner

@@ -27,10 +27,19 @@ internal sealed class TriggerDefEntersOrWatchedCase : RecordCase<TriggerDef.Ente
         new TriggerDef.EntersOrWatched(new TriggerDef.PlayerDraws(TriggerPlayer.AnOpponent, 2)),
         new TriggerDef.EntersOrWatched(
             new TriggerDef.PlayerDraws(TriggerPlayer.AnOpponent, exceptFirstInDrawStep: true), "this creature"),
+        new TriggerDef.EntersOrWatched(Cast(5), "this creature"),
+        new TriggerDef.EntersOrWatched(Cast(6), "this creature"),
     ];
 
     internal override IEnumerable<RefusedDefinition> Refused() =>
-        [Refuse(() => new TriggerDef.EntersOrWatched(new TriggerDef.AttacksSelf()))];
+    [
+        Refuse(() => new TriggerDef.EntersOrWatched(new TriggerDef.AttacksSelf())),
+        // A joined cast is a cast of yours.
+        Refuse(() => new TriggerDef.EntersOrWatched(new TriggerDef.SpellCast(TriggerPlayer.APlayer, null))),
+    ];
+
+    private static TriggerDef.SpellCast Cast(int manaValue) =>
+        new(TriggerPlayer.You, null) { ManaValue = new TriggerDef.SpellCast.ManaValueTest.AtLeast(manaValue) };
 }
 
 internal sealed class EffectDefDrawIfYouDoDiscardCase : RecordCase<EffectDef.DrawIfYouDoDiscard>

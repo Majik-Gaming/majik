@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "EmrakulsInfluence", "name": "Emrakul's Influence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Both",
+          "left": {"$type": "Subtype", "value": "Eldrazi"},
+          "right": {"$type": "Type", "value": "Creature"}
+        },
+        "nth": null, "targetsAtCast": "None",
+        "manaValue": {"$type": "AtLeast", "value": 7}
+      },
+      "effect": {"$type": "Draw", "count": 2}
+    }]
+  }]}
+}

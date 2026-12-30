@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ChaliceOfTheVoid", "name": "Chalice of the Void",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{X}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Charge"}, "amount": "X"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "EqualsCounters",
+            "counter": {"name": "Charge"},
+            "printedReference": "this artifact"
+          }
+        },
+        "effect": "CounterTriggeringCast"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "QuirionSentinel", "name": "Quirion Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddManaOfChosenColor", "colors": ["White", "Blue", "Black", "Red", "Green"]}
+    }]
+  }]}
+}

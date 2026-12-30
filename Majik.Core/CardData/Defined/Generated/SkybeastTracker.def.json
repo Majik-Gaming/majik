@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SkybeastTracker", "name": "Skybeast Tracker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Giant", "Archer"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "AtLeast", "value": 5}
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      }
+    ]
+  }]}
+}

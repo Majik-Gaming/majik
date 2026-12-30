@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yawning Fissure	hash	f923d8fe67cbde87	
+Yawning Fissure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Yawning Fissure	1	family:spell-instruction(opponents-sacrifice-nontoken;each opponent sacrifices a land of their choice)	Each opponent sacrifices a land of their choice.

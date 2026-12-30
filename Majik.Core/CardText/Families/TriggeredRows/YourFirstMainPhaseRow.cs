@@ -11,5 +11,6 @@ internal sealed class YourFirstMainPhaseRow : TriggerEventRow
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.YourStep { Step: StepStateType.PreCombatMain };
 
-    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ExileTargetThenByType;
+    internal override bool AcceptsInstruction(EffectDef effect) =>
+        effect is EffectDef.ExileTargetThenByType or EffectDef.AddFixedMana or EffectDef.AddManaOfChosenColor;
 }

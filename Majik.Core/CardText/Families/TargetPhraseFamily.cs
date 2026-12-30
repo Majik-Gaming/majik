@@ -279,6 +279,11 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         foreach (var (suffix, filter) in Suffixes)
             if (text.EndsWith(suffix, StringComparison.Ordinal))
                 return WithRider(text[..^suffix.Length], filter);
+        // CR 208.1: one number for both, and either one satisfies it.
+        var size = Regex.Match(text, @"^(.+) with power or toughness (\d+) or (greater|less)$");
+        if (size.Success && int.TryParse(size.Groups[2].Value, out var both))
+            return WithRider(size.Groups[1].Value, new ObjectFilter.PowerCompared(both, size.Groups[3].Value == "greater")
+                | new ObjectFilter.ToughnessCompared(both, size.Groups[3].Value == "greater"));
         var power = Regex.Match(text, @"^(.+) with power (\d+) or (greater|less)$");
         if (power.Success && int.TryParse(power.Groups[2].Value, out var n))
             return WithRider(power.Groups[1].Value, new ObjectFilter.PowerCompared(n, power.Groups[3].Value == "greater"));
@@ -498,6 +503,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
                 return $"nonattacking, nonblocking {WriteFilter(and.B)}";
             foreach (var (suffix, term) in Suffixes)
                 if (and.B.Equals(term)) return WriteFilter(and.A) + suffix;
+            if (and.B is ObjectFilter.Or(ObjectFilter.PowerCompared strong, ObjectFilter.ToughnessCompared wide)
+                && strong.Value == wide.Value && strong.AtLeast == wide.AtLeast)
+                return $"{WriteFilter(and.A)} with power or toughness {strong.Value} or {(strong.AtLeast ? "greater" : "less")}";
             if (and.B is ObjectFilter.PowerCompared power)
                 return $"{WriteFilter(and.A)} with power {power.Value} or {(power.AtLeast ? "greater" : "less")}";
             if (and.B is ObjectFilter.ToughnessCompared tough)

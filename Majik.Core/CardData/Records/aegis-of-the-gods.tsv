@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aegis of the Gods	hash	4c23a7001d8ca761	
+Aegis of the Gods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment Creature — Human Soldier 2/1
+Aegis of the Gods	1	family:player-keyword(hexproof)	You have hexproof.

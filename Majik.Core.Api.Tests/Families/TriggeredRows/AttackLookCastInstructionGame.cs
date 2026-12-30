@@ -23,7 +23,8 @@ internal sealed class AttackLookCastInstructionGame : TriggerInstructionGame
         LookAndTakeEffectGame.Stock(game, you, [AttackLookCastEffectGame.Witness]);
         // Cast events can see the free spells too. Decline their subsequent offers.
         var picks = OrdinalCastGame.IsOrdinal(head) ? 1
-            : head.Contains(" cast", StringComparison.Ordinal) ? 2 : 6;
+            : head.Contains(" cast", StringComparison.Ordinal)
+                && !head.Contains(" enters and whenever ", StringComparison.Ordinal) ? 2 : 6;
         for (var i = 0; i < picks; i++)
             game.Script(you).QueueLibraryPick(eligible => eligible.First());
         for (var i = 0; i < picks; i++)

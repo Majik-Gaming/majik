@@ -34,7 +34,7 @@ public static class LeylineOfResonanceFactory
 
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Enchantment)CardDefinitionFactory.Build(definition, owner);
-        card.AddAbility(new KeywordAbility(OpeningHandLeylineAlternativeCost.LeylineKeyword, card, owner));
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         var trigger = CastCopy.Build(card, owner);
         card.AddAbility(trigger);

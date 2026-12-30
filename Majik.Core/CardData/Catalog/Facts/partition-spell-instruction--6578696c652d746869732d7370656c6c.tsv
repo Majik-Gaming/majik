@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	exile-this-spell	Baseline	passed	TakeFromOutsideProofTests.Baseline	-
+spell-instruction	exile-this-spell	ControlChange	passed	TakeFromOutsideProofTests.TheCardIsExiledAsItResolves	-
+spell-instruction	exile-this-spell	LastKnownInformation	passed	TakeFromOutsideProofTests.TheCardIsExiledAsItResolves	-
+spell-instruction	exile-this-spell	ThreeSeats	passed	TakeFromOutsideProofTests.TheCardIsExiledAsItResolves	-
+spell-instruction	exile-this-spell	Replacement	passed	TakeFromOutsideProofTests.TheCardIsExiledAsItResolves	-
+spell-instruction	exile-this-spell	Copy	passed	TakeFromOutsideProofTests.TheCardIsExiledAsItResolves	-

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LivingWish", "name": "Living Wish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "TakeFromOutsideTheGame",
+        "quality": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Creature"},
+          "right": {"$type": "Type", "value": "Land"},
+          "usesAnd": false
+        },
+        "optional": true, "reveals": true
+      }},
+      {"effect": {"$type": "ExileThisSpell", "printedReference": "Living Wish"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

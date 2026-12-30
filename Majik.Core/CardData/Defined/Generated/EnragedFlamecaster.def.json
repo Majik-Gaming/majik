@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EnragedFlamecaster", "name": "Enraged Flamecaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Sorcerer"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "AtLeast", "value": 4}
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

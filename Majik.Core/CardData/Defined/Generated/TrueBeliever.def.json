@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TrueBeliever", "name": "True Believer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "PlayerKeywordDef", "given": "Shroud"}]
+  }]}
+}
