@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
@@ -15,10 +14,6 @@ public sealed record ColorProtectionDef : FrameDef
 
     public ManaColor Color { get; }
 
-    internal override void Materialize(FrameBuildContext context)
-    {
-        var protection = new ProtectionAbility(Color.ToString().ToLowerInvariant());
-        context.AddMarker(new KeywordAbility(protection.Description, context.Card, context.Owner));
-        context.Add(protection);
-    }
+    internal override void Materialize(FrameBuildContext context) =>
+        ProtectionDef.Install(context, Color.ToString().ToLowerInvariant());
 }

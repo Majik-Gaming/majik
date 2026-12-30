@@ -285,8 +285,8 @@ public sealed partial class SharedKeywordsInAGameTests
         var equipment = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
             CardDefinition.Artifact("Pair fixture", "{0}").WithSubtypes(CardSubtype.Equipment).Build(), game.Alice));
         equipment.AttachTo(first);
-        game.Services.Effects.Register(AbilityEffects.AttachedHas(equipment,
-            GrantedAbility.Protection(new ProtectionGrantDef("red"), new ProtectionGrantDef("green"))));
+        game.Services.Effects.Register(AbilityEffects.AttachedHas(equipment, GrantedAbility.Protection("red")));
+        game.Services.Effects.Register(AbilityEffects.AttachedHas(equipment, GrantedAbility.Protection("green")));
 
         await Share(game, "Protection");
         equipment.Unattach();

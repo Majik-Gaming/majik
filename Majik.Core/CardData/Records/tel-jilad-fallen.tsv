@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tel-Jilad Fallen	hash	94d88b3216490abb	
+Tel-Jilad Fallen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Phyrexian Elf Warrior 3/1
+Tel-Jilad Fallen	1	family:intrinsic-color-protection(artifacts)	Protection from artifacts
+Tel-Jilad Fallen	2	family:infect(this)	Infect

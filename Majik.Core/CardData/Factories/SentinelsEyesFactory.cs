@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Sentinel's Eyes pairs two analogue shapes already in the engine:
 /// - <b>Static +N/+N + keyword-grant Aura body</b> — same shape as
-///   <see cref="CripplingBlightFactory"/> (generic "Enchant creature"
+///   CripplingBlight (generic "Enchant creature"
 ///   targeting) and <see cref="DaybreakCoronetFactory"/> (the
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> grantedKeywords path).
 /// - <b>Escape (CR 702.138)</b> — same <see cref="EscapeAlternativeCost"/>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Holy Mantle	hash	423f67c9a67656f4	
+Holy Mantle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment — Aura
+Holy Mantle	1	family:enchant-creature(creature)	Enchant creature
+Holy Mantle	2	family:static-bonus(enchanted +2/+2 protection from creatures)	Enchanted creature gets +2/+2 and has protection from creatures.

@@ -54,7 +54,8 @@ public sealed partial class StaticBonusFamily
     {
         if (effect.Affects is not AttachedToSelector
             { Filter: ObjectFilter.And(ObjectFilter.AnyObject, ObjectFilter.SourceMatches(var guard)) }
-            || !guard.ReadsOnlyPlayerFacts || Written(effect, guard) is not { } written) return null;
+            || !guard.ReadsOnlyPlayerFacts || Written(effect, guard) is not { } written
+            || written.Keywords.Any(NeedsItsOwnRecord)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (writer.Filter(((AttachedToSelector)effect.Affects).Filter) is not { } filter) return null;
         List<string> parts = [];

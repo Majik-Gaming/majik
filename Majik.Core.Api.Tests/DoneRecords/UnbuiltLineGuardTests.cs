@@ -89,14 +89,11 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     /// "you may") and the rest built by the factory, and the real game that plays the rest.</summary>
     private static readonly Dictionary<string, string> PartlyInCode = new(StringComparer.Ordinal)
     {
-        ["Akroma, Angel of Wrath: line 1"] = "CommanderDeckCardsInAGameTests.Akroma_HasEachCombatKeywordOfHerLine",
-        ["Baneslayer Angel: line 1"] = "CommanderDeckCardsInAGameTests.BaneslayerAngel_HasEachCombatKeywordOfItsLine",
         ["Heritage Reclamation: line 4"] = "HeritageReclamationInAGameTests.Rule601_2c_TheExileModeExilesTheTargetCard_AndDraws",
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
         ["Kor Firewalker: line 2"] = "FactorySpellsInAGameTests.KorFirewalker_ARedSpell_AsksTheController_AndGainsOnlyOnYes",
         ["Mask of Memory: line 1"] = "ChosenAndRandomDiscardsInAGameTests.MaskOfMemory_DrawsTwoOnlyIfAccepted_ThenThePlayerChoosesTheDiscard",
         ["Rest in Peace: line 2"] = "GraveyardFunnelInAGameTests.RestInPeace_ACardDiscardedToHandSize_IsExiled",
-        ["Sheltered by Ghosts: line 1"] = "BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_EnchantsOnlyItsCastersCreature_ExilesAnOpponentsPermanent_AndBoostsIt",
         ["Violent Urge: line 1"] = "TheTargetGets, here",
         ["Violent Urge: line 2"] = "PumpUntilEndOfTurnProofTests.ViolentUrgeChecksDeliriumAsItResolves",
     };

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelic Curator	hash	3fd4b4fa6837e9de	
+Angelic Curator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Angel Spirit 1/1
+Angelic Curator	1	family:intrinsic-color-protection(flying;artifacts)	Flying, protection from artifacts

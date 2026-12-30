@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// NO equip ability, and NO enters-with-X-counters primitive — a JSON-only
 /// def would produce just a vanilla {X} Artifact shell. The functioning
 /// equipment analogues (<see cref="CranialPlatingFactory"/>,
-/// <see cref="NettlecystFactory"/>) are themselves hand-rolled for exactly
+/// Nettlecyst) are themselves hand-rolled for exactly
 /// this reason, so Sigil of Distinction follows that established pattern: the
 /// base shape (name, Artifact, Equipment subtype, {X}) is materialised from
 /// the embedded JSON definition (<c>sigil-of-distinction.json</c>) via

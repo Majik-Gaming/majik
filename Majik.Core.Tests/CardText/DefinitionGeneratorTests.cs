@@ -49,7 +49,7 @@ public sealed class DefinitionGeneratorTests
     public void AnEquipmentBonusWithAKeywordThatNeedsMoreThanItsMarker_IsRefusedAsAWhole()
     {
         var row = Row("Zz Fixture Wing", "Artifact — Equipment",
-            "Equipped creature gets +1/+1 and has ward {1}.\nEquip {1}", power: null, toughness: null);
+            "Equipped creature gets +1/+1 and has ward—Pay 2 life.\nEquip {1}", power: null, toughness: null);
         Refused(row).Should().ContainSingle().Which.Should().Contain("line 1").And.Contain("not read whole");
     }
 
