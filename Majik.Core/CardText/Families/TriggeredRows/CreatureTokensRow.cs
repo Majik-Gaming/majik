@@ -20,7 +20,8 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         {
             EachPlayer: false, Abilities: [] or [QuotedAbilityDef or TriggeredAbilityDef],
         } tokens && (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn
-            || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
+            || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 }
+                or QuantityDef.TriggeringCombatDamage or QuantityDef.TriggeringEventAmount
             || TokenBatchCount.IsVariableCreation(tokens)
             || includeDeathCount && CreatureTokenEffectFamily.IsDeathCount(tokens.Count))
         && CreatureTokenEffectFamily.CanWrite(tokens);
@@ -59,7 +60,8 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         (TokenBatchCount.Starts(phrase.Text)
             || CreatureTokenEffectFamily.MayCountOpponents(phrase.Text)
             || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)
-            || phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
+            || (phrase.EventAmount == TriggerAmountKind.CombatDamage || QuantityDef.TriggeringEventAmount.CanRead(phrase.EventAmount))
+                && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("create ", StringComparison.Ordinal)
                 && (TokenFateWords.MayHaveFate(phrase.Text) || QuotedAbility.OpeningOf(phrase.Text) >= 0))
             ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase with { ReadsTokenBatchAmount = true }) : null;

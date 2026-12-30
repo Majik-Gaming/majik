@@ -428,7 +428,7 @@ public sealed class DiscardTriggersInAGameTests
     }
 
     /// <summary>A copied game holds the pending trigger's "that many" and resolves its own.</summary>
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5533")]
+    [Fact]
     public async Task ACopiedGame_KeepsThePendingTriggersAmount()
     {
         using var game = new TestGame();

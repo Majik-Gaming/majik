@@ -13,8 +13,8 @@ public sealed class TriggerOfferGuardTests
     {
         var shared = Enum.GetNames<TriggerOffer>()
             .Where(name => name is not (nameof(TriggerOffer.None) or nameof(TriggerOffer.Amount)))
-            .GroupBy(name => (int)(Enum.Parse<TriggerOffer>(name) & ~TriggerOffer.Amount))
-            .Where(names => names.Count() > 1 || !int.IsPow2(names.Key))
+            .GroupBy(name => (long)(Enum.Parse<TriggerOffer>(name) & ~TriggerOffer.Amount))
+            .Where(names => names.Count() > 1 || !long.IsPow2(names.Key))
             .Select(names => string.Join(", ", names))
             .ToArray();
 

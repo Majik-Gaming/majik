@@ -271,8 +271,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (line.Contains("create that many ", StringComparison.Ordinal))
         {
-            yield return With(line.Replace("create that many ", "create two ", StringComparison.Ordinal));
-            yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            var combat = line.Contains("combat damage", StringComparison.Ordinal);
+            yield return With(line.Replace("create that many ", combat ? "create two " : "create three ", StringComparison.Ordinal));
+            if (combat) yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            if (line.Contains("create that many tapped ", StringComparison.Ordinal))
+                yield return With(line.Replace("create that many tapped ", "create that many ", StringComparison.Ordinal));
             if (line.Contains("Blood tokens", StringComparison.Ordinal))
                 yield return With(line.Replace("Blood tokens", "Treasure tokens", StringComparison.Ordinal));
             if (line.Contains("Treasure tokens", StringComparison.Ordinal))
@@ -280,6 +283,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             if (line.Contains("with prowess", StringComparison.Ordinal))
                 yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
         }
+        if (line.Contains("put that many +1/+1 counters", StringComparison.Ordinal))
+            yield return With(line.Replace("put that many ", "put three ", StringComparison.Ordinal));
         foreach (var price in SacrificePriceFixture.Mutations(line)) yield return With(price);
         foreach (var mill in MillInstructionGame.Mutations(line)) yield return With(mill);
         var mutated = OrdinalCastGame.ChangeOrdinal(line);

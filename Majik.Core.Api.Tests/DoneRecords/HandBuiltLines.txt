@@ -17,7 +17,6 @@ Chief Engineer: line 1
 Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
-Cryptcaller Chariot: line 2
 Cursed Totem: line 1
 Cynical Loner: line 2
 Defense Grid: line 1
@@ -65,7 +64,6 @@ Kabuto Moth: line 2
 Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
-Kavu Predator: line 2
 Krosan Archer: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
@@ -77,7 +75,6 @@ Magmatic Channeler: line 1
 Magmatic Channeler: line 2
 Magus of the Moon: line 1
 Mana Vapors: line 1
-Marauding Mako: line 1
 Megatog: line 1
 Misstep: line 1
 Pithing Needle: line 1

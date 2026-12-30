@@ -1,4 +1,7 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -10,6 +13,20 @@ namespace Majik.Core.Players.Agents;
 /// <summary>A public observation before a choice. A null result means the amount is not available from this view.</summary>
 internal static class AmountForecast
 {
+    internal static double? ForTriggerOrdering(ITriggeredAbility trigger)
+    {
+        if (trigger is TriggeredAbility { DefinedEffect: EffectDef.PutCountedCounters
+            { Who: Affected.ThisObject, Counter: var counter, Count: QuantityDef.TriggeringEventAmount } } firing
+            && counter == CounterType.PlusOnePlusOne)
+        {
+            if (firing.Source is not Permanent { IsPresentOnBattlefield: true } source || source.Ref != firing.SourceObject)
+                return 0;
+            var count = firing.TriggeringAmount ?? 0;
+            return ContextOpponents.AreOpposed(firing.Controller, source.Controller) ? -count : count;
+        }
+        return TokenTriggerValue.Of(trigger);
+    }
+
     internal static int? For(QuantityDef amount, Player you, Card? spell = null, Permanent? source = null,
         bool sacrificesSource = false)
     {

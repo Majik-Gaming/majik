@@ -268,7 +268,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|blocks a creature|deals combat damage to (?:a player|an opponent|a creature))"
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
-        + @"|" + LifeGainEventGame.Head
+        + @"|" + LifeGainEventGame.Head + @"|" + LifeGainEventGame.OpponentHead
+        + @"|" + PlayerDiscardsEventGame.YouDiscard + @"|" + PlayerDiscardsEventGame.OpponentDiscards
+        + @"|" + PlayerDiscardsEventGame.AnyoneDiscards
         + @"|" + GraveyardDepartureEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
@@ -1136,7 +1138,13 @@ internal static partial class TriggeredLineGames
                 await Cycled(game, you, you, words, bearer, board, sourceLeaves);
                 return;
             case LifeGainEventGame.Head:
-                await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
+            case LifeGainEventGame.OpponentHead:
+                await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game,
+                    words.Trigger == LifeGainEventGame.Head ? you : foe, LifeGainEventGame.GainSize), sourceLeaves);
+                return;
+            case PlayerDiscardsEventGame.YouDiscard or PlayerDiscardsEventGame.OpponentDiscards or PlayerDiscardsEventGame.AnyoneDiscards:
+                await Happens(game, you, words, bearer, board, () => PlayerDiscardsEventGame.Discard(game,
+                    words.Trigger == PlayerDiscardsEventGame.YouDiscard ? you : foe, PlayerDiscardsEventGame.BatchSize), sourceLeaves);
                 return;
             case GraveyardDepartureEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LeaveGraveyard(game, you), sourceLeaves);
