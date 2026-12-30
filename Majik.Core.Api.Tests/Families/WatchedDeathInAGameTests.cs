@@ -196,7 +196,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
         await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
-        await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+        try
+        {
+            await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+        }
+        catch (Exception failure)
+        {
+            throw new InvalidOperationException($"Replacement scenario for {reading.Parameters}", failure);
+        }
     }
 
     private const string SelfCastHead = "When you cast this spell, ";

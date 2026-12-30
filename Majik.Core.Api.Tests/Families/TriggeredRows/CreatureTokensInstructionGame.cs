@@ -105,12 +105,13 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        var multiplier = TokenAndCounterMultiplier(you);
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
         if (QuotedTokenEvidence.Read(words) is { } quoted)
         {
             var beforeQuoted = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
             return times => quoted.Check(you, DeathTokenBatchEffectGame.Tokens(game)
-                .Where(token => !beforeQuoted.Contains(token)).ToArray(), times * quoted.Token.Count);
+                .Where(token => !beforeQuoted.Contains(token)).ToArray(), times * quoted.Token.Count * multiplier);
         }
         if (DeathTokenBatchEffectGame.ReadBatch(words) is { } death)
         {
@@ -130,7 +131,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             {
                 var beforeFixed = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
                 return times => fixedToken.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
-                    .Where(token => !beforeFixed.Contains(token)), times * fixedToken.Count);
+                    .Where(token => !beforeFixed.Contains(token)), times * fixedToken.Count * multiplier);
             }
             var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;
             var payments = usesPayment
@@ -167,7 +168,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         return times =>
         {
             var made = Tokens().Where(card => !before.Contains(card)).ToArray();
-            Assert.Equal(token.Count == 0 ? expected : times * expected, made.Length);
+            Assert.Equal((token.Count == 0 ? expected : times * expected) * multiplier, made.Length);
             Assert.All(made, card =>
             {
                 Assert.Same(you, card.Controller);

@@ -60,8 +60,9 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        var multiplier = TokenAndCounterMultiplier(you);
         if (words == OptionalSource)
-            return firings => Assert.Equal(2 * firings, Count(source));
+            return firings => Assert.Equal(2 * firings * multiplier, Count(source));
 
         var targets = words == Target || ControlledSubtype(words) is not null;
         var yours = targets
@@ -70,7 +71,7 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
         var opponents = Opponents(game, you).Select(player => TriggerEventGame.Creature(game, player)).ToArray();
         return firings =>
         {
-            Assert.Equal(Number(words) * firings, Count(yours));
+            Assert.Equal(Number(words) * firings * multiplier, Count(yours));
             Assert.All(opponents, creature => Assert.Equal(0, Count(creature)));
             if (words == OtherCreatures || targets) Assert.Equal(0, Count(source));
         };

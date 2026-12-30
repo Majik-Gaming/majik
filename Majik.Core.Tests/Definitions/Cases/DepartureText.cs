@@ -13,16 +13,6 @@ internal static partial class DepartureText
         (line.StartsWith("When", StringComparison.Ordinal) && SelfDeparture().Match(line) is { Success: true } match && NamesSelf(face, match.Groups["self"].Value))
         || line.StartsWith("Soulshift ", StringComparison.Ordinal);
 
-    internal static bool IsUnconditionalSelfLeave(string face, string line)
-    {
-        const string leaves = " leaves the battlefield, ";
-        var start = line.StartsWith("When ", StringComparison.Ordinal) ? "When ".Length
-            : line.StartsWith("Whenever ", StringComparison.Ordinal) ? "Whenever ".Length : 0;
-        var at = line.IndexOf(leaves, StringComparison.Ordinal);
-        return start > 0 && at > start && NamesSelf(face, line[start..at])
-            && !line.AsSpan(at + leaves.Length).StartsWith("if ", StringComparison.Ordinal);
-    }
-
     internal static bool NamesSelf(string face, string subject)
     {
         if (subject.StartsWith("this ", StringComparison.Ordinal) && !subject.AsSpan(5).Contains(' ')) return true;
