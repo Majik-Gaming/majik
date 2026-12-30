@@ -265,6 +265,19 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("Target opponent", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("Target opponent", "Target player", StringComparison.Ordinal));
         }
+        else if (partition == "exile-graveyard-by-type")
+            // The other type of card asked for (CR 608.2c).
+            yield return With(costs + (effect.Contains("a creature card", StringComparison.Ordinal)
+                ? effect.Replace("a creature card", "a land card", StringComparison.Ordinal)
+                : Regex.Replace(effect, "an? (?:artifact|enchantment|land) card", "a creature card")));
+        else if (partition == "exile-graveyard")
+        {
+            // Other cards than the ones said (CR 404.2).
+            var sentence = effect[..(effect.IndexOf('.') + 1)];
+            var other = sentence == ": Exile all graveyards."
+                ? ": Exile each opponent's graveyard." : ": Exile all graveyards.";
+            yield return With(costs + effect.Replace(sentence, other, StringComparison.Ordinal));
+        }
         else if (partition == "regenerate")
             yield return With(costs + ": Regenerate all creatures.");
         else if (partition == "gain-type")

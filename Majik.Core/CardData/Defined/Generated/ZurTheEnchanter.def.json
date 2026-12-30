@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ZurTheEnchanter", "name": "Zur the Enchanter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Zur"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardType", "type": "Enchantment"},
+          "to": "OntoTheBattlefield",
+          "manaValue": {"value": 3, "atLeast": false}
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

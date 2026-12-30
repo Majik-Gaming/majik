@@ -53,7 +53,7 @@ internal sealed class QualifiedLibrarySearchEffectGame : TriggeredEffectGame
             _ => throw new InvalidOperationException("The search witnesses were not arranged."));
         for (var i = 0; i < game.Players.Count; i++)
         {
-            var found = game.Players[i] == you ? firings * observation.Search.Count : 0;
+            var found = observation.Search.Searchers(game, you).Contains(game.Players[i]) ? firings * observation.Search.Count : 0;
             Xunit.Assert.Equal(was[i].Library - found, now[i].Library);
             Xunit.Assert.Equal(was[i].Hand.Count + (observation.Search.GoesToHand ? found : 0), now[i].Hand.Count);
         }

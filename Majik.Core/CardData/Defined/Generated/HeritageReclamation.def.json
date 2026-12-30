@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "HeritageReclamation", "name": "Heritage Reclamation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Exile up to one target card from a graveyard. Draw a card.",
+          "targets": [{
+            "description": "up to one target card from a graveyard",
+            "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"},
+            "min": 0
+          }],
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}}},
+            {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+          ]}
+        }
+      ]
+    }}
+  }]}
+}

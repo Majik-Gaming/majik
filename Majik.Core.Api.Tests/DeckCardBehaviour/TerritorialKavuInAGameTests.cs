@@ -66,8 +66,9 @@ public sealed class TerritorialKavuInAGameTests
         var seen = new List<Waiting>();
         game.Script(attacker).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
-            seen.AddRange(game.Services.Stack.GetAll().Select(o => StackEntry.Unwrap(o)).OfType<TriggeredAbility>()
-                .Select(trigger => new Waiting(trigger.Controller, trigger.ChosenModes?.ToList())));
+            foreach (var waiting in game.Services.Stack.GetAll())
+                if (StackEntry.Unwrap(waiting) is TriggeredAbility trigger)
+                    seen.Add(new Waiting(trigger.Controller, trigger.ModeOfEntry(waiting.Id)?.Choice.ToList()));
             meanwhile?.Invoke();
             return PriorityAction.Pass;
         });

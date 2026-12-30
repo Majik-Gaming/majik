@@ -232,7 +232,10 @@ public sealed class CardBuildContextGuardTests
         var onBattlefield = Counts(s, card);
 
         s.Zones.MoveCard(card, ZoneType.Battlefield, destination, owner);
-        card.Zone.Should().Be(destination);
+        // CR 614.6, 614.12: a permanent that exiles whatever would go to a graveyard takes itself there too.
+        var exilesItself = GraveyardExileClause.Parse(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText)
+            is { Object: "card or token" or "card" or "permanent", Scope: not GraveyardScope.Opponents };
+        card.Zone.Should().Be(destination == ZoneType.Graveyard && exilesItself ? ZoneType.Exile : destination);
         Counts(s, card).Should().BeEquivalentTo(before,
             $"{name} leaving the battlefield for the {destination} must undo what it registered there");
 

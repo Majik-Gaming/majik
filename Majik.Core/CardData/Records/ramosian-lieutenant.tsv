@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ramosian Lieutenant	hash	d3581395d7407bd0	
+Ramosian Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Rebel 1/2
+Ramosian Lieutenant	1	family:simple-activation(search-library;{4}%2C {T}: Search your library for a Rebel permanent card with mana value 3 or less%2C put it onto the battlefield%2C then shuffle.)	{4}, {T}: Search your library for a Rebel permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.

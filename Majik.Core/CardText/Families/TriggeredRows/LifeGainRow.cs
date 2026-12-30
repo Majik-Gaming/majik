@@ -22,6 +22,9 @@ internal sealed class LifeGainRow : WatchedTriggerEventRow<TriggerDef.LifeGain>
     private static bool GainsLife(EffectDef effect) =>
         effect is EffectDef.GainLife
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(GainsLife)
+        || effect is EffectDef.Instructions joined && joined.Steps.Any(GainsLife)
+        || effect is EffectDef.ExileTargetThenByType byType
+            && (GainsLife(byType.IfType) || byType.Otherwise is { } other && GainsLife(other))
         || effect is EffectDef.WhereX bound && GainsLife(bound.Then)
         || effect is EffectDef.InsteadIf choice && (GainsLife(choice.Usually) || GainsLife(choice.Instead))
         || effect is EffectDef.Conditional conditional && GainsLife(conditional.Then)

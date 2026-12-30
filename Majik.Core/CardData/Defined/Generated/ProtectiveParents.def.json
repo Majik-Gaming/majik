@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ProtectiveParents", "name": "Protective Parents",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Peasant"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateRole", "role": "Young Hero Role", "host": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to one target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 0
+      }]
+    }]
+  }]}
+}

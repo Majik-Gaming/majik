@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   "If a black or red permanent, spell, or card not on the battlefield
 ///    would be put into a graveyard, exile it instead."
 ///
-/// Mirrors <see cref="RestInPeaceFactory"/> (ETB exile-all-graveyards +
+/// Mirrors Rest in Peace (ETB exile-all-graveyards +
 /// static graveyard→exile replacement) but FILTERED to black-or-red
 /// objects, and adds the two protection qualities (CR 702.16).
 /// </summary>

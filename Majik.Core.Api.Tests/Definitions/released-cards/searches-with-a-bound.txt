@@ -1,0 +1,32 @@
+# Cards that search your library for a card by mana value, for one of two kinds of card, or in turn with other players.
+Amrou Scout
+Blightspeaker
+Bog Glider
+Cateran Brute
+Cateran Enforcer
+Cateran Kidnappers
+Cateran Overlord
+Cateran Persuader
+Cateran Slaver
+Chord of Calling
+Defiant Falcon
+District Guide
+Gatecreeper Vine
+Jungle Wayfinder
+Old-Growth Dryads
+Ramosian Captain
+Ramosian Commander
+Ramosian Lieutenant
+Ramosian Sergeant
+Ramosian Sky Marshal
+Ranger of Eos
+Rathi Assassin
+Rathi Fiend
+Rathi Intimidator
+Reshape
+Scampering Surveyor
+Shefet Monitor
+Solve the Equation
+Trinket Mage
+Wargate
+Zur the Enchanter

@@ -34,9 +34,6 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     /// Saga can take it. Token and tapped-entry sites (#5519) make fixed tokens or move lands.</summary>
     private static readonly IReadOnlyDictionary<string, string> HarmlessSites = new Dictionary<string, string>
     {
-        ["GreenSunsZenithFactory"] = "the fallback with no zone service, outside any game",
-        ["VeteranExplorerFactory"] = "moves basic lands only",
-        ["WhirOfInventionFactory"] = "the fallback with no zone service, outside any game",
     };
 
     /// <summary>Playable cards whose text reaches a noncreature enchantment, each with the game that shows
@@ -79,6 +76,8 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Kodama of the East Tree"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Matter Reshaper"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Planar Bridge"] = nameof(QualifiedLibrarySearchGames.ASagaFoundByPlanarBridgeAsksForItsChapter),
+        ["Wargate"] = nameof(Families.BoundedSearchInAGameTests.ASagaFoundByAManaValueSearchAsksForItsChapter),
+        ["Zur the Enchanter"] = nameof(Families.BoundedSearchInAGameTests.ASagaFoundByAManaValueSearchAsksForItsChapter),
         ["Obzedat's Aid"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Profound Journey"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Rescue Skiff"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
@@ -106,6 +105,24 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Moggcatcher"] = "puts only a Goblin permanent card, and no read-ahead Saga is one",
         ["Seahunter"] = "puts only a Merfolk permanent card, and no read-ahead Saga is one",
         ["Skyshroud Poacher"] = "puts only an Elf permanent card, and no read-ahead Saga is one",
+        ["Amrou Scout"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Blightspeaker"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Bog Glider"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Cateran Brute"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Cateran Enforcer"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Cateran Kidnappers"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Cateran Overlord"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Cateran Persuader"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Cateran Slaver"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Defiant Falcon"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Ramosian Captain"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Ramosian Commander"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Ramosian Lieutenant"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Ramosian Sergeant"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Ramosian Sky Marshal"] = "puts only a Rebel permanent card, and no read-ahead Saga is one",
+        ["Rathi Assassin"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Rathi Fiend"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
+        ["Rathi Intimidator"] = "puts only a Mercenary permanent card, and no read-ahead Saga is one",
         ["Impossible Man"] = "becomes a copy of a permanent, so nothing enters and no chapter is asked (CR 707.4)",
         ["Mirage Mirror"] = "becomes a copy of a permanent, so nothing enters and no chapter is asked (CR 707.4)",
         ["Copy Artifact"] = "copies only an artifact, and no read-ahead Saga is one",
