@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Landshaper	hash	59ea8ea32ee0cdb8	
+Myr Landshaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Myr 1/1
+Myr Landshaper	1	family:simple-activation(gain-type;{T}: Target land becomes an artifact in addition to its other types until end of turn.)	{T}: Target land becomes an artifact in addition to its other types until end of turn.

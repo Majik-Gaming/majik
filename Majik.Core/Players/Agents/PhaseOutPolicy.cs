@@ -169,8 +169,8 @@ public static class PhaseOutPolicy
                 _ => null,
             };
             var aims = OntoTheStack.TargetsOf(waiting);
-            if (aims.Contains(permanent) && Threatens(effect, permanent, waiting.Controller)) return true;
-            if (aims.Count == 0 && effect?.Removes is { } group && group.Includes(permanent, waiting.Controller)) return true;
+            if (aims.Contains(permanent) && Threatens(effect, permanent, waiting)) return true;
+            if (aims.Count == 0 && effect?.Removes is { } group && group.IncludesFor(waiting, permanent)) return true;
         }
 
         if (game.CurrentPhase != StepStateType.DeclareBlockers
@@ -186,16 +186,16 @@ public static class PhaseOutPolicy
         return damage > 0 && damage >= permanent.GetEffectiveToughness() - permanent.MarkedDamage;
     }
 
-    private static bool Threatens(EffectDef? effect, Permanent permanent, Player controller)
+    private static bool Threatens(EffectDef? effect, Permanent permanent, IStackObject waiting)
     {
         if (effect is EffectDef.Sequence sequence)
-            return sequence.Steps.Any(step => Threatens(step, permanent, controller));
+            return sequence.Steps.Any(step => Threatens(step, permanent, waiting));
         if (effect is EffectDef.Exile or EffectDef.ExileThenReturn or EffectDef.ReturnToOwnersHand) return true;
         return effect?.DescribeRecipientChange() is { Helps: false } change
             && !CombatAbilities.HasIndestructible(permanent)
             && (change.Destroys || change.Damage is { } amount
                 && amount + permanent.MarkedDamage >= permanent.GetEffectiveToughness())
-            && (change.Who is not Affected.Each group || group.Includes(permanent, controller));
+            && (change.Who is not Affected.Each group || group.IncludesFor(waiting, permanent));
     }
 
     private static bool OnlyBlocker(GameContext game, Permanent permanent)

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Unquestioned Authority	hash	b935ec08ddd15018	
+Unquestioned Authority	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Unquestioned Authority	1	family:enchant-creature(creature)	Enchant creature
+Unquestioned Authority	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Unquestioned Authority	3	family:static-bonus(enchanted protection from creatures)	Enchanted creature has protection from creatures.

@@ -58,6 +58,8 @@ public sealed partial class ActivationConditionControlGuardTests
         { "Hired Claw", "Opponent lost life" },
         { "Tectonic Edge", "Opponent controls four lands" },
         { "Barbarian Ring", "Seven cards in graveyard" },
+        { "Cabal Pit", "Seven cards in graveyard" },
+        { "Centaur Garden", "Seven cards in graveyard" },
         { "Cephalid Coliseum", "Seven cards in graveyard" },
         { "Shifting Woodland", "Four card types in graveyard" },
         { "Cabal Torturer", "Seven cards in graveyard" },
@@ -282,7 +284,7 @@ public sealed partial class ActivationConditionControlGuardTests
                         game.Place(qualifyingPlayer, "Forest", ZoneType.Graveyard);
                     targets = name switch
                     {
-                        "Cabal Torturer" => [game.Place(game.Carol, "Hill Giant")],
+                        "Cabal Pit" or "Cabal Torturer" or "Centaur Garden" => [game.Place(game.Carol, "Hill Giant")],
                         "Nomad Decoy" => [game.Place(game.Carol, "Grizzly Bears"), game.Place(game.Carol, "Hill Giant")],
                         _ => [game.Carol],
                     };

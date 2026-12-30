@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WarrenScourgeElf", "name": "Warren-Scourge Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "Goblins"}]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BeastcallerSavant", "name": "Beastcaller Savant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman", "Ally"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {"spells": {"$type": "Type", "value": "Creature"}, "words": "cast a creature spell"}
+      }
+    ]
+  }]}
+}

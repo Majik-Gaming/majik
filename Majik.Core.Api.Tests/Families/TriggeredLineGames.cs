@@ -259,6 +259,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
         + @"|" + LifeGainEventGame.Head
+        + @"|" + GraveyardDepartureEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
         + @"|When ~ enters and whenever you cast [^,]+? spell(?: with mana value [^,]+)?"
@@ -309,7 +310,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         var m = Line().Match(line);
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
-        var effect = m.Groups["effect"].Value;
+        // The splitter keeps the space before reminder text it takes out before the full stop (#6046).
+        var effect = m.Groups["effect"].Value.TrimEnd();
         // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
         if (Paid().Match(effect) is { Success: true } paid)
         {
@@ -476,7 +478,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // CR 603.5: "you may have S get ..." is the same change, chosen as the ability resolves.
         var mayHave = effect.StartsWith("you may have ", StringComparison.Ordinal);
         if (mayHave) effect = effect["you may have ".Length..];
-        if (Changes().Match(effect) is not { Success: true } change)
+        // A chosen protection is no keyword to watch by name (CR 608.2d): its own game reads it.
+        var picksProtection = effect.Contains(" gains protection from ", StringComparison.Ordinal)
+            && effect.Contains(" of your choice", StringComparison.Ordinal);
+        if (picksProtection || Changes().Match(effect) is not { Success: true } change)
             return TriggeredEffectGame.Reading(trigger, effect)
                 ?? throw new NotSupportedException($"The games cannot play '{effect}'.");
         var keywords = change.Groups["kw"].Success ? Regex.Split(change.Groups["kw"].Value, ", and |, | and ") : [];
@@ -685,6 +690,7 @@ internal static partial class TriggeredLineGames
             Take(@"\bwith (toughness|mana value) \d+ or (greater|less)\b");
         }
         if (Take(@"\bnonland\b")) ok &= !p.HasType(CardType.Land);
+        if (Take(@"\bnonbasic\b")) ok &= !p.HasEffectiveSupertype(CardSupertype.Basic);
         if (Take(@"\bnoncreature\b")) ok &= !p.HasType(CardType.Creature);
         if (Take(@"\bnonblack\b")) ok &= !p.GetEffectiveColors().Contains(ManaColor.Black);
         if (Take(@"\bnonartifact\b")) ok &= !p.HasType(CardType.Artifact);
@@ -898,6 +904,7 @@ internal static partial class TriggeredLineGames
         Put(CardDefinition.Artifact("Fixture Engine", "{6}").Build());
         Put(CardDefinition.Enchantment("Fixture Charm", "{1}{W}").Build());
         Put(CardDefinition.Planeswalker("Fixture Walker", "{3}{U}", 4).Build());
+        Put(CardDefinition.Land("Fixture Quarry").Build());
         var aura = (Permanent)game.Place(owner, "Pacifism");
         aura.AttachTo(bear);
         made.Add(aura);
@@ -1103,6 +1110,9 @@ internal static partial class TriggeredLineGames
             case LifeGainEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
                 return;
+            case GraveyardDepartureEventGame.Head:
+                await Happens(game, you, words, bearer, board, () => LeaveGraveyard(game, you), sourceLeaves);
+                return;
             case var sacrificeHead when sacrificeHead.StartsWith(SacrificeHead, StringComparison.Ordinal):
                 await PlaySacrifice(game, you, words, bearer, board, sourceLeaves);
                 return;
@@ -1141,6 +1151,14 @@ internal static partial class TriggeredLineGames
     }
 
     private const string EntersAndWhenever = "When ~ enters and whenever ";
+
+    // CR 603.2c: a creature card of the controller's leaves their graveyard.
+    private static void LeaveGraveyard(TestGame game, Player you)
+    {
+        var card = game.Place(you, "Memnite", ZoneType.Graveyard);
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile);
+    }
 
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]
     private static partial Regex ExpendWords();

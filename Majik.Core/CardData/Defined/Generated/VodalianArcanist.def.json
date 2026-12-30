@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VodalianArcanist", "name": "Vodalian Arcanist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"],
+      "spendOnly": {
+        "spells": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        },
+        "words": "cast an instant or sorcery spell"
+      }
+    }]
+  }]}
+}

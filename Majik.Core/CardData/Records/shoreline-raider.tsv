@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shoreline Raider	hash	59ba8ce34a2566e6	
+Shoreline Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk 2/2
+Shoreline Raider	1	family:intrinsic-color-protection(Kavu)	Protection from Kavu

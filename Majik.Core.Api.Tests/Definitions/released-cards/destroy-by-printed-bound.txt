@@ -1,0 +1,23 @@
+# Cards that destroy by mana value or nonbasic land, store charge counters, or use sunburst now play as printed.
+Baton of Courage
+Decommission
+Dust Bowl
+Dwarven Miner
+Fissure Vent
+Goblin Ruinblaster
+Hammer Mage
+Lux Cannon
+Ore Gorger
+Ravenous Baboons
+Rustvine Cultivator
+Shivan Harvest
+Skyreach Manta
+Solarion
+Spawning Pit
+Suncrusher
+Suntouched Myr
+Titan Forge
+Trench Wurm
+Trigon of Mending
+Trigon of Rage
+Trigon of Thought

@@ -442,7 +442,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (!MayRead(bare) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || card.Layout is not (null or "normal")) return null;
         if (FrameOf(bare, card) is not { } frame || printed.IsModal != (frame.Effect is EffectDef.Modal)
-            || ProofOf(frame) is not { } proof || Render(frame) != bare
+            || ProofOf(frame) is not { } proof || Render(frame) != WithoutReminderGap(bare)
             || Canonical(bare, card) is not var (line, self)) return null;
         if (proof.CreatureOnly && !LineText.CanBeCreature(card)) return null;
         if (frame.When is TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true }
@@ -510,10 +510,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
             host = card ?? HostWithCastX(host);
         return FrameOf(printed, host) is { } frame
             && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
-            && ProofOf(frame) is { } proof && Render(frame) == printed
+            && ProofOf(frame) is { } proof && Render(frame) == WithoutReminderGap(printed)
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }
+
+    // The line splitter keeps the space before reminder text it takes out before the full stop: "you get {E} ." (#6046).
+    private static string WithoutReminderGap(string printed) =>
+        printed.EndsWith(" .", StringComparison.Ordinal) ? printed[..^2] + "." : printed;
 
     // Detached readings and frames already carry the link (CR 702.33e). Their round trip only needs
     // a single printed kicker on the host. The cost lives in the sibling ability.

@@ -84,7 +84,9 @@ public sealed class ControllerAuraCardsInAGameTests
         var stopsBlocking = trigger?.Contains("can't block this turn", StringComparison.Ordinal) == true;
         var hexproof = trigger?.Contains("gains hexproof until end of turn", StringComparison.Ordinal) == true;
         var recentHexproof = printed.Any(line => line.Text == "As long as this Aura entered this turn, enchanted creature has hexproof.");
-        var holdsEnemy = trigger?.StartsWith("When this Aura enters, exile target creature an opponent controls until ", StringComparison.Ordinal) == true;
+        var holdsEnemy = trigger is { } holds
+            && (holds.StartsWith("When this Aura enters, exile target creature an opponent controls until ", StringComparison.Ordinal)
+                || holds.StartsWith("When this Aura enters, exile target nonland permanent an opponent controls until ", StringComparison.Ordinal));
         var bonus = Assert.Single(printed.Select(line => Bonus.Read(row, line)).OfType<LineReading>());
         var parts = StaticBonusFamily.Parse(bonus.Parameters)!;
 
@@ -107,7 +109,7 @@ public sealed class ControllerAuraCardsInAGameTests
         Assert.True(offered.ToHashSet().SetEquals([host, other]));
         Assert.True(game.Alice.ManaPool.IsEmpty);
         Assert.Equal((3, 5), StaticBonusProof.Stats(host));
-        Assert.All(parts.Keywords, keyword => Assert.False(host.HasEffectiveKeyword(keyword), keyword));
+        Assert.All(StaticBonusProof.Shown(parts), keyword => Assert.False(host.HasEffectiveKeyword(keyword), keyword));
         if (marksDamage || stopsBlocking || holdsEnemy) game.Script(game.Alice).QueueTargets([walker ?? enemy]);
         var discarded = game.Record<Majik.Core.Events.DiscardedEvent>();
         if (discard is { Targets: true }) game.Script(game.Alice).QueueTargets([foe]);
@@ -133,7 +135,7 @@ public sealed class ControllerAuraCardsInAGameTests
         Assert.Equal(holdsEnemy ? ZoneType.Exile : ZoneType.Battlefield, enemy.Zone);
         var (power, toughness) = parts.Change ?? (0, 0);
         Assert.Equal((3 + power, 5 + toughness), StaticBonusProof.Stats(host));
-        Assert.All(parts.Keywords, keyword => Assert.True(host.HasEffectiveKeyword(keyword), keyword));
+        Assert.All(StaticBonusProof.Shown(parts), keyword => Assert.True(host.HasEffectiveKeyword(keyword), keyword));
         Assert.Equal(hexproof || recentHexproof, host.HasEffectiveKeyword("Hexproof"));
         if (hexproof) Assert.Equal(3, host.MarkedDamage);
         if (hexproof || recentHexproof)
@@ -183,7 +185,7 @@ public sealed class ControllerAuraCardsInAGameTests
             Assert.Equal(createsWarriors ? 2 : 1, copies.Count);
             Assert.All(copies, copy => Assert.Same(other, copy.AttachedTo));
             Assert.Equal((3 + copies.Count * power, 5 + copies.Count * toughness), StaticBonusProof.Stats(other));
-            Assert.All(parts.Keywords, keyword => Assert.True(other.HasEffectiveKeyword(keyword), keyword));
+            Assert.All(StaticBonusProof.Shown(parts), keyword => Assert.True(other.HasEffectiveKeyword(keyword), keyword));
             if (recentHexproof) Assert.True(other.HasEffectiveKeyword("Hexproof"));
             foreach (var copy in copies) game.Leave(copy, ZoneType.Graveyard);
             if (parts.IsGroup)

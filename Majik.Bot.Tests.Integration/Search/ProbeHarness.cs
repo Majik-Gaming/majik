@@ -50,7 +50,7 @@ namespace Majik.Bot.Tests.Integration.Search;
 /// the inferencer's candidate set (<see cref="Majik.Bot.OpponentModel.ArchetypeInferencer"/>
 /// over <c>BotDeckCatalog.AllArchetypes</c>) and the metagame prior, and both clone
 /// cleanly under <c>DeckLoader.LoadReal</c> — neither hits the
-/// <c>BrainstormTemplate</c> / library-reorder <c>CloneForSim</c> gap that bespoke
+/// Brainstorm library-reorder <c>CloneForSim</c> gap that bespoke
 /// card-draw spells can. The asymmetric pair has genuine hidden-information
 /// relevance — the opponent's Burn hand (reach / direct damage) changes Prowess's
 /// correct race / combat math — and the Prowess mirror likewise (the opponent's

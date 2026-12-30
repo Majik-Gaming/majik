@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -44,7 +45,7 @@ public class SpendRestrictionProvenanceGateTests
     /// resolver's per-source ability pick is unambiguous (the real Temple's
     /// second, unrestricted {T}: Add {C} ability is a separate selection
     /// concern, not part of this restriction gate). Mirrors the production
-    /// stamp on EldraziTempleFactory's {C}{C} ManaAbility.
+    /// stamp on Eldrazi Temple's {C}{C} ManaAbility.
     /// </summary>
     private Land MakeEldraziDoubleColorlessSource()
     {
@@ -123,7 +124,7 @@ public class SpendRestrictionProvenanceGateTests
         // its single {C} pays a vanilla {1} spell freely. Use a fresh Temple
         // and a {1} cost (the resolver's greedy pick selects the single-{C}
         // ability for a generic-only cost).
-        var temple = EldraziTempleFactory.Create(_alice);
+        var temple = NamedCardFactory.Create("Eldrazi Temple", _alice);
         _game.Place(_alice, temple);
         var resolver = new ManaPaymentResolver();
 

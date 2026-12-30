@@ -154,6 +154,14 @@ internal static class GrantedKeywordDoes
                 var linked = await Attack(game, holder);
                 controller.LifeTotal.Should().Be(life + linked.DealtBy(holder, other), $"{why} (CR 702.15b)");
                 break;
+            case "exalted":
+                // The permanent with exalted need not attack: any creature of its controller that attacks alone grows.
+                var lonely = holder.IsEffectivelyCreature() ? holder : game.Place(controller, "Grizzly Bears") as Permanent;
+                lonely!.ClearSummoningSickness();
+                var printedPower = lonely.GetEffectivePower();
+                var alone = await Attack(game, lonely);
+                alone.DealtBy(lonely, other).Should().BeGreaterThan(printedPower, $"{why} (CR 702.83a)");
+                break;
             case "reach":
                 var flyer = Blocker("Storm Crow");
                 flyer.ClearSummoningSickness();

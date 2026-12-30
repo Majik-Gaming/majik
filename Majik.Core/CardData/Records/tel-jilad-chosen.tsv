@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tel-Jilad Chosen	hash	0904fd7111021116	
+Tel-Jilad Chosen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 2/1
+Tel-Jilad Chosen	1	family:intrinsic-color-protection(artifacts)	Protection from artifacts

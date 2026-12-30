@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "PelargirSurvivor", "name": "Pelargir Survivor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Peasant"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "words": "cast an instant or sorcery spell"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{U}"}, "TapSelf"],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

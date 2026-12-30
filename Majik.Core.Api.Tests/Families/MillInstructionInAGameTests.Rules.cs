@@ -155,7 +155,8 @@ public sealed partial class MillInstructionInAGameTests
         var remaining = game.Services.Replacements.Registered<ZoneMoveIntent>();
         Assert.Contains(order == 0 ? hand : exile, remaining);
         Assert.DoesNotContain(order == 0 ? exile : hand, remaining);
-        Assert.Empty(Assert.Single(mills).Objects);
+        // CR 701.17c: the card exiled instead is still found, the one sent to a hand is not.
+        Assert.Equal(destination == ZoneType.Exile ? [top] : [], Assert.Single(mills).Objects);
     }
 
     [Fact]
@@ -188,7 +189,7 @@ public sealed partial class MillInstructionInAGameTests
         Assert.Contains(together.Moves.Moves, move => move.Card == replaced);
         var mills = events.Where(item => item.Action == Majik.Core.Keywords.KeywordActionFamilies.Mill).ToArray();
         Assert.Equal(new[] { game.Bob, surviving }, mills.Select(item => item.Player));
-        Assert.Empty(mills[0].Objects);
+        Assert.Same(replaced, Assert.Single(mills[0].Objects));
         Assert.Same(milled, Assert.Single(mills[1].Objects));
     }
 }

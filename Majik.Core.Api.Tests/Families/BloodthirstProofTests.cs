@@ -246,12 +246,14 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
             "Lurking Crocodile",
             // Flanking is proved by the combat keyword family (CR 702.25).
             "Bogardan Lancer",
+            // Protection from instants is proved by the protection family (CR 702.16).
+            WoodKin,
         ];
         (string Card, int[] OpenLines)[] refused =
         [
             ("Bloodlord of Vaasgoth", [3]),
             ("Burning-Tree Bloodscale", [2, 3]), ("Gristleback", [2]), ("Indoraptor, the Perfect Hybrid", [3]),
-            (WoodKin, [3]), ("Rabble-Rouser", [2]), ("Skarrgan Firebird", [3]),
+            ("Rabble-Rouser", [2]), ("Skarrgan Firebird", [3]),
             ("Skarrgan Skybreaker", [2]), ("Twins of Discord", [1, 2]),
         ];
 

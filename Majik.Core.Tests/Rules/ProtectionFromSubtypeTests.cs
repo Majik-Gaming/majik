@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.Rules;
 /// CR 702.16 / 205.3 — protection from a creature <em>subtype</em>
 /// (Baneslayer Angel — "protection from Demons and from Dragons"). Covers the
 /// helper, the block-legality seam, the combat-damage-prevention seam, and the
-/// targeting-legality seam, plus the Baneslayer Angel factory wiring.
+/// targeting-legality seam, plus the card as it is built.
 /// </summary>
 public class ProtectionFromSubtypeTests
 {
@@ -89,9 +89,9 @@ public class ProtectionFromSubtypeTests
     }
 
     [Fact]
-    public void Factory_Wires_FlyingFirstStrikeLifelink_AndSubtypeProtection()
+    public void TheCard_HasProtectionFromDemonsAndFromDragons()
     {
-        var angel = Majik.Core.Tests.Helpers.PrintedKeywords.With(BaneslayerAngelFactory.Create(_alice));
+        var angel = (Creature)NamedCardFactory.Create("Baneslayer Angel", _alice);
         angel.Name.Should().Be("Baneslayer Angel");
         angel.Power.Should().Be(5);
         angel.Toughness.Should().Be(5);

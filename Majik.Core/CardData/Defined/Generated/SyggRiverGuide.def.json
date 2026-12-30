@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SyggRiverGuide", "name": "Sygg, River Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Islandwalk"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "GainChosenProtection", "who": {"$type": "Target", "slot": 0}, "choice": "Color"},
+        "targets": [{
+          "description": "target Merfolk you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Merfolk"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

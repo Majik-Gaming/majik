@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   printed subtype (Hanweir Battlements is a nonbasic, non-typed land).
 /// - <b>{T}: Add {C}</b> — vanilla colourless <see cref="ManaAbility"/>
 ///   (CR 605.1; {C} stored as one Generic pip, same posture as
-///   <see cref="AetherHubFactory"/>).
+///   Aether Hub).
 /// - <b>{R}, {T}: Target creature gains haste until end of turn</b> —
 ///   an <see cref="ActivatedAbility"/> (CR 602) with two costs:
 ///   a <see cref="ManaCostCost"/> of {R} plus <see cref="AdditionalCost.Tap"/>.

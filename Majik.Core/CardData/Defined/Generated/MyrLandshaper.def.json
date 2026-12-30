@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MyrLandshaper", "name": "Myr Landshaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "GainTypeUntilEndOfTurn",
+        "who": {"$type": "Target", "slot": 0},
+        "type": "Artifact"
+      },
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }]
+  }]}
+}

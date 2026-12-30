@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HarbingerOfSpring", "name": "Harbinger of Spring",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ProtectionDef", "text": "non-Spirit creatures"},
+      {"$type": "Keyword", "name": "Soulshift", "value": 4}
+    ]
+  }]}
+}

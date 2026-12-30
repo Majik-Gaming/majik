@@ -228,6 +228,7 @@ internal static partial class LiveDefinition
         // CR 120.3: what the turn's record says; an opponent who has left the game still counts for what they were dealt (CR 800.4i).
         ObjectFilter.AnOpponentWasDealtAtLeast f => scope.You is { Game: { } game } you
             && game.Services.TurnState.MostDamageDealtToOneOpponent(you) >= f.AtLeast,
+        ObjectFilter.ControllerDealtCombatDamage => obj.Controller is { } victim && DealtCombatDamageBySource(victim, scope),
         // CR 508.1: different creatures declared as attackers, in every combat of the turn.
         ObjectFilter.YouDeclaredAtLeastAttackers f => scope.You is { Game: { } game } you
             && game.Services.TurnState.CreaturesDeclaredAsAttackersBy(you) >= f.AtLeast,
@@ -303,6 +304,12 @@ internal static partial class LiveDefinition
         ObjectFilter.SharesTypeWithHost => SharesCreatureType(scope.HostOfSource, obj),
         _ => throw Refused(filter),
     };
+
+    /// <summary>Whether <paramref name="player"/> was dealt combat damage this turn by the object the effect in
+    /// <paramref name="scope"/> is of (CR 120.3, 510.2, 400.7). The one reading of that memory for definitions.</summary>
+    internal static bool DealtCombatDamageBySource(Player player, in LiveScope scope) =>
+        player.Game is { } game && (scope.SourceObject ?? scope.Source?.Ref) is { } source
+        && game.Services.TurnState.WasDealtDamageBy(player, source, combat: true);
 
     private static int CountColors(Card obj, bool atDeclaration)
     {

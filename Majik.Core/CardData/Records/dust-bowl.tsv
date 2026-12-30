@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dust Bowl	hash	e5372c255ee4885c	
+Dust Bowl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Dust Bowl	1	family:tap-for-mana(C)	{T}: Add {C}.
+Dust Bowl	2	family:targeted-removal-activation(destroy;{3}%2C {T}%2C Sacrifice a land: Destroy target nonbasic land.)	{3}, {T}, Sacrifice a land: Destroy target nonbasic land.

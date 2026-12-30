@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// mana-ability fan (here each slot ALSO puts a nest counter, an allowed
 /// mana-ability side effect — CR 605.1a: a mana ability may have additional
 /// effects so long as it could add mana and doesn't target) and the
-/// <see cref="RatchetBombFactory"/> "{T}, Sacrifice: …" snapshot-before-sac
+/// Ratchet Bomb "{T}, Sacrifice: …" snapshot-before-sac
 /// shape, combined with the <see cref="TwinSilkSpiderFactory"/> 2/2-green-
 /// Spider-with-reach token spec for each counter counted.
 ///

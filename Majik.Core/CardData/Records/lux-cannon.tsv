@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lux Cannon	hash	3171f48364a94244	
+Lux Cannon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Lux Cannon	1	family:put-counters-activation({T};1 charge;this)	{T}: Put a charge counter on this artifact.
+Lux Cannon	2	family:targeted-removal-activation(destroy;{T}%2C Remove three charge counters from this artifact: Destroy target permanent.)	{T}, Remove three charge counters from this artifact: Destroy target permanent.

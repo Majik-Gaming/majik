@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cabal Pit	hash	67a4f8c6fd31543a	
+Cabal Pit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Cabal Pit	1	family:tap-for-mana-and-damage(B;1)	{T}: Add {B}. This land deals 1 damage to you.
+Cabal Pit	2	family:pump-activation(target;Threshold — {B}%2C {T}%2C Sacrifice this land: Target creature gets -2/-2 until end of turn. Activate only if there are seven or more cards in your graveyard.)	Threshold — {B}, {T}, Sacrifice this land: Target creature gets -2/-2 until end of turn. Activate only if there are seven or more cards in your graveyard.

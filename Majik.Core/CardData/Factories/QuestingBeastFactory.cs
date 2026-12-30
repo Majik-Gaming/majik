@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Vigilance (CR 702.20)</b>, <b>Deathtouch (CR 702.2)</b>,
 ///   <b>Haste (CR 702.10)</b> — <see cref="KeywordAbility"/> markers read
 ///   directly by <see cref="Majik.Core.Combat.CombatAbilities"/> (same
-///   wiring as <see cref="AkromaAngelOfWrathFactory"/>). Haste overrides
+///   wiring as AkromaAngelOfWrath). Haste overrides
 ///   summoning sickness (CR 302.6) so Questing Beast can attack the turn it
 ///   enters.
 /// - <b>Can't be blocked by creatures with power 2 or less (CR 509.1b)</b>:

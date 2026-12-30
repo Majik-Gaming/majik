@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nath's Buffoon	hash	9febe691da200301	
+Nath's Buffoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Rogue 1/1
+Nath's Buffoon	1	family:intrinsic-color-protection(Elves)	Protection from Elves

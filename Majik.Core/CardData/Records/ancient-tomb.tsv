@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancient Tomb	hash	e233b3169d51a301	
+Ancient Tomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ancient Tomb	1	family:tap-for-mana-and-damage(CC;2)	{T}: Add {C}{C}. This land deals 2 damage to you.

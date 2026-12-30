@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 using Majik.Core.Effects;
 
 namespace Majik.Core.Definitions;
@@ -10,6 +11,12 @@ public abstract partial record EffectDef
     {
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override Cards.BotIntent Intent => Cards.BotIntent.CombatTrick;
+
+        internal override string? SelfWords => Who.SelfWords;
+
+        internal override string? SourceIn(CardText.DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who
+            ? $"new EffectDef.BlockCapacityThisTurn({who}, {(Additional is { } count ? DefinitionLiterals.Number(count) : "null")})"
+            : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {

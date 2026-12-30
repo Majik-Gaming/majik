@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hammer Mage	hash	01c31f2ad6b187f2	
+Hammer Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Spellshaper 1/1
+Hammer Mage	1	family:simple-activation(destroy-group;{X}{R}%2C {T}%2C Discard a card: Destroy all artifacts with mana value X or less.)	{X}{R}, {T}, Discard a card: Destroy all artifacts with mana value X or less.

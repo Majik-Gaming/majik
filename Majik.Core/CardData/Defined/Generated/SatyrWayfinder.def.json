@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SatyrWayfinder", "name": "Satyr Wayfinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Satyr"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Type", "value": "Land"},
+        "reveals": true
+      }
+    }]
+  }]}
+}

@@ -43,12 +43,10 @@ public class OneOrMoreTriggerInventoryTests
     /// <summary>Factories whose "one or more" text is not a per-object zone-change trigger, with the reason.</summary>
     private static readonly Dictionary<string, string> NotZoneBatches = new(StringComparer.Ordinal)
     {
-        ["DredgersInsightFactory"] = "built from JSON: CardLeavesYourGraveyardTriggerDef is batched in CardDefRuntime (checked by the inventory test)",
         ["AnimationModuleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["BaskingBroodscaleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["EmperorOfBonesFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["AnimPakalThousandthMoonFactory"] = "attack: one declare-attackers event",
-        ["HiredClawFactory"] = "attack: one declare-attackers event",
         ["SoaringThoughtThiefFactory"] = "attack: one declare-attackers event",
         ["SnakeskinVeilFactory"] = "counters",
         ["SolemnityFactory"] = "counters",
