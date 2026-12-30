@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -33,7 +34,7 @@ internal sealed class SimultaneousDamageTargets() : TargetChoice(71, strategy: 8
     private static int Score(Player self, object target, int amount) => target switch
     {
         Player player when ContextOpponents.AreOpposed(self, player) =>
-            player.LifeTotal <= amount ? 100 : 10,
+            LifePayment.IsLethal(player, amount) ? 100 : 10,
         Permanent permanent when (permanent.Controller ?? permanent.Owner) is { } controller
             && ContextOpponents.AreOpposed(self, controller) =>
                 DividedDamagePolicy.Finish(permanent) is { } lethal && lethal <= amount ? 30 : 0,

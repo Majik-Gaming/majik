@@ -101,7 +101,7 @@ public static class IngotChewerFactory
         // ----------------------------------------------------------------
         // Evoke {R} — CR 702.74. The NamedCardFactory / direct-test path
         // doesn't run KeywordBinder, so attach the marker here for parity
-        // with the data-driven load (mirrors SubtletyFactory / FuryFactory).
+        // with the data-driven load, as for Subtlety.
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility(EvokeKeyword, card, owner));
 

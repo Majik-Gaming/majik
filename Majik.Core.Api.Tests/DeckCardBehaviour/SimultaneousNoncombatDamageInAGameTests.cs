@@ -211,6 +211,20 @@ public sealed class SimultaneousNoncombatDamageInAGameTests
     }
 
     [Fact]
+    public async Task LinkedCreaturePhasingOutDoesNotStopDamageToThePlayer()
+    {
+        using var game = new TestGame();
+        var wall = Wall(game, game.Bob);
+        await CastAsync(game, game.Alice, "Searing Blaze", "{R}{R}", game.Bob, wall);
+        await CastAsync(game, game.Bob, "Clever Concealment", "{2}{W}{W}", wall);
+        await game.ResolveAsync();
+
+        Assert.False(wall.IsPresentOnBattlefield);
+        Assert.Equal(0, wall.MarkedDamage);
+        Assert.Equal(19, game.Bob.LifeTotal);
+    }
+
+    [Fact]
     public async Task AtTheFirstDamageEvent_EveryCreatureHasBeenDealtItsDamage()
     {
         using var game = new TestGame(carol: new());

@@ -431,9 +431,8 @@ public static class TargetEvaluator
     {
         if (first.Current is { } now) return TargetCollection.ControllerNamedBy(now);
         if (first.Object is not { } named || first.Chosen is not Card card) return null;
-        // CR 702.26b,g: phasing leaves the identity and its controller intact.
-        return (card.Owner ?? card.Controller)?.Game?.TryGetRetained(named) is { } phased
-            ? TargetCollection.ControllerNamedBy(phased) : card.Memory?.Of(named)?.Controller;
+        // CR 702.26b,d, 608.2h: read the controller the named object had when it phased out or left.
+        return ObjectViews.LastSeen(card, named)?.Controller;
     }
 
     private static bool MatchesBattlefield(ZoneSelector battlefield, Permanent permanent, TargetChooser chooser) =>

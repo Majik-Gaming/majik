@@ -37,8 +37,12 @@ internal sealed class LinkedDamageSpellRow : SpellInstructionRow
     private static bool Takes(Seq<TargetSpec> targets) => targets is [var primary, var related]
         && primary == FirstTarget && related == SecondTarget;
 
-    internal override string? Render(SpellDef spell, string self) =>
-        PrintPair((EffectDef.DealDamageTogether)spell.Effect, self, Primary, Linked);
+    internal override string? Render(SpellDef spell, string self)
+    {
+        var damage = (EffectDef.DealDamageTogether)spell.Effect;
+        // The citation reads back with the printed source saved by the instruction (CR 201.5).
+        return PrintPair(damage, damage.First.PrintedSource ?? self, Primary, Linked);
+    }
 
     internal static EffectDef.DealDamageTogether? ReadLandfall(string words, string self)
     {
