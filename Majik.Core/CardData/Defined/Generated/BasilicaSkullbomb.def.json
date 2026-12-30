@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "BasilicaSkullbomb", "name": "Basilica Skullbomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Sequence", "steps": [
+            {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 0},
+              "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+            },
+            {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Flying"}],
+              "duration": "UntilEndOfTurnDuration"
+            }
+          ]}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+        ]},
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

@@ -13,6 +13,11 @@ public abstract partial record EffectDef
     /// applies (CR 614.1). The targets are rechecked before this reads them (CR 608.2b).</summary>
     public sealed record Exile(Affected Who) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         /// <summary>CR 607.2a — another ability of the same face reads "the exiled card": each card this exiles is linked
         /// to the object the ability is from. False links nothing and costs nothing.</summary>
         public bool ForLinked { get; init; }

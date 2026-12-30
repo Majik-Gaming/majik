@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dinosaur Stampede	hash	a69c3480443b9a8d	
+Dinosaur Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Dinosaur Stampede	1	family:ordered-steps-spell(attacking creatures get +2/+0 until end of turn. Dinosaurs you control gain trample until end of turn)	Attacking creatures get +2/+0 until end of turn. Dinosaurs you control gain trample until end of turn.

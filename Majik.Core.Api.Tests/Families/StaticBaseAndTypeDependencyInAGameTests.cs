@@ -49,6 +49,8 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             {
                 if (!line.StartsWith("Crew ", StringComparison.Ordinal)
                     && !line.StartsWith("Station (", StringComparison.Ordinal) && !Animation.IsMatch(line)) continue;
+                // CR 722.2b. A Planet has no power and toughness box, so its station never makes it a creature.
+                if (line.StartsWith("Station (", StringComparison.Ordinal) && card.Power is null) break;
                 if (CardImplementation.RefusalOf(card.Name) is not null) break;
                 foreach (var group in new[] { Stone, Kudo, Godhead, Archon }) cases.Add(card.Name, group);
                 // CR 903.3. A legendary Vehicle or a legendary Spacecraft with a box can itself be a commander.

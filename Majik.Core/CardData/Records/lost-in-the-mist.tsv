@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lost in the Mist	hash	5b857a965ddc6e62	
+Lost in the Mist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Lost in the Mist	1	family:ordered-steps-spell(counter target spell. Return target permanent to its owner's hand)	Counter target spell. Return target permanent to its owner's hand.

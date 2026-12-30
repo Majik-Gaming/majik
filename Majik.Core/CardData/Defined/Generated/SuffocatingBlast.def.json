@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SuffocatingBlast", "name": "Suffocating Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {
+          "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 1}},
+          "join": "And"
+        }
+      ]},
+      "targets": [
+        {"description": "target spell", "filter": {"$type": "SpellSelector", "filter": "AnyObject"}},
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }
+      ]
+    }
+  }]}
+}

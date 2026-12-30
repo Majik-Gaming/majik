@@ -99,6 +99,8 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Assassin's Trophy"] = "destroys a permanent, but puts only a basic land card onto the battlefield",
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
         ["Broken Bond"] = "destroys an enchantment, but puts only a land card onto the battlefield",
+        ["Badlands Revival"] = "puts only a creature card onto the battlefield and returns a permanent card to hand",
+        ["Pull Through the Weft"] = "puts only land cards onto the battlefield and returns nonland permanent cards to hand",
         ["Didgeridoo"] = "puts only a Minotaur permanent card, and no Saga is one",
         ["Dragonstorm"] = "puts only a Dragon permanent card, and no read-ahead Saga is one",
         ["Lifespinner"] = "puts only a legendary Spirit permanent card, and no read-ahead Saga is one",

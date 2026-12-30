@@ -1,4 +1,5 @@
 using Majik.Bot.Search;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -170,7 +171,8 @@ public sealed class RemovalWithARiderIsJudgedTests
         var spells = DefinedSteps().Where(d => Targeted(d.Spell).Any(change =>
             change is { Helps: true, Who: Affected.Target target }
             // The untap and grants help the caster once this slot's creature is under their control (CR 608.2c).
-            && d.Spell.DescribeBorrowedTarget() != target.Slot)).Select(d => d.Name).ToList();
+            && d.Spell.DescribeBorrowedTarget() != target.Slot)
+            && !OptionalHelpWithIndependentPayoff(d.Name)).Select(d => d.Name).ToList();
 
         using var game = WithLibraries();
         foreach (var theirs in new[] { "Wind Drake", "Craw Wurm" }) game.Place(game.Bob, theirs);
@@ -181,6 +183,55 @@ public sealed class RemovalWithARiderIsJudgedTests
         Assert.True(spells.Count >= 25, $"only {spells.Count} such definitions found");
         offered.RemoveAll(name => NoneOrNoneNeeded(game, name, out _));
         Assert.True(offered.Count == 0, "Offered with only the other side's to help: " + string.Join(", ", offered));
+    }
+
+    private static bool OptionalHelpWithIndependentPayoff(string name) =>
+        NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Spell is
+        {
+            Targets: [{ Min: > 0 }, { Min: 0 }],
+            Effect: EffectDef.Instructions
+            {
+                Steps: [EffectDef.PlayersDraw, EffectDef.PutCounters]
+                    or [EffectDef.Destroy, EffectDef.ReturnFromGraveyard],
+            },
+        };
+
+    // CR 115.6: an optional benefit can be left empty while the required instruction pays for the spell.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnOptionalCounterOrReturnDoesNotForceTheBotToHelpAnOpponent(bool worthwhile)
+    {
+        var spells = DefinedSteps().Where(d => OptionalHelpWithIndependentPayoff(d.Name)).ToArray();
+        Assert.NotEmpty(spells);
+
+        foreach (var (name, steps) in spells)
+        {
+            var books = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 20)]);
+            using var game = new TestGame(worthwhile ? books : new TestSeat(Deck: []), books);
+            game.SetTurn(game.Alice);
+            var enemy = worthwhile ? game.Place(game.Bob, "Craw Wurm") : null;
+            if (!worthwhile && steps.Steps[0] is EffectDef.Destroy)
+                game.Place(game.Alice, "Craw Wurm");
+            var spell = game.Place(game.Alice, name, ZoneType.Hand);
+            game.AddMana(game.Alice, "BBBBUUUUCCC");
+            var context = game.Context(game.Alice);
+            var engineOffers = LegalActionEnumerator.ForPriority(context, game.Alice)
+                .OfType<PriorityAction.CastSpell>().Any(cast => cast.Card == spell);
+            Assert.True(engineOffers == worthwhile, $"{name}: engine offered={engineOffers}, expected={worthwhile}");
+            var clientHolds = EmptySpellRule.DoesNothing(context, game.Alice, spell, free: false);
+            Assert.True(clientHolds != worthwhile, $"{name}: client held={clientHolds}, worthwhile={worthwhile}");
+
+            var definition = context.SpellDefinitions!(spell, game.Alice)!;
+            var optional = definition.TargetRequests[1];
+            var pool = TargetEvaluator.Pool(optional.Spec, context, new TargetChooser(game.Alice, spell, SourceIsSpell: true));
+            if (enemy is not null) Assert.DoesNotContain(enemy, pool);
+            var prompt = optional.WithCandidates(pool) with { Effect = definition.Effect, RequirementIndex = 1, RequirementCount = 2 };
+            var engine = new HeuristicBotAgent();
+            var desktop = new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 17));
+            Assert.Empty(await engine.ChooseTargetsAsync(context, prompt));
+            Assert.Empty(await desktop.ChooseTargetsAsync(context, prompt));
+        }
     }
 
     [Theory]

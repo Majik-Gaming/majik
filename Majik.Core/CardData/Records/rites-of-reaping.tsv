@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rites of Reaping	hash	1c507317bfbd27ef	
+Rites of Reaping	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{G} Sorcery
+Rites of Reaping	1	family:ordered-steps-spell(target creature gets +3/+3 until end of turn. Another target creature gets -3/-3 until end of turn)	Target creature gets +3/+3 until end of turn. Another target creature gets -3/-3 until end of turn.

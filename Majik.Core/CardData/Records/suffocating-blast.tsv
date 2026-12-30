@@ -1,0 +1,4 @@
+card	line	proved by	text
+Suffocating Blast	hash	292cad8cdee7a562	
+Suffocating Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U}{R} Instant
+Suffocating Blast	1	family:ordered-steps-spell(counter target spell and Suffocating Blast deals 3 damage to target creature)	Counter target spell and Suffocating Blast deals 3 damage to target creature.

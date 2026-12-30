@@ -10,6 +10,16 @@ internal sealed class ReturnTargetRow : TriggerInstructionRow
 {
     internal override string Id => "return-target";
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+        phrase.Text.StartsWith("return ", StringComparison.Ordinal)
+            && (phrase.Text.EndsWith(" owner's hand", StringComparison.Ordinal)
+                || phrase.Text.EndsWith(" owners' hands", StringComparison.Ordinal))
+            ? grammar.Read<EffectDef.ReturnToOwnersHand>(NodeKind.Effect, phrase) : null;
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target };
 
     internal override bool Matches(EffectDef effect) =>
