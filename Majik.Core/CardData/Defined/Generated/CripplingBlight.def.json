@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CripplingBlight", "name": "Crippling Blight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": -1, "toughness": -1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBlock"]
+      }
+    ]
+  }]}
+}

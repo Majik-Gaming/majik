@@ -103,7 +103,8 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
             return null;
         var isWhere = power.Number is null || toughness.Number is null;
         var noun = m.Groups["noun"].Value;
-        if (CountNoun.Read(noun, plural: isWhere) is not { } value) return null;
+        // "Artifact and/or enchantment" counts a permanent that is both once, as "artifact or enchantment" does.
+        if (CountNoun.Read(noun, plural: isWhere, andOr: noun.Contains(" and/or ", StringComparison.Ordinal)) is not { } value) return null;
         // "+0/+0 for each" changes nothing.
         if (!isWhere && power.Number == 0 && toughness.Number == 0) return null;
 

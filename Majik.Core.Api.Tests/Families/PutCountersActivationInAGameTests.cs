@@ -101,7 +101,8 @@ public sealed class PutCountersActivationInAGameTests
         if (rule == Rule.Prohibited) game.Place(game.Alice, "Solemnity");
 
         if (frame.Timing.If is ConditionDef.CountAtLeast
-            { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.InstantOrSorcerySpellsCast } })
+            { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.InstantOrSorcerySpellsCast
+                or QuantityDef.TurnFact.OpponentLifeLost } })
         {
             var instant = game.Place(game.Alice, "Shock", ZoneType.Hand);
             game.AddMana(game.Alice, "R");
@@ -111,7 +112,7 @@ public sealed class PutCountersActivationInAGameTests
         var named = new List<Permanent>();
         var sacrificed = Arrange(game, source, frame, named);
         Permanent target = mine;
-        if (!size)
+        if (!size && put.Who is Affected.Target)
         {
             var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
             using (game.Game.EnterScope())

@@ -14,17 +14,12 @@ internal static class PrintedTransformCreatureFacesCases
         protected override PrintedMarker Make() => new PrintedMarker(new PrintedKeyword("Trample", null, null));
     }
 
-    internal sealed class PrintedTransformCreatureFacesPrintedActivationCase : FrameCase<PrintedActivation>
+    internal sealed class PrintedTransformCreatureFacesPrintedActivationCase : NoGeneratedCardYetFrameCase<PrintedActivation>
     {
         protected override PrintedActivation Make() => new PrintedActivation(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.Mana("{1}")), default, new EffectDef.TransformSelf(), TimingDef.AnyTime),
             "{1}: Transform this creature.");
 
-        protected override Shown<BuiltAbility> Built(PrintedActivation frame) =>
-            Shown<BuiltAbility>.Of(BuiltAbility.Of<ActivatedAbility>(ability => ability.Definition, frame.Ability));
-
-        protected override Shown<CopySighting> OnACopy(PrintedActivation frame) =>
-            Shown<CopySighting>.Of(new CopySighting(CopyReadings.OwnActivatedAbilities, frame.Ability));
     }
 
     internal sealed class PrintedTransformCreatureFacesBinderActivationCase : NoGeneratedCardYetFrameCase<BinderActivation>

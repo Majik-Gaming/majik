@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NacatlSavage", "name": "Nacatl Savage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	gain-type	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	gain-type	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	gain-type	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	gain-type	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	gain-type	Replacement	excluded	-	CR 613.1d, 614.1: a gained type is a continuous effect.
+simple-activation	gain-type	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "StrengthOfLunacy", "name": "Strength of Lunacy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "ProtectionGrantDef",
+            "text": "white"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{B}"}}
+    ]
+  }]}
+}

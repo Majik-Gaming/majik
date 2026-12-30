@@ -251,7 +251,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         if (k.Name == "Read ahead") return !card.Abilities.OfType<Majik.Core.CardData.Sagas.ReadAhead>().Any();
         if (k.Name.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase)
             && ProtectionQuality.Parse(k.Name) is { Count: > 0 } wanted
-            && wanted.All(quality => quality is ProtectionQuality.OfColor))
+            && wanted.All(quality => quality.IsKnown))
         {
             // CR 702.16g: a grouped printed phrase can have separate markers, each with its own ability.
             if (KeywordEnforcement.EnforcedBy(card, k.Name) != KeywordEnforcement.ProtectionRule) return true;

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skylasher	hash	44c1769eb46fd4b1	
+Skylasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 2/2
+Skylasher	1	family:flash(this)	Flash
+Skylasher	2	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Skylasher	3	family:intrinsic-color-protection(reach;blue)	Reach, protection from blue

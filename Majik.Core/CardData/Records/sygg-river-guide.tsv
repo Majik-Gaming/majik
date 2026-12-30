@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sygg, River Guide	hash	93ee3304cf720a30	
+Sygg, River Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Legendary Creature — Merfolk Wizard 2/2
+Sygg, River Guide	1	family:landwalk(islandwalk)	Islandwalk
+Sygg, River Guide	2	family:simple-activation(chosen-protection;{1}{W}: Target Merfolk you control gains protection from the color of your choice until end of turn.)	{1}{W}: Target Merfolk you control gains protection from the color of your choice until end of turn.

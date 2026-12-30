@@ -1,0 +1,4 @@
+card	line	proved by	text
+Balduvian Conjurer	hash	e2893801db3b52c4	
+Balduvian Conjurer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 0/2
+Balduvian Conjurer	1	family:simple-activation(animate-permanent;{T}: Target snow land becomes a 2/2 creature until end of turn. It's still a land.)	{T}: Target snow land becomes a 2/2 creature until end of turn. It's still a land.

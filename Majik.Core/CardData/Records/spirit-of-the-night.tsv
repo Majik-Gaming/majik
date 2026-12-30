@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit of the Night	hash	c57df6690b4c5799	
+Spirit of the Night	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B}{B}{B} Legendary Creature — Demon Spirit 6/5
+Spirit of the Night	1	family:intrinsic-color-protection(flying;trample;haste;black)	Flying, trample, haste, protection from black
+Spirit of the Night	2	family:conditional-self-static(last;;first strike;it's attacking;)	Spirit of the Night has first strike as long as it's attacking.

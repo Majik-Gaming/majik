@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MountedArchers", "name": "Mounted Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Archer"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "BlockCapacityThisTurn",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "additional": 1
+        }
+      }
+    ]
+  }]}
+}

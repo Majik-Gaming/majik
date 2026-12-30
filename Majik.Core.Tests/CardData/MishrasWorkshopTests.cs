@@ -75,7 +75,7 @@ public class MishrasWorkshopTests
         // artifact spells." Enforcement requires a per-mana provenance
         // ledger that does not yet exist in the engine — see
         // MishrasWorkshopFactory xmldoc + parallel notes in
-        // PyromancersGogglesFactory + EngineeredExplosivesFactory.
+        // PyromancersGogglesFactory + Engineered Explosives.
         //
         // This test pins the v1 shape: exactly one ManaAbility, no
         // additional restriction-enforcement plumbing. When the ledger

@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>blade-of-the-bloodchief.json</c>, which carry zero abilities). The
 /// functioning equipment analogues (<see cref="ColossusHammerFactory"/>,
 /// <see cref="SwordOfFireAndIceFactory"/>, <see cref="HammerOfNazahnFactory"/>,
-/// <see cref="NettlecystFactory"/>) are themselves hand-rolled for exactly
+/// Nettlecyst) are themselves hand-rolled for exactly
 /// this reason, so Lavaspur Boots follows that established pattern.
 ///
 /// ## Implementation
