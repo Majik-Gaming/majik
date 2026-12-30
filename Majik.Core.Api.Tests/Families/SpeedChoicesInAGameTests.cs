@@ -68,21 +68,23 @@ public sealed class SpeedChoicesInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsDrawFromTheGraveyardWithoutSpeed(bool client)
+    [InlineData(false, "Cobbled Lancer", "{3}{U}", 1)]
+    [InlineData(true, "Cobbled Lancer", "{3}{U}", 1)]
+    [InlineData(false, "Maestros Initiate", "{4}{U}", 2)]
+    [InlineData(true, "Maestros Initiate", "{4}{U}", 2)]
+    public async Task BothBotsDrawFromTheGraveyardWithoutSpeed(bool client, string name, string mana, int draws)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var player = game.Alice;
-        var initiate = game.Place(player, "Maestros Initiate", ZoneType.Graveyard);
+        var source = game.Place(player, name, ZoneType.Graveyard);
         var drawn = game.Record<Majik.Core.Events.CardDrawnEvent>();
-        game.AddMana(player, "{4}{U}");
+        game.AddMana(player, mana);
 
         await ActivateAndResolve(game, Bot(game, client));
 
         Assert.Equal(0, player.Speed);
-        Assert.Equal(ZoneType.Exile, initiate.Zone);
-        Assert.Equal(2, drawn.Count);
+        Assert.Equal(ZoneType.Exile, source.Zone);
+        Assert.Equal(draws, drawn.Count);
         Assert.Single(player.Zones.Hand.CardsView);
     }
 

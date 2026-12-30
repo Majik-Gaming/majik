@@ -787,7 +787,8 @@ internal static class LegacyBoard
         foreach (var subtype in row.Subtypes) chars.Subtypes.Add(subtype);
         foreach (var supertype in row.Supertypes) chars.Supertypes.Add(supertype);
         foreach (var color in row.Colors) chars.Colors.Add(color);
-        foreach (var keyword in row.Keywords) chars.Keywords.Add(keyword);
+        foreach (var ability in row.Abilities)
+            if (ability.Def.NameAsKeyword is { } keyword) chars.Keywords.Add(keyword);
 
         effect.Apply(chars);
 
