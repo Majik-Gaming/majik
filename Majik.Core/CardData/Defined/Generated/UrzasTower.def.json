@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "UrzasTower", "name": "Urza's Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Urzas", "Tower"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"],
+      "alternate": {
+        "if": {"$type": "YouControlBoth",
+          "first": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Urzas"},
+              {"$type": "HasCardSubtype", "subtype": "Mine"}
+            ]}
+          ]},
+          "second": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Urzas"},
+              {"$type": "HasCardSubtype", "subtype": "PowerPlant"}
+            ]}
+          ]}
+        },
+        "output": "{C}{C}{C}"
+      }
+    }]
+  }]}
+}

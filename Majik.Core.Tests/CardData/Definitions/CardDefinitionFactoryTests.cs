@@ -123,15 +123,16 @@ public class CardDefinitionFactoryTests
     }
 
     [Fact]
-    public void FromEmbeddedResource_LoadsWastewoodVerge()
+    public void FromEmbeddedResource_LoadsEncroachingWastes()
     {
         // Sanity check the production wiring: the JSON file is bundled
         // and the loader resolves it via the canonical slug.
-        var def = CardDefinitionLoader.FromEmbeddedResource("wastewood-verge");
+        var def = CardDefinitionLoader.FromEmbeddedResource("encroaching-wastes");
 
-        def.Name.Should().Be("Wastewood Verge");
+        def.Name.Should().Be("Encroaching Wastes");
         def.Types.Should().BeEquivalentTo(new[] { "Land" });
-        def.Abilities.Should().HaveCount(2);
+        def.Abilities.Should().ContainSingle().Which.Should().BeOfType<ManaAbilityDefinition>()
+            .Which.Produces.Should().Be("C");
     }
 
     [Fact]

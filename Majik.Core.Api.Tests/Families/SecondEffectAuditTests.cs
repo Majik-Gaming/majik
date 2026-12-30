@@ -46,12 +46,14 @@ public sealed class SecondEffectAuditTests
         WholeLineFamily? Reader = null);
 
     private const string TronProof =
-        "EldraziTronLandsInAGameTests.UrzasPowerPlant_MakesTwoWithBothOtherTronLands_OneOtherwise";
+        "family:conditional-land-mana(C;you control an Urza's Mine and an Urza's Tower;CC)";
 
     private static readonly IReadOnlyList<AuditCase> Cases =
     [
-        new(SecondEffect.CopyOfManaOperand, Plant, TronProof, "Vesuva", [Mine, Tower, "Island", "Sol Ring"]),
-        new(SecondEffect.NewSubtypeOfManaOperand, Plant, TronProof, "Spreading Seas", [Mine, Tower, "Island", "Sol Ring"]),
+        new(SecondEffect.CopyOfManaOperand, Plant, TronProof, "Vesuva", [Mine, Tower, "Island", "Sol Ring"],
+            new ConditionalLandManaFamily()),
+        new(SecondEffect.NewSubtypeOfManaOperand, Plant, TronProof, "Spreading Seas", [Mine, Tower, "Island", "Sol Ring"],
+            new ConditionalLandManaFamily()),
         new(SecondEffect.AlternatePriceUnderPlayPermission, Dragon,
             "family:modal-triggered(dies;exile-two-through-next-turn;three-treasures)", Fireblast, ["Murder", "Mountain", "Swamp", "Wastes"],
             new ModalTriggeredLineFamily()),
@@ -282,11 +284,11 @@ public sealed class SecondEffectAuditTests
 
     internal static AuditCase Case(SecondEffect effect) => Cases.Single(c => c.Effect == effect);
 
-    private static IReadOnlyList<AbilityDef> ReadCitedLine(AuditCase audit)
+    internal static IReadOnlyList<AbilityDef> ReadCitedLine(AuditCase audit)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(audit.Card)!;
         var line = CardRecords.All[card.Name].Lines.Single(l => l.ProvedBy.Contains(audit.Citation));
-        if (audit.Reader is not { } family) return []; // The named Tron route uses TronLandHelper.
+        var family = Assert.IsAssignableFrom<WholeLineFamily>(audit.Reader);
 
         var printed = PrintedLines.Of(card).Single(l => l.Number == line.Line);
         var reading = family.Read(card, printed);

@@ -898,8 +898,6 @@ Majik.Core/Cards/PaymentCharacteristicRead.cs	Majik.Core.Api.Tests	class	DeckCar
 Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	Conditional legacy grants retain their live keywords
 Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	class	ClassLevelUpInAGameTests	-	The stable Class condition still follows the live level
 Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	Class level and counters still determine which permanents have ward
-Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Tests	class	CardData.UrzaTronTests	-	All three output reads follow the other Tron subtypes
-Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	Live casts use the assembled and unassembled Tron outputs
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Fixed tap grants keep compact witnesses subject to exact projected legality
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Decide stable grants together beside land reads and filter costs

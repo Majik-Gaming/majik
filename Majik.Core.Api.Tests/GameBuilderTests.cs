@@ -88,13 +88,13 @@ public class GameBuilderTests
     public void ProcessWideSwitches_AreReadOnceWhenTheGameIsBuilt()
     {
         GameFacade facade;
-        using (LandsBuiltByDefinition.BuildFromTextFor("Urza's Tower"))
+        using (LandsBuiltByDefinition.BuildFromTextFor("Options fixture land"))
         {
             facade = GameFacade.Create("Alice", "Bob", Wastes(1), Wastes(1), cardRepo: Repo,
                 routeThroughNamedFactories: false);
         }
 
-        facade.Game.Options.LandsBuiltFromText.Should().BeEquivalentTo("Urza's Tower");
+        facade.Game.Options.LandsBuiltFromText.Should().BeEquivalentTo("Options fixture land");
         facade.Game.Options.RouteThroughNamedFactories.Should().BeFalse();
     }
 
@@ -106,7 +106,7 @@ public class GameBuilderTests
     {
         var watcher = new Watcher();
         GameFacade facade;
-        using (LandsBuiltByDefinition.BuildFromTextFor("Urza's Tower"))
+        using (LandsBuiltByDefinition.BuildFromTextFor("Options fixture land"))
         {
             facade = GameFacade.Create(Setup(new GameOptions
             {
@@ -124,7 +124,7 @@ public class GameBuilderTests
         {
             options.RouteThroughNamedFactories.Should().BeFalse();
             options.Observers.Should().BeEmpty();
-            options.LandsBuiltFromText.Should().BeEquivalentTo("Urza's Tower")
+            options.LandsBuiltFromText.Should().BeEquivalentTo("Options fixture land")
                 .And.NotBeSameAs(facade.Game.Options.LandsBuiltFromText);
         }
         watcher.Seen.Should().HaveCount(seenByTheLiveGame);

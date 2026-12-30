@@ -12,16 +12,10 @@ internal sealed class AuditSecondEffects : ISecondEffectGames
 {
     public IEnumerable<SecondEffectGame> Games =>
     [
-        Game(SecondEffect.CopyOfManaOperand,
-            new(SecondEffectReads.Tron, "operand/mana condition", "copy", ReadTime.Mana), SecondEffectReads.Tron,
-            SecondEffectReads.Tron, typeof(BattlefieldCurrentTypesInAGameTests),
-            nameof(BattlefieldCurrentTypesInAGameTests.TronCountsACopyOfTheMissingLand),
-            [SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower, 2]),
-        Game(SecondEffect.NewSubtypeOfManaOperand,
-            new(SecondEffectReads.Tron, "operand/mana condition", "Subtypes", ReadTime.Mana), SecondEffectReads.Tron,
-            SecondEffectReads.Tron, typeof(BattlefieldCurrentTypesInAGameTests),
-            nameof(BattlefieldCurrentTypesInAGameTests.TronDoesNotCountALandMadeIntoAnIsland),
-            [SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower]),
+        UrzaGame(SecondEffect.CopyOfManaOperand, "copy"),
+        UrzaGame(SecondEffect.CopyOfManaOperand, "Controller"),
+        UrzaGame(SecondEffect.NewSubtypeOfManaOperand, "Subtypes"),
+        UrzaGame(SecondEffect.CopyOfManaOperand, "Types"),
         Game(SecondEffect.AlternatePriceUnderPlayPermission,
             new("modal-triggered", "operand/unpriced play permission", "alternative price", ReadTime.Offer),
             "ability[0].Effect.Modes[0].Effect",
@@ -33,6 +27,19 @@ internal sealed class AuditSecondEffects : ISecondEffectGames
             new AbilityDef.Keyword(UndyingFactory.Keyword), typeof(SecondEffectAuditTests),
             nameof(SecondEffectAuditTests.UndyingReadsTheCountersBeforeTheyCancel), []),
     ];
+
+    private static SecondEffectGame UrzaGame(SecondEffect effect, string characteristic)
+    {
+        var audit = SecondEffectAuditTests.Case(effect);
+        var frame = (TapManaDef)SecondEffectAuditTests.ReadCitedLine(audit).Single();
+        var copy = effect == SecondEffect.CopyOfManaOperand;
+        return Game(effect, new(ConditionalLandManaFamily.FamilyName, "operand/mana condition", characteristic, ReadTime.Mana),
+            "ability[0].Alternate", frame.Alternate!, typeof(BattlefieldCurrentTypesInAGameTests),
+            copy ? nameof(BattlefieldCurrentTypesInAGameTests.TronCountsACopyOfTheMissingLand)
+                : nameof(BattlefieldCurrentTypesInAGameTests.TronDoesNotCountALandMadeIntoAnIsland),
+            copy ? [SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower, 2]
+                : [SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower]);
+    }
 
     // The card, citation and helpers are those the audit's game bodies arrange.
     private static SecondEffectGame Game(SecondEffect effect, ReadKey key, string slot, object node, Type type, string method, object[] row)

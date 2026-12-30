@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="BleachboneVergeFactory"/>.
+/// Unit tests for Bleachbone Verge.
 ///
 /// Bleachbone Verge — WB Verge cycle. Counterpart to Gloomlake Verge (UB),
 /// Wastewood Verge (GB), Sunsplit Verge (RW), Gleamfield Verge (GW),
@@ -46,7 +46,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_IsLand()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
     }
@@ -54,7 +54,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_NameIsCorrect()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Name.Should().Be("Bleachbone Verge");
     }
@@ -62,7 +62,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_IsNotLegendary()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -70,7 +70,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_OwnerAndControllerAreSet()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -83,7 +83,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_HasExactlyTwoManaAbilities()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
             "one for {B} and one for {W}");
@@ -92,7 +92,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_HasBlackManaAbility()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Black == 1 && m.ManaGenerated.White == 0,
@@ -102,7 +102,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_HasWhiteManaAbility()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.White == 1 && m.ManaGenerated.Black == 0,
@@ -112,7 +112,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_BlackManaAbility_ProducesOnlyBlack()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var black = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Black == 1);
 
         black.ManaGenerated.Generic.Should().Be(0);
@@ -125,7 +125,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_WhiteManaAbility_ProducesOnlyWhite()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var white = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.White == 1);
 
         white.ManaGenerated.Generic.Should().Be(0);
@@ -138,7 +138,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_HasNoTriggeredAbilities()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Bleachbone Verge has no triggered abilities");
@@ -147,7 +147,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_HasNoNonManaActivatedAbilities()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Bleachbone Verge has no non-mana activated abilities");
@@ -160,7 +160,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_BlackAbility_CanActivate_WhenUntapped_NoPlainsOrSwamp()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         // No Plains or Swamp on battlefield — {B} is still legal.
         var black = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Black == 1);
 
@@ -171,7 +171,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_BlackAbility_CanActivate_WhenUntapped_WithSwamp()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
         swamp.SetController(_alice);
@@ -189,7 +189,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_WhiteAbility_CannotActivate_WhenNoPlainsOrSwamp()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         // Controller controls no Plains or Swamp — {W} is blocked.
         var white = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.White == 1);
 
@@ -200,7 +200,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_WhiteAbility_CanActivate_WhenControllerHasPlains()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var plains = new Land("Plains", subtypes: new[] { CardSubtype.Plains });
         plains.SetOwner(_alice);
         plains.SetController(_alice);
@@ -215,7 +215,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_WhiteAbility_CanActivate_WhenControllerHasSwamp()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
         swamp.SetController(_alice);
@@ -230,7 +230,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_WhiteAbility_CannotActivate_WhenForestOnBattlefield_NotPlainsOrSwamp()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
         forest.SetController(_alice);
@@ -249,7 +249,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_AfterActivatingBlackAbility_WhiteAbilityCannotActivate()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         // Put a Swamp on the battlefield so {W} would otherwise be legal.
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
@@ -270,7 +270,7 @@ public class BleachboneVergeTests
     [Fact]
     public void BleachboneVerge_AfterActivatingWhiteAbility_BlackAbilityCannotActivate()
     {
-        var land = BleachboneVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Bleachbone Verge", _alice);
         var plains = new Land("Plains", subtypes: new[] { CardSubtype.Plains });
         plains.SetOwner(_alice);
         plains.SetController(_alice);

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Bleachbone Verge	hash	4257718bb29ca34e	
-Bleachbone Verge	0	-	(no mana cost) Land
+Bleachbone Verge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Bleachbone Verge	1	family:tap-for-mana(B)	{T}: Add {B}.
-Bleachbone Verge	2	-	{T}: Add {W}. Activate only if you control a Plains or a Swamp.
+Bleachbone Verge	2	family:conditional-land-mana(W;you control a Plains or a Swamp)	{T}: Add {W}. Activate only if you control a Plains or a Swamp.

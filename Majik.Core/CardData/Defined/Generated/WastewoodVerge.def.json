@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WastewoodVerge", "name": "Wastewood Verge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}"],
+        "activationCondition": {"$type": "YouControl",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Swamp"},
+            {"$type": "HasCardSubtype", "subtype": "Forest"}
+          ]},
+          "articleEach": true
+        }
+      }
+    ]
+  }]}
+}

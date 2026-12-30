@@ -65,6 +65,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex LandCountLimit = new(@"^Activate only if you control (?<count>two|three|four|five) or more lands\.$");
     private const string RecentLand = "Activate only if this land entered this turn";
     private const string OrBasicLand = " or if you control a basic land.";
+    private static readonly ConditionalLandManaFamily ConditionalLandMana = new();
 
     private sealed record LineKey(string Card, string Face, int Number, string Text)
     {
@@ -82,7 +83,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
         int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false,
         bool ReadsCommanderMaximum = false, Quantity? RecentCreatureMaximum = null, bool ReadsRecentEntry = false, CostDef? Material = null,
-        bool CountsPermanents = false);
+        bool CountsPermanents = false, AlternateTapManaDef? Alternate = null);
 
     [Fact]
     [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
@@ -173,10 +174,14 @@ public sealed partial class ManaAbilityCostsGuardTests
     {
         var names = entity.Faces.Select(f => f.Name).Concat(entity.Name.Split(" // ")).Prepend(entity.Name).ToArray();
         return (printed ?? PrintedLines.Of(entity).Where(IsManaCandidate).ToArray())
-            .Select(line => ReadPrintedMode(line, names)!).ToArray();
+            .Select(line => ReadPrintedMode(line, names, ReadLandCondition(entity, line))!).ToArray();
     }
 
-    private static PrintedMode? ReadPrintedMode(PrintedLine printed, string[] names)
+    private static TapManaDef? ReadLandCondition(CardEntity card, PrintedLine line) =>
+        ConditionalLandMana.Read(card, line) is { } reading
+            && ConditionalLandMana.Define(reading) is { } definitions ? (TapManaDef)definitions[0] : null;
+
+    private static PrintedMode? ReadPrintedMode(PrintedLine printed, string[] names, TapManaDef? landMana = null)
     {
         if (!IsManaCandidate(printed)) return null;
         var parsed = Activation.Match(AbilityWord.Replace(printed.Text, ""));
@@ -291,6 +296,8 @@ public sealed partial class ManaAbilityCostsGuardTests
             controlledMinimum = ReadCount(landCount.Groups["count"].Value);
             tail = "";
         }
+        if (landMana?.ActivationCondition is ConditionDef.YouControl condition) controlled = condition.Filter;
+        if (landMana is not null) tail = "";
         // CR 502.3: the source stays tapped through its controller's next untap step.
         var holds = tail == "This land doesn't untap during your next untap step.";
         if (holds) tail = "";
@@ -300,7 +307,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
             reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents, readsCommanderMaximum,
-            recentMaximum, readsRecentEntry, material, perPermanent.Success);
+            recentMaximum, readsRecentEntry, material, perPermanent.Success, landMana?.Alternate);
     }
 
     private static CostDef? ReadMaterialPrice(string part)
@@ -445,8 +452,12 @@ public sealed partial class ManaAbilityCostsGuardTests
                 && expected == ManaCost.OfType(recent.Type, 1)
             : mode.DoubledAfterCosts is { } filter
             ? ability is ManaAbility { PostCostOutput: PostCostManaOutput doubled }
-                && ReferenceEquals(doubled.Source, ability.Source) && doubled.Filter == filter
-                && doubled.Single == expected && doubled.Double == ManaCost.Parse(expected.ToBraceString() + expected.ToBraceString())
+                && ReferenceEquals(doubled.Source, ability.Source) && doubled.First == filter && doubled.Second is null
+                && doubled.Base == expected && doubled.Instead == ManaCost.Parse(expected.ToBraceString() + expected.ToBraceString())
+            : mode.Alternate is { If: ConditionDef.YouControlBoth both } alternate
+                ? ability is ManaAbility { PostCostOutput: PostCostManaOutput output }
+                && ReferenceEquals(output.Source, ability.Source) && output.First == both.First && output.Second == both.Second
+                && output.Base == expected && output.Instead == ManaCost.Parse(alternate.Output)
             : ability is not ManaAbility { IsDynamic: true } && ability.ManaGenerated.Equals(expected);
 
     private static string? TurnLimit(IManaAbility ability) => (ability as ManaAbility)?.OnceEachTurnLine;

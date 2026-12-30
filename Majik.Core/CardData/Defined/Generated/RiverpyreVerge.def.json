@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RiverpyreVerge", "name": "Riverpyre Verge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}"],
+        "activationCondition": {"$type": "YouControl",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Island"},
+            {"$type": "HasCardSubtype", "subtype": "Mountain"}
+          ]},
+          "articleEach": true
+        }
+      }
+    ]
+  }]}
+}

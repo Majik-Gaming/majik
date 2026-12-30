@@ -11,7 +11,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="FloodfarmVergeFactory"/>.
+/// Unit tests for Floodfarm Verge.
 ///
 /// Floodfarm Verge — Duskmourn: House of Horror, WU Verge cycle.
 ///
@@ -23,8 +23,8 @@ namespace Majik.Core.Tests.CardData;
 /// CR 605.4 — "Activate only if …" is an activation restriction checked
 /// before activation is legal; it is NOT a cost and does NOT use the stack.
 ///
-/// Mirrors the sibling cycle tests <see cref="GloomlakeVergeFactory"/> (UB)
-/// and <see cref="BleachboneVergeFactory"/> (WB): the conditional {U} ability
+/// Mirrors the sibling cycle tests Gloomlake Verge (UB)
+/// and Bleachbone Verge (WB): the conditional {U} ability
 /// is gated by a <c>canActivateCheck</c> predicate, because
 /// <c>ManaAbilityDefinition</c> JSON carries only the produced mana and cannot
 /// express the subtype restriction.

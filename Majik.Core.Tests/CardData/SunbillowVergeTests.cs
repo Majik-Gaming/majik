@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="SunbillowVergeFactory"/>.
+/// Unit tests for Sunbillow Verge.
 ///
 /// Sunbillow Verge — Tarkir: Dragonstorm, RW Verge cycle (counterpart to
 /// Gloomlake Verge UB, Wastewood Verge GB, Floodfarm Verge UR, etc.).
@@ -45,7 +45,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_IsLand()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
     }
@@ -53,7 +53,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_NameIsCorrect()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Name.Should().Be("Sunbillow Verge");
     }
@@ -61,7 +61,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_IsNotLegendary()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -69,7 +69,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_OwnerAndControllerAreSet()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -82,7 +82,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_HasExactlyTwoManaAbilities()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
             "one for {W} and one for {R}");
@@ -91,7 +91,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_HasWhiteManaAbility()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.White == 1 && m.ManaGenerated.Red == 0,
@@ -101,7 +101,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_HasRedManaAbility()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Red == 1 && m.ManaGenerated.White == 0,
@@ -111,7 +111,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_WhiteManaAbility_ProducesOnlyWhite()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var white = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.White == 1);
 
         white.ManaGenerated.Generic.Should().Be(0);
@@ -124,7 +124,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_RedManaAbility_ProducesOnlyRed()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var red = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Red == 1);
 
         red.ManaGenerated.Generic.Should().Be(0);
@@ -137,7 +137,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_HasNoTriggeredAbilities()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Sunbillow Verge has no triggered abilities");
@@ -146,7 +146,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_HasNoNonManaActivatedAbilities()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Sunbillow Verge has no non-mana activated abilities");
@@ -159,7 +159,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_WhiteAbility_CanActivate_WhenUntapped_NoMountainOrPlains()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         // No Mountain or Plains on battlefield — {W} is still legal.
         var white = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.White == 1);
 
@@ -170,7 +170,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_WhiteAbility_CanActivate_WhenUntapped_WithMountain()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
         mountain.SetController(_alice);
@@ -188,7 +188,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_RedAbility_CannotActivate_WhenNoMountainOrPlains()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         // Controller controls no Mountain or Plains — {R} is blocked.
         var red = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Red == 1);
 
@@ -199,7 +199,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_RedAbility_CanActivate_WhenControllerHasMountain()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
         mountain.SetController(_alice);
@@ -214,7 +214,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_RedAbility_CanActivate_WhenControllerHasPlains()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var plains = new Land("Plains", subtypes: new[] { CardSubtype.Plains });
         plains.SetOwner(_alice);
         plains.SetController(_alice);
@@ -229,7 +229,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_RedAbility_CannotActivate_WhenForestOnBattlefield_NotMountainOrPlains()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
         forest.SetController(_alice);
@@ -248,7 +248,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_AfterActivatingWhiteAbility_RedAbilityCannotActivate()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         // Put a Mountain on the battlefield so {R} would otherwise be legal.
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
@@ -269,7 +269,7 @@ public class SunbillowVergeTests
     [Fact]
     public void SunbillowVerge_AfterActivatingRedAbility_WhiteAbilityCannotActivate()
     {
-        var land = SunbillowVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Sunbillow Verge", _alice);
         var plains = new Land("Plains", subtypes: new[] { CardSubtype.Plains });
         plains.SetOwner(_alice);
         plains.SetController(_alice);

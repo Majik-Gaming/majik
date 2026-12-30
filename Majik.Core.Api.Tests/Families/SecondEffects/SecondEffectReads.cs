@@ -28,7 +28,6 @@ internal sealed record ReadSlot(LineSlot Line, ReadKey Key, object? Node, bool P
 
 internal static class SecondEffectReads
 {
-    internal const string Tron = nameof(TronLandHelper);
     private const string Named = "named proofs";
     private const string OffBattlefield = "CR 109.2, 400.1 (off the battlefield, with no characteristic read)";
     private const string PlayerOnly = "CR 109.2, 608.2h (a count of players, life or cards in hand)";
@@ -71,18 +70,7 @@ internal static class SecondEffectReads
         var reader = ReaderName(citation);
         if (reader == Named)
         {
-            if (citation is
-                nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.UrzasMine_MakesTwoWithBothOtherTronLands_OneOtherwise)
-                or nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.UrzasPowerPlant_MakesTwoWithBothOtherTronLands_OneOtherwise)
-                or nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.UrzasTower_MakesThreeWithBothOtherTronLands_OneOtherwise)
-                or nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySevenMana_AndTwoOfThemDoNot))
-            {
-                var mana = location with { Path = Tron };
-                // CR 605.3b: the lands are read as the mana ability immediately resolves.
-                yield return new(mana, new(Tron, "operand/mana condition", "copy", ReadTime.Mana), Tron, playable);
-                yield return new(mana, new(Tron, "operand/mana condition", "Subtypes", ReadTime.Mana), Tron, playable);
-            }
-            else yield return Unknown(location, Named, citation.Length == 0 ? "no citation" : citation, playable);
+            yield return Unknown(location, Named, citation.Length == 0 ? "no citation" : citation, playable);
             yield break;
         }
 

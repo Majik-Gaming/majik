@@ -45,7 +45,7 @@ public class UrzaTronTests
     [Fact]
     public void UrzasMine_Identity()
     {
-        var land = UrzasMineFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Urza's Mine", _alice);
 
         land.Name.Should().Be("Urza's Mine");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -61,7 +61,7 @@ public class UrzaTronTests
     [Fact]
     public void UrzasTower_Identity()
     {
-        var land = UrzasTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Urza's Tower", _alice);
 
         land.Name.Should().Be("Urza's Tower");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -75,7 +75,7 @@ public class UrzaTronTests
     [Fact]
     public void UrzasPowerPlant_Identity()
     {
-        var land = UrzasPowerPlantFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Urza's Power Plant", _alice);
 
         land.Name.Should().Be("Urza's Power Plant");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -134,7 +134,7 @@ public class UrzaTronTests
     public void TronLand_TapAlone_AddsOneColorless()
     {
         // Only an Urza's Mine on the battlefield — no Tower, no Power-Plant.
-        var mine = UrzasMineFactory.Create(_alice);
+        var mine = (Land)NamedCardFactory.Create("Urza's Mine", _alice);
         _alice.Zones.Battlefield.AddCard(mine);
         mine.SetZone(ZoneType.Battlefield);
 
@@ -151,9 +151,9 @@ public class UrzaTronTests
     public void TronLand_TapWithAllThreeControlled_AddsItsBonus()
     {
         // Assemble Tron on Alice's side.
-        var mine = UrzasMineFactory.Create(_alice);
-        var tower = UrzasTowerFactory.Create(_alice);
-        var plant = UrzasPowerPlantFactory.Create(_alice);
+        var mine = (Land)NamedCardFactory.Create("Urza's Mine", _alice);
+        var tower = (Land)NamedCardFactory.Create("Urza's Tower", _alice);
+        var plant = (Land)NamedCardFactory.Create("Urza's Power Plant", _alice);
         foreach (var land in new Permanent[] { mine, tower, plant })
         {
             _alice.Zones.Battlefield.AddCard(land);
@@ -178,8 +178,8 @@ public class UrzaTronTests
     public void TronLand_TapWithOnlyTwoControlled_AddsColorless()
     {
         // Two of three — third is missing.
-        var mine = UrzasMineFactory.Create(_alice);
-        var tower = UrzasTowerFactory.Create(_alice);
+        var mine = (Land)NamedCardFactory.Create("Urza's Mine", _alice);
+        var tower = (Land)NamedCardFactory.Create("Urza's Tower", _alice);
         foreach (var land in new Permanent[] { mine, tower })
         {
             _alice.Zones.Battlefield.AddCard(land);
@@ -197,9 +197,9 @@ public class UrzaTronTests
         // Alice has Mine + Tower. Bob has Power-Plant.
         // The conditional is "you control all three" (controller-only):
         // Bob's Power-Plant doesn't enable Alice's Tron.
-        var mine = UrzasMineFactory.Create(_alice);
-        var tower = UrzasTowerFactory.Create(_alice);
-        var oppPlant = UrzasPowerPlantFactory.Create(_bob);
+        var mine = (Land)NamedCardFactory.Create("Urza's Mine", _alice);
+        var tower = (Land)NamedCardFactory.Create("Urza's Tower", _alice);
+        var oppPlant = (Land)NamedCardFactory.Create("Urza's Power Plant", _bob);
 
         _alice.Zones.Battlefield.AddCard(mine);
         mine.SetZone(ZoneType.Battlefield);

@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Xunit;
@@ -8,7 +8,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="WastewoodVergeFactory"/>.
+/// Unit tests for Wastewood Verge.
 ///
 /// Covers:
 /// - Card identity (name, Land type, non-legendary)
@@ -27,7 +27,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_IsLand()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
     }
@@ -35,7 +35,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_NameIsCorrect()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Name.Should().Be("Wastewood Verge");
     }
@@ -43,7 +43,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_IsNotLegendary()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -51,7 +51,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_OwnerAndControllerAreSet()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -64,7 +64,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_HasExactlyTwoManaAbilities()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
             "one for {G} and one for {B}");
@@ -73,7 +73,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_HasGreenManaAbility()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Green == 1 && m.ManaGenerated.Black == 0,
@@ -83,7 +83,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_HasBlackManaAbility()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Black == 1 && m.ManaGenerated.Green == 0,
@@ -93,7 +93,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_GreenManaAbility_ProducesOnlyGreen()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
         var green = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Green == 1);
 
         green.ManaGenerated.Generic.Should().Be(0);
@@ -106,7 +106,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_BlackManaAbility_ProducesOnlyBlack()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
         var black = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Black == 1);
 
         black.ManaGenerated.Generic.Should().Be(0);
@@ -119,7 +119,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_HasNoTriggeredAbilities()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Wastewood Verge has no triggered abilities");
@@ -128,7 +128,7 @@ public class WastewoodVergeTests
     [Fact]
     public void WastewoodVerge_HasNoActivatedAbilities()
     {
-        var land = WastewoodVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Wastewood Verge", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Wastewood Verge has no non-mana activated abilities in v1");

@@ -10,7 +10,7 @@ namespace Majik.Core.CardData;
 /// binders add as the card enters. The lands listed here print a line no binder
 /// reads (Spymaster's Vault's connive, the surveil lands' activated surveil), or a
 /// mana line whose rider the mana binder drops (the pain lands' "This land
-/// deals 1 damage to you.", the Tron lands' "add {C}{C} instead", Cabal
+/// deals 1 damage to you.", Cabal
 /// Coffers' "Add {B} for each Swamp you control", #4126), so their text alone would leave it dead or
 /// partial: they are built by their factory, with the
 /// same additive overlay a non-land factory gets (types, keywords, enters
@@ -56,9 +56,6 @@ public static class LandsBuiltByDefinition
         "Sunhome, Fortress of the Legion",
         "Thespian's Stage",
         "Ugin's Labyrinth",
-        "Urza's Mine",
-        "Urza's Power Plant",
-        "Urza's Tower",
     };
 
     /// <summary>Whether <paramref name="name"/> is a land built through its definition.</summary>

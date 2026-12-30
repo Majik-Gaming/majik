@@ -12,7 +12,7 @@ namespace Majik.Core.CardData.Definitions;
 ///   bundled into the <c>Majik.Core</c> assembly under
 ///   <c>Majik.Core.CardData.Cards.&lt;slug&gt;.json</c>. The slug matches
 ///   the file name without extension; per-card factory wrappers (e.g.
-///   <c>WastewoodVergeFactory</c>) call this with a constant slug.</item>
+///   Encroaching Wastes) call this with a constant slug.</item>
 /// </list>
 ///
 /// Both routes share a single <see cref="JsonSerializerOptions"/> tuned

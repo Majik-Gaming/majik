@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="BlazemireVergeFactory"/>.
+/// Unit tests for Blazemire Verge.
 ///
 /// Blazemire Verge — Murders at Karlov Manor Commander / Verge cycle, BR.
 ///
@@ -47,7 +47,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_IsLand()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
     }
@@ -55,7 +55,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_NameIsCorrect()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Name.Should().Be("Blazemire Verge");
     }
@@ -63,7 +63,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_IsNotLegendary()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -71,7 +71,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_OwnerAndControllerAreSet()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -84,7 +84,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_HasExactlyTwoManaAbilities()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
             "one for {B} and one for {R}");
@@ -93,7 +93,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_HasBlackManaAbility()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Black == 1 && m.ManaGenerated.Red == 0,
@@ -103,7 +103,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_HasRedManaAbility()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Red == 1 && m.ManaGenerated.Black == 0,
@@ -113,7 +113,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_BlackManaAbility_ProducesOnlyBlack()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var black = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Black == 1);
 
         black.ManaGenerated.Generic.Should().Be(0);
@@ -126,7 +126,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_RedManaAbility_ProducesOnlyRed()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var red = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Red == 1);
 
         red.ManaGenerated.Generic.Should().Be(0);
@@ -139,7 +139,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_HasNoTriggeredAbilities()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Blazemire Verge has no triggered abilities");
@@ -148,7 +148,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_HasNoNonManaActivatedAbilities()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Blazemire Verge has no non-mana activated abilities");
@@ -161,7 +161,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_BlackAbility_CanActivate_WhenUntapped_NoSwampOrMountain()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         // No Swamp or Mountain on battlefield — {B} is still legal.
         var black = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Black == 1);
 
@@ -172,7 +172,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_BlackAbility_CanActivate_WhenUntapped_WithSwamp()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
         swamp.SetController(_alice);
@@ -190,7 +190,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_RedAbility_CannotActivate_WhenNoSwampOrMountain()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         // Controller controls no Swamp or Mountain — {R} is blocked.
         var red = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Red == 1);
 
@@ -201,7 +201,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_RedAbility_CanActivate_WhenControllerHasSwamp()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
         swamp.SetController(_alice);
@@ -216,7 +216,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_RedAbility_CanActivate_WhenControllerHasMountain()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
         mountain.SetController(_alice);
@@ -231,7 +231,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_RedAbility_CannotActivate_WhenForestOnBattlefield_NotSwampOrMountain()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
         forest.SetController(_alice);
@@ -250,7 +250,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_AfterActivatingBlackAbility_RedAbilityCannotActivate()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         // Put a Mountain on the battlefield so {R} would otherwise be legal.
         var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
         mountain.SetOwner(_alice);
@@ -271,7 +271,7 @@ public class BlazemireVergeTests
     [Fact]
     public void BlazemireVerge_AfterActivatingRedAbility_BlackAbilityCannotActivate()
     {
-        var land = BlazemireVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Blazemire Verge", _alice);
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
         swamp.SetController(_alice);
