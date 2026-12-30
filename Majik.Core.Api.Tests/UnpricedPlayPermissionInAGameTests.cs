@@ -1,9 +1,9 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.Families.SecondEffects;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;

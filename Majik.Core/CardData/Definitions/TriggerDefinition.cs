@@ -12,7 +12,6 @@ namespace Majik.Core.CardData.Definitions;
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(EnterBattlefieldSelfTriggerDef), "etb_self")]
-[JsonDerivedType(typeof(CardLeavesYourGraveyardTriggerDef), "card_leaves_your_graveyard")]
 [JsonDerivedType(typeof(WheneverYouGainLifeTriggerDef), "whenever_you_gain_life")]
 [JsonDerivedType(typeof(WheneverYouCastSpellTriggerDef), "whenever_you_cast_spell")]
 [JsonDerivedType(typeof(CastSelfTriggerDef), "cast_self")]
@@ -62,28 +61,11 @@ public abstract class TriggerDefinition
 public sealed class EnterBattlefieldSelfTriggerDef : TriggerDefinition { }
 
 /// <summary>
-/// "Whenever a card with one of the given types leaves your graveyard" —
-/// the lifegain shape used by Dredger's Insight. Filter is matched against
-/// any of <see cref="CardTypes"/> (logical OR — strings parsed as
-/// <see cref="Majik.Core.Cards.Types.CardType"/>).
-///
-/// Wired via <see cref="Majik.Core.Abilities.EventTriggerCondition{TEvent}"/>
-/// over <see cref="Majik.Core.Events.CardMovedEvent"/> with the predicate
-/// "FromZone == Graveyard &amp;&amp; Card.Owner == controller &amp;&amp;
-/// (Card.HasType(t1) || …)".
-/// </summary>
-public sealed class CardLeavesYourGraveyardTriggerDef : TriggerDefinition
-{
-    public List<string> CardTypes { get; set; } = new();
-}
-
-/// <summary>
 /// "Whenever you gain life, …" (CR 119.3). Fires on
 /// <see cref="Majik.Core.Events.LifeChangedEvent"/> for the trigger's
 /// controller where the life total strictly increased — the Ajani's
 /// Pridemate / Heliod, Sun-Crowned / lifegain-payoff family. Controller is
-/// resolved live (<c>card.Controller</c>) at fire time, mirroring
-/// <see cref="CardLeavesYourGraveyardTriggerDef"/>, so a control change moves
+/// resolved live (<c>card.Controller</c>) at fire time, so a control change moves
 /// the trigger with the permanent (CR 109.5). No extra fields.
 /// </summary>
 public sealed class WheneverYouGainLifeTriggerDef : TriggerDefinition { }
