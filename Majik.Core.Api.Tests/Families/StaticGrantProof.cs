@@ -210,8 +210,20 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
         yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
         if (!attached) yield return With(3, terms[3] == Counters ? Draws : Counters);
-        // The same trigger with another effect. The one quoted activation read has no other wording.
-        else if (!activated) yield return With(3, terms[3][..(terms[3].IndexOf(", ", StringComparison.Ordinal) + 2)]
-            + (terms[3].Contains("draw a card", StringComparison.Ordinal) ? "put a +1/+1 counter on it." : "draw a card."));
+        else if (activated)
+        {
+            // CR 602.2b, 603.7, 701.13a. Vary the cost, action and timing independently.
+            yield return With(3, terms[3].Replace("{T}", "{0}", StringComparison.Ordinal));
+            yield return With(3, terms[3].Replace("Exile that token", "Sacrifice that token", StringComparison.Ordinal));
+            yield return With(3, terms[3].Replace("the next end step", "your next end step", StringComparison.Ordinal));
+        }
+        else
+        {
+            yield return With(3, terms[3][..(terms[3].IndexOf(", ", StringComparison.Ordinal) + 2)]
+                + (terms[3].Contains("draw a card", StringComparison.Ordinal) ? "put a +1/+1 counter on it." : "draw a card."));
+            const string hit = "deals combat damage to a creature";
+            if (terms[3].Contains(hit, StringComparison.Ordinal))
+                yield return With(3, terms[3].Replace(hit, "blocks a creature", StringComparison.Ordinal));
+        }
     }
 }

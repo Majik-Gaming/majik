@@ -23,7 +23,7 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             if (context.Resolution.TriggeringObject is { Card: Permanent entered } named)
-                BecomeCopy.CopyUntilEndOfTurn(context, entered, named.Object, Except);
+                BecomeCopy.CopyPermanent(context, entered, named.Object, Except);
             return ValueTask.CompletedTask;
         }
     }
