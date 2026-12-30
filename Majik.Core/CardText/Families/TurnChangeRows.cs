@@ -101,7 +101,12 @@ internal static class TurnChangeRows
         if (Of(effect) is not { } change) return null;
         var who = change.Who.AskedAbout(targets);
         if (who is null) return null;
-        var pt = change.Power == 0 && change.Toughness == 0 ? null : $"{change.Power:+0;-0;+0}/{change.Toughness:+0;-0;+0}";
+        var pt = change.Power == 0 && change.Toughness == 0 ? null
+            : effect is EffectDef.WhereX bound && ObjectAmountWords.Print(bound.Amount) is { } amount
+                ? $"{Axis(change.Power)}/{Axis(change.Toughness)}, where X is {amount}"
+                : $"{change.Power:+0;-0;+0}/{change.Toughness:+0;-0;+0}";
+
+        static string Axis(int sign) => sign > 0 ? "+X" : sign < 0 ? "-X" : "+0";
         var keywords = change.Keywords.Length == 0 ? null : string.Join(" and ", change.Keywords).ToLowerInvariant();
         return $"give {who} " + string.Join(" and ", new[] { pt, keywords }.Where(part => part is not null));
     }

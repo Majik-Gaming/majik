@@ -1,0 +1,4 @@
+card	line	proved by	text
+Great Defender	hash	4af5fd27446cf90d	
+Great Defender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Great Defender	1	family:spell-instruction(turn-change;target creature gets +0/+X until end of turn%2C where X is its mana value)	Target creature gets +0/+X until end of turn, where X is its mana value.

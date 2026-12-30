@@ -18,6 +18,8 @@ internal sealed class WatchedEntryRow : TriggerEventRow
             ? TriggerOffer.Object | (!entry.OrSelf && NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None)
                 | (CreatureOnly(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")
                     ? TriggerOffer.BattlefieldCreature : TriggerOffer.None)
+                | (NamesCreature(entry.What) && (!entry.OrSelf || entry.PrintedReference == "this creature")
+                    ? TriggerOffer.DamageDealer : TriggerOffer.None)
             : TriggerOffer.None)
         // "One or more nontoken" sees no token either.
         | (trigger is TriggerDef.ObjectEnters seen && NoToken(seen.What) ? TriggerOffer.NewToken : TriggerOffer.None)
@@ -43,6 +45,15 @@ internal sealed class WatchedEntryRow : TriggerEventRow
     {
         ObjectFilter.HasCardType { Type: CardType.Creature } => true,
         ObjectFilter.And both => CreatureOnly(both.A) || CreatureOnly(both.B),
+        _ => false,
+    };
+
+    private static bool NamesCreature(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
+        ObjectFilter.HasCardSubtype subtype => SubtypeClasses.PermanentType(subtype.Subtype) == CardType.Creature,
+        ObjectFilter.And both => NamesCreature(both.A) || NamesCreature(both.B),
+        ObjectFilter.Or either => NamesCreature(either.A) && NamesCreature(either.B),
         _ => false,
     };
 

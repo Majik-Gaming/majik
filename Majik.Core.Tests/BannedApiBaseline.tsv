@@ -2461,10 +2461,6 @@ new EventBus	CardData/Factories/PatchworkAutomatonFactoryTests.cs	4
 new Player	CardData/Factories/PatchworkAutomatonFactoryTests.cs	2
 new Stack	CardData/Factories/PatchworkAutomatonFactoryTests.cs	4
 new TriggerManager	CardData/Factories/PatchworkAutomatonFactoryTests.cs	4
-Card.Zone.set	CardData/Factories/PatchworkBannerFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PatchworkBannerFactoryTests.cs	3
-new ContinuousEffectsService	CardData/Factories/PatchworkBannerFactoryTests.cs	1
-new Player	CardData/Factories/PatchworkBannerFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PatientNaturalistFactoryTests.cs	1
 new Player	CardData/Factories/PatientNaturalistFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PawpatchFormationTests.cs	3
@@ -3327,8 +3323,6 @@ new Player	CardData/Factories/SpikefieldHazardCombinedNameFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpikefieldHazardFactoryTests.cs	4
 new Player	CardData/Factories/SpikefieldHazardFactoryTests.cs	16
 new ReplacementBus	CardData/Factories/SpikefieldHazardFactoryTests.cs	3
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpikeshotGoblinFactoryTests.cs	6
-new Player	CardData/Factories/SpikeshotGoblinFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpineseekerCentipedeFactoryTests.cs	4
 new ContinuousEffectsService	CardData/Factories/SpineseekerCentipedeFactoryTests.cs	3
 new EventBus	CardData/Factories/SpineseekerCentipedeFactoryTests.cs	3
@@ -3674,10 +3668,6 @@ new TriggerManager	CardData/Factories/TheOzolithFactoryTests.cs	6
 new Player	CardData/Factories/TheRestorationOfEiganjoArchitectOfRestorationFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TheWanderingEmperorFactoryTests.cs	4
 new Player	CardData/Factories/TheWanderingEmperorFactoryTests.cs	2
-Card.Zone.set	CardData/Factories/TheWanderingRescuerFactoryTests.cs	7
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TheWanderingRescuerFactoryTests.cs	1
-new ContinuousEffectsService	CardData/Factories/TheWanderingRescuerFactoryTests.cs	4
-new Player	CardData/Factories/TheWanderingRescuerFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThermoAlchemistFactoryTests.cs	5
 new EventBus	CardData/Factories/ThermoAlchemistFactoryTests.cs	5
 new Player	CardData/Factories/ThermoAlchemistFactoryTests.cs	2
@@ -4084,12 +4074,6 @@ new EventBus	CardData/Factories/WildgrowthWalkerFactoryTests.cs	1
 new Player	CardData/Factories/WildgrowthWalkerFactoryTests.cs	2
 new Stack	CardData/Factories/WildgrowthWalkerFactoryTests.cs	1
 new TriggerManager	CardData/Factories/WildgrowthWalkerFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WildwoodMentorFactoryTests.cs	2
-new ContinuousEffectsService	CardData/Factories/WildwoodMentorFactoryTests.cs	3
-new EventBus	CardData/Factories/WildwoodMentorFactoryTests.cs	1
-new Stack	CardData/Factories/WildwoodMentorFactoryTests.cs	1
-new TriggerManager	CardData/Factories/WildwoodMentorFactoryTests.cs	1
-new ZoneService	CardData/Factories/WildwoodMentorFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WirewoodSymbioteFactoryTests.cs	8
 new Player	CardData/Factories/WirewoodSymbioteFactoryTests.cs	1
 new Player	CardData/Factories/WishFactoryTests.cs	2

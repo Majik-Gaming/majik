@@ -159,7 +159,9 @@ internal static class ConstructedLines
         // X is announced only for an instruction that reads it: a group of "mana value X or less" (CR 107.3a).
         var readsX = expected.Effect.ReadsAnnouncedX;
         if (installed.HasVariableX != readsX || installed.Modes.Count != 0) return "the spell has modes, or an X its instruction does not read";
-        return installed.TargetRequests.SequenceEqual(expected.Targets.Select(spec => TargetRequest.For(spec, expected.Effect.Intent)))
+        return installed.TargetRequests.SequenceEqual(expected.Targets.Select(spec =>
+            expected.Effect is EffectDef.DealDamage { Dealer: Affected.Target, Amount: QuantityDef.TargetPower }
+                ? TargetRequest.For(spec, expected.Effect) : TargetRequest.For(spec, expected.Effect.Intent)))
             ? null : "installed spell target requests differ from the printed instruction";
     }
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brawn	hash	6194ac0a4a3cc28b	
+Brawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Incarnation 3/3
+Brawn	1	family:combat-keyword(trample)	Trample
+Brawn	2	family:graveyard-creature-keyword-grant(forest-trample)	As long as this card is in your graveyard and you control a Forest, creatures you control have trample.

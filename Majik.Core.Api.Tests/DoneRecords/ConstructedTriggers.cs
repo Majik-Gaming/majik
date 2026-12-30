@@ -51,34 +51,18 @@ internal sealed class TriggerFindings
 internal static class ConstructedTriggers
 {
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
-    private static readonly HashSet<string> OtherTriggeredKeywords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        CascadeHelper.Keyword,
-        Demonstrate.Keyword,
-        EvokeFactory.Keyword,
-        EquipmentEntry.LivingWeapon,
-        StormHelper.Keyword,
-    };
+    private static readonly IReadOnlySet<string> OtherTriggeredKeywords =
+        GuardExpectations.Membership("constructed.trigger", StringComparer.OrdinalIgnoreCase);
 
     private static bool IsTriggering(string keyword) => KeywordTriggers.Has(keyword) || OtherTriggeredKeywords.Contains(keyword);
 
     /// <summary>The keywords whose behaviour a later item compares. One not listed here fails.</summary>
-    private static readonly Dictionary<string, string> LaterKeywords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Channel"] = "#6319", ["Cycling"] = "#6319", ["Embalm"] = "#6319", ["Eternalize"] = "#6319",
-        ["Scavenge"] = "#6319", ["Transmute"] = "#6319", ["Unearth"] = "#6319",
-        ["Convoke"] = "#6320", ["Affinity"] = "#6320", ["Delve"] = "#6320", ["Improvise"] = "#6320",
-        ["Assist"] = "#6320",
-        ["Flashback"] = "#6320",
-        ["Enchant"] = "#6321", ["Protection"] = "#6321", ["Bloodthirst"] = "#6321",
-        ["Madness"] = "#6321",
-    };
+    private static readonly IReadOnlyDictionary<string, string> LaterKeywords =
+        GuardExpectations.Reasons("constructed.later", comparer: StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Keywords that activate from the battlefield (CR 602): their unmarked registrations stay theirs.</summary>
-    private static readonly HashSet<string> BattlefieldActivations = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Crew", "Fortify", "Level up", "Outlast", "Reconfigure", "Saddle", "Station",
-    };
+    private static readonly IReadOnlySet<string> BattlefieldActivations =
+        GuardExpectations.Membership("constructed.activation", StringComparer.OrdinalIgnoreCase);
 
     private static readonly Regex Number = new(@"\s(\d+)$", RegexOptions.CultureInvariant);
 
@@ -443,7 +427,9 @@ internal static class ConstructedTriggers
                         else Report($"the printed {name} price is missing");
                     }
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
-                    else Report($"the keyword {name} has no comparison. Add its installation check in " +
+                    else Report($"the keyword {name} has no comparison. When an existing comparison applies, " +
+                        $"add its row to {GuardExpectations.Path} (e.g. constructed.trigger | Cascade | true, using tabs). " +
+                        "A new comparison belongs in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
                 }
             }

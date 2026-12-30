@@ -102,6 +102,9 @@ internal enum TriggerOffer : long
     /// <summary>The exact spell whose choice of targets fired this ability (CR 115.7, 707.10c).</summary>
     TargetingSpell = 1L << 35,
 
+    /// <summary>The individual creature that entered or left, able to deal damage even after departure (CR 608.2h).</summary>
+    DamageDealer = 1L << 36,
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,

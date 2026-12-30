@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rabble-Rouser	hash	9a631c6cc392d75b	
+Rabble-Rouser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Shaman 1/1
+Rabble-Rouser	1	family:bloodthirst(1)	Bloodthirst 1
+Rabble-Rouser	2	family:simple-activation(turn-change;{R}%2C {T}: Attacking creatures get +X/+0 until end of turn%2C where X is this creature's power.)	{R}, {T}: Attacking creatures get +X/+0 until end of turn, where X is this creature's power.

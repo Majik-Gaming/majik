@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Fireleaper	hash	a9080ec85c48123c	
+Goblin Fireleaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/1
+Goblin Fireleaper	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.
+Goblin Fireleaper	2	family:triggered(watched-event;When ~ dies^ it deals damage equal to its power to target creature an opponent controls.)	When this creature dies, it deals damage equal to its power to target creature an opponent controls.

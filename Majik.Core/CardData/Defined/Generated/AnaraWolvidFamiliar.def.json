@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AnaraWolvidFamiliar", "name": "Anara, Wolvid Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Wolf", "Beast"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "SourceMatches", "condition": "InYourTurn"},
+          {"$type": "And", "operands": ["IsCommander", "ControlledByYou"]}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Indestructible"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

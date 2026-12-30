@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SkywardSpider", "name": "Skyward Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/U}{W/U}", "types": ["Creature"], "subtypes": ["Spider", "Human", "Hero"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "IsModified"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

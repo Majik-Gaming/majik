@@ -1,0 +1,5 @@
+card	line	proved by	text
+Filth	hash	e04073b03359dc76	
+Filth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Incarnation 2/2
+Filth	1	family:landwalk(swampwalk)	Swampwalk
+Filth	2	family:graveyard-creature-keyword-grant(swamp-swampwalk)	As long as this card is in your graveyard and you control a Swamp, creatures you control have swampwalk.

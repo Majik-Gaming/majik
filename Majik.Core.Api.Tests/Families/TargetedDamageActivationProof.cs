@@ -33,7 +33,8 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
     {
         var (game, you) = (scene.Game, scene.You);
         var original = (LineReading)scene.Facts[Original]!;
-        var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 2)
+        // The source's power must differ from the mana value of the sacrificed artifact (Mind Stone).
+        var builder = CardDefinition.Creature(Host(original).Name, "{1}", 4, 5)
             .WithType(CardType.Artifact).WithType(CardType.Enchantment).WithType(CardType.Land);
         if (!omitLine) builder.WithAbility(Family.From(node)!);
         var card = builder.Build();
@@ -70,7 +71,22 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
         var deals = line.IndexOf(" deals ", StringComparison.Ordinal) + " deals ".Length;
         var to = line.IndexOf(" damage to ", StringComparison.Ordinal);
         string Amount(string amount) => line[..deals] + amount + line[to..];
-        if (!printed.HasX)
+        if (printed.ObjectAmount.Length > 0)
+        {
+            yield return With(line.Replace("damage equal to " + printed.ObjectAmount, "1 damage", StringComparison.Ordinal));
+            var differentObject = printed.ObjectAmount.StartsWith("the sacrificed ", StringComparison.Ordinal)
+                ? "its power" : "the sacrificed creature's power";
+            yield return With(line.Replace(printed.ObjectAmount, differentObject, StringComparison.Ordinal));
+            var differentValue = printed.ObjectAmount switch
+            {
+                "its power" => "its toughness",
+                "its toughness" => "its power",
+                "the sacrificed artifact's mana value" => "the sacrificed artifact's power",
+                _ => "the sacrificed creature's toughness",
+            };
+            yield return With(line.Replace(printed.ObjectAmount, differentValue, StringComparison.Ordinal));
+        }
+        else if (!printed.HasX)
         {
             yield return With(Amount((printed.Amount + 1).ToString(CultureInfo.InvariantCulture)));
             yield return With(Amount((printed.Amount - 1).ToString(CultureInfo.InvariantCulture)));
@@ -81,7 +97,7 @@ public sealed class TargetedDamageActivationProof : WholeLineProof<TargetedDamag
         var restriction = line.IndexOf(" Activate only ", StringComparison.Ordinal);
         yield return With(restriction < 0 ? line + " Activate only as a sorcery." : line[..restriction]);
         var other = printed.Words == "any target" ? "target creature" : "any target";
-        yield return With(line.Replace(" damage to " + printed.Words, " damage to " + other, StringComparison.Ordinal),
+        yield return With(line.Replace(" to " + printed.Words, " to " + other, StringComparison.Ordinal),
             other == "any target" ? TargetedDamageActivationFamily.AnyTargetPartition
                 : TargetedDamageActivationFamily.PermanentPartition);
     }

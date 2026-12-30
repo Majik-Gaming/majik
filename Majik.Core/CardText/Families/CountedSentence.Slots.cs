@@ -40,7 +40,7 @@ internal static partial class CountedSentence
 
     // When the amount follows the unit itself, the recipient follows the count. The noun cannot also say " to ".
     internal static (string Body, QuantityDef Amount, Placement Position)? ReadEqualTo(Phrase phrase, IGrammar grammar,
-        string unit)
+        string unit, bool readsObjectAmount = false)
     {
         var text = phrase.Text;
         var at = text.IndexOf(EqualTo, StringComparison.Ordinal);
@@ -50,14 +50,15 @@ internal static partial class CountedSentence
         var end = beforeRecipient ? text.IndexOf(Recipient, start, StringComparison.Ordinal) : text.Length;
         if (end <= start) return null;
         var noun = text[start..end];
-        return noun.Contains(Recipient, StringComparison.Ordinal) || Amount(phrase, grammar, noun) is not { } amount ? null
+        var value = readsObjectAmount ? ObjectAmountWords.Read(noun, phrase.Card) : null;
+        return noun.Contains(Recipient, StringComparison.Ordinal) || (value ?? Amount(phrase, grammar, noun)) is not { } amount ? null
             : (text.Remove(at, end - at), amount, beforeRecipient ? Placement.EqualToBeforeRecipient : Placement.EqualToAfterInstruction);
     }
 
     internal static string Insert(string body, QuantityDef amount, Placement position, IRenderer renderer,
         string? duration = null, string? followingVerb = null)
     {
-        var printed = renderer.Render(NodeKind.Quantity, amount);
+        var printed = ObjectAmountWords.Print(amount) ?? renderer.Render(NodeKind.Quantity, amount);
         if (position == Placement.DefinedX) return body + WhereX + printed;
         if (position == Placement.EqualToAfterInstruction) return body + EqualTo + printed;
         if (position == Placement.EqualToBeforeRecipient && followingVerb is not null

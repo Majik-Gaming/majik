@@ -16,6 +16,33 @@ public sealed class StaticClauseCostTests(ITestOutputHelper output)
     [InlineData(1)]
     [InlineData(10)]
     [InlineData(100)]
+    public void UntappedGroupBonusesKeepWarmReadsAllocationFree(int sources)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < sources; i++) game.Place(game.Alice, "Castle");
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        using var scope = game.Game.EnterScope();
+        host.GetEffectiveToughness().Should().Be(2 + 2 * sources);
+        var measured = 0;
+        AllocationMeasurement.MeasureBytes(() => measured = host.GetEffectiveToughness()).AtMost(0);
+        measured.Should().Be(2 + 2 * sources);
+        host.Tap();
+        host.GetEffectiveToughness().Should().Be(2);
+        AllocationMeasurement.MeasureBytes(() => measured = host.GetEffectiveToughness()).AtMost(0);
+        measured.Should().Be(2);
+
+        var capture = LegacyBoard.CaptureForCombat(game.Game);
+        var detached = LayerEngine.Compute(capture.Board, capture.Effects, out var work);
+        detached[host.Ref].Toughness.Should().Be(2);
+        work.TrialApplications.Should().Be(0);
+        output.WriteLine($"Sources {sources}, dependency pairs {work.Pairs}, trials {work.TrialApplications}.");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(100)]
     public void TurnConditionsKeepWarmReadsAllocationFree(int sources)
     {
         using var game = new TestGame();

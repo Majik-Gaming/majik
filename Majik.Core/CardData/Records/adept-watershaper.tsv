@@ -1,0 +1,4 @@
+card	line	proved by	text
+Adept Watershaper	hash	b38e91d2aa257c32	
+Adept Watershaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Merfolk Cleric 3/4
+Adept Watershaper	1	family:static-bonus(group-clause Other tapped creatures you control have indestructible.)	Other tapped creatures you control have indestructible.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodsworn Steward	hash	0e2a403a2d13f068	
+Bloodsworn Steward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Vampire Knight 4/4
+Bloodsworn Steward	1	family:combat-keyword(flying)	Flying
+Bloodsworn Steward	2	family:static-bonus(group-clause Commander creatures you control get +2/+2 and have haste.)	Commander creatures you control get +2/+2 and have haste.

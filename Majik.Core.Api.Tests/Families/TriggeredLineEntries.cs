@@ -114,7 +114,7 @@ internal static partial class TriggeredLineGames
                 case "legendary": legendary = true; break;
                 case "snow": snow = true; break;
                 case "nontoken": nonToken = true; break;
-                case "token": token = true; break;
+                case "token" or "tokens": token = true; break;
                 case "nonbasic": nonBasic = true; break;
                 case "with" when words[i + 1] == "power":
                     var n = int.Parse(words[i + 2], CultureInfo.InvariantCulture);
@@ -202,7 +202,7 @@ internal static partial class TriggeredLineGames
             // Let the token test the noun: its model must not stop the name condition first (CR 201.2a).
             var owner = needsUniqueTokenName ? game.Players.First(seat => seat != player) : player;
             var original = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(Definition(s, "a token's original"), owner));
-            return TokenFactory.CreateCopies(original, player, 1, game.Services.Zones)[0];
+            return TokenFactory.CreateCopies(original, player, entry.OneOrMore ? 2 : 1, game.Services.Zones)[0];
         };
 
         if (said.Length == 1)
@@ -240,6 +240,9 @@ internal static partial class TriggeredLineGames
             var fires = entry.Controller switch { "you" => yours, "opponent" => !yours, _ => true };
             foreach (var one in said)
                 yield return new Candidate("the permanent the words say", yours, fires, one.Token ? Token(one) : Card(one), one.Token);
+            if (entry.Noun is "token" or "tokens")
+                yield return new Candidate("a noncreature token", yours, fires,
+                    Token(spec with { Creature = false, Artifact = true }), Token: true);
             foreach (var (label, make) in misses) yield return new Candidate(label, yours, false, make());
         }
     }
@@ -320,8 +323,8 @@ internal static partial class TriggeredLineGames
             }
 
             var entrant = candidate.Enter(game, player);
-            // CR 614.1a: a doubled token is two entries, and the line triggers for each.
-            var firings = candidate.Token && ReferenceEquals(player, words.Doubler) ? 2 : 1;
+            // CR 603.2c, 614.1a: a token batch triggers "one or more" just once even when doubled.
+            var firings = candidate.Token && !entry.OneOrMore && ReferenceEquals(player, words.Doubler) ? 2 : 1;
             if (!candidate.Fires)
             {
                 game.Services.Triggers.PendingCount.Should().Be(0, label);
@@ -329,6 +332,8 @@ internal static partial class TriggeredLineGames
             }
 
             game.Services.Triggers.PendingCount.Should().BeGreaterThan(0, label);
+            if (entry.OneOrMore && candidate.Token)
+                game.Services.Triggers.PendingCount.Should().Be(firings, label);
             if (sourceLeaves) Leave(game, bearer);
             var moment = Look(game, words, bearer, you, targets, [], board, entrant);
             var offers = words.NothingToAsk || sourceLeaves && words.Subject == "~" && words.Counter == CounterType.PlusOnePlusOne

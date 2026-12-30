@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steely Resolve	hash	7367c7024845af84	
+Steely Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Steely Resolve	1	family:as-enters-choice(a creature type;this enchantment)	As this enchantment enters, choose a creature type.
+Steely Resolve	2	family:static-bonus(group-clause Creatures of the chosen type have shroud.)	Creatures of the chosen type have shroud.

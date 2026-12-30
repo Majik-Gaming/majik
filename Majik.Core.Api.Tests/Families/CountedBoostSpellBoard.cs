@@ -24,11 +24,17 @@ internal static class CountedBoostSpellBoard
         var aimed = words.Contains("target creature", StringComparison.OrdinalIgnoreCase);
         var axes = TurnChangeWords.Of(words.EndsWith("until end of turn", StringComparison.Ordinal)
             ? words : words + " until end of turn");
-        var chosen = foe.Zones.Battlefield.GetCards().Single(c => c.Name == "Witness");
+        var chosen = (Permanent)foe.Zones.Battlefield.GetCards().Single(c => c.Name == "Witness");
         var subjects = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Where(c => c.IsEffectivelyCreature()).ToArray();
-        var changes = casters.Select((caster, index) => (caster, count: counted.Count(game, caster)
-            + (index == 1 && counted.CountsGraveyardCards ? 1 : 0))).ToArray();
+        var paidPower = counted.Noun == "the sacrificed creature's power";
+        var changes = casters.Select((caster, index) => (caster, count: paidPower ? 0
+            : counted.Count(game, caster, target: chosen) + (index == 1 && counted.CountsGraveyardCards ? 1 : 0))).ToArray();
+        var starting = subjects.ToDictionary(creature => creature, creature =>
+            (Power: creature.GetEffectivePower(), Toughness: creature.GetEffectiveToughness(),
+                Trample: creature.HasEffectiveKeyword("Trample"), Reach: creature.HasEffectiveKeyword("Reach")));
+        if (counted.Noun == "its power" && changes.Length == 2)
+            changes[0] = (changes[0].caster, Math.Max(0, changes[0].count + axes.Power * changes[1].count));
         if (counted.CountsGraveyardCardTypes && changes is [var original, var copy])
         {
             // The copy resolves first. Its shrink can put a new card type into the original caster's graveyard.
@@ -38,16 +44,22 @@ internal static class CountedBoostSpellBoard
             changes[0] = (original.caster, CountedBoostWords.DistinctCardTypes(graveyard));
         }
 
+        var reaches = subjects.ToDictionary(creature => creature,
+            creature => changes.Where(change => Reaches(creature, change.caster)).ToArray());
+
         string Expected(Permanent creature)
         {
-            var applied = changes.Where(c => Reaches(creature, c.caster)).ToArray();
-            var amount = applied.Sum(c => c.count);
-            var power = creature.GetEffectivePower() + amount * axes.Power;
-            var toughness = creature.GetEffectiveToughness() + amount * axes.Toughness;
+            var applied = reaches[creature];
+            var amount = paidPower ? applied.Length * ObjectAmountWitness.PaidPower(game) : applied.Sum(c => c.count);
+            var before = starting[creature];
+            var power = before.Power + amount * axes.Power;
+            var toughness = before.Toughness + amount * axes.Toughness;
             return toughness <= 0 ? "gone" : Line(power, toughness,
-                creature.HasEffectiveKeyword("Trample") || applied.Length > 0 && axes.Keywords.Contains("trample"),
-                creature.HasEffectiveKeyword("Reach") || applied.Length > 0 && axes.Keywords.Contains("reach"));
+                before.Trample || applied.Length > 0 && axes.Keywords.Contains("trample"),
+                before.Reach || applied.Length > 0 && axes.Keywords.Contains("reach"));
         }
+
+        string ExpectedBoard() => string.Join(", ", subjects.Select(Expected));
 
         bool Reaches(Permanent creature, Player caster)
         {
@@ -61,8 +73,9 @@ internal static class CountedBoostSpellBoard
                     && CurrentCharacteristics.HasSubtype(creature, CardSubtype.Vampire));
         }
 
-        return new(() => string.Join(", ", subjects.Select(Seen)), string.Join(", ", subjects.Select(Expected)))
+        return new(() => string.Join(", ", subjects.Select(Seen)), paidPower ? "" : ExpectedBoard())
         {
+            ExpectedAfterPayment = paidPower ? ExpectedBoard : null,
             Chosen = aimed ? [chosen] : [],
             Named = aimed ? subjects : null,
             Then = () =>
@@ -75,7 +88,7 @@ internal static class CountedBoostSpellBoard
     }
 
     private static Permanent Put(TestGame game, Player player, string name, int toughness) =>
-        (Permanent)game.Place(player, DefinitionBuild.Build(CardDefinition.Creature(name, "", 3, toughness).Build(), player));
+        (Permanent)game.Place(player, DefinitionBuild.Build(CardDefinition.Creature(name, "{2}", 3, toughness).Build(), player));
 
     private static string Seen(Permanent creature) => creature.IsPresentOnBattlefield
         ? Line(creature.GetEffectivePower(), creature.GetEffectiveToughness(),

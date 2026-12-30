@@ -240,6 +240,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         [
             "Bloodrage Vampire", Prowler, "Blood Ogre", "Duskhunter Bat", "Gorehorn Minotaurs", "Scab-Clan Mauler",
             "Stormblood Berserker", "Vampire Outcasts", "Ghor-Clan Savage", "Carnage Wurm", "Furyborn Hellkite",
+            "Rabble-Rouser", "Skarrgan Skybreaker",
             // Their other line is a pair blocking restriction (CR 509.1b), proved by the blocking-pair family.
             "Battering Wurm", "Skarrgan Pit-Skulk",
             // Islandwalk is proved by the landwalk family (CR 702.14).
@@ -253,8 +254,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         [
             ("Bloodlord of Vaasgoth", [3]),
             ("Burning-Tree Bloodscale", [2, 3]), ("Gristleback", [2]), ("Indoraptor, the Perfect Hybrid", [3]),
-            ("Rabble-Rouser", [2]), ("Skarrgan Firebird", [3]),
-            ("Skarrgan Skybreaker", [2]), ("Twins of Discord", [1, 2]),
+            ("Skarrgan Firebird", [3]), ("Twins of Discord", [1, 2]),
         ];
 
         var repo = EmbeddedCardRepository.Shared;
