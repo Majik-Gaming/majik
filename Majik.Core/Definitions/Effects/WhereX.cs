@@ -40,12 +40,7 @@ public abstract partial record EffectDef
                         : Then.Intent
                 : Then.Intent;
 
-        internal override string? SelfWords => Then.SelfWords ?? (Amount switch
-        {
-            QuantityDef.SourcePower { PrintedReference: not "its" } source => source.PrintedReference,
-            QuantityDef.SourceToughness { PrintedReference: not "its" } source => source.PrintedReference,
-            _ => null,
-        });
+        internal override string? SelfWords => Then.SelfWords ?? Amount.ObjectAmountSelf;
 
         internal override DealDamage? CountedDamage()
         {

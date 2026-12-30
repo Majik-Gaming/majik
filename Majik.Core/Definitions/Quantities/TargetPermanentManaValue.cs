@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -8,6 +9,10 @@ public abstract partial record QuantityDef
     /// <summary>The mana value of the legal permanent target at resolution (CR 202.3e, 608.2b, 708.2a).</summary>
     internal sealed record TargetPermanentManaValue(int Slot) : QuantityDef
     {
+        internal override string PrintedObjectAmount => ObjectAmountWords.ItsManaValue;
+
+        internal override int? ForecastOnTarget(Permanent target) => target.GetEffectiveManaValue();
+
         internal override int Evaluate(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } target ? target.GetEffectiveManaValue() : 0;
 

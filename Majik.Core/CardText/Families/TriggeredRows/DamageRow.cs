@@ -57,6 +57,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
         var damage = effect.CountedDamage() ?? (EffectDef.DealDamage)effect;
         var needs = Named(damage.PrintedSource, TriggerOffer.Source) | effect.EventAmountNeeds;
         if (damage.Dealer is Affected.TriggeringPermanent) needs |= TriggerOffer.DamageDealer;
+        else if (damage.Amount is QuantityDef.TriggeringCreaturePower or QuantityDef.TriggeringCreatureToughness)
+            needs |= damage.Amount.ObjectAmountOffer;
         if (damage.PrintedSource is "he" or "she") needs |= TriggerOffer.It;
         if (damage.Recipient is Affected.TriggeringPlayer || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer)
             needs |= TriggerOffer.Player;
@@ -77,8 +79,8 @@ internal sealed partial class DamageRow : TriggerInstructionRow
     {
         Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
     } damage
-        && damage.Amount is not (QuantityDef.TargetPower or QuantityDef.SacrificedPower or QuantityDef.SacrificedManaValue or QuantityDef.TriggeringCreaturePower
-            or QuantityDef.TriggeringCreatureToughness or QuantityDef.TriggeringPermanentManaValue)
+        && damage.Amount is not (QuantityDef.TargetPower or QuantityDef.SacrificedPower or QuantityDef.SacrificedManaValue
+            or QuantityDef.TriggeringPermanentManaValue)
         && SourceDamagePhrase.IsRead(damage.Amount, sourcePower: true,
             combatDamage: damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer)
         && damage is

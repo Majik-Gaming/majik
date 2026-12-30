@@ -125,6 +125,7 @@ public sealed class CountedAmountsInAGameTests
         ["Flora Colossus"] = (3, 3),
         ["Freedom Fighter Recruit"] = (8, 2),
         ["Heedless One"] = (3, 3),                  // both Llanowar Elves and itself
+        ["Jagged-Scar Archers"] = (2, 2),           // Alice's Llanowar Elves and itself
         ["Kavu Scout"] = (3, 2),                    // Forest, Swamp, Mountain
         ["Keldon Warlord"] = (7, 7),                // all but the Wall of Omens, and itself
         ["Ironroot Warlord"] = (8, 5),              // eight creatures with itself
@@ -183,6 +184,7 @@ public sealed class CountedAmountsInAGameTests
         ["Seraph of the Masses"] = (8, 8),
         ["Wayfaring Temple"] = (8, 8),
         ["Serpent of the Endless Sea"] = (0, 0),    // no Island on the battlefield
+        ["Sharpshooter Elf"] = (8, 2),              // Alice's seven creatures and itself
         ["Snow Villiers"] = (8, 3),
         ["Soulsurge Elemental"] = (8, 1),
         ["Spellheart Chimera"] = (1, 3),

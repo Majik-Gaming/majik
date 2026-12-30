@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.Definitions;
 
@@ -10,6 +11,8 @@ public abstract partial record QuantityDef
     /// a transformed permanent (CR 202.3b), X as 0 (CR 202.3e).</summary>
     internal sealed record TriggeringPermanentManaValue : QuantityDef
     {
+        internal override TriggerOffer ObjectAmountOffer => TriggerOffer.WatchedEntryOrAttack;
+
         internal override int Evaluate(EffectContext context)
         {
             if (context.Resolution.TriggeringObject is not { } entered) return 0;

@@ -105,6 +105,35 @@ public sealed class ObjectAmountGames
         Assert.Equal(13, game.Bob.LifeTotal);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheEnteringCreatureSuppliesTheNumberWhileTheSourceDealsDamage(int seats)
+    {
+        const string head = "Whenever another creature you control enters";
+        const string words = "this creature deals damage equal to that creature's power to any target";
+        var frame = TriggerProductGame.Frame(head, words);
+        Assert.True(TriggerProductGame.Allowed(frame));
+        Assert.False(TriggerProductGame.Allowed("At the beginning of your upkeep", words));
+        Assert.False(TriggerProductGame.Allowed(head, words + " and you gain 1 life"));
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var card = CardDefinition.Creature("Entry Damage Witness", "", 1, 4).WithAbility(frame)
+            .WithKeyword("Lifelink").Build();
+        var source = game.Place(game.Alice, DefinitionBuild.Build(card, game.Alice));
+        var entrant = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var hits = game.Record<DamageDealtEvent>();
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        game.Enter(game.Alice, entrant);
+        game.Services.Effects.Register(PtEffects.BecomesPt(entrant, 5, 5));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(5, Assert.Single(hits).Amount);
+        Assert.Same(source, hits[0].SourceCard);
+        Assert.Equal(25, game.Alice.LifeTotal);
+        Assert.Equal(15, game.Bob.LifeTotal);
+    }
+
     [Fact]
     public async Task ATemporaryBonusKeepsTheValueReadOnResolution()
     {

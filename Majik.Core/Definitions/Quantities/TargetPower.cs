@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
 
@@ -10,6 +11,10 @@ public abstract partial record QuantityDef
     internal sealed record TargetPower(int Slot) : QuantityDef
     {
         internal bool SaysThatCreature { get; init; }
+
+        internal override string PrintedObjectAmount => SaysThatCreature ? ObjectAmountWords.CreaturePower : ObjectAmountWords.ItsPower;
+
+        internal override int? ForecastOnTarget(Permanent target) => target.GetEffectivePower();
 
         internal override int Evaluate(EffectContext context) =>
             context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent

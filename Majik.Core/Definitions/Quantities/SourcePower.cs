@@ -12,7 +12,13 @@ public abstract partial record QuantityDef
         internal static SourcePower Its { get; } = new("its");
 
         internal const string Possessive = ObjectAmountWords.PowerSuffix;
-        internal override string SourceCountWords => ObjectAmountWords.Print(this)!;
+        internal override string SourceCountWords => PrintedObjectAmount;
+        internal override string PrintedObjectAmount => PrintedReference == "its" ? ObjectAmountWords.ItsPower : PrintedReference + Possessive;
+        internal override string? ObjectAmountSelf => PrintedReference == "its" ? null : PrintedReference;
+        internal override TriggerOffer ObjectAmountOffer => TriggerOffer.Source;
+
+        internal override int? ForecastFromFiring(Abilities.TriggeredAbility firing) => firing.Source is Cards.Card source
+            ? Cards.ObjectViews.EntrantBodyOf(source, firing.SourceObject ?? source.Ref).Power : null;
 
         internal override int Evaluate(EffectContext context)
         {

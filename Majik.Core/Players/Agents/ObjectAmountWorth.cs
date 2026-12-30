@@ -12,12 +12,8 @@ namespace Majik.Core.Players.Agents;
 internal static class ObjectAmountWorth
 {
     internal static int? SacrificeAmount(EffectDef effect, Permanent fodder) =>
-        (effect is EffectDef.WhereX bound ? bound.Amount : (effect as EffectDef.DealDamage)?.Amount) switch
-        {
-            QuantityDef.SacrificedPower => Math.Max(0, fodder.GetEffectivePower()),
-            QuantityDef.SacrificedManaValue => fodder.GetEffectiveManaValue(),
-            _ => null,
-        };
+        (effect is EffectDef.WhereX bound ? bound.Amount : (effect as EffectDef.DealDamage)?.Amount)
+            ?.ForecastOnPayment(fodder) is { } amount ? Math.Max(0, amount) : null;
 
     internal static bool IsDamagePair(EffectDef? effect) => effect is EffectDef.DealDamage
     {
@@ -47,31 +43,13 @@ internal static class ObjectAmountWorth
 
     internal static TargetRequest ForTrigger(TriggeredAbility firing, TargetRequest request)
     {
-        if (request.Effect is not EffectDef.DealDamage { Recipient: Affected.Target, Amount: var quantity }
-            || firing.Source is not Card source) return request;
+        if (request.Effect is not EffectDef.DealDamage { Recipient: Affected.Target } damage
+            || firing.Source is not Card source || damage.Amount.ForecastFromFiring(firing) is not { } amount) return request;
 
-        var (dealer, reference) = (source, firing.SourceObject ?? source.Ref);
-        int? amount;
-        switch (quantity)
-        {
-            case QuantityDef.SourcePower:
-                amount = ObjectViews.EntrantBodyOf(source, reference).Power;
-                break;
-            case QuantityDef.SourceToughness:
-                amount = ObjectViews.EntrantBodyOf(source, reference).Toughness;
-                break;
-            case QuantityDef.TriggeringSpellManaValue:
-                amount = firing.TriggeringSpellManaValue;
-                break;
-            case QuantityDef.TriggeringCreaturePower when firing.TriggeringObject is { } creature:
-                (dealer, reference) = (creature.Card, creature.Object);
-                amount = creature.BattlefieldBody.Power;
-                break;
-            default:
-                return request;
-        }
-        return amount is { } number && DamageSourceInfo.Of(dealer, reference) is { } traits
-            ? new BotPolicies.ObjectDamageAmountTargetRequest(request, dealer, traits, number) : request;
+        var (dealer, reference) = damage.Dealer is Affected.TriggeringPermanent && firing.TriggeringObject is { } creature
+            ? (creature.Card, creature.Object) : (source, firing.SourceObject ?? source.Ref);
+        return DamageSourceInfo.Of(dealer, reference) is { } traits
+            ? new BotPolicies.ObjectDamageAmountTargetRequest(request, dealer, traits, amount) : request;
     }
 
     internal static int Damage(Player you, ICard dealer, int amount, IReadOnlyList<object> candidates, out object? aim,

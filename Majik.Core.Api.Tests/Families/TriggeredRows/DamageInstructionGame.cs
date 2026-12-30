@@ -117,6 +117,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         if (words == EachOtherOpponent) return;
         if (words.Contains("equal to its power", StringComparison.Ordinal))
             _power[game] = anotherDealer ? 1 : Math.Max(0, source.GetEffectivePower());
+        if (words.Contains("equal to that creature's power", StringComparison.Ordinal))
+            _power[game] = 1;
         if (words.Contains("equal to that spell's mana value", StringComparison.Ordinal))
             _power[game] = ValueObjects.ManaCost.Parse(CastSpells.Of(head).Match!.Cost).TotalValue;
         var (_, on) = Read(words);

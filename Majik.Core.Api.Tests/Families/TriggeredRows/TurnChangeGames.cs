@@ -182,6 +182,9 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
                 ([TurnChangeWords.Put(game, you, CardSubtype.Mouse)], [mine, klingon, warrior, theirs,
                     TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Mouse)]),
             var text when text.StartsWith("Klingons ", StringComparison.Ordinal) => ([klingon, warrior], [mine, theirs]),
+            var text when text.StartsWith("each other Hero ", StringComparison.Ordinal) =>
+                ([TurnChangeWords.Put(game, you, CardSubtype.Hero)], [mine, klingon, warrior, theirs,
+                    TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Hero)]),
             _ => ([mine, klingon, warrior], [theirs]),
         };
     }
@@ -200,7 +203,8 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         var inside = changed.Select(change.Watch).ToArray();
         var outside = left.Select(change.Watch).ToArray();
         // "Other" leaves the source out; a source that left is no permanent to look at.
-        var itself = source.Zone == ZoneType.Battlefield && words.StartsWith("other ", StringComparison.Ordinal)
+        var itself = source.Zone == ZoneType.Battlefield
+            && (words.StartsWith("other ", StringComparison.Ordinal) || words.StartsWith("each other ", StringComparison.Ordinal))
             ? change.Watch(source) : null;
         return times =>
         {

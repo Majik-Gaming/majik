@@ -10,10 +10,10 @@ internal static class ObjectAmountWords
 {
     internal const string ItsPower = "its power";
     internal const string PowerSuffix = "'s power";
-    private const string ItsToughness = "its toughness";
-    private const string ToughnessSuffix = "'s toughness";
-    private const string ItsManaValue = "its mana value";
-    private const string CreaturePower = "that creature's power";
+    internal const string ItsToughness = "its toughness";
+    internal const string ToughnessSuffix = "'s toughness";
+    internal const string ItsManaValue = "its mana value";
+    internal const string CreaturePower = "that creature's power";
     private const string CreatureToughness = "that creature's toughness";
     private const string PermanentManaValue = "that permanent's mana value";
     private const string SpellManaValue = "that spell's mana value";
@@ -58,26 +58,9 @@ internal static class ObjectAmountWords
             : suffix == PowerSuffix ? new QuantityDef.SourcePower(source) : new QuantityDef.SourceToughness(source);
     }
 
-    internal static TriggerOffer Needs(QuantityDef amount) => amount switch
-    {
-        QuantityDef.SourcePower or QuantityDef.SourceToughness => TriggerOffer.Source,
-        QuantityDef.TriggeringCreaturePower or QuantityDef.TriggeringCreatureToughness => TriggerOffer.BattlefieldCreature,
-        QuantityDef.TriggeringPermanentManaValue => TriggerOffer.WatchedEntryOrAttack,
-        _ => amount.EventAmountOffer,
-    };
-
-    internal static string? Print(QuantityDef amount, bool triggeringPossessive = false) => amount switch
-    {
-        QuantityDef.SourcePower { PrintedReference: "its" } => ItsPower,
-        QuantityDef.SourcePower source => source.PrintedReference + PowerSuffix,
-        QuantityDef.SourceToughness { PrintedReference: "its" } => ItsToughness,
-        QuantityDef.SourceToughness source => source.PrintedReference + ToughnessSuffix,
-        QuantityDef.TargetPower { SaysThatCreature: true } => CreaturePower,
-        QuantityDef.TargetPower => ItsPower,
-        QuantityDef.TargetPermanentManaValue => ItsManaValue,
-        QuantityDef.TriggeringCreaturePower when triggeringPossessive => ItsPower,
-        _ => PrintNamed(amount),
-    };
+    internal static string? Print(QuantityDef amount, bool triggeringPossessive = false) =>
+        triggeringPossessive && amount is QuantityDef.TriggeringCreaturePower ? ItsPower
+            : amount.PrintedObjectAmount ?? PrintNamed(amount);
 
     private static string? PrintNamed(QuantityDef amount)
     {

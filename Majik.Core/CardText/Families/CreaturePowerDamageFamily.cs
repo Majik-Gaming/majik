@@ -4,8 +4,8 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A single-instruction spell where a targeted creature you control deals its power in damage to a
-/// targeted creature or planeswalker you don't control. Each slot must still be legal (CR 608.2b).
+/// <summary>A spell instruction where a targeted creature you control deals its power in damage to a second target.
+/// Each slot must still be legal (CR 608.2b).
 /// The creature deals the damage using its current power, without a return hit (CR 120.7, 120.8, 208.3, 608.2h).
 /// The excess partition sends damage beyond lethal to the recipient's controller when the dealer has trample (CR 120.4a).
 /// </summary>
@@ -32,7 +32,8 @@ public sealed class CreaturePowerDamageFamily : WholeLineFamily, IAbilitySourceW
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (!text.StartsWith(PrintedDealer + SourceDamagePhrase.Deals + SourceDamagePhrase.ObjectDamage, StringComparison.Ordinal)
-            || card is null || card.Faces.Count != 0 || !LineText.IsInstantOrSorcery(card)
+            || card is null || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+            || !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
             || LineText.UnconditionalParagraph(card, text) is not { Face: null }) return null;
 
         if (text == PrintLine(Plain)) return Plain;

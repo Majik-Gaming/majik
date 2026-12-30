@@ -16,13 +16,9 @@ public static class InstructionWorth
     {
         if (effect is null || TurnChangeRows.Of(effect) is not { } change) return null;
         if (change.Amount is not { } amount) return change;
-        var forecast = amount switch
-        {
-            QuantityDef.TargetPower => target?.GetEffectivePower(),
-            QuantityDef.TargetPermanentManaValue => target?.GetEffectiveManaValue(),
-            QuantityDef.SacrificedPower when payment is not null => payment.GetEffectivePower(),
-            _ => AmountForecast.For(amount, you, spell as Card, source, sacrificesSource),
-        };
+        var forecast = (target is null ? null : amount.ForecastOnTarget(target))
+            ?? (payment is null ? null : amount.ForecastOnPayment(payment))
+            ?? AmountForecast.For(amount, you, spell as Card, source, sacrificesSource);
         if (forecast is not { } observed) return null;
         var magnitude = Math.Max(0, observed);
         return change with { Power = checked(change.Power * magnitude), Toughness = checked(change.Toughness * magnitude) };
