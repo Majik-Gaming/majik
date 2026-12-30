@@ -24,10 +24,10 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SpellDefinition.TargetRequests"/> list is empty and there is no
 ///   modal choice. The opponent set is read from
 ///   <see cref="ChosenSpellParams.AllPlayers"/> (mirroring
-///   <see cref="SheoldredsEdictFactory"/>).
+///   <c>SheoldredsEdictFactory</c>).
 /// - <b>Sacrifice half</b> — each opponent of the caster (CR 102.1) sacrifices
 ///   one creature "of their choice". This mirrors
-///   <see cref="DiabolicEdictFactory"/> / <see cref="SheoldredsEdictFactory"/>:
+///   <see cref="DiabolicEdictFactory"/> / <c>SheoldredsEdictFactory</c>:
 ///     1. Pre-filter the opponent's battlefield to creatures.
 ///     2. The affected player's agent drives the pick
 ///        (<see cref="IPlayerAgent.ChooseFromBattlefieldAsync"/>, intent
@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why a named factory
 /// The "each opponent sacrifices a creature of their choice" body is the
-/// <see cref="SheoldredsEdictFactory"/> edict shape (agent-driven pick over the
+/// <c>SheoldredsEdictFactory</c> edict shape (agent-driven pick over the
 /// "each opponent" iteration); the conditional discard rider reuses the
 /// Mind Rot agent-driven discard. No new engine mechanic is
 /// introduced — planeswalker subtype detection
@@ -106,7 +106,7 @@ public static class LilianasTriumphFactory
     /// <param name="agent">Optional agent used to drive each affected player's
     /// "of their choice" sacrifice and discard picks. When null, the pick falls
     /// back deterministically to the first matching card in zone order
-    /// (matches <see cref="SheoldredsEdictFactory"/> / Mind Rot).</param>
+    /// (matches <c>SheoldredsEdictFactory</c> / Mind Rot).</param>
     /// <param name="eventBus">Optional event bus. When supplied, each affected
     /// opponent's forced sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) so aristocrat

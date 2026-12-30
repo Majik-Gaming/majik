@@ -34,12 +34,12 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="RavenousChupacabraFactory"/>.
 /// - <b>"Each player sacrifices a creature or planeswalker of their choice"</b>
 ///   (CR 701.16). Unlike <see cref="DiabolicEdictFactory"/> /
-///   <see cref="SheoldredsEdictFactory"/> (which iterate "each opponent"),
+///   <c>SheoldredsEdictFactory</c> (which iterate "each opponent"),
 ///   Plaguecrafter affects EACH player — the controller included
 ///   (CR 109.5 / 800.4). The affected player picks the permanent "of their
 ///   choice": their agent drives the pick (intent
 ///   <see cref="BotIntent.Removal"/>), with a deterministic first-eligible
-///   fallback (mirrors <see cref="SheoldredsEdictFactory"/>). Eligible
+///   fallback (mirrors <c>SheoldredsEdictFactory</c>). Eligible
 ///   permanents = creatures OR planeswalkers that player controls. Sacrifice
 ///   bypasses Indestructible / regeneration (<see cref="Fx.Sacrifice"/>).
 /// - <b>"Each player who can't discards a card"</b> (CR 701.8). A player who

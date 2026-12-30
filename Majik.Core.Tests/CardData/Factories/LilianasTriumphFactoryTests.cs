@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// trigger). "Liliana planeswalker" = a permanent with the Liliana planeswalker
 /// subtype (CR 205.3j).
 ///
-/// Mirrors <see cref="SheoldredsEdictFactoryTests"/> (each-opponent edict /
+/// Mirrors <c>SheoldredsEdictFactoryTests</c> (each-opponent edict /
 /// agent-driven sacrifice pick) and Mind Rot's discard games
 /// (agent-driven discard-of-choice).
 /// </summary>
