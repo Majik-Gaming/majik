@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -23,20 +24,26 @@ public sealed class AttachedAnimationInAGameTests
 
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<AttachedAnimationFamily>().Cards();
 
+    /// <summary>An Aura whose "Enchant artifact" line is played by <see cref="CastOnAnArtifact"/>.</summary>
+    internal static bool Enchants(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        && PrintedLines.Of(card).Any(line => new EnchantCreatureFamily().Read(card, line) is { Parameters: "artifact" })
+        && PrintedLines.Of(card).Any(line => new AttachedAnimationFamily().Read(card, line) is not null);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+    {
+        new AttachedAnimationInAGameTests().TheEnchantedArtifactIsACreatureOfThatSizeUntilTheAuraLeaves(name);
+        return Task.CompletedTask;
+    });
+
     // CR 303.4a, 702.5a, 608.3: cast from hand, it can target an artifact of either player and nothing else, and enters
     // attached.
-    [Theory]
-    [InlineData("Ensoul Artifact", 2)]
-    [InlineData("Ensoul Artifact", 4)]
-    [InlineData("Mightstone's Animation", 2)]
-    [InlineData("Zoetic Glyph", 2)]
-    [Validates("Ensoul Artifact", 1)]
-    [Validates("Mightstone's Animation", 1)]
-    [Validates("Zoetic Glyph", 1)]
-    public async Task TheAuraCastsOnAnArtifactAndEntersAttached(string card, int seats)
+    internal static async Task CastOnAnArtifact(string card, int seats)
     {
         using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
+        NodePilot.Table.Count();
         game.SetTurn(game.Alice);
+        // An Aura that draws on entry needs a card to draw (CR 704.5b).
+        game.Place(game.Alice, "Forest", ZoneType.Library);
         var mine = (Permanent)game.Place(game.Alice, "Prophetic Prism");
         var theirs = (Permanent)game.Place(game.Bob, "Mind Stone");
         game.Place(game.Bob, "Grizzly Bears");
@@ -60,6 +67,7 @@ public sealed class AttachedAnimationInAGameTests
         var reading = FamilyRegistry.Reader<AttachedAnimationFamily>().LinesOf(card)[0].Parameters.Split(';');
         var size = (int.Parse(reading[2]), int.Parse(reading[3]));
         using var game = new TestGame();
+        NodePilot.Table.Count();
         var prism = (Permanent)game.Place(game.Alice, "Prophetic Prism");
         var aura = AttachedAuraGames.AttachedTo(game, card, prism);
 
@@ -88,6 +96,9 @@ public sealed class AttachedDepartureReturnInAGameTests
 
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<AttachedDepartureReturnFamily>().Cards();
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new AttachedDepartureReturnInAGameTests().TheCardOfTheEnchantedPermanentReturnsToItsOwnersHand(name));
+
     private static string Host(string card) =>
         FamilyRegistry.Reader<AttachedDepartureReturnFamily>().LinesOf(card)[0].Parameters switch
         {
@@ -101,6 +112,7 @@ public sealed class AttachedDepartureReturnInAGameTests
     public async Task TheCardOfTheEnchantedPermanentReturnsToItsOwnersHand(string card)
     {
         using var game = new TestGame();
+        NodePilot.Table.Count();
         var host = (Permanent)game.Place(game.Bob, Host(card));
         var aura = AttachedAuraGames.AttachedTo(game, card, host);
 

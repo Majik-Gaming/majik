@@ -130,7 +130,6 @@ Skyhunter Strike Force: line 3
 Sleep: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
-Splinter Twin: line 2
 Spreading Seas: line 3
 Spymaster's Vault: line 3
 Stormbreath Dragon: line 1
@@ -140,9 +139,6 @@ Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
 Tasigur, the Golden Fang: line 2
 Territorial Kavu: line 2
-Tezzeret's Touch: line 2
-Tezzeret's Touch: line 3
-The Mycosynth Gardens: line 3
 The Stone Brain: line 1
 Thought-Knot Seer: line 1
 Thought-Knot Seer: line 2

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Mightstone's Animation	hash	7ec1a942115da3ec	
 Mightstone's Animation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
-Mightstone's Animation	1	AttachedAnimationInAGameTests.TheAuraCastsOnAnArtifactAndEntersAttached	Enchant artifact
+Mightstone's Animation	1	family:enchant-creature(artifact)	Enchant artifact
 Mightstone's Animation	2	family:enters-draw(1)	When this Aura enters, draw a card.
 Mightstone's Animation	3	family:attached-animation(artifact;;4;4)	Enchanted artifact is a creature with base power and toughness 4/4 in addition to its other types.

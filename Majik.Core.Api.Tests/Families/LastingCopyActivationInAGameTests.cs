@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -22,6 +23,10 @@ public sealed class LastingCopyActivationInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static bool Selects(CardEntity card) => card.Name == Gardens;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(
+        _ => new LastingCopyActivationInAGameTests().ItBecomesTheArtifactAndStaysSoPastCleanup(2),
+        canPlay: name => name == Gardens);
 
     private static TestGame Table(int seats)
     {

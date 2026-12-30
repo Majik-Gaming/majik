@@ -39,6 +39,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (CreatureAuraEnchantGame.Selects(row)) return CreatureAuraEnchantGame.Play(row);
+        if (AttachedAnimationInAGameTests.Enchants(row)) return AttachedAnimationInAGameTests.CastOnAnArtifact(name, 2);
         if (AttackedPlayerRewardsInAGameTests.Selects(row)) return AttackedPlayerRewardsInAGameTests.PlayEnchantLine(name);
         if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
         if (ReanimationAuraCardGames.Reanimates(row)) return ReanimationAuraCardGames.PlayEnchantLine(name);
@@ -50,6 +51,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) => CreatureAuraEnchantGame.Selects(card)
+        || AttachedAnimationInAGameTests.Enchants(card)
         || AttackedPlayerRewardsInAGameTests.Selects(card)
         || ControllerAuraCardsInAGameTests.Selects(card)
         || ReanimationAuraCardGames.Reanimates(card)

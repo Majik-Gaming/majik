@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+static-grant	attached-activation	Baseline	passed	StaticGrantProofTests.Baseline_EveryReadingGivesTheAttachedCreatureTheActivatedAbility	-
+static-grant	attached-activation	ControlChange	passed	StaticGrantProofTests.ControlChange_EveryActivationCard	-
+static-grant	attached-activation	LastKnownInformation	passed	StaticGrantProofTests.AnActivatedAbilityOnTheStackSurvivesTheAura	-
+static-grant	attached-activation	ThreeSeats	passed	StaticGrantProofTests.ThreeSeats_EveryActivationCard	-
+static-grant	attached-activation	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+static-grant	attached-activation	Copy	passed	StaticGrantProofTests.Copy_EveryActivationCard	-

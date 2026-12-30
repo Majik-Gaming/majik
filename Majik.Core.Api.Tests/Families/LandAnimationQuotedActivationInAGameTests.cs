@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
@@ -24,6 +25,10 @@ public sealed class LandAnimationQuotedActivationInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static bool Selects(CardEntity card) => card.Name == Lavaclaw;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(
+        _ => new LandAnimationQuotedActivationInAGameTests().TheAnimatedLandHasTheQuotedAbilityUntilCleanup(2),
+        canPlay: name => name == Lavaclaw);
 
     [Theory]
     [InlineData(2)]
