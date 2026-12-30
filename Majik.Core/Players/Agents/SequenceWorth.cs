@@ -90,6 +90,16 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             ? int.MinValue : projection._worth + projection.LifeWorth();
     }
 
+    internal static int Untargeted(EffectDef.Instructions joined, GameContext game, ICard? source,
+        Func<Permanent, bool>? givesUp)
+    {
+        var projection = new SequenceWorth(game, source, null, givesUp);
+        foreach (var step in joined.Steps)
+            if (JoinedTargets.Slot(step) is null) step.ProjectSequenceWorth(ref projection);
+        return projection._failed || projection._life <= 0
+            ? int.MinValue : projection._worth + projection.LifeWorth();
+    }
+
     // CR 704.3, 704.5a: life totals are judged once, after the last step. A loss for each player that ends below the bot's
     // own total is weighed as LifeLossWorth.ForEveryone weighs it alone: at low life only an opponent's end is worth it.
     private readonly int LifeWorth()

@@ -5,7 +5,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// Two or more instructions joined in one sentence or two, done in printed order (CR 608.2c): each is a row of its own that
-/// may be joined (<see cref="TriggerInstructionRow.Joins"/>), and at most one of them takes a target. With that target
+/// may be joined (<see cref="TriggerInstructionRow.Joins"/>). Each step has its own targets. With every chosen target
 /// illegal none of them happens (CR 608.2b); with none chosen for "up to one" the others do. "You may" before them is not
 /// proved.
 /// </summary>
@@ -29,7 +29,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 && joined.Steps.Count is 2 or 3
                 && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target
                     || MayJoinIndependently(step))
-            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard
+            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard { MayReturn: true }
                 && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
 
     // CR 608.2b–d: one target declaration for the ability and a separate choice for its second step.
@@ -74,8 +74,11 @@ internal sealed class JoinedRow : TriggerInstructionRow
             : step is EffectDef.PlayersDraw { Who: Drawers.TriggeringPlayer, Count: QuantityDef.Fixed, CountedByDrawer: false }
                 or EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed, Dealer: null }
                 || ((legacyOnly ? TriggerProduct.InstructionOf(step) : JoinedInstructionSteps.Trigger.Row(step)) is { } row
-                    ? row.Joins(step) || !legacyOnly && (row.JoinedHosts & InstructionHost.Trigger) != 0 && row.MatchesJoined(step)
+                    ? JoinsRow(row, JoinedTargets.Local(step), legacyOnly)
                     : JoinsWithoutARow(step)));
+
+    private static bool JoinsRow(TriggerInstructionRow row, EffectDef local, bool legacyOnly) =>
+        row.Joins(local) || !legacyOnly && (row.JoinedHosts & InstructionHost.Trigger) != 0 && row.MatchesJoined(local);
 
     // Discard, mill and source markers have other readers for their standalone lines.
     private static bool JoinsWithoutARow(EffectDef step) =>
@@ -92,15 +95,16 @@ internal sealed class JoinedRow : TriggerInstructionRow
         if (OrderedSteps.HasPermanentRider(joined))
             return OrderedSteps.PermanentLayoutFits(joined, targets, step => MayJoinIndependently(step));
 
-        EffectDef? targeted = null;
-        foreach (var step in ((EffectDef.Instructions)effect).Steps)
+        if (targets.Count > 1 && !JoinedTargets.Independent(joined, targets)) return false;
+        var addressed = 0;
+        foreach (var step in joined.Steps)
         {
-            if (JoinedInstructionSteps.Trigger.Row(step)?.TakesJoined(step, []) ?? true) continue;
-            if (targeted is not null) return false;
-            targeted = step;
+            var local = JoinedTargets.Local(step);
+            if (JoinedInstructionSteps.Trigger.Row(step) is not { } row || row.TakesJoined(local, [])) continue;
+            if (addressed >= targets.Count || !JoinedInstructionSteps.TakesSlot(row, local, targets[addressed])) return false;
+            addressed++;
         }
-
-        return targeted is null ? targets.Count == 0 : JoinedInstructionSteps.Trigger.Row(targeted)!.TakesJoined(targeted, targets);
+        return addressed == targets.Count;
     }
 
     internal override TriggerOffer Needs(EffectDef effect)
@@ -119,7 +123,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 if (conditional.Condition.AsksTheEventObject) asks |= TriggerOffer.Player;
                 if (conditional.Condition is ConditionDef.SelfCounterThreshold) asks |= TriggerOffer.SourcePermanent | TriggerOffer.It;
             }
-            asks |= JoinedInstructionSteps.Trigger.Row(instruction)?.Needs(instruction)
+            asks |= JoinedInstructionSteps.Trigger.Row(instruction)?.Needs(JoinedTargets.Local(instruction))
                 ?? (SourceCountersRow.IsMarkerPlacement(instruction) ? TriggerOffer.SourcePermanent : TriggerOffer.None);
             // An earlier step said what "it" is, not the event. The source still has to be a permanent (CR 400.7).
             if (it == Referent.Source) asks &= ~TriggerOffer.It;

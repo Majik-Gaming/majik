@@ -13,6 +13,8 @@ internal sealed class EndTurnSpellRow : ListedSpellRow
 
     private protected override IReadOnlyList<Instruction> Instructions => List;
 
+    internal override bool JoinsSteps => true;
+
     internal override string Id => "end-turn";
 
     internal override bool Candidate(string paragraph) => paragraph.StartsWith("End the turn", StringComparison.Ordinal);

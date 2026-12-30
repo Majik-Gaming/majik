@@ -107,6 +107,7 @@ public sealed record SpellDef : IDefinitionData
                     ? TargetRequest.For(spec, divided)
                     : announcedVariant || spec.EachOpponent
                         || spec.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }
+                        || Targets.Count == 2 && effect is EffectDef.Instructions joined && JoinedTargetWorth.Reads(joined)
                         || effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether }
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || TokenCopyPolicy.Judges(effect)

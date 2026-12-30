@@ -163,6 +163,9 @@ public class EffectContext
         }
     }
 
+    internal EffectContext WithTargets(IReadOnlyList<IReadOnlyList<object>> targets) =>
+        With(_resolution with { ChosenTargets = targets });
+
     /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
     internal EffectContext WithX(int value) => With(_resolution with { ChosenX = value });
 

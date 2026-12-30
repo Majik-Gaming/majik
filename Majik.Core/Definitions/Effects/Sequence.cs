@@ -6,6 +6,7 @@ using Majik.Core.Definitions.Metadata;
 
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -220,9 +221,14 @@ public abstract partial record EffectDef
         {
             Affected? who = null;
             IReadOnlyList<object> group = [];
-            var joins = (this as Instructions)?.Joins;
+            var joined = this as Instructions;
+            // CR 400.7, 608.2b–c: keep the original incarnation across instructions, including when two
+            // requests name the same card. A move by one step cannot give the next step a new target.
+            var targets = joined is not null && context.Resolution.ChosenTargets is { Count: > 1 } chosen
+                ? HeldTargets.Take(chosen) : null;
             for (var index = 0; index < Steps.Count; index++)
             {
+                if (index > 0 && targets is not null) context = RefreshTargets(context, targets);
                 var step = Steps[index];
                 if (step is PutCounters put && index + 1 < Steps.Count && Steps[index + 1] is Conditional
                     { Condition: ConditionDef.CountersPutThisWay counters, Then: var followUp } && counters.Follows(put))
@@ -233,8 +239,8 @@ public abstract partial record EffectDef
                     index++;
                     continue;
                 }
-                // A new paragraph is another instruction: what its subject names is fixed when it begins (CR 608.2c, 611.2c).
-                if (index > 0 && joins?[index - 1] == StepJoin.Paragraph) who = null;
+                // A separately stated subject is evaluated for this instruction (CR 608.2c, 611.2c).
+                if (joined is not null) who = null;
                 // "Creatures you control with power 2 or less get +1/+1 and gain trample": what one subject names is fixed once for
                 // every change made to it (CR 611.2c), so the 3/3 the first change made of a 2/2 gains trample too.
                 if (step is IChangesAGroup change)
@@ -248,6 +254,19 @@ public abstract partial record EffectDef
                     await step.Resolve(context).ConfigureAwait(false);
                 }
             }
+        }
+        private static EffectContext RefreshTargets(EffectContext context, HeldTargets targets)
+        {
+            var current = context.Resolution.ChosenTargets;
+            IReadOnlyList<object>[]? updated = null;
+            for (var slot = 0; slot < targets.Slots.Count; slot++)
+            {
+                var held = targets.Slots[slot];
+                if (held.Count == current[slot].Count && held.All(target => ReferenceEquals(target.Chosen, target.Current)))
+                    continue;
+                (updated ??= [.. current])[slot] = [.. held.Select(target => target.Current).OfType<object>()];
+            }
+            return updated is null ? context : context.WithTargets(updated);
         }
     }
 

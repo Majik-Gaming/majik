@@ -32,6 +32,14 @@ internal ref struct BoundStepWorth(GameContext game, Permanent permanent, bool f
         return friendly ? forecast._worth : -forecast._worth;
     }
 
+    internal static int ForStep(EffectDef step, GameContext game, Permanent permanent)
+    {
+        var friendly = !ContextOpponents.AreOpposed(game.Self, permanent.Controller);
+        var forecast = new BoundStepWorth(game, permanent, friendly, source: false, sacrifice: false);
+        step.ProjectBoundStep(ref forecast);
+        return friendly ? forecast._worth : -forecast._worth;
+    }
+
     internal void Tap()
     {
         if (_tapped) return;

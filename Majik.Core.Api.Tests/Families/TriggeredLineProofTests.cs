@@ -684,6 +684,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(line.Reading)) is { } joined)
+            {
+                IsolatePrintedTrigger(game, line, lines);
+                await joined.Play(game, table.You, () => table.Put(name), () => Entry(game, table, name));
+                continue;
+            }
             if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
                 && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
             {

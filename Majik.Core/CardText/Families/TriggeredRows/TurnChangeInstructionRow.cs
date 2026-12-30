@@ -31,7 +31,7 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
-        if (TurnChangeRows.Of(effect)!.Who is not Affected.TriggeringPermanent { PrintedReference: { } words })
+        if (TurnChangeRows.Of(effect, anySlot: true)?.Who is not Affected.TriggeringPermanent { PrintedReference: { } words })
             return renderer.Render(NodeKind.Effect, effect);
         // The pronoun family writes "it"; the noun is this row's to write.
         var printed = renderer.Render(NodeKind.Effect, effect.ChangeAbout(new Affected.TriggeringPermanent()));

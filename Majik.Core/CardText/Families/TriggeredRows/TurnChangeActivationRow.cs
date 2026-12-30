@@ -16,6 +16,10 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
         ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence), typeof(EffectDef.WhereX)])
     { CountedCandidate = CountedTurnChangeFamily.Candidate };
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = [" gets ", " gains ", " get ", " gain "];
+    internal override bool MatchesJoined(EffectDef effect) => effect is not EffectDef.WhereX && MatchesExposed(effect);
+
     protected override bool Holds(TurnChange change) => false;
     internal override bool MatchesExposed(EffectDef effect) => TurnChangeRows.Of(effect)?.Who is Affected.Target
         or Affected.Each { ManaValue: null, SourceReference: null } or Affected.ThisObject { PrintedReference: not null }
@@ -45,5 +49,5 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        TurnChangeRows.Of(effect) is not null ? TurnChangeRows.RenderWithLeadingDuration(effect, renderer) : null;
+        TurnChangeRows.Of(effect, anySlot: true) is not null ? TurnChangeRows.RenderWithLeadingDuration(effect, renderer) : null;
 }

@@ -132,6 +132,20 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Assert.Equal(board.Expected, board.Observe());
     }
 
+    private static async Task PlayJoinedBoard(string name, JoinedBoardLine joined, int seats)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        game.SetTurn(you);
+        var scene = await joined.Arrange(game, you, () => null);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, printed);
+        scene.Queue();
+        await ScenarioKit.Cast(game, you, name, SpellLines.Mana(printed.ManaCost));
+        await game.ResolveAsync();
+        scene.Check();
+    }
+
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
 
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
@@ -286,10 +300,17 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
+        var printed = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
+        if (JoinedBoardLine.Read(printed, name) is { } joined)
+        {
+            foreach (var seats in new[] { 2, 4 }) await PlayJoinedBoard(name, joined, seats);
+            return;
+        }
+
         foreach (var seats in new[] { 2, 4 })
         {
             using var game = NewGame(seats);
-            var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
+            var text = printed;
             var untap = LiveHoldBoard(game, text);
             var topSearch = IsTopSearch(text);
             if (topSearch) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);

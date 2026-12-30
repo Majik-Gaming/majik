@@ -49,6 +49,8 @@ public static class InstructionWorth
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
         if (frame.Effect is EffectDef.Instructions sequence)
         {
+            if (frame.Targets.Count == 2 && JoinedTargetWorth.Value(sequence, slot => frame.Targets[slot], game,
+                    new TargetChooser(game.Self, source), givesUp) is { } joinedValue) return joinedValue;
             if (!SequenceWorth.Supports(sequence, out var createsPredefinedTokens)) return null;
             if (createsPredefinedTokens && !PredefinedTokensWorth.CanTap(ability, game)) return (0, null);
         }

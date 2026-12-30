@@ -47,6 +47,11 @@ public static class TargetCollection
             .Where((r, j) => j > index && r is { MinTargets: > 0 } && r.ControlledByRequest == index)
             .Select(r => (Request: r!, Pool: Candidates(r!.Spec, ctx, who, current)))
             .ToList();
+        // One distinct mandatory pick in the next request must still be legal after this one (CR 601.2c).
+        if (requests[index]?.Effect is Definitions.EffectDef.Instructions joined && JoinedTargetWorth.Reads(joined)
+            && requests.Count == 2 && index == 0 && requests[1] is { MinTargets: 1, DistinctFromRequest: 0 } distinct
+            && Candidates(distinct.Spec, ctx, who, current) is [var only])
+            live = live.Where(candidate => !ReferenceEquals(candidate, only)).ToArray();
         if (dependents.Count == 0) return live;
         var kept = live.Where(c =>
             ControllerNamedBy(c) is { } p

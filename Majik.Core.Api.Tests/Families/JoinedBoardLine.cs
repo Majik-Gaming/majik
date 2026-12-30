@@ -1,0 +1,296 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Arranges and observes the printed subjects of the joined board instructions (CR 608.2b–c, 611.2c).</summary>
+internal sealed partial class JoinedBoardLine
+{
+    [GeneratedRegex(@"\. (?:Then )?|, then |, and | and (?=(?:target |put |you |.+? deals ))", RegexOptions.CultureInvariant)]
+    private static partial Regex Joints();
+
+    [GeneratedRegex(@"^(?<who>.+?) get[s]? (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and gains? (?<keyword>[a-z]+))? until end of turn$|^(?<who>.+?) gains? (?<keyword>[a-z]+) until end of turn$")]
+    private static partial Regex Strength();
+
+    [GeneratedRegex(@"^(?<verb>destroy|exile|tap|untap|counter) (?<who>.+)$|^(?<who>.+?) (?<verb>can't block) this turn$|^return (?<who>.+?) to (?<destination>the battlefield(?: tapped)?|your hand|its owner's hand|their owners' hands)$")]
+    private static partial Regex BoardVerb();
+
+    [GeneratedRegex(@"^put (?<count>a|two) (?<counter>[+-]1/[+-]1) counters? on (?<who>.+)$|^.+ deals (?<count>\d+) damage to (?<who>.+)$")]
+    private static partial Regex Mark();
+
+    [GeneratedRegex(@"^(?<who>target player) draws (?<count>\w+) cards?$|^(?:you )?(?<verb>draw|discard|scry|gain) (?<count>\w+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
+    private static partial Regex SeatVerb();
+
+    [GeneratedRegex(@"^(?:up to (?<count>one|two|three) )?(?:another |other )?target(?: |$)|^any target$")]
+    private static partial Regex Target();
+
+    [GeneratedRegex(@"^(?<group>attacking creatures|(?:all )?creatures you control|[A-Z]\w*(?: creatures)? you control)$")]
+    private static partial Regex Group();
+
+    private sealed record Part(string Verb, string Who = "", int Count = 0, int Power = 0, int Toughness = 0,
+        string Detail = "", TokenWords? Tokens = null)
+    {
+        public bool Aims => Target().IsMatch(Who);
+        public bool AGroup => Group().IsMatch(Who);
+        public bool Source => Who is "this creature" or "this artifact" or "~";
+        public bool Graveyard => Who.EndsWith(" from your graveyard", StringComparison.Ordinal);
+        public int Picks => Target().Match(Who).Groups["count"].Value is { Length: > 0 } count ? Number(count) : 1;
+    }
+
+    private readonly Part[] _parts;
+    private JoinedBoardLine(Part[] parts) => _parts = parts;
+
+    internal static JoinedBoardLine? Read(string words, string? name = null)
+    {
+        if (name is not null)
+            words = words.Replace(" on " + name.Split(',')[0] + ".", " on ~.", StringComparison.Ordinal);
+        var parts = Joints().Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
+        if (parts.Length is < 2 or > 3 || parts.Any(part => part is null)) return null;
+        var known = parts.OfType<Part>().ToArray();
+        return known.Count(part => part.Aims) == 2
+            || known.Any(part => part.Graveyard || part.AGroup)
+            || known.Any(part => part is { Verb: "tap" or "bounce" or "exile" or "change" or "return-self" })
+                && known.Any(part => part is { Verb: "scry" or "draw" or "gain" or "mark" or "return-self" or "create" })
+            ? new JoinedBoardLine(known) : null;
+    }
+
+    private static Part? ReadPart(string printed)
+    {
+        if (printed.Length == 0) return null;
+        var words = char.ToLowerInvariant(printed[0]) + printed[1..];
+        string Word(Match match, string group) => match.Groups[group].Value;
+        if (Strength().Match(printed) is { Success: true } change && KnownSubject(Word(change, "who")))
+            return new("change", Normalize(Word(change, "who")), Power: Number(Word(change, "power")),
+                Toughness: Number(Word(change, "toughness")), Detail: Word(change, "keyword"));
+        if (BoardVerb().Match(words) is { Success: true } board && KnownSubject(Word(board, "who")))
+        {
+            var who = Word(board, "who");
+            var destination = Word(board, "destination");
+            var verb = destination.Length == 0 ? Word(board, "verb") : who.EndsWith(" from your graveyard", StringComparison.Ordinal)
+                ? "return" : who.StartsWith("this ", StringComparison.Ordinal) ? "return-self" : "bounce";
+            return new(verb, who, Detail: destination);
+        }
+        if (Mark().Match(words) is { Success: true } mark && KnownSubject(Word(mark, "who")))
+            return new(mark.Groups["counter"].Success ? "mark" : "damage", Word(mark, "who"),
+                Number(Word(mark, "count")), Detail: Word(mark, "counter"));
+        if (SeatVerb().Match(words) is { Success: true } seat)
+            return new(seat.Groups["verb"].Success ? Word(seat, "verb")
+                : Word(seat, "who") == "each opponent" ? "lose" : "draw", Word(seat, "who"), Number(Word(seat, "count")));
+        if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } tokens)
+            return new("create", Count: tokens.Count, Tokens: tokens);
+        return words == "create a food token" || printed.EndsWith(" Food token", StringComparison.Ordinal)
+            ? new("create", Count: 1, Detail: "Food Token") : null;
+    }
+
+    private static bool KnownSubject(string who) => Target().IsMatch(Normalize(who)) || Group().IsMatch(Normalize(who))
+        || Normalize(who) is "this creature" or "this artifact" or "~";
+
+    private static string Normalize(string who) => who.StartsWith("Target ", StringComparison.Ordinal)
+        || who.StartsWith("Up to ", StringComparison.Ordinal) || who.StartsWith("Another ", StringComparison.Ordinal)
+        || who.StartsWith("This ", StringComparison.Ordinal) || who.StartsWith("Creatures ", StringComparison.Ordinal)
+        || who.StartsWith("Attacking ", StringComparison.Ordinal)
+        ? char.ToLowerInvariant(who[0]) + who[1..] : who;
+
+    private static int Number(string text) => text switch
+    {
+        "" => 0, "a" or "one" => 1, "two" => 2, "three" => 3,
+        _ => int.Parse(text, CultureInfo.InvariantCulture),
+    };
+
+    private static Permanent Creature(TestGame game, Player player, CardSubtype? subtype = null) =>
+        (Permanent)game.Place(player, DefinitionBuild.Build(CardDefinition.Creature("Board witness", "{4}", 20, 20)
+            .WithSubtypes(subtype is { } type ? [type] : []).Build(), player));
+
+    internal sealed record Scene(Action Queue, Action Check);
+
+    internal async Task<Scene> Arrange(TestGame game, Player you, Func<Permanent?> source)
+    {
+        var foe = game.Players.Last(seat => seat != you);
+        var board = new Dictionary<Part, Permanent[]>();
+        var aimed = new Dictionary<Part, object[]>();
+        foreach (var part in _parts.Where(part => part.AGroup))
+        {
+            var noun = part.Who.Split(' ')[0];
+            var subtype = noun is "all" or "creatures" or "attacking" ? null : PluralSubtype(noun);
+            var own = Creature(game, you, subtype);
+            var opposing = Creature(game, foe, subtype);
+            if (part.Who == "attacking creatures")
+            {
+                game.SetTurn(foe, StepStateType.DeclareBlockers);
+                game.Game.BeginCombat(foe).DeclareAttackers([new(opposing, you)]);
+                board[part] = [opposing];
+            }
+            if (part.Verb == "untap")
+                foreach (var creature in new[] { own, opposing }) creature.Tap();
+        }
+
+        foreach (var part in _parts.Where(part => part.Aims))
+        {
+            object[] Picks() => [.. Enumerable.Range(0, part.Picks).Select(_ => Pick(part))];
+            object Pick(Part step)
+            {
+                if (step.Who is "target player" or "any target") return step.Verb == "damage" ? foe : you;
+                if (step.Who == "target opponent or planeswalker") return foe;
+                var side = step.Graveyard || step.Who.EndsWith(" you control", StringComparison.Ordinal) ? you : foe;
+                if (step.Graveyard)
+                {
+                    var name = step.Who.Contains("land cards", StringComparison.Ordinal)
+                        && !step.Who.Contains("nonland", StringComparison.Ordinal) ? "Forest" : "Hill Giant";
+                    return game.Place(side, name, ZoneType.Graveyard);
+                }
+                if (step.Who.Contains("target land", StringComparison.Ordinal)) return game.Place(side, "Forest");
+                if (step.Who.Contains("target artifact", StringComparison.Ordinal)) return game.Place(side, "Ornithopter");
+                if (step.Who.Contains("target Zombie", StringComparison.Ordinal)) return Creature(game, side, CardSubtype.Zombie);
+                return Creature(game, side);
+            }
+
+            if (part.Verb == "counter")
+            {
+                game.SetTurn(foe);
+                var spell = game.Place(foe, "Grizzly Bears", ZoneType.Hand);
+                game.AddMana(foe, "GG");
+                Assert.True(await game.CastAsync(foe, spell));
+                aimed[part] = [Assert.Single(game.Services.Stack.GetAll())];
+            }
+            else aimed[part] = Picks();
+        }
+
+        var moves = game.Record<CardMovedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        var damage = game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
+        var paidLife = game.Record<LifeChangedEvent>();
+        var looks = game.Record<KeywordActionEvent>();
+        var counters = game.Record<CounterAddedEvent>();
+        var requests = game.Script(you).TargetRequestsSeen;
+        var startingCount = requests.Count;
+
+        var discard = _parts.Any(part => part.Verb == "discard")
+            ? aimed.Values.SelectMany(picks => picks).OfType<ICard>().FirstOrDefault()
+                ?? game.Place(you, "Island", ZoneType.Hand) : null;
+        return new Scene(Queue, Check);
+
+        void Queue()
+        {
+            foreach (var picks in aimed.Values) game.Script(you).QueueTargets(picks);
+            if (discard is not null) game.Script(you).QueueFromHand(discard);
+        }
+
+        void Check()
+        {
+            Assert.Equal(aimed.Count, requests.Count - startingCount);
+            foreach (var ((part, picks), request) in aimed.Zip(requests.Skip(startingCount)))
+            {
+                Assert.Equal(part.Picks, request.MaxTargets);
+                Assert.Equal(!part.Who.StartsWith("up to ", StringComparison.Ordinal) ? part.Picks : 0, request.MinTargets);
+                Assert.All(picks, pick => Assert.Contains(pick, request.LegalCandidates));
+            }
+
+            foreach (var part in _parts)
+            {
+                if (part.Source && source() is null) continue;
+                var picks = aimed.GetValueOrDefault(part, []);
+                var subjects = part.AGroup
+                    ? board.TryGetValue(part, out var attackers) ? attackers : you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                        .Where(permanent => permanent.IsEffectivelyCreature() && MatchesGroup(permanent, part.Who)).ToArray()
+                    : part.Source && source() is { } self ? [self] : picks.OfType<Permanent>().ToArray();
+                switch (part.Verb)
+                {
+                    case "change":
+                        Assert.NotEmpty(subjects);
+                        foreach (var subject in subjects)
+                        {
+                            Assert.Equal(((Creature)subject).BasePower + part.Power, subject.GetEffectivePower());
+                            Assert.Equal(((Creature)subject).BaseToughness + part.Toughness, subject.GetEffectiveToughness());
+                            if (part.Detail.Length > 0) Assert.True(subject.HasEffectiveKeyword(part.Detail), part.Detail);
+                        }
+                        break;
+                    case "return":
+                    case "return-self":
+                    case "bounce":
+                    case "destroy":
+                    case "exile":
+                    case "discard":
+                        var destination = part.Verb == "exile" ? ZoneType.Exile : part.Verb is "destroy" or "discard"
+                            ? ZoneType.Graveyard : part.Detail.StartsWith("the battlefield", StringComparison.Ordinal)
+                                ? ZoneType.Battlefield : ZoneType.Hand;
+                        if (part.Verb == "discard") Assert.Single(moves, move => move.FromZone == ZoneType.Hand
+                            && move.ToZone == ZoneType.Graveyard && move.Card.Owner == you);
+                        else foreach (var card in part.Verb == "return-self" ? subjects : picks.Cast<ICard>())
+                        {
+                            Assert.Contains(moves, move => move.Card == card && move.ToZone == destination);
+                            if (part.Detail.EndsWith(" tapped", StringComparison.Ordinal)) Assert.True(((Permanent)card).IsTapped);
+                        }
+                        break;
+                    case "counter":
+                        var countered = Assert.IsAssignableFrom<Majik.Core.Spells.ISpell>(Assert.Single(picks));
+                        Assert.Contains(moves, move => move.Card == countered.Card && move.FromZone == ZoneType.Stack
+                            && move.ToZone == ZoneType.Graveyard);
+                        break;
+                    case "can't block":
+                        Assert.All(subjects, subject => Assert.True(game.Services.Effects.HasRestriction(subject, CombatRestriction.CannotBlock)));
+                        break;
+                    case "tap":
+                    case "untap":
+                        Assert.All(subjects, subject => Assert.Equal(part.Verb == "tap", subject.IsTapped));
+                        break;
+                    case "mark":
+                        Assert.All(subjects, subject => Assert.Contains(counters, add => add.Target == subject
+                            && add.CounterType == (part.Detail == "+1/+1" ? CounterType.PlusOnePlusOne : CounterType.MinusOneMinusOne)
+                            && add.Amount == part.Count));
+                        break;
+                    case "damage":
+                        Assert.All(picks, pick => Assert.Contains(damage, hit => hit.Amount == part.Count
+                            && (ReferenceEquals(hit.TargetCard, pick) || ReferenceEquals(hit.TargetPlayer, pick))));
+                        break;
+                    case "draw":
+                        Assert.Equal(part.Count, draws.Count(draw => draw.Player == (picks.FirstOrDefault() as Player ?? you)));
+                        break;
+                    case "gain":
+                    case "lose":
+                        IEnumerable<Player> seats = part.Verb == "gain" ? [you] : game.Players.Where(seat => seat != you);
+                        foreach (var seat in seats)
+                            Assert.Contains(paidLife, life => life.Player == seat
+                                && life.NewLife - life.PreviousLife == (part.Verb == "gain" ? part.Count : -part.Count));
+                        break;
+                    case "scry":
+                        Assert.Contains(looks, look => look.Player == you && look.Amount == part.Count
+                            && look.Action.Equals("scry", StringComparison.OrdinalIgnoreCase));
+                        break;
+                    case "create":
+                        var created = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }
+                            && move.Card.Owner == you).Select(move => (Permanent)move.Card).ToArray();
+                        Assert.Equal(part.Count, created.Length);
+                        foreach (var token in created)
+                            if (part.Tokens is { } tokenWords) tokenWords.Check(token, part.Verb);
+                            else Assert.Equal(part.Detail, token.Name);
+                        break;
+                    default:
+                        throw new InvalidOperationException(part.Verb);
+                }
+            }
+        }
+    }
+
+    private static bool MatchesGroup(Permanent permanent, string group)
+    {
+        var noun = group.Split(' ')[0];
+        return noun is "all" or "creatures" || PluralSubtype(noun) is { } subtype && permanent.HasSubtype(subtype);
+    }
+
+    private static CardSubtype? PluralSubtype(string noun) => Enum.TryParse<CardSubtype>(noun, out var subtype)
+        || Enum.TryParse(noun.TrimEnd('s'), out subtype) ? subtype : null;
+}

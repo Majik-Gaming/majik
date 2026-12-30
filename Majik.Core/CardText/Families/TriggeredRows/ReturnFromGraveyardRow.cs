@@ -20,6 +20,16 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource };
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
+        { Who: Affected.Target { JoinedSource: null }, To: ReturnTo.Hand or ReturnTo.Battlefield,
+            MayReturn: false, OpponentChoosesOne: false };
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+        phrase.Text.StartsWith("return ", StringComparison.Ordinal)
+        && grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase) is { } back && MatchesJoined(back) ? back : null;
+
     // Only a self-death supplies the graveyard arrival (CR 400.7e).
     // The artifact's older line family still owns its existing records.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>

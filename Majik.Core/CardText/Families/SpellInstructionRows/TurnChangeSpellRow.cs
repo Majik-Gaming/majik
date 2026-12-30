@@ -39,7 +39,7 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     }
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
-        TurnChangeRows.Read(words, grammar) is { } effect && TurnChangeRows.Of(effect) is { Who: Affected.Target or Affected.Each }
+        TurnChangeRows.Read(words, grammar, anySlot: words.AsStep) is { } effect && TurnChangeRows.Of(effect, anySlot: words.AsStep) is { Who: Affected.Target or Affected.Each }
             ? effect
             : words.Text.Contains("-X/-X", StringComparison.Ordinal) ? ReadShrinkByX(words, grammar) : null;
 

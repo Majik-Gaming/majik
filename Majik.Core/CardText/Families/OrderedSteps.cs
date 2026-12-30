@@ -90,7 +90,11 @@ internal static partial class OrderedSteps
             var piece = text[from..(j == cuts.Count ? text.Length : cuts[j].Index)];
             if (i == 0 || JoinOf(cuts[i - 1].Value) != EffectDef.StepJoin.Sentence) return piece;
             // A new sentence starts with a capital; a piece that does not is no sentence.
-            return piece.Length > 0 && char.IsUpper(piece[0]) ? SliceInfo.Lower(piece) : "";
+            if (piece.Length == 0 || !char.IsUpper(piece[0])) return "";
+            var noun = piece.AsSpan(0, piece.IndexOf(' ') is var space and >= 0 ? space : piece.Length);
+            return piece.Contains(" you control ", StringComparison.Ordinal)
+                && (AffectedGroupFamily.PermanentSubtype(noun.ToString()) is not null
+                    || AffectedGroupFamily.SubtypeByPlural(noun.ToString()) is not null) ? piece : SliceInfo.Lower(piece);
         }
 
         var readsPermanents = reader.ReadsEarlierTargets && HasPermanentRider(text);
@@ -141,10 +145,11 @@ internal static partial class OrderedSteps
         var named = phrase.Referent;
         foreach (var (from, to) in found[0])
         {
-            // A step that is one only with the first target slot is none after another target.
             var said = WordsOf(from, to, named);
+            var targetStart = grammar.Targets.Count;
             if (ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to), readsPermanents) is not { } read)
                 return null;
+            if (!JoinedTargets.BindOther(grammar, targetStart)) return null;
             // A pronoun does not declare a target. The target on the whole line must still be singular (CR 608.2c).
             if (IsPermanentRider(read.Subject) && earlier.Permanent is not null
                 && !IsOnePermanent(grammar.Targets, read.Subject)) return null;

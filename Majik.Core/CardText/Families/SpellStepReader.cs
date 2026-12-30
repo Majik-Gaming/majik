@@ -57,7 +57,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         foreach (var row in SpellInstructionRow.All)
             if ((row.JoinsSteps || row is TurnChangeSpellRow && (mayJoinTurnChanges || NamesADuration(words.Text))
-                    && !NamesOtherObjects(words.Text))
+                    && (!NamesOtherObjects(words.Text) || JoinedTargets.StartsWithOtherTarget(words.Text)))
                 && row.Read(words, grammar) is { } listed
                 // A "where X is" bound at the end of a sentence would take the steps after it as its own words.
                 && (row.JoinsSteps || mayJoinTurnChanges || listed is not EffectDef.WhereX)) return listed;
@@ -68,13 +68,11 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (spell.Targets.Count == 0) return spell.Effect;
         if (spell is { Targets: [{ Min: 2, Max: 2 } spec], Effect: EffectDef.Tap { Who: Affected.Target tap } })
             return new EffectDef.Tap(tap with { Slot = grammar.DeclareTarget(spec) });
-        // Other claimed effects refer to slot 0 only.
-        if (grammar.Targets.Count != 0) return null;
-        grammar.DeclareTarget(spell.Targets[0]);
-        return spell.Effect;
+        return JoinedTargets.Append(spell.Effect, spell.Targets[0], grammar);
     }
 
-    public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> declared) => step is not EffectDef.Instructions;
+    public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> declared) => step is not EffectDef.Instructions
+        && (face != ModalSpellFamily.Fixture || declared.Count <= 1);
 
     public string? Render(EffectDef step, IRenderer renderer)
     {
@@ -99,7 +97,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         {
             if (family is not SpellLineFamily spells) continue;
             if (spells.StepWords(new SpellDef(default, step), face) is { } plain) return Named(plain);
-            if (targets.Count > 0 && spells.StepWords(new SpellDef(Seq.Of(targets[0]), step), face) is { } aimed)
+            var slot = JoinedTargets.Slot(step) ?? 0;
+            if ((uint)slot < (uint)targets.Count
+                && spells.StepWords(new SpellDef(Seq.Of(targets[slot]), JoinedTargets.Local(step)), face) is { } aimed)
                 return Named(aimed);
         }
 
@@ -157,6 +157,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         or EffectDef.GrantKeywords
         or EffectDef.PutCounters
         or EffectDef.Tap
+        or EffectDef.RestrictCombat { Duration: null, Who: Affected.Target }
         or EffectDef.CounterSpell
         or EffectDef.MayPay { Then: null, Otherwise: EffectDef.CounterSpell }
         or EffectDef.PhaseOut
