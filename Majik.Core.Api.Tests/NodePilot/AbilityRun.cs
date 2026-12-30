@@ -541,6 +541,7 @@ public sealed partial class AbilityRun
                     ],
                     () => { });
             case CostDef.SacrificeSelf:
+            case CostDef.ExileSelf:
                 return new CostPlan(cost, true, [], () => { });
             case CostDef.Sacrifice sacrifice:
             {
@@ -622,7 +623,7 @@ public sealed partial class AbilityRun
         OtherLines.SilenceSacrificeSiblings(game, this, Source, tree.Costs);
         // A phrase that does not say "another" may name the source itself (CR 115.1): it is the target where it matches.
         for (var slot = 0; slot < _tree.Targets.Count; slot++)
-            if (_tree.Targets[slot].Max == 1 && Variant != Variant.TargetLeaves && !_tree.Costs.Any(c => c is CostDef.SacrificeSelf)
+            if (_tree.Targets[slot].Max == 1 && Variant != Variant.TargetLeaves && !_tree.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf)
                 && TargetWords.Read(_tree.Targets[slot].Description).Eval(SourceTraits)
                 && !_steps.Any(s => s.Effect is EffectDef.ModifyPt { Who: Affected.Target } pump
                     && SourceTraits.Toughness + Eval(pump.Toughness, X) <= 0)) _chosen[slot] = Source;
@@ -690,7 +691,7 @@ public sealed partial class AbilityRun
         var accepted = await ActivateWithPicks(targets);
         accepted.Should().BeTrue($"the ability is activated with everything it needs; battlefield: {string.Join(", ", Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().Select(c => $"{p.Name}:{c.Name}:{(c as Permanent)?.Controller?.Name}:{string.Join('/', c.CardTypes)}")))}; pool {You.ManaPool}; chosen {string.Join(',', _chosen.Select(c => c.Name))}");
         // What a source sacrificed as the cost gave by its static ability left with it, before anything resolves (CR 604.2).
-        if (tree.Costs.Any(c => c is CostDef.SacrificeSelf))
+        if (tree.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf))
             foreach (var obj in _before.Keys.Where(o => o.Zone == ZoneType.Battlefield).ToArray())
                 _before[obj] = ObjectBefore.Of(obj, Granted);
 

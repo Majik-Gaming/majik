@@ -5,7 +5,8 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>"exile [up to one] target card from a graveyard", "exile all graveyards", "exile each opponent's graveyard"
 /// and "target player exiles a card from their graveyard" (CR 404.2, 608.2b, 608.2d, 701.13a). One reader for the words
-/// of a spell, an ability, a mode and a trigger.</summary>
+/// of a spell, an ability, a mode and a trigger. As a spell they are read as one step of a sequence only: no pool spell is
+/// these words alone.</summary>
 internal sealed class ExileGraveyardRow : TriggerInstructionRow
 {
     internal const string Key = "exile-graveyard";
@@ -18,7 +19,7 @@ internal sealed class ExileGraveyardRow : TriggerInstructionRow
     internal override string Id => Key;
 
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.ExileFromGraveyards),
-        InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation,
+        InstructionHost.Trigger | InstructionHost.Activation,
         [AllGraveyards, OpposingGraveyards, Exile + "target card ", Exile + "up to one target card ",
             "target player" + Chooses, "target opponent" + Chooses], RequiredText: "graveyard");
 
