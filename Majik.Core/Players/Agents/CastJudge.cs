@@ -449,17 +449,21 @@ public static partial class CastJudge
             return !BotPolicies.LibraryMoveWorth.WorthTargeting(move, libraryTarget.Spec, card, game, pool);
         var self = game.Self;
         var slots = requests.Count;
+        var attachment = slots > 0 && StaticBearerPolicy.Of(card, self) is { } conditional
+            && (conditional.CanShrink || conditional.ScoresWholeCard) ? conditional : null;
         for (var slot = 0; slot < slots; slot++)
         {
             var request = requests[slot];
             // Words that name only the bot's own leave no choice of side (the bot's creature in a fight).
             if (request.MinTargets <= 0 || request.Spec.Description.Contains("you control", StringComparison.OrdinalIgnoreCase)) continue;
-            if ((Harms(effect, slot) ?? Read(card, request, slot, slots)) is not { } harmful || harmOnly && !harmful) continue;
+            var harmful = Harms(effect, slot) ?? Read(card, request, slot, slots);
+            if (attachment is null && (harmful is null || harmOnly && harmful == false)) continue;
             var chooser = new TargetChooser(self, card, SourceIsSpell: true);
             var asked = request.Spec.Filter == CreaturePhrase ? request.Spec with { Filter = Creatures } : request.Spec;
             if (!TargetEvaluator.AnyCandidate(
                     request.Spec, pool?.Invoke(asked, chooser) ?? TargetEvaluator.Pool(asked, game, chooser), chooser,
-                    candidate => IsOf(candidate, self) is not { } own || own != harmful)) return true;
+                    candidate => attachment is not null ? attachment.Score(candidate) > 0
+                        : IsOf(candidate, self) is not { } own || own != harmful)) return true;
         }
         // CR 601.2c: nor fill a number of targets it must have with its own for less than the others lose.
         return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);

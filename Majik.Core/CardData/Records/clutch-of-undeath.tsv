@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clutch of Undeath	hash	3b816abafab0ab9c	
+Clutch of Undeath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment — Aura
+Clutch of Undeath	1	family:enchant-creature(creature)	Enchant creature
+Clutch of Undeath	2	family:static-bonus(attachment-clause Enchanted creature gets +3/+3 as long as it's a Zombie. Otherwise%2C it gets -3/-3.)	Enchanted creature gets +3/+3 as long as it's a Zombie. Otherwise, it gets -3/-3.

@@ -357,7 +357,10 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
             return [new AbilityDef.Static(ContinuousEffectDef.Of(sized.Affects,
                 sized.Parts[0], new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")))), .. printed.Skip(1)];
         }
-        if (!parts.IsGroup && parts.AttachmentCondition is null) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
+        if (parts.AttachmentPrinted is not null)
+            return Printed(node).Append(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
+                new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")))));
+        if (!parts.IsGroup) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
         var ability = Printed(node).Single();
         if (ability is GroupBonusWithConditionalKeywordsDef guarded)
         {
@@ -369,7 +372,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         if (parts.Group is { } any && any.Filter.ToString()!.Contains("WithKeyword", StringComparison.Ordinal))
             return Printed(node).Append(
                 new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(1, 0)))));
-        if ((parts.Group is not null || parts.AttachmentCondition is not null) && !parts.Keywords.IsEmpty && parts.Change is not null)
+        if (parts.Group is not null && !parts.Keywords.IsEmpty && parts.Change is not null)
         {
             var more = parts.Keywords.Contains("flying") ? "reach" : "flying";
             var changed = current.Effect.Parts.Select(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }

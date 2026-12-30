@@ -685,6 +685,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     }
                     else if (product.Event.SourceStartsIn == ZoneType.Graveyard)
                         await PlayProductLine(game, at.Owner, (Permanent)game.Place(at.Owner, card, ZoneType.Graveyard), product);
+                    else if (product.Event is SelfLeavesEventGame
+                        && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText)
+                            is "creature" or "artifact or creature" or "permanent")
+                    {
+                        var host = (Permanent)game.Place(at.Foe, "Grizzly Bears");
+                        var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
+                        await PlayProductLine(game, at.You, aura, product);
+                    }
                     else if (EmbeddedCardRepository.Shared.GetByName(card)?.TypeLine?.Contains("Aura", StringComparison.Ordinal) == true)
                     {
                         var bearer = TriggerEventGame.Creature(game, at.You);

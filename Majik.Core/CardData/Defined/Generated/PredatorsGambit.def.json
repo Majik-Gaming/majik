@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "PredatorsGambit", "name": "Predator's Gambit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "ReadAsController", "condition": {"$type": "Not", "a": {"$type": "YouControlOne",
+            "matching": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": "IsTheAttachedHost"}
+            ]}
+          }}}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Intimidate"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

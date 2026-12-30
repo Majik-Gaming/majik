@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quick-Draw Katana	hash	d59ff8ab88889b91	
+Quick-Draw Katana	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Quick-Draw Katana	1	family:static-bonus(attachment-clause During your turn%2C equipped creature gets +2/+0 and has first strike.)	During your turn, equipped creature gets +2/+0 and has first strike.
+Quick-Draw Katana	2	family:equip({2})	Equip {2}

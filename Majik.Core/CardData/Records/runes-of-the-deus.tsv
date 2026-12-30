@@ -1,0 +1,6 @@
+card	line	proved by	text
+Runes of the Deus	hash	3cc879e31f09872d	
+Runes of the Deus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R/G} Enchantment — Aura
+Runes of the Deus	1	family:enchant-creature(creature)	Enchant creature
+Runes of the Deus	2	family:static-bonus(attachment-clause As long as enchanted creature is red%2C it gets +1/+1 and has double strike.)	As long as enchanted creature is red, it gets +1/+1 and has double strike.
+Runes of the Deus	3	family:static-bonus(attachment-clause As long as enchanted creature is green%2C it gets +1/+1 and has trample.)	As long as enchanted creature is green, it gets +1/+1 and has trample.

@@ -43,17 +43,30 @@ public static class LandPlayPreference
                 } && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(ManaCost.Parse(price.Cost),
                     ManaSpendContext.None) == ManaAffordability.Impossible)
                 return false;
-        var expiring = land is Permanent entrant && abilities.OfType<TriggeredAbility>().Any(ability =>
-            ability.Definition is { Optional: false, When: TriggerDef.EachPlayerStep { Step: StepStateType.End },
-                Effect: EffectDef.SacrificeSource, If: { } condition } && condition.Holds(entrant, player));
+        var expiring = false;
+        for (var i = 0; i < abilities.Count && !expiring; i++)
+            expiring = land is Permanent entrant && abilities[i] is TriggeredAbility
+            {
+                Definition: { Optional: false, When: TriggerDef.EachPlayerStep { Step: StepStateType.End }, Effect: EffectDef.SacrificeSource, If: { } condition },
+            } && condition.Holds(entrant, player);
 
         // A land that demands sacrifice on the next land play already has its mana offer in the current board.
-        var replaced = player.Zones.Battlefield.CardsView.OfType<Permanent>().FirstOrDefault(permanent =>
-            permanent.Abilities.OfType<TriggeredAbility>().Any(ability => ability.Definition is
-                { Optional: false, When: TriggerDef.AnotherLandPlayed, If: null, Effect: EffectDef.SacrificeSource }));
+        Permanent? replaced = null;
+        var battlefield = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < battlefield.Count && replaced is null; i++)
+            if (battlefield[i] is Permanent permanent && LeavesForTheNextLand(permanent)) replaced = permanent;
         if (!expiring && replaced is null) return true;
         return FundsSpellThisTurn(game, land, replaced)
             || !expiring && replaced is not null && DevelopsMoreMana(player, land, replaced);
+    }
+
+    private static bool LeavesForTheNextLand(Permanent permanent)
+    {
+        var abilities = permanent.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility
+                { Definition: { Optional: false, When: TriggerDef.AnotherLandPlayed, If: null, Effect: EffectDef.SacrificeSource } }) return true;
+        return false;
     }
 
     // Compare the mana after untap and after the remaining land drops. A two-mana land can buy a turn,

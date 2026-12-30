@@ -1,0 +1,6 @@
+card	line	proved by	text
+Red Scarab	hash	b9008006bab5f825	
+Red Scarab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Red Scarab	1	family:enchant-creature(creature)	Enchant creature
+Red Scarab	2	family:static-combat-restriction(Enchanted creature;be blocked by red creatures)	Enchanted creature can't be blocked by red creatures.
+Red Scarab	3	family:static-bonus(attachment-clause Enchanted creature gets +2/+2 as long as an opponent controls a red permanent.)	Enchanted creature gets +2/+2 as long as an opponent controls a red permanent.

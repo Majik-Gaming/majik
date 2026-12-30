@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Primitives;
+using Majik.Core.Spells;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -27,11 +28,12 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
         var you = game.Self;
         var entrant = IsPermanentSpell(card) ? card as Permanent : null;
         CharacteristicsView? afterEntry = null;
+        var abilities = card.Abilities;
 
         if (entrant is not null)
-            foreach (var ability in card.Abilities.OfType<TriggeredAbility>())
+            for (var i = 0; i < abilities.Count; i++)
             {
-                if (ability.Definition is not { Optional: false, Effect: var effect, When: var when, If: var condition }
+                if (abilities[i] is not TriggeredAbility { Definition: { Optional: false, Effect: var effect, When: var when, If: var condition } }
                     || effect is not (EffectDef.SacrificeSource or EffectDef.ReturnSelfToOwnersHand)) continue;
                 if (when is TriggerDef.ControlState state && HoldsAfterEntry(state.Condition, entrant)) return true;
                 if (condition is not null && !HoldsAfterEntry(condition, entrant)) continue;
@@ -44,21 +46,28 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
             }
 
         var lost = 0;
-        foreach (var source in you.Zones.Battlefield.CardsView.OfType<Permanent>())
-        {
-            if (!source.IsPresentOnBattlefield || !SacrificeChoice.CanSacrifice(you, source, default)) continue;
-            if (source.Abilities.OfType<TriggeredAbility>().Any(ability =>
-                ability.Definition is { Optional: false, If: null, Effect: EffectDef.SacrificeSource, When: var when }
-                && (when is TriggerDef.SpellCast { Who: TriggerPlayer.You } cast
-                        && (cast.Spell is null || Triggers.CastMatches(card, cast.Spell))
-                    || entrant is not null && when is TriggerDef.ControlState state
-                        && !state.Condition.Holds(source, you) && HoldsAfterEntry(state.Condition, source))))
+        var battlefield = you.Zones.Battlefield.CardsView;
+        for (var i = 0; i < battlefield.Count; i++)
+            if (battlefield[i] is Permanent { IsPresentOnBattlefield: true } source && IsLostTo(source)
+                && SacrificeChoice.CanSacrifice(you, source, default))
                 lost += Math.Max(0, SacrificeTradePolicy.CostOfGivingUp(source));
-        }
         if (lost == 0) return false;
         return entrant is null
             ? !RemovalPaysForLoss(game, card, definition ?? game.SpellDefinitions?.Invoke(card, you), lost)
             : lost >= SacrificeTradePolicy.CostOfGivingUp(entrant);
+
+        bool IsLostTo(Permanent source)
+        {
+            var held = source.Abilities;
+            for (var i = 0; i < held.Count; i++)
+                if (held[i] is TriggeredAbility { Definition: { Optional: false, If: null, Effect: EffectDef.SacrificeSource, When: var when } }
+                    && (when is TriggerDef.SpellCast { Who: TriggerPlayer.You } cast
+                            && (cast.Spell is null || Triggers.CastMatches(card, cast.Spell))
+                        || entrant is not null && when is TriggerDef.ControlState state
+                            && !state.Condition.Holds(source, you) && HoldsAfterEntry(state.Condition, source)))
+                    return true;
+            return false;
+        }
 
         bool HoldsAfterEntry(ConditionDef condition, Permanent source)
         {
@@ -93,9 +102,12 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
         {
             if (candidate is Player enemy && ContextOpponents.AreOpposed(you, enemy)
                 && OpponentThreat.TakesTheLastLife(enemy, effect.Damage)) return true;
+            if (effect.Counters && candidate is ISpell { Card: Permanent body, Controller: { } caster } && ContextOpponents.AreOpposed(you, caster)
+                && SacrificeTradePolicy.CostOfGivingUp(body) >= lost) return true;
             if (candidate is Permanent { Controller: { } owner } target && ContextOpponents.AreOpposed(you, owner)
                 && SacrificeTradePolicy.CostOfGivingUp(target) >= lost
                 && (effect.Destroys && !CombatAbilities.HasIndestructible(target)
+                    || definition.Effect is EffectDef.Exile
                     || effect.Damage > 0 && TargetedDamageActivationPolicy.Fells(target, effect.Damage, deathtouch: false)
                     || effect.Shrink > 0 && target.IsEffectivelyCreature() && effect.Shrink >= target.GetEffectiveToughness()))
                 return true;
@@ -141,7 +153,7 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
     }
 }
 
-internal sealed class HoldOwnFragileTargetActivation() : ActivationCheck(245, 146)
+internal sealed class HoldOwnFragileTargetActivation() : ActivationCheck(248, 148)
 {
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability) =>
         ability is not ActivatedAbility { Source: ICard source, TargetRequests: [var request] }

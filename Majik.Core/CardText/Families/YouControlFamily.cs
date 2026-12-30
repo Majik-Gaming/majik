@@ -97,7 +97,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     private static partial Regex Marked();
 
     // CR 205.3. "Another" qualifies only the alternative it precedes.
-    private static ObjectFilter? ReadAlternatives(string noun)
+    internal static ObjectFilter? ReadAlternatives(string noun)
     {
         var split = noun.IndexOf(" or ", StringComparison.Ordinal);
         if (split < 0 || !noun.AsSpan(split + 4).Contains(' ')) return null;
