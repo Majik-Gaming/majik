@@ -33,7 +33,6 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
         ("Saproling", "creature Saproling"),
         ("Grizzly Bears", "creature Bear"),
         ("Llanowar Elves", "creature Elf Druid"),
-        ("Sakura-Tribe Elder", "creature Snake Shaman"),
         ("Elvish Visionary", "creature Elf Shaman"),
         ("Food", "artifact Food"),
         ("Forest", "land Forest"),
@@ -50,7 +49,6 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
                 "Elves" => "Elf",
                 "Shamans" => "Shaman",
                 "Foods" => "Food",
-                "Shamans" => "Shaman",
                 _ => term,
             });
         return terms.Any(characteristics.Split(' ').Contains);
