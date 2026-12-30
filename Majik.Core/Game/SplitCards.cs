@@ -61,10 +61,19 @@ public static class SplitCards
     public static IEnumerable<SplitCardSpec> All =>
         Index.Value.Where(entry => entry.Key == entry.Value.Name).Select(entry => entry.Value);
 
-    internal static bool IsOrdinarySpellPair(CardEntity row) =>
-        row is { Layout: "split", Faces: [var left, var right] }
-        && left.TypeLine is "Instant" or "Sorcery" && right.TypeLine is "Instant" or "Sorcery"
-        && !row.ScryfallKeywords.Contains("Fuse") && !row.ScryfallKeywords.Contains("Aftermath");
+    internal const string FuseKeyword = "Fuse";
+
+    // Rule 709.1. An authored spell pair already contains the two complete faces. A pool card that
+    // reads the same shares its index entry.
+    internal static SplitCardSpec FromDefinition(Definitions.CardDefinition definition)
+    {
+        var read = new SplitCardSpec(definition.Name, Half(definition.Faces[0].Printed),
+            Half(definition.Faces[1].Printed), definition.HasFuseKeyword);
+        return Named(definition.Name) is { } shared && shared == read ? shared : read;
+    }
+
+    private static SplitHalfSpec Half(Definitions.PrintedFace face) =>
+        new(face.Name, face.ManaCost, face.Types[0] == Cards.Types.CardType.Sorcery);
 
     internal static FrozenDictionary<string, SplitCardSpec> BuildIndex(IEnumerable<CardEntity> rows)
     {
@@ -74,7 +83,7 @@ public static class SplitCards
             if (row.Layout != "split" || row.Faces is not [var left, var right]) continue;
             if (ReadHalf(left) is not { } first || ReadHalf(right) is not { } second) continue;
 
-            var spec = new SplitCardSpec(row.Name, first, second, row.ScryfallKeywords.Contains("Fuse"))
+            var spec = new SplitCardSpec(row.Name, first, second, row.ScryfallKeywords.Contains(FuseKeyword))
             {
                 Aftermath = row.ScryfallKeywords.Contains("Aftermath"),
             };

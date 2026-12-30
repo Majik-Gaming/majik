@@ -140,6 +140,9 @@ internal abstract partial record TriggerProgram
 
     internal virtual bool NamesTriggeringCast => false;
 
+    /// <summary>Whether a firing keeps the stack entry whose choice of targets caused it (CR 115.7, 702.21a).</summary>
+    internal virtual bool NamesTargetingEntry => false;
+
     internal virtual TriggeredAbilityDef? FiringFrame => null;
 
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
@@ -413,6 +416,7 @@ internal abstract partial record TriggerProgram
     {
         internal override bool CanBuild => Enum.IsDefined(Payment) && (Payment != WardTriggerWiring.WardPayment.Mana || Mana is not null);
         internal override int Targets => 0;
+        internal override bool NamesTargetingEntry => true;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
         {
@@ -474,6 +478,8 @@ internal abstract partial record TriggerProgram
         internal override bool IsReflexive => Frame.When is Definitions.TriggerDef.Reflexive;
 
         internal override bool NamesTriggeringCast => Frame.NamesTriggeringCast;
+
+        internal override bool NamesTargetingEntry => Frame.When is Definitions.TriggerDef.BecomesTarget { SpellOnly: true };
 
         // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
         internal override bool HasInterveningIf => Frame.If is not null;

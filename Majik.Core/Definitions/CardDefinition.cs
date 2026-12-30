@@ -41,6 +41,10 @@ public sealed partial record CardDefinition : IDefinitionData, IPrintedCardBuild
 
     public Seq<FaceDef> Faces { get; }
 
+    /// <summary>The single printed face of a leveler (CR 711.1, 711.3).</summary>
+    public static CardDefinition Leveler(CardDefinition face) =>
+        new(face.Name, Layout.Leveler, Seq.Of(face.Faces.Single()));
+
     /// <summary>Whether the front face has a card type, as every printed card does (CR 205.2a, 300.1).</summary>
     internal bool NamesACardType => Faces[0].Printed.Types.Count > 0;
 

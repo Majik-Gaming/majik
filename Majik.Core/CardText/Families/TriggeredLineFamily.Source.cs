@@ -150,6 +150,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         if (t.PrintedReference is not null) flags.Add($"PrintedReference: {writer.Self(t.PrintedReference)}");
         var init = new List<string>(2);
         if (t.Host is { } host) init.Add($"Host = new Affected.AttachedHost(Attachment.{host.Attachment})");
+        if (t.GraveyardOf is { } whose) init.Add($"GraveyardOf = TriggerPlayer.{whose}");
         if (t.SaysWhen) init.Add("SaysWhen = true");
         var wording = init.Count == 0 ? "" : $" {{ {string.Join(", ", init)} }}";
         return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
@@ -169,7 +170,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) =>
-        TriggerProduct.WatchedOnly(when) is { } row ? row.SourceIn(when, writer) : LegacyTrigger(when, writer);
+        TriggerProduct.WatchedOnly(when) is { } row ? row.SourceIn(when, writer)
+            : TriggerProduct.EventOf(when)?.SourceIn(when, writer) ?? LegacyTrigger(when, writer);
 
     private static string? LegacyTrigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {

@@ -227,8 +227,9 @@ public sealed class TriggerProductInAGameTests
     [MemberData(nameof(Pairs))]
     public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
     {
-        // CR 702.29a: only the owner of the card in hand can cycle it.
-        if (on == "self-cycles") return;
+        // CR 400.3, 702.29a: the card in its owner's graveyard or hand has no other controller.
+        if (TriggerEventGame.All.Single(row => row.Id == on).SourceStartsIn == ZoneType.Graveyard
+            || on == "self-cycles") return;
         for (var half = 0; half < Halves(on); half++)
         {
             using var game = Seats(4);

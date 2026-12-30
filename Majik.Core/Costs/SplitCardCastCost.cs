@@ -1,4 +1,6 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -45,8 +47,7 @@ public sealed class SplitCardCastCost : IFaceCastCost
     /// cost (CR 118.9a).</summary>
     public bool WithoutPayingManaCost { get; init; }
 
-    // A split card's halves share a type in every card the engine has; a
-    // fused cast is a sorcery-speed cast when either half is a sorcery.
+    // Rule 709.4d. A fused cast is a sorcery-speed cast when either half is a sorcery.
     public bool IsSorcerySpeed => Spec.Right.IsSorcery || (Fused && Spec.Left.IsSorcery);
 
     // CR 709.3 — a half is cast from any zone its card may be cast from; which
@@ -58,20 +59,26 @@ public sealed class SplitCardCastCost : IFaceCastCost
 
     // An effect can cast a split card that another player owns (CR 608.2g, 709.3).
     public bool ConditionsHold(ICard card, Player caster) =>
-        card is not null && caster is not null && Spec.Is(card);
+        card is not null && caster is not null && Spec.Is(card) && (!Fused || CastFaces.HasFuseCastRoute(Spec, card));
 
     /// <inheritdoc/>
     public SpellFace? Face(ICard card) => Fused ? Spec.FusedFace : Spec.RightFace;
 
     public SpellDefinition? Definition(ICard card, Player caster, GameContext ctx)
     {
-        if (!CastFaces.HasSplitCastRoute(Spec) || ctx.SpellDefinitions is not { } definitions) return null;
-        var right = definitions(SplitCards.HalfReference(card, SplitCardCast.Half.Right), caster);
+        var available = Fused ? CastFaces.HasFuseCastRoute(Spec, card) : CastFaces.HasSplitCastRoute(Spec, card);
+        if (!available || ctx.SpellDefinitions is not { } definitions) return null;
+        var right = BindHalf(SplitCardCast.Half.Right);
         if (!Fused || right is null) return right;
-        var left = definitions(SplitCards.HalfReference(card, SplitCardCast.Half.Left), caster);
+        var left = BindHalf(SplitCardCast.Half.Left);
         if (left is null) return null;
         // CR 702.102d — a fused spell does everything both halves do, left first.
         return SplitCardCast.BuildFusedDefinition(left, right, Spec.Left.Name, Spec.Right.Name);
+
+        SpellDefinition? BindHalf(SplitCardCast.Half half) =>
+            card is Card { Definition: { Layout: Layout.Split } pair } physical
+                ? SpellDefinitionResolverFactory.FromSplitHalf(physical, pair, half)
+                : definitions(SplitCards.HalfReference(card, half), caster);
     }
 
     public void OnResolved(ICard card, Player caster)

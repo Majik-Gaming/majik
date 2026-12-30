@@ -30,8 +30,8 @@ public sealed class LoyaltyLineProof : WholeLineProof<LoyaltyLineFamily>
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = Fixture, TypeLine = "Legendary Planeswalker — Fixture", Layout = "normal", ManaCost = "{0}",
-        OracleText = Family.TryRender(node) ?? "",
+        Name = node.Self ?? Fixture, TypeLine = "Legendary Planeswalker — Fixture", Layout = "normal", ManaCost = "{0}",
+        OracleText = Family.TryRender(node)?.Replace(SelfReference.Mark, node.Self ?? SelfReference.Mark, StringComparison.Ordinal) ?? "",
     };
 
     public override void Arrange(LineReading node, Scene scene) { }
@@ -49,6 +49,8 @@ public sealed class LoyaltyLineProof : WholeLineProof<LoyaltyLineFamily>
         scene.Facts[Walker] = walker;
         if (omitLine) return;
         var effect = Define(node).Effect;
+        if (LoyaltyAdditionalGame.Arrange(game, you, walker, effect) is { } additional)
+            scene.Facts[nameof(LoyaltyAdditionalGame)] = additional;
         var opponent = game.Players.First(p => !ReferenceEquals(p, you));
         if (effect is EffectDef.Fight)
         {
@@ -84,7 +86,15 @@ public sealed class LoyaltyLineProof : WholeLineProof<LoyaltyLineFamily>
         var parts = node.Parameters.Split(';');
         var frame = Define(node);
         var walker = (Permanent)scene.Facts[Walker]!;
-        walker.GetEffectiveLoyalty().Should().Be(Start + int.Parse(parts[0], CultureInfo.InvariantCulture));
+        var price = int.Parse(parts[0], CultureInfo.InvariantCulture);
+        if (scene.Facts.TryGetValue(nameof(LoyaltyAdditionalGame), out var value)
+            && value is ValueTuple<Action, int> additional)
+        {
+            walker.GetEffectiveLoyalty().Should().Be(Start + price + additional.Item2);
+            additional.Item1();
+            return;
+        }
+        walker.GetEffectiveLoyalty().Should().Be(Start + price);
         switch (frame.Effect)
         {
             case EffectDef.CreateCreatureTokens:
@@ -133,7 +143,21 @@ public sealed class LoyaltyLineProof : WholeLineProof<LoyaltyLineFamily>
             yield break;
         }
 
-        var token = (EffectDef.CreateCreatureTokens)Define(node).Effect;
+        if (Define(node).Effect is not EffectDef.CreateCreatureTokens token)
+        {
+            foreach (var (from, to) in new[]
+            {
+                ("milled this way", "revealed this way"),
+                ("and repeat this process", "and you may repeat this process"),
+                ("When you do", "If you do"),
+                ("your graveyard", "your hand"),
+                ("until your next turn", "until end of turn"),
+                ("face-up", "face-down"),
+            })
+                if (parts[1].Contains(from, StringComparison.Ordinal))
+                    yield return With(parts[0], parts[1].Replace(from, to, StringComparison.Ordinal));
+            yield break;
+        }
         string Words(int power, int toughness) =>
             parts[1].Replace($"{token.Power}/{token.Toughness}", $"{power}/{toughness}", StringComparison.Ordinal);
         yield return With(parts[0], Words(token.Power + 1, token.Toughness));

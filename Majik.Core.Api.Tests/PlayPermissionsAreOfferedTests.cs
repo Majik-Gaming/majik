@@ -153,7 +153,7 @@ public class PlayPermissionsAreOfferedTests
         typeof(AdventureAlternativeCost), typeof(BlitzAlternativeCost),
         typeof(DiscardedThisTurnAlternativeCost), typeof(EnergyAlternativeCost), typeof(EvokeAlternativeCost),
         typeof(ExileColoredCardAlternativeCost), typeof(ExileTwoColoredCardsAlternativeCost),
-        typeof(FlashAlternativeCost), typeof(FuseAlternativeCost), typeof(MiracleAlternativeCost),
+        typeof(FlashAlternativeCost), typeof(MiracleAlternativeCost),
         typeof(OverloadAlternativeCost),
         typeof(PayManaIfThirteenCreaturesAlternativeCost),
         typeof(PrintedAlternativeCost),

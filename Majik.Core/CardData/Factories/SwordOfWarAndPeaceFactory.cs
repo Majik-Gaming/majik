@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///        resolution. Two independent counts: the printed "their hand"
 ///        and "your hand" are different players in general.
 ///   Hand-size reads at resolve time mirror Fury's count-at-resolution
-///   posture (see FuryFactory).
+///   posture.
 /// - <b>Equip {2}</b> — activated ability (CR 702.6) via
 ///   <see cref="EquipActivatedAbility"/>.
 ///

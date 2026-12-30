@@ -13,4 +13,8 @@ namespace Majik.Core.CardText;
 /// <param name="Rest">The words of the line a citation leaves out because a per-card game plays them (the effect of a printed
 /// zone ability, its label and its "activate only" clauses); null for a family whose citation carries every word. The render
 /// writes them back.</param>
-public sealed record LineReading(string Family, string Parameters, string? Self = null, string? Rest = null);
+public sealed record LineReading(string Family, string Parameters, string? Self = null, string? Rest = null)
+{
+    // A face in a fused pair gets a face-qualified citation. Other readings retain their established citations.
+    internal bool FuseFace { get; init; }
+}

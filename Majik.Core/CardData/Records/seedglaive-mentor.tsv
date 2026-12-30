@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seedglaive Mentor	hash	143c67d720698fff	
+Seedglaive Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Mouse Soldier 3/2
+Seedglaive Mentor	1	family:combat-keyword(vigilance;haste)	Vigilance, haste
+Seedglaive Mentor	2	family:triggered(watched-event;Valiant — Whenever ~ becomes the target of a spell or ability you control for the first time each turn^ put a +1/+1 counter on it.)	Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, put a +1/+1 counter on it.

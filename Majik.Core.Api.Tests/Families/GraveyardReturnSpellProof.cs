@@ -30,10 +30,12 @@ public sealed class GraveyardReturnSpellProof : WholeLineProof<GraveyardReturnSp
     private static string CostOf(LineReading node) =>
         GraveyardReturnSpellGame.AnnouncesX(GraveyardReturnSpellGame.Parts(node).Words) ? "{X}" : "{0}";
 
-    public override void Arrange(LineReading node, Scene scene) { }
+    public override void Arrange(LineReading node, Scene scene) => scene.Facts["printed face"] = node.Rest;
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        if (!Equals(scene.Facts["printed face"], node.Rest))
+            throw new NotSupportedException("The reading must identify the face played by this game.");
         var game = scene.Game;
         var you = scene.You;
         game.SetTurn(you);

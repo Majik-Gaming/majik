@@ -149,7 +149,7 @@ public sealed class PerCardGames(ITestOutputHelper output)
             b => b with { Band = b.Band with { MaxLevel = b.Band.MaxLevel == int.MaxValue ? b.Band.MinLevel : b.Band.MaxLevel + 1 } },
             b => b with { Band = b.Band with { Power = b.Band.Power + 1 } },
             b => b with { Band = b.Band with { Toughness = b.Band.Toughness + 1 } },
-            b => b with { Activations = default },
+            b => b with { Abilities = default },
         })
         {
             using var scene = new Scene();

@@ -56,7 +56,7 @@ public sealed class ChooseColorEntryInAGameTests
         else
         {
             var forest = game.Place(game.Alice, "Forest");
-            game.AddMana(game.Alice, "5G");
+            game.AddMana(game.Alice, permanent.ManaCost);
             var cast = CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Aura)
                 ? await game.CastAsync(game.Alice, permanent, forest)
                 : await game.CastAsync(game.Alice, permanent);

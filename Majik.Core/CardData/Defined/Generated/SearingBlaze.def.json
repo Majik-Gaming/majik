@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SearingBlaze", "name": "Searing Blaze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "InsteadIf", "if": "LandEnteredUnderYourControl",
+        "usually": {"$type": "DealDamageTogether",
+          "first": {
+            "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Searing Blaze"
+          },
+          "second": {"amount": 1, "recipient": {"$type": "Target", "slot": 1}}
+        },
+        "instead": {"$type": "DealDamageTogether",
+          "first": {
+            "amount": 3,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Searing Blaze"
+          },
+          "second": {"amount": 3, "recipient": {"$type": "Target", "slot": 1}}
+        }
+      },
+      "targets": [
+        {"description": "target player or planeswalker"},
+        {"description": "target creature", "rules": {"controlledByRequest": 0}}
+      ]
+    }
+  }]}
+}

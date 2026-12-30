@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pentagram of the Ages	hash	710f1e62f11b3e76	
+Pentagram of the Ages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Pentagram of the Ages	1	family:chosen-source-shield-activation(;{4}%2C {T}: The next time a source of your choice would deal damage to you this turn%2C prevent that damage.)	{4}, {T}: The next time a source of your choice would deal damage to you this turn, prevent that damage.

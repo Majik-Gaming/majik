@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mouse Trapper	hash	2dd032823c4a4e24	
+Mouse Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Mouse Soldier 3/2
+Mouse Trapper	1	family:flash(this)	Flash
+Mouse Trapper	2	family:triggered(watched-event;Valiant — Whenever ~ becomes the target of a spell or ability you control for the first time each turn^ tap target creature an opponent controls.)	Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, tap target creature an opponent controls.

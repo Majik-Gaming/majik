@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData;
 ///   "Arc Trail deals 2 damage to any target and 1 damage to any other
 ///    target."
 ///
-/// Shape mirrors <see cref="SearingBlazeFactory"/> (two simultaneous
+/// Shape mirrors Searing Blaze (two simultaneous
 /// 1..1 target requests, fixed damage per request) and <see cref="ShockFactory"/>
 /// (single "any target" → flat damage via <see cref="Fx.DealDamageAny"/>).
 ///

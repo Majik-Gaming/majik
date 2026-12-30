@@ -67,7 +67,7 @@ public sealed partial class AbilityRun
                     var stats = section.Select(l => System.Text.RegularExpressions.Regex.Match(l.Text, @"^(-?\d+)/(-?\d+)$")).Single(m => m.Success);
                     var band = new PtEffects.Band(min, max, int.Parse(stats.Groups[1].Value), int.Parse(stats.Groups[2].Value));
                     var reads = PerCardGames.Games.Where(g => g.Card == line.Card.Name && g.Occurrence.Face == line.Face && g.Occurrence.Section == section.Key);
-                    var grant = new LevelBandActivation(band, new(reads.Select(g => g.Number == line.Number ? tree : g.Tree)));
+                    var grant = new LevelBandActivation(band, new Seq<AbilityDef>(reads.Select(g => g.Number == line.Number ? tree : g.Tree)));
                     abilities.Add(line.Section == section.Key && ChangeBand is not null ? ChangeBand(grant) : grant);
                 }
             }

@@ -168,11 +168,14 @@ public sealed class TriggeredMayInventoryTests
 
     /// <summary>A spell Alice can cast to match the trigger, when the regular battlefield fixture lacks one.</summary>
     private static string? OwnCastFor(string line) =>
-        Regex.Match(line, @"^Whenever (?:you cast|a player casts) an? (?<kind>[^,]+) spell,").Groups["kind"].Value switch
+        Regex.Match(line, @"^Whenever (?:you cast|a player casts) an? (?<kind>[^,]+) spell(?<bound> with mana value \d+ or greater)?,")
+            .Groups["kind"].Value switch
         {
             "enchantment" => "Ghostly Prison",
             "Aura" => "Alexi's Cloak",
             "Spirit or Arcane" => "Blessed Spirits",
+            "Bolas planeswalker" => "Nicol Bolas, Planeswalker",
+            "colorless" when line.Contains("spell with mana value 7 or greater", StringComparison.Ordinal) => "Meteor Golem",
             "white" => "Isamaru, Hound of Konda",
             "blue" => "Merfolk of the Pearl Trident",
             "black" => "Dark Ritual",

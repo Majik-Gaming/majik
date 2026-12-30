@@ -32,7 +32,7 @@ public sealed class LoyaltyLineInAGameTests
 {
     public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
     {
-        await LoyaltyLineGame.Plays(name, Variant.Plain);
+        await PlayCard(name, Table.MinimumSeats);
         if (name != "Domri, Anarch of Bolas") return;
         // Which colors, which spells and whose creatures.
         var games = new DomriAnarchInAGameTests();
@@ -55,10 +55,32 @@ public sealed class LoyaltyLineInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task EveryCard_PaysItsLoyaltyAndDoesWhatItsLineSays(string name) => LoyaltyLineGame.Plays(name, Variant.Plain);
+    public async Task EveryCard_PaysItsLoyaltyAndDoesWhatItsLineSays(string name)
+    {
+        await PlayCard(name, 2);
+        if (name is GristLoyaltyInAGameTests.Grist or KarnLoyaltyInAGameTests.Karn) await PlayCard(name, 4);
+    }
+
+    private static async Task PlayCard(string name, int seats)
+    {
+        if (name == GristLoyaltyInAGameTests.Grist)
+        {
+            var grist = new GristLoyaltyInAGameTests();
+            await grist.MillRepeatsForEachInsectIncludingAChangelingAndAnotherGrist(seats, leaves: false);
+            await grist.SacrificeIsOptionalAndTheReflexiveTargetIsChosenOnlyAfterPayment(seats, sacrifice: true);
+            await grist.CountedLifeLossSparesTeammate(seats);
+        }
+        else if (name == KarnLoyaltyInAGameTests.Karn)
+        {
+            var karn = new KarnLoyaltyInAGameTests();
+            await karn.AnOpponentsEquipmentAnimatesAndDetaches_AndTheManaLockFollowsKarn(seats);
+            await karn.WishChoosesOnlyAnOwnedArtifactAndRevealsTheOutsideCard(seats, ZoneType.Sideboard);
+        }
+        else await LoyaltyLineGame.Plays(name, Variant.Plain);
+    }
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Arlinn, "Domri, Anarch of Bolas"]);
+    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Arlinn, "Domri, Anarch of Bolas", GristLoyaltyInAGameTests.Grist, KarnLoyaltyInAGameTests.Karn]);
 
     [Fact]
     public void Arlinn_IsGenerated_FromItsPrintedLines() =>
@@ -86,15 +108,24 @@ public sealed class LoyaltyLineInAGameTests
     }
 
     /// <summary>The game is saved with the ability on the stack; the replay has it there too, and ends the same.</summary>
-    [Fact]
-    public async Task HerAbilityOnTheStack_SurvivesSaveAndReplay()
+    [Theory]
+    [InlineData(Arlinn, 2)]
+    [InlineData(GristLoyaltyInAGameTests.Grist, 2)]
+    [InlineData(GristLoyaltyInAGameTests.Grist, 4)]
+    [InlineData(KarnLoyaltyInAGameTests.Karn, 2)]
+    [InlineData(KarnLoyaltyInAGameTests.Karn, 4)]
+    public async Task TheAbilityOnTheStack_SurvivesSaveAndReplay(string name, int seats)
     {
         const int seed = 6064;
-        GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [Arlinn]), new Seat()).Facade;
+        GameFacade Position()
+        {
+            var seat = new Seat(Battlefield: [name]);
+            return (seats == 4 ? LiveTable.Create(seat, new(), new(), new()) : LiveTable.Create(seat, new())).Facade;
+        }
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
-        var walker = live.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == Arlinn);
+        var walker = live.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == name);
         using var stop = new CancellationTokenSource();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
@@ -110,7 +141,8 @@ public sealed class LoyaltyLineInAGameTests
                     && prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == walker.InstanceId) == true)
                 {
                     command = new ActivateLoyaltyAbilityCommand(walker.InstanceId,
-                        walker.EffectiveAbilities.OfType<Majik.Core.Abilities.LoyaltyAbility>().Single().Id);
+                        walker.EffectiveAbilities.OfType<Majik.Core.Abilities.LoyaltyAbility>()
+                            .Single(ability => ability.LoyaltyChange == -2).Id);
                     activated = true;
                 }
                 else command = SnapshotReplayTests.NextCommand(live, prompt);

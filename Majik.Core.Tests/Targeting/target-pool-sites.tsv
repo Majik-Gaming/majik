@@ -113,7 +113,6 @@ custom	CardData/Factories/SunderingEruptionFactory.cs	1
 custom	CardData/Factories/SunpearlKirinFactory.cs	1
 custom	CardData/Factories/SurgicalExtractionFactory.cs	1
 custom	CardData/Factories/TakeOutTheTrashFactory.cs	1
-custom	CardData/Factories/TearFactory.cs	1
 custom	CardData/Factories/TeferiHeroOfDominariaFactory.cs	2
 custom	CardData/Factories/TezzeretAgentOfBolasFactory.cs	2
 custom	CardData/Factories/ThisTownAintBigEnoughFactory.cs	1
@@ -123,7 +122,6 @@ custom	CardData/Factories/TorchTheWitnessFactory.cs	1
 custom	CardData/Factories/TouchTheSpiritRealmFactory.cs	2
 custom	CardData/Factories/VandalblastFactory.cs	1
 custom	CardData/Factories/VictimOfNightFactory.cs	1
-custom	CardData/Factories/WearFactory.cs	1
 custom	CardData/Factories/WildfireHowlFactory.cs	1
 custom	CardData/Factories/WildwoodMentorFactory.cs	1
 custom	CardData/Factories/WitchEnchanterFactory.cs	1

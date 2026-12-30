@@ -100,22 +100,23 @@ public sealed class GraveyardConditionInAGameTests
 
     private static int Zombies(Player player) => player.Zones.Battlefield.CardsView.Count(c => c.Name == "Zombie Token");
 
-    // CR 603.3b, 603.4. Six firings wait at once. A firing whose own Bridge has been exiled does nothing.
+    // CR 603.3b, 603.4. Both Bridges watch every death. A firing whose own Bridge has been exiled does nothing.
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(2, false)]
-    [InlineData(4, true)]
-    [InlineData(4, false)]
-    public async Task SeveralBridgesAndDeathsTogetherFollowTheChosenOrder(int seats, bool zombiesFirst)
+    [InlineData(2, true, 1)]
+    [InlineData(4, true, 1)]
+    [InlineData(2, true, 2)]
+    [InlineData(2, false, 2)]
+    [InlineData(4, true, 2)]
+    [InlineData(4, false, 2)]
+    public async Task SeveralBridgesAndDeathsTogetherFollowTheChosenOrder(int seats, bool zombiesFirst, int ownDeaths)
     {
         using var game = Table(seats);
         Card[] bridges = [game.Place(game.Alice, Bridge, ZoneType.Graveyard), game.Place(game.Alice, Bridge, ZoneType.Graveyard)];
-        game.Place(game.Alice, "Grizzly Bears");
-        game.Place(game.Alice, "Grizzly Bears");
+        for (var i = 0; i < ownDeaths; i++) game.Place(game.Alice, "Grizzly Bears");
         game.Place(game.Players[^1], "Grizzly Bears");
         game.Script(game.Alice).QueueTriggerOrder(mine =>
         {
-            Assert.Equal(6, mine.Count);
+            Assert.Equal(bridges.Length * (ownDeaths + 1), mine.Count);
             var exiles = mine.Where(t => ReferenceEquals(t.Condition,
                 ((Card)t.Source).Abilities.OfType<TriggeredAbility>().Last().Condition)).ToList();
             Assert.Equal(2, exiles.Count);
@@ -126,8 +127,23 @@ public sealed class GraveyardConditionInAGameTests
         await Cast(game, game.Alice, "Damnation", "2BB");
         await StackTriggers(game);
         await game.ResolveAsync();
-        Assert.Equal(zombiesFirst ? 4 : 0, Zombies(game.Alice));
+        Assert.Equal(zombiesFirst ? bridges.Length * ownDeaths : 0, Zombies(game.Alice));
         Assert.All(bridges, bridge => Assert.Equal(ZoneType.Exile, bridge.Zone));
+    }
+
+    // CR 113.6b. Neither ability works from the battlefield, and neither watches a permanent that is no creature.
+    [Theory]
+    [InlineData(ZoneType.Battlefield, "Grizzly Bears")]
+    [InlineData(ZoneType.Hand, "Grizzly Bears")]
+    [InlineData(ZoneType.Graveyard, "Sol Ring")]
+    public void BridgeWatchesOnlyCreaturesAndOnlyFromTheGraveyard(ZoneType zone, string leaving)
+    {
+        using var game = Table(2);
+        var bridge = game.Place(game.Alice, Bridge, zone);
+        foreach (var owner in new[] { game.Alice, game.Bob })
+            game.Leave(game.Place(owner, leaving), ZoneType.Graveyard);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        Assert.Equal(zone, bridge.Zone);
     }
 
     // CR 603.10a. The trigger looks back, when Bridge was still on the battlefield.

@@ -303,13 +303,6 @@ public static class OracleManaBinder
         return result;
     }
 
-    /// <summary>
-    /// CR 711.2 — what a leveler prints under its "LEVEL 1-4" and "LEVEL 5+"
-    /// headings is the creature's only while its level counters are in that
-    /// band, so it is not an ability the card has as printed: its factory gives
-    /// each band's abilities while the band holds (Joraga Treespeaker's
-    /// "{T}: Add {G}{G}" is no mana ability at level 0).
-    /// </summary>
     // CR 605.1a. A face can claim the entire paragraph only if it is the
     // unrestricted tap-mana form. The general parser also finds embedded clauses.
     internal static IReadOnlyList<ManaCost> ReadUnrestrictedTapManaLine(string line)
@@ -321,11 +314,6 @@ public static class OracleManaBinder
                 return ParseTapManaCosts(text);
         return [];
     }
-
-    internal static string StripLevelBands(string text) => LevelBands.Replace(text, string.Empty);
-
-    private static readonly Regex LevelBands = new(
-        @"^LEVEL \d+(?:-\d+|\+)[ 	]*$[\s\S]*", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     private static bool TryBindBasicLand(ICard card, Player controller, CardEntity? entity = null)
     {
@@ -355,7 +343,7 @@ public static class OracleManaBinder
     private static void TryBindFromOracle(ICard card, CardEntity entity, Player controller)
     {
         if (string.IsNullOrWhiteSpace(entity.OracleText)) return;
-        var text = StripWholeLineTapMana(StripLevelBands(StripQuotedGrants(entity.OracleText)));
+        var text = StripWholeLineTapMana(StripQuotedGrants(LevelerSections.OutsideBands(entity.OracleText)));
         // CR 305.6 — typed lands' reminder text describes their intrinsic abilities.
         // Ordinary Oracle clauses, including a separate mana ability, still bind below.
         if (CurrentCharacteristics.HasType(card, CardType.Land) && BasicLandManaColors.Map.Keys.Any(type => CurrentCharacteristics.HasSubtype(card, type)))

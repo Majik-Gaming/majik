@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "IkiralOutrider", "name": "Ikiral Outrider",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+        "toughness": 2
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{4}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 3, "power": 2, "toughness": 6},
+          "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 4, "maxLevel": 2147483647, "power": 3, "toughness": 10},
+          "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}
