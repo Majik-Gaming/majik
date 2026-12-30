@@ -260,7 +260,7 @@ public sealed class LiveTable
     /// priority prompt the drawn cards go back to the bottom of its library,
     /// so the hand is exactly the cards the test placed.
     /// </summary>
-    private void Tidy(Player p)
+    internal void Tidy(Player p)
     {
         if (!_tidied.Add(p.Id)) return;
         foreach (var c in p.Zones.Hand.GetCards().Where(c => !_placedHand.Contains(c.InstanceId)).ToList())

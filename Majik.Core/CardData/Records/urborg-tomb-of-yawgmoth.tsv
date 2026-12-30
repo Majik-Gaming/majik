@@ -1,4 +1,4 @@
 card	line	proved by	text
 Urborg, Tomb of Yawgmoth	hash	b3db61568de1e771	
-Urborg, Tomb of Yawgmoth	0	-	(no mana cost) Legendary Land
-Urborg, Tomb of Yawgmoth	1	-	Each land is a Swamp in addition to its other land types.
+Urborg, Tomb of Yawgmoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Urborg, Tomb of Yawgmoth	1	family:static-base-and-type(land each add-land Swamp)	Each land is a Swamp in addition to its other land types.

@@ -234,7 +234,7 @@ public sealed class ScriptedAgent : IPlayerAgent
 
     public Task<string> ChooseCardNameAsync(GameContext? ctx, CardNameRequest request, CancellationToken ct = default) =>
         Task.FromResult(_cardNames.Count > 0 ? _cardNames.Dequeue()
-            : request.Suggested.Count > 0 ? request.Suggested[0] : string.Empty);
+            : request.Suggested.Count > 0 ? request.Suggested[0] : request.Default);
 
     public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct = default)
     {

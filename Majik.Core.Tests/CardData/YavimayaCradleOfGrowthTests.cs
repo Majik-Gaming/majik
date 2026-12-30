@@ -1,14 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -20,20 +17,14 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class YavimayaCradleOfGrowthTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly EventBus _bus = new();
-    private readonly ContinuousEffectsService _effects = new();
-    private readonly ZoneService _zones;
-
-    public YavimayaCradleOfGrowthTests()
-    {
-        _zones = new ZoneService(_bus);
-    }
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+    private ContinuousEffectsService _effects => _game.Services.Effects;
 
     [Fact]
     public void Yavimaya_IsLegendaryLand_NoPrintedMana()
     {
-        var yavimaya = YavimayaCradleOfGrowthFactory.Create(_alice);
+        var yavimaya = NamedCardFactory.Create("Yavimaya, Cradle of Growth", _alice);
 
         yavimaya.Name.Should().Be("Yavimaya, Cradle of Growth");
         yavimaya.HasType(CardType.Land).Should().BeTrue();
@@ -57,11 +48,9 @@ public class YavimayaCradleOfGrowthTests
     [Fact]
     public void Yavimaya_BasicIsland_TapsForBlueAndGreen()
     {
-        var island = (Land)NamedCardFactory.Create("Island", _alice);
-        _zones.MoveCard(island, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var island = (Land)_game.Place(_alice, "Island");
 
-        var yavimaya = YavimayaCradleOfGrowthFactory.Create(_alice, _effects, _bus);
-        _zones.MoveCard(yavimaya, ZoneType.Library, ZoneType.Battlefield, _alice);
+        _game.Enter(_alice, "Yavimaya, Cradle of Growth");
 
         var abilities = EffectiveManaAbilities.For(island, _effects, _alice);
 
@@ -76,8 +65,7 @@ public class YavimayaCradleOfGrowthTests
     [Fact]
     public void Yavimaya_SelfTapsForGreen()
     {
-        var yavimaya = YavimayaCradleOfGrowthFactory.Create(_alice, _effects, _bus);
-        _zones.MoveCard(yavimaya, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var yavimaya = (Land)_game.Enter(_alice, "Yavimaya, Cradle of Growth");
 
         var abilities = EffectiveManaAbilities.For(yavimaya, _effects, _alice);
 

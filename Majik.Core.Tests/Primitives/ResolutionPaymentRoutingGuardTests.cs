@@ -107,7 +107,7 @@ public sealed class ResolutionPaymentRoutingGuardTests
             EffectDef.MayPay or EffectDef.OptionalDiscardDraw or EffectDef.PayToReturnSelfFromGraveyard
             or EffectDef.PayForAdditionalCombat or EffectDef.PayAnyColoredManaForReflexiveDamage)
         || StoredDefinitionRecords.OfType<AbilityDef>(definition).Any(ability => ability is
-            AbilityDef.Keyword { Name: "Ward", Value: > 0 });
+            AbilityDef.Keyword { Name: "Ward", Value: > 0 } or StaticWardGrantDef { Price: > 0 });
 
     [Fact]
     public void ADecodedActivatedCostIsNotAResolutionPayment()

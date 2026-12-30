@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// proven hand-coded land analogues — Gemstone Mine (counter-gated mana,
 /// <see cref="GemstoneMineFactory"/>), Cavern of Souls ({C} + five-colour
 /// any-colour, <see cref="CavernOfSoulsFactory"/>), and the Verge cycle
-/// (<see cref="ThornspireVergeFactory"/>, <c>canActivateCheck</c>-gated
+/// (Thornspire Verge, <c>canActivateCheck</c>-gated
 /// colour abilities).
 ///
 /// ## Implemented (v1)

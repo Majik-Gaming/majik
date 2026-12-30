@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ThornspireVerge", "name": "Thornspire Verge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}"],
+        "activationCondition": {"$type": "YouControl",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Mountain"},
+            {"$type": "HasCardSubtype", "subtype": "Forest"}
+          ]},
+          "articleEach": true
+        }
+      }
+    ]
+  }]}
+}

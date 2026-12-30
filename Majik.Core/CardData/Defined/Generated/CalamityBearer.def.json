@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CalamityBearer", "name": "Calamity Bearer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Berserker"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "DamageDoubledDef",
+      "sources": {"$type": "And", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Giant"},
+        "ControlledByYou"
+      ]},
+      "recipients": "Any"
+    }]
+  }]}
+}

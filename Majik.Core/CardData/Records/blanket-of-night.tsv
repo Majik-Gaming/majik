@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blanket of Night	hash	f44a9d2032d20850	
+Blanket of Night	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Blanket of Night	1	family:static-base-and-type(land each add-land Swamp)	Each land is a Swamp in addition to its other land types.

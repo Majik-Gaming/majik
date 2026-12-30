@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BlanketOfNight", "name": "Blanket of Night",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+      "parts": [{"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Swamp"],
+        "supertypes": []
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

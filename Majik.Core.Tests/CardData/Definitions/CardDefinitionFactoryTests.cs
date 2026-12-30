@@ -32,7 +32,7 @@ public class CardDefinitionFactoryTests
     {
         const string json = """
         {
-            "name": "Wastewood Verge",
+            "name": "Gilt-Leaf Palace",
             "types": ["Land"],
             "abilities": [
                 { "kind": "mana", "produces": "G" },
@@ -53,7 +53,7 @@ public class CardDefinitionFactoryTests
     {
         var def = new CardDefinition
         {
-            Name = "Wastewood Verge",
+            Name = "Gilt-Leaf Palace",
             Types = new List<string> { "Land" },
             Abilities = new List<AbilityDefinition>
             {
@@ -65,7 +65,7 @@ public class CardDefinitionFactoryTests
         var card = CardDefinitionFactory.Build(def, Alice);
 
         card.Should().BeOfType<Land>();
-        card.Name.Should().Be("Wastewood Verge");
+        card.Name.Should().Be("Gilt-Leaf Palace");
         card.Owner.Should().BeSameAs(Alice);
         card.Controller.Should().BeSameAs(Alice);
         card.Abilities.OfType<ManaAbility>().Should().HaveCount(2);
@@ -123,15 +123,16 @@ public class CardDefinitionFactoryTests
     }
 
     [Fact]
-    public void FromEmbeddedResource_LoadsWastewoodVerge()
+    public void FromEmbeddedResource_LoadsEncroachingWastes()
     {
         // Sanity check the production wiring: the JSON file is bundled
         // and the loader resolves it via the canonical slug.
-        var def = CardDefinitionLoader.FromEmbeddedResource("wastewood-verge");
+        var def = CardDefinitionLoader.FromEmbeddedResource("encroaching-wastes");
 
-        def.Name.Should().Be("Wastewood Verge");
+        def.Name.Should().Be("Encroaching Wastes");
         def.Types.Should().BeEquivalentTo(new[] { "Land" });
-        def.Abilities.Should().HaveCount(2);
+        def.Abilities.Should().ContainSingle().Which.Should().BeOfType<ManaAbilityDefinition>()
+            .Which.Produces.Should().Be("C");
     }
 
     [Fact]

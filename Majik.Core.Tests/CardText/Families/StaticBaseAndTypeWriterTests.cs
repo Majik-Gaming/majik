@@ -25,6 +25,12 @@ public sealed class StaticBaseAndTypeWriterTests
     [InlineData("Enchantment", "Creatures you control are the chosen type in addition to their other types.")]
     [InlineData("Creature", "Other Villains you control are Heros in addition to their other types.")]
     [InlineData("Creature", "Creatures you control are Forests in addition to their other types.")]
+    [InlineData("Enchantment", "Enchanted land is an Island.")]
+    [InlineData("Enchantment — Aura", "Enchanted land is a Island.")]
+    [InlineData("Creature", "Nonbasic lands are Deserts.")]
+    [InlineData("Creature", "Nonbasic lands are Islands until end of turn.")]
+    [InlineData("Creature", "Each land is a Swamp in addition to their other land types.")]
+    [InlineData("Creature", "Enchanted land is an Island and has \"{T}: Add {U}\".")]
     [InlineData("Creature", "Creatures you control are Slivers in addition to their other types. The same is true for creature spells you control.")]
     [InlineData("Artifact", "Other creatures have base power and toughness 3/3 until end of turn.")]
     [InlineData("Enchantment", "Enchanted creature has base power and toughness 0/2.")]
@@ -33,6 +39,22 @@ public sealed class StaticBaseAndTypeWriterTests
     {
         var card = Row("Fixture", typeLine: type, text: text);
         _family.Read(card, text).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Creature", "Nonbasic lands are Islands.")]
+    [InlineData("Enchantment — Aura", "Enchanted land is an Island.")]
+    [InlineData("Enchantment — Aura", "Enchanted land is a Mountain, Forest, and Plains.")]
+    [InlineData("Enchantment — Aura", "Enchanted land is every basic land type in addition to its other types.")]
+    [InlineData("Land", "Each land is a Swamp in addition to its other land types.")]
+    [InlineData("Enchantment", "Lands you control are every basic land type in addition to their other types.")]
+    [InlineData("Creature", "All lands are Islands in addition to their other types.")]
+    public void BasicLandTypeSettingRoundTrips(string type, string text)
+    {
+        var card = Row("Fixture", typeLine: type, text: type.Contains("Aura", StringComparison.Ordinal) ? $"Enchant land\n{text}" : text);
+        var reading = _family.Read(card, text);
+        reading.Should().NotBeNull();
+        _family.TryRender(reading!).Should().Be(text);
     }
 
     [Fact]
@@ -61,7 +83,17 @@ public sealed class StaticBaseAndTypeWriterTests
     }
 
     [Theory]
+    [InlineData("Harbinger of the Seas", "TypeChange.SetLandTypes(CardSubtype.Island)")]
+    [InlineData("Sea's Claim", "Selector.AttachedToMatching(ObjectFilter.Is(CardType.Land))")]
+    [InlineData("Leyline of the Guildpact", "ColorEffects.SetAllColors")]
+    public void TheWriterUsesTheSameSelectorAndLayerOperation(string name, string operation)
+    {
+        DefinitionSource.Write(Written(Pool(name))).Should().Contain(operation);
+    }
+
+    [Theory]
     [InlineData("land type")]
+    [InlineData("set land type")]
     [InlineData("duplicate base")]
     [InlineData("duplicate type")]
     [InlineData("counted")]
@@ -84,6 +116,7 @@ public sealed class StaticBaseAndTypeWriterTests
             "duplicate base" => [size, size],
             "duplicate type" => [type, type],
             "land type" => [new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.Forest]))],
+            "set land type" => [new LayerPart.Type(TypeChange.SetLandTypes(CardSubtype.Forest))],
             "counted" => [new LayerPart.PtSet(PtFormula.Each(Quantity.Count(Selector.Permanents(creature))))],
             _ => [size],
         };

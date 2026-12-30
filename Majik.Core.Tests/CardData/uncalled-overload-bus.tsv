@@ -4,14 +4,12 @@ Bandit's Talent	IEventBus	Factory:owner/name/args	-	-
 Borborygmos Enraged	IEventBus	Factory:owner/name/args	-	handler:CombatDamageDealtEvent
 Caretaker's Talent	IEventBus	Factory:owner/name/args	-	-
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Emberheart Challenger	IEventBus	Factory:owner/name/args	-	-
 Endbringer	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Esper Sentinel	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of Missing Out	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Leonin Arbiter	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Nadu, Winged Wisdom	IEventBus	Factory:owner/name/args	-	-
-Null Rod	IEventBus	Factory:owner/name/args	-	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	IEventBus	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Rattlechains	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

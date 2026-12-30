@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -10,7 +9,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="WillowrushVergeFactory"/>.
+/// Unit tests for Willowrush Verge.
 ///
 /// Willowrush Verge — Tarkir: Dragonstorm, GU Verge cycle.
 ///
@@ -44,7 +43,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_IsLand()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
     }
@@ -52,7 +51,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_NameIsCorrect()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Name.Should().Be("Willowrush Verge");
     }
@@ -60,7 +59,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_IsNotLegendary()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -68,7 +67,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_OwnerAndControllerAreSet()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -81,7 +80,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_HasExactlyTwoManaAbilities()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
             "one for {U} and one for {G}");
@@ -90,7 +89,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_HasBlueManaAbility()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Blue == 1 && m.ManaGenerated.Green == 0,
@@ -100,7 +99,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_HasGreenManaAbility()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().ContainSingle(m => m.ManaGenerated.Green == 1 && m.ManaGenerated.Blue == 0,
@@ -110,7 +109,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_BlueManaAbility_ProducesOnlyBlue()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var blue = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Blue == 1);
 
         blue.ManaGenerated.Generic.Should().Be(0);
@@ -123,7 +122,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_GreenManaAbility_ProducesOnlyGreen()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var green = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Green == 1);
 
         green.ManaGenerated.Generic.Should().Be(0);
@@ -136,7 +135,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_HasNoTriggeredAbilities()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Willowrush Verge has no triggered abilities");
@@ -145,7 +144,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_HasNoNonManaActivatedAbilities()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Willowrush Verge has no non-mana activated abilities");
@@ -158,7 +157,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_BlueAbility_CanActivate_WhenUntapped_NoForestOrIsland()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         // No Forest or Island on battlefield — {U} is still legal.
         var blue = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Blue == 1);
 
@@ -169,7 +168,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_BlueAbility_CanActivate_WhenUntapped_WithForest()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
         forest.SetController(_alice);
@@ -187,7 +186,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_GreenAbility_CannotActivate_WhenNoForestOrIsland()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         // Controller controls no Forest or Island — {G} is blocked.
         var green = land.Abilities.OfType<ManaAbility>().Single(m => m.ManaGenerated.Green == 1);
 
@@ -198,7 +197,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_GreenAbility_CanActivate_WhenControllerHasForest()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
         forest.SetController(_alice);
@@ -213,7 +212,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_GreenAbility_CanActivate_WhenControllerHasIsland()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var island = new Land("Island", subtypes: new[] { CardSubtype.Island });
         island.SetOwner(_alice);
         island.SetController(_alice);
@@ -228,7 +227,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_GreenAbility_CannotActivate_WhenSwampOnBattlefield_NotForestOrIsland()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var swamp = new Land("Swamp", subtypes: new[] { CardSubtype.Swamp });
         swamp.SetOwner(_alice);
         swamp.SetController(_alice);
@@ -247,7 +246,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_AfterActivatingBlueAbility_GreenAbilityCannotActivate()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         // Put a Forest on the battlefield so {G} would otherwise be legal.
         var forest = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         forest.SetOwner(_alice);
@@ -268,7 +267,7 @@ public class WillowrushVergeTests
     [Fact]
     public void WillowrushVerge_AfterActivatingGreenAbility_BlueAbilityCannotActivate()
     {
-        var land = WillowrushVergeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Willowrush Verge", _alice);
         var island = new Land("Island", subtypes: new[] { CardSubtype.Island });
         island.SetOwner(_alice);
         island.SetController(_alice);

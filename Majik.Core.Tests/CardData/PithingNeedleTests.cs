@@ -15,7 +15,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="PithingNeedleFactory"/>, <see cref="PithingNeedleStaticEffect"/>,
+/// Pithing Needle and tests of <see cref="ChosenNameRestrictionLifecycle"/>
 /// and <see cref="ActivatedAbilityRestrictions"/>.
 ///
 /// CR 602.5c — "Activated abilities of sources with the chosen name
@@ -47,7 +47,7 @@ public class PithingNeedleTests : IDisposable
     [Fact]
     public void PithingNeedle_IsArtifact_WithCorrectCost()
     {
-        var needle = PithingNeedleFactory.Create(_alice);
+        var needle = NamedCardFactory.Create("Pithing Needle", _alice);
 
         needle.HasType(CardType.Artifact).Should().BeTrue();
         needle.Name.Should().Be("Pithing Needle");
@@ -72,10 +72,7 @@ public class PithingNeedleTests : IDisposable
     [Fact]
     public void EtbFlow_RegistersChosenName_OnceOnBattlefield()
     {
-        var needle = PithingNeedleFactory.Create(
-            _alice,
-            nameSelector: _ => "Walking Ballista",
-            eventBus: _bus);
+        var needle = WatchName(_alice, "Walking Ballista");
 
         // Not on battlefield yet — no registration.
         ActivatedAbilityRestrictions.IsNameRestricted("Walking Ballista")
@@ -93,10 +90,7 @@ public class PithingNeedleTests : IDisposable
     public void NamedSourceActivatedAbility_IsRejected_WhenNeedleNamesIt()
     {
         // Pithing Needle on battlefield naming "Walking Ballista".
-        var needle = PithingNeedleFactory.Create(
-            _alice,
-            nameSelector: _ => "Walking Ballista",
-            eventBus: _bus);
+        var needle = WatchName(_alice, "Walking Ballista");
         needle.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(needle, ZoneType.Hand, ZoneType.Battlefield));
 
@@ -125,10 +119,7 @@ public class PithingNeedleTests : IDisposable
         // mana ability (CR 605). ManaAbilityActivator runs on a separate
         // path entirely; the registry's IsActivatedAbilityRestricted also
         // defends in depth by returning false for IManaAbility.
-        var needle = PithingNeedleFactory.Create(
-            _alice,
-            nameSelector: _ => "Sol Ring",
-            eventBus: _bus);
+        var needle = WatchName(_alice, "Sol Ring");
         needle.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(needle, ZoneType.Hand, ZoneType.Battlefield));
 
@@ -158,10 +149,7 @@ public class PithingNeedleTests : IDisposable
     [Fact]
     public void DifferentName_DoesNotSuppress()
     {
-        var needle = PithingNeedleFactory.Create(
-            _alice,
-            nameSelector: _ => "Walking Ballista",
-            eventBus: _bus);
+        var needle = WatchName(_alice, "Walking Ballista");
         needle.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(needle, ZoneType.Hand, ZoneType.Battlefield));
 
@@ -181,10 +169,7 @@ public class PithingNeedleTests : IDisposable
     [Fact]
     public void LtbFlow_RemovesSuppression()
     {
-        var needle = PithingNeedleFactory.Create(
-            _alice,
-            nameSelector: _ => "Walking Ballista",
-            eventBus: _bus);
+        var needle = WatchName(_alice, "Walking Ballista");
         needle.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(needle, ZoneType.Hand, ZoneType.Battlefield));
 
@@ -212,14 +197,8 @@ public class PithingNeedleTests : IDisposable
     [Fact]
     public void TwoNeedles_TwoDifferentNames_BothSuppressionsActive()
     {
-        var needle1 = PithingNeedleFactory.Create(
-            _alice,
-            nameSelector: _ => "Walking Ballista",
-            eventBus: _bus);
-        var needle2 = PithingNeedleFactory.Create(
-            _bob,
-            nameSelector: _ => "Aether Vial",
-            eventBus: _bus);
+        var needle1 = WatchName(_alice, "Walking Ballista");
+        var needle2 = WatchName(_bob, "Aether Vial");
 
         needle1.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(needle1, ZoneType.Hand, ZoneType.Battlefield));
@@ -252,6 +231,13 @@ public class PithingNeedleTests : IDisposable
     /// would never wrap a mana ability this way; it exists only to assert
     /// CR 605 exemption logic in the registry itself.)
     /// </summary>
+    private Permanent WatchName(Player owner, string name)
+    {
+        var artifact = new Artifact("Name restriction fixture", "{1}") { Owner = owner, Controller = owner };
+        new ChosenNameRestrictionLifecycle(artifact, owner, _ => name, _bus).Attach();
+        return artifact;
+    }
+
     private sealed class ManaAbilityShim : ActivatedAbility, IManaAbility
     {
         private readonly IManaAbility _inner;

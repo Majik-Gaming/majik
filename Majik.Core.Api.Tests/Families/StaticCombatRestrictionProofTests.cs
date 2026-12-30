@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Rules;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -58,7 +60,8 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             : "Creature",
     };
 
-    private static bool Attached(string subject) => subject is "Enchanted creature" or "Equipped creature";
+    private static bool Attached(string subject) => subject is "Enchanted creature" or "Equipped creature" or "Enchanted permanent";
+    private static bool StopsCrew(string clause) => clause.Contains("crew Vehicles", StringComparison.Ordinal);
 
     public override void Arrange(LineReading node, Scene scene)
     {
@@ -74,13 +77,15 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         }
         var parts = node.Parameters.Split(';');
         scene.Facts["EquipmentExpected"] = parts[0] == "Equipped creature";
-        var expected = new List<(bool Attack, bool Block, bool BeBlocked)>();
+        var crews = StopsCrew(parts[1]);
+        var expected = new List<(bool, bool, bool, bool, bool, bool)>();
         for (var i = 0; i < Probes.Length; i++)
         {
             var probe = Probes[i];
             var match = Attached(parts[0]) ? i == 0 : Matches(parts[0], probe);
-            expected.Add((match && parts[1] == "attack or block", match && parts[1] is "attack or block" or "block",
-                match && parts[1] == "be blocked"));
+            expected.Add((match && (crews || parts[1] == "attack or block"),
+                match && (crews || parts[1] is "attack or block" or "block"), match && parts[1] == "be blocked",
+                match && crews, match && crews, match && crews && !parts[1].EndsWith("mana abilities", StringComparison.Ordinal)));
         }
         scene.Facts["Expected"] = expected;
     }
@@ -92,8 +97,9 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         var requirement = scene.Facts.GetValueOrDefault("GroupAttackCase") as GroupAttackRequirementCase;
         var subject = pair?.Subject ?? requirement?.Subject ?? node.Parameters.Split(';')[0];
         var definition = subject == "Equipped creature" ? CardDefinition.Artifact("Fixture", "{1}").WithSubtypes(CardSubtype.Equipment)
-            : subject == "Enchanted creature" ? CardDefinition.Enchantment("Fixture", "{1}").WithSubtypes(CardSubtype.Aura)
-                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : Attached(subject) ? CardDefinition.Enchantment("Fixture", "{1}").WithSubtypes(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(subject == "Enchanted permanent"
+                    ? EnchantCreatureFamily.Host.Permanent : EnchantCreatureFamily.Host.Creature))
             : CardDefinition.Creature("Fixture", "{1}", 2, 2);
         if (!omitLine) definition = definition.WithAbility(Assert.Single(Family.Define(node)!.Value));
         var source = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition, scene.You));
@@ -105,7 +111,8 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         }
         scene.Facts["EquipmentObserved"] = CurrentCharacteristics.HasSubtype(source, CardSubtype.Equipment);
         var effects = game.Services.Effects;
-        var observed = new List<(bool Attack, bool Block, bool BeBlocked)>();
+        var observed = new List<(bool, bool, bool, bool, bool, bool)>();
+        using var scope = game.Game.EnterScope();
         var attached = Attached(node.Parameters.Split(';')[0]);
         Permanent? host = null;
         foreach (var probe in Probes)
@@ -123,7 +130,9 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             }
             observed.Add((effects.HasRestriction(creature, CombatRestriction.CannotAttack),
                 effects.HasRestriction(creature, CombatRestriction.CannotBlock),
-                effects.HasRestriction(creature, CombatRestriction.CannotBeBlocked)));
+                effects.HasRestriction(creature, CombatRestriction.CannotBeBlocked), effects.CantCrew(creature),
+                ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(new ActivatedAbility(creature, controller)),
+                ActivatedAbilityRestrictions.IsManaAbilityRestricted(new ManaAbility(creature, controller, ManaCost.Parse("{G}")))));
         }
         scene.Facts["Observed"] = observed;
         return Task.CompletedTask;
@@ -142,7 +151,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             return;
         }
         Assert.Equal(scene.Facts["EquipmentExpected"], scene.Facts["EquipmentObserved"]);
-        Assert.Equal((List<(bool, bool, bool)>)scene.Facts["Expected"]!, (List<(bool, bool, bool)>)scene.Facts["Observed"]!);
+        Assert.Equal((List<(bool, bool, bool, bool, bool, bool)>)scene.Facts["Expected"]!, (List<(bool, bool, bool, bool, bool, bool)>)scene.Facts["Observed"]!);
     }
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
@@ -164,8 +173,17 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             yield break;
         }
 
+        if (StopsCrew(parts[1]))
+        {
+            const string exemption = CannotActivateFamily.ManaException;
+            yield return node with { Parameters = parts[1].EndsWith(exemption, StringComparison.Ordinal)
+                ? node.Parameters[..^exemption.Length] : node.Parameters + exemption };
+            yield return node with { Parameters = "Enchanted creature;attack or block" };
+            yield break;
+        }
+
         var plain = PoolReadings.Where(r => StaticCombatPairCase.Of(r) is null && GroupAttackRequirementCase.Of(r) is null)
-            .Select(r => r.Parameters.Split(';')).ToArray();
+            .Select(r => r.Parameters.Split(';')).Where(words => words[0] != "Enchanted permanent" && !StopsCrew(words[1])).ToArray();
         foreach (var subject in plain.Select(p => p[0]).Distinct().Where(s => s != parts[0]))
             yield return node with { Parameters = $"{subject};{parts[1]}" };
         foreach (var clause in plain.Select(p => p[1]).Distinct().Where(c => c != parts[1]))

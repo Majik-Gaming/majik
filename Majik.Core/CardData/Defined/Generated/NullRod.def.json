@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NullRod", "name": "Null Rod",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivationRestrictionDef",
+      "permanents": {"$type": "HasCardType", "type": "Artifact"},
+      "alsoMana": true
+    }]
+  }]}
+}

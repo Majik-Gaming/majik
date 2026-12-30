@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BoundInGold", "name": "Bound in Gold",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Permanent"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantAttack", "CantBlock", "CantCrew"], "activationAlsoMana": false
+      }
+    ]
+  }]}
+}

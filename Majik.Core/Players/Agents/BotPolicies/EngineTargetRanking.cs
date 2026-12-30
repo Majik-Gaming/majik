@@ -95,6 +95,10 @@ internal static class EngineTargetRanking
                     => PickPermanentTarget(ctx, preferSelf),
                 _ when label.Contains("spell")
                     => ctx.Stack.Top,
+                // A help for a land or another kind of permanent takes the bot's own (CR 303.4a).
+                _ when preferSelf && request.LegalCandidates.FirstOrDefault(c => !picked.Contains(c)
+                        && c is Permanent { IsPresentOnBattlefield: true } own && ReferenceEquals(own.Controller, ctx.Self)) is { } mine
+                    => mine,
                 _ => opponent,
             };
             // #3667 — only a legal target: the top of the stack is not a
