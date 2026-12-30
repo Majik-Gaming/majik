@@ -29,6 +29,8 @@ internal static class DeclarationReach
     /// leaves can change another.</summary>
     internal static bool CountsPermanents(LegacyCapture capture) => EffectsOf(capture).Any(CountsPermanents);
 
+    internal static bool CountsPermanents(ObjectFilter filter) => Counts(filter);
+
     /// <summary>Whether an effect of one of the permanents in <paramref name="leaving"/> applies to something else.</summary>
     internal static bool ReachesOthers(LegacyCapture capture, IReadOnlySet<ObjectRef> leaving)
     {

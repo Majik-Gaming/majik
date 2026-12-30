@@ -239,6 +239,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         ObjectFilter.NotTheSource => "ObjectFilter.Other",
         ObjectFilter.IsAToken => "ObjectFilter.Token",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
+        ObjectFilter.ControlledByAnOpponent => "ObjectFilter.AnOpponentControls",
+        ObjectFilter.ColorsCounted { Several: true } => "ObjectFilter.Multicolored",
         ObjectFilter.WithKeyword { Keyword: var keyword } => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(keyword)})",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",

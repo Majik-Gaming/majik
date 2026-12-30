@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wu Admiral	hash	d01e38dc57b64672	
+Wu Admiral	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Soldier 3/3
+Wu Admiral	1	family:conditional-self-static(last;+1/+1;;an opponent controls an Island;)	This creature gets +1/+1 as long as an opponent controls an Island.

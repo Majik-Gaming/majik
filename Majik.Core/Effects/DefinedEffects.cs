@@ -474,21 +474,23 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     }
 
     // CR 109.5, 611.3a. A count on the source uses the same settled result for every recipient.
-    private sealed record GroupCount(Quantity Amount, ZoneSelector Counted, int Minimum, ObjectFilter Recipients)
+    private sealed record GroupCount(Quantity Amount, ZoneSelector Counted, int Minimum, bool Exact, ObjectFilter Recipients)
     {
         internal static GroupCount? For(Selector affects, Layer layer)
         {
             if (layer < Layer.Abilities || affects is not ZoneSelector { Zone: ZoneType.Battlefield } group
                 || group.Filter is not ObjectFilter.And(ObjectFilter.SourceMatches(var condition), var recipients)) return null;
-            var (noun, minimum) = condition switch
+            var (noun, minimum, exact) = condition switch
             {
-                ObjectFilter.YouControlOne(var matching) => (matching, 1),
-                ObjectFilter.YouControlSeveral(var count, var matching) => (matching, count),
-                _ => (null, 0),
+                ObjectFilter.YouControlOne(var matching) => (matching, 1, false),
+                ObjectFilter.YouControlSeveral(var count, var matching) => (matching, count, false),
+                ObjectFilter.And(ObjectFilter.YouControlOne(var one),
+                    ObjectFilter.Not(ObjectFilter.YouControlSeveral(2, var several))) when one == several => (one, 1, true),
+                _ => (null, 0, false),
             };
             if (noun is null) return null;
             var counted = (ZoneSelector)Selector.Permanents(noun & ObjectFilter.YouControl);
-            return new(Quantity.Count(counted), counted, minimum, recipients);
+            return new(Quantity.Count(counted), counted, minimum, exact, recipients);
         }
     }
 
@@ -596,7 +598,8 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     {
         if (!permanent.IsPresentOnBattlefield || _service is not { } service) return false;
         var scope = new LiveScope(_bearer, ((IDefinedEffect)this).You, service);
-        return service.SharedCount(group.Amount, group.Counted, scope) >= group.Minimum
+        var count = service.SharedCount(group.Amount, group.Counted, scope);
+        return (group.Exact ? count == group.Minimum : count >= group.Minimum)
             && LiveDefinition.Matches(group.Recipients, scope, permanent);
     }
 

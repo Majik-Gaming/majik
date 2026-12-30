@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deadly Wanderings	hash	447f3c5a0b74eed5	
+Deadly Wanderings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Deadly Wanderings	1	family:static-bonus(group-clause As long as you control exactly one creature%2C that creature gets +2/+0 and has deathtouch and lifelink.)	As long as you control exactly one creature, that creature gets +2/+0 and has deathtouch and lifelink.

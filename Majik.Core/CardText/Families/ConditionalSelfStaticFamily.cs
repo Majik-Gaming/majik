@@ -288,7 +288,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     private static AbilityDef? Frame(Parts parts, CardEntity? card, ConditionDef condition)
     {
-        if (FilterOf(condition) is not { } when) return null;
+        if (FilterOf(condition, animates: parts.Becomes is not null) is not { } when) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k)))];
         if (parts.Quote is { } quote)
         {
@@ -314,15 +314,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     internal static ConditionDef? ReadCondition(string words, CardEntity? card) => StaticClause.ReadCondition(words, card);
 
-    private static ObjectFilter? FilterOf(ConditionDef condition)
+    private static ObjectFilter? FilterOf(ConditionDef condition, bool animates)
     {
         // These are facts of the ability's own object, asked exactly of it (CR 400.7d, 607.2a); no filter holds them.
         if (condition is ConditionDef.SourceWasKicked or ConditionDef.GiftWasPromised or ConditionDef.HasLinkedExiledCards) return null;
         var filter = condition.AsFilter();
-        // Power, toughness and abilities are written no earlier than this effect applies (CR 613.8). A supertype is read
-        // through the whole layer pass, so asking it of the object being computed re-enters the pass.
-        const CharacteristicSet unread = CharacteristicSet.Power | CharacteristicSet.Toughness | CharacteristicSet.Abilities
-            | CharacteristicSet.Supertypes;
+        // CR 613.1d, 613.8. A later-layer selector sees the settled type line. An animation
+        // still cannot read the supertype it would see before its own layer starts.
+        var unread = CharacteristicSet.Power | CharacteristicSet.Toughness | CharacteristicSet.Abilities;
+        if (animates) unread |= CharacteristicSet.Supertypes;
         return LiveDefinition.SupportsStatic(filter) && (filter.Reads & unread) == 0 ? filter : null;
     }
 
@@ -351,7 +351,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => Write(ability, cardName);
 
     // Exactly the effects Frame makes: a source under a condition, a change, then keywords and at most one trigger.
-    private static AbilitySourceCall? Write(AbilityDef ability, string cardName)
+    internal static AbilitySourceCall? Write(AbilityDef ability, string cardName)
     {
         var writer = new DefinitionSourceWriter(cardName);
         var combat = ability as RuleEffects.StaticCombatRule;

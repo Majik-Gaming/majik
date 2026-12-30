@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grixis Grimblade	hash	969d98924912561a	
+Grixis Grimblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{B} Creature — Zombie Warrior 2/1
+Grixis Grimblade	1	family:conditional-self-static(first;+1/+1;deathtouch;you control another multicolored permanent;)	As long as you control another multicolored permanent, this creature gets +1/+1 and has deathtouch.

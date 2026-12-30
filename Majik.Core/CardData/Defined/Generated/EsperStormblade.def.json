@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "EsperStormblade", "name": "Esper Stormblade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/B}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Vedalken", "Wizard"],
+      "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [{"$type": "ColorsCounted", "several": true}, "NotTheSource"]
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

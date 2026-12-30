@@ -19,10 +19,11 @@ internal static class StaticGroupPolicy
 
     internal static bool ReachesOtherCombatants(ContinuousEffect effect)
     {
-        if (effect is not StaticAbilityEffect
-            || effect is not IDefinedEffect { Def: { Affects: ZoneSelector { Zone: ZoneType.Battlefield }, Parts: var parts } })
+        if (effect is not StaticAbilityEffect || effect is not IDefinedEffect { Def: var definition }
+            || definition.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
+                && (definition.Affects is not SourceSelector source || !DeclarationReach.CountsPermanents(source.Filter)))
             return false;
-        foreach (var part in parts)
+        foreach (var part in definition.Parts)
         {
             if (part is LayerPart.PtModify) return true;
             if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } }) continue;

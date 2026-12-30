@@ -108,8 +108,9 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
             var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, row)!;
             string[] mine = ["Isamaru, Hound of Konda"];
-            using var game = Table.New(variant, commanders: condition.AsFilter() == Core.Targeting.ObjectFilter.YouControlYourCommander
-                ? [mine, mine, mine] : null);
+            using var game = Table.New(variant, commanders: condition.AsFilter() is
+                Core.Targeting.ObjectFilter.YouControlOne { Matching: Core.Targeting.ObjectFilter.And { A: Core.Targeting.ObjectFilter.IsCommander } }
+                ? [mine, mine, mine, mine, mine] : null);
             var table = Table.Of(game);
             // CR 111.1, 707.2: a token copy can itself satisfy "you control a token". The
             // original shows the unmodified size, and the copy keeps the bonus even on its own.

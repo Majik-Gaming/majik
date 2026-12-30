@@ -30,6 +30,7 @@ public sealed class YouControlBothFamily : INodeFamily<ConditionDef.YouControlBo
 public sealed class OpponentControlsFamily : INodeFamily<ConditionDef.OpponentControls>
 {
     private const string Opponent = "An opponent controls ";
+    private const string NoOpponent = "No opponent controls ";
     private const string You = "You control ";
 
     public string Id => "condition.opponent-controls";
@@ -37,11 +38,41 @@ public sealed class OpponentControlsFamily : INodeFamily<ConditionDef.OpponentCo
     public Type NodeType => typeof(ConditionDef.OpponentControls);
     public FamilyInfo Info { get; } = new() { Item = ConditionPhrases.Item, Rules = ["CR 102.2", "CR 109.5"], Form = ProofForm.PerCardGames };
 
-    public ConditionDef.OpponentControls? Read(Phrase phrase, IGrammar grammar) =>
-        phrase.Text.StartsWith(Opponent, StringComparison.Ordinal)
-        && grammar.Read<ConditionDef>(Kind, phrase with { Text = You + phrase.Text[Opponent.Length..] }) is
-            (ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.YouControlNone) and var inner ? new(inner) : null;
+    public ConditionDef.OpponentControls? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (phrase.Text.StartsWith(NoOpponent, StringComparison.Ordinal))
+            return grammar.Read<ConditionDef.YouControl>(Kind, phrase with { Text = You + phrase.Text[NoOpponent.Length..] })
+                is { } singular ? new(singular, Negated: true) : null;
+        return phrase.Text.StartsWith(Opponent, StringComparison.Ordinal)
+            && grammar.Read<ConditionDef>(Kind, phrase with { Text = You + phrase.Text[Opponent.Length..] }) is
+                (ConditionDef.YouControl or ConditionDef.YouControlAtLeast or ConditionDef.YouControlNone) and var inner ? new(inner) : null;
+    }
 
     public string Render(ConditionDef.OpponentControls node, IRenderer renderer) =>
-        Opponent + renderer.Render(Kind, node.Condition)[You.Length..];
+        (node.Negated ? NoOpponent : Opponent) + renderer.Render(Kind, node.Condition)[You.Length..];
+}
+
+/// <summary>CR 109.5 and 611.3a. Read the noun through the same grammar as "you control a …".</summary>
+public sealed class YouControlExactlyOneFamily : INodeFamily<ConditionDef.YouControlExactlyOne>
+{
+    private const string You = "You control ";
+    private const string Exactly = You + "exactly one ";
+    public string Id => "condition.you-control-exactly-one";
+    public NodeKind Kind => NodeKind.Condition;
+    public Type NodeType => typeof(ConditionDef.YouControlExactlyOne);
+    public FamilyInfo Info { get; } = new() { Item = ConditionPhrases.Item, Rules = ["CR 109.5", "CR 611.3a"], Form = ProofForm.PerCardGames };
+
+    public ConditionDef.YouControlExactlyOne? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (!phrase.Text.StartsWith(Exactly, StringComparison.Ordinal)) return null;
+        var noun = phrase.Text[Exactly.Length..];
+        return grammar.Read<ConditionDef.YouControl>(Kind, phrase with { Text = $"{You}{SliceInfo.Article(noun)} {noun}" })
+            is { ArticleEach: false } one ? new(one.Filter) : null;
+    }
+
+    public string Render(ConditionDef.YouControlExactlyOne node, IRenderer renderer)
+    {
+        var singular = renderer.Render(Kind, new ConditionDef.YouControl(node.Filter))[You.Length..];
+        return Exactly + singular[(singular.IndexOf(' ') + 1)..];
+    }
 }

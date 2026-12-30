@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KumenasSpeaker", "name": "Kumena's Speaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "Or",
+        "operands": [
+          {"$type": "And", "operands": [{"$type": "HasCardSubtype", "subtype": "Merfolk"}, "NotTheSource"]},
+          {"$type": "HasCardSubtype", "subtype": "Island"}
+        ]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "AngelicFieldMarshal", "name": "Angelic Field Marshal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "StaticBonusPair",
+        "sourceBonus": {"effect": {
+          "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+            "$type": "And", "operands": ["IsCommander", "OwnedByTheController"]
+          }}},
+          "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        "groupBonus": {"effect": {
+          "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "SourceMatches", "condition": {"$type": "YouControlOne", "matching": {"$type": "And",
+              "operands": ["IsCommander", "OwnedByTheController"]
+            }}},
+            {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]}
+          ]}},
+          "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}
+      }
+    ]
+  }]}
+}

@@ -52,7 +52,7 @@ internal sealed class StaticCombatPolicy
         effect is StaticAbilityEffect and IDefinedEffect { Def.Affects: ViewSelector selector }
             ? selector switch
             {
-                SourceSelector source => FactsOf(source.Filter),
+                SourceSelector source => FactsOf(source.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
                 AttachedToSelector attachment => FactsOf(attachment.Filter),
                 ZoneSelector group => FactsOf(group.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
                 _ => Facts.None,
@@ -65,6 +65,9 @@ internal sealed class StaticCombatPolicy
         ObjectFilter.Or(var a, var b) => FactsOf(a) | FactsOf(b),
         ObjectFilter.Not(var a) => FactsOf(a),
         ObjectFilter.SourceMatches(var a) => FactsOf(a),
+        ObjectFilter.YouControlOne(var a) => FactsOf(a),
+        ObjectFilter.YouControlSeveral(_, var a) => FactsOf(a),
+        ObjectFilter.AnyOnTheBattlefield(var a) => FactsOf(a),
         ObjectFilter.Blocking or ObjectFilter.IsBlockedNow => Facts.Blocks,
         ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.IsAttackingAlone => Facts.Declared,
         ObjectFilter.InYourTurn or ObjectFilter.InAnotherTurn or ObjectFilter.NoSpellCastByYouThisTurn

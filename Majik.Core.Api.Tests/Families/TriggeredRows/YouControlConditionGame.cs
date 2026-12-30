@@ -13,10 +13,27 @@ internal sealed class YouControlConditionGame : TriggerConditionGame
 
     internal override IReadOnlyList<string> Texts =>
         ["you control an artifact", "you control another artifact", "you control three or more artifacts",
-            "you control another creature", "you control no other creatures"];
+            "you control another creature", "you control no other creatures", "you control no untapped lands",
+            "you control exactly one creature"];
 
     internal override void Set(TestGame game, Player you, string text, bool met)
     {
+        if (text == "you control no untapped lands")
+        {
+            Remove(game, you, card => card.Name == "Fixture Land");
+            var land = Put(game, you, Core.Definitions.CardDefinition.Land("Fixture Land").Build());
+            if (met) land.Tap();
+            return;
+        }
+        if (text == "you control exactly one creature")
+        {
+            const string enabler = "Fixture Control Creature";
+            Remove(game, you, card => card.Name == enabler);
+            var remaining = you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsEffectivelyCreature());
+            var wantedCount = met ? 1 : 2;
+            for (var i = remaining; i < wantedCount; i++) Put(game, you, Creature(1, enabler));
+            return;
+        }
         var none = text.StartsWith("you control no ", StringComparison.Ordinal);
         var creatures = text.EndsWith("creature", StringComparison.Ordinal) || none;
         Func<Permanent, bool> counted = creatures
