@@ -1,0 +1,5 @@
+card	line	proved by	text
+Needlebug	hash	3f9465d22592c087	
+Needlebug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Insect 2/2
+Needlebug	1	family:flash(this)	Flash
+Needlebug	2	family:intrinsic-color-protection(artifacts)	Protection from artifacts

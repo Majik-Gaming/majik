@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "EnemyOfTheGuildpact", "name": "Enemy of the Guildpact",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "multicolored"}]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guardian of the Guildpact	hash	a8b9292d83731add	
+Guardian of the Guildpact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 2/3
+Guardian of the Guildpact	1	family:intrinsic-color-protection(monocolored)	Protection from monocolored

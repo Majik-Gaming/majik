@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "Nettlecyst", "name": "Nettlecyst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Enchantment"}
+              ]},
+              "ControlledByYou"
+            ]
+          }}},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Enchantment"}
+              ]},
+              "ControlledByYou"
+            ]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

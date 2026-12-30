@@ -33,7 +33,7 @@ public sealed partial class StaticBonusFamily
             || AffectedGroupFamily.ReadDeclarationGroup(m.Groups["subject"].Value) is not { } group
             || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not { } phrase) return null;
 
-        if (StaticClause.ReadGroupParts(m) is not { } parts) return null;
+        if (StaticClause.ReadGroupParts(m, IsGroupKeyword) is not { } parts) return null;
         var (size, keywords) = parts;
         var subject = $"{Of} {phrase.Replace(' ', '_')}";
         var numbers = size is { } pt ? $" {pt}" : "";
@@ -55,7 +55,7 @@ public sealed partial class StaticBonusFamily
         if (m.Groups["keywords"].Success)
         {
             var items = m.Groups["keywords"].Value.Split('|');
-            if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
+            if (items.Any(item => !IsGroupKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }
         // A group the definition writer cannot spell is not read: its card could not be written.
@@ -113,7 +113,7 @@ public sealed partial class StaticBonusFamily
                     break;
                 case LayerPart.Abilities { Change: AbilityChange.AddAbilities add } when keywords.IsEmpty && !add.Added.IsDefaultOrEmpty:
                     if (add.Added.Any(a => a is not AbilityDef.Keyword { Value: null } k
-                            || !IsReadKeyword(SliceInfo.Lower(k.Name)) || !k.Equals(new AbilityDef.Keyword(k.Name)))) return null;
+                            || !IsGroupKeyword(SliceInfo.Lower(k.Name)) || !k.Equals(new AbilityDef.Keyword(k.Name)))) return null;
                     keywords = [.. add.Added.Select(a => ((AbilityDef.Keyword)a).Name)];
                     break;
                 default:

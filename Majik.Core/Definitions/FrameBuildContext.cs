@@ -320,23 +320,26 @@ public sealed class FrameBuildContext
         var layer = LayerOf(ability);
         var zone = ability.FunctionsIn is null ? ZoneType.Battlefield : ZoneType.Graveyard;
         var requirement = Add(new StaticAbility());
-        // LayerOf has verified the attached protection pair or at most one quoted ability (CR 613.1f).
-        var granted = ability.Effect.Parts is [LayerPart.PtModify, LayerPart.Abilities
-            { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } }]
-            ? GrantedAbility.Protection(first, second)
-            : ability.Effect.Parts.OfType<LayerPart.Abilities>()
-                .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
-                .SelectMany(change => change.Added)
-                .Select(added => added switch
-                {
-                    // A trigger that names its granter cannot be built without one: it is made per source below.
-                    TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
-                    ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
-                    AbilityDef.Keyword { Value: null } keyword when IsGrantableTriggeredKeyword(keyword) =>
-                        GrantedAbility.Keyword(keyword.Name),
-                    _ => null,
-                })
-                .SingleOrDefault(found => found is not null);
+        // LayerOf has verified what is added: at most one quoted ability, beside the objects an attachment gives.
+        var grants = ability.Effect.Parts.OfType<LayerPart.Abilities>()
+            .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
+            .SelectMany(change => change.Added)
+            .Select(added => added switch
+            {
+                // A trigger that names its granter cannot be built without one: it is made per source below.
+                TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
+                ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
+                AbilityDef.Keyword { Value: null } keyword when IsGrantableTriggeredKeyword(keyword) =>
+                    GrantedAbility.Keyword(keyword.Name),
+                AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 and var amount } =>
+                    GrantedAbility.Ward(amount),
+                ProtectionGrantDef protection => GrantedAbility.Protection(protection.Quality, protection.Text),
+                _ => null,
+            })
+            .OfType<GrantedAbility>().ToArray();
+        // CR 613.1f. Several objects of one effect have one source and timestamp, so one grant makes them all.
+        var granted = grants.Length <= 1 ? grants.SingleOrDefault()
+            : new GrantedAbility(grants[0].Def, bearer => [.. grants.SelectMany(grant => grant.Build(bearer))]);
         // CR 201.5a. A quote that names its granter is given by this object, so its grant is made for it.
         var naming = granted?.Def as TriggeredAbilityDef is { NamesGranter: true } named ? named : null;
         WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
@@ -456,14 +459,10 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
             {
-                if (ability.Effect.Affects == Selector.AttachedTo
-                    && parts is [LayerPart.PtModify, LayerPart.Abilities
-                        { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } }]
-                    && first.Quality != second.Quality)
-                    continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)))
+                        && !(ability.Effect.Affects == Selector.AttachedTo && IsAttachedObject(a))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)) > 1)
                     throw new NotSupportedException(
@@ -515,7 +514,13 @@ public sealed class FrameBuildContext
 
     // The typed group-grant definition and its games cover Evolve (CR 702.100d).
     private static bool IsGrantableTriggeredKeyword(AbilityDef ability) =>
-        ability is AbilityDef.Keyword { Name: Evolve.Keyword, Value: null };
+        ability is AbilityDef.Keyword { Name: Evolve.Keyword, Value: null }
+        || ability is AbilityDef.Keyword { Value: null } keyword
+            && keyword.Name.Equals("Exalted", StringComparison.OrdinalIgnoreCase);
+
+    // Ward and protection given to the permanent an attachment is on: an object of its own beside the view's words.
+    private static bool IsAttachedObject(AbilityDef ability) => ability is ProtectionGrantDef
+        or AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 };
 
     // Registers the effects together and removes them together, each needing the ability when one is given.
     private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement)

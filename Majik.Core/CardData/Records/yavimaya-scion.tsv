@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yavimaya Scion	hash	6bf6cdd45c6aabc8	
+Yavimaya Scion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Treefolk 4/4
+Yavimaya Scion	1	family:intrinsic-color-protection(artifacts)	Protection from artifacts

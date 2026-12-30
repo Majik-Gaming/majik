@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sabertooth Nishoba	hash	85a848ca736b20c8	
+Sabertooth Nishoba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W} Creature — Cat Beast Warrior 5/5
+Sabertooth Nishoba	1	family:intrinsic-color-protection(trample;blue;red)	Trample, protection from blue and from red

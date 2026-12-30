@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MidnightDuelist", "name": "Midnight Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "Vampires"}]
+  }]}
+}

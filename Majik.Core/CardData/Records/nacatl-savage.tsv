@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nacatl Savage	hash	0dae956326ad2738	
+Nacatl Savage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Cat Warrior 2/1
+Nacatl Savage	1	family:intrinsic-color-protection(artifacts)	Protection from artifacts

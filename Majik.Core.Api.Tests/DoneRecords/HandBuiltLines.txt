@@ -1,7 +1,6 @@
 Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
 All Is Dust: line 1
-All That Glitters: line 2
 Anurid Swarmsnapper: line 2
 Arena of Glory: line 1
 Arena of Glory: line 3
@@ -33,7 +32,6 @@ Combat Celebrant: line 1
 Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
-Crippling Blight: line 2
 Cryptcaller Chariot: line 2
 Cunning Wish: line 1
 Curiosity: line 2
@@ -132,7 +130,6 @@ Megatog: line 1
 Misstep: line 1
 Mother of Runes: line 1
 Mounted Archers: line 2
-Nettlecyst: line 2
 Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
@@ -153,12 +150,10 @@ Sarkhan, Dragon Ascendant: line 2
 Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
-Sheltered by Ghosts: line 3
 Sign in Blood: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
 Snakeskin Veil: line 1
-Spirit Mantle: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
 Spymaster's Vault: line 3
@@ -166,7 +161,6 @@ Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Sublime Archangel: line 3
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
 Tamiyo's Safekeeping: line 1

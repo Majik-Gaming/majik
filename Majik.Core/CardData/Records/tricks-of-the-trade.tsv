@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tricks of the Trade	hash	e0a76713d6e6e8cd	
+Tricks of the Trade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Tricks of the Trade	1	family:enchant-creature(creature)	Enchant creature
+Tricks of the Trade	2	family:static-bonus(enchanted +2/+0; can't be blocked)	Enchanted creature gets +2/+0 and can't be blocked.

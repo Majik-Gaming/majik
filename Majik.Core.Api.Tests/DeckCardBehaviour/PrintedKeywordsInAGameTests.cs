@@ -174,7 +174,9 @@ public class PrintedKeywordsInAGameTests
         Card("Tolarian Terror").UnprovenKeywords.Should().Contain("Ward 2");
         var ravager = t.In(t.Alice, ZoneType.Battlefield, "Arcbound Ravager");
         ravager.Abilities.OfType<KeywordAbility>().Single(k => k.Keyword == "Modular").Arg.Should().Be(1);
-        Card("Baneslayer Angel").Keywords.Should().Contain(new[] { "Flying", "First strike", "Lifelink" })
-            .And.ContainSingle(k => k.StartsWith("Protection from"), "the printed protection, listed once");
+        Card("Baneslayer Angel").Keywords.Should().Contain(new[] { "Flying", "First strike", "Lifelink" });
+        // CR 702.16g: a list of qualities is one ability for each.
+        Card("Baneslayer Angel").Keywords!.Where(k => k.StartsWith("Protection from", StringComparison.Ordinal))
+            .Should().Equal("Protection from Demons", "Protection from Dragons");
     }
 }

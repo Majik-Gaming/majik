@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "KitsuneRiftwalker", "name": "Kitsune Riftwalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Fox", "Wizard"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "Spirits"}, {"$type": "ProtectionDef", "text": "Arcane"}]
+  }]}
+}

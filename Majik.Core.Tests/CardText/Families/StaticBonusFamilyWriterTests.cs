@@ -61,6 +61,10 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Equipped creature gets +2/+2 and has vigilance, trample, and lifelink.", "equipped +2/+2 vigilance|trample|lifelink")]
     [InlineData("Equipped creature gets −1/+1 and has reach.", "equipped -1/+1 reach")]
     [InlineData("Equipped creature gets +0/+2 and has defender.", "equipped +0/+2 defender")]
+    [InlineData("Equipped creature has ward {2}.", "equipped ward {2}")]
+    [InlineData("Equipped creature has protection from red.", "equipped protection from red")]
+    [InlineData("Equipped creature gets +1/+1 and has vigilance and ward {1}.", "equipped +1/+1 vigilance|ward {1}")]
+    [InlineData("Equipped creature gets +1/+0 and can't be blocked.", "equipped +1/+0; can't be blocked")]
     public void ReadsAnEquipmentLine(string line, string parameters) =>
         Read(line)?.Parameters.Should().Be(parameters);
 
@@ -77,9 +81,10 @@ public sealed class StaticBonusFamilyWriterTests
         Read("Equipped creature gets +2/+0.").Should().BeNull("the equipped family reads exactly this line");
 
     [Theory]
-    [InlineData("Equipped creature has ward {2}.")]                                  // a keyword with a number
+    [InlineData("Equipped creature has ward—Pay 2 life.")]                           // a ward with no generic price
     [InlineData("Equipped creature has melee.")]                                     // a triggered keyword
-    [InlineData("Equipped creature has protection from red.")]
+    [InlineData("Equipped creature has protection from each color.")]                // several qualities at once
+    [InlineData("Equipped creature gets +1/+1 and can't block.")]                    // no Equipment frame for it
     [InlineData("Equipped creature gets +1/+1 as long as you control a Goblin.")]
     [InlineData("Equipped creature gets +1/+1 and has \"{T}: Add {G}.\"")]          // a quoted ability
     [InlineData("Equipped creature gets +1/+1 for each artifact you control.")]

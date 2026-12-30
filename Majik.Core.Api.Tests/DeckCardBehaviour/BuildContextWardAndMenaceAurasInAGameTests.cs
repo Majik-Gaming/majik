@@ -599,7 +599,7 @@ public sealed class BuildContextWardAndMenaceAurasInAGameTests
         // The departure retires the open priority prompt, so the harness's pass to it is refused (CR 800.4).
         table.Problems.Where(p => !p.Contains("no pending prompt", StringComparison.Ordinal)).Should().BeEmpty();
         stoneAttached.Should().Be(ZoneType.Exile);
-        effectsAttached.Should().Be(before + 2);
+        effectsAttached.Should().Be(before + 1);
         table.Facade.ContinuousEffects.EffectCount.Should().Be(before);
         stone.Zone.Should().Be(ZoneType.Battlefield, "the Aura left the game (CR 610.3, 800.4a)");
     }
@@ -725,7 +725,7 @@ public sealed class BuildContextWardAndMenaceAurasInAGameTests
         var handlers = ((EventBus)services.EventBus).HandlerCount;
 
         foreach (var aura in auras) services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
-        services.Effects.EffectCount.Should().Be(effects + 3 * copies, "Sheltered registers two, Sticky Fingers one");
+        services.Effects.EffectCount.Should().Be(effects + 2 * copies, "Sheltered and Sticky Fingers register one each");
 
         foreach (var aura in auras) services.Zones.MoveCard(aura, ZoneType.Battlefield, ZoneType.Exile);
         services.Effects.EffectCount.Should().Be(effects);

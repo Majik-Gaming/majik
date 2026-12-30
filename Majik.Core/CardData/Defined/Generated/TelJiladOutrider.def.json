@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TelJiladOutrider", "name": "Tel-Jilad Outrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}
