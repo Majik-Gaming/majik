@@ -62,7 +62,7 @@ public static class ActivatedAbilityRestrictions
         // Each entry: (token, chosen-name). The same token may register only
         // one chosen name in practice (one Needle = one chosen name) but the
         // structure tolerates re-registration without enforcing uniqueness.
-        internal readonly List<(object Token, string Name, bool AlsoMana, Permanent? Source)> ByName = new();
+        internal readonly List<(object Token, string Name, bool AlsoMana, Permanent? Source, IAbility? Ability)> ByName = new();
         internal int NamesStoppingMana;
         // Each entry: (token, predicate). Predicate returns true when the
         // ability should be suppressed. Mana-ability exemption applies before
@@ -86,7 +86,8 @@ public static class ActivatedAbilityRestrictions
             {
                 Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
                 copy.NamesStoppingMana = NamesStoppingMana;
-                foreach (var (token, name, alsoMana, source) in ByName) copy.ByName.Add((rebinder.Bound(token), name, alsoMana, Of(source)));
+                foreach (var (token, name, alsoMana, source, ability) in ByName)
+                    copy.ByName.Add((rebinder.Bound(token), name, alsoMana, Of(source), (IAbility?)rebinder.Rebind(ability)));
                 foreach (var (token, match, source) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
@@ -112,7 +113,9 @@ public static class ActivatedAbilityRestrictions
     /// </summary>
     public static void AddNameRestriction(object token, string name) => AddNameRestriction(token, name, alsoMana: false);
 
-    internal static void AddNameRestriction(object token, string name, bool alsoMana)
+    /// <summary>With <paramref name="ability"/>, the entry says nothing while its source does not have that ability:
+    /// it has lost it or is a copy of something else (CR 604.1, 613.1f, 707.2).</summary>
+    internal static void AddNameRestriction(object token, string name, bool alsoMana, IAbility? ability = null)
     {
         ArgumentNullException.ThrowIfNull(token);
         if (string.IsNullOrEmpty(name))
@@ -130,7 +133,7 @@ public static class ActivatedAbilityRestrictions
                     return;
                 }
             }
-            store.ByName.Add((token, name, alsoMana, StandingSource.Current));
+            store.ByName.Add((token, name, alsoMana, StandingSource.Current, ability));
             if (alsoMana) store.NamesStoppingMana++;
         }
     }
@@ -170,7 +173,8 @@ public static class ActivatedAbilityRestrictions
     private static bool MatchesName(Store store, ObjectNames names, bool forMana = false)
     {
         foreach (var entry in store.ByName)
-            if ((!forMana || entry.AlsoMana) && !StandingSource.IsLost(entry.Source) && names.Has(entry.Name))
+            if ((!forMana || entry.AlsoMana) && !StandingSource.IsLost(entry.Source) && names.Has(entry.Name)
+                && (entry.Ability is null || entry.Source is null || entry.Source.HasAttachedAbility(entry.Ability)))
                 return true;
         return false;
     }

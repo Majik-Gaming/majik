@@ -20,18 +20,18 @@ public sealed record ActivationRestrictionDef(ObjectFilter? Permanents, bool Als
     }
 
     internal Action RegisterOn(Permanent source, Majik.Core.Abilities.IAbility ability) =>
-        ChosenName ? RegisterName(source) : StaticActivationRestriction.Register(source,
+        ChosenName ? RegisterName(source, ability) : StaticActivationRestriction.Register(source,
             (card, _) => source.HasAttachedAbility(ability) && card is Permanent { IsPresentOnBattlefield: true } permanent
                 && (Permanents is null ? ReferenceEquals(source.AttachedTo, permanent)
                     : source.Controller is { } you
                         && LiveDefinition.Matches(Permanents, new LiveScope(source, you, source.ActiveEffects), permanent)),
             AlsoMana);
 
-    private Action RegisterName(Permanent source)
+    private Action RegisterName(Permanent source, Majik.Core.Abilities.IAbility ability)
     {
         if (CardNameChoice.ChosenFor(source) is not { } name) return static () => { };
         var token = new object();
-        ActivatedAbilityRestrictions.AddNameRestriction(token, name, AlsoMana);
+        ActivatedAbilityRestrictions.AddNameRestriction(token, name, AlsoMana, ability);
         return () => ActivatedAbilityRestrictions.RemoveNameRestriction(token);
     }
 }

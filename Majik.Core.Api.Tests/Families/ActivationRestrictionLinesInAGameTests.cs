@@ -7,7 +7,12 @@ using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
+using Majik.Core.Simulation;
 using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
@@ -139,5 +144,55 @@ public sealed class ActivationRestrictionLinesInAGameTests
 
         game.Leave(totem, ZoneType.Graveyard);
         Assert.True(mana.CanActivate());
+    }
+
+    /// <summary>CR 613.1f, 702.26b, 707.2. The lock by name and the lock of a group say nothing in the same cases: their source
+    /// is phased out, has lost its abilities, is face down or is a copy of something else. Afterwards both are back.</summary>
+    [Theory]
+    [InlineData("Pithing Needle")]
+    [InlineData("Damping Matrix")]
+    public async Task ALockEndsWhileItsSourceDoesNotHaveTheAbility(string name)
+    {
+        using var game = new TestGame();
+        using var scope = game.Game.EnterScope();
+        var stone = (Permanent)game.Place(game.Bob, "Mind Stone");
+        game.Script(game.Alice).QueueCardName("Mind Stone");
+        var source = (Permanent)await game.EnterAsync(game.Alice, name);
+        bool Stopped() => ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(new ActivatedAbility(stone, game.Bob));
+        Assert.True(Stopped());
+
+        // A copy of the game keeps the lock on its own source: the ability lost there is not lost here.
+        var copy = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var copiedStone = (Permanent)copy.State.CardMap[stone.InstanceId];
+        using (copy.Game.EnterScope())
+        {
+            bool StoppedInCopy() => ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(new ActivatedAbility(copiedStone, copiedStone.Controller!));
+            Assert.True(StoppedInCopy());
+            copy.Game.Services.Effects.Register(AbilityEffects.LoseAll((Permanent)copy.State.CardMap[source.InstanceId]));
+            Assert.False(StoppedInCopy());
+        }
+        Assert.True(Stopped());
+
+        PhaseGroups.Apply([source], []);
+        Assert.False(Stopped());
+        PhaseGroups.Apply([], [source]);
+        Assert.True(Stopped());
+
+        var lost = AbilityEffects.LoseAll(source);
+        game.Services.Effects.Register(lost);
+        Assert.False(Stopped());
+        game.Services.Effects.Unregister(lost);
+        Assert.True(Stopped());
+
+        source.MarkFaceDown();
+        Assert.False(Stopped());
+        source.TurnFaceUp();
+        Assert.True(Stopped());
+
+        CopyEffects.RegisterCopy(game.Services.Effects, source, (Permanent)game.Place(game.Alice, "Honor of the Pure"), expiresAtEndOfTurn: true);
+        Assert.False(Stopped());
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.True(Stopped());
     }
 }

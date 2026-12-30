@@ -57,6 +57,12 @@ public sealed record DamageIntent(
     internal bool SourceIsCreature => SourceInfo?.LastKnown is { } departed
         ? departed.Zone == ZoneType.Battlefield && departed.DamageCharacteristics is { } qualities && qualities.Types.Contains(CardType.Creature)
         : (SourceInfo?.Source ?? Source) is Permanent { IsPresentOnBattlefield: true } permanent && permanent.IsEffectivelyCreature();
+    // CR 112.1, 608.2h. A spell is a card or copy on the stack. The same card dealing damage from another zone (an ability
+    // that triggers when it is cycled) is no spell; a spell that has left the stack is judged as it last existed there.
+    internal bool SourceIsSpell => DamageSourceScope.Current is Spells.ISpell resolving
+            && ReferenceEquals(resolving.Card, SourceInfo?.Source ?? Source)
+        || (SourceInfo?.LastKnown is { } departed ? departed.Zone == ZoneType.Stack
+            : (SourceInfo?.Source ?? Source) is Card { Zone: ZoneType.Stack });
     internal Player? RecipientController => TargetPlayer ?? TargetPermanent?.Controller;
     internal object? Target => (object?)TargetPlayer ?? TargetPermanent;
 
