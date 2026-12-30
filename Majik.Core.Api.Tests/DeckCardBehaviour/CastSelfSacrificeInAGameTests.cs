@@ -43,12 +43,8 @@ public sealed class CastSelfSacrificeInAGameTests
         var witness = game.Place(you, "Island", ZoneType.Library);
         var sacrifices = game.Record<PermanentSacrificedEvent>();
         var matches = (spirit || arcane) && !otherCaster;
-        var doubled = spirit && arcane;
-        if (doubled)
-        {
-            await ScenarioKit.PutReplacement(game, you, "Alhammarret's Archive");
-            game.Place(you, "Forest", ZoneType.Library);
-        }
+        var redirectsDeath = spirit && arcane;
+        if (redirectsDeath) await ScenarioKit.PutReplacement(game, game.Bob, "Rest in Peace");
         var draws = game.Record<CardDrawnEvent>();
         if (matches) game.Script(you).QueueYesNo(true);
 
@@ -63,11 +59,12 @@ public sealed class CastSelfSacrificeInAGameTests
         Assert.Equal(matches ? 1 : 0, game.Services.Triggers.PendingCount);
         await game.ResolveAsync();
 
-        Assert.Equal(matches ? ZoneType.Graveyard : ZoneType.Battlefield, source.Zone);
+        var destination = redirectsDeath ? ZoneType.Exile : ZoneType.Graveyard;
+        Assert.Equal(matches ? destination : ZoneType.Battlefield, source.Zone);
         Assert.Equal(ZoneType.Battlefield, other.Zone);
         Assert.Equal(matches ? ZoneType.Hand : ZoneType.Library, witness.Zone);
         Assert.Equal(matches ? 1 : 0, sacrifices.Count);
-        Assert.Equal(matches ? doubled ? 2 : 1 : 0, draws.Count);
+        Assert.Equal(matches ? 1 : 0, draws.Count);
         if (matches) Assert.Same(source, sacrifices[0].SacrificedCard);
     }
 
