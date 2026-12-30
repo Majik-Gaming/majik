@@ -92,7 +92,7 @@ internal static partial class LiveDefinition
 
     // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
     // taken to read the source.
-    private static bool ReadsNoSource(ObjectFilter filter) => filter switch
+    internal static bool ReadsNoSource(ObjectFilter filter) => filter switch
     {
         ObjectFilter.And f => ReadsNoSource(f.A) && ReadsNoSource(f.B),
         ObjectFilter.Or f => ReadsNoSource(f.A) && ReadsNoSource(f.B),

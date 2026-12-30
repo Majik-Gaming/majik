@@ -20,7 +20,7 @@ public abstract partial record EffectDef
     public sealed record EachPlayerSacrificesAll(ObjectFilter What) : EffectDef
     {
         // The filter names no source and no "you", so it reads the same for every player.
-        public ObjectFilter What { get; } = LiveDefinition.Supports(What) && LiveDefinition.NeedsNoSource(What)
+        public ObjectFilter What { get; } = LiveDefinition.Supports(What) && LiveDefinition.ReadsNoSource(What)
             ? What : throw new ArgumentException("The filter must describe the permanent alone.", nameof(What));
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

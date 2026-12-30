@@ -561,6 +561,7 @@ Mindscour Dragon	2	an opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSe
 Mindslicer	1	each player	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each player discards their hand.
 Mindwhisker	2	an opponent	ThreeSeatAnOpponentControlsTests.MindwhiskerWeakensBothOpponentsAtItsControllersThreshold	Threshold — As long as there are seven or more cards in your graveyard, creatures your opponents control get -1/-0.
 Mindwrack Harpy	2	each player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	At the beginning of combat on your turn, each player mills three cards.
+Mire in Misery	1	each opponent	ThreeSeatEachOpponentTests.ASacrificeSpell_EachOpponentSacrifices	Each opponent sacrifices a creature or enchantment of their choice.
 Mnemonic Nexus	1	each player	ThreeSeatShuffleRedrawTests.EachPlayerShufflesAndDrawsAsPrinted	Each player shuffles their graveyard into their library.
 Mogg Jailer	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 2 or less.
 Mogg Sentry	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a spell, this creature gets +2/+2 until end of turn.
@@ -874,6 +875,7 @@ Training Center	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOppo
 Trapped in the Screen	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target artifact, creature, or enchantment an opponent controls until this enchantment leaves the battlefield.
 Triangle of War	1	an opponent	TargetedFightThreeSeatTests.TheSacrificedArtifactStillMakesTheChosenCreaturesFight	{2}, Sacrifice this artifact: Target creature you control fights target creature an opponent controls.
 Tribute to Hunger	1	target opponent	ThreeSeatTargetOpponentTests.TributeToHunger_TheTargetedOpponentSacrifices_AndYouGainItsToughness	Target opponent sacrifices a creature of their choice. You gain life equal to that creature's toughness.
+Tribute to the Wild	1	each opponent	ThreeSeatEachOpponentTests.ASacrificeSpell_EachOpponentSacrifices	Each opponent sacrifices an artifact or enchantment of their choice.
 Tunneling Geopede	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 Turbulent Crater	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
 Turbulent Fen	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
@@ -978,6 +980,7 @@ Worry Beads	1	each player	ReleaseMillThreeSeatTests.EachUpkeepMillsOnlyTheActive
 Wu Warship	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Yahenni, Undying Partisan	2	an opponent	YahenniThreeSeatTests.EachOpponentsDyingCreatureGivesACounter_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, put a +1/+1 counter on Yahenni.
 Yawgmoth's Edict	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, that player loses 1 life and you gain 1 life.
+Yawning Fissure	1	each opponent	ThreeSeatEachOpponentTests.ASacrificeSpell_EachOpponentSacrifices	Each opponent sacrifices a land of their choice.
 Yoshimaru, Scrappy Stray	1	an opponent	TargetedFightThreeSeatTests.TheEntryOffersEitherOpponentAndExcludesTheEnteringCreature	When Yoshimaru enters, another target creature you control fights up to one target creature an opponent controls.
 Zealot of the God-Pharaoh	1	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{4}{R}: This creature deals 2 damage to target opponent or planeswalker.
 Zealot's Conviction	4	an opponent	StaticPlayerFactsThreeSeatTests.PoisonInTheThirdSeatCanGiveTheBonus	Corrupted — As long as an opponent has three or more poison counters, enchanted creature gets an additional +1/+0 and has first strike.
