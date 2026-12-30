@@ -27,7 +27,8 @@ namespace Majik.Core.Effects;
 /// </para>
 ///
 /// <para>
-/// The synchronous <see cref="Replace"/> path leaves the entry's color undefined.
+/// A definition's replacement also asks where no move can wait for an answer (<see cref="SynchronousChoices"/>);
+/// without it the synchronous <see cref="Replace"/> path leaves the entry's color undefined.
 /// </para>
 /// </summary>
 public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
@@ -51,18 +52,33 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
     /// <summary>#3929 — "as it enters, choose a color": a player's choice.</summary>
     public bool RequiresChoice => true;
 
+    /// <summary>Given by a definition: the choice is then made on every path that puts the card onto the battlefield,
+    /// a token that is a copy of it included (CR 614.12, 707.2).</summary>
+    internal ReplacementBus? SynchronousChoices { get; init; }
+    public bool AsksOnEveryPath => SynchronousChoices is not null;
+
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
         ReferenceEquals(intent.Card, _card)
         && intent.ToZone == ZoneType.Battlefield
         && intent.FromZone != ZoneType.Battlefield;
 
     /// <summary>
-    /// Synchronous path — no <see cref="ResolutionContext"/> to prompt on
-    /// (shape-only callers, non-cast zone moves). A player choice must be
-    /// <c>await</c>ed, never bridged sync-over-async, so the prompt lives
-    /// exclusively on <see cref="ReplaceAsync"/>. The intent passes through unchanged.
+    /// Synchronous path — no <see cref="ResolutionContext"/> to prompt on. With <see cref="SynchronousChoices"/> the game
+    /// asks and its thread waits (CR 616.1); otherwise nothing is chosen. The intent passes through unchanged.
     /// </summary>
-    public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) => intent;
+    public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
+    {
+        if (SynchronousChoices?.AskNow is not { } askNow || (intent.Controller ?? _card.Owner) is not { } chooser
+            || Decisions.PlayerDecisions.Of(chooser) is not { } decisions || !decisions.IsSeated(chooser))
+            return intent;
+
+        askNow(async ct =>
+        {
+            await ChooseAsync(chooser, decisions, view: null, ct).ConfigureAwait(false);
+            return true;
+        });
+        return intent;
+    }
 
     /// <summary>
     /// Async path (<see cref="ReplacementBus.ApplyAsync{TIntent}"/>) — genuinely
@@ -83,20 +99,7 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
 
         try
         {
-            var color = await decisions.Ask(
-                new Majik.Core.Decisions.ChooseOne<Majik.Core.ValueObjects.ManaColor>(
-                    controller!,
-                    new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Color, $"{_card.Name} — choose a color")
-                    {
-                        View = ctx.Game,
-                        Intent = Majik.Core.Cards.BotIntent.Ramp,
-                    },
-                    Majik.Core.Decisions.ChannelAgent.FiveColors)
-                {
-                    Suggested = _choice.Suggested,
-                },
-                ctx.Ct).ConfigureAwait(false);
-            _choice.Choose(color);
+            await ChooseAsync(controller!, decisions, ctx.Game, ctx.Ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
         catch when (!ctx.IsAwaitedEntry)
@@ -105,5 +108,24 @@ public sealed class ChooseColorReplacement : IReplacementEffect<ZoneMoveIntent>
         }
 
         return intent;
+    }
+
+    private async ValueTask ChooseAsync(Players.Player chooser, Decisions.IDecisions decisions, Game.GameContext? view,
+        CancellationToken ct)
+    {
+        var color = await decisions.Ask(
+            new Majik.Core.Decisions.ChooseOne<Majik.Core.ValueObjects.ManaColor>(
+                chooser,
+                new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Color, $"{_card.Name} — choose a color")
+                {
+                    View = view,
+                    Intent = Majik.Core.Cards.BotIntent.Ramp,
+                },
+                Majik.Core.Decisions.ChannelAgent.FiveColors)
+            {
+                Suggested = _choice.Suggested,
+            },
+            ct).ConfigureAwait(false);
+        _choice.Choose(color);
     }
 }

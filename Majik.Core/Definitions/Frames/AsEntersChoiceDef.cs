@@ -109,7 +109,10 @@ public sealed record AsEntersChoiceDef : FrameDef
 
         if (Slot == ChoiceSlot.Color)
         {
-            context.Replace(new ChooseColorReplacement(context.Card, CardData.ColorChoice.Declare(context.Card)));
+            context.Replace(new ChooseColorReplacement(context.Card, CardData.ColorChoice.Declare(context.Card))
+            {
+                SynchronousChoices = context.Build.Services.Replacements,
+            });
             return;
         }
 

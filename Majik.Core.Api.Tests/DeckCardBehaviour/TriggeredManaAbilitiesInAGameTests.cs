@@ -127,9 +127,9 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
 
     private static Permanent EnterAuraWithFixtureChoice(TestGame game, Majik.Core.Players.Player owner, string name)
     {
-        var aura = (Permanent)game.Enter(owner, name);
-        if (ColorChoice.Of(aura) is { LinkedColor: null } choice) choice.Choose(choice.Suggested);
-        return aura;
+        // CR 614.12 — Utopia Sprawl's color is chosen as it enters; these games choose green.
+        if (name == "Utopia Sprawl") game.Script(owner).QueueChoice(_ => [Majik.Core.ValueObjects.ManaColor.Green]);
+        return (Permanent)game.Enter(owner, name);
     }
 
     [Fact]

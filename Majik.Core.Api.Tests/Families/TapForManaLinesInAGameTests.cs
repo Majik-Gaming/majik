@@ -99,6 +99,9 @@ public sealed class TapForManaLinesInAGameTests
                 await BeaconManaInAGameTests.PlaysCountedLine(name, variant);
         }
 
+        if (lines.Any(l => TapForManaFamily.PartitionOf(l.Reading) == TapForManaFamily.ChosenColorMana))
+            await PlaysChosenColor(name, variant);
+
         var printed = lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) != TapForManaFamily.CreatureSpellMana)
             .SelectMany(Options).ToList();
         if (printed.Count == 0) return;
@@ -147,6 +150,48 @@ public sealed class TapForManaLinesInAGameTests
         }
 
         await ACreatureThatJustArrived_CannotPay(row, variant);
+    }
+
+    /// <summary>CR 106.5, 607.2d — "of the chosen color": the color is chosen as the permanent enters, so each color is a
+    /// game of its own and the permanent enters by a real move. A token copy makes its own choice (CR 614.12).</summary>
+    private static async Task PlaysChosenColor(string name, Variant variant)
+    {
+        foreach (var (color, other, symbol) in new[]
+        {
+            (ManaColor.White, ManaColor.Blue, "W"), (ManaColor.Blue, ManaColor.Black, "U"), (ManaColor.Black, ManaColor.Red, "B"),
+            (ManaColor.Red, ManaColor.Green, "R"), (ManaColor.Green, ManaColor.White, "G"),
+        })
+        {
+            using var game = Table.New(variant);
+            var table = Table.Of(game);
+            var you = table.You;
+            var copy = variant == Variant.Copy;
+            game.Script(table.Owner).QueueChoice(_ => [copy ? other : color]);
+            var card = (Permanent)await game.EnterAsync(table.Owner, name);
+            if (copy || !ReferenceEquals(table.Owner, you))
+            {
+                if (copy) game.Script(you).QueueChoice(_ => [color]);
+                card = table.TakeNow(card);
+            }
+            game.Script(you).DiscardQueuedAnswers();
+            if (card.IsTapped) card.Untap();
+            card.ClearSummoningSickness();
+
+            var ability = card.Abilities.OfType<ChosenColorManaAbility>().Should().ContainSingle($"{name} prints the line once").Subject;
+            (await game.ActAsync(you, new PriorityAction.ActivateManaAbility(card, ability))).Should().BeTrue($"{name} taps for {symbol}");
+
+            var mana = ManaCounts.Of(ManaCost.Parse(symbol));
+            you.ManaPool.Counts.Should().Be(mana, $"{name} adds one mana of the color chosen as it entered (CR 607.2d)");
+            card.IsTapped.Should().BeTrue("{T} is the cost (CR 107.5)");
+            game.Services.Stack.GetAll().Where(o => o is not ITriggeredAbility)
+                .Should().BeEmpty("a mana ability does not use the stack (CR 605.3b)");
+            foreach (var seat in game.Players.Where(p => !ReferenceEquals(p, you)))
+                seat.ManaPool.IsEmpty.Should().BeTrue("only its controller gets the mana (CR 109.5)");
+            game.Players.Should().OnlyContain(p => p.LifeTotal == 20, "the line costs and does nothing else");
+
+            await game.ActAsync(you, new PriorityAction.ActivateManaAbility(card, ability));
+            you.ManaPool.Counts.Should().Be(mana, "a tapped permanent makes no more mana (CR 107.5)");
+        }
     }
 
     /// <summary>CR 107.4h — a snow permanent's mana is snow mana.</summary>

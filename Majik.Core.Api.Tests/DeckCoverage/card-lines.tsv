@@ -412,7 +412,7 @@ Pithing Needle	1	Static	cannot tell	no object of its shape; left over: 3 event h
 Pithing Needle	2	Static	cannot tell	no object of its shape; left over: 3 event handlers	Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.
 Plague Engineer	1	Keyword:Deathtouch	present	on the creature in play	Deathtouch
 Plague Engineer	2	Static	present	static ability or continuous effect	As this creature enters, choose a creature type.
-Plague Engineer	3	Static	cannot tell	no object of its shape; left over: 3 event handlers	Creatures of the chosen type your opponents control get -1/-1.
+Plague Engineer	3	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	Creatures of the chosen type your opponents control get -1/-1.
 Polluted Delta	1	Activated	present	activated: resolved and changed the game	{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.
 Preordain	1	SpellText	judged by the cast	spell text: judged by the cast	Scry 2, then draw a card.
 Prismari Charm	1	SpellText	judged by the cast	spell text: judged by the cast	Choose one —
@@ -635,7 +635,7 @@ Urza's Saga	1	Chapter	present	triggered ability	I — This Saga gains "{T}: Add 
 Urza's Saga	2	Chapter	present	triggered ability	II — This Saga gains "{2}, {T}: Create a 0/0 colorless Construct artifact creature token with 'This token gets +1/+1 for each artifact you control.'"
 Urza's Saga	3	Chapter	present	triggered ability	III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle.
 Urza's Tower	1	Mana	present	mana ability	{T}: Add {C}. If you control an Urza's Mine and an Urza's Power-Plant, add {C}{C}{C} instead.
-Utopia Sprawl	1	Keyword:Enchant	cannot tell	marker from the card data only; the factory's wiring is not judged here	Enchant Forest
+Utopia Sprawl	1	Keyword:Enchant	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Enchant Forest
 Utopia Sprawl	2	Static	cannot tell	no object of its shape; left over: 3 event handlers	As this Aura enters, choose a color.
 Utopia Sprawl	3	Triggered	present	triggered ability	Whenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color.
 Valakut Awakening	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)

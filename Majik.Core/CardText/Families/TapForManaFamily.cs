@@ -57,7 +57,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         Item = "Majik-Gaming/majik#6516",
         Form = ProofForm.Scenarios,
         Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, CreatureSpellMana, ChosenColorMana],
-        Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana }
+        Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, ChosenColorMana }
             .Select(partition => new ScenarioExclusion(Scenario.LastKnownInformation,
                 "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
     };
