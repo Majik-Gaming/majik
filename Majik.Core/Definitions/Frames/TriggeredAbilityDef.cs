@@ -76,6 +76,9 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>Whether the event can supply the actual spell cast to a copy instruction (CR 601.2i, 707.10).</summary>
     internal virtual bool NamesExactCast => false;
 
+    /// <summary>Whether this event has a game proof for the printed once-each-turn rider (CR 603.2).</summary>
+    internal virtual bool SupportsOnceEachTurn => false;
+
     /// <summary>Choices this trigger reads from the object it belongs to (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
 

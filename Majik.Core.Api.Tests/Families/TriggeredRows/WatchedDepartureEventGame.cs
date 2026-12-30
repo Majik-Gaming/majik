@@ -19,11 +19,21 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
         ReturnHead,
     ];
 
+    internal static bool WatchesReturnsToHand(string head) => head == ReturnHead;
+
+    internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
+        WatchesReturnsToHand(head) && (then is ReturnSpellInstructionGame or ReturnGroupInstructionGame
+            || then is ReturnChosenInstructionGame && !words.Contains("creature", StringComparison.Ordinal)
+            || then is ReturnTargetInstructionGame && (words.Contains("artifact", StringComparison.Ordinal)
+                || words.Contains(" lands ", StringComparison.Ordinal)))
+            ? "CR 603.2c, 603.10a: returning a noncreature can fire the ability again; this game plays independent firings."
+            : null;
+
     // Two die, one is exiled, and a creature of the other side dies: "dies" counts two, "leaves the battlefield" three
     // of the two it is shown here (CR 700.4, 603.6c).
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        if (head == ReturnHead)
+        if (WatchesReturnsToHand(head))
         {
             var otherSeat = game.Players.First(seat => seat != you);
             var first = game.Place(you, "Plains");

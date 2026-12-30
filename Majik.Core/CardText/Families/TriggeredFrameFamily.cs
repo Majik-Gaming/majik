@@ -50,25 +50,22 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var limited = phrase.Text.EndsWith(OnceEachTurn, StringComparison.Ordinal);
         if (limited)
-        {
-            if (!phrase.Text.Contains(" are returned to hand, ", StringComparison.Ordinal)) return null;
             phrase = phrase with { Text = phrase.Text[..^OnceEachTurn.Length] };
-        }
-        if (GroupedOpponentModalPartition.Read(phrase) is { } modal) return modal;
+        if (!limited && GroupedOpponentModalPartition.Read(phrase) is { } modal) return modal;
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         // CR 301, 302, 113.3: an instant or sorcery has no ability that triggers from the battlefield.
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
             && !TriggerProduct.AllowsNonpermanentHost(m.Groups["body"].ValueSpan)) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
-        if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
-        if (LeavesDamageDrawPartition.Read(phrase.Text, phrase.Card) is { } leaving) return leaving;
+        if (!limited && HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
+        if (!limited && LeavesDamageDrawPartition.Read(phrase.Text, phrase.Card) is { } leaving) return leaving;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
         if (hasX)
         {
-            if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
-            if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
+            if (!limited && word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
+            if (!limited && word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
                 && !MayPayRow.MayBindX(body) && !PutIntoLibraryRow.MayBindX(body) && !GroupRemovalRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
@@ -103,9 +100,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             found = read;
         }
 
-        if (found is not { } result) return null;
-        // The batch return games prove the per-turn rider. Other heads keep their own proof routes.
-        if (limited && result.Node.When is not TriggerDef.ObjectLeaves { To: DepartureEvent.ReturnsToHand }) return null;
+        if (found is not { } result || limited && !result.Node.When.SupportsOnceEachTurn) return null;
         foreach (var target in result.Targets) grammar.DeclareTarget(target);
         return limited ? result.Node with { OnceEachTurn = true } : result.Node;
     }

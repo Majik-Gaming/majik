@@ -48,6 +48,25 @@ public sealed class TriggeredFrameFamilyTests
     private const string AtarkaLine = "Whenever a Dragon you control attacks, it gains double strike until end of turn.";
 
     [Fact]
+    public void AReturnBatchReadsAndWritesItsTurnLimit()
+    {
+        const string line = "Whenever one or more noncreature permanents are returned to hand, draw a card. "
+            + "This ability triggers only once each turn.";
+        var frame = Assert.IsType<TriggeredAbilityDef>(Read(line));
+        Assert.True(frame.OnceEachTurn);
+        Assert.Equal(line, Render(frame));
+    }
+
+    [Theory]
+    [InlineData("When this creature enters, draw a card.")]
+    [InlineData("When this creature leaves the battlefield, each player draws cards equal to the amount of damage dealt to this creature this turn by sources they controlled.")]
+    public void AnEventWithoutARiderProofDoesNotReadTheLineWithoutItsLimit(string line)
+    {
+        Assert.NotNull(Read(line));
+        Assert.Null(Read(line + " This ability triggers only once each turn."));
+    }
+
+    [Fact]
     public void AnUnfilteredControllerCastCanPutAnOptionalCounterOnTheSource()
     {
         const string line = "Whenever you cast a spell, you may put a +1/+1 counter on this creature.";
