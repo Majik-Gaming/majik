@@ -670,7 +670,11 @@ internal static class ConstructedTriggers
             bool Marker(string name, int? value, string? parameter = null)
             {
                 claimLine?.Invoke(line.Number);
-                var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value, parameter);
+                var marker = line.Section.Kind == SectionKind.LevelBand
+                    ? LevelerSections.BoundsOf(line.Section.Label) is { } band
+                        ? ConstructedKeywordMarkers.FindLevelBand(abilities, consumed, card, side, band.Min, band.Max, name, value, parameter)
+                        : null
+                    : ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value, parameter);
                 if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
                 else if (parameter is not null && marker.Parameter != parameter && (marker.Parameter is not null || value is null))
                     Report($"expected {name} marker cost {parameter}, found {marker.Parameter ?? "no printed parameter"}");

@@ -97,16 +97,22 @@ internal sealed class LevelerSections : IAbilitySourceWriter
             || lines[header.Number + 1] is not { } size || size.Section != header.Section
             || size.Text.Split('/') is not [var power, var toughness]
             || !int.TryParse(power, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var p)
-            || !int.TryParse(toughness, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var t)) return false;
-        var label = header.Section.Label;
+            || !int.TryParse(toughness, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var t)
+            || BoundsOf(header.Section.Label) is not { } bounds) return false;
+        band = new(bounds.Min, bounds.Max, p, t);
+        return true;
+    }
+
+    internal static (int Min, int Max)? BoundsOf(string label)
+    {
         var separator = label.IndexOf('-');
+        if (separator < 0 && !label.EndsWith('+')) return null;
         var minText = separator < 0 ? label.AsSpan(0, label.Length - 1) : label.AsSpan(0, separator);
-        if (!int.TryParse(minText, NumberStyles.None, CultureInfo.InvariantCulture, out var min)) return false;
+        if (!int.TryParse(minText, NumberStyles.None, CultureInfo.InvariantCulture, out var min)) return null;
         var max = int.MaxValue;
         if (separator >= 0 && (!int.TryParse(label.AsSpan(separator + 1), NumberStyles.None,
-            CultureInfo.InvariantCulture, out max) || max < min)) return false;
-        band = new(min, max, p, t);
-        return true;
+            CultureInfo.InvariantCulture, out max) || max < min)) return null;
+        return (min, max);
     }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)

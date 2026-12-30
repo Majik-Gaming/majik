@@ -16,8 +16,8 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 
 /// <summary>
 /// Every printed line of every card whose hand-written factory <c>replace-factories</c> replaced, played on the card
-/// itself at two and at four seats (CR 806). The games are those of the family that reads the line, so what each must
-/// show comes from the printed line. The cards are the rows of <c>replaced-factory-cards.txt</c> and of every file in
+/// itself at two and at four seats (CR 806), in its family's games or its own per-card games.
+/// The cards are the rows of <c>replaced-factory-cards.txt</c> and of every file in
 /// <c>replaced-factory-cards/</c>, which the command writes: nothing here names one.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -106,18 +106,20 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
             .Where(theory => theory.Row is [string, ..])
             .ToLookup(theory => (string)theory.Row[0], StringComparer.Ordinal);
 
-    /// <summary>A row the command wrote names a card built from a definition, and a card no family reads a line of has
-    /// no rules text to play (its characteristics are line 0 of its record).</summary>
+    /// <summary>A row the command wrote names a card built from a definition. Every rule in it has a game.</summary>
     [Fact]
     public void EveryListedCard_IsBuiltFromADefinition_AndEveryPrintedLineOfItIsPlayed()
     {
         Cards.Value.Should().OnlyHaveUniqueItems().And.NotBeEmpty();
         Cards.Value.Where(card => NamedCardFactory.DeclaredDefinitionOf(card) is null)
             .Should().BeEmpty("a replaced card is built from its definition");
+        var proofs = DeckValidation.DeckValidation.Proofs();
         Cards.Value.SelectMany(card => DeckValidation.DeckValidation.Lines(card)
-                .Where(line => line.Line > 0 && !FamilyRegistry.LineFamilies.Any(f => f.LinesOf(card).Any(found => found.Line == line.Line)))
+                .Where(line => line.Line > 0
+                    && !FamilyRegistry.LineFamilies.Any(f => f.LinesOf(card).Any(found => found.Line == line.Line))
+                    && !proofs[(card, line.Line)].Any(proof => !proof.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)))
                 .Select(line => $"{card}, line {line.Line}"))
-            .Should().BeEmpty("each printed line is played by the family that reads it");
+            .Should().BeEmpty("each printed line has a family game or a per-card game");
     }
 
     /// <summary>Nothing else records which cards were replaced, so a row lost from a list would end that card's games

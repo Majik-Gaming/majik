@@ -1,9 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -28,7 +28,7 @@ public sealed class LevelerOffBattlefieldGuardTests
             var exiled = game.Place(game.Bob, row.Name, ZoneType.Exile);
             var grants = GrantedActivatedAbilities.For([exiled], bearer, game.Alice, cauldron, repository.GetByName);
             grants.Where(ability => ability is not ActivatedAbility activation
-                || activation.Label?.StartsWith(LevelUpFamily.Keyword, StringComparison.Ordinal) != true)
+                || activation.Label?.StartsWith(LevelUp.Keyword, StringComparison.Ordinal) != true)
                 .Should().BeEmpty(row.Name);
             if ((exiled as Card)?.Definition?.Layout == Layout.Leveler)
                 grants.Should().ContainSingle(row.Name);

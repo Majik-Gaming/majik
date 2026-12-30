@@ -577,6 +577,7 @@ public class Stack
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: ActivatedAbilityDef
                     { Targets.Count: 0, Effect: EffectDef.ReturnCostCard or EffectDef.PutOwnedCommander
+                        or EffectDef.PutCounters { Who: Affected.ThisObject }
                         or EffectDef.Instructions { Steps.Count: 2 or 3 } },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: ActivatedAbilityDef

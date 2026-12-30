@@ -146,7 +146,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
     /// <summary>The expected card's text sets the combat frame, and the definition supplies the actual permanent.
     /// By-name games check each result immediately; the reading proof saves the same checks for its Check phase.</summary>
     internal sealed record CombatSubject(string Name, Variant Variant, Func<string, bool> Prints, bool CanBlock,
-        CardDefinition? Definition = null, List<Action>? Checks = null, bool RemovedFlying = false)
+        CardDefinition? Definition = null, List<Action>? Checks = null, bool RemovedFlying = false, int Level = 0)
     {
         /// <summary>The name the game shows for the permanent: an adventurer card's front (CR 716.4, 721.4).</summary>
         public string Shown => Definition is null ? FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(Name)!).Name : Name;
@@ -156,6 +156,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
             if (Definition is null)
             {
                 var placed = Subject(game, Name);
+                if (Level > 0) placed.Counters.Add(CounterType.Level, Level);
                 // CR 704.5f. A creature whose size counts permanents starts with one of them when it would have no toughness.
                 if (placed.GetEffectiveToughness() <= 0 && CountedSizeGame.Fodder(Name) is { } fodder)
                     game.Place(You(game), fodder.Card, fodder.Zone);
