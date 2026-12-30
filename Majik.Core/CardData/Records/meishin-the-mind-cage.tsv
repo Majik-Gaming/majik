@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meishin, the Mind Cage	hash	c31d30ed022a6674	
+Meishin, the Mind Cage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U}{U} Legendary Enchantment
+Meishin, the Mind Cage	1	family:static-count-bonus(of:all_creatures -X/-0; cards in your hand)	All creatures get -X/-0, where X is the number of cards in your hand.

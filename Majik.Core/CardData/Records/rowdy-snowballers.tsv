@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rowdy Snowballers	hash	d9bfd4a9945c258e	
+Rowdy Snowballers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Peasant Ally 2/2
+Rowdy Snowballers	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put a stun counter on it.)	When this creature enters, tap target creature an opponent controls and put a stun counter on it.

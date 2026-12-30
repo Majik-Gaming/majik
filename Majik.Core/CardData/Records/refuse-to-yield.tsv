@@ -1,0 +1,4 @@
+card	line	proved by	text
+Refuse to Yield	hash	183aec97c5e20a7d	
+Refuse to Yield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Refuse to Yield	1	family:ordered-steps-spell(target creature gets +2/+7 until end of turn. Untap it)	Target creature gets +2/+7 until end of turn. Untap it.

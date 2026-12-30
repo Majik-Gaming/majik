@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "BearerOfMemory", "name": "Bearer of Memory",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature", "Enchantment"], "subtypes": ["Human", "Monk"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{G}"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target enchantment creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Enchantment"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

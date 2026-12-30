@@ -26,7 +26,8 @@ internal sealed class SelfEntryEventGame : TriggerEventGame
     {
         var other = Creature(game, you, ZoneType.Hand);
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(other, ZoneType.Hand, ZoneType.Battlefield, you);
-        await game.ResolveAsync();
+        // A target for an incoming counter trigger is already waiting on the stack (CR 117.7, 603.3d).
+        if (game.Services.Stack.Top is null) await game.ResolveAsync();
         // CR 303.4f: the Aura enters attached to the host chosen for it.
         var entry = head.Contains("this Aura", StringComparison.Ordinal)
             ? AuraEntry.AttachedTo(Creature(game, game.Players.Last(seat => seat != you))) : null;

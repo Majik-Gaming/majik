@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SporeFrog", "name": "Spore Frog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Frog"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+    }]
+  }]}
+}

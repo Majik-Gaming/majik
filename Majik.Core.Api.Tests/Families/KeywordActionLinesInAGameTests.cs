@@ -96,6 +96,12 @@ public sealed class KeywordActionLinesInAGameTests
                 await SpellParagraphsInAGameTests.ActsThenInvestigates(name, 3, first.Text);
                 return;
             }
+            if (SpellParagraphsInAGameTests.Composes(name) && PrintedLines.Of(row) is [_, var bound, _]
+                && PermanentRiderObservation.Read(bound.Text) is not null)
+            {
+                await new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, 2);
+                return;
+            }
             await Play(row, Way.Cast, lines, onlyFamilyLines, emptyLibraries: false);
             if (lines.Any(l => l.Action.Family.Name is KeywordActionFamilies.Scry or KeywordActionFamilies.Surveil))
                 await Play(row, Way.Cast, lines, onlyFamilyLines: false, emptyLibraries: true);

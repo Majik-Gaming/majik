@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tethermage's Advantage	hash	637b0d8c74fa2685	
+Tethermage's Advantage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Tethermage's Advantage	1	family:ordered-steps-spell(target creature gets +2/+2 and gains reach until end of turn. Untap it)	Target creature gets +2/+2 and gains reach until end of turn. Untap it.

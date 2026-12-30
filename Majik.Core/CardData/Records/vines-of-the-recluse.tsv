@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vines of the Recluse	hash	72b95f97709391ac	
+Vines of the Recluse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Vines of the Recluse	1	family:ordered-steps-spell(target creature gets +1/+2 and gains reach until end of turn. Untap it)	Target creature gets +1/+2 and gains reach until end of turn. Untap it.

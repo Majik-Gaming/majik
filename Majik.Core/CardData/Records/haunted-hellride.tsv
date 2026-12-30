@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haunted Hellride	hash	e41a7d1de019b9aa	
+Haunted Hellride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Artifact — Vehicle 3/3
+Haunted Hellride	1	family:triggered(watched-event;Whenever you attack^ target creature you control gets +1/+0 and gains deathtouch until end of turn. Untap it.)	Whenever you attack, target creature you control gets +1/+0 and gains deathtouch until end of turn. Untap it.
+Haunted Hellride	2	family:crew(1)	Crew 1

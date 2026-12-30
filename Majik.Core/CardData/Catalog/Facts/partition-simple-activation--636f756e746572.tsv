@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	counter	Baseline	passed	SimpleActivationProofTests.ActivatedInteraction_Baseline	-
+simple-activation	counter	ControlChange	passed	SimpleActivationProofTests.ActivatedInteraction_ControlChange	-
+simple-activation	counter	LastKnownInformation	passed	SimpleActivationProofTests.ActivatedInteraction_SourceLeaves	-
+simple-activation	counter	ThreeSeats	passed	SimpleActivationProofTests.ActivatedInteraction_Multiplayer	-
+simple-activation	counter	Replacement	passed	SimpleActivationProofTests.ActivatedInteraction_Replacement	-
+simple-activation	counter	Copy	passed	SimpleActivationProofTests.ActivatedInteraction_Copy	-

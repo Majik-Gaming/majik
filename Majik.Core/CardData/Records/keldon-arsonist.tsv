@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keldon Arsonist	hash	728ab547beab3bcb	
+Keldon Arsonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 1/1
+Keldon Arsonist	1	family:targeted-removal-activation(destroy;{1}%2C Sacrifice two lands: Destroy target land.)	{1}, Sacrifice two lands: Destroy target land.

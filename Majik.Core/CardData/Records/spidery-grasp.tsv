@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spidery Grasp	hash	449ecb4ec2d22b96	
+Spidery Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Spidery Grasp	1	family:ordered-steps-spell(untap target creature. It gets +2/+4 and gains reach until end of turn)	Untap target creature. It gets +2/+4 and gains reach until end of turn.

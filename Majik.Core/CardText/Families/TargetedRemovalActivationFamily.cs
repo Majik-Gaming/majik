@@ -10,7 +10,8 @@ namespace Majik.Core.CardText.Families;
 /// does nothing to it (CR 601.2c, 601.2h, 608.2b). The effect is the one the spell and trigger families give.
 /// </summary>
 /// <remarks>The frame, what is refused and the citation are <see cref="ActivatedLineFamily"/>'s. The costs are its rows
-/// and <see cref="ActivationCostRows.Further"/>. A group without targets ("destroy all") is
+/// and <see cref="ActivationCostRows.Further"/>, plus fixed plural sacrifices and written tap costs. A newly controlled
+/// creature can pay a written tap cost (CR 302.6). A group without targets ("destroy all") is
 /// <see cref="SimpleActivationFamily"/>'s, and the line <see cref="DestroyTargetFamily"/> prints stays that family's.</remarks>
 public sealed class TargetedRemovalActivationFamily : ActivatedLineFamily
 {
@@ -39,7 +40,8 @@ public sealed class TargetedRemovalActivationFamily : ActivatedLineFamily
         grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text) });
 
     private protected override bool AcceptsCost(CostDef cost) =>
-        base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost);
+        base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
+        || cost is CostDef.TapPermanents { ChoosesX: false } or CostDef.Sacrifice { Count: > 1, Group: null };
 
     private protected override bool Accepts(ActivatedAbilityDef frame) =>
         frame is { Targets.Count: 1, Effect: EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target } };

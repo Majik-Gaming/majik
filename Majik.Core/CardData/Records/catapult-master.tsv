@@ -1,0 +1,4 @@
+card	line	proved by	text
+Catapult Master	hash	08af023598e4b1da	
+Catapult Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Soldier 3/3
+Catapult Master	1	family:targeted-removal-activation(exile;Tap five untapped Soldiers you control: Exile target creature.)	Tap five untapped Soldiers you control: Exile target creature.

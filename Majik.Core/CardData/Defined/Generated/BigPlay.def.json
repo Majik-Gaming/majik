@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "BigPlay", "name": "Big Play",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Reach"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

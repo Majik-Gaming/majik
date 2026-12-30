@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "MushroomWatchdogs", "name": "Mushroom Watchdogs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+        "count": 1, "noun": "a Food"
+      }],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "keywords": [{"name": "Vigilance"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

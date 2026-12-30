@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kraven, Proud Predator	hash	f2e63e00e4d31b54	
+Kraven, Proud Predator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Creature — Human Warrior Villain */4
+Kraven, Proud Predator	1	family:combat-keyword(vigilance)	Vigilance
+Kraven, Proud Predator	2	family:counted-size(power Top of the Food Chain the greatest mana value among permanents you control)	Top of the Food Chain — Kraven's power is equal to the greatest mana value among permanents you control.

@@ -445,7 +445,7 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("another nontoken creature you control", "another token creature you control")]
     [InlineData("another nontoken creature you control", "a nontoken creature you control")]
     [InlineData("another nontoken creature you control", "another nontoken creature an opponent controls")]
-    [InlineData("on it", "on target creature")]
+    [InlineData("on it", "on two target creatures")]
     [InlineData("a +1/+1 counter", "two +1/+1 counters")]
     [InlineData("a +1/+1 counter", "a -1/-1 counter")]
     [InlineData("It gains haste until end of turn.", "It gains trample until end of turn.")]
@@ -751,8 +751,6 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn and you gain 1 life.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. Activate only once each turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. This ability triggers only once each turn.")]
-    // "It" after a target names the target, and no record says so yet.
-    [InlineData("Whenever this creature attacks, target creature gets +1/+1 until end of turn and it gains flying until end of turn.")]
     // "It" for a trigger that names no one object.
     [InlineData("At the beginning of your upkeep, it gets +1/+1 until end of turn.")]
     [InlineData("When this creature dies, it gets +1/+1 until end of turn.")]
@@ -769,6 +767,19 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("When this creature enters, each creature gets -X/-X until end of turn.")]
     [InlineData("When this creature enters, target creature gets +X/+0 until end of turn.")]
     public void ALineWithAWordNoRecordCarries_IsNotRead(string line) => Read(line).Should().BeNull();
+
+    [Theory]
+    [InlineData("Whenever this creature attacks, target creature gets +1/+1 until end of turn and it gains flying until end of turn.")]
+    [InlineData("Whenever another nontoken creature you control enters, put a +1/+1 counter on target creature. It gains haste until end of turn.")]
+    public void TheTargetAndItsFollowUpAreJoinedInstructions(string line)
+    {
+        var frame = Read(line);
+
+        frame.Should().NotBeNull();
+        frame!.Targets.Should().ContainSingle();
+        frame.Effect.Should().BeOfType<EffectDef.Instructions>();
+        Render(frame).Should().Be(line);
+    }
 
     [Theory]
     [InlineData("Instant")]

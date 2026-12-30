@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shipwreck Patrol	hash	7ee9c818542b0794	
+Shipwreck Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Warrior 3/3
+Shipwreck Patrol	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put a stun counter on it.)	When this creature enters, tap target creature an opponent controls and put a stun counter on it.

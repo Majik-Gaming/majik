@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undercity Necrolisk	hash	0a95344b9f7b1866	
+Undercity Necrolisk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Lizard 3/3
+Undercity Necrolisk	1	family:joined-activation(;{1}%2C Sacrifice another creature: Put a +1/+1 counter on this creature. It gains menace until end of turn. Activate only as a sorcery.)	{1}, Sacrifice another creature: Put a +1/+1 counter on this creature. It gains menace until end of turn. Activate only as a sorcery.

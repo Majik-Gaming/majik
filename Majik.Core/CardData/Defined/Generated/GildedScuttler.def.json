@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "GildedScuttler", "name": "Gilded Scuttler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Crab"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Unblockable"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0},
+              "counter": {"name": "Stun"},
+              "count": 1
+            },
+            "join": "And", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

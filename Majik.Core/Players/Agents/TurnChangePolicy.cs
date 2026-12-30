@@ -44,9 +44,13 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (TurnChangeRows.Of(frame.Effect) is not null || PumpsForX(frame)
+        && (ChangesTheTurn(frame.Effect) || PumpsForX(frame)
             || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
             || frame.Effect is EffectDef.GainChosenProtection);
+
+    // A pump or grant alone, or bound to a tap or an untap of the same permanent.
+    private static bool ChangesTheTurn(EffectDef effect) =>
+        TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null;
 
     // CR 107.3, 514.2. Here X is chosen and paid, not a quantity counted from the board.
     private static bool PumpsForX(ActivatedAbilityDef frame) =>
@@ -94,7 +98,8 @@ public static class TurnChangePolicy
 
         if (shrinks) return KillGain(change, affected, game.Self) > givenUp;
 
-        var tapsSource = activation.Costs.Any(cost => cost is AdditionalCost { CostType: AdditionalCostType.Tap });
+        var tapsSource = change.LeavesTapped == true
+            || activation.Costs.Any(cost => cost is AdditionalCost { CostType: AdditionalCostType.Tap });
         return affected.Any(p => p.Controller == game.Self && p.IsEffectivelyCreature()
             && !Dies(p, change.Toughness)
             && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
@@ -217,13 +222,24 @@ public static class TurnChangePolicy
             : ChangesCombat(effect));
 
         static bool ChangesCombat(EffectDef instruction) =>
-            TurnChangeRows.Of(instruction) is not null || AnnouncedTokenPolicy.Protection(instruction) is not null;
+            ChangesTheTurn(instruction) || AnnouncedTokenPolicy.Protection(instruction) is not null;
     }
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
     /// for a creature the bot wants to help or an entrant whose growth it can stop.</summary>
     public static bool ServesNow(TargetRequest request, object candidate, GameContext game) =>
         ServesNow(request, candidate, game, null);
+
+    /// <summary>Whether a bound instruction that ends at cleanup is useful now on the bot's own <paramref name="permanent"/>.
+    /// A trigger has no later moment, like a sorcery.</summary>
+    internal static bool ServesNow(TurnChange change, Permanent permanent, GameContext game)
+    {
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        return ServesNow(change, permanent, game, sorcery: cast is null || IsSorcery(cast));
+    }
+
+    internal static bool ServesNow(TurnChange change, Permanent permanent, GameContext game, bool sorcery) =>
+        Serves(permanent, change, sorcery, game.Self, game);
 
     internal readonly record struct TargetObservation(TurnChange? Change, bool Sorcery);
 
@@ -429,7 +445,11 @@ public static class TurnChangePolicy
         if (game.CurrentPhase == StepStateType.DeclareBlockers)
             return game.Combat?.IsAttackingOrBlocking(creature) == true
                 && (change.Power != 0 || change.Toughness != 0 || gained.Any(k => !ActsBeforeBlocks(k) && k is not ("Haste" or "Vigilance" or "Reach")));
-        if (game.Self != game.ActivePlayer) return false;
+        // CR 509.1a: untapped before blocks, it can stop an attacker and live through it.
+        if (game.Self != game.ActivePlayer)
+            return change.LeavesTapped == false && creature.IsTapped && creature.Counters.Count(Counters.CounterType.Stun) == 0
+                && UntapWorth.AttackersItCouldBlock(game, creature).Any(attacker =>
+                    attacker.CombatDamagePower() < creature.GetEffectiveToughness() - creature.MarkedDamage + change.Toughness);
         if (game.CurrentPhase == StepStateType.DeclareAttackers)
             return game.Combat?.IsAttacking(creature) == true && gained.Any(ActsBeforeBlocks);
         if (tapped || !game.CanPrepareForCombat) return false;

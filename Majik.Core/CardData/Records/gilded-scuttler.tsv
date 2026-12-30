@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gilded Scuttler	hash	291f2e1bdb68a9aa	
+Gilded Scuttler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Crab 1/3
+Gilded Scuttler	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Gilded Scuttler	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put a stun counter on it.)	When this creature enters, tap target creature an opponent controls and put a stun counter on it.

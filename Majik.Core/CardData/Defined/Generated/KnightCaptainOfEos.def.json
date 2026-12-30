@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KnightCaptainOfEos", "name": "Knight-Captain of Eos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Soldier"},
+            "count": 1, "noun": "a Soldier"
+          }
+        ],
+        "effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}
+      }
+    ]
+  }]}
+}

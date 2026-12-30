@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DeathsShadow", "name": "Death's Shadow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 13, "toughness": 13
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "Product", "a": {"$type": "AtLeastZero", "a": "LifeOfYou"}, "times": -1},
+        "toughness": {"$type": "Product", "a": {"$type": "AtLeastZero", "a": "LifeOfYou"}, "times": -1}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

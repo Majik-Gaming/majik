@@ -39,6 +39,8 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             // The counted sizes of #6936, each worked from the board above.
             ["Abominable Treefolk"] = ((1, 1), (0, 0), (0, 0)),
             ["Altar Golem"] = ((4, 4), (3, 3), (3, 3)),
+            ["Ancient Ooze"] = ((8, 8), (8, 8), (8, 8)), // Bears and Engine have mana values two and six.
+            ["Plague Rats"] = ((1, 1), (0, 0), (0, 0)),
             ["Awakened Amalgam"] = ((5, 5), (5, 5), (5, 5)),
             ["Captain Pike, Fullness of Time"] = ((5, 5), (5, 5), (5, 5)),
             ["The Traveler"] = ((5, 3), (5, 3), (5, 3)),
@@ -46,6 +48,8 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Braulios of Pheres Band"] = ((5, 5), (5, 5), (5, 5)),
             ["Cantivore"] = ((0, 0), (0, 0), (0, 0)),
             ["Cephalopod Sentry"] = ((3, 5), (2, 5), (2, 5)),
+            ["Shambling Suit"] = ((3, 3), (2, 3), (2, 3)),
+            ["Gaea's Avenger"] = ((1, 1), (1, 1), (1, 1)), // Bob controls no artifacts.
             ["Cognivore"] = ((1, 1), (1, 1), (1, 1)),
             ["Coiling Woodworm"] = ((1, 1), (1, 1), (1, 1)),
             ["Collective Drone"] = ((3, 2), (2, 2), (2, 2)),
@@ -55,6 +59,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Dauntless Dourbark"] = ((2, 2), (1, 1), (1, 1)), // one Forest, and itself on the battlefield
             ["Drift of the Dead"] = ((0, 0), (0, 0), (0, 0)),
             ["Drove of Elves"] = ((2, 2), (1, 1), (1, 1)),
+            ["Squawkroaster"] = ((2, 4), (1, 4), (1, 4)), // Green Bears and the red source itself.
             ["Faerie Swarm"] = ((1, 1), (0, 0), (0, 0)),
             ["Filigree Attendant"] = ((3, 3), (2, 3), (2, 3)),
             ["Flora Colossus"] = ((5, 5), (5, 5), (5, 5)),
@@ -105,6 +110,8 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Uktabi Wildcats"] = ((1, 1), (1, 1), (1, 1)),
             ["Enigma Drake"] = ((2, 4), (2, 4), (2, 4)),
             ["Karn, Legacy Reforged"] = ((6, 6), (6, 6), (6, 6)),
+            ["Kraven, Proud Predator"] = ((6, 4), (6, 4), (6, 4)),
+            ["Towering Gibbon"] = ((6, 4), (6, 4), (6, 4)),
             // A Vehicle: no size on the battlefield until it is a creature (CR 208.3).
             ["Lumbering Worldwagon"] = (null, (5, 4), (5, 4)),
             ["Lt. Arex, Ever-Adapting"] = ((5, 5), (5, 5), (5, 5)),
@@ -134,6 +141,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Wintermoor Commander"] = ((2, 1), (2, 0), (2, 0)),
             ["Beast of Burden"] = ((4, 4), (3, 3), (3, 3)),
             ["Boneyard Wurm"] = ((1, 1), (1, 1), (2, 2)),
+            ["Boneyard Mycodrax"] = ((1, 1), (1, 1), (1, 1)), // The graveyard count excludes itself.
             ["Crusader of Odric"] = ((4, 4), (3, 3), (3, 3)),
             ["Wayfaring Temple"] = ((4, 4), (3, 3), (3, 3)),
             ["Lord of Extinction"] = ((6, 6), (6, 6), (7, 7)),
@@ -147,6 +155,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Swampbenders"] = ((5, 5), (1, 1), (1, 1)), // It grants Swamp only while on the battlefield.
             ["Swarm of Rats"] = ((1, 1), (0, 1), (0, 1)),
             ["Ulvenwald Hydra"] = ((5, 5), (5, 5), (5, 5)),
+            ["Wilderness Elemental"] = ((0, 3), (0, 3), (0, 3)), // Bob controls no lands.
             ["Zendikar Incarnate"] = ((5, 4), (5, 4), (5, 4)),
         };
 

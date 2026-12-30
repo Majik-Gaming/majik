@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "BoneyardMycodrax", "name": "Boneyard Mycodrax",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Fungus"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "NotTheSource"]}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "NotTheSource"]}
+          ]},
+          "zone": "Graveyard"
+        }}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{4}{B}"}
+    ]
+  }]}
+}

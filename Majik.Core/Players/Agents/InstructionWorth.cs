@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -11,10 +12,20 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values a bound instruction from public state and the targets the rules offer.</summary>
 public static class InstructionWorth
 {
+    /// <summary>Whether target choice and cast evaluation should value all steps on the same permanent together.</summary>
+    public static bool JudgesBoundTarget(EffectDef.Instructions steps) =>
+        SequenceWorth.BoundPart(steps) is not null && SequenceWorth.Supports(steps);
+
+    /// <summary>Values the best legal choice for the one shared slot, including no target when allowed.</summary>
+    public static bool BoundTargetHasValue(EffectDef.Instructions steps, GameContext game,
+        IEnumerable<object> candidates, bool optional) =>
+        optional && SequenceWorth.Of(steps, game, null, null) > 0
+        || candidates.Any(candidate => SequenceWorth.Of(steps, game, null, candidate) > 0);
+
     internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
         Permanent? source = null, bool sacrificesSource = false, Permanent? target = null, Permanent? payment = null)
     {
-        if (effect is null || TurnChangeRows.Of(effect) is not { } change) return null;
+        if (effect is null || (TurnChangeRows.Of(effect) ?? OrderedSteps.TurnChangeOf(effect)) is not { } change) return null;
         if (change.Amount is not { } amount) return change;
         var forecast = (target is null ? null : amount.ForecastOnTarget(target))
             ?? (payment is null ? null : amount.ForecastOnPayment(payment))
@@ -71,6 +82,12 @@ public static class InstructionWorth
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
             || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+        // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
+        if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
+        // Mana spent on a bound change before the bot's own main phase is missing for the spells of the turn.
+        if (effect is EffectDef.Instructions bound && SequenceWorth.BoundPart(bound) is not null
+            && game.ActivePlayer == game.Self && game.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw
+            && ability.Costs.Any(cost => cost is ManaCostCost)) return 0;
         // A spell discarded for a token has its own valuation, which considers how soon the spell could be cast.
         if (effect is EffectDef.CreatePredefinedTokens && ability.Costs.Any(cost => cost is DiscardSelfCost)) return null;
         return ValuedActivationGain(concrete, effect, game);
@@ -83,6 +100,8 @@ public static class InstructionWorth
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
+        if (effect is EffectDef.CounterSpell or EffectDef.PreventCombatDamageThisTurn)
+            price += ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(game.Self).CheapestTotal);
         if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand))

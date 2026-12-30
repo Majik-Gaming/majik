@@ -305,10 +305,14 @@ public sealed class TriggeredCombatRestrictionCardsInAGameTests
         Assert.IsType<Affected.ThisObject>(steps.OfType<EffectDef.RestrictCombat>().Single().Who);
     }
 
-    // CR 608.2c. After a target "it" is that target, which no step can say yet: such a line is refused.
+    // CR 608.2c. A following instruction can change the same target once it has been named.
     [Theory]
-    [InlineData("When this creature enters", "target creature gains flying until end of turn. Put a +1/+1 counter on it")]
-    [InlineData("When this creature enters", "target creature gains flying until end of turn, then put a +1/+1 counter on it")]
+    [InlineData("target creature gains flying until end of turn. Put a +1/+1 counter on it")]
+    [InlineData("target creature gains flying until end of turn, then put a +1/+1 counter on it")]
+    public void BothJoinersKeepTheSameTarget(string words) =>
+        Assert.True(TriggerProductGame.Allowed("When this creature enters", words));
+
+    [Theory]
     [InlineData("When this creature enters", "target creature gets +1/+1 until end of turn. You gain 1 life. It can't be blocked this turn")]
     [InlineData("When this creature enters", "target creature gets +1/+1 until end of turn and it can't be blocked this turn")]
     [InlineData("When this creature enters", "create a 1/1 white Soldier creature token. Put a +1/+1 counter on it")]

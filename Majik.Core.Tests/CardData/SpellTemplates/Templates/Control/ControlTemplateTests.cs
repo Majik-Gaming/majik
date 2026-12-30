@@ -28,6 +28,18 @@ public class ControlTemplateTests
     }
 
     [Fact]
+    public void TapTargetTemplate_KeepsTheControllerRestrictionInNewAndOlderBindings()
+    {
+        const string phrase = "Target creature an opponent controls";
+        var template = new TapTargetTemplate();
+        var context = Ctx("Tap target creature an opponent controls.");
+        var current = template.TryBind(context);
+        var older = template.Rehydrate(new Dictionary<string, string> { ["kind"] = "creature" }, context);
+        current!.TargetRequests.Should().ContainSingle().Which.Description.Should().BeEquivalentTo(phrase);
+        older.TargetRequests.Should().ContainSingle().Which.Description.Should().BeEquivalentTo(phrase);
+    }
+
+    [Fact]
     public void UntapTargetTemplate_MatchesUntapTargetCreature()
     {
         new UntapTargetTemplate()

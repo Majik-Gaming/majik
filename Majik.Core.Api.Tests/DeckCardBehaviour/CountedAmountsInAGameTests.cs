@@ -43,7 +43,7 @@ public sealed class CountedAmountsInAGameTests
             StringComparison.Ordinal) == true;
 
     private static IEnumerable<string> CardsWithExpectedSize() => Sizes.Keys
-        .Concat(ClaimedCards().Where(GetsOnePowerPerLand)).Distinct(StringComparer.Ordinal);
+        .Concat(ClaimedCards()).Distinct(StringComparer.Ordinal);
 
     public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play);
 
@@ -198,7 +198,7 @@ public sealed class CountedAmountsInAGameTests
     public static TheoryData<string, int> EveryCardAtTwoAndFourSeats()
     {
         var data = new TheoryData<string, int>();
-        foreach (var card in CardsWithExpectedSize())
+        foreach (var card in CardFilter.Current.OfOrFirst(CardsWithExpectedSize(), name => name))
         {
             data.Add(card, 2);
             data.Add(card, 4);
@@ -215,8 +215,16 @@ public sealed class CountedAmountsInAGameTests
 
     [Theory]
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
-    public void TheCardHasTheSizeItsCountSays(string name, int seats)
+    public async Task TheCardHasTheSizeItsCountSays(string name, int seats)
     {
+        if (!Sizes.ContainsKey(name) && !GetsOnePowerPerLand(name))
+        {
+            var lines = FamilyRegistry.LineFamily(CountedSizeFamily.FamilyName).LinesOf(name)
+                .Concat(FamilyRegistry.LineFamily(SelfCountBonusFamily.FamilyName).LinesOf(name));
+            await CountedSizeGame.PlayAtSeats(name, lines, seats);
+            return;
+        }
+
         using var game = Board(seats);
         // A real move: a card built by its own factory registers its effect when it enters.
         var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
@@ -428,28 +436,32 @@ public sealed class CountedAmountsInAGameTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task AForkAndItsForkCountTheirOwnBoards(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task AForkAndItsForkCountTheirOwnBoards(int seats, bool graveyard)
     {
         using var game = Board(seats);
-        var warlord = (Creature)game.Place(game.Alice, "Keldon Warlord", ZoneType.Hand);
+        var name = graveyard ? "Nighthawk Scavenger" : "Keldon Warlord";
+        var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
         game.SetTurn(game.Alice);
-        game.AddMana(game.Alice, "{2}{R}{R}");
-        Assert.True(await game.CastAsync(game.Alice, warlord));
+        game.AddMana(game.Alice, graveyard ? "{1}{B}{B}" : "{2}{R}{R}");
+        Assert.True(await game.CastAsync(game.Alice, card));
 
         var fork = Fork(game.Game);
         var nested = Fork(fork.Game);
-        fork.Game.Services.Zones.MoveCard(
-            fork.State.CardMap[game.Alice.Zones.Battlefield.CardsView.First(c => c.Name == "Grizzly Bears").InstanceId],
-            ZoneType.Battlefield, ZoneType.Exile);
+        var counted = graveyard ? game.Bob.Zones.Graveyard.CardsView.Single(c => c.Name == "Pacifism")
+            : game.Alice.Zones.Battlefield.CardsView.First(c => c.Name == "Grizzly Bears");
+        fork.Game.Services.Zones.MoveCard(fork.State.CardMap[counted.InstanceId], counted.Zone, ZoneType.Exile);
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
         using (nested.Driver.Open()) await nested.Driver.PriorityRoundAsync();
 
-        Assert.Equal((6, 6), Size((Creature)fork.State.CardMap[warlord.InstanceId]));
-        Assert.Equal((7, 7), Size((Creature)nested.State.CardMap[warlord.InstanceId]));
+        var originalSize = graveyard ? (4, 3) : (7, 7);
+        Assert.Equal(graveyard ? (3, 3) : (6, 6), Size((Creature)fork.State.CardMap[card.InstanceId]));
+        Assert.Equal(originalSize, Size((Creature)nested.State.CardMap[card.InstanceId]));
         await game.ResolveAsync();
-        Assert.Equal((7, 7), Size(warlord));
+        Assert.Equal(originalSize, Size(card));
     }
 
     [Fact]
@@ -472,21 +484,23 @@ public sealed class CountedAmountsInAGameTests
         Assert.Equal((1, 1), Size(terravore));
     }
 
-    [Fact]
-    public async Task ASavedCastReplaysToTheSameSize()
+    [Theory]
+    [InlineData("Keldon Warlord", "Mountain", 2, 2)]
+    [InlineData("Nighthawk Scavenger", "Swamp", 4, 3)]
+    public async Task ASavedCastReplaysToTheSameSize(string name, string land, int power, int toughness)
     {
         var table = Position();
         using var live = table.Facade;
-        var warlord = table.In(table.Alice, ZoneType.Hand, "Keldon Warlord");
+        var card = table.In(table.Alice, ZoneType.Hand, name);
         GameSnapshot? announced = null;
         await table.RunAsync(prompt =>
         {
             if (!table.AliceTurn || !table.IsMain || prompt.LegalActions is null) return null;
-            if (warlord.Zone == ZoneType.Stack) announced ??= live.SaveSnapshot();
-            return warlord.Zone == ZoneType.Hand ? LiveTable.Cast(warlord) : null;
+            if (card.Zone == ZoneType.Stack) announced ??= live.SaveSnapshot();
+            return card.Zone == ZoneType.Hand ? LiveTable.Cast(card) : null;
         });
         Assert.Empty(table.Problems);
-        Assert.Equal((2, 2), Size((Creature)warlord));
+        Assert.Equal((power, toughness), Size((Creature)card));
 
         var prompts = Channel.CreateUnbounded<PromptDto>();
         var input = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(Assert.IsType<GameSnapshot>(announced)))!;
@@ -500,15 +514,15 @@ public sealed class CountedAmountsInAGameTests
             prompt = await Next();
         }
 
-        var again = Assert.Single(replay.Alice.Zones.Battlefield.CardsView.OfType<Creature>(), c => c.Name == "Keldon Warlord");
-        Assert.Equal((2, 2), Size(again));
+        var again = Assert.Single(replay.Alice.Zones.Battlefield.CardsView.OfType<Creature>(), c => c.Name == name);
+        Assert.Equal((power, toughness), Size(again));
 
         Task<PromptDto> Next() => prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
-        static LiveTable Position()
+        LiveTable Position()
         {
-            var table = LiveTable.Create(new Seat(Hand: ["Keldon Warlord"],
-                Battlefield: ["Mountain", "Mountain", "Mountain", "Mountain", "Grizzly Bears"]), new Seat());
+            var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: [land, land, land, land, "Grizzly Bears"]),
+                new Seat(Graveyard: ["Llanowar Elves", "Shock", "Pacifism"]));
             table.KeepOpeningHands = true;
             return table;
         }

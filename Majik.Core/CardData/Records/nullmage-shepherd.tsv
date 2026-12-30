@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nullmage Shepherd	hash	cab3d65e7bc17d4b	
+Nullmage Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Shaman 2/4
+Nullmage Shepherd	1	family:targeted-removal-activation(destroy;Tap four untapped creatures you control: Destroy target artifact or enchantment.)	Tap four untapped creatures you control: Destroy target artifact or enchantment.

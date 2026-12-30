@@ -13,10 +13,10 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A static bonus with a live count (CR 611.3a, 613.4c), for the creature an Equipment or an Aura is attached to
 /// (CR 301.5, 303.4) or for a group the shared group reader prints back exactly: "[subject] gets +N/+M for each [noun]."
-/// and "[subject] gets +X/+Y, where X is the number of [nouns]." ("get" for a group), also with keywords ("and has",
+/// and "[subject] gets +X/+0, where X is [value]." ("get" for a group), also with keywords ("and has",
 /// CR 613.1f), and the ability word "Domain". The noun is <see cref="CountNoun"/>'s; the count is of the source's
 /// controller's "you" (CR 109.5) and is read in the view on every pass, never fixed.
-/// <para>Left unread: a count of counters, colors, players or this turn's events, or of a noun <see cref="CountNoun"/>
+/// <para>Left unread: a count of counters on the source, players or this turn's events, or of a noun <see cref="CountNoun"/>
 /// does not read; "attached to it", "its" and "it" (a count of the affected creature, not of the source); "other" unless
 /// it leaves out the source alone (an Aura counting other enchantments, an Equipment other artifacts); a sum of two
 /// counts; a condition; a quoted ability; a card that is also a creature.</para>
@@ -34,15 +34,16 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     private const string Enchanted = "enchanted";
     private const string Group = "of:";
     private const string ForEach = " for each ";
-    private const string WhereX = ", where X is the number of ";
+    internal const string WhereX = ", where X is ";
+    private const string NumberOf = "the number of ";
 
-    [GeneratedRegex(@"^(?<domain>Domain — )?(?<subject>[^.,""]+?) (?<verb>gets|get) (?<power>[+-](?:\d|X))/(?<toughness>[+-](?:\d|X))(?:(?: for each (?<each>[^.""]+?))?(?: and (?:has|have) (?<keywords>[a-z ,]+))?|, where X is the number of (?<where>[^.""]+?))\.$")]
+    [GeneratedRegex(@"^(?<domain>Domain — )?(?<subject>[^.,""]+?) (?<verb>gets|get) (?<power>[+-](?:\d|X))/(?<toughness>[+-](?:\d|X))(?:(?: for each (?<each>[^.""]+?))?(?: and (?:has|have) (?<keywords>[a-z ,]+))?|, where X is (?<where>[^.""]+?))\.$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^(?<domain>Domain )?(?<subject>equipped|enchanted|of:[A-Za-z0-9_'+/\-]+) (?<power>[+-](?:\d|X))/(?<toughness>[+-](?:\d|X))(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?; (?<noun>[^.;""]+)$")]
     private static partial Regex Cited();
 
-    private readonly record struct Term(char Sign, int? Number)
+    internal readonly record struct Term(char Sign, int? Number)
     {
         /// <summary>The printed value: a number, or X.</summary>
         public string Printed => $"{Sign}{(Number is { } n ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "X")}";
@@ -79,9 +80,10 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
         }
         else
         {
-            if (AffectedGroupFamily.ReadDeclarationGroup(subject) is not { } group
+            var all = subject.StartsWith("All ", StringComparison.Ordinal);
+            if (AffectedGroupFamily.ReadDeclarationGroup(all ? subject[4..] : subject) is not { } group
                 || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not { } phrase) return null;
-            cited = Group + phrase.Replace(' ', '_');
+            cited = Group + (all ? "all_" : "") + phrase.Replace(' ', '_');
         }
 
         var keywords = "";
@@ -90,7 +92,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
             if (StaticBonusFamily.KeywordsOf(m.Groups["keywords"].Value) is not { } read) return null;
             keywords = " " + string.Join('|', read);
         }
-        var noun = m.Groups["each"].Success ? m.Groups["each"].Value : m.Groups["where"].Value;
+        var noun = m.Groups["each"].Success ? m.Groups["each"].Value : CiteWhere(m.Groups["where"].Value);
         var reading = new LineReading(Name,
             $"{(m.Groups["domain"].Success ? Domain : "")}{cited} {m.Groups["power"].Value}/{m.Groups["toughness"].Value}{keywords}; {noun}");
         return PrintLine(reading) == line ? reading : null;
@@ -104,7 +106,9 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
         var isWhere = power.Number is null || toughness.Number is null;
         var noun = m.Groups["noun"].Value;
         // "Artifact and/or enchantment" counts a permanent that is both once, as "artifact or enchantment" does.
-        if (CountNoun.Read(noun, plural: isWhere, andOr: noun.Contains(" and/or ", StringComparison.Ordinal)) is not { } value) return null;
+        var value = isWhere ? WhereValue(noun)
+            : CountNoun.Read(noun, plural: false, andOr: noun.Contains(" and/or ", StringComparison.Ordinal));
+        if (value is null) return null;
         // "+0/+0 for each" changes nothing.
         if (!isWhere && power.Number == 0 && toughness.Number == 0) return null;
 
@@ -122,6 +126,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
         if (subject.StartsWith(Group, StringComparison.Ordinal))
         {
             var phrase = subject[Group.Length..].Replace('_', ' ');
+            if (phrase.StartsWith("all ", StringComparison.Ordinal)) phrase = phrase[4..];
             if (AffectedGroupFamily.ReadDeclarationGroup(phrase) is not { } group
                 || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) != phrase
                 || !StaticBonusFamily.GroupTerms.Reads(group.Filter, !keywords.IsEmpty)
@@ -133,7 +138,22 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
             : null;
     }
 
-    private static Term? TermOf(string printed) =>
+    internal static string CiteWhere(string words) => words.StartsWith(NumberOf, StringComparison.Ordinal)
+        ? words[NumberOf.Length..] : words;
+
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
+    internal static string WhereWords(string cite) => cite.StartsWith("the ", StringComparison.Ordinal) || cite == "your life total"
+        ? cite : NumberOf + cite;
+
+    internal static Quantity? WhereValue(string cite) => CountNoun.LiveValue(WhereWords(cite)) is { } value
+        ? value == Quantity.YourLife ? Quantity.Nonnegative(value) : value
+        : null;
+
+    internal static Term? TermOf(string printed) =>
         printed[1..] == "X" ? new Term(printed[0], null)
         : int.TryParse(printed.AsSpan(1), System.Globalization.NumberStyles.None,
             System.Globalization.CultureInfo.InvariantCulture, out var n) ? new Term(printed[0], n) : null;
@@ -142,7 +162,16 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     // or the member, which the count cannot say; only a count no affected creature can be in by that type says the source.
     private static bool Counts(Quantity value, string subject)
     {
-        if (value is not Quantity.CountOf { Selector: ZoneSelector { Filter: var filter } }) return true;
+        var selector = value switch
+        {
+            Quantity.CountOf { Selector: ZoneSelector zone } => zone,
+            Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => zone,
+            Quantity.TotalManaValueOf { Selector: ZoneSelector zone } => zone,
+            Quantity.DistinctOf { Selector: ZoneSelector zone } => zone,
+            _ => null,
+        };
+        if (selector is null) return true;
+        var filter = selector.Filter;
         if (StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.AttachedToSource)) return false;
         if (!StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Other)) return true;
         var own = subject switch
@@ -166,7 +195,7 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
             _ => SliceInfo.Sentence(parts.Subject[Group.Length..].Replace('_', ' ')),
         };
         var keywords = parts.Keywords.IsEmpty ? "" : $" and {(group ? "have" : "has")} {StaticBonusFamily.List(parts.Keywords)}";
-        var count = parts.IsWhere ? WhereX + parts.Noun : ForEach + parts.Noun;
+        var count = parts.IsWhere ? WhereX + WhereWords(parts.Noun) : ForEach + parts.Noun;
         return $"{(parts.IsDomain ? DomainLabel : "")}{subject} {(group ? "get" : "gets")} "
             + $"{parts.Power.Printed}/{parts.Toughness.Printed}{count}{keywords}.";
     }
@@ -178,23 +207,23 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     private static ContinuousEffectDef Effect(Parts parts)
     {
         List<LayerPart> layers =
-            [new LayerPart.PtModify(new PtFormula(Of(parts.Power, parts), Of(parts.Toughness, parts)))];
+            [new LayerPart.PtModify(new PtFormula(Of(parts.Power, parts.Value, parts.IsWhere), Of(parts.Toughness, parts.Value, parts.IsWhere)))];
         if (!parts.Keywords.IsEmpty)
             layers.Add(new LayerPart.Abilities(AbilityChange.AddKeywords([.. parts.Keywords.Select(SliceInfo.Sentence)])));
         return ContinuousEffectDef.Of(parts.Members ?? Selector.AttachedTo, [.. layers]);
     }
 
-    private static Quantity? Of(Term term, Parts parts)
+    internal static Quantity? Of(Term term, Quantity amount, bool isWhere)
     {
         var sign = term.Sign == '-' ? -1 : 1;
         if (term.Number is { } each)
         {
             if (each == 0) return null;
             // The "+1" beside an X is a number of its own, not times the count.
-            if (parts.IsWhere) return Quantity.Of(sign * each);
-            return each * sign == 1 ? parts.Value : parts.Value * (each * sign);
+            if (isWhere) return Quantity.Of(sign * each);
+            return each * sign == 1 ? amount : amount * (each * sign);
         }
-        return sign == 1 ? parts.Value : parts.Value * -1;
+        return sign == 1 ? amount : amount * -1;
     }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
@@ -240,7 +269,8 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     private static Quantity? CountOf(Quantity? quantity) => quantity switch
     {
         Quantity.Product(var value, _) => CountOf(value),
-        Quantity.CountOf or Quantity.CardTypesOf or Quantity.BasicLandTypesOf => quantity,
+        Quantity.CountOf or Quantity.CardTypesOf or Quantity.BasicLandTypesOf or Quantity.DistinctOf
+            or Quantity.GreatestManaValueOf or Quantity.TotalManaValueOf or Quantity.AtLeastZero or Quantity.PartyOfYou => quantity,
         _ => null,
     };
 
@@ -249,8 +279,8 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
         null => "null",
         Quantity.Product(var value, var times) when CountOf(value) == value =>
             QuantitySource.Write(value, writer) is { } factor ? $"{factor} * {DefinitionLiterals.Number(times)}" : null,
-        Quantity.Constant or Quantity.CountOf or Quantity.CardTypesOf or Quantity.BasicLandTypesOf =>
-            QuantitySource.Write(quantity, writer),
+        Quantity.Constant => QuantitySource.Write(quantity, writer),
+        _ when CountOf(quantity) == quantity => QuantitySource.Write(quantity, writer),
         _ => null,
     };
 }

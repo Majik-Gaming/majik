@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -21,12 +23,13 @@ public sealed class CounterAbilityReplayTests
     private const int Seed = 352985395;
 
     [Theory]
-    [InlineData(3)]
-    [InlineData(4)]
-    public async Task AnActivationTargetPromptSurvivesSavingAndReplay(int seats)
+    [InlineData(3, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AnActivationTargetPromptSurvivesSavingAndReplay(int seats, bool useActivation)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
-        using var live = Position(seats);
+        using var live = Position(seats, useActivation);
         var prompts = Prompts();
         using var sub = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
         var pending = await OpenTarget(live, prompts);
@@ -35,7 +38,7 @@ public sealed class CounterAbilityReplayTests
         var other = candidates.Single(choice => choice.ControllerId == live.Seats[^1].Id).Id;
         var save = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
 
-        var expected = await Finish(live, prompts, pending, chosen);
+        var expected = await Finish(live, prompts, pending, chosen, useActivation);
         Assert.Equal(5, Power(live, 1));
         Assert.Equal(6, Power(live, seats - 1));
 
@@ -43,11 +46,11 @@ public sealed class CounterAbilityReplayTests
         {
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
             var repeated = Prompts();
-            using var replay = await GameFacade.FromSnapshot(save, () => Position(seats),
+            using var replay = await GameFacade.FromSnapshot(save, () => Position(seats, useActivation),
                 game => game.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
             var restored = await Latest(repeated);
             Assert.Equal(candidates, Choices(replay, restored));
-            var actual = await Finish(replay, repeated, restored, answer);
+            var actual = await Finish(replay, repeated, restored, answer, useActivation);
             if (answer == chosen) Assert.Equal(expected, actual);
             else
             {
@@ -120,9 +123,13 @@ public sealed class CounterAbilityReplayTests
         Assert.Equal(5, Power(game, 3));
     }
 
-    private static GameFacade Position(int seats)
+    private const string Guildmage = "Azorius Guildmage";
+
+    private static GameFacade Position(int seats, bool useActivation = false)
     {
-        var alice = new Seat(Hand: [Epiphany], Battlefield: [.. Enumerable.Repeat("Island", 6)]);
+        var islands = Enumerable.Repeat("Island", 6);
+        var alice = useActivation ? new Seat(Battlefield: [Guildmage, .. islands])
+            : new Seat(Hand: [Epiphany], Battlefield: [.. islands]);
         var rival = new Seat(Battlefield: [CounterAbilityGame.PumpSource, "Mountain"]);
         return (seats == 3 ? LiveTable.Create(alice, rival, rival) : LiveTable.Create(alice, rival, new Seat(), rival)).Facade;
     }
@@ -130,7 +137,9 @@ public sealed class CounterAbilityReplayTests
     private static async Task<PromptDto> OpenTarget(GameFacade game, Channel<PromptDto> prompts)
     {
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
-        var epiphany = game.Alice.Zones.Hand.CardsView.Single(card => card.Name == Epiphany);
+        var epiphany = game.Alice.Zones.Hand.CardsView.SingleOrDefault(card => card.Name == Epiphany);
+        var counter = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().SingleOrDefault(card => card.Name == Guildmage)
+            ?.Abilities.OfType<ActivatedAbility>().Single(ability => ability.Definition is ActivatedAbilityDef { Effect: EffectDef.CounterSpell });
         var activated = new HashSet<Guid>();
         var pending = await Next(prompts);
         while (pending.StackCandidates is null)
@@ -154,7 +163,10 @@ public sealed class CounterAbilityReplayTests
                 activated.Add(pending.PlayerId);
                 answer = new ActivateAbilityCommand(ability.PermanentInstanceId, ability.AbilityId);
             }
-            else if (pending.PlayerId == game.Alice.Id && game.LiveStack.Count == 2
+            else if (pending.PlayerId == game.Alice.Id && game.LiveStack.Count == 2 && counter is not null
+                && pending.LegalActions?.ActivatableAbilities.FirstOrDefault(ability => ability.AbilityId == counter.Id) is { } option)
+                answer = new ActivateAbilityCommand(option.PermanentInstanceId, option.AbilityId);
+            else if (pending.PlayerId == game.Alice.Id && game.LiveStack.Count == 2 && epiphany is not null
                 && pending.LegalActions?.CastOptions?.FirstOrDefault(cast => cast.CardInstanceId == epiphany.InstanceId) is { } cast)
                 answer = new CastSpellCommand(cast.CardInstanceId, [], null, null, cast.Id);
             else answer = SnapshotReplayTests.NextCommand(game, pending);
@@ -176,13 +188,14 @@ public sealed class CounterAbilityReplayTests
         return choices;
     }
 
-    private static async Task<string> Finish(GameFacade game, Channel<PromptDto> prompts, PromptDto pending, Guid target)
+    private static async Task<string> Finish(GameFacade game, Channel<PromptDto> prompts, PromptDto pending, Guid target,
+        bool useActivation = false)
     {
         await Submit(game, pending, new ChooseTargetsCommand([target]));
         while (true)
         {
             pending = await Next(prompts);
-            if (game.LiveStack.IsEmpty && game.Alice.Zones.Graveyard.CardsView.Any(card => card.Name == Epiphany))
+            if (game.LiveStack.IsEmpty && (useActivation || game.Alice.Zones.Graveyard.CardsView.Any(card => card.Name == Epiphany)))
                 return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
 
             GameCommand answer = pending.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])

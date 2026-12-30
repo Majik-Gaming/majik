@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ertai, Wizard Adept	hash	9c33c72270461c5a	
+Ertai, Wizard Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Wizard 1/1
+Ertai, Wizard Adept	1	family:simple-activation(counter;{2}{U}{U}%2C {T}: Counter target spell.)	{2}{U}{U}, {T}: Counter target spell.

@@ -122,10 +122,22 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
         var (costs, effect) = (line[..colon], line[colon..]);
         if (!costs.Contains("{T}", StringComparison.Ordinal)) yield return With("{T}, " + line);
-        yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
-            ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
-            : line + " Activate only as a sorcery.");
-        if (partition == SimpleInstructionRows.GraveyardReturn)
+        // A sorcery-speed counter cannot be played with a target on the stack (CR 307.5).
+        if (partition != CounterInstructionRow.Partition)
+            yield return With(line.Contains(" Activate only ", StringComparison.Ordinal)
+                ? line[..line.IndexOf(" Activate only ", StringComparison.Ordinal)]
+                : line + " Activate only as a sorcery.");
+        if (partition == CounterInstructionRow.Partition)
+        {
+            var otherKind = effect.StartsWith(": Counter target creature spell.", StringComparison.Ordinal)
+                ? "enchantment spell" : "creature spell";
+            yield return With(costs + ": Counter target " + otherKind + ".");
+            if (!effect.Contains("activated ability", StringComparison.Ordinal))
+                yield return With(costs + ": Counter target activated ability.");
+        }
+        else if (partition == PreventCombatDamageRow.Partition)
+            yield return With(costs + ": You gain 1 life.", SimpleInstructionRows.GainLife);
+        else if (partition == SimpleInstructionRows.GraveyardReturn)
         {
             var destination = effect.Contains("to your hand", StringComparison.Ordinal)
                 ? ": Put target card from your graveyard on top of your library."

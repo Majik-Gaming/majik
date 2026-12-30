@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skycat Sovereign	hash	13c1d9ac209829ec	
+Skycat Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Elemental Cat 1/1
+Skycat Sovereign	1	family:combat-keyword(flying)	Flying
+Skycat Sovereign	2	family:self-count-bonus(+1/+1 other creature you control with flying)	This creature gets +1/+1 for each other creature you control with flying.
+Skycat Sovereign	3	family:simple-activation(creature-token;{2}{W}{U}: Create a 1/1 white Cat Bird creature token with flying.)	{2}{W}{U}: Create a 1/1 white Cat Bird creature token with flying.

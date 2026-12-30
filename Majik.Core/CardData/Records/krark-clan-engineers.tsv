@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krark-Clan Engineers	hash	fe62b1ef1d3e51b9	
+Krark-Clan Engineers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Artificer 2/2
+Krark-Clan Engineers	1	family:targeted-removal-activation(destroy;{R}%2C Sacrifice two artifacts: Destroy target artifact.)	{R}, Sacrifice two artifacts: Destroy target artifact.
