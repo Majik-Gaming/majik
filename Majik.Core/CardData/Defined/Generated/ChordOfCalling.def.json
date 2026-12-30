@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ChordOfCalling", "name": "Chord of Calling",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Creature"},
+      "to": "OntoTheBattlefield",
+      "manaValue": {"value": "X", "atLeast": false}
+    }}
+  }]}
+}

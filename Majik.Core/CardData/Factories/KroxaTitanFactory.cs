@@ -62,8 +62,8 @@ namespace Majik.Core.CardData.Factories;
 ///   ({B}{B}{R}{R}, exile five OTHER graveyard cards), wired via
 ///   <see cref="EscapeAlternativeCost"/>. <see cref="BuildAlternativeCost"/>
 ///   returns the bound instance; the bot's cast enumeration discovers it
-///   through <see cref="EscapeAltCostProbe.DefaultLookup"/> (Kroxa is in the
-///   ship list there). The sacrifice rider consults
+///   through <see cref="EscapeAltCostProbe.DefaultLookup"/>, which reads the
+///   printed cost recorded on the card. The sacrifice rider consults
 ///   <see cref="Card.WasCastForEscape"/> exactly like Uro/Phlage.
 ///
 /// ## Deferred (v1 gaps)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Samurai of the Pale Curtain	hash	1c923d2129e6f813	
+Samurai of the Pale Curtain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Fox Samurai 2/2
+Samurai of the Pale Curtain	1	family:bushido(1)	Bushido 1
+Samurai of the Pale Curtain	2	family:graveyard-exile-replacement(If a permanent would be put into a graveyard%2C exile it instead.)	If a permanent would be put into a graveyard, exile it instead.

@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.CardData;
 /// The inventory comes from the card data: every card with the wording either
 /// parses to a <see cref="GraveyardExileClause"/> or is on the shrink-only
 /// <see cref="Unmodelled"/> list, and every implemented card that parses
-/// carries the replacement when deck-built, registered only while it is on the
+/// carries the replacement when deck-built, in effect only while it is on the
 /// battlefield.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -70,16 +70,23 @@ public sealed class GraveyardExileInventoryTests
         var s = game.Services;
         var card = game.Game.CreateCard(owner, name);
         game.Place(owner, card, ZoneType.Library);
+        var probes = game.Players.SelectMany(seat => new[]
+        {
+            new ZoneMoveIntent(game.Place(seat, "Lightning Bolt", ZoneType.Hand), ZoneType.Hand, ZoneType.Graveyard),
+            new ZoneMoveIntent(game.Place(seat, "Grizzly Bears"), ZoneType.Battlefield, ZoneType.Graveyard),
+        }).ToList();
 
-        GraveyardExileBinder.BoundClause(card).Should().NotBeNull($"{name} has the printed replacement");
-        var inLibrary = ExileReplacements(s, card);
+        // A definition card carries the replacement as its own data: only a card built from its text is bound.
+        if (card is not Majik.Core.Cards.Card { Definition: not null })
+            GraveyardExileBinder.BoundClause(card).Should().NotBeNull($"{name} has the printed replacement");
+        var inLibrary = ExileReplacements(s, card, probes);
         inLibrary.Should().Be(0, "it applies only while on the battlefield (CR 614.12)");
 
         s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
-        ExileReplacements(s, card).Should().Be(1, $"{name} on the battlefield replaces once");
+        ExileReplacements(s, card, probes).Should().Be(1, $"{name} on the battlefield replaces once");
 
         s.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Graveyard, owner);
-        ExileReplacements(s, card).Should().Be(0);
+        ExileReplacements(s, card, probes).Should().Be(0);
     }
 
     [Theory]
@@ -95,8 +102,15 @@ public sealed class GraveyardExileInventoryTests
         clause.Scope.Should().Be(scope);
     }
 
-    private static int ExileReplacements(GameServices s, Majik.Core.Cards.ICard card) =>
-        s.Replacements.Registered<ZoneMoveIntent>()
-            .OfType<GraveyardExileReplacement>()
-            .Count(r => ReferenceEquals(r.Source, card));
+    // A definition card's replacement stays registered in every zone and is judged as each move happens (CR 614.12):
+    // it counts while it would replace a player's instant card or permanent going to a graveyard.
+    private static int ExileReplacements(GameServices s, Majik.Core.Cards.ICard card, IReadOnlyList<ZoneMoveIntent> probes) =>
+        s.Replacements.Registered<ZoneMoveIntent>().Count(registered => registered switch
+        {
+            Majik.Core.Definitions.FaceReplacement<ZoneMoveIntent> { Inner: GraveyardExileReplacement own } face =>
+                ReferenceEquals(own.Source, card)
+                && probes.Any(probe => face.Applies(probe, [])),
+            GraveyardExileReplacement bound => ReferenceEquals(bound.Source, card),
+            _ => false,
+        });
 }

@@ -38,6 +38,7 @@ internal static class TargetSpecSource
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.AnyGraveyardCard) return "GraveyardTargetPhrase.AnyGraveyardCard";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
+        if (spec == GraveyardTargetPhrase.UpToOneGraveyardCard) return "GraveyardTargetPhrase.UpToOneGraveyardCard";
         if (spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard } grave && !spec.CountIsX
             && DefinitionTargets.IsLibraryTarget(effect, slot)
             && GraveyardTargetPhrase.PrintForLibrary(spec) == spec.Description

@@ -32,8 +32,6 @@ public sealed class CountedAmountsInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        // Proved by their own tests; their factories register the bonus as an effect and no StaticAbility.
-        ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
 
     private static IEnumerable<string> ClaimedCards() =>
@@ -52,6 +50,7 @@ public sealed class CountedAmountsInAGameTests
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
+        ["Outcaster Greenblade"] = (1, 2),          // no Desert
         ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
         ["Altar Golem"] = (12, 12),                // all creatures: seven, four and itself
         ["Awakened Amalgam"] = (3, 3),
@@ -347,6 +346,7 @@ public sealed class CountedAmountsInAGameTests
     [Theory]
     // Nothing on Board() is counted for these, so each gets one thing that is.
     [InlineData("Adelbert Steiner", "Bonesplitter", false, 3, 2)]
+    [InlineData("Outcaster Greenblade", "Sunscorched Desert", false, 2, 3)]
     [InlineData("Aura Gnarlid", "Pacifism", false, 3, 3)]
     [InlineData("Borderland Behemoth", "Hill Giant", false, 8, 8)]
     [InlineData("Champion of the Flame", "Bonesplitter", true, 5, 3)]

@@ -114,6 +114,29 @@ public sealed class SacrificeSelfCostProof : TreeProof<CostDef.SacrificeSelf>
     public override IEnumerable<CostDef.SacrificeSelf> Mutations(CostDef.SacrificeSelf node) => [node with { PrintedReference = "a different referent" }];
 }
 
+public sealed class ExileSelfCostProof : TreeProof<CostDef.ExileSelf>
+{
+    public override string FamilyId => "cost.exile-self";
+
+    // The pilot's slice holds no exile cost, so the pool's cost parts are read here, as for the tap costs.
+    private static readonly Lazy<IReadOnlyList<CostDef.ExileSelf>> Printed = new(() =>
+    [
+        .. FamilyCards.PoolLines()
+            .SelectMany(card => card.Lines.Select(line => (card.Card, line.Text)))
+            .Where(line => line.Text.Contains("Exile ", StringComparison.Ordinal) && line.Text.Contains(':', StringComparison.Ordinal))
+            .SelectMany(line => line.Text[..line.Text.IndexOf(':', StringComparison.Ordinal)].Split(", ")
+                .Select(part => Majik.Core.CardText.Grammar.Engine.Start()
+                    .Read<CostDef>(Majik.Core.CardText.NodeKind.Cost, new(part, line.Card))))
+            .OfType<CostDef.ExileSelf>().Distinct().OrderBy(cost => cost.PrintedReference, StringComparer.Ordinal),
+    ]);
+
+    public override IEnumerable<CostDef.ExileSelf> PoolReadings => Printed.Value;
+
+    public override ActivatedAbilityDef Wrap(CostDef.ExileSelf node) => Ability([node], [], PumpOf(new Affected.Each(Selector.Permanents(ObjectFilter.Any)), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1)));
+
+    public override IEnumerable<CostDef.ExileSelf> Mutations(CostDef.ExileSelf node) => [node with { PrintedReference = "a different referent" }];
+}
+
 public sealed class SacrificeCostProof : TreeProof<CostDef.Sacrifice>
 {
     public override string FamilyId => "cost.sacrifice";

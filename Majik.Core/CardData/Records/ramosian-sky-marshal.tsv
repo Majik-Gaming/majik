@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ramosian Sky Marshal	hash	a91a92ac572b3043	
+Ramosian Sky Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Rebel 3/3
+Ramosian Sky Marshal	1	family:combat-keyword(flying)	Flying
+Ramosian Sky Marshal	2	family:simple-activation(search-library;{7}%2C {T}: Search your library for a Rebel permanent card with mana value 6 or less%2C put it onto the battlefield%2C then shuffle.)	{7}, {T}: Search your library for a Rebel permanent card with mana value 6 or less, put it onto the battlefield, then shuffle.

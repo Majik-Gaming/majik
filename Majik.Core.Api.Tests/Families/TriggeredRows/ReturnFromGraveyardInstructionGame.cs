@@ -16,7 +16,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     // More than any event game triggers, times the two of "up to two".
     private const int Spares = 8;
 
-    private readonly Dictionary<TestGame, Scene> _scenes = [];
+    private readonly PerGame<Scene> _scenes = new();
 
     private sealed record Scene(Card[] Named, Card[] Others, List<Card> Chosen);
 

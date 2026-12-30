@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jungle Wayfinder	hash	42a61fa3ce3fcb2b	
+Jungle Wayfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Warrior 3/3
+Jungle Wayfinder	1	family:triggered(watched-event;When ~ enters^ each player may search their library for a basic land card^ reveal it^ put it into their hand^ then shuffle.)	When this creature enters, each player may search their library for a basic land card, reveal it, put it into their hand, then shuffle.

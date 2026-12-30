@@ -449,7 +449,7 @@ Reflector Mage	1	Triggered	present	triggered ability	When this creature enters, 
 Relic of Progenitus	1	Activated	present	activated: resolved and changed the game	{T}: Target player exiles a card from their graveyard.
 Relic of Progenitus	2	Activated	present	activated: resolved and changed the game	{1}, Exile this artifact: Exile all graveyards. Draw a card.
 Rest in Peace	1	Triggered	present	triggered ability	When this enchantment enters, exile all graveyards.
-Rest in Peace	2	Static	cannot tell	no object of its shape; left over: 3 event handlers	If a card or token would be put into a graveyard from anywhere, exile it instead.
+Rest in Peace	2	Static	cannot tell	no object of its shape; left over: 1 other, 3 event handlers	If a card or token would be put into a graveyard from anywhere, exile it instead.
 Roiling Vortex	1	Triggered	present	triggered ability	At the beginning of each player's upkeep, this enchantment deals 1 damage to them.
 Roiling Vortex	2	Triggered	present	triggered ability	Whenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.
 Roiling Vortex	3	Activated	present	activated: resolved and changed the game	{R}: Your opponents can't gain life this turn.

@@ -23,7 +23,8 @@
       },
       "families": {
         "families-audit": ["Families.FamilyMutationLane0", "Families.FamilyMutationLane1", "Families.FamilyMutationLane2", "Families.FamilyProofGuardTests", "Families.InstructionSpellInAGameTests", "Families.CombatKeywordCells", "Families.KickedSpellProofTests"],
-        "families-products": ["Families.TriggerProductInAGameTests", "Families.WatchedDeathInAGameTests", "Families.InstructionRowProofTests", "Families.TriggeredLineProofTests", "Families.TargetedDamageActivationProofTests"],
+        "families-products": ["Families.TriggerProductInAGameTests"],
+        "families-trigger-lines": ["Families.WatchedDeathInAGameTests", "Families.InstructionRowProofTests", "Families.TriggeredLineProofTests", "Families.TargetedDamageActivationProofTests"],
         "families-other": []
       }
     }

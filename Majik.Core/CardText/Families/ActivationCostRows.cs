@@ -56,6 +56,9 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    // CR 118.3, 602.2b. The source is exiled as the cost: the simple and joined frames' games pay it.
+    internal static readonly ActivationCostRow ExileSelf = new("exile-source", static cost => cost is CostDef.ExileSelf);
+
     // CR 701.9a, 602.2b. The hand frame pays with the source itself.
     internal static readonly ActivationCostRow DiscardSelf = new("discard-self", static cost => cost is CostDef.DiscardSelf);
 

@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///       today (TODO comment on the Sacrifice case), so the resolution
 ///       closure performs the Battlefield → Graveyard move itself to keep
 ///       the test-visible behaviour correct. This mirrors the
-///       <see cref="RelicOfProgenitusFactory"/> self-exile model.
+///       Relic of Progenitus self-exile model.
 /// - 1..1 "target player" <see cref="TargetRequest"/>.
 /// - Resolution: read the chosen target from <c>ChosenTargets</c>, then
 ///   iterate every card in that player's graveyard and move it to that
