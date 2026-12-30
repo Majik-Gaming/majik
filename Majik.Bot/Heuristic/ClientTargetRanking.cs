@@ -27,7 +27,9 @@ internal static class ClientTargetRanking
         // pick that gets the bot's own card back ("up to three target land
         // cards from your graveyard", BotIntent.Tutor).
         // A request carrying the amount of damage to this slot can rank a lethal hit against damage to a player.
-        var labelDefaults = request.CandidatesSynthesized && effect.Polarity != TargetPolarity.Beneficial
+        // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate as well.
+        var attachment = StaticBearerPolicy.For(ctx, request);
+        var labelDefaults = request.CandidatesSynthesized && attachment is null && effect.Polarity != TargetPolarity.Beneficial
             && !(request.Effect is not null && effect.Damage > 0)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
@@ -53,7 +55,6 @@ internal static class ClientTargetRanking
         var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
-        var attachment = StaticBearerPolicy.For(ctx, request);
         var scored = request.LegalCandidates
             .Select(c =>
             {

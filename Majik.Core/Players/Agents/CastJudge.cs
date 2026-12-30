@@ -449,7 +449,7 @@ public static partial class CastJudge
         var self = game.Self;
         var slots = requests.Count;
         var attachment = slots > 0 && StaticBearerPolicy.Of(card, self) is { } conditional
-            && (conditional.CanShrink || conditional.ScoresEntireAura) ? conditional : null;
+            && (conditional.CanShrink || conditional.ScoresWholeCard) ? conditional : null;
         for (var slot = 0; slot < slots; slot++)
         {
             var request = requests[slot];

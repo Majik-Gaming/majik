@@ -14,6 +14,10 @@ namespace Majik.Core.Players.Agents;
 /// <summary>CR 301.5, 303.4a. Judge a new attachment on each public candidate using the same selector as the live effect.</summary>
 internal sealed class StaticBearerPolicy(Permanent source, Player you, ContinuousEffectDef[] effects)
 {
+    // CR 508.1k, 611.3a. A bonus for an attacking creature is worth what it gives in the attack.
+    private readonly (ContinuousEffectDef Effect, Selector InAttack)[] _arms = [.. effects.Select(effect =>
+        (effect, (Selector)Selector.AttachedToMatching(InAttack(((AttachedToSelector)effect.Affects).Filter))))];
+
     internal static StaticBearerPolicy? For(GameContext game, TargetRequest? request)
     {
         if (request is null || request.CopyRetarget is not null) return null;
@@ -24,8 +28,10 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         if (card is not Permanent { Definition.Faces: [var face, ..] } source) return null;
         for (var i = 0; i < face.Abilities.Count; i++)
+            // An Aura that makes a land a Swamp has a guard on its bearer too, but nothing this score knows.
             if (face.Abilities[i] is StaticAttachedBonuses
-                or AbilityDef.Static { Effect.Affects: AttachedToSelector { Filter: not ObjectFilter.AnyObject } })
+                || face.Abilities[i] is AbilityDef.Static { Effect.Affects: AttachedToSelector { Filter: not ObjectFilter.AnyObject } } bonus
+                    && Scored(bonus))
                 return new(source, you, [.. face.Abilities.SelectMany(AttachedEffects)]);
         return null;
     }
@@ -40,9 +46,10 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     internal bool CanShrink => effects.Any(effect => effect.Parts.Any(part => part is LayerPart.PtModify
         { Delta.Toughness: Quantity.Constant { Value: < 0 } }));
 
-    internal bool ScoresEntireAura => source.Definition!.Faces[0].Abilities.All(ability => ability switch
+    /// <summary>Whether the score knows all the card does once it is attached. An ability it doesn't know can be the reason to play it.</summary>
+    internal bool ScoresWholeCard => source.Definition!.Faces[0].Abilities.All(ability => ability switch
     {
-        EnchantCreatureFamily.EnchantCreatureDef => true,
+        EnchantCreatureFamily.EnchantCreatureDef or EquipDef or AbilityDef.Keyword { Name: "Flash" } => true,
         StaticAttachedBonuses arms => arms.Bonuses.All(Scored),
         AbilityDef.Static bonus => Scored(bonus),
         _ => false,
@@ -56,7 +63,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
 
     internal static bool WorthEquipping(GameContext game, EquipActivatedAbility equip)
     {
-        if (Of(equip.Source as Permanent, game.Self) is not { } policy) return true;
+        if (Of(equip.Source as Permanent, game.Self) is not { ScoresWholeCard: true } policy) return true;
         if (game.Stack.GetAll().Any(action => action is ActivatedAbility pending && pending.ActivatedFromId == equip.Id))
             return false;
         var spec = equip.TargetCreature.Spec;
@@ -69,27 +76,52 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
     {
         if (candidate is not Permanent { IsPresentOnBattlefield: true, Controller: { } controller } bearer
             || source.AttachedTo == bearer) return 0;
-        var (power, toughness, skills) = BonusAt(bearer);
-        var side = ContextOpponents.AreOpposed(you, controller) ? -1 : 1;
-        var value = Weight(bearer, power, toughness, skills);
+        var opposed = ContextOpponents.AreOpposed(you, controller);
+        var value = opposed ? -ValueOn(bearer, opposed: true) : ValueOn(bearer, opposed: false);
         if (source.AttachedTo is { IsPresentOnBattlefield: true, Controller: { } displacedController } displaced)
         {
-            var (oldPower, oldToughness, oldSkills) = BonusAt(displaced);
+            var (oldPower, oldToughness, oldSkills) = BonusAt(displaced, CanAttack(displaced));
             var displacedSide = ContextOpponents.AreOpposed(you, displacedController) ? -1 : 1;
-            return (side * value + displacedSide * Weight(displaced, -oldPower, -oldToughness, -oldSkills)) * 100;
+            value += displacedSide * (Dies(displaced, -oldToughness) ? Death(displaced) : Weight(-oldPower, -oldToughness, -oldSkills));
         }
-        return side * value * 100;
+        // Of two opposing creatures it harms alike, the stronger one; a creature of its own it helps as much comes first.
+        return value * 100 - (opposed && value > 0 ? 75 - Math.Clamp(bearer.GetEffectivePower(), 0, 25) : 0);
     }
 
-    private (int Power, int Toughness, int Skills) BonusAt(Permanent bearer)
+    // More than any bonus, and the more the bigger the creature is.
+    private static int Death(Permanent bearer) => -20 - Math.Max(0, bearer.GetEffectivePower()) - Math.Max(0, bearer.GetEffectiveToughness());
+
+    private int ValueOn(Permanent bearer, bool opposed)
+    {
+        // Outside combat it has to live with the bonus as it is now (CR 704.5f, 704.5g).
+        if (Dies(bearer, BonusAt(bearer, attacking: false).Toughness)) return Death(bearer);
+        var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
+        // A creature can't lose power it doesn't have, and one that lives and hits harder is no loss to an opponent.
+        power = Math.Max(power, -Math.Max(0, bearer.GetEffectivePower()));
+        var value = Weight(power, toughness, skills);
+        return opposed && power > 0 ? Math.Max(value, power) : value;
+    }
+
+    private static bool CanAttack(Permanent bearer) => bearer.IsEffectivelyCreature() && !bearer.HasEffectiveKeyword("Defender");
+
+    private static ObjectFilter InAttack(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.IsAttackingNow => ObjectFilter.Any,
+        ObjectFilter.And(var a, var b) => InAttack(a) & InAttack(b),
+        ObjectFilter.Or(var a, var b) => InAttack(a) | InAttack(b),
+        ObjectFilter.Not(var a) => !InAttack(a),
+        _ => filter,
+    };
+
+    private (int Power, int Toughness, int Skills) BonusAt(Permanent bearer, bool attacking)
     {
         var scope = new LiveScope(source, you, you.Game?.Services.Effects) { AtDeclaration = true, ProposedHost = bearer };
         var power = 0;
         var toughness = 0;
         var skills = 0;
-        foreach (var effect in effects)
+        foreach (var (effect, inAttack) in _arms)
         {
-            if (!LiveDefinition.Picks(effect.Affects, scope, bearer)) continue;
+            if (!LiveDefinition.Picks(attacking ? inAttack : effect.Affects, scope, bearer)) continue;
             foreach (var part in effect.Parts)
             {
                 if (part is LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
@@ -102,13 +134,12 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         return (power, toughness, skills);
     }
 
-    private static int Weight(Permanent bearer, int power, int toughness, int skills)
+    private static bool Dies(Permanent bearer, int toughness)
     {
-        if (toughness < 0 && bearer.IsEffectivelyCreature())
-        {
-            var next = bearer.GetEffectiveToughness() + toughness;
-            if (next <= 0 || next <= bearer.MarkedDamage && !CombatAbilities.HasIndestructible(bearer)) return -20;
-        }
-        return power + 2 * toughness + 2 * skills;
+        if (toughness >= 0 || !bearer.IsEffectivelyCreature()) return false;
+        var next = bearer.GetEffectiveToughness() + toughness;
+        return next <= 0 || next <= bearer.MarkedDamage && !CombatAbilities.HasIndestructible(bearer);
     }
+
+    private static int Weight(int power, int toughness, int skills) => power + 2 * toughness + 2 * skills;
 }

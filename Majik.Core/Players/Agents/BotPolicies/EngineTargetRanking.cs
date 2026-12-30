@@ -53,7 +53,9 @@ internal static class EngineTargetRanking
         // by insertion order. Buff-style effects (label hints like "you
         // control", "you may", or no-opponent-context) flip the ranking to
         // prefer caster-side targets.
-        if (request.LegalCandidates.Count > 0 && !request.CandidatesSynthesized)
+        // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate, whoever gathered the pool.
+        var attachment = StaticBearerPolicy.For(ctx, request);
+        if (request.LegalCandidates.Count > 0 && (!request.CandidatesSynthesized || attachment is not null))
         {
             // Vanilla-shell graceful degrade: notice any unimplemented card
             // in the candidate pool so the operator hears about it. We still
@@ -74,7 +76,7 @@ internal static class EngineTargetRanking
                     .Select(c => (Card: c, Value: GraveyardReturnPolicy.TargetValue(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
+            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
             return TargetChoice.ForRanked(ctx, request, ordered)
                 ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList();
         }
@@ -164,14 +166,13 @@ internal static class EngineTargetRanking
     private static IEnumerable<object> RankCandidates(
         IReadOnlyList<object> candidates, GameContext ctx, Player? opponent,
         bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null,
-        TargetRequest? request = null)
+        TargetRequest? request = null, StaticBearerPolicy? attachment = null)
     {
         var self = ctx.Self;
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
         var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
-        var attachment = StaticBearerPolicy.For(ctx, request);
         return candidates.OrderByDescending(c =>
         {
             if (attachment is not null)
