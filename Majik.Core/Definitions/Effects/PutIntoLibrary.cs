@@ -73,12 +73,17 @@ public abstract partial record EffectDef
                 return Where.PutAsync(context, arrived is null ? [] : [arrived], context.SourceCard?.Owner);
             }
             // "Shuffle [this spell] into its owner's library": the card leaves the stack for its owner's library and is
-            // shuffled as the spell finishes (CR 608.2n). A copy is no card; its library is still shuffled (CR 701.24c).
+            // shuffled as the spell finishes (CR 608.2n). A copy is no card, and a card cast with flashback is exiled
+            // instead (CR 702.34a): the library is still shuffled (CR 701.24c).
             if (Where.Position == LibraryPosition.Shuffled && Who is Affected.ThisObject && context.Source is null
                 && context.Resolution.SourceCard is Card resolving)
             {
-                if (context.Resolution.ResolvingSpellCopy is null) resolving.MarkShuffleIntoLibraryOnResolution();
-                else Zones.LibraryShuffle.ShuffleLibrary(context.Controller, "put-into-library");
+                if (context.Resolution.ResolvingSpellCopy is not null)
+                    Zones.LibraryShuffle.ShuffleLibrary(context.Controller, "put-into-library");
+                else if (resolving.Owner is { } owner && context.Controller.Game?.Services.Stack.CurrentlyResolving
+                    is Spells.Spell { ExileWhenLeavesStack: true } spell && ReferenceEquals(spell.Card, resolving))
+                    Zones.LibraryShuffle.ShuffleLibrary(owner, "put-into-library");
+                else resolving.MarkShuffleIntoLibraryOnResolution();
                 return ValueTask.CompletedTask;
             }
             var picks = Who.Resolve(context);

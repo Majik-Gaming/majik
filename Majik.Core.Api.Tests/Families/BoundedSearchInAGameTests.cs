@@ -2,10 +2,12 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -98,6 +100,30 @@ public sealed class BoundedSearchInAGameTests
         zonesWhileCopyResolved.Take(2).Should().AllBeEquivalentTo(ZoneType.Stack);
         game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(2);
         zenith.Zone.Should().Be(ZoneType.Library);
+    }
+
+    // CR 701.24c, 702.34a: flashback exiles the card instead, and its owner's library is shuffled all the same.
+    [Fact]
+    public async Task AZenithCastWithFlashbackIsExiledAndStillShufflesTwice()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Llanowar Elves", ZoneType.Library);
+        var zenith = game.Place(game.Alice, Zenith, ZoneType.Graveyard);
+        game.AddMana(game.Alice, "3R");
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Past in Flames", ZoneType.Hand))).Should().BeTrue();
+        await game.ResolveAsync();
+        var shuffled = game.Record<LibraryShuffledEvent>();
+        game.Script(game.Alice).QueueX(1);
+        game.Script(game.Alice).QueueLibraryPick(options => options[0]);
+        game.AddMana(game.Alice, "1G");
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(zenith, [],
+            AlternativeCost: new FlashbackAlternativeCost(ManaCost.Parse("{X}{G}"))))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        zenith.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.Zones.Battlefield.GetCards().Select(card => card.Name).Should().Equal("Llanowar Elves");
+        shuffled.Select(e => e.Player).Should().Equal(game.Alice, game.Alice);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -105,6 +106,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         if (await ChooseAsync(ctx, searcher, sourceName).ConfigureAwait(false) is not { } chosen) return [];
         var (found, searchesLibrary, searchCtx) = chosen;
+        RevealFound(searcher, found, sourceName);
         if (Destination == FoundLandsGo.TopAfterShuffle)
         {
             LibraryShuffle.ShufflePuttingOnTop(searcher, ShuffleReason ?? $"search:{sourceName}", found.FirstOrDefault());
@@ -134,6 +136,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                 searched.Add((player, chosen.Found, chosen.SearchesLibrary));
         }
 
+        // CR 101.4, 101.4a: what is found stays face down until the last player has chosen, and is then revealed.
+        foreach (var (searcher, found, _) in searched)
+            if (!searcher.HasLost) RevealFound(searcher, found, sourceName);
+
         // CR 800.4a: who left during a later player's choice moves nothing.
         var moves = searched.Where(search => !search.Searcher.HasLost)
             .SelectMany(search => search.Found.Select(card => IntoHand
@@ -157,7 +163,24 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     private void Shuffle(Player searcher, string sourceName) =>
         LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
 
-    // Everything up to the move: whether to search, what was found and revealed. Null when the search was not made and
+    // "Reveal it / them, put … into your hand": what was found is revealed once the search is over, before it moves
+    // (CR 701.20a, 608.2c).
+    private void RevealFound(Player searcher, IReadOnlyList<ICard> found, string sourceName)
+    {
+        if (!(Reveal ?? (IntoHand || Destination is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand)))
+            return;
+        foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName, card.Zone);
+    }
+
+    // "basic land cards", "creature cards with mana value 1 or less": the noun is plural, not the last word.
+    private static string Cards(string description)
+    {
+        const string noun = " card";
+        var end = description.IndexOf(noun, StringComparison.Ordinal) + noun.Length;
+        return end < noun.Length ? description : $"{description[..end]}s{description[end..]}";
+    }
+
+    // Everything up to the reveal: whether to search and what was found. Null when the search was not made and
     // there is nothing left to do.
     private async ValueTask<(List<ICard> Found, bool SearchesLibrary, ResolutionContext Context)?> ChooseAsync(
         ResolutionContext ctx, Player searcher, string sourceName)
@@ -170,7 +193,9 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             var put = IntoHand
                 ? $"put {(Count == 1 ? "it" : "them")} into your hand"
                 : $"put {(Count == 1 ? "it" : "them")} onto the battlefield{tapped}";
-            var sought = Count == 1 ? $"a {Description}" : $"up to {Count} {Description}s";
+            var sought = Count == 1
+                ? $"{LineText.Article(Description)} {Description}"
+                : $"up to {LineText.NumberWord(Count) ?? $"{Count}"} {Cards(Description)}";
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
                     decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
                     IntoHand ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
@@ -201,7 +226,6 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         var candidates = (shown ?? library).Where(Finds).ToList();
         var found = new List<ICard>(Count);
-        var hasOrderedDestination = Destination is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand;
         // CR 701.23a, b. The searcher looks through the library even where nothing in it matches. Only a search for just
         // "a card" asks nothing then: the library is empty, so there is nothing to see.
         var looksWithNoMatches = searchesLibrary && (UpTo || HasQuality);
@@ -223,11 +247,6 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             if (ShareALandType && found.Count == 1)
                 candidates.RemoveAll(card => !SharesALandType(pick, card));
         }
-
-        // "Reveal it / them, put … into your hand": what was found is revealed once the search is over, before it
-        // moves (CR 701.20a, 608.2c).
-        if (Reveal ?? (IntoHand || hasOrderedDestination))
-            foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName, card.Zone);
         return (found, searchesLibrary, searchCtx);
     }
 
