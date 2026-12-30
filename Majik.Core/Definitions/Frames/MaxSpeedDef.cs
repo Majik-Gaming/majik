@@ -15,10 +15,6 @@ public sealed record MaxSpeedDef(Seq<AbilityDef> Abilities) : FrameDef
 
     internal override void Materialize(FrameBuildContext context) =>
         context.Under(Keywords.SpeedRules.Condition, () =>
-        {
-            if (context.Face is { } face)
-                DefinitionBuild.MaterializeEach(face.Definition, face.Printed, Abilities, context, context.Owner, markers: true);
-            else
-                foreach (var frame in Abilities.Cast<FrameDef>()) frame.Materialize(context);
-        });
+            DefinitionBuild.MaterializeEach(context.Face?.Definition, context.Face?.Printed,
+                Abilities, context, context.Owner, markers: true));
 }

@@ -467,6 +467,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     private readonly GroupCount? _groupCount;
     private ContinuousEffectsService? _service;
     internal ConditionalSelfGrant? SelfGrant { get; init; }
+    internal bool IsOwnSymbolEffect { get; init; }
     internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
 
     // CR 717.2a. A Class levels up on resolution. Its level cannot change
@@ -625,6 +626,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
             ? new DefinedStaticEffect(_def, _layer, clonedSource, _namesSource, Grant, StaticSourceZone)
             {
                 SelfGrant = SelfGrant,
+                IsOwnSymbolEffect = IsOwnSymbolEffect,
                 Rule = Rule,
                 RequiredAbility = RequiredAbility,
                 Given = Given,

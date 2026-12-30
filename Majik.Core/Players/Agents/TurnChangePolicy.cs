@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -88,9 +89,18 @@ public static class TurnChangePolicy
             is not { } change || Empty(change)) return false;
         var shrinks = Shrinks(change);
         var givenUp = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
-        if (!shrinks && givenUp > 0) return false;
-
         var effects = game.Self.Game?.Services.Effects;
+        if (!shrinks && givenUp > 0)
+            return frame is { Effect: EffectDef.GrantKeywords, Costs: [CostDef.SacrificeSelf] }
+                && change.Keywords is ["Haste"] && game.ActivePlayer == game.Self && game.CanPrepareForCombat
+                && change.Who.Foreseen(activation, game).Any(creature => creature.Controller == game.Self
+                    && creature.IsEffectivelyCreature() && creature.HasSummoningSickness && !creature.IsTapped
+                    && !CombatAbilities.HasKeyword(creature, "Haste") && !CombatAbilities.HasKeyword(creature, "Defender")
+                    && !CombatDeclarationRules.ForbiddenToAttack(creature, effects)
+                    && creature.CombatDamagePower() > givenUp
+                    && ContextOpponents.Of(game.AllPlayers, game.Self).Any(opponent =>
+                        AttackRewardPolicy.CanHitPlayerUnblocked(creature, opponent)));
+
         var affected = change.Who.Foreseen(activation, game);
 
         if (Weakens(change))

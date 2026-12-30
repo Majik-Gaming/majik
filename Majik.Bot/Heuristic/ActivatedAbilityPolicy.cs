@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
@@ -151,7 +152,7 @@ public static class ActivatedAbilityPolicy
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.
-        if (!AtOpponentsEndStep(ctx, self) && IsCardSelectionManaSink(ability, self))
+        if (!AtOpponentsEndStep(ctx, self) && !GraveyardDrawActivation.Judges(ability) && IsCardSelectionManaSink(ability, self))
             return 0;
 
         if (LinkedGraveyardExilePolicy.Worth(ability, ctx) is { } linkedExile)

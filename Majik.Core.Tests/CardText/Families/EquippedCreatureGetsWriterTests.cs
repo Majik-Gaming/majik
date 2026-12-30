@@ -43,9 +43,16 @@ public sealed class EquippedCreatureGetsWriterTests
     [Fact]
     public void AnotherSelector_HasNoWriter()
     {
-        var write = () => DefinitionSource.Write(Hand(Equipped(Selector.Source)));
+        var write = () => DefinitionSource.Write(Hand(Equipped(Selector.Objects([]))));
 
         write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("ability 0");
+    }
+
+    [Fact]
+    public void PlainSourceWritesItsUnconditionalBonus()
+    {
+        DefinitionSource.Write(Hand(Equipped(Selector.Source))).Should()
+            .Contain("ContinuousEffectDef.Of(Selector.Source,").And.Contain("PtFormula.Of(2, 2)");
     }
 
     [Fact]

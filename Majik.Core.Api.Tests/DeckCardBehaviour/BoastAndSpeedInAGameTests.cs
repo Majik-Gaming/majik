@@ -526,6 +526,11 @@ public sealed class BoastAndSpeedInAGameTests
             view.GetState().Players.Select(seat => seat.Speed).Should().Equal(expected);
             foreach (var seat in view.Seats)
                 view.GetStateFor(seat.Id)!.Players.Select(player => player.Speed).Should().Equal(expected);
+            var players = System.Text.Json.JsonSerializer.SerializeToElement(view.GetState().Players);
+            players[0].GetProperty(nameof(PlayerDto.Speed)).GetInt32().Should().Be(aliceSpeed);
+            players[1].GetProperty(nameof(PlayerDto.Speed)).GetInt32().Should().Be(1);
+            players[2].TryGetProperty(nameof(PlayerDto.Speed), out _).Should().BeFalse();
+            players[3].TryGetProperty(nameof(PlayerDto.Speed), out _).Should().BeFalse();
         }
     }
 

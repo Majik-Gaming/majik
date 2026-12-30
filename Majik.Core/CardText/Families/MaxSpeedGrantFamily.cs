@@ -22,8 +22,22 @@ public sealed class MaxSpeedGrantFamily : WholeLineFamily, IAbilitySourceWriter
         return ReadInner(card, body) is not null ? new(Name, Uri.EscapeDataString(body)) : null;
     }
 
-    protected override string? PrintLine(LineReading reading) => reading.Parameters.Length > 0
-        ? SpeedRules.MaxSpeedPrefix + Uri.UnescapeDataString(reading.Parameters) : null;
+    protected override string? PrintLine(LineReading reading)
+    {
+        var body = Uri.UnescapeDataString(reading.Parameters);
+        return body.Length > 0 && Uri.EscapeDataString(body) == reading.Parameters
+            ? SpeedRules.MaxSpeedPrefix + body : null;
+    }
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
+    {
+        if (base.UnciteCore(citation, card) is not { } reading) return null;
+        var body = Uri.UnescapeDataString(reading.Parameters);
+        if (card is not null) return ReadInner(card, body) is null ? null : reading;
+        string[] hosts = ["Creature", "Artifact", "Land", "Enchantment", "Artifact — Vehicle", "Planeswalker", "Battle"];
+        return hosts.Any(type => ReadInner(new CardEntity { Name = reading.Self ?? "Fixture", TypeLine = type }, body) is not null)
+            ? reading : null;
+    }
 
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading)
     {

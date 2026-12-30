@@ -309,6 +309,9 @@ public static class CopyEffects
         var granted = source.ActiveEffects?.GrantedAbilityObjects(source);
         var keywords = source.AbilitiesOnUpFace
             .Where(ability => granted?.Contains(ability) != true
+                // CR 702.178a, 707.2: the copied build carries the static grant as an ability.
+                // It must never be rebuilt from the keyword list as a bare marker.
+                && ability is not ConditionalSelfGrant
                 && (ability is not KeywordAbility marker || !BloodthirstReplacement.IsKeyword(marker.Keyword)
                     || BloodthirstReplacement.IsMarker(marker)))
             .Select(ability => (Name: KeywordAbility.NameOf(ability), Arg: (ability as KeywordAbility)?.Arg))

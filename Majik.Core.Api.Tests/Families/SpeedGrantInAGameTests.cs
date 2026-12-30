@@ -130,6 +130,42 @@ public sealed class SpeedGrantInAGameTests
     }
 
     [Fact]
+    public void AGrantCanMaterializeAStaticAndAKeywordWithoutAPrintedFace()
+    {
+        using var game = Table.New();
+        var source = game.Place(game.Alice, new Creature("Grant bearer", "", 2, 1));
+        var bonus = NamedCardFactory.DeclaredDefinitionOf("Walking Sarcophagus")!.Faces[0].Abilities
+            .OfType<MaxSpeedDef>().Single().Abilities.Single();
+        var wrapper = new MaxSpeedDef(Seq.Of<AbilityDef>(bonus, new AbilityDef.Keyword("Lifelink")));
+        wrapper.Materialize(new FrameBuildContext(source, new CardBuildContext(game.Alice, null, game.Services), 0));
+        SpeedRules.Change(game.Alice, 3);
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((2, 1));
+        source.HasEffectiveKeyword("Lifelink").Should().BeFalse();
+
+        SpeedRules.Change(game.Alice, 1);
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((3, 3));
+        source.HasEffectiveKeyword("Lifelink").Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(ZoneType.Exile)]
+    [InlineData(ZoneType.Hand)]
+    [InlineData(ZoneType.Library)]
+    public void AGraveyardGrantIsUnregisteredWhenItsSourceLeaves(ZoneType destination)
+    {
+        using var game = Table.New();
+        SpeedRules.Change(game.Alice, 4);
+        var count = game.Services.Effects.EffectCount;
+        var source = game.Place(game.Alice, "Goblin Surveyor", ZoneType.Graveyard);
+        game.Services.Effects.EffectCount.Should().Be(count + 1);
+        source.Abilities.OfType<ActivatedAbility>().Should().ContainSingle(a => a.ActivatedFrom == ZoneType.Graveyard);
+
+        game.Services.Zones.MoveCard(source, ZoneType.Graveyard, destination, game.Alice);
+        game.Services.Effects.EffectCount.Should().Be(count);
+        source.Abilities.OfType<ActivatedAbility>().Should().NotContain(a => a.ActivatedFrom == ZoneType.Graveyard);
+    }
+
+    [Fact]
     public async Task ADepartingPlayersPendingSpeedTriggerLeavesWithThem()
     {
         using var game = Table.New(atLeast: 4);

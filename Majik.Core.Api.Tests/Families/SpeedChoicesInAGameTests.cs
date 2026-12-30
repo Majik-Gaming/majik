@@ -1,6 +1,8 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
@@ -12,6 +14,106 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class SpeedChoicesInAGameTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsTradeKickoffCelebrationsForAMeaningfulNewAttack(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var player = game.Alice;
+        var kickoff = game.Place(player, "Kickoff Celebrations");
+        var bot = Bot(game, client);
+        SpeedRules.Change(player, 4);
+        Assert.IsNotType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+
+        var wurm = (Permanent)game.Enter(player, "Craw Wurm");
+        Assert.True(wurm.HasSummoningSickness);
+        await ActivateAndResolve(game, bot);
+        Assert.Equal(ZoneType.Graveyard, kickoff.Zone);
+        Assert.True(wurm.HasEffectiveKeyword("Haste"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsFeedGasGuzzlerACreatureThatWouldDieAnyway(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var player = game.Alice;
+        game.Place(player, "Gas Guzzler");
+        var wurm = game.Place(player, "Craw Wurm");
+        var next = player.Zones.Library.CardsView[0];
+        SpeedRules.Change(player, 4);
+        game.AddMana(player, "{B}");
+        var bot = Bot(game, client);
+        Assert.IsNotType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+
+        var murder = game.Place(game.Bob, "Murder", ZoneType.Hand);
+        game.AddMana(game.Bob, "{1}{B}{B}");
+        Assert.True(await game.CastAsync(game.Bob, murder, wurm));
+        await ActivateAndResolve(game, bot);
+        Assert.Equal(ZoneType.Graveyard, wurm.Zone);
+        Assert.Equal(ZoneType.Hand, next.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsDrawFromASurveyorWithManaLeftAfterASpell(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var player = game.Alice;
+        var surveyor = game.Place(player, "Goblin Surveyor", ZoneType.Graveyard);
+        var bear = game.Place(player, "Grizzly Bears", ZoneType.Hand);
+        var next = player.Zones.Library.CardsView[0];
+        SpeedRules.Change(player, 4);
+        game.AddMana(player, "{2}{G}");
+        var bot = Bot(game, client);
+        Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(player)));
+
+        Assert.True(await game.CastAsync(player, bear));
+        await game.ResolveAsync();
+        game.AddMana(player, "{2}");
+        await ActivateAndResolve(game, bot);
+        Assert.Equal(ZoneType.Exile, surveyor.Zone);
+        Assert.Equal(ZoneType.Hand, next.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsLeaveHazoretOutOfCombatBeforeMaxSpeed(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var player = game.Alice;
+        var hazoret = (Permanent)game.Place(player, "Hazoret, Godseeker");
+        var opposing = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        SpeedRules.Change(player, 3);
+        Assert.False(BlockLegality.CanBlock(hazoret, opposing, null));
+        var damage = game.Record<DamageDealtEvent>();
+        game.SetAgent(player, Bot(game, client));
+
+        await game.RunTurnAsync(player, turn: 2);
+        Assert.DoesNotContain(damage, hit => ReferenceEquals(hit.Source, hazoret));
+        SpeedRules.Change(player, 1);
+        Assert.True(BlockLegality.CanBlock(hazoret, opposing, null));
+        await game.RunTurnAsync(player, turn: 3);
+        Assert.Contains(damage, hit => ReferenceEquals(hit.Source, hazoret));
+    }
+
+    private static IPlayerAgent Bot(TestGame game, bool client) => client
+        ? BotSeat.Create(game.Alice, "Default", 31, "heuristic") : new HeuristicBotAgent();
+
+    private static async Task ActivateAndResolve(TestGame game, IPlayerAgent bot)
+    {
+        game.SetAgent(game.Alice, bot);
+        var activation = Assert.IsType<PriorityAction.ActivateAbility>(
+            await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.True(await game.ActAsync(game.Alice, activation));
+        game.SetAgent(game.Alice, game.Script(game.Alice));
+        await game.ResolveAsync();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

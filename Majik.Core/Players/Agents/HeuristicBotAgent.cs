@@ -598,6 +598,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
+        if (self.HasMaxSpeed) abilities = abilities.Concat(BotPolicies.GraveyardDrawActivation.Candidates(self));
         if (groupTapOnly)
             abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
                 && GroupTapPolicy.IsGroup(frame.Effect));

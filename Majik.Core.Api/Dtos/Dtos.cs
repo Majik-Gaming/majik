@@ -107,6 +107,7 @@ public sealed record PlayerDto(
     public IReadOnlyList<PhasedPermanentDto>? PhasedOut { get; init; }
 
     /// <summary>CR 702.179. This seat's public speed, from 1 to 4, or null if it has no speed.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Speed { get; init; }
 }
 

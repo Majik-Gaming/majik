@@ -60,7 +60,7 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
             WhileReads = Reads,
             IsUnderOwnSymbol = IsUnderOwnSymbol,
         };
-        var effect = AbilityEffects.HasWhile(source, selector, grant, this, StartsAt);
+        var effect = AbilityEffects.HasWhile(source, selector, grant, this, StartsAt, source.Zone);
         effect.GainedAt = GainedAt;
         return effect;
     }
