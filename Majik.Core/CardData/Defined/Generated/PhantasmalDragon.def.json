@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PhantasmalDragon", "name": "Phantasmal Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Dragon", "Illusion"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+      }
+    ]
+  }]}
+}

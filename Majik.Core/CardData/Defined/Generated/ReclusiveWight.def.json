@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ReclusiveWight", "name": "Reclusive Wight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Minion"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+      "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "NotTheSource"
+      ]}}
+    }]
+  }]}
+}

@@ -84,6 +84,7 @@ public sealed class PerCardGames(ITestOutputHelper output)
         AbilityRun? run = null;
         try
         {
+            Families.ControlStateEventGame.SustainForOtherLines(scene.Game, game.Card, scene.Game.Players.ToArray());
             run = AbilityRun.ArrangeOccurrence(scene, game, variant, byName, index);
             await run.Play(game.Tree);
             run.Check();

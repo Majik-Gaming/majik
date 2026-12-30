@@ -12,6 +12,7 @@ internal sealed class SelfDeathRowDepartureCases : DepartureCase.Named
         new("Careless Celebrant", DepartureFirings.Dies),
         new("Footlight Fiend", DepartureFirings.Dies),
         new("Goblin Arsonist", DepartureFirings.Dies),
+        new("Goblin Boom Keg", DepartureFirings.Dies),
         new("Gods' Eye, Gate to the Reikai", DepartureFirings.Dies),
         new("Hatching Plans", DepartureFirings.Dies),
         new("Implement of Examination", DepartureFirings.Dies),

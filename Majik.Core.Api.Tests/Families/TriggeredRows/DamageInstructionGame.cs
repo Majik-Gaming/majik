@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Counters;
 using Majik.Core.Players;
@@ -223,6 +224,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     {
         if (HitsOtherOpponents(words)) return WatchHit(game, you, source);
         var (amount, on) = Read(words);
+        if (words.Contains("the number of Mountains you control", StringComparison.Ordinal))
+            amount = you.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Mountain));
         var captured = words.Contains("that much damage", StringComparison.Ordinal);
         if (captured) amount = HitDamage(game, source);
         if (readsCurrentSource && words.Contains("equal to its power", StringComparison.Ordinal))

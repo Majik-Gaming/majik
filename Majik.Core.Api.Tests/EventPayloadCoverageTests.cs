@@ -94,6 +94,7 @@ public class EventPayloadCoverageTests
         "CardsMovedTogetherEvent",
         // Internal inputs to card triggers. Public moves and snapshots convey the resulting state.
         nameof(RoomDoorUnlocked),
+        nameof(Majik.Core.Definitions.LandPlayedEvent), // Internal input to land-play triggers.
         nameof(CreaturesHitPlayer),
         // CR 726.3, 726.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),

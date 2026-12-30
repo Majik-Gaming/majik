@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "IllusoryDemon", "name": "Illusory Demon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}", "types": ["Creature"], "subtypes": ["Demon", "Illusion"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

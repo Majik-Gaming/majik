@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PhantasmalBear", "name": "Phantasmal Bear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Bear", "Illusion"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer", "saysWhen": true
+      },
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+    }]
+  }]}
+}

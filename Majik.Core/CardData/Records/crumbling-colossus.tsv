@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crumbling Colossus	hash	2caaec2a4ec3120f	
+Crumbling Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 7/4
+Crumbling Colossus	1	family:combat-keyword(trample)	Trample
+Crumbling Colossus	2	family:triggered(watched-event;When ~ attacks^ sacrifice it at end of combat.)	When this creature attacks, sacrifice it at end of combat.

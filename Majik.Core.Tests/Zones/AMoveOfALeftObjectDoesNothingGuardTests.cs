@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Game;
@@ -43,6 +44,16 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     public async Task AnEntryTriggerMayReturnItsNewObject(string name)
     {
         var scenario = Scenarios.Single(s => s.Name == "enters, exiled and put back");
+        (await RunAsync(name, scenario, requireResponse: true)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Barbarian Outcast", "enters, exiled and put back")]
+    [InlineData("Bog Serpent", "upkeep on the battlefield, exiled and put back")]
+    [InlineData("Covetous Dragon", "end step on the battlefield, exiled and put back")]
+    public async Task AStateTriggerOfTheNewObjectCanSacrificeIt(string name, string scenarioName)
+    {
+        var scenario = Scenarios.Single(candidate => candidate.Name == scenarioName);
         (await RunAsync(name, scenario, requireResponse: true)).Should().BeNull();
     }
 
@@ -169,6 +180,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
             // again (CR 704.5m) and its "put into a graveyard" ability triggers anew.
             if (scenario.Back && ReferenceEquals(card, subject) && CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura)) return null;
             responder = new Responder(game, subject, scenario);
+            if (scenario.Back) game.Services.EventBus.Subscribe<CardMovedEvent>(responder.ObserveReentry);
             game.SetAgent(game.Alice, responder);
             game.SetAgent(game.Bob, new Responder(game, card: null));
             await scenario.Cause(game, subject);
@@ -362,6 +374,20 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         public ObjectRef? Answered { get; private set; }
         public ZoneType? ReentrySweep { get; private set; }
         private int _asked;
+
+        internal void ObserveReentry(CardMovedEvent move)
+        {
+            // CR 400.7, 603.8: a state firing of the new object can sacrifice it independently of the old firing.
+            if (Answered is { } returned && move is { FromZone: ZoneType.Battlefield, ToZone: ZoneType.Graveyard }
+                && ReferenceEquals(move.Card, card) && move.ObjectThatLeft == returned
+                && game.Services.Stack.CurrentlyResolving is TriggeredAbility
+                {
+                    Definition: { When: TriggerDef.ControlState, Effect: EffectDef.SacrificeSource, Optional: false },
+                    SourceObject: { } source
+                } firing
+                && source == returned && ReferenceEquals(firing.Source, card) && firing.Controller == move.LkiController)
+                ReentrySweep = ZoneType.Graveyard;
+        }
 
         Task<PriorityAction> IPlayerAgent.ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct)
         {

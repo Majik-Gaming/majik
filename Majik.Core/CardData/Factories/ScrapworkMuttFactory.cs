@@ -61,20 +61,20 @@ namespace Majik.Core.CardData.Factories;
 ///   summoning sickness, and registers a one-shot
 ///   <see cref="DelayedTriggeredAbility"/> (CR 603.7) that <b>exiles</b> the
 ///   creature at the beginning of the next end step. Same unearth shape as
-///   <see cref="HellsparkElementalFactory"/>.
+///   Hellspark Elemental.
 ///
 /// ## Deferred (v1 gaps — mirror the existing unearth-style factories)
 /// - <b>Zone-scoped activation</b>: the engine does not yet gate activated
 ///   abilities on source zone (CR 113.6). The unearth ability is enumerable
 ///   from any zone; the resolution body guards <c>card.Zone == Graveyard</c>
 ///   so spurious activations are no-op-shaped (same caveat as
-///   <see cref="HellsparkElementalFactory"/> / Priest of Fell Rites).
+///   Hellspark Elemental / Priest of Fell Rites).
 /// - <b>"…or if it would leave the battlefield" exile rider</b>: the
 ///   "exile at the next end step" half of unearth (CR 702.84a) is wired via
 ///   the delayed end-step trigger. The "or if it would leave the
 ///   battlefield" half is a replacement-style effect (CR 614) the engine
 ///   does not yet expose for graveyard-origin permanents — recorded as a
-///   deferral, same as <see cref="HellsparkElementalFactory"/>.
+///   deferral, same as Hellspark Elemental.
 /// - <b>Discard-pick prompt UI</b>: v1 is agent-driven when supplied, else
 ///   last-card-in-hand — same gap as Faithless Looting / Tormenting Voice.
 /// </summary>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illusory Demon	hash	11ec2f117af84628	
+Illusory Demon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Demon Illusion 4/3
+Illusory Demon	1	family:combat-keyword(flying)	Flying
+Illusory Demon	2	family:triggered(watched-event;When you cast a spell^ sacrifice ~.)	When you cast a spell, sacrifice this creature.

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "LabyrinthGuardian", "name": "Labyrinth Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+          "who": "APlayer", "spellOnly": true, "saysWhen": true
+        },
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Embalm"}, "parameter": "{3}{U}"}
+    ]
+  }]}
+}

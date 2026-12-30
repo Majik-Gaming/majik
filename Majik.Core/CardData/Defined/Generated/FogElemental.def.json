@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FogElemental", "name": "Fog Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}, "atEndOfCombat": true}
+      }
+    ]
+  }]}
+}

@@ -14,8 +14,8 @@ internal sealed class CounterCastInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         words == CounterCastRow.UnlessDiscard
-            ? head == SelfBecomesTargetEventGame.OpposingSpell ? null
-                : "CR 115.7, 118.12a: these words refer to the opposing spell that chose the source."
+            ? head is SelfBecomesTargetEventGame.OpposingSpell or SelfBecomesTargetEventGame.AnySpell ? null
+                : "CR 115.7, 118.12a: these words refer to the spell that chose the source."
             : at is YourCastEventGame ? null : "CR 601.2i, 701.6a: these words refer to the spell cast in their own event.";
 
     internal override IReadOnlyList<string> Words => [CounterCastRow.Words, CounterCastRow.UnlessDiscard];

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barbarian Outcast	hash	5165b37be8d1a460	
+Barbarian Outcast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Barbarian Beast 2/2
+Barbarian Outcast	1	family:triggered(watched-event;When you control no Swamps^ sacrifice ~.)	When you control no Swamps, sacrifice this creature.

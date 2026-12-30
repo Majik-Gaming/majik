@@ -172,6 +172,8 @@ public abstract partial record TriggerDef : IDefinitionData
     /// onto the battlefield attacking.</summary>
     public sealed record AttacksSelf(string? PrintedReference = null) : TriggerDef
     {
+        public bool SaysWhen { get; init; }
+
         /// <summary>A qualification of the attack event itself (CR 508.3a, 603.2), evaluated at declaration.</summary>
         public ConditionDef? While { get; init; }
 
@@ -231,11 +233,14 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>One firing when this creature is declared as an attacker or blocker (CR 508.3a, 509.3a).</summary>
     public sealed record AttacksOrBlocksSelf(string? PrintedReference = null) : TriggerDef
     {
-        internal override string Words => "attacks or blocks";
+        public bool SaysWhen { get; init; }
+        public bool OnlyBlocks { get; init; }
+
+        internal override string Words => OnlyBlocks ? "blocks" : "attacks or blocks";
 
         internal override Referent Referent => Referent.Source;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.AttacksOrBlocksSelf();
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.AttacksOrBlocksSelf(OnlyBlocks);
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
@@ -536,6 +541,7 @@ public abstract partial record TriggerDef : IDefinitionData
 
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
+        public bool SaysWhen { get; init; }
 
         /// <summary>The caster's exact ordinal this turn, or null to match every qualifying spell (CR 603.2).</summary>
         public int? Nth { get; }
@@ -622,13 +628,18 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record BecomesTarget(ObjectFilter What, string? PrintedReference = null, TriggerPlayer Who = TriggerPlayer.AnOpponent,
         bool SpellOnly = false, bool FirstEachTurn = false) : TriggerDef
     {
+        public bool SaysWhen { get; init; }
+        public bool EnchantedCreature { get; init; }
+
         internal override string? PrintedSourceReference => PrintedReference;
-        internal override Referent Referent => PrintedReference is null ? Referent.TriggeringPlayer : Referent.Source;
+        internal override Referent Referent => EnchantedCreature ? Referent.TriggeringPermanent
+            : PrintedReference is null ? Referent.TriggeringPlayer : Referent.Source;
 
         internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            new PermanentsBecomeTargetsCondition(What, builtFor, PrintedReference is not null, Who, SpellOnly, FirstEachTurn);
+            new PermanentsBecomeTargetsCondition(What, builtFor, PrintedReference is not null, Who, SpellOnly,
+                FirstEachTurn, EnchantedCreature);
     }
 
     // CR 102.1, 603.2. A step of every player's turn names the player whose turn it is, for any instruction to read.
