@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SolveTheEquation", "name": "Solve the Equation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Instant"},
+        {"$type": "HasCardType", "type": "Sorcery"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

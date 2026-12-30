@@ -20,7 +20,7 @@ internal sealed class PhaseOutInstructionGame : TriggerInstructionGame
     internal const string Optional = "up to one target creature phases out";
     internal const string Self = "this creature phases out";
 
-    private readonly Dictionary<TestGame, Permanent[]> _chosen = [];
+    private readonly PerGame<Permanent[]> _chosen = new();
 
     internal override string Id => "phase-out";
     internal override IReadOnlyList<string> Words => [Joined, Several, Others, Optional, Self];

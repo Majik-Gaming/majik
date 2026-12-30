@@ -90,7 +90,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     private static readonly Dictionary<string, string> PartlyInCode = new(StringComparer.Ordinal)
     {
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
-        ["Spellseeker: line 1"] = "PoolWideningCardsInAGameTests.Spellseeker_FindsAnInstantOrSorceryOfManaValueTwoOrLess",
     };
 
     /// <summary>Shrink-only: a printed activated, triggered or mana line with no ability on the card, and why the card

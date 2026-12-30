@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal sealed class ExileTargetInstructionGame : TriggerInstructionGame
 {
-    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly PerGame<Permanent[]> _victims = new();
 
     internal override string Id => "exile-target";
 

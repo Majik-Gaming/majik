@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -61,7 +61,7 @@ public class ConvokeAdditionalCostTests
 
     private Instant SeedChordInHand(Player p)
     {
-        var chord = ChordOfCallingFactory.Create(p);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", p);
         _game.Place(p, chord, ZoneType.Hand);
         return chord;
     }
@@ -94,7 +94,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void Constructor_NullChosen_Throws()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var act = () => new ConvokeAdditionalCost(chord, null!);
         act.Should().Throw<ArgumentNullException>();
     }
@@ -102,7 +102,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void ReductionAmount_EqualsChosenCount()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear1 = SeedCreatureOnBattlefield(_alice, "Bear", "{1}{G}");
         var bear2 = SeedCreatureOnBattlefield(_alice, "Bear2", "{1}{G}");
 
@@ -121,7 +121,7 @@ public class ConvokeAdditionalCostTests
     [InlineData("{2}{C}", 1, "{1}{C}")]
     public void ApplyTo_KeepsHybridPhyrexianAndColorlessPips(string printed, int creatures, string expected)
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var chosen = Enumerable.Range(0, creatures)
             .Select(i => SeedCreatureOnBattlefield(_alice, $"Bear{i}", "{1}{G}")).ToArray();
 
@@ -156,7 +156,7 @@ public class ConvokeAdditionalCostTests
     [InlineData("{W}{U}", "{W}{U}", "{U}")]
     public void ApplyTo_PaysFlexiblePipsOfACreaturesColour(string cost, string creatures, string expected)
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var chosen = creatures.Split(',')
             .Select((c, i) => SeedCreatureOnBattlefield(_alice, $"Creature{i}", c)).ToArray();
 
@@ -168,7 +168,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void RestsAfter_OffersEveryColourTheCreatureCouldHavePaid()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var wolf = SeedCreatureOnBattlefield(_alice, "Watchwolf", "{G}{W}");
 
         var rests = ((IPaysPartOfTotal)new ConvokeAdditionalCost(chord, [wolf]))
@@ -182,7 +182,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void CanPay_AllUntappedCreaturesControlled_True()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear1 = SeedCreatureOnBattlefield(_alice, "Bear1", "{1}{G}");
         var bear2 = SeedCreatureOnBattlefield(_alice, "Bear2", "{1}{G}");
 
@@ -193,7 +193,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void CanPay_CreatureAlreadyTapped_False()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var tapped = SeedCreatureOnBattlefield(_alice, "Tapped Bear", "{1}{G}", tapped: true);
 
         new ConvokeAdditionalCost(chord, new[] { tapped })
@@ -203,7 +203,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void CanPay_OpponentControlled_False()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var foreign = SeedCreatureOnBattlefield(_bob, "Bob's Bear", "{1}{G}");
 
         new ConvokeAdditionalCost(chord, new[] { foreign })
@@ -213,7 +213,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void CanPay_DuplicateCreature_False()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear = SeedCreatureOnBattlefield(_alice, "Bear", "{1}{G}");
 
         new ConvokeAdditionalCost(chord, new[] { bear, bear })
@@ -223,7 +223,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void Pay_TapsAllChosenCreatures()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear1 = SeedCreatureOnBattlefield(_alice, "Bear1", "{1}{G}");
         var bear2 = SeedCreatureOnBattlefield(_alice, "Bear2", "{1}{G}");
 
@@ -237,7 +237,7 @@ public class ConvokeAdditionalCostTests
     [Fact]
     public void Pay_IllegalSelection_ReturnsFalse_AndDoesNotTap()
     {
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var foreign = SeedCreatureOnBattlefield(_bob, "Foreign", "{1}{G}");
 
         new ConvokeAdditionalCost(chord, new[] { foreign })
@@ -252,7 +252,7 @@ public class ConvokeAdditionalCostTests
         // Printed {3}{G}, two green bears tap: one pays {G}, the other {1},
         // leaving {2}. The mana left has no colour to match, so any two mana
         // pay it (CR 702.51a: the player chooses; this choice is never worse).
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear1 = SeedCreatureOnBattlefield(_alice, "Bear1", "{1}{G}");
         var bear2 = SeedCreatureOnBattlefield(_alice, "Bear2", "{1}{G}");
 
@@ -267,7 +267,7 @@ public class ConvokeAdditionalCostTests
     public void ApplyTo_ColouredPipConsumed_ByMatchingColour()
     {
         // Printed {G}{G}{G}, three green bears tap → all green pips peeled.
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear1 = SeedCreatureOnBattlefield(_alice, "B1", "{1}{G}");
         var bear2 = SeedCreatureOnBattlefield(_alice, "B2", "{1}{G}");
         var bear3 = SeedCreatureOnBattlefield(_alice, "B3", "{1}{G}");
@@ -285,7 +285,7 @@ public class ConvokeAdditionalCostTests
         // Printed {G}{G}{G}, three RED bears tap → no generic to peel,
         // and red bears can't pay green pips per CR 702.51b → cost
         // unchanged (taps still happen but contribute nothing).
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var rbear1 = SeedCreatureOnBattlefield(_alice, "R1", "{1}{R}");
         var rbear2 = SeedCreatureOnBattlefield(_alice, "R2", "{1}{R}");
         var rbear3 = SeedCreatureOnBattlefield(_alice, "R3", "{1}{R}");
@@ -303,7 +303,7 @@ public class ConvokeAdditionalCostTests
         // Printed {1}{G}, colourless eldrazi spawn taps → eats {1} generic.
         // A second colourless creature has nothing to peel (no generic
         // left, no matching coloured pip) → green stays.
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var spawn1 = SeedCreatureOnBattlefield(_alice, "Spawn1", "");
         var spawn2 = SeedCreatureOnBattlefield(_alice, "Spawn2", "");
 
@@ -320,7 +320,7 @@ public class ConvokeAdditionalCostTests
         // Printed {W}{U}{B}{R}{G}, one Niv-Mizzet ({2}{U}{R} — Blue+Red).
         // No generic to peel. Tap Niv → first matching colour in WUBRG
         // order = U → consumes {U} → leaves {W}{B}{R}{G}.
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var niv = SeedCreatureOnBattlefield(_alice, "Niv-Mizzet", "{2}{U}{R}");
 
         var cost = new ConvokeAdditionalCost(chord, new[] { niv });
@@ -338,7 +338,7 @@ public class ConvokeAdditionalCostTests
     {
         // Printed {1}{G}, five green bears tap → consumes 1 generic + 1
         // green, remaining 3 bears contribute nothing (no pips left).
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bears = Enumerable.Range(0, 5)
             .Select(i => SeedCreatureOnBattlefield(_alice, $"Bear{i}", "{1}{G}"))
             .ToList();
@@ -355,7 +355,7 @@ public class ConvokeAdditionalCostTests
     public void ApplyTo_PreservesXMarker()
     {
         // Printed {X}{G}, the X marker survives convoke reduction.
-        var chord = ChordOfCallingFactory.Create(_alice);
+        var chord = (Instant)NamedCardFactory.Create("Chord of Calling", _alice);
         var bear = SeedCreatureOnBattlefield(_alice, "Bear", "{1}{G}");
 
         var cost = new ConvokeAdditionalCost(chord, new[] { bear });
@@ -397,7 +397,7 @@ public class ConvokeAdditionalCostTests
         var bear2 = SeedCreatureOnBattlefield(_alice, "B2", "{1}{G}");
         var bear3 = SeedCreatureOnBattlefield(_alice, "B3", "{1}{G}");
 
-        var convoke = ChordOfCallingFactory.BuildAdditionalCost(
+        var convoke = new ConvokeAdditionalCost(
             chord, new[] { bear1, bear2, bear3 });
         var agent = new XAndManaCapturingAgent(xValue: 3);
 
@@ -427,7 +427,7 @@ public class ConvokeAdditionalCostTests
         var bear1 = SeedCreatureOnBattlefield(_alice, "B1", "{1}{G}");
         var bear2 = SeedCreatureOnBattlefield(_alice, "B2", "{1}{G}");
 
-        var convoke = ChordOfCallingFactory.BuildAdditionalCost(
+        var convoke = new ConvokeAdditionalCost(
             chord, new[] { bear1, bear2 });
         var agent = new XAndManaCapturingAgent(xValue: 3);
 
@@ -446,7 +446,7 @@ public class ConvokeAdditionalCostTests
         var picked = SeedCreatureOnBattlefield(_alice, "Picked", "{1}{G}");
         var spectator = SeedCreatureOnBattlefield(_alice, "Spectator", "{1}{G}");
 
-        var convoke = ChordOfCallingFactory.BuildAdditionalCost(
+        var convoke = new ConvokeAdditionalCost(
             chord, new[] { picked });
         var agent = new XAndManaCapturingAgent(xValue: 0);
 

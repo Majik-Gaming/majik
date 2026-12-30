@@ -25,6 +25,19 @@ public enum FoundLandsGo
     TappedBattlefieldThenHand,
 }
 
+/// <summary>Who makes a search (CR 101.4, 608.2d).</summary>
+public enum LibrarySearchers
+{
+    /// <summary>"Search your library": the controller.</summary>
+    You,
+
+    /// <summary>"Each player may search their library": every player, in turn order (CR 101.4).</summary>
+    EachPlayer,
+
+    /// <summary>"Each opponent may search their library".</summary>
+    EachOpponent,
+}
+
 public abstract partial record EffectDef
 {
     /// <summary>
@@ -43,6 +56,17 @@ public abstract partial record EffectDef
         /// (CR 608.2d, 701.23a). Written by a sentence that names the searcher (<see cref="ThenForTargetController"/>);
         /// an ability's own "you may" stays the ability's.</summary>
         public bool May { get; init; }
+
+        /// <summary>"With mana value 2 or less", "with mana value X or less" (CR 202.3, 107.3a): beside
+        /// <see cref="Finds"/>, a filter that holds no X, and judged as the search is made (CR 608.2h).</summary>
+        public ManaValueBound? ManaValue { get; init; }
+
+        /// <summary>Who searches. With more than the controller, each may (<see cref="May"/>): they choose and pick in turn
+        /// order, what all of them found moves at once, and whoever searched shuffles (CR 101.4, 701.23, 701.24).</summary>
+        public LibrarySearchers Searchers { get; init; }
+
+        /// <summary>"A basic land card or a Desert card", not "… or Gate card": the second noun has its own article.</summary>
+        public bool SecondArticle { get; init; }
 
         /// <summary>"Up to two": the searcher may take fewer even from a public zone (CR 701.23a, 701.23b).</summary>
         public bool UpTo { get; init; }
@@ -90,6 +114,8 @@ public abstract partial record EffectDef
         internal override int? ResolutionTradeValue(EffectContext context) =>
             Players.Agents.SearchWorth.Gain(context.Controller, this);
 
+        internal override bool ReadsAnnouncedX => ManaValue?.Value == QuantityDef.AnnouncedX;
+
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             targets.Count == 0 ? LandSearchEffectFamily.Print(this) : null;
 
@@ -98,6 +124,12 @@ public abstract partial record EffectDef
             if (LandSearchSource.Effect(this, writer) is not { } source) return null;
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Targeting"]);
             if (Zones != SearchZones.Library) writer.Namespaces.Add("Majik.Core.Zones");
+            if (ManaValue is { } bound)
+            {
+                if (bound.Value.SourceIn(writer) is not { } value) return null;
+                writer.Namespaces.Add("Majik.Core.Definitions");
+                source = LandSearchSource.WithBound(source, value, bound.AtLeast);
+            }
             return source;
         }
 
@@ -107,9 +139,18 @@ public abstract partial record EffectDef
             var scope = context.Scope;
             var filter = Finds;
             var description = LandQuality.Words(filter)
-                ?? (Zones == SearchZones.Library && LibrarySearchQuality.Words(filter) is { } quality
-                    ? $"{quality} card" : QualifiedSearchWords.Quality(filter))
+                ?? (Zones == SearchZones.Library && LandSearchEffectFamily.Sought(this) is { } quality
+                    ? quality : QualifiedSearchWords.Quality(filter))
                 ?? (To == FoundLandsGo.TopAfterShuffle ? "any card" : "card");
+            if (ManaValue is { } limit)
+            {
+                // CR 608.2h: the bound is read once, as the search is made; X is the one announced (CR 107.3a).
+                var bound = limit.Value.Evaluate(context);
+                var within = limit.AtLeast
+                    ? !ObjectFilter.CardManaValueAtMost(bound - 1) : ObjectFilter.CardManaValueAtMost(bound);
+                filter &= within;
+                description = $"{description} with mana value {DefinitionLiterals.Number(bound)} or {(limit.AtLeast ? "greater" : "less")}";
+            }
             var rider = new LandSearchRider(
                 card => card is Card found && LiveDefinition.Matches(filter, scope, found), description)
             {
@@ -123,7 +164,7 @@ public abstract partial record EffectDef
                 Reveal = Reveal,
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
-                HasQuality = Finds != ObjectFilter.Any,
+                HasQuality = filter != ObjectFilter.Any,
                 JudgesDestination = Tutors && To != FoundLandsGo.TopAfterShuffle,
                 ShuffleReason = To switch
                 {
@@ -132,6 +173,12 @@ public abstract partial record EffectDef
                     _ => null,
                 },
             };
+            if (Searchers != LibrarySearchers.You)
+            {
+                await rider.SearchEachAsync(context.Resolution, searcher, Searchers == LibrarySearchers.EachOpponent,
+                    context.SourceName).ConfigureAwait(false);
+                return;
+            }
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;
             using (Fx.ChangeTogether(searcher))

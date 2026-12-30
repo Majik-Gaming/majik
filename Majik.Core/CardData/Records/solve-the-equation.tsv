@@ -1,0 +1,4 @@
+card	line	proved by	text
+Solve the Equation	hash	8d47fcb9d1453bc2	
+Solve the Equation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Solve the Equation	1	family:spell-instruction(search-library;search your library for an instant or sorcery card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for an instant or sorcery card, reveal it, put it into your hand, then shuffle.

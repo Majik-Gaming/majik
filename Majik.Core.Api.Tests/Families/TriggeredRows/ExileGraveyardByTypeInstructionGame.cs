@@ -11,7 +11,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class ExileGraveyardByTypeInstructionGame : TriggerInstructionGame
 {
     private const string Start = "exile target card from a graveyard. If it was a ";
-    private readonly Dictionary<TestGame, ICard[]> _cards = [];
+    private readonly PerGame<ICard[]> _cards = new();
 
     internal override string Id => "exile-graveyard-by-type";
 
