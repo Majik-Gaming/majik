@@ -42,9 +42,7 @@ public static partial class CastJudge
         if (OwnCastWatcher(effect) is not { } watch || effect is not EffectDef.RepeatThisTurn setup) return true;
         if (game.CurrentPhase == StepStateType.Cleanup) return false;
         var self = game.Self;
-        var available = self.Zones.Library.Count;
-        var take = setup.Trigger.Effect.CardsTakenFromLibrary(new LibraryTakeProbe(self, card, 0, game, [self]), self);
-        if (take > available) return false;
+        if (setup.Trigger.Effect.EmptiesLibrary(new LibraryTakeProbe(self, card, 0, game, [self]), self)) return false;
 
         // CR 603.7a–b. Only a cast made after the setup resolves can be the follow-up.
         var reserved = withoutPayingManaCost ? ManaCost.Zero

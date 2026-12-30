@@ -1264,8 +1264,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (chosen is not null && Condition is PermanentsBecomeTargetsCondition perPermanent)
             {
                 occurrences = perPermanent.Count(chosen, this);
-                // This condition needs only the captured player. Existing listeners keep the stack entry.
-                chosen = null;
+                if (!perPermanent.KeepsTargetingEntry) chosen = null;
             }
             else if (Condition.Matches(e, this)) occurrences = 1;
             if (occurrences == 0) return false;

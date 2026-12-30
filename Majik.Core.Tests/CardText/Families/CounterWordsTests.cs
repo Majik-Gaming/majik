@@ -17,12 +17,21 @@ public sealed class CounterWordsTests
 {
     private static readonly CardEntity Artifact = new() { Name = "Fixture", TypeLine = "Artifact" };
 
-    private static EffectDef.PutCounters? Read(string phrase, Referent referent = Referent.Source)
+    private static EffectDef.PutCounters? Read(string phrase, Referent referent = Referent.Source, CardEntity? card = null)
     {
-        var session = Grammar.Engine.Start(Artifact);
-        var node = session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(phrase, Artifact, referent));
+        card ??= Artifact;
+        var session = Grammar.Engine.Start(card);
+        var node = session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(phrase, card, referent));
         if (node is not null) session.Render(NodeKind.Effect, node).Should().Be(phrase);
         return node;
+    }
+
+    [Fact]
+    public void LoyaltyReadsAndPrintsForThePlaneswalkerItself()
+    {
+        var walker = new CardEntity { Name = "Fixture", TypeLine = "Legendary Artifact Planeswalker — Fixture" };
+        Read("put a loyalty counter on Fixture", card: walker)!.Counter.Should().Be(CounterType.Loyalty);
+        Read("put a loyalty counter on target planeswalker", card: walker).Should().BeNull();
     }
 
     // CR 122.1b: only a keyword counter gives the permanent a keyword; the engine's own judge agrees with the table.

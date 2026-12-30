@@ -168,6 +168,20 @@ public sealed class SacrificeChoiceEffectGuardTests
     }
 
     [Fact]
+    public void ADecodedLoyaltyAbilityNeedsTheSharedSacrificeChoice()
+    {
+        var generated = DefinitionGenerator.Generate(Repo.GetByName("Grist, the Hunger Tide")!).Card!;
+        var withoutSacrifice = CardDefinition.Planeswalker(generated.Card, "{1}{B}{G}", 3)
+            .WithAbility(new LoyaltyAbilityDef(-2, default, new EffectDef.Draw(new QuantityDef.Fixed(1))))
+            .Build();
+        CardDefinition Decode(CardDefinition definition) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, definition), generated.ClassName, definition.Name);
+
+        MissingChoice(Decode(generated.Definition)).Should().BeNull();
+        MissingChoice(Decode(withoutSacrifice)).Should().Be("no sacrifice instruction in the definition");
+    }
+
+    [Fact]
     public void AFactoryFrameWithoutASacrificeCannotSatisfyTheChoiceGuard()
     {
         using var game = new TestGame();
@@ -199,7 +213,7 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static string? MissingChoice(IDefinitionData definition)
     {
         var routes = StoredDefinitionRecords.OfType<EffectDef>(definition).Where(effect =>
-            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice)
+            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice or EffectDef.SacrificeOne)
             .Select(effect => effect.GetType().Name).Distinct(StringComparer.Ordinal).ToArray();
         if (routes.Length == 0) return "no sacrifice instruction in the definition";
         foreach (var route in routes)

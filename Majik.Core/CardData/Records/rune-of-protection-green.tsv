@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rune of Protection: Green	hash	5e4045e8f8ab6f0f	
+Rune of Protection: Green	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Rune of Protection: Green	1	family:chosen-source-shield-activation(;{W}: The next time a green source of your choice would deal damage to you this turn%2C prevent that damage.)	{W}: The next time a green source of your choice would deal damage to you this turn, prevent that damage.
+Rune of Protection: Green	2	family:cycling({2})	Cycling {2}

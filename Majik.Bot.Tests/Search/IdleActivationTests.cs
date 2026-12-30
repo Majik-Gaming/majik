@@ -317,4 +317,32 @@ public class IdleActivationTests
         LoyaltyOffers(s.Context, s.Self, grist).Should().Contain(a => a.LoyaltyChange == 1, "+1 raises loyalty: always a change");
         _ = memnite; _ = goyf; _ = yawgmoth;
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void GristPlusOneAccountsForWhetherItsFirstMillCanTakeACard(int library, bool offered)
+    {
+        var s = new BotTestScenario(deck: Enumerable.Repeat("Forest", library).ToArray());
+        using var game = s.Game;
+        var grist = Put(s, s.Self, "Grist, the Hunger Tide");
+
+        LoyaltyOffers(s.Context, s.Self, grist).Any(ability => ability.LoyaltyChange == 1).Should().Be(offered);
+    }
+
+    [Theory]
+    [InlineData("Karn, the Great Creator", 1)]
+    [InlineData("Karn, the Great Creator", -2)]
+    [InlineData("Arlinn, Voice of the Pack", -2)]
+    public void OtherLoyaltyEffectsAreStillOfferedWithAnEmptyLibrary(string name, int change)
+    {
+        var s = new BotTestScenario();
+        using var game = s.Game;
+        var walker = Put(s, s.Self, name);
+        game.Place(s.Self, "Mind Stone");
+        game.Place(s.Self, "Sol Ring", ZoneType.Exile);
+
+        LoyaltyOffers(s.Context, s.Self, walker).Should().Contain(ability => ability.LoyaltyChange == change);
+    }
 }

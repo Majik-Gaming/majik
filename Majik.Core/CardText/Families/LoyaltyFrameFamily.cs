@@ -50,8 +50,8 @@ public sealed partial class LoyaltyFrameFamily : INodeFamily<LoyaltyAbilityDef>
 
     // An effect node that reads only the words after a comma or a colon starts with a small letter.
     internal static EffectDef? ReadEffect(IGrammar grammar, Phrase phrase) =>
-        grammar.Read<EffectDef>(NodeKind.Effect, phrase)
-        ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text) });
+        grammar.Read<EffectDef>(NodeKind.Effect, phrase with { AsStep = true })
+        ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text), AsStep = true });
 
     /// <summary>The effect as the line prints it, less the closing full stop.</summary>
     internal static string RenderEffect(IRenderer renderer, EffectDef effect) =>

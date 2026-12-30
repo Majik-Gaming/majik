@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cho-Arrim Alchemist	hash	98a9c71f9a5e0dd1	
+Cho-Arrim Alchemist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Spellshaper 1/1
+Cho-Arrim Alchemist	1	family:chosen-source-shield-activation(;{1}{W}{W}%2C {T}%2C Discard a card: The next time a source of your choice would deal damage to you this turn%2C prevent that damage. You gain life equal to the damage prevented this way.)	{1}{W}{W}, {T}, Discard a card: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.

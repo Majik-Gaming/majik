@@ -230,7 +230,7 @@ public static class ModeJudge
 
         var probe = new LibraryTakeProbe(self, card, forecastX ?? 0, ctx, [self]);
         var draws = mode.Effect.CardsTakenFromLibrary(probe, self);
-        if (draws > self.Zones.Library.Count) return new(index, Never);
+        if (mode.Effect.EmptiesLibrary(probe, self)) return new(index, Never);
         var life = mode.Effect.TakesLife() ? mode.Effect.LifeChange(probe, self) : 0;
         if (life < 0 && self.LifeTotal + life <= 0) return new(index, Never);
         // The bots' one judge of a cast, asked of the mode as a spell of its own.

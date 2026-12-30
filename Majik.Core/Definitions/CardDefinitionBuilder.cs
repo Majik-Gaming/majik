@@ -80,6 +80,19 @@ public sealed partial record CardDefinition
     internal bool HasSplitSpellFaces => Layout == Layout.Split && Faces is [var left, var right]
         && IsSpellHalf(left) && IsSpellHalf(right);
 
+    // Rule 702.102a. The first face stores the one card-wide keyword.
+    internal bool HasFuseKeyword => Faces.Any(static face => face.Abilities.Any(
+        static ability => ability is AbilityDef.Keyword { Name: Game.SplitCards.FuseKeyword }));
+
+    // The shared fused target layout has one slot per half. Per-half special costs
+    // and modal announcements need their own composition before they can be enabled.
+    internal bool HasFusableSpellFaces => HasSplitSpellFaces
+        && Faces[0].Abilities is [AbilityDef.Keyword { Name: Game.SplitCards.FuseKeyword, Value: null }]
+        && Faces[1].Abilities.Count == 0
+        && Faces.All(face => face.Spell is { Targets.Count: <= 1, Kicked: null, Effect: not EffectDef.Modal } spell
+            && EffectDef.DivideDamage.In(spell.Effect) is null
+            && spell.Targets.All(target => target is { EachOpponent: false, Rules: { DistinctFromRequest: null, ControlledByRequest: null } }));
+
     private static bool IsSpellHalf(FaceDef face) =>
         face.Spell is not null && face.Printed.Types is [CardType.Instant or CardType.Sorcery];
 }
@@ -177,6 +190,15 @@ public sealed class CardDefinitionBuilder
         if (_spell is not null) throw new InvalidOperationException($"{_name}: the face already has a spell ability.");
         _spell = spell;
         return this;
+    }
+
+    /// <summary>A level symbol's inclusive bounds, size and conditional abilities (CR 711.2).</summary>
+    public CardDefinitionBuilder WithLevelBand(Effects.PtEffects.Band band,
+        Func<CardDefinitionBuilder, CardDefinitionBuilder> abilities)
+    {
+        ArgumentNullException.ThrowIfNull(abilities);
+        var under = abilities(CardDefinition.Creature("level symbol", "", 0, 0)).Build().Faces[0].Abilities;
+        return WithAbility(new LevelBandActivation(band, under));
     }
 
     public CardDefinition Build()

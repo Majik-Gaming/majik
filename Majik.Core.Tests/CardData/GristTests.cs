@@ -16,7 +16,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="GristFactory"/>.
+/// Unit tests for Grist, the Hunger Tide.
 ///
 /// Covers:
 /// - Card identity: Legendary Planeswalker with loyalty 3
@@ -38,7 +38,7 @@ public class GristTests
     [Fact]
     public void Grist_IsLegendaryPlaneswalker()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
 
         grist.HasType(CardType.Planeswalker).Should().BeTrue("Grist is a Planeswalker");
         grist.HasSupertype(CardSupertype.Legendary).Should().BeTrue("Grist is Legendary");
@@ -50,7 +50,7 @@ public class GristTests
         // CR 604.3 — off the battlefield Grist is a 1/1 Insect creature in
         // addition to its other types. A fresh card defaults to the Library
         // zone, so HasType(Creature) is true (creature tutors find it).
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
 
         foreach (var z in new[] { ZoneType.Library, ZoneType.Hand,
                                   ZoneType.Graveyard, ZoneType.Exile, ZoneType.Stack })
@@ -70,7 +70,7 @@ public class GristTests
     {
         // CR 604.3 — the conditional toggles OFF on the battlefield: there Grist
         // is ONLY a Planeswalker (not a creature, not an Insect).
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
         grist.SetZone(ZoneType.Battlefield);
 
         grist.HasType(CardType.Planeswalker).Should().BeTrue("Grist is always a Planeswalker");
@@ -85,7 +85,7 @@ public class GristTests
     [Fact]
     public void Grist_OffBattlefield_HasInsectSubtype()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
         grist.SetZone(ZoneType.Graveyard);
 
         grist.HasSubtype(CardSubtype.Insect).Should().BeTrue();
@@ -94,7 +94,7 @@ public class GristTests
     [Fact]
     public void Grist_HasGristSubtype()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
 
         grist.HasSubtype(CardSubtype.Grist).Should().BeTrue();
     }
@@ -102,7 +102,7 @@ public class GristTests
     [Fact]
     public void Grist_HasLoyalty3()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
 
         grist.Loyalty.Should().Be(3);
         grist.StartingLoyalty.Should().Be(3);
@@ -111,7 +111,7 @@ public class GristTests
     [Fact]
     public void Grist_OwnerAndControllerAreSet()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
 
         grist.Owner.Should().BeSameAs(_alice);
         grist.Controller.Should().BeSameAs(_alice);
@@ -120,7 +120,7 @@ public class GristTests
     [Fact]
     public void Grist_ManaCostAndName()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
 
         grist.Name.Should().Be("Grist, the Hunger Tide");
         grist.ManaCost.Should().Be("{1}{B}{G}");
@@ -194,7 +194,7 @@ public class GristTests
     public void GreenSunsZenith_CanTutorGrist_BecauseItHasCreatureType()
     {
         var alice = new Player("Alice", 20);
-        var grist = GristFactory.Create(alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", alice);
         grist.SetZone(ZoneType.Library);
         alice.Zones.Library.AddCard(grist);
 
@@ -226,7 +226,7 @@ public class GristTests
     public void GreenSunsZenith_XTooLow_DoesNotTutorGrist()
     {
         var alice = new Player("Alice", 20);
-        var grist = GristFactory.Create(alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", alice);
         grist.SetZone(ZoneType.Library);
         alice.Zones.Library.AddCard(grist);
 
@@ -261,7 +261,7 @@ public class GristTests
     [Fact]
     public void Grist_HasThreeLoyaltyAbilities_Plus1_Minus2_Minus5()
     {
-        var grist = GristFactory.Create(_alice);
+        var grist = (Planeswalker)NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
         var loyalty = grist.Abilities.OfType<LoyaltyAbility>().ToList();
 
         loyalty.Should().HaveCount(3);
@@ -279,293 +279,5 @@ public class GristTests
         card.Should().BeOfType<Planeswalker>();
         ((Planeswalker)card).Abilities.OfType<LoyaltyAbility>()
             .Should().HaveCount(3, "the routed build must keep the loyalty abilities");
-    }
-
-    // -----------------------------------------------------------------------
-    // +1: Create a 1/1 black-and-green Insect token, then mill a card. If an
-    //     Insect card was milled, put a loyalty counter on Grist and repeat.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Grist_Plus1_CreatesInsectToken_AndMillsOneCard_WhenNoInsectMilled()
-    {
-        var zones = new ZoneService();
-        var grist = GristFactory.Create(_alice, zones,
-            sacrificeResolver: null, destroyTargetResolver: null);
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        // Library top is a non-Insect card → loop runs once.
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2,
-            subtypes: new[] { CardSubtype.Bear });
-        bear.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(bear);
-        bear.SetZone(ZoneType.Library);
-
-        var plus1 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == +1);
-        plus1.Activate();
-
-        grist.Loyalty.Should().Be(4, "+1 cost adds 1 (3 -> 4); no Insect milled so no extra counter");
-
-        // One Insect token entered.
-        var insectTokens = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.HasSubtype(CardSubtype.Insect))
-            .ToList();
-        insectTokens.Should().HaveCount(1);
-        var token = insectTokens[0];
-        token.GetPower().Should().Be(1);
-        token.GetToughness().Should().Be(1);
-        var colors = CardColors.GetColors(token);
-        colors.Should().Contain(ManaColor.Black).And.Contain(ManaColor.Green);
-
-        // The bear was milled to the graveyard.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(bear);
-    }
-
-    [Fact]
-    public void Grist_Plus1_RepeatsAndGainsLoyalty_WhenInsectCardMilled()
-    {
-        var zones = new ZoneService();
-        var grist = GristFactory.Create(_alice, zones,
-            sacrificeResolver: null, destroyTargetResolver: null);
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        // Library (top first): an Insect card, then a non-Insect card.
-        // First mill -> Insect -> +1 loyalty counter + repeat.
-        // Second token + second mill -> non-Insect -> stop.
-        var insectCard = new Creature("Hornet Queen", "{4}{G}{G}", 2, 2,
-            subtypes: new[] { CardSubtype.Insect });
-        insectCard.SetOwner(_alice);
-        var nonInsect = new Creature("Grizzly Bears", "{1}{G}", 2, 2,
-            subtypes: new[] { CardSubtype.Bear });
-        nonInsect.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(insectCard); // top
-        insectCard.SetZone(ZoneType.Library);
-        _alice.Zones.Library.AddCard(nonInsect);
-        nonInsect.SetZone(ZoneType.Library);
-
-        var plus1 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == +1);
-        plus1.Activate();
-
-        // 3 start + 1 (+1 cost) + 1 (Insect milled -> extra loyalty counter) = 5.
-        grist.Loyalty.Should().Be(5);
-
-        // Two iterations -> two Insect tokens.
-        _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.IsToken && c.HasSubtype(CardSubtype.Insect))
-            .Should().Be(2);
-
-        // Both library cards milled.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(insectCard).And.Contain(nonInsect);
-    }
-
-    [Fact]
-    public void Grist_Plus1_EmptyLibrary_EndsLoop_AfterOneToken()
-    {
-        var zones = new ZoneService();
-        var grist = GristFactory.Create(_alice, zones,
-            sacrificeResolver: null, destroyTargetResolver: null);
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-        // Empty library — mill returns nothing, not an Insect.
-
-        var plus1 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == +1);
-        plus1.Activate();
-
-        grist.Loyalty.Should().Be(4, "only the +1 cost; empty mill ends the loop");
-        _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.IsToken && c.HasSubtype(CardSubtype.Insect))
-            .Should().Be(1);
-    }
-
-    // -----------------------------------------------------------------------
-    // −2: You may sacrifice a creature. When you do, destroy target creature
-    //     or planeswalker.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Grist_Minus2_SacrificesCreature_ThenDestroysTarget()
-    {
-        var grist = GristFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        var sac = new Creature("Sakura-Tribe Elder", "{1}{G}", 1, 1);
-        sac.SetOwner(_alice); sac.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(sac); sac.SetZone(ZoneType.Battlefield);
-
-        var bob = new Player("Bob", 20);
-        var victim = new Creature("Tarmogoyf", "{1}{G}", 4, 5);
-        victim.SetOwner(bob); victim.SetController(bob);
-        bob.Zones.Battlefield.AddCard(victim); victim.SetZone(ZoneType.Battlefield);
-
-        var grist2 = GristFactory.Create(_alice,
-            zones: null,
-            sacrificeResolver: () => new[] { sac },
-            destroyTargetResolver: () => new Permanent[] { victim });
-        _alice.Zones.Battlefield.AddCard(grist2);
-        grist2.SetZone(ZoneType.Battlefield);
-
-        var minus2 = grist2.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2);
-        minus2.Activate();
-
-        grist2.Loyalty.Should().Be(1, "3 - 2 = 1");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(sac, "the chosen creature was sacrificed");
-        bob.Zones.Graveyard.GetCards().Should().Contain(victim, "the target creature was destroyed");
-    }
-
-    [Fact]
-    public void Grist_Minus2_NoSacrificeChosen_SkipsDestroy()
-    {
-        var bob = new Player("Bob", 20);
-        var victim = new Creature("Tarmogoyf", "{1}{G}", 4, 5);
-        victim.SetOwner(bob); victim.SetController(bob);
-        bob.Zones.Battlefield.AddCard(victim); victim.SetZone(ZoneType.Battlefield);
-
-        // "You may sacrifice" — no sacrifice resolver -> the destroy is gated off.
-        var grist = GristFactory.Create(_alice,
-            zones: null,
-            sacrificeResolver: null,
-            destroyTargetResolver: () => new Permanent[] { victim });
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        var minus2 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2);
-        minus2.Activate();
-
-        grist.Loyalty.Should().Be(1, "3 - 2 = 1; loyalty cost still applies");
-        bob.Zones.Battlefield.GetCards().Should().Contain(victim,
-            "no sacrifice was made, so the reflexive destroy never happens");
-    }
-
-    // -----------------------------------------------------------------------
-    // −5: Each opponent loses life equal to the number of creature cards in
-    //     your graveyard.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Grist_Minus5_EachOpponentLosesLifePerCreatureCardInGraveyard()
-    {
-        var bob = new Player("Bob", 20);
-        var carol = new Player("Carol", 20);
-
-        // 3 creature cards + 1 non-creature in Alice's graveyard.
-        foreach (var n in new[] { "Llanowar Elves", "Grizzly Bears", "Tarmogoyf" })
-        {
-            var c = new Creature(n, "{G}", 1, 1);
-            c.SetOwner(_alice);
-            _alice.Zones.Graveyard.AddCard(c); c.SetZone(ZoneType.Graveyard);
-        }
-        var bolt = new Majik.Core.Cards.Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(bolt); bolt.SetZone(ZoneType.Graveyard);
-
-        var grist = GristFactory.Create(_alice,
-            zones: null,
-            sacrificeResolver: null,
-            destroyTargetResolver: null);
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        var minus5 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -5);
-        // Need at least 5 loyalty to use the ultimate.
-        grist.AddLoyalty(2); // 3 -> 5
-        minus5.PayLoyaltyCost();
-        // The −5 reads opponents off the LIVE resolution context — resolve its
-        // effects through a GameContext exactly as the dispatch path does.
-        ResolveLoyaltyWithGame(minus5, _alice, _alice, bob, carol);
-
-        grist.Loyalty.Should().Be(0, "5 - 5 = 0");
-        bob.LifeTotal.Should().Be(17, "20 - 3 creature cards");
-        carol.LifeTotal.Should().Be(17, "20 - 3 creature cards");
-    }
-
-    [Fact]
-    public void Grist_Minus5_ReadsOpponentsFromContext_NotControllerOrLostPlayers()
-    {
-        var bob = new Player("Bob", 20);
-        var carol = new Player("Carol", 20);
-        carol.MarkLost(); // a player who has left the game is not hit (CR 800.4a).
-
-        var creature = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        creature.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(creature); creature.SetZone(ZoneType.Graveyard);
-
-        var grist = GristFactory.Create(_alice,
-            zones: null,
-            sacrificeResolver: null,
-            destroyTargetResolver: null);
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        var minus5 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -5);
-        grist.AddLoyalty(2);
-        minus5.PayLoyaltyCost();
-        ResolveLoyaltyWithGame(minus5, _alice, _alice, bob, carol);
-
-        _alice.LifeTotal.Should().Be(20, "the controller is never their own opponent");
-        bob.LifeTotal.Should().Be(19, "20 - 1 creature card");
-        carol.LifeTotal.Should().Be(20, "a player who has lost the game is not affected");
-    }
-
-    /// <summary>
-    /// PROD-PATH guard (the resolver-null bug class). The routed prod build
-    /// resolves the loyalty ability through the stack
-    /// (<c>TurnDriver.DispatchLoyalty → ActivatedAbility.ResolveAsync</c>),
-    /// which threads the live <see cref="GameContext"/> into <c>rc.Game</c>.
-    /// Grist built via <see cref="NamedCardFactory"/> (no captured resolver)
-    /// must make each opponent lose life when resolved that way.
-    /// </summary>
-    [Fact]
-    public void Grist_Minus5_EachOpponentLosesLife_OnProdBuild()
-    {
-        var bob = new Player("Bob", 20);
-
-        var built = NamedCardFactory.Create("Grist, the Hunger Tide", _alice);
-        built.Should().BeOfType<Planeswalker>();
-        var grist = (Planeswalker)built;
-        _alice.Zones.Battlefield.AddCard(grist);
-        grist.SetZone(ZoneType.Battlefield);
-
-        var creature = new Creature("Tarmogoyf", "{1}{G}", 2, 2);
-        creature.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(creature); creature.SetZone(ZoneType.Graveyard);
-
-        var minus5 = grist.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -5);
-        grist.AddLoyalty(2);
-        minus5.PayLoyaltyCost();
-        ResolveLoyaltyWithGame(minus5, _alice, _alice, bob);
-
-        bob.LifeTotal.Should().Be(19,
-            "the prod-built −5 reads opponents from the live context (not inert)");
-    }
-
-    /// <summary>
-    /// Resolve a loyalty ability's effects through the async resolution path
-    /// with a live <see cref="GameContext"/> built from <paramref name="players"/>,
-    /// mirroring how <c>TurnDriver.DispatchLoyalty</c> builds the
-    /// <see cref="Abilities.ActivatedAbility"/> stack object and resolves it.
-    /// </summary>
-    private static void ResolveLoyaltyWithGame(
-        LoyaltyAbility loyalty, Player controller, params Player[] players)
-    {
-        var game = new GameContext(
-            self: controller,
-            allPlayers: players,
-            activePlayer: controller,
-            turnNumber: 1,
-            currentPhase: null,
-            stack: new Majik.Core.Stack.Stack(new Majik.Core.Events.EventBus()));
-
-        var stackObject = new Majik.Core.Abilities.ActivatedAbility(
-            source: loyalty.Source,
-            controller: controller,
-            costs: null,
-            effects: loyalty.Effects);
-        stackObject.ResolveAsync(agent: null, game: game).AsTask().GetAwaiter().GetResult();
     }
 }

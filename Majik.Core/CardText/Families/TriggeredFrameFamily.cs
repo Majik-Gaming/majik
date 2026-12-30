@@ -171,6 +171,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // These events have no older owners. An entry has several, asked first.
         if (TriggerProduct.WatchedOnly(trigger) is not null
+            || TriggerProduct.EventOf(trigger) is { RoutesThroughWatchedProduct: true }
             || trigger is TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);

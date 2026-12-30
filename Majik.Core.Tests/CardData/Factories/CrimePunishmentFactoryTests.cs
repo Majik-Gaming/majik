@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     enchantment with mana value X."
 ///
 /// Split cards present each half as its own castable face (CR 712.2). This
-/// combined factory mirrors the two-face posture of <see cref="WearTearFactory"/>:
+/// combined factory mirrors the two-face posture of Wear // Tear:
 /// the combined card name "Crime // Punishment" is the <c>[CardName]</c>
 /// dispatch key (matching the embedded seed row), the card SHAPE is built from
 /// the embedded JSON definition (<c>crime-punishment.json</c>), and each face's

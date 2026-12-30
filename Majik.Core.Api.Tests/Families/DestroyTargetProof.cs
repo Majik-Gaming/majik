@@ -30,7 +30,7 @@ public sealed class DestroyTargetProof : WholeLineProof<DestroyTargetFamily>
     {
         var original = (LineReading)scene.Facts[Fixture]!;
         var activation = IsActivation(original);
-        if (IsActivation(node) != activation) throw new NotSupportedException("A spell reading is not an activated ability.");
+        if (IsActivation(node) != activation || node.Rest != original.Rest) throw new NotSupportedException("A spell reading is not an activated ability.");
         var kinds = Kinds(original);
         var game = scene.Game;
         var board = new Dictionary<string, Permanent>(StringComparer.Ordinal);

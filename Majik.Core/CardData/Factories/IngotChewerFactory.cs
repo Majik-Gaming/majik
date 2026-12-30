@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   wire it with <see cref="Majik.Core.Costs.EvokeAlternativeCost(Majik.Core.ValueObjects.ManaCost)"/>
 ///   at cast time (same as the classic Lorwyn evokers, e.g. Mulldrifter; no
 ///   pitch component, unlike the Modern Horizons incarnation cycle —
-///   <see cref="FuryFactory"/> / <see cref="SubtletyFactory"/>).
+///   Fury / <see cref="SubtletyFactory"/>).
 /// - <b>ETB destroy trigger (CR 603.6a)</b> over a
 ///   <see cref="EventTriggerCondition{T}"/> filtered to (this card,
 ///   ToZone = Battlefield), declaring a single 1..1
@@ -101,7 +101,7 @@ public static class IngotChewerFactory
         // ----------------------------------------------------------------
         // Evoke {R} — CR 702.74. The NamedCardFactory / direct-test path
         // doesn't run KeywordBinder, so attach the marker here for parity
-        // with the data-driven load (mirrors SubtletyFactory / FuryFactory).
+        // with the data-driven load, as for Subtlety.
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility(EvokeKeyword, card, owner));
 

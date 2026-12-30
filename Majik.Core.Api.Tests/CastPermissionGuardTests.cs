@@ -129,7 +129,6 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Costs/ExileCastAlternativeCost.cs",
             "Majik.Core/Costs/FlashAlternativeCost.cs",
             "Majik.Core/Costs/FlashbackAlternativeCost.cs",
-            "Majik.Core/Costs/FuseAlternativeCost.cs",
             "Majik.Core/Costs/GraveyardCastAlternativeCost.cs",
             "Majik.Core/Costs/GraveyardNonOwnerCastAlternativeCost.cs",
             "Majik.Core/Costs/HarmonizeAlternativeCost.cs",

@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// The combined card name "Crime // Punishment" is the <c>[CardName]</c>
 /// dispatch key (matching the embedded seed row), mirroring the two-face
-/// posture of <see cref="WearTearFactory"/> / <see cref="BoomBustFactory"/>.
+/// posture of Wear // Tear / <see cref="BoomBustFactory"/>.
 /// The card SHAPE is materialised from the embedded JSON definition
 /// (<c>crime-punishment.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   card name. The combined card carries the front (Crime) face's {3}{W}{B}
 ///   cost — the engine's split-cast plumbing selects the per-face cost when
 ///   each face is cast; the printed front cost is the natural default for the
-///   single combined object (same posture as <see cref="WearTearFactory"/>
+///   single combined object (same posture as Wear // Tear
 ///   carrying the Wear cost).
 /// - <b>Crime face</b> (<see cref="BuildCrimeDefinition"/>) — single 1..1
 ///   <see cref="TargetRequest"/> over creature / enchantment CARDS in an

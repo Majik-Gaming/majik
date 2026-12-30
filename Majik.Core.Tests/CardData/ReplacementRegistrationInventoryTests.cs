@@ -103,9 +103,6 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
     [Fact]
     public void ASpellWhoseBuilderTakesABus_DeclaresTheCastPathsDefinition()
     {
-        // Deflecting Palm is bound by DeflectingPalmFamilyTemplate, which
-        // takes the casting game's bus.
-        var exempt = new HashSet<string>(StringComparer.Ordinal) { "DeflectingPalmFactory" };
         var offenders = GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.GetCustomAttributes<CardNameAttribute>().Any())
             .Where(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public)
@@ -116,7 +113,6 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
             .Where(t => !t.GetCustomAttributes<CardNameAttribute>()
                 .All(a => NamedSpellDefinitions.TryGetAdapted(a.Name, out _)))
             .Select(t => t.Name)
-            .Where(n => !exempt.Contains(n))
             .ToList();
         offenders.Should().BeEmpty("the cast path calls Definition(SpellBindContext) or an adapted builder (#3538); a builder it never calls leaves the rider out of the game");
     }

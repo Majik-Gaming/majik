@@ -1,0 +1,8 @@
+# Creatures that reward being targeted or deal damage with their last known power.
+Angelic Cub
+Fireblade Charger
+Flowerfoot Swordmaster
+Juri, Master of the Revue
+Mouse Trapper
+Nettle Guard
+Seedglaive Mentor
