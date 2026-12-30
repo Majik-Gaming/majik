@@ -545,6 +545,10 @@ public static class BaselineAnswers
 
         candidates = LegendRulePolicy.WorthChoosing(candidates, chooser, optional, intent);
         if (optional && candidates.Count == 0) return null;
+        // A card taken from outside the game. A pile that reaches exile too is weighed by the bot that was asked.
+        if (intent.HasAny(BotIntent.Tutor) && candidates.Count > 1
+            && candidates.All(card => card.Zone == Zones.ZoneType.Sideboard))
+            return OutsideCardPolicy.Choose(chooser, candidates);
         // PLAN 01 (Slice C) shim — declarative PickOne, first-candidate default.
         var req = new ChoiceRequest(
             ChoiceKind.PickOne, pileLabel, Min: 1, Max: 1,

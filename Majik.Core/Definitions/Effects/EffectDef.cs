@@ -88,6 +88,14 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
         Removes is { } group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
 
+    /// <summary>The take from outside the game (CR 400.11b) a spell of this instruction makes, when nothing else it does
+    /// is of use to its caster; null for any other instruction.</summary>
+    internal virtual Majik.Core.Effects.WishTutorEffect? OnlyTakesFromOutside => null;
+
+    /// <summary>Whether the instruction is of no use to its caster by itself: it exiles the spell or takes the caster's
+    /// life.</summary>
+    internal virtual bool IsOnlyARider => false;
+
     /// <summary>Whether the instruction reads the announced X (CR 107.3a), so the cast of its spell must announce one.</summary>
     internal virtual bool ReadsAnnouncedX => Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
 

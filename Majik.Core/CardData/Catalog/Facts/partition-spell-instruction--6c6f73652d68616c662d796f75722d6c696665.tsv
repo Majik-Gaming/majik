@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	lose-half-your-life	Baseline	passed	TakeFromOutsideProofTests.Baseline	-
+spell-instruction	lose-half-your-life	ControlChange	passed	TakeFromOutsideProofTests.HalfIsOfTheControllersLifeAsItResolves	-
+spell-instruction	lose-half-your-life	LastKnownInformation	passed	TakeFromOutsideProofTests.HalfIsOfTheControllersLifeAsItResolves	-
+spell-instruction	lose-half-your-life	ThreeSeats	passed	TakeFromOutsideProofTests.HalfIsOfTheControllersLifeAsItResolves	-
+spell-instruction	lose-half-your-life	Replacement	passed	TakeFromOutsideProofTests.HalfIsOfTheControllersLifeAsItResolves	-
+spell-instruction	lose-half-your-life	Copy	passed	TakeFromOutsideProofTests.HalfIsOfTheControllersLifeAsItResolves	-
