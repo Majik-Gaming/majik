@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trial of Solidarity	hash	0f7717571b2420e6	
+Trial of Solidarity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Trial of Solidarity	1	family:triggered(enters;When ~ enters^ creatures you control get +2/+1 and gain vigilance until end of turn.)	When this enchantment enters, creatures you control get +2/+1 and gain vigilance until end of turn.
+Trial of Solidarity	2	family:triggered(watched-event;When a Cartouche you control enters^ return ~ to its owner's hand.)	When a Cartouche you control enters, return this enchantment to its owner's hand.

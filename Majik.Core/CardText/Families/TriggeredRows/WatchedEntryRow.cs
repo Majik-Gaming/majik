@@ -6,8 +6,8 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>A permanent enters, including the source when the words name it, one by one or once for those that move
 /// together (CR 603.6a, 603.2c). A source the words name gives one firing for its own entry, also when it matches the noun;
-/// every other entrant is matched by its settled characteristics on the battlefield. An entry spelled
-/// "When", and one that asks how the permanent entered, are not watched.</summary>
+/// every other entrant is matched by its settled characteristics on the battlefield.
+/// Entry qualifications about how the permanent entered have their own readers.</summary>
 internal sealed class WatchedEntryRow : TriggerEventRow
 {
     internal override string Id => "entry";
@@ -64,5 +64,6 @@ internal sealed class WatchedEntryRow : TriggerEventRow
         && (effect is EffectDef.CreatePredefinedTokens || effect is EffectDef.CreateRole && !CreatureOnly(entry.What));
 
     internal override bool Matches(TriggerDef trigger) =>
-        trigger is TriggerDef.ObjectEnters { SaysWhen: false, NotPutWithThisAbility: false };
+        trigger is TriggerDef.ObjectEnters { NotPutWithThisAbility: false } entry
+        && (!entry.SaysWhen || !entry.OneOrMore);
 }

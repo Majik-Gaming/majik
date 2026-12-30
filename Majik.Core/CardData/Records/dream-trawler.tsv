@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dream Trawler	hash	a5496e90e1bb472b	
+Dream Trawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W}{U}{U} Creature — Sphinx 3/5
+Dream Trawler	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Dream Trawler	2	family:triggered(watched-event;Whenever you draw a card^ ~ gets +1/+0 until end of turn.)	Whenever you draw a card, this creature gets +1/+0 until end of turn.
+Dream Trawler	3	family:triggered(attacks;Whenever ~ attacks^ draw a card.)	Whenever this creature attacks, draw a card.
+Dream Trawler	4	family:joined-activation(;Discard a card: This creature gains hexproof until end of turn. Tap it.)	Discard a card: This creature gains hexproof until end of turn. Tap it.

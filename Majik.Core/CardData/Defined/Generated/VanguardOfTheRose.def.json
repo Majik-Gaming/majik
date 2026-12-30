@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "VanguardOfTheRose", "name": "Vanguard of the Rose",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Vampire", "Knight"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature or artifact"
+        }
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+          "join": "Sentence", "subject": "It"
+        }
+      ]}
+    }]
+  }]}
+}

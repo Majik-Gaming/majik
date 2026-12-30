@@ -7,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// The one reader of "tap ..." and "untap ..." on chosen targets (CR 115.1, 701.26). The object is a target phrase of a
-/// closed list that the games play. Untapping may also name the source by its printed name or kind (CR 201.5).
+/// closed list that the games play. The source may also be named by its printed name or kind (CR 201.5).
 /// </summary>
 internal static partial class TapWords
 {

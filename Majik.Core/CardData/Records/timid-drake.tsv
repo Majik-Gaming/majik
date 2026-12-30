@@ -1,0 +1,5 @@
+card	line	proved by	text
+Timid Drake	hash	38097437699e2e24	
+Timid Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 3/3
+Timid Drake	1	family:combat-keyword(flying)	Flying
+Timid Drake	2	family:triggered(watched-event;When another creature enters^ return ~ to its owner's hand.)	When another creature enters, return this creature to its owner's hand.

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "NecromancersFamiliar", "name": "Necromancer's Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Bird", "Spirit"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "You", "measure": "Hand", "comparison": "None", "count": 0
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Lifelink"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+            "join": "Sentence", "subject": "It"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

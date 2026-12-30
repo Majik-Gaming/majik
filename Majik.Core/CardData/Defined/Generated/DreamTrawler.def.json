@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "DreamTrawler", "name": "Dream Trawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Hexproof"}],
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+            "join": "Sentence", "subject": "It"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

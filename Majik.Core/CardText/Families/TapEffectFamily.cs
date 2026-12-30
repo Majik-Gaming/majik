@@ -27,10 +27,12 @@ public sealed class TapEffectFamily : INodeFamily<EffectDef.Tap>
     };
 
     public EffectDef.Tap? Read(Phrase phrase, IGrammar grammar) =>
-        ReadGroup(phrase, grammar) ?? (TapWords.Read(phrase, Verb, grammar) is { } who ? new EffectDef.Tap(who) : null);
+        ReadGroup(phrase, grammar) ?? (((Affected?)TapWords.Read(phrase, Verb, grammar)
+            ?? TapWords.ReadSource(phrase, Verb, grammar)) is { } who ? new EffectDef.Tap(who) : null);
 
     public string Render(EffectDef.Tap node, IRenderer renderer) =>
-        GroupWords(node.Who, renderer.Target) ?? TapWords.Write(node.Who, Verb, renderer);
+        node.Who is Affected.ThisObject ? Verb + renderer.Render(NodeKind.Filter, node.Who)
+            : GroupWords(node.Who, renderer.Target) ?? TapWords.Write(node.Who, Verb, renderer);
 
     internal static EffectDef.Tap? ReadGroup(Phrase phrase, IGrammar grammar)
     {
