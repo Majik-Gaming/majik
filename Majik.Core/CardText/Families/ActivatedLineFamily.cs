@@ -203,7 +203,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     {
         var writer = new DefinitionSourceWriter(cardName, turnChangeFilters:
             frame.Effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.Sequence
-                or EffectDef.WhereX { AmountPlacement: not null });
+                or EffectDef.WhereX { AmountPlacement: not null } or EffectDef.Destroy);
         var costs = new List<string>(frame.Costs.Count);
         foreach (var cost in frame.Costs)
         {

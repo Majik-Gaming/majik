@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stronghold Biologist	hash	15e2c24f81c9a775	
+Stronghold Biologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Spellshaper 1/1
+Stronghold Biologist	1	family:simple-activation(counter;{U}{U}%2C {T}%2C Discard a card: Counter target creature spell.)	{U}{U}, {T}, Discard a card: Counter target creature spell.

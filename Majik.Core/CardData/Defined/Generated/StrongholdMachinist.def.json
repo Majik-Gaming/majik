@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StrongholdMachinist", "name": "Stronghold Machinist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}{U}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target noncreature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+          "type": "Creature"
+        }}}
+      }]
+    }]
+  }]}
+}

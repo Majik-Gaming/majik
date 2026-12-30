@@ -96,6 +96,8 @@ public static class InstructionWorth
         var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
+        if (effect is EffectDef.CounterSpell or EffectDef.PreventCombatDamageThisTurn)
+            price += ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(game.Self).CheapestTotal);
         if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand))

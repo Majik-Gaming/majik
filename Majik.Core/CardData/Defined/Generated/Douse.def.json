@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Douse", "name": "Douse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target red spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasColor", "color": "Red"}}
+      }]
+    }]
+  }]}
+}

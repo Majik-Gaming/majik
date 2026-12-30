@@ -1063,8 +1063,8 @@ public sealed partial class AbilityRun
             IEnumerable<Permanent> affected = step.Who switch
             {
                 Affected.ThisObject => alive.Where(u => ReferenceEquals(u.Object, Source)).Select(u => u.Object),
+                // A source that has left is judged as it last was: what blocked it is still its target (CR 608.2b).
                 Affected.Target target => _tree.Targets.Count > 0 && Variant != Variant.TargetLeaves
-                    && !(Variant == Variant.SourceLeaves && _sourceMustBeBlocked)
                     ? alive.Where(u => Picks(target.Slot, _chosen[target.Slot]).Contains(u.Object)
                         || target.JoinedSource is not null && ReferenceEquals(u.Object, Source)).Select(u => u.Object)
                     : [],

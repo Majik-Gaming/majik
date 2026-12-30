@@ -9,7 +9,13 @@ internal sealed class AffordableActivation() : ActivationCheck(70)
         => TapCostPolicy.HasCountedTap(ability) || GraveyardReturnPolicy.Judges(ability)
             || LifeGainRiderPolicy.JudgesProhibition(ability)
             || ability is ActivatedAbility
-                { Definition: Definitions.ActivatedAbilityDef { Effect: Definitions.EffectDef.PreventNextFromChosenSource } }
+                {
+                    Definition: Definitions.ActivatedAbilityDef
+                    {
+                        Effect: Definitions.EffectDef.PreventNextFromChosenSource or Definitions.EffectDef.CounterSpell
+                            or Definitions.EffectDef.PreventCombatDamageThisTurn,
+                    },
+                }
             ? new Game.Offering.OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is null
                 && TapCostPolicy.WorthActivating(ability, game)
             : ability.Costs.All(cost => cost.CanPay(self));

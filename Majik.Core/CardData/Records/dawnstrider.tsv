@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dawnstrider	hash	fd7992e7fccceba3	
+Dawnstrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dryad Spellshaper 1/1
+Dawnstrider	1	family:simple-activation(prevent-combat-damage;{G}%2C {T}%2C Discard a card: Prevent all combat damage that would be dealt this turn.)	{G}, {T}, Discard a card: Prevent all combat damage that would be dealt this turn.
