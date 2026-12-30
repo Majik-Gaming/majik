@@ -158,16 +158,20 @@ public sealed class WishTutorEffect
     {
         ArgumentNullException.ThrowIfNull(caster);
 
-        var candidates = Candidates(caster).ToList();
+        var candidates = Candidates(caster);
         if (candidates.Count == 0) return null;
 
         ICard? pick = candidates[0];
         if (decisions != null)
         {
+            // CR 400.7, 406.3, 800.4a — an answer cannot take a returned object, a card no longer
+            // eligible or a departed player's card. Check before revealing anything (CR 701.20).
+            var offered = candidates.Select(TrackedObject.Of).ToArray();
             pick = await Majik.Core.Decisions.EffectQuestions.FromPileAsync(decisions, caster, candidates, PileLabel, Intent, Optional, ct)
                 .ConfigureAwait(false);
+            if (pick is null || caster.HasLost || !offered.Any(option => option?.Is(pick) == true)
+                || !Candidates(caster).Contains(pick)) return null;
         }
-        if (pick == null) return null;
 
         // A card chosen from exile is a zone change like any other (CR 400.7, 406.3): through the zone
         // service, so it is replaced and announced.

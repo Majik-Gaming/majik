@@ -10,8 +10,10 @@ using Majik.Core.Simulation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -92,8 +94,9 @@ public sealed class WishesInAGameTests
 
         card.Name.Should().Be(name);
         card.ManaCost.Should().Be(cost);
+        CurrentCharacteristics.ManaValue(card).Should().Be(ManaCost.Parse(cost).TotalValue);
         card.HasType(type).Should().BeTrue();
-        CardColors.GetColors(card).Should().Contain(color);
+        CardColors.GetColors(card).Should().Contain(color).And.BeEquivalentTo(CardColors.OfManaCost(cost));
         card.Owner.Should().BeSameAs(owner);
         card.Controller.Should().BeSameAs(owner);
     }
@@ -137,6 +140,33 @@ public sealed class WishesInAGameTests
 
         game.Alice.LifeTotal.Should().Be(10);
         game.Alice.Zones.Hand.GetCards().Select(c => c.Name).Should().Equal(hasCard ? ["Lightning Bolt"] : []);
+        wish.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 608.2h, 119.8 — consult the current life total and prohibitions when the loss happens.
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 13)]
+    public async Task DeathWishChecksLifeAfterThePick(bool prohibitLoss, int expectedLife)
+    {
+        using var game = new TestGame(alice: new TestSeat(Sideboard: ["Lightning Bolt"]));
+        var caster = game.Alice;
+        var wish = game.Place(caster, "Death Wish", ZoneType.Hand);
+        game.SetTurn(caster);
+        game.AddMana(caster, "BBB");
+        (await game.CastAsync(caster, wish)).Should().BeTrue();
+        game.Script(caster).QueueFromPile(cards =>
+        {
+            Fx.LoseLife(caster, 7);
+            if (prohibitLoss)
+                game.Services.Replacements.Register<LifeLossIntent>(
+                    new LambdaReplacement<LifeLossIntent>((_, _) => true, (_, _) => null, prohibition: true));
+            return cards.Single();
+        });
+
+        await game.ResolveAsync();
+
+        caster.LifeTotal.Should().Be(expectedLife);
         wish.Zone.Should().Be(ZoneType.Exile);
     }
 
@@ -334,5 +364,70 @@ public sealed class WishesInAGameTests
         alices.Zone.Should().Be(ZoneType.Hand);
         (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((10, 10));
         wish.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 707.10, 704.5e, 701.6a — only the spell that resolved exiles itself. The copy shares
+    // the printed card, but cannot mark the original while it waits on the stack.
+    [Fact]
+    public async Task ResolvingACopyLeavesTheOriginalUnmarkedAndCounterable()
+    {
+        using var game = new TestGame(
+            alice: new TestSeat(Sideboard: ["Lightning Bolt"]), bob: new TestSeat(Sideboard: ["Counterspell"]));
+        var wish = game.Place(game.Alice, "Cunning Wish", ZoneType.Hand);
+        var copy = game.Place(game.Bob, "Reverberate", ZoneType.Hand);
+        var counter = game.Bob.Wishboard.GetCards().Single();
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "UUU");
+        (await game.CastAsync(game.Alice, wish)).Should().BeTrue();
+        var original = game.Services.Stack.Top!;
+        game.AddMana(game.Bob, "RR");
+        (await game.CastAsync(game.Bob, copy, original)).Should().BeTrue();
+
+        using (game.Game.EnterScope())
+        {
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context());
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context());
+        }
+
+        game.Services.Stack.Top.Should().BeSameAs(original);
+        game.Alice.Wishboard.GetCards().Should().ContainSingle();
+        counter.Zone.Should().Be(ZoneType.Hand);
+        wish.ExileOnResolution.Should().BeFalse();
+        game.AddMana(game.Bob, "UU");
+        (await game.CastAsync(game.Bob, counter, original)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        wish.Zone.Should().Be(ZoneType.Graveyard);
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(wish, ZoneType.Graveyard, ZoneType.Hand, game.Alice);
+        game.AddMana(game.Alice, "UUU");
+        (await game.CastAsync(game.Alice, wish)).Should().BeTrue();
+        wish.ExileOnResolution.Should().BeFalse();
+        await game.ResolveAsync();
+        wish.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    [Fact]
+    public async Task ACandidateThatLeftExileAndReturnedCannotBeTaken()
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var coax = game.Place(caster, "Coax from the Blind Eternities", ZoneType.Hand);
+        var offered = game.Place(caster, "Thought-Knot Seer", ZoneType.Exile);
+        game.SetTurn(caster);
+        game.AddMana(caster, "UUU");
+        (await game.CastAsync(caster, coax)).Should().BeTrue();
+        game.Script(caster).QueueFromPile(cards =>
+        {
+            cards.Should().ContainSingle().Which.Should().BeSameAs(offered);
+            game.Services.Zones.MoveCard(offered, ZoneType.Exile, ZoneType.Graveyard, caster);
+            game.Services.Zones.MoveCard(offered, ZoneType.Graveyard, ZoneType.Exile, caster);
+            return offered;
+        });
+
+        await game.ResolveAsync();
+
+        offered.Zone.Should().Be(ZoneType.Exile, "the returned card is a new object (CR 400.7)");
+        coax.Zone.Should().Be(ZoneType.Graveyard);
     }
 }

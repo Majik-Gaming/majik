@@ -16,7 +16,17 @@ internal static class OutsideCardPolicy
     // With fewer lands than this and none in hand, the next land is worth more than a spell.
     private const int ShortOfLands = 3;
 
-    internal static ICard Choose(Player chooser, IReadOnlyList<ICard> candidates)
+    internal static IReadOnlyList<object>? Choose(ChoiceRequest request)
+    {
+        if (request is not { Kind: ChoiceKind.PickOne, Chooser: { } chooser } || !request.Intent.HasAny(BotIntent.Tutor)
+            || request.Candidates is not IReadOnlyList<ICard> { Count: > 1 } candidates
+            || !candidates.All(card => card.Zone == Zones.ZoneType.Sideboard))
+            return null;
+
+        return [Best(chooser, candidates)];
+    }
+
+    private static ICard Best(Player chooser, IReadOnlyList<ICard> candidates)
     {
         var lands = 0;
         var colors = new HashSet<ManaColor>();
@@ -28,21 +38,27 @@ internal static class OutsideCardPolicy
                 AddColors(ability.ManaGenerated, colors);
         }
 
-        var wantsLand = lands < ShortOfLands && !chooser.Zones.Hand.CardsView.Any(card => CurrentCharacteristics.HasType(card, CardType.Land));
+        // A needed land beats every spell. Otherwise the first affordable card wins every tie.
+        if (lands < ShortOfLands && !chooser.Zones.Hand.CardsView.Any(IsLand)
+            && candidates.FirstOrDefault(IsLand) is { } land) return land;
+
         var best = candidates[0];
         var bestRank = -1;
         foreach (var card in candidates)
         {
-            var rank = Rank(chooser, card, wantsLand, lands, colors);
+            var rank = Rank(chooser, card, lands, colors);
+            if (rank == 3) return card;
             if (rank > bestRank) (best, bestRank) = (card, rank);
         }
 
         return best;
     }
 
-    private static int Rank(Player chooser, ICard card, bool wantsLand, int lands, HashSet<ManaColor> colors)
+    private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
+
+    private static int Rank(Player chooser, ICard card, int lands, HashSet<ManaColor> colors)
     {
-        if (CurrentCharacteristics.HasType(card, CardType.Land)) return wantsLand ? 4 : 0;
+        if (IsLand(card)) return 0;
         // CR 202.1b — a card with no mana cost cannot be cast for one.
         if (card is not Card { ManaCost.Length: > 0 } spell) return 1;
         // An X of 0 does nothing for these: it must be able to pay for one.

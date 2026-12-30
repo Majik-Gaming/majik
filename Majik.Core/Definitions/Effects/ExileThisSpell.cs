@@ -14,7 +14,9 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            context.SourceCard?.MarkExileOnResolution();
+            // CR 707.10, 704.5e — the copy can share its source card with the original on the stack.
+            if (context.Resolution.ResolvingSpellCopy is null && context.SourceCard is { Zone: Zones.ZoneType.Stack } spell)
+                spell.MarkExileOnResolution();
             return ValueTask.CompletedTask;
         }
 
