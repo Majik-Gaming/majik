@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ClarionConqueror", "name": "Clarion Conqueror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivationRestrictionDef",
+        "permanents": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]},
+        "alsoMana": true
+      }
+    ]
+  }]}
+}

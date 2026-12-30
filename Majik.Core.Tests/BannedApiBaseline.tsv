@@ -399,9 +399,6 @@ new StackResolver	CardData/Factories/CoilingRebirthTests.cs	1
 new ZoneService	CardData/Factories/CoilingRebirthTests.cs	1
 new Player	CardData/Factories/ColdsteelHeartFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/ColdsteelHeartFactoryTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CollectorOupheFactoryTests.cs	11
-new EventBus	CardData/Factories/CollectorOupheFactoryTests.cs	1
-new Player	CardData/Factories/CollectorOupheFactoryTests.cs	2
 Card.Zone.set	CardData/Factories/CombatResearchTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CombatResearchTests.cs	2
 new ContinuousEffectsService	CardData/Factories/CombatResearchTests.cs	3
@@ -1415,9 +1412,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GrappleWithTh
 new Player	CardData/Factories/GrappleWithThePastFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GraspingDunesFactoryTests.cs	5
 new Player	CardData/Factories/GraspingDunesFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GratuitousViolenceFactoryTests.cs	1
-new Player	CardData/Factories/GratuitousViolenceFactoryTests.cs	2
-new ReplacementBus	CardData/Factories/GratuitousViolenceFactoryTests.cs	9
 new Player	CardData/Factories/GravecrawlerFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GravediggerFactoryTests.cs	8
 new Player	CardData/Factories/GravediggerFactoryTests.cs	2
@@ -4932,7 +4926,6 @@ new ZoneService	CardData/NishobaBrawlerTests.cs	1
 new Player	CardData/NoManaCostShellTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NobleHierarchTests.cs	1
 new Player	CardData/NobleHierarchTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NullRodTests.cs	12
 new EventBus	CardData/NullRodTests.cs	1
 new Player	CardData/NullRodTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NurturingPeatlandTests.cs	1
@@ -5544,7 +5537,6 @@ new Player	CardData/StoneforgeMasterworkTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/StoneforgeMysticTests.cs	11
 new Player	CardData/StoneforgeMysticTests.cs	6
 new ZoneService	CardData/StoneforgeMysticTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/StonySilenceTests.cs	11
 new EventBus	CardData/StonySilenceTests.cs	1
 new Player	CardData/StonySilenceTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/StormchaserMageTests.cs	3

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dictate of the Twin Gods	hash	85e5d981d9ccafa9	
+Dictate of the Twin Gods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Dictate of the Twin Gods	1	family:flash(this)	Flash
+Dictate of the Twin Gods	2	family:damage-doubled(If a source would deal damage to a permanent or player^ it deals double that damage to that permanent or player instead.)	If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.

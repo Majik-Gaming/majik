@@ -1,0 +1,6 @@
+card	line	proved by	text
+Goldnight Castigator	hash	373ac190d83c1a1d	
+Goldnight Castigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Angel 4/9
+Goldnight Castigator	1	family:combat-keyword(flying;haste)	Flying, haste
+Goldnight Castigator	2	family:damage-doubled(If a source would deal damage to you^ it deals double that damage to you instead.)	If a source would deal damage to you, it deals double that damage to you instead.
+Goldnight Castigator	3	family:damage-doubled(If a source would deal damage to this creature^ it deals double that damage to this creature instead.)	If a source would deal damage to this creature, it deals double that damage to this creature instead.

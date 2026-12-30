@@ -46,6 +46,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
         if (EnchantsALand(row)) return PlayLandAura(row);
+        if (row.Name == "Bound in Gold")
+            return new DeckCardBehaviour.BoundInGoldInAGameTests().CastOnANoncreaturePermanent_ItsActivatedAbilityCannotBeActivated("Expedition Map");
         throw new InvalidOperationException($"No enchant game targets what {name} enchants.");
     });
 
@@ -58,7 +60,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || ReanimationAuraCardGames.Reanimates(card)
         || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card)
-        || EnchantsALand(card);
+        || EnchantsALand(card) || card.Name == "Bound in Gold";
 
     internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
         or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker"

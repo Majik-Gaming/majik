@@ -21,6 +21,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
     private const string ExceptBy = "be blocked except by ";
     private const string By = "be blocked by ";
     private const string Block = "block ";
+    private const string CrewAndActivate = "attack, block, or crew Vehicles, and its activated abilities can't be activated";
     private static readonly Selector CreatureHost = StaticRuleSubject.Host("Enchanted creature")!;
 
     private static readonly (string Text, CombatRestriction[] Restrictions)[] Clauses =
@@ -67,7 +68,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         || text.Contains(Attack + EachCombat + ".", StringComparison.Ordinal)
         || text.Contains(HostAttack + EachCombat + ".", StringComparison.Ordinal);
 
-    private static bool IsHost(string subject) => subject is "Enchanted creature" or "Equipped creature";
+    private static bool IsHost(string subject) => subject is "Enchanted creature" or "Equipped creature" or "Enchanted permanent";
 
     private static string VerbFor(string subject, string clause) => clause != EachCombat ? Restriction
         : IsHost(subject) ? HostAttack : Attack;
@@ -98,6 +99,11 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
             var group = IsHost(subject) ? CreatureHost : StaticRuleSubject.Group(subject, attackGroup: true);
             return group is null ? null : RuleEffects.StaticMustAttack(group);
         }
+
+        if (StaticRuleSubject.Host(subject) is { } host
+            && clause is CrewAndActivate or CrewAndActivate + CannotActivateFamily.ManaException)
+            return RuleEffects.AttachedCannotCrewOrActivate(host, alsoMana: clause == CrewAndActivate);
+        if (subject == "Enchanted permanent") return null;
 
         var restrictions = Clauses.FirstOrDefault(c => c.Text == clause).Restrictions;
         var prefix = restrictions is null ? PairClause(clause) : null;
@@ -136,10 +142,15 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         }
 
         if (ability is not RuleEffects.StaticCombatRule { Characteristics.Count: 0 } frame
-            || frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
+            || frame.Affects is AttachedToSelector && frame.Affects != CreatureHost && frame.ActivationAlsoMana is null) return null;
         var mustAttack = frame.Changes is [RuleChange.MustAttack];
         var selectorSource = StaticRuleSubject.Write(frame.Affects);
         if (selectorSource is null) return null;
+
+        if (frame.ActivationAlsoMana is { } alsoMana)
+            return AbilitySourceCall.Needing(
+                $"WithAbility(RuleEffects.AttachedCannotCrewOrActivate({selectorSource}, {(alsoMana ? "true" : "false")}))",
+                "Majik.Core.Effects", "Majik.Core.Targeting");
 
         if (mustAttack)
             return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticMustAttack({selectorSource}))",
@@ -164,6 +175,8 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         {
             if (family.Read(entity, line) is not { } reading) continue;
             var frame = Parse(reading)!.Value.Frame;
+            // A joint rule with a standing activation registration needs the full definition build context.
+            if (frame is RuleEffects.StaticCombatRule { ActivationAlsoMana: not null }) continue;
             frame.Materialize(new FrameBuildContext(permanent, faceOrdinal: 0, effects)
             {
                 SourceParagraph = new FaceParagraph(line.Number, line.Text),

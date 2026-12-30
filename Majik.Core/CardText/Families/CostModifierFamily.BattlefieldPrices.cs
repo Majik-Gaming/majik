@@ -49,6 +49,17 @@ public sealed partial class CostModifierFamily
 
     private static CostModifierDef? ReadBattlefieldBody(string line, CardEntity? card)
     {
+        const string prefix = "Each spell costs {";
+        const string suffixWords = "} more to cast except during its controller's turn.";
+        if (line.StartsWith(prefix, StringComparison.Ordinal) && line.EndsWith(suffixWords, StringComparison.Ordinal))
+        {
+            var digits = line.AsSpan(prefix.Length, line.Length - prefix.Length - suffixWords.Length);
+            return !digits.IsEmpty && digits[0] is >= '1' and <= '9'
+                && int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var tax)
+                ? new(ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, tax)
+                : null;
+        }
+
         var coloredOnly = line.EndsWith(ColoredOnly, StringComparison.Ordinal);
         if (coloredOnly) line = line[..^ColoredOnly.Length];
         var match = BattlefieldPrice().Match(line);
@@ -183,7 +194,7 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not CostModifierDef { Lifetime: ModifierLifetime.Battlefield, Condition: CostCondition.Always,
+        if (ability is not CostModifierDef { Lifetime: ModifierLifetime.Battlefield,
                 SourceParagraph: null } cost || cost.EachSpell) return null;
 
         var writer = new DefinitionSourceWriter(cardName);
@@ -221,7 +232,7 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
         if (cost.Filter is { } existing && SpellCostReductionFamily.UsesEstablishedForm(cost, existing)) return null;
 
         return AbilitySourceCall.Needing(
-            $"WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.{cost.Caster}, CostCondition.Always,\n"
+            $"WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.{cost.Caster}, CostCondition.{cost.Condition},\n"
             + $"                CostOperation.{cost.Operation}, {DefinitionLiterals.Number(cost.Generic)}, {filter}, {amount}){values})",
             [.. writer.Namespaces]);
     }

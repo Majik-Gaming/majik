@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clarion Conqueror	hash	a65d04d72cb8132f	
+Clarion Conqueror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dragon 3/3
+Clarion Conqueror	1	family:combat-keyword(flying)	Flying
+Clarion Conqueror	2	family:cant-activate(Activated abilities of artifacts^ creatures^ and planeswalkers can't be activated.)	Activated abilities of artifacts, creatures, and planeswalkers can't be activated.

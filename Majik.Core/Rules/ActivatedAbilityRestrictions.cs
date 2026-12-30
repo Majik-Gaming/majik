@@ -27,7 +27,7 @@ namespace Majik.Core.Rules;
 /// Entries are tracked per suppressor-token so multiple sources stack
 /// without trampling each other; reference equality on the token keeps
 /// source lifecycles independent. Each lifecycle binder (e.g.
-/// <see cref="Majik.Core.Effects.PithingNeedleStaticEffect"/>,
+/// <see cref="Majik.Core.Effects.ChosenNameRestrictionLifecycle"/>,
 /// <see cref="Majik.Core.Effects.OpponentArtifactActivatedSuppressionEffect"/>)
 /// registers as its source enters the battlefield and unregisters as it
 /// leaves via <see cref="Majik.Core.Events.CardMovedEvent"/>.
@@ -62,7 +62,8 @@ public static class ActivatedAbilityRestrictions
         // Each entry: (token, chosen-name). The same token may register only
         // one chosen name in practice (one Needle = one chosen name) but the
         // structure tolerates re-registration without enforcing uniqueness.
-        internal readonly List<(object Token, string Name, Permanent? Source)> ByName = new();
+        internal readonly List<(object Token, string Name, Permanent? Source, bool AlsoMana)> ByName = new();
+        internal int NamesStoppingMana;
         // Each entry: (token, predicate). Predicate returns true when the
         // ability should be suppressed. Mana-ability exemption applies before
         // predicates are consulted (see IsActivatedAbilityRestricted).
@@ -84,7 +85,8 @@ public static class ActivatedAbilityRestrictions
             lock (Gate)
             {
                 Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
-                foreach (var (token, name, source) in ByName) copy.ByName.Add((rebinder.Bound(token), name, Of(source)));
+                copy.NamesStoppingMana = NamesStoppingMana;
+                foreach (var (token, name, source, alsoMana) in ByName) copy.ByName.Add((rebinder.Bound(token), name, Of(source), alsoMana));
                 foreach (var (token, match, source) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
                 foreach (var (token, match, source) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
@@ -108,7 +110,9 @@ public static class ActivatedAbilityRestrictions
     /// pair — re-registering does not add a second entry. Names are
     /// matched case-sensitively (Magic card names are canonical).
     /// </summary>
-    public static void AddNameRestriction(object token, string name)
+    public static void AddNameRestriction(object token, string name) => AddNameRestriction(token, name, alsoMana: false);
+
+    internal static void AddNameRestriction(object token, string name, bool alsoMana)
     {
         ArgumentNullException.ThrowIfNull(token);
         if (string.IsNullOrEmpty(name))
@@ -126,7 +130,8 @@ public static class ActivatedAbilityRestrictions
                     return;
                 }
             }
-            store.ByName.Add((token, name, StandingSource.Current));
+            store.ByName.Add((token, name, StandingSource.Current, alsoMana));
+            if (alsoMana) store.NamesStoppingMana++;
         }
     }
 
@@ -140,7 +145,13 @@ public static class ActivatedAbilityRestrictions
         var store = Current;
         lock (store.Gate)
         {
-            store.ByName.RemoveAll(e => ReferenceEquals(e.Token, token));
+            for (var i = store.ByName.Count - 1; i >= 0; i--)
+            {
+                var entry = store.ByName[i];
+                if (!ReferenceEquals(entry.Token, token)) continue;
+                if (entry.AlsoMana) store.NamesStoppingMana--;
+                store.ByName.RemoveAt(i);
+            }
         }
     }
 
@@ -149,22 +160,19 @@ public static class ActivatedAbilityRestrictions
     /// internally by <see cref="IsActivatedAbilityRestricted(IActivatedAbility)"/>
     /// and exposed for diagnostic / test assertions.
     /// </summary>
-    public static bool IsNameRestricted(string name) => IsNameRestricted(new ObjectNames(name));
-
-    private static bool IsNameRestricted(ObjectNames names)
+    public static bool IsNameRestricted(string name)
     {
         var store = Current;
-        lock (store.Gate)
-        {
-            foreach (var entry in store.ByName)
-            {
-                if (!StandingSource.IsLost(entry.Source) && names.Has(entry.Name))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
+        lock (store.Gate) return MatchesName(store, new ObjectNames(name));
+    }
+
+    // Called with the game's store locked so the name and the predicates see the same registrations.
+    private static bool MatchesName(Store store, ObjectNames names, bool forMana = false)
+    {
+        foreach (var entry in store.ByName)
+            if ((!forMana || entry.AlsoMana) && !StandingSource.IsLost(entry.Source) && names.Has(entry.Name))
+                return true;
+        return false;
     }
 
     /// <summary>Restrictions registered in this game (guard tests).</summary>
@@ -219,6 +227,8 @@ public static class ActivatedAbilityRestrictions
         var store = Current;
         lock (store.Gate)
         {
+            if (store.NamesStoppingMana != 0 && ability.Source is ICard named && MatchesName(store, CardNames.Current(named), forMana: true))
+                return true;
             if (store.ManaByPredicate.Count == 0) return false;
             foreach (var entry in store.ManaByPredicate)
             {
@@ -273,10 +283,11 @@ public static class ActivatedAbilityRestrictions
         if (ability == null) return false;
         // CR 712.6c-e. A retained reference to a hidden ability cannot activate it.
         if (ability.Source is Card source && !source.IsOnUpFace(ability)) return true;
-        if (ability.Source is ICard card && IsNameRestricted(CardNames.Current(card))) return true;
         var store = Current;
         lock (store.Gate)
         {
+            if (store.ByName.Count != 0 && ability.Source is ICard named && MatchesName(store, CardNames.Current(named)))
+                return true;
             foreach (var entry in store.LoyaltyByPredicate)
             {
                 if (!StandingSource.IsLost(entry.Source) && entry.Match(ability)) return true;
@@ -358,14 +369,11 @@ public static class ActivatedAbilityRestrictions
         // (IsManaAbilityRestricted, CR 605.1a).
         if (ability is IManaAbility) return false;
 
-        if (ability.Source is ICard card && IsNameRestricted(CardNames.Current(card)))
-        {
-            return true;
-        }
-
         var store = Current;
         lock (store.Gate)
         {
+            if (store.ByName.Count != 0 && ability.Source is ICard named && MatchesName(store, CardNames.Current(named)))
+                return true;
             foreach (var entry in store.ByPredicate)
             {
                 if (!StandingSource.IsLost(entry.Source) && entry.Match(ability)) return true;
@@ -381,6 +389,7 @@ public static class ActivatedAbilityRestrictions
         lock (store.Gate)
         {
             store.ByName.Clear();
+            store.NamesStoppingMana = 0;
             store.ByPredicate.Clear();
             store.ManaByPredicate.Clear();
             store.LoyaltyByPredicate.Clear();

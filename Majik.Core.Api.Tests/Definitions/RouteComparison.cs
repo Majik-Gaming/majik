@@ -570,6 +570,7 @@ internal static partial class RouteComparison
                 for (var i = 0; i < 5; i++)
                 {
                     script.QueueX(2);
+                    script.QueueCardName(yes ? "Walking Ballista" : "Mutavault");
                     script.QueueModes(modes);
                 }
                 script.OtherTargets = request =>
@@ -634,6 +635,8 @@ internal static partial class RouteComparison
                     .Where(o => ReferenceEquals(o.Card, Subject)).Select(o => $"{o.Kind} {o.ManaCost} {o.Label}").Order(StringComparer.Ordinal));
             text.Append("\ncard: ").Append(Subject.Name).Append(' ').Append(Subject.ManaCost).Append(' ')
                 .AppendJoin(' ', CurrentCharacteristics.Types(Subject).Order()).Append(' ').AppendJoin(' ', CardColors.GetColors(Subject).Order());
+            if (CardNameChoice.ChosenFor(Subject) is { } chosen)
+                text.Append("\nnamed: ").Append(chosen);
             return text.ToString();
         }
 

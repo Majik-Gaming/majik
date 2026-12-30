@@ -15,10 +15,10 @@ namespace Majik.Core.CardData.Factories;
 ///    activated unless they're mana abilities."
 ///
 /// Phyrexian Revoker is the creature-bodied sibling of
-/// <see cref="PithingNeedleFactory"/> — same printed static (CR 602.5c)
+/// Pithing Needle — same printed static (CR 602.5c)
 /// gated by the same name-restriction registry. Card-name selection
 /// happens "as ~ enters" (CR 614.12), so the lifecycle reuses
-/// <see cref="PithingNeedleStaticEffect"/> rather than re-implementing it.
+/// <see cref="ChosenNameRestrictionLifecycle"/> rather than re-implementing it.
 ///
 /// ## Implemented (v1)
 ///
@@ -28,14 +28,14 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="OrnithopterFactory"/> / Kappa Cannoneer's
 ///   multi-type shape).
 /// - <b>Printed static (CR 602.5c)</b>: name-targeted activated-ability
-///   suppression via <see cref="PithingNeedleStaticEffect"/>: as the
+///   suppression via <see cref="ChosenNameRestrictionLifecycle"/>: as the
 ///   Revoker enters, the supplied <c>nameSelector</c> resolves the
 ///   chosen nonland card name; that name is registered into
 ///   <see cref="Majik.Core.Rules.ActivatedAbilityRestrictions"/>, and
 ///   <see cref="Majik.Core.Rules.ActionValidator"/> rejects activated-
 ///   ability activations whose source has that name.
 /// - <b>CR 605 mana-ability exemption</b>: inherited from
-///   <see cref="PithingNeedleStaticEffect"/> — mana abilities take the
+///   <see cref="ChosenNameRestrictionLifecycle"/> — mana abilities take the
 ///   <see cref="Majik.Core.Services.ManaAbilityActivator"/> path which
 ///   bypasses <see cref="Majik.Core.Rules.ActionValidator"/>, so they
 ///   activate normally even on a named source.
@@ -134,14 +134,14 @@ public static class PhyrexianRevokerFactory
 
         if (nameSelector != null)
         {
-            // Reuse PithingNeedleStaticEffect — same CR 602.5c suppression
+            // Reuse ChosenNameRestrictionLifecycle — same CR 602.5c suppression
             // semantics, same name-restriction registry, same LTB cleanup
             // via CardMovedEvent. Phyrexian Revoker is functionally
             // identical to Pithing Needle for the printed static; the
             // only printed difference (Needle "card name" vs Revoker
             // "nonland card") is enforced at the selector prompt layer
             // — see class xmldoc.
-            var lifecycle = new PithingNeedleStaticEffect(
+            var lifecycle = new ChosenNameRestrictionLifecycle(
                 source: card,
                 controller: owner,
                 nameSelector: nameSelector,

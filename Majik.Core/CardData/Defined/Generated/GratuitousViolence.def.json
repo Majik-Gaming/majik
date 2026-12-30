@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GratuitousViolence", "name": "Gratuitous Violence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "DamageDoubledDef",
+      "sources": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]},
+      "recipients": "Any"
+    }]
+  }]}
+}

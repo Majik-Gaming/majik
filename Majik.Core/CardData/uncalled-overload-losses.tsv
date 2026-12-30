@@ -26,7 +26,6 @@ Master of Waves	effect:DefinedStaticEffect
 Maul of the Skyclaves	effect:DefinedStaticEffectx3
 Mox Diamond	replacement:LambdaReplacement`1
 Muxus, Goblin Grandee	effect:DefinedStaticEffect
-Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
 Rattlechains	handler:CardMovedEvent

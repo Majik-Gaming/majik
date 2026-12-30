@@ -133,6 +133,7 @@ internal static class GeneratedDataReview
         // A creature or a card type is asked for in the line's own words (CR 614.12).
         (AsEntersChoiceDef choice, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt
             || text == AsEntersChoiceDef.OfColor().Prompt
+            || choice.Slot == ChoiceSlot.CardName && text == AsEntersChoiceDef.OfCardName().Prompt
             || choice.Slot is ChoiceSlot.Creature or ChoiceSlot.CardType && text.Length > 1
                 && row.OracleText?.Contains(", " + char.ToLowerInvariant(text[0]) + text[1..], StringComparison.Ordinal) == true,
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>

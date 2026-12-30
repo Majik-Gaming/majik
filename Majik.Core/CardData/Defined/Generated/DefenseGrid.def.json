@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DefenseGrid", "name": "Defense Grid",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "OutsideCastersTurn", "operation": "Increase", "generic": 3
+    }]
+  }]}
+}

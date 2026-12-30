@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FireServant", "name": "Fire Servant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "DamageDoubledDef",
+      "sources": {"$type": "And", "operands": [
+        {"$type": "HasColor", "color": "Red"},
+        {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]},
+        "ControlledByYou"
+      ]},
+      "recipients": "Any"
+    }]
+  }]}
+}

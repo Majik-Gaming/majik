@@ -428,7 +428,6 @@ NikoLightOfHopeFactory
 NimbleObstructionistFactory
 NivixCyclopsFactory
 NoviceInspectorFactory
-NullRodFactory
 NurturingPixieFactory
 NykthosShrineToNyxFactory
 OblivionRingFactory

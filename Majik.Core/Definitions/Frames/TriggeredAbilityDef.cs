@@ -808,6 +808,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     // A Class section's cast and enter triggers (CR 717.3). A record with anything more than these words has no spelling.
     internal override string? SourceIn(CardText.DefinitionSourceWriter writer)
     {
+        if (When is TriggerDef.YourStep) return TriggeredLineFamily.SourceOf(this, writer);
         var trigger = When switch
         {
             TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",

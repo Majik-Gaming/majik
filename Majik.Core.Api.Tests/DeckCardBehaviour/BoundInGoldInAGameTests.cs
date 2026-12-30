@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -82,11 +83,32 @@ public sealed class BoundInGoldInAGameTests
     [Validates(Gold, 2)]
     public async Task CastOnAnOpponentsCreatureAtThreeSeats_OnlyThatCreatureIsRestricted()
     {
-        using var game = ThreeSeats();
-        var druid = On(game, game.Bob, Druid);
-        var other = On(game, game.Carol, Druid);
+        await PlayRestriction(Variant.ThreeSeats, omitLine: false);
+    }
 
-        await Cast(game, druid);
+    internal static async Task PlayRestriction(Variant variant, bool omitLine)
+    {
+        if (!omitLine)
+        {
+            var games = new BoundInGoldInAGameTests();
+            if (variant == Variant.ControlChange)
+            {
+                await games.AControlChange_OfTheCreatureOrOfTheAura_LeavesTheRestrictions(stealAura: true);
+                return;
+            }
+            if (variant == Variant.Copy)
+            {
+                await games.ATokenCopyOfTheAura_RestrictsItsOwnCreature_AndKeepsDoingSoWhenTheOriginalLeaves();
+                return;
+            }
+        }
+
+        using var game = Table.New(atLeast: variant == Variant.Plain ? 2 : 3);
+        var druid = On(game, game.Bob, Druid);
+        var other = On(game, game.Players.Count > 2 ? game.Players[^1] : game.Alice, Druid);
+
+        var aura = await Cast(game, druid);
+        if (omitLine) game.Services.Effects.Register(AbilityEffects.LoseAll(aura));
 
         AssertRestricted(game, druid, bound: true);
         AssertRestricted(game, other, bound: false);
@@ -98,9 +120,9 @@ public sealed class BoundInGoldInAGameTests
     [InlineData("Expedition Map")]
     public async Task CastOnANoncreaturePermanent_ItsActivatedAbilityCannotBeActivated(string name)
     {
-        using var game = ThreeSeats();
+        using var game = Table.New();
         var artifact = On(game, game.Bob, name);
-        var other = On(game, game.Carol, name);
+        var other = On(game, game.Players.Count > 2 ? game.Players[^1] : game.Alice, name);
 
         var aura = await Cast(game, artifact);
 
