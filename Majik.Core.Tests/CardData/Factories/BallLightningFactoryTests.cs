@@ -17,7 +17,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="BallLightningFactory"/> (Mirage, {R}{R}{R}).
+/// Unit tests for Ball Lightning (Mirage, {R}{R}{R}).
 ///
 /// Creature — Elemental 6/1. Oracle text:
 ///   "Trample

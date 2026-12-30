@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirozel	hash	9e41bd67de927170	
+Mirozel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Illusion 2/3
+Mirozel	1	family:combat-keyword(flying)	Flying
+Mirozel	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ return ~ to its owner's hand.)	When this creature becomes the target of a spell or ability, return this creature to its owner's hand.

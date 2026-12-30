@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skulking Ghost	hash	97f71e4b29df6fdc	
+Skulking Ghost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Spirit 2/1
+Skulking Ghost	1	family:combat-keyword(flying)	Flying
+Skulking Ghost	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

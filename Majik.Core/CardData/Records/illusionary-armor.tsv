@@ -1,0 +1,6 @@
+card	line	proved by	text
+Illusionary Armor	hash	b10118a4f82eb0f8	
+Illusionary Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment — Aura
+Illusionary Armor	1	family:enchant-creature(creature)	Enchant creature
+Illusionary Armor	2	family:static-bonus(enchanted +4/+4)	Enchanted creature gets +4/+4.
+Illusionary Armor	3	family:triggered(watched-event;When enchanted creature becomes the target of a spell or ability^ sacrifice ~.)	When enchanted creature becomes the target of a spell or ability, sacrifice this Aura.

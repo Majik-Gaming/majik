@@ -14,7 +14,7 @@ internal class SelfAttackEventGame : TriggerEventGame
 
     internal override bool ItNamesSource => true;
 
-    internal override IReadOnlyList<string> Heads => ["Whenever this creature attacks"];
+    internal override IReadOnlyList<string> Heads => ["Whenever this creature attacks", "When this creature attacks"];
 
     // Another creature attacks with it: its attack is no event of the source (CR 508.3a).
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

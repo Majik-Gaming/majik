@@ -34,7 +34,8 @@ public static class Triggers
     /// <summary>CR 508.3a, 509.3a — "whenever this creature attacks or blocks": once for its attack,
     /// or once for the declaration it blocks in, however many creatures it blocks. One put onto the
     /// battlefield attacking or blocking did neither. The firing names the creature itself.</summary>
-    internal static ITriggerCondition AttacksOrBlocksSelf() => AttacksOrBlocks.Instance;
+    internal static ITriggerCondition AttacksOrBlocksSelf(bool onlyBlocks = false) =>
+        onlyBlocks ? AttacksOrBlocks.Blocks : AttacksOrBlocks.Instance;
 
     /// <summary>CR 509.3b — "whenever this creature blocks a creature": once for each attacker it is
     /// declared blocking, that attacker the firing's object. Not for one put onto the battlefield
@@ -71,16 +72,19 @@ public static class Triggers
     }
 
     // A condition over a marker two events share, which EventTriggerCondition<T> cannot name.
-    private sealed class AttacksOrBlocks : ITriggerCondition
+    private sealed class AttacksOrBlocks(bool onlyBlocks) : ITriggerCondition
     {
-        internal static readonly AttacksOrBlocks Instance = new();
+        internal static readonly AttacksOrBlocks Instance = new(false);
+        internal static readonly AttacksOrBlocks Blocks = new(true);
+
+        private readonly bool _onlyBlocks = onlyBlocks;
 
         public Type EventType => typeof(IAttackOrBlockDeclaration);
 
         public bool Matches(GameEvent e, ITriggeredAbility ability) =>
             ability is TriggeredAbility { Source: Permanent bearer } firing && e switch
             {
-                CreatureAttacksEvent attack => ReferenceEquals(attack.Attacker, bearer),
+                CreatureAttacksEvent attack => !_onlyBlocks && ReferenceEquals(attack.Attacker, bearer),
                 BlockersDeclaredEvent declared => declared.Combat.DeclaredAsBlocker(bearer.Ref),
                 _ => false,
             } && Names(firing, bearer, bearer.Ref, filter: null);

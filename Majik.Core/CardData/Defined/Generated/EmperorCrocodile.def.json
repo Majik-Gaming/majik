@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EmperorCrocodile", "name": "Emperor Crocodile",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ControlState", "condition": {"$type": "YouControlNone", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "NotTheSource"]
+      }}},
+      "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+    }]
+  }]}
+}

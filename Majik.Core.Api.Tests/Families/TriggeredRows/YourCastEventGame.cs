@@ -18,7 +18,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
 {
     internal override string Id => "your-cast";
 
-    internal override bool NamesPlayer(string head) => !head.StartsWith("Whenever you cast ", StringComparison.Ordinal);
+    internal override bool NamesPlayer(string head) => !NormalHead(head).StartsWith("Whenever you cast ", StringComparison.Ordinal);
+
+    private static string NormalHead(string head) => head.StartsWith("When ", StringComparison.Ordinal)
+        ? "Whenever " + head["When ".Length..] : head;
 
     private const string OpponentNoncreature = "Whenever an opponent casts a noncreature spell";
 
@@ -34,6 +37,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
             "Whenever an opponent casts a creature spell", "Whenever an opponent casts a spell",
             "Whenever a player casts a noncreature spell",
+            "When you cast a spell", "When you cast a creature spell", "When an opponent casts a creature spell",
             CastWithTargetsInAGameTests.Head, "Whenever you cast an instant or sorcery spell that targets a creature",
             CopyTriggeringCastInAGameTests.Head,
             "Whenever a player casts a spell with mana value 3 or less",
@@ -44,6 +48,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
+        head = NormalHead(head);
         var ownCast = head.StartsWith("Whenever you cast ", StringComparison.Ordinal);
         var caster = ownCast ? you : game.Players.Last(seat => seat != you);
         var other = ownCast ? game.Players.First(seat => seat != you) : you;

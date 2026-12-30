@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "IslandFishJasconius", "name": "Island Fish Jasconius",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Fish"], "power": 6, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{U}{U}{U}"},
+          "then": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }
+      },
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype",
+              "subtype": "Island"
+            }}
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ControlState", "condition": {"$type": "YouControlNone", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Island"
+        }}},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thran Quarry	hash	158f57a9c573b9f7	
+Thran Quarry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Thran Quarry	1	family:triggered(watched-event;At the beginning of the end step^ if you control no creatures^ sacrifice ~.)	At the beginning of the end step, if you control no creatures, sacrifice this land.
+Thran Quarry	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

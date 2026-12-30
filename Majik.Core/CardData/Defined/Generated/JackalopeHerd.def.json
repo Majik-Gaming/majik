@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "JackalopeHerd", "name": "Jackalope Herd",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Rabbit", "Beast"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+        "saysWhen": true
+      },
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+    }]
+  }]}
+}
