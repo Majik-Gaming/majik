@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
@@ -84,6 +86,39 @@ public sealed partial class SpellParagraphsInAGameTests
         Assert.Single(you.Zones.Battlefield.CardsView, card => card.Name == "Clue Token");
         Assert.All(game.Players.Where(seat => seat != you), seat =>
             Assert.DoesNotContain(seat.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true }));
+    }
+
+    private static bool Pumps(string paragraph) => PumpParagraph().IsMatch(paragraph);
+
+    [GeneratedRegex(@"^Target creature gets (?<p>[+-]\d+)/(?<t>[+-]\d+) until end of turn\.$")]
+    private static partial Regex PumpParagraph();
+
+    // CR 608.2b, 608.2c: the pump, then the Clue; with the target gone by then, neither.
+    private static async Task PumpsThenMakesAClue(string name, int seats, string paragraph, bool leaves)
+    {
+        using var game = Game(seats, name);
+        Table.Count();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var target = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var other = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var (power, toughness) = (target.GetEffectivePower(), target.GetEffectiveToughness());
+        var read = PumpParagraph().Match(paragraph);
+        var (up, out2) = (int.Parse(read.Groups["p"].Value, CultureInfo.InvariantCulture),
+            int.Parse(read.Groups["t"].Value, CultureInfo.InvariantCulture));
+
+        game.Script(you).QueueTargets([target]);
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+        Assert.True(await game.CastAsync(you, InHand(game, name)));
+        if (leaves) game.Leave(target, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.Equal(leaves ? 0 : 1, you.Zones.Battlefield.CardsView.Count(card => card.Name == "Clue Token"));
+        Assert.Equal((power, toughness), (other.GetEffectivePower(), other.GetEffectiveToughness()));
+        if (leaves) return;
+        Assert.Equal((power + up, toughness + out2), (target.GetEffectivePower(), target.GetEffectiveToughness()));
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.Equal((power, toughness), (target.GetEffectivePower(), target.GetEffectiveToughness()));
     }
 
     private static async Task ExilesBeforeCreatingTokens(string name, int seats, PredefinedTokenWords tokens)

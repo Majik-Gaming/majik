@@ -242,6 +242,7 @@ public sealed class RoleAndIncubateCardsInAGameTests
     [Theory]
     [InlineData("When this creature enters", false)]
     [InlineData("Whenever another creature you control enters", true)]
+    [InlineData("When this creature enters and whenever you draw your second card each turn", false)]
     public void ARoleAttachedToIt_NamesTheCreatureOfTheEvent(string head, bool other)
     {
         var frame = TriggerProductGame.TryFrame(head, "create a Cursed Role token attached to it");

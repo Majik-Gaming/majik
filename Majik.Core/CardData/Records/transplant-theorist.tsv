@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transplant Theorist	hash	06794a332e34830a	
+Transplant Theorist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact Creature — Phyrexian Artificer 2/4
+Transplant Theorist	1	family:triggered(watched-event;Whenever ~ or another artifact you control enters^ you may draw a card. If you do^ discard a card.)	Whenever this creature or another artifact you control enters, you may draw a card. If you do, discard a card.
+Transplant Theorist	2	family:simple-activation(graveyard-return;{2}: Put target card from your graveyard on the bottom of your library.)	{2}: Put target card from your graveyard on the bottom of your library.

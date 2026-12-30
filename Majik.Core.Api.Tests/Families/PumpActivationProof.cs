@@ -46,6 +46,16 @@ public sealed class PumpActivationProof : WholeLineProof<PumpActivationFamily>
         var builder = SourceOf(Host((LineReading)scene.Facts[Original]!), printed);
         if (!omitLine) builder.WithAbility(PumpActivationFamily.From(node)!);
         var source = (Permanent)game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
+        // No fixed change to read off the definition: the amounts are read from the printed words.
+        if (TurnChangeRows.Of(printed.Effect) is null)
+        {
+            var parameters = ((LineReading)scene.Facts[Original]!).Parameters;
+            var held = source.Abilities.OfType<ActivatedAbility>().SingleOrDefault();
+            held.Should().NotBeNull("the ability is installed");
+            await PumpActivationProofTests.PlayAnnouncedX(game, you, game.Bob, source, held!, printed,
+                parameters[(parameters.IndexOf(';') + 1)..]);
+            return;
+        }
         PumpBoard.Set(game, you, game.Bob);
 
         var run = new PumpGame(game, you, source, printed);
@@ -54,7 +64,11 @@ public sealed class PumpActivationProof : WholeLineProof<PumpActivationFamily>
         scene.Facts["run"] = run;
     }
 
-    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) => ((PumpGame)scene.Facts["run"]!).Check();
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        // An announced X is checked as it is played.
+        if (scene.Facts.GetValueOrDefault("run") is PumpGame run) run.Check();
+    }
 
     // The source is of every kind a line calls itself by, and big enough to live through any change of the pool.
     private static CardDefinitionBuilder SourceOf(CardEntity host, ActivatedAbilityDef frame)

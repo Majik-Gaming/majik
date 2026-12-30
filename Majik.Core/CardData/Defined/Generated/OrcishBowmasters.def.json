@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "OrcishBowmasters", "name": "Orcish Bowmasters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Orc", "Archer"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrWatched",
+          "watched": {"$type": "PlayerDraws", "who": "AnOpponent", "exceptFirstInDrawStep": true},
+          "printedReference": "this creature"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "this creature"
+          }},
+          {
+            "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Orc"}, "amount": 1},
+            "join": "SentenceThen"
+          }
+        ]},
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

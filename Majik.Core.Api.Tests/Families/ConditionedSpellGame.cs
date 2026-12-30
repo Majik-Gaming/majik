@@ -12,6 +12,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -29,6 +30,11 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
 
     internal override Board ArrangeFixture(Scene scene, string words) =>
         Arrange(scene.Game, [scene.You], scene.Game.Bob, words, fixture: true);
+
+    // CR 601.2c, 608.2c: "that creature" is the target of an earlier paragraph. Alone on a fixture, the spell declares it.
+    internal override Task PlaySpell(SpellDef? spell, Scene scene) => base.PlaySpell(
+        spell is not null && SpellParagraphs.LeansOnATarget(spell)
+            ? new SpellDef(Seq.Of(TargetSpec.Creature()), spell.Effect) : spell, scene);
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
         Arrange(game, casters, foe, words, fixture: false);
@@ -122,6 +128,17 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
                     scries.Where(action => action.Action == KeywordActionFamilies.Scry && action.Player == caster)
                         .Sum(action => action.Amount))),
                 string.Join("/", casters.Distinct().Select(caster => enabled ? count * casters.Count(one => one == caster) : 0)));
+        }
+
+        // CR 601.2c, 608.2c: the paragraph before chose the creature and gave it +1/+0 and first strike.
+        if (words.EndsWith("that creature gains double strike until end of turn", StringComparison.OrdinalIgnoreCase))
+        {
+            var pumped = (Permanent)Put(game, foe, "Grizzly Bears");
+            // The fixture plays this paragraph alone.
+            var before = fixture ? "2 False" : $"{2 + casters.Count} True";
+            return new(() => $"{pumped.GetEffectivePower()} {CombatAbilities.HasKeyword(pumped, "First strike")} "
+                + $"{CombatAbilities.HasKeyword(pumped, "Double strike")}", $"{before} {enabled}")
+            { Chosen = [pumped] };
         }
 
         var target = Put(game, foe, victim);

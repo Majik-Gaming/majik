@@ -13,7 +13,8 @@ namespace Majik.Core.CardText.Families;
 /// affected object is the card itself, one target permanent, or a group that is fixed once as the ability resolves. The costs
 /// are fixed mana, {T}, sacrificing the source or one other permanent, discarding one card, paying life and removing counters
 /// from the source. The activation may be restricted to once each turn, to sorcery timing or to its controller's turn. A
-/// condition, boast, max speed, X and any cost that taps other permanents are refused.
+/// condition, boast, max speed and any cost that taps other permanents are refused. X is read only where the price has {X}
+/// and one target's power or toughness takes it, alone, with keywords, or beside a pump of the source by it (CR 107.3a).
 /// <para>A frame that an earlier activation family prints (<see cref="PumpUntilEndOfTurnFamily"/> and the others of
 /// <c>Earlier</c>) stays that family's.</para>
 /// <para>Citation: <c>partition;line</c>, the commas of the line written <c>%2C</c>.</para>
@@ -45,13 +46,17 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         (line.EndsWith(Duration, StringComparison.Ordinal) || line.Contains(Duration + " Activate only ", StringComparison.Ordinal))
         && line.Contains(": ", StringComparison.Ordinal) && !line.Contains('\n') && !line.Contains('"')
         && (line.Contains(" get", StringComparison.Ordinal) || line.Contains(" gain", StringComparison.Ordinal))
+        && (!NamesX(line) || line.Contains("{X}", StringComparison.Ordinal))
         && !Unproved.Any(word => line.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+    private static bool NamesX(string line) => line.Contains("+X", StringComparison.Ordinal)
+        || line.Contains("-X", StringComparison.Ordinal);
 
     // Objects picked by combat status, attachment, name or a shared characteristic: the games do not arrange them yet.
     // The last row only keeps lines TurnChangeRows refuses anyway out of the grammar.
     private static readonly string[] Unproved =
         ["attacking", "blocking", "blocked", "attacked", "enchanted", "equipped", "named ", "same name", "share",
-         "{X}", "+X/", "-X/", "/+X", "/-X", "for each", "protection from", "becomes"];
+         "for each", "protection from", "becomes"];
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
@@ -76,8 +81,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         if (!Candidate(line) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         var frame = Parse(card, line);
         if (frame is null || !Accepts(frame) || Render(frame) != line) return null;
-        var change = TurnChangeRows.Of(frame.Effect)!;
-        if (change.Who is Affected.ThisObject { PrintedReference: var reference })
+        if (TurnChangeRows.Of(frame.Effect) is { Who: Affected.ThisObject { PrintedReference: var reference } } change)
         {
             var (power, toughness) = (change.Power, change.Toughness);
             if (reference is null || reference == OwnName || !SelfReference.IsWholeReference(reference, card)
@@ -113,18 +117,38 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
     private static bool Accepts(ActivatedAbilityDef frame, bool checkEarlier = true)
     {
         if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.CostsLess is not null
-            || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { Amount: null } change
-            || change.Who is Affected.AttachedHost || TurnChangeRows.DurationFirst(frame.Effect)
+            || frame.Costs.Count == 0 || TurnChangeRows.DurationFirst(frame.Effect)
             || checkEarlier && OwnedElsewhere(frame))
+            return false;
+        if (TakesTheAnnouncedX(frame)) return frame.Costs.All(cost => cost is CostDef.Mana || AcceptsCost(cost)) && OneTarget(frame);
+        if (!frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { Amount: null } change
+            || change.Who is Affected.AttachedHost)
             return false;
         // A line that changes its source names it; without the words there is nothing to print.
         if (change.Who is Affected.ThisObject { PrintedReference: null }) return false;
         // A source that is sacrificed to pay cannot be what its own ability changes (CR 400.7).
         if (change.Who is Affected.ThisObject && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) return false;
-        return change.Who is Affected.Target
-            ? frame.Targets is [{ Min: 1, Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }]
-            : frame.Targets.Count == 0;
+        return change.Who is Affected.Target ? OneTarget(frame) : frame.Targets.Count == 0;
     }
+
+    private static bool OneTarget(ActivatedAbilityDef frame) =>
+        frame.Targets is [{ Min: 1, Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }];
+
+    // CR 107.3a, 602.2b: {X} in the price, and one target's change takes the value announced for it. A second pump, of the
+    // source, takes the same value (CR 608.2c).
+    private static bool TakesTheAnnouncedX(ActivatedAbilityDef frame)
+    {
+        var pump = frame.Effect.AnnouncedPump();
+        return pump is { Who: Affected.Target { Slot: 0, JoinedSource: null } } && pump.ReadsAnnouncedX && Changes(pump)
+            && frame.Costs.Any(cost => cost is CostDef.Mana mana && mana.Cost.Contains("{X}", StringComparison.Ordinal));
+    }
+
+    // Until end of turn, by X, minus X or a printed number.
+    internal static bool Changes(EffectDef.ModifyPt pump) =>
+        pump.Duration == DurationDef.UntilEndOfTurn && Stated(pump.Power) && Stated(pump.Toughness);
+
+    private static bool Stated(QuantityDef amount) => amount is QuantityDef.Fixed or QuantityDef.Negated { Inner: QuantityDef.Fixed }
+        || amount == QuantityDef.AnnouncedX || amount is QuantityDef.Negated { Inner: var inner } && inner == QuantityDef.AnnouncedX;
 
     private static bool AcceptsCost(CostDef cost) =>
         cost is CostDef.Mana mana ? ManaCostFamily.IsFixedCost(mana.Cost)
@@ -133,6 +157,8 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
 
     private static string PartitionOfFrame(ActivatedAbilityDef frame)
     {
+        // An X change is aimed at its target, with the source's share beside it or not.
+        if (TakesTheAnnouncedX(frame)) return Target;
         var who = TurnChangeRows.Of(frame.Effect)!.Who;
         return who is Affected.ThisObject ? Self : who is Affected.Target ? Target : Group;
     }
@@ -141,7 +167,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
     private static string? NameIn(ActivatedAbilityDef frame) =>
         frame.Costs.Select(cost => (cost as CostDef.SacrificeSelf)?.PrintedReference
                 ?? (cost as CostDef.RemoveCounters)?.PrintedReference)
-            .Append(TurnChangeRows.Of(frame.Effect)!.Who.SelfWords)
+            .Append(TurnChangeRows.Of(frame.Effect) is { } change ? change.Who.SelfWords : frame.Effect.SelfWords)
             .FirstOrDefault(words => words is not null && !words.StartsWith("this ", StringComparison.OrdinalIgnoreCase));
 
     internal static ActivatedAbilityDef? From(LineReading reading)

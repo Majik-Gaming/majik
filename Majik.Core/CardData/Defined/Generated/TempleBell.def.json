@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TempleBell", "name": "Temple Bell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MindlessConscription", "name": "Mindless Conscription",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrWatched",
+        "watched": {"$type": "PlayerDraws", "who": "You", "nth": 3},
+        "printedReference": "this enchantment"
+      },
+      "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Zombie"}, "amount": 3}
+    }]
+  }]}
+}

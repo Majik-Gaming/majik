@@ -53,7 +53,9 @@ public sealed class OptionalCastPriceFamily : WholeLineFamily, IAbilitySourceWri
         var costs = new List<CostDef>(parts.Length);
         foreach (var part in parts)
         {
-            if (part.Length == 0 || CastCostRows.ReadPart(char.ToLowerInvariant(part[0]) + part[1..]) is not { } cost)
+            if (part.Length == 0 || CastCostRows.ReadPart(char.ToLowerInvariant(part[0]) + part[1..]) is not { } cost
+                // An optional price does not announce an X (CR 107.3a).
+                || cost is CostDef.LifeX)
                 return null;
             costs.Add(cost);
         }

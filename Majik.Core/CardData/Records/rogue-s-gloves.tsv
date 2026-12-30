@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rogue's Gloves	hash	5de8ce9b62daf0f3	
+Rogue's Gloves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Rogue's Gloves	1	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ you may draw a card.)	Whenever equipped creature deals combat damage to a player, you may draw a card.
+Rogue's Gloves	2	family:equip({2})	Equip {2}

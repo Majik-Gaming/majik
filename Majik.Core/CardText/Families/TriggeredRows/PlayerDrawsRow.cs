@@ -15,8 +15,9 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
 
     internal override IEnumerable<TriggerDef> Examples => PlayerDrawsTriggerFamily.Events();
 
-    protected override string SourceIn(TriggerDef.PlayerDraws draws, DefinitionSourceWriter writer) => draws.Nth is { } nth
-        ? $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who}, {nth})" : $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who})";
+    protected override string SourceIn(TriggerDef.PlayerDraws draws, DefinitionSourceWriter writer) =>
+        $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who}"
+        + (draws.Nth is { } nth ? $", {nth})" : draws.ExceptFirstInDrawStep ? ", exceptFirstInDrawStep: true)" : ")");
 
     // CR 121.2, 603.2, 704.5b: a group draw after an unnumbered draw can keep firing until a library runs out.
     // Even "you draw, each opponent draws" feeds a second copy controlled by an opponent, which feeds the first.
@@ -25,7 +26,8 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
         trigger is TriggerDef.PlayerDraws { Nth: null } draws && Draws(effect, draws.Who);
 
     private static bool Draws(EffectDef effect, TriggerPlayer watched) =>
-        (effect is EffectDef.Draw or EffectDef.DiscardThenDrawThatMany) && watched != TriggerPlayer.AnOpponent
+        (effect is EffectDef.Draw or EffectDef.DiscardThenDrawThatMany or EffectDef.DrawIfYouDoDiscard)
+            && watched != TriggerPlayer.AnOpponent
         || watched != TriggerPlayer.AnOpponent && effect is EffectDef.KeywordAction keyword
             && KeywordActionCase.Of(keyword.Action).DrawsForController(keyword)
         || effect is EffectDef.PlayersDraw { Who: Drawers.Each or Drawers.TriggeringPlayer or Drawers.Target }
@@ -38,8 +40,9 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
             || paid.Otherwise is { } consequence && Draws(consequence, watched));
 }
 
-/// <summary>"Whenever [you|an opponent|a player] draws a card" and "Whenever [you draw your|an opponent draws their|a player
-/// draws their] second card each turn" (CR 121.1, 121.2, 603.2), the number second to fifth.</summary>
+/// <summary>"Whenever [you|an opponent|a player] draws a card", the same "except the first one [they] draw in each of
+/// [their] draw steps" (CR 504.1), and "Whenever [you draw your|an opponent draws their|a player draws their] second card
+/// each turn" (CR 121.1, 121.2, 603.2), the number second to fifth.</summary>
 public sealed class PlayerDrawsTriggerFamily : INodeFamily<TriggerDef.PlayerDraws>
 {
     private const string Whenever = "Whenever ";
@@ -58,6 +61,7 @@ public sealed class PlayerDrawsTriggerFamily : INodeFamily<TriggerDef.PlayerDraw
         foreach (var (who, _, _) in Subjects)
         {
             yield return new(who);
+            yield return new(who, exceptFirstInDrawStep: true);
             foreach (var (nth, _) in Ordinals) yield return new(who, nth);
         }
     }
@@ -75,6 +79,7 @@ public sealed class PlayerDrawsTriggerFamily : INodeFamily<TriggerDef.PlayerDraw
         foreach (var (who, _, _) in Subjects)
         {
             if (text == Print(new(who))) return new(who);
+            if (text == Print(new(who, exceptFirstInDrawStep: true))) return new(who, exceptFirstInDrawStep: true);
             foreach (var (nth, _) in Ordinals)
                 if (text == Print(new(who, nth))) return new(who, nth);
         }
@@ -89,8 +94,9 @@ public sealed class PlayerDrawsTriggerFamily : INodeFamily<TriggerDef.PlayerDraw
     internal static string WordsOf(TriggerDef.PlayerDraws node)
     {
         var (_, draws, whose) = Array.Find(Subjects, subject => subject.Who == node.Who);
-        return node.Nth is { } nth
-            ? $"{draws}{whose} {Array.Find(Ordinals, ordinal => ordinal.Nth == nth).Word} card each turn"
-            : draws + "a card";
+        if (node.Nth is { } nth) return $"{draws}{whose} {Array.Find(Ordinals, ordinal => ordinal.Nth == nth).Word} card each turn";
+        if (!node.ExceptFirstInDrawStep) return draws + "a card";
+        var (one, steps) = node.Who == TriggerPlayer.You ? ("you", "your") : ("they", "their");
+        return $"{draws}a card except the first one {one} draw in each of {steps} draw steps";
     }
 }

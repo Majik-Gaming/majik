@@ -25,7 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, PrintedPrice, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
-        HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords,
+        HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords, PrintedClause, HostReference,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -83,9 +83,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(EffectDef.BecomeCreatureForm),
             (nameof(EffectDef.BecomeCreatureForm.PrintedReference), Rule.Source),
             (nameof(EffectDef.BecomeCreatureForm.Keyword), Rule.PlainKeyword)),
+        Constructor(typeof(TriggerDef.Reflexive), nameof(TriggerDef.Reflexive.Instruction), Rule.PrintedClause),
     }.Concat(TriggerProduct.Events.OfType<WatchedTriggerEventRow>()
         .Where(row => row.SourceReferenceParameter is not null)
-        .Select(row => Constructor(row.TriggerType, row.SourceReferenceParameter!, Rule.Source)))
+        .Select(row => row.HostReferenceParameter is { } host
+            // An Aura's or Equipment's form also names its host.
+            ? Constructor(row.TriggerType, (row.SourceReferenceParameter!, Rule.Source), (host, Rule.HostReference))
+            : Constructor(row.TriggerType, row.SourceReferenceParameter!, Rule.Source)))
         .SelectMany(entry => Names(entry.Owner).Select(name => (name, entry.Calls)))
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);
 
@@ -181,6 +185,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.FixedManaCost => IsManaCost(value) && ManaCostFamily.IsFixedCost(value),
             Rule.ManaOutput => IsProducedMana(value),
             Rule.PrintedTokenName => IsPrintedTokenName(CardAt(literal), value),
+            Rule.PrintedClause => CardAt(literal)?.OracleText?.Contains(value, StringComparison.Ordinal) == true,
+            Rule.HostReference => IsHostReference(value),
             Rule.VoteWord => IsPrintedVoteWord(CardAt(literal), value),
             // CR 106.6: the words the card prints after "Spend this mana only to", which the mana is shown with.
             Rule.PrintedSpendWords => CardAt(literal) is { } card
@@ -188,6 +194,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             _ => false,
         };
     }
+
+    internal static bool IsHostReference(string value) => value == "equipped creature"
+        || value.StartsWith("enchanted ", StringComparison.Ordinal) && PermanentNoun.Parse(value["enchanted ".Length..]) is not null;
 
     private static bool HeldNoun(string value) =>
         value.StartsWith("that ", StringComparison.Ordinal) && PermanentNoun.Parse(value["that ".Length..]) is not null

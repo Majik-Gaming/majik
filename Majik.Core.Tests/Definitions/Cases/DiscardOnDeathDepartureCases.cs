@@ -6,7 +6,7 @@ namespace Majik.Core.Tests.Definitions.Cases;
 // including a sacrifice. The number, recipient and method of discard cannot change that timing.
 internal sealed partial class DiscardOnDeathDepartureCases : DepartureCase.LineRule
 {
-    [GeneratedRegex(@"^When (.+?) dies, (?:(?:target (?:player|opponent)|each (?:player|opponent)) discards |discard )[^.]+\.$",
+    [GeneratedRegex(@"^When (.+?) dies, (?:(?:(?:target (?:player|opponent)|each (?:player|opponent)) discards |discard )[^.]+|you may draw a card\. If you do, discard a card)\.$",
         RegexOptions.CultureInvariant)]
     private static partial Regex Line();
 

@@ -3,6 +3,8 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.TestSupport;
 using Xunit;
 
@@ -39,8 +41,9 @@ public class PayXLifeAdditionalCostClassTests
         var missing = new List<string>();
         foreach (var card in cls)
         {
-            var ok = NamedSpellDefinitions.TryGet(card.Name, out var build);
-            var def = ok ? build(new SpellBindContext(card, _game.Alice, x => x, null, null)) : null;
+            var def = NamedSpellDefinitions.TryGet(card.Name, out var build)
+                ? build(new SpellBindContext(card, _game.Alice, x => x, null, null))
+                : Defined(repo, card.Name);
             var carries = def is { HasVariableX: true }
                 && def.AdditionalCostsOrEmpty.OfType<PayXLifeAdditionalCost>().Any()
                 && def.XInManaCost == card.ManaCost!.Contains("{X}", StringComparison.Ordinal);
@@ -50,6 +53,11 @@ public class PayXLifeAdditionalCostClassTests
         missing.Except(NotYet).Should().BeEmpty("a card of the class pays X life as a cost, X as mana only with {X}");
         NotYet.Except(missing).Should().BeEmpty("a fixed card leaves the list (shrink-only)");
     }
+
+    private SpellDefinition? Defined(EmbeddedCardRepository repo, string name) =>
+        NamedCardFactory.DeclaredDefinitionOf(name) is { Faces: [_] } printed
+            ? SpellDefinitionResolverFactory.Create(repo)!(DefinitionBuild.Build(printed, _game.Alice), _game.Alice, null)
+            : null;
 
     [Fact]
     public void PayingXLife_NeedsXLife_AndZeroIsAlwaysPayable()

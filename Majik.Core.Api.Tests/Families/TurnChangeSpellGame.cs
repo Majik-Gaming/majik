@@ -55,7 +55,8 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         if (CountedBoostWords.Of(words) is { } counted) return CountedBoostSpellBoard.Arrange(game, casters, foe, counted);
-        var read = Change().Match(words);
+        // CR 107.3a: "-X/-X" shrinks by the X these games announce.
+        var read = Change().Match(words.Replace("-X/-X", $"-{X}/-{X}", StringComparison.Ordinal));
         if (!read.Success) throw new InvalidOperationException($"The turn-change games do not know \"{words}\".");
         var who = read.Groups["who"].Value.Replace(" each", "", StringComparison.Ordinal);
         const string withCounter = " with a +1/+1 counter on it";

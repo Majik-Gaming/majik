@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daring Saboteur	hash	15c994d3e31efc9e	
+Daring Saboteur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Pirate 2/1
+Daring Saboteur	1	family:simple-activation(restrict-combat;{2}{U}: This creature can't be blocked this turn.)	{2}{U}: This creature can't be blocked this turn.
+Daring Saboteur	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may draw a card. If you do^ discard a card.)	Whenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card.
