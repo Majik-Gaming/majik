@@ -41,6 +41,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
+        if (steps.Steps.Count > 3 && steps.Steps.Any(step => step is EffectDef.ReturnFromGraveyard
+            or EffectDef.RestrictCombat)) return false;
         // A search, or the spell into its owner's library, is a step only where its games play it: a card put on top, or
         // one search and then the spell shuffled away (CR 701.24c).
         if (steps.Steps.Any(step => step is EffectDef.SearchForLands { To: not FoundLandsGo.TopAfterShuffle }
@@ -66,10 +68,10 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                     || step is EffectDef.Tap { Who: Affected.Target { Slot: var slot, Distributive: true } }
                     && slot != division.TargetSlot && (uint)slot < (uint)spell.Targets.Count
                     && spell.Targets[slot] is { Min: 2, Max: 2, Rules.NotItsSource: false });
-        // Listed steps may name a target each; a family's step only the one target of the spell.
+        // Each independent step owns its own request (CR 115.3, 601.2c).
         if (HandEntryRows.IsDrawThenCountedEntry(steps)) return spell.Targets.Count == 0;
         if (steps.Steps.All(OrderedSteps.Independent)) return true;
-        return spell.Targets.Count <= 1;
+        return spell.Targets.Count <= 1 || JoinedTargets.Independent(steps, spell.Targets);
     }
 
     private protected override string? SelfIn(SpellDef spell, string words) =>

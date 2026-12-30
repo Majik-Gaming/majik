@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skemfar Elderhall	hash	9f67a58fbba72ea3	
+Skemfar Elderhall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Skemfar Elderhall	1	family:enters-tapped(this)	This land enters tapped.
+Skemfar Elderhall	2	family:tap-for-mana(G)	{T}: Add {G}.
+Skemfar Elderhall	3	family:joined-activation(;{2}{B}{B}{G}%2C {T}%2C Sacrifice this land: Up to one target creature you don't control gets -2/-2 until end of turn. Create two 1/1 green Elf Warrior creature tokens. Activate only as a sorcery.)	{2}{B}{B}{G}, {T}, Sacrifice this land: Up to one target creature you don't control gets -2/-2 until end of turn. Create two 1/1 green Elf Warrior creature tokens. Activate only as a sorcery.

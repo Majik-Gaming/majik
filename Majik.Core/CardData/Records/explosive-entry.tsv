@@ -1,0 +1,4 @@
+card	line	proved by	text
+Explosive Entry	hash	a20156fc6e256829	
+Explosive Entry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Explosive Entry	1	family:ordered-steps-spell(destroy up to one target artifact. Put a +1/+1 counter on up to one target creature)	Destroy up to one target artifact. Put a +1/+1 counter on up to one target creature.

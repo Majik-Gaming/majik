@@ -13,6 +13,9 @@ internal sealed class ExileTargetRow : TriggerInstructionRow
 {
     internal override string Id => "exile-target";
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["exile "];
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.Exile;
 
     internal override bool Matches(EffectDef effect) =>

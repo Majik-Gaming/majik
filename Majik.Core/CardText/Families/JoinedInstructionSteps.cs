@@ -80,10 +80,11 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
 
     internal TriggerInstructionRow? Row(EffectDef step)
     {
-        var legacy = _trigger ? TriggerProduct.InstructionOf(step) : null;
+        var local = JoinedTargets.Local(step);
+        var legacy = _trigger ? TriggerProduct.InstructionOf(local) : null;
         if (legacy is not null) return legacy;
         foreach (var row in JoinedRows)
-            if (row.Records(step) && row.MatchesJoined(step)) return row;
+            if (row.Records(local) && row.MatchesJoined(local)) return row;
         return null;
     }
 
@@ -124,24 +125,30 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
 
     internal bool Fits(EffectDef.Instructions joined, IReadOnlyList<TargetSpec> targets, TriggerOffer offers)
     {
-        if (joined.Steps.Count is < 2 or > 3 || targets.Count > 1 || targets is [{ Max: not 1 }]) return false;
+        if (joined.Steps.Count is < 2 or > 3
+            || targets.Count > 1 && !JoinedTargets.Independent(joined, targets)) return false;
         if (OrderedSteps.HasPermanentRider(joined))
             return OrderedSteps.PermanentLayoutFits(joined, targets, step => Joins(step, targets))
                 && (offers.HasFlag(TriggerOffer.SourcePermanent)
                     || !joined.Steps.Any(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject));
-        var addressed = false;
+        var addressed = 0;
         var saidSource = false;
         foreach (var step in joined.Steps)
         {
             if (Row(step) is not { } row) return false;
-            var needs = row.Needs(step, _host);
+            var local = JoinedTargets.Local(step);
+            var needs = row.Needs(local, _host);
             if (saidSource) needs &= ~TriggerOffer.It;
             if ((needs & ~offers) != 0) return false;
             saidSource = OrderedSteps.Antecedent(step, saidSource ? Referent.Source : Referent.None) == Referent.Source;
-            if (row.TakesJoined(step, [])) continue;
-            if (addressed || targets.Count == 0 || !row.TakesJoined(step, targets)) return false;
-            addressed = true;
+            if (row.TakesJoined(local, [])) continue;
+            if (addressed >= targets.Count || !TakesSlot(row, local, targets[addressed])) return false;
+            addressed++;
         }
-        return addressed == (targets.Count == 1);
+        return addressed == targets.Count;
     }
+
+    internal static bool TakesSlot(TriggerInstructionRow row, EffectDef local, TargetSpec target) =>
+        row.TakesJoined(local, [target.Rules.DistinctFromRequest is null ? target
+            : target with { Rules = target.Rules with { DistinctFromRequest = null, NotItsSource = true } }]);
 }

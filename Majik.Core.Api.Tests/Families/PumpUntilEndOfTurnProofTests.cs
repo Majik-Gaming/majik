@@ -57,12 +57,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     private const string Hound = "Affa Guard Hound";
     private const string Marvel = "Ms. Marvel, Elastic Ally";
     private const string Briarhorn = "Briarhorn";
-    private static readonly string[] Expected =
-    [
-        Hound, "Bogardan Rager", "Bone Pit Brute", "Briarpack Alpha", "Daybreak Charger", "Daybreak Combatants",
-        "Friendly Ghost", "Guardian of Pilgrims", "Jadecraft Artisan", Skirmisher, "Rubblebelt Boar",
-        "Soldier of the Grey Host", "Tenth District Guard", "Vulshok Heartstoker", "Yeva's Forcemage",
-    ];
+    private static readonly string[] Expected = GuardExpectations.ClaimCards("pump.claim.enters");
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
@@ -119,15 +114,16 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             .SelectMany(c => c.Lines.Select(l => (c.Card, Line: l, Reading: Reader.Read(c.Card, l.RecordText))))
             .Where(c => c.Reading is not null).ToArray();
         readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Enters).Select(c => c.Card.Name)
-            .Should().BeEquivalentTo(Expected.Concat(Refused));
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team).Should().Be(26);
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == LimitedSelf).Should().Be(29);
+            .Should().BeEquivalentTo(Expected.Concat(Refused), "{0}",
+                GuardExpectations.Format("pump.claim.enters", "pump.claim.enters | Affa Guard Hound | 1"));
+        foreach (var partition in new[] { Team, LimitedSelf, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant })
+        {
+            GuardExpectations.CheckReadings("pump.read." + partition,
+                readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == partition)
+                    .Select(c => (c.Card.Name, c.Line.Number, c.Line.RecordText)));
+        }
         readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == ActivatedOtherTrample)
             .Select(c => c.Card.Name).Should().Equal(RhonasInAGameTests.Rhonas);
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTeam).Should().Be(41);
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellTrample).Should().Be(22);
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellFirstStrike).Should().Be(17);
-        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellGrant).Should().Be(43);
         foreach (var (card, line, reading) in readings)
         {
             LineText.Prints(Reader.TryRender(reading!)!, line.RecordText, card).Should().BeTrue($"{card.Name}: {line.RecordText}");
@@ -136,24 +132,21 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         var played = Reader.PlayedCards().ToHashSet(StringComparer.Ordinal);
         var claims = Reader.All().Where(line => played.Contains(line.Card)).ToLookup(
             line => PumpUntilEndOfTurnProof.Partition(line.Reading), line => line.Card);
-        claims[Enters].Should().BeEquivalentTo(Expected);
+        GuardExpectations.CheckClaims("pump.claim.enters", Expected, claims[Enters]);
         var generatedTeam = readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team
             && GeneratedCardInventory.Contains(c.Card.Name) && CardImplementation.IsPlayable(c.Card, out _))
             .Select(c => c.Card.Name);
-        claims[Team].Should().BeEquivalentTo(ExpectedTeam.Concat(
-            new[] { "Behind the Scenes", "Cleveland Booker, Empath", "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" })
-            .Union(generatedTeam));
-        claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
-            new[] { "Azimaet Drake", "Basking Rootwalla", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Savage Knuckleblade", "Spitting Drake",
-                "Wild Aesthir", "Wolfsbane, Highland Hero" }));
+        GuardExpectations.CheckClaims("pump.claim.team", ExpectedTeam, claims[Team], generatedTeam);
+        GuardExpectations.CheckClaims("pump.claim.limited-self", ExpectedLimited, claims[LimitedSelf]);
         claims[ActivatedOtherTrample].Should().Equal(RhonasInAGameTests.Rhonas);
         claims[FixedSelfPower].Should().Contain(Hellkite);
         claims[FixedSelfToughness].Should().Contain(Parapet);
         output.WriteLine($"{FixedSelfPower}: {string.Join(", ", claims[FixedSelfPower])}");
         output.WriteLine($"{FixedSelfToughness}: {string.Join(", ", claims[FixedSelfToughness])}");
-        claims[SpellTeam].Should().Contain(ExpectedTeamSpells);
-        claims[SpellTrample].Should().Contain(ExpectedTrampleSpells);
-        claims[SpellFirstStrike].Should().Contain(ExpectedFirstStrikeSpells);
+        GuardExpectations.CheckClaims("pump.claim.spell-team", ExpectedTeamSpells, claims[SpellTeam], rowsOnly: true);
+        GuardExpectations.CheckClaims("pump.claim.spell-trample", ExpectedTrampleSpells, claims[SpellTrample], rowsOnly: true);
+        GuardExpectations.CheckClaims("pump.claim.spell-first-strike", ExpectedFirstStrikeSpells, claims[SpellFirstStrike],
+            rowsOnly: true);
         foreach (var partition in SpellPartitions)
             output.WriteLine($"{partition}: {string.Join(", ", claims[partition])}");
         Reader.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(Reader.PlayedCards());

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maze Skullbomb	hash	1cfa564815daa702	
+Maze Skullbomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Maze Skullbomb	1	family:sacrifice-source-fixed-draw({1};1;untapped;artifact)	{1}, Sacrifice this artifact: Draw a card.
+Maze Skullbomb	2	family:joined-activation(;{2}{G}%2C Sacrifice this artifact: Target creature you control gets +3/+3 and gains trample until end of turn. Draw a card. Activate only as a sorcery.)	{2}{G}, Sacrifice this artifact: Target creature you control gets +3/+3 and gains trample until end of turn. Draw a card. Activate only as a sorcery.

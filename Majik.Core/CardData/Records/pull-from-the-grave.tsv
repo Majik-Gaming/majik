@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pull from the Grave	hash	125c1388e8280b74	
+Pull from the Grave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Pull from the Grave	1	family:ordered-steps-spell(return up to two target creature cards from your graveyard to your hand. You gain 2 life)	Return up to two target creature cards from your graveyard to your hand. You gain 2 life.

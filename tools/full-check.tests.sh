@@ -334,6 +334,7 @@ payment='FullyQualifiedName=Majik.Core.Api.Tests.PaymentPreferenceGuardTests.Eve
 sagas='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.SagaEntryRouteGuardTests.EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved'
 stars='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CharacteristicDefiningPowerToughnessInAGameTests.TheTable_IsEveryImplementedCardWithAStarInItsPrintedSize'
 counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmountsInAGameTests.TheGamesPlayEveryCardTheFamiliesClaim'
+pump='FullyQualifiedName=Majik.Core.Api.Tests.Families.PumpUntilEndOfTurnProofTests.PoolInventoryAndClaims'
 catalog='FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent'
 mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField'
 taps='FullyQualifiedName=Majik.Core.Api.Tests.TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed'
@@ -393,6 +394,20 @@ printf 'constructed.trigger\tCascade\ttrue\n' >>"$guard_table"
 check "a constructed row can fail the constructed comparison" 1 "$(guard_run "$constructed")"
 check "the constructed row selects the comparison" "$tables|$constructed" "$(cat "$work/guard-calls")"
 git checkout -q -- "$guard_table"
+
+printf 'counted.size\tGatebreaker Ram\t[2,2]\n' >>"$guard_table"
+check "a counted row selects the size inventory" "$tables|$counted" "$(guard_run >/dev/null && cat "$work/guard-calls")"
+git checkout -q -- "$guard_table"
+printf 'pump.claim.enters\tAffa Guard Hound\t1\n' >>"$guard_table"
+check "a pump claim selects the pump inventory" "$tables|$pump" "$(guard_run >/dev/null && cat "$work/guard-calls")"
+git checkout -q -- "$guard_table"
+printf 'pump.read.team\t["Fixture",1]\t"text"\n' >>"$guard_table"
+check "a pump reading selects the pump inventory" "$tables|$pump" "$(guard_run >/dev/null && cat "$work/guard-calls")"
+git checkout -q -- "$guard_table"
+mkdir -p Majik.Core/CardText/Families
+echo '// reads' >Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs
+check "a change to the pump reader can fail the pump inventory" 1 "$(guard_run "$pump")"
+rm Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs
 
 # Run the inventory for edits to the reader, its input, and the inventory test.
 for path in Majik.Core/Payments/Payment.cs Majik.Core/Definitions/Amount.cs \
@@ -484,10 +499,11 @@ echo '// reads' >Majik.Bot/pick.cs
 echo '// payment preference' >Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs
 echo 'keyword row' >"$keyword_table"
 printf 'constructed.trigger\tCascade\ttrue\n' >>"$guard_table"
+printf 'pump.claim.enters\tAffa Guard Hound\t1\n' >>"$guard_table"
 guard_run >/dev/null
 all=$(cat "$work/guard-calls")
 check "changes to every guard input select all guards" \
-    "$tables|$payment|$traits|$sagas|$stars|$taps|$keywords|$constructed|$counted|$catalog|$mutants|$offers|$pips" "$all"
+    "$tables|$payment|$traits|$sagas|$stars|$taps|$keywords|$constructed|$counted|$pump|$catalog|$mutants|$offers|$pips" "$all"
 # A guard added to the script and not selected above would be checked by nothing.
 check "and no guard the script names is left out of that" \
     "$(grep -cE '^ +(add_guard |guards\+=\()[A-Za-z]' "$root/tools/full-check.sh")" "$(tr '|' '\n' <<<"$all" | grep -c .)"

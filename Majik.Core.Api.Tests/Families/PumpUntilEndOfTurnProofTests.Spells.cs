@@ -32,23 +32,9 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     private const string SpellGrant = PumpUntilEndOfTurnFamily.SpellGrant;
 
     private static readonly string[] SpellPartitions = [SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant];
-    private static readonly string[] ExpectedTeamSpells =
-    [
-        "Banners Raised", "Bar the Door", "Burn Bright", "Charge", "Coordinated Charge", "Ethereal Guidance",
-        "Glorious Charge", "Inspired Charge", "Path of Anger's Flame", "Righteous Charge", "Solidarity",
-        "Swell of Courage", "Warrior's Honor",
-    ];
-    private static readonly string[] ExpectedTrampleSpells =
-    [
-        "Awaken the Bear", "Bestow Greatness", "Blitzball Shot", "Brute Strength", "Colossal Might", "Crash the Ramparts",
-        "Fanatical Strength", "Larger Than Life", "Massive Might", "Predator's Strike", "Rush of Adrenaline",
-        "Staggering Size", "Tread Upon", "Unnatural Predation",
-    ];
-    private static readonly string[] ExpectedFirstStrikeSpells =
-    [
-        "Ancestors' Aid", "Interjection", "Kindled Fury", "Precise Strike", "Rise to the Challenge", "Seize the Initiative",
-        "Skillful Lunge", "Slaughter Cry", "Sudden Breakthrough", "Sure Strike", "Thunder Strike", "Zealous Strike",
-    ];
+    private static readonly string[] ExpectedTeamSpells = GuardExpectations.ClaimCards("pump.claim.spell-team");
+    private static readonly string[] ExpectedTrampleSpells = GuardExpectations.ClaimCards("pump.claim.spell-trample");
+    private static readonly string[] ExpectedFirstStrikeSpells = GuardExpectations.ClaimCards("pump.claim.spell-first-strike");
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = SpellTeam)]
