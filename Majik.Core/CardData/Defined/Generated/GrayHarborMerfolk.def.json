@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GrayHarborMerfolk", "name": "Gray Harbor Merfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 0,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Unblockable"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [
+            "IsCommander",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

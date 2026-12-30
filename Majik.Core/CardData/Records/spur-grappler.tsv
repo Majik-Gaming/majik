@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spur Grappler	hash	27586d3915565e6e	
+Spur Grappler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Beast 2/1
+Spur Grappler	1	family:conditional-self-static(last;+2/+1;;you control no untapped lands;)	This creature gets +2/+1 as long as you control no untapped lands.

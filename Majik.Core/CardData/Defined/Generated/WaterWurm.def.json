@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WaterWurm", "name": "Water Wurm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "AnyOnTheBattlefield", "matching": {
+        "$type": "And",
+        "operands": ["ControlledByAnOpponent", {"$type": "HasCardSubtype", "subtype": "Island"}]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

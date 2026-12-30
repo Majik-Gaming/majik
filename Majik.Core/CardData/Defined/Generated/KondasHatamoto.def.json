@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "KondasHatamoto", "name": "Konda's Hatamoto",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bushido", "value": 1},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Samurai"},
+            {"$type": "HasCardSupertype", "supertype": "Legendary"}
+          ]
+        }}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Vigilance"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

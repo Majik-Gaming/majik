@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bant Sureblade	hash	e92e31ed4fa4c84b	
+Bant Sureblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/U}{W} Creature — Human Soldier 2/1
+Bant Sureblade	1	family:conditional-self-static(first;+1/+1;first strike;you control another multicolored permanent;)	As long as you control another multicolored permanent, this creature gets +1/+1 and has first strike.

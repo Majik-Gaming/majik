@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RadiantEssence", "name": "Radiant Essence",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "AnyOnTheBattlefield", "matching": {
+        "$type": "And",
+        "operands": ["ControlledByAnOpponent", {"$type": "HasColor", "color": "Black"}]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

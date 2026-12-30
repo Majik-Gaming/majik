@@ -1,0 +1,4 @@
+card	line	proved by	text
+Well of Life	hash	6cdece790b169569	
+Well of Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Well of Life	1	family:triggered(watched-event;At the beginning of your end step^ if you control no untapped lands^ you gain 2 life.)	At the beginning of your end step, if you control no untapped lands, you gain 2 life.

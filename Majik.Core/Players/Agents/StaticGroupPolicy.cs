@@ -17,12 +17,13 @@ internal static class StaticGroupPolicy
         "Double strike", "Trample", "Trample over planeswalkers", "Deathtouch", "Lifelink", "Indestructible", "Infect", "Wither",
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
-    internal static bool ReachesOtherCombatants(ContinuousEffect effect)
+    internal static bool ReachesOtherCombatants(ContinuousEffect effect, CombatantNouns? nouns)
     {
-        if (effect is not StaticAbilityEffect
-            || effect is not IDefinedEffect { Def: { Affects: ZoneSelector { Zone: ZoneType.Battlefield }, Parts: var parts } })
+        if (effect is not StaticAbilityEffect || effect is not IDefinedEffect { Def: var definition }
+            || definition.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
+                && (definition.Affects is not SourceSelector source || !DeclarationReach.CountsPermanents(source.Filter, nouns)))
             return false;
-        foreach (var part in parts)
+        foreach (var part in definition.Parts)
         {
             if (part is LayerPart.PtModify) return true;
             if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: var added } }) continue;
@@ -33,11 +34,11 @@ internal static class StaticGroupPolicy
     }
 
     internal static bool NeedsDepartureForecast(IReadOnlyList<ContinuousEffect> effects, IReadOnlyList<Player> players,
-        Player active, bool futureTurn)
+        Player active, bool futureTurn, CombatantNouns nouns)
     {
         foreach (var effect in effects)
-            if (effect is IDefinedEffect { Anchor: { } source, Def: var definition } && ReachesOtherCombatants(effect)
-                && (CanParticipate(source, active, futureTurn) || DeclarationReach.CountsPermanents(definition)))
+            if (effect is IDefinedEffect { Anchor: { } source, Def: var definition } && ReachesOtherCombatants(effect, nouns)
+                && (CanParticipate(source, active, futureTurn) || DeclarationReach.CountsPermanents(definition, nouns)))
                 return HasEarlyDamage(players, active, futureTurn);
         return false;
     }
