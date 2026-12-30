@@ -75,7 +75,8 @@ public sealed class NamedExileSearchInAGameTests
         (await game.ActivateAsync(game.Alice, brain.Abilities.OfType<ActivatedAbility>().Single(), game.Bob)).Should().BeTrue();
         await game.ResolveAsync();
 
-        game.Script(game.Alice).LibraryPicksSeen.Should().HaveCount(4);
+        game.Script(game.Alice).LibraryPicksSeen.Select(pick => pick.KindLabel).Should()
+            .Equal(Enumerable.Range(1, 4).Select(pick => $"Lightning Bolt to exile ({pick} of up to 4)"));
         game.Bob.Zones.Exile.GetCards().Should().BeEquivalentTo([grave, hand, library]);
         redirected.Zone.Should().Be(ZoneType.Graveyard);
         fifth.Zone.Should().NotBe(ZoneType.Exile);

@@ -57,10 +57,11 @@ public abstract partial record TriggerDef
 
         internal override string Words => CardText.Families.ObjectLeavesWords.Of(this) ?? "an object leaves the battlefield";
 
+        // The batch return games prove the rider across separate returns in a turn (CR 603.2, 603.2c).
+        internal override bool SupportsOnceEachTurn => OneOrMore && To == DepartureEvent.ReturnsToHand;
+
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            !OneOrMore ? new DepartureWatch(this)
-            : To == DepartureEvent.ReturnsToHand ? new BatchedTriggerCondition(new DepartureWatch(this))
-            : new OneOrMoreDepartureWatch(this);
+            OneOrMore ? new OneOrMoreDepartureWatch(this) : new DepartureWatch(this);
 
         // The order is the cheap tests first: the zone, whose it was, "another", and only then the layered reads of the filter.
         internal bool Matches(CardMovedEvent move, ITriggeredAbility ability)

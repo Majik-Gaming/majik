@@ -71,7 +71,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == DeathTokenBatchInAGameTests.SpiritWords
-            && head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell")
+            && (head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell"
+                || WatchedDepartureEventGame.WatchesReturnsToHand(head)))
             TriggerEventGame.Creature(game, you, ZoneType.Graveyard);
         if (words != DeathTokenBatchInAGameTests.SquidWords) return;
         using var scope = game.Game.EnterScope();
@@ -81,7 +82,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (at is not WatchedDepartureEventGame || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
+        if (at is not WatchedDepartureEventGame || WatchedDepartureEventGame.WatchesReturnsToHand(head)
+            || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
             return Watch(game, you, source, words);
 
         var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();

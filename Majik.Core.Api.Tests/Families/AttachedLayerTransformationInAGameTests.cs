@@ -62,6 +62,7 @@ public sealed class AttachedLayerTransformationInAGameTests
         Assert.True(host.HasEffectiveSupertype(CardSupertype.Legendary));
         Assert.False(host.HasEffectiveKeyword("Flying"));
         Assert.Empty(host.Abilities);
+        Assert.Equal(0, game.Services.Effects.TypePasses);
     }
 
     [Theory]
@@ -225,6 +226,7 @@ public sealed class AttachedLayerTransformationInAGameTests
         var values = effects.Compute(creature);
         Assert.Equal(CardType.Creature, Assert.Single(values.Types));
         Assert.Equal(CardSubtype.Elk, Assert.Single(values.Subtypes));
+        Assert.Equal(ManaColor.Green, Assert.Single(values.Colors));
         Assert.Equal(ManaColor.Green, Assert.Single(effects.EffectiveColors(creature)));
         Assert.Equal((power, toughness), (creature.GetEffectivePower(), creature.GetEffectiveToughness()));
     }

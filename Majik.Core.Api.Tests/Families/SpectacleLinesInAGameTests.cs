@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Game.Offering;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
@@ -16,6 +18,38 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class SpectacleLinesInAGameTests
 {
+    /// <summary>Whoever may cast another player's card may pay its other price
+    /// (601.3, 118.9a): the keyword speaks to the caster, not to the owner.</summary>
+    [Theory]
+    [InlineData("Skewer the Critics", "R", typeof(SpectacleAlternativeCost))]
+    [InlineData("Mulldrifter", "2U", typeof(EvokeAlternativeCost))]
+    [InlineData("Endurance", "", typeof(EvokeAlternativeCost))]
+    public async Task AnotherPlayersCardMayBeCastForItsKeywordPrice(string name, string mana, Type price)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ["Forest", "Forest", "Forest"]), carol: new(), dave: new());
+        game.SetTurn(game.Alice);
+        var card = game.Place(game.Bob, name, ZoneType.Exile);
+        var pitch = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+        using (game.Game.EnterScope()) ExilePlayPermission.Grant(card, game.Alice, PermittedCastPrice.ItsManaCost);
+        if (mana.Length > 0) game.AddMana(game.Alice, mana);
+        // The owner is an opponent of the caster, and the caster is not one.
+        game.Alice.LoseLife(1);
+        if (price == typeof(SpectacleAlternativeCost)) Assert.Empty(Offers());
+        game.Bob.LoseLife(1);
+        game.Script(game.Alice).OtherTargets = _ => [game.Players[2]];
+
+        Assert.True(await game.ActAsync(game.Alice, Assert.Single(Offers())));
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Graveyard, game.Bob), (card.Zone, card.Owner));
+        Assert.Contains(card, game.Bob.Zones.Graveyard.GetCards());
+        Assert.Equal(name == "Endurance" ? ZoneType.Exile : ZoneType.Hand, pitch.Zone);
+
+        PriorityAction.CastSpell[] Offers() =>
+            [.. OfferedPriorityActions.For(game.Context()).OfType<PriorityAction.CastSpell>()
+                .Where(cast => ReferenceEquals(cast.Card, card) && cast.AlternativeCost?.GetType() == price)];
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
