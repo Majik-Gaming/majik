@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SomberwaldSage", "name": "Somberwald Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 0, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef",
+      "outputs": ["{W}{W}{W}", "{U}{U}{U}", "{B}{B}{B}", "{R}{R}{R}", "{G}{G}{G}"],
+      "spendOnly": {"spells": {"$type": "Type", "value": "Creature"}, "words": "cast creature spells"}
+    }]
+  }]}
+}

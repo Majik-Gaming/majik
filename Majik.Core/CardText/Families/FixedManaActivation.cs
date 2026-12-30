@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
@@ -87,12 +88,14 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
     {
         var resource = PrintResource(MaterialCost);
         var counted = CountedManaOutput.Read(Output);
-        if (Price is null && Sacrifice is null && MaterialCost is null
+        // {T} alone is a line of this shape only for limited or counted mana; a plain one is tap-for-mana's.
+        var alone = Price is null && Sacrifice is null && MaterialCost is null;
+        if (alone && (!Tap || Once || Limit is null && counted is null || Output == FixedManaOutputRow.AnyColor && NamesACreatureType(Limit))
             || MaterialCost is not null && (Price is not null || Sacrifice is not null || Once)
             || resource is not null && !Tap
             || Limit is not null && MaterialCost is not null && resource is null
-            // A counted line pays a mana price and {T}, and nothing is carried with its mana.
-            || counted is not null && (Price is null || !Tap || Sacrifice is not null || Once || Limit is not null)
+            // A counted line pays {T}, with a mana price or without, and nothing is carried with its mana.
+            || counted is not null && (!Tap || MaterialCost is not null || Sacrifice is not null || Once || Limit is not null)
             || (FixedManaOutputRow.Print(Output) ?? counted?.Print()) is not { } printed) return null;
         var costs = new List<string>(3);
         if (Price is not null) costs.Add(Price);
@@ -104,6 +107,10 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         return string.Join(", ", costs) + Add + printed + "." + (Once ? OnceWords : "")
             + (Limit is null ? "" : SpendLimitPhrase.Sentence(Limit));
     }
+
+    // "Spend this mana only to cast a Goblin creature spell." of any color is tap-for-mana's shape.
+    private static bool NamesACreatureType(string? limit) => limit is not null && limit.StartsWith("cast ", StringComparison.Ordinal)
+        && PrintedSpendRestriction.ReadFixedCreatureSpell(limit["cast ".Length..]) is not null;
 
     internal TapManaDef Define()
     {

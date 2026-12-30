@@ -1,0 +1,4 @@
+card	line	proved by	text
+Purple Dragon Punks	hash	92d6929ffbf88fa6	
+Purple Dragon Punks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Rogue 2/2
+Purple Dragon Punks	1	family:tap-for-mana(R;cast an artifact spell or to activate an ability)	{T}: Add {R}. Spend this mana only to cast an artifact spell or to activate an ability.

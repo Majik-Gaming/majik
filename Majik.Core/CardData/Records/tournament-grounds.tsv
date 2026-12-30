@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tournament Grounds	hash	00bdb040453c8f5a	
+Tournament Grounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Tournament Grounds	1	family:tap-for-mana(C)	{T}: Add {C}.
+Tournament Grounds	2	family:tap-for-mana(R or W or B;cast a Knight or Equipment spell)	{T}: Add {R}, {W}, or {B}. Spend this mana only to cast a Knight or Equipment spell.

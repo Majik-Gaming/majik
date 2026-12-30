@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hydro-Channeler	hash	381c89a1ed460fe4	
+Hydro-Channeler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 1/3
+Hydro-Channeler	1	family:tap-for-mana(U;cast an instant or sorcery spell)	{T}: Add {U}. Spend this mana only to cast an instant or sorcery spell.
+Hydro-Channeler	2	family:pay-and-tap-for-mana({1};any color;tap;;cast an instant or sorcery spell)	{1}, {T}: Add one mana of any color. Spend this mana only to cast an instant or sorcery spell.

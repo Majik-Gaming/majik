@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cormela, Glamour Thief	hash	11e6af5e7fe7875e	
+Cormela, Glamour Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B}{R} Legendary Creature — Vampire Rogue 2/4
+Cormela, Glamour Thief	1	family:combat-keyword(haste)	Haste
+Cormela, Glamour Thief	2	family:pay-and-tap-for-mana({1};UBR;tap;;cast instant and/or sorcery spells)	{1}, {T}: Add {U}{B}{R}. Spend this mana only to cast instant and/or sorcery spells.
+Cormela, Glamour Thief	3	family:triggered(watched-event;When ~ dies^ return up to one target instant or sorcery card from your graveyard to your hand.)	When Cormela dies, return up to one target instant or sorcery card from your graveyard to your hand.

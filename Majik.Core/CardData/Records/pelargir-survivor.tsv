@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pelargir Survivor	hash	af2eccf187423b88	
+Pelargir Survivor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Peasant 1/3
+Pelargir Survivor	1	family:tap-for-mana(any color;cast an instant or sorcery spell)	{T}: Add one mana of any color. Spend this mana only to cast an instant or sorcery spell.
+Pelargir Survivor	2	family:simple-activation(players-mill;{5}{U}%2C {T}: Target player mills three cards.)	{5}{U}, {T}: Target player mills three cards.

@@ -47,18 +47,23 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
     ];
 
-    private static string Shown(ManaAbility ability) => ability.ExtraCost switch
+    private static string Shown(ManaAbility ability)
     {
-        { Mana: { } price } => price.ToBraceString() + ":" + (ability.CostSacrificesOnlyItsSource ? "sacrificing: " : "")
-            + ability.ManaGenerated.ToBraceString(),
-        _ when ability.PostCostOutput is RecentEntrantPowerTapOutput recent => Recent(recent.Type, recent.Amount),
-        _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {ability.ManaGenerated.ToBraceString()}",
-        { Component: { } cost } => $"{cost.Description}: {ability.ManaGenerated.ToBraceString()}",
-        { Life: > 0 and var life } => $"pay {life} life: {ability.ManaGenerated.ToBraceString()}",
-        { Energy: > 0 and var energy } => $"pay {energy} energy: {ability.ManaGenerated.ToBraceString()}",
-        { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
-        _ => ability.ManaGenerated.ToBraceString(),
-    };
+        // A counted output is read when the mana is made (CR 605.3a), so what a preview happens to count is not compared.
+        var made = ability.HasCountedTapOutput ? "{0}" : ability.ManaGenerated.ToBraceString();
+        return ability.ExtraCost switch
+        {
+            { Mana: { } price } => price.ToBraceString() + ":" + (ability.CostSacrificesOnlyItsSource ? "sacrificing: " : "")
+                + made,
+            _ when ability.PostCostOutput is RecentEntrantPowerTapOutput recent => Recent(recent.Type, recent.Amount),
+            _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {made}",
+            { Component: { } cost } => $"{cost.Description}: {made}",
+            { DamageToController: > 0 and var damage } => $"{made}, deals {damage} damage",
+            { Life: > 0 and var life } => $"pay {life} life: {made}",
+            { Energy: > 0 and var energy } => $"pay {energy} energy: {made}",
+            _ => made,
+        };
+    }
 
     // CR 605.1a: one mana ability for each output; a land's own basic types add theirs (CR 305.6, listed by the sweep).
     private static readonly CopyReading ManaAbilities = new("its mana abilities",

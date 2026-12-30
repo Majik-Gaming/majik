@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
@@ -30,6 +31,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("tap-for-mana-and-damage")]
 public sealed class PainManaLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new PainManaLinesInAGameTests().EveryPainManaLine_AddsOneOfItsChoices_AndDealsItsControllerItsDamage(name));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };

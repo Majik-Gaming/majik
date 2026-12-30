@@ -10,12 +10,12 @@ internal sealed class GainEnergyInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "gain-energy";
 
-    internal override IReadOnlyList<string> Words => ["you get {E}", "you get {E}{E}"];
+    internal override IReadOnlyList<string> Words => ["you get {E}", "you get {E}{E}", "you get {E}{E}{E}"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var before = you.EnergyCounters;
-        var each = words.Length > "you get {E}".Length ? 2 : 1;
+        var each = words.Split("{E}").Length - 1;
         return times => Assert.Equal(before + times * each, you.EnergyCounters);
     }
 }

@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "BaseCamp", "name": "Base Camp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Either",
+                "left": {"$type": "Subtype", "value": "Cleric"},
+                "right": {"$type": "Subtype", "value": "Rogue"},
+                "usesAnd": false
+              },
+              "right": {"$type": "Subtype", "value": "Warrior"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Subtype", "value": "Wizard"},
+            "usesAnd": false
+          },
+          "abilitiesOf": {"$type": "Either",
+            "left": {"$type": "Either",
+              "left": {"$type": "Either",
+                "left": {"$type": "Subtype", "value": "Cleric"},
+                "right": {"$type": "Subtype", "value": "Rogue"},
+                "usesAnd": false
+              },
+              "right": {"$type": "Subtype", "value": "Warrior"},
+              "usesAnd": false
+            },
+            "right": {"$type": "Subtype", "value": "Wizard"},
+            "usesAnd": false
+          },
+          "words": "cast a Cleric, Rogue, Warrior, or Wizard spell or to activate an ability of a Cleric, Rogue, Warrior, or Wizard"
+        }
+      }
+    ]
+  }]}
+}

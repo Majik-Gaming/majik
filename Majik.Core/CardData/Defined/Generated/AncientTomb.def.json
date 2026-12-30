@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AncientTomb", "name": "Ancient Tomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"], "damageToController": 2}]
+  }]}
+}

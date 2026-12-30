@@ -74,8 +74,7 @@ public sealed class TapForManaWriterTests
     [Theory]
     [InlineData("{1}, {T}: Add one mana of any color.")]
     [InlineData("{T}: Add {G} or {W}. This land deals 1 damage to you.")]
-    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast noncreature spells.")]
-    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast creature spells with no abilities.")]
+    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast creature spells.")]
     [InlineData("{T}: Add {G}. Activate only if you control a Forest.")]
     [InlineData("{T}: Add one mana of any type.")]
     [InlineData("{T}: Add one mana of any one color.")]
@@ -84,7 +83,7 @@ public sealed class TapForManaWriterTests
     [InlineData("{T}: Add ten mana of any one color.")]
     [InlineData("{T}: Add two mana of any color.")]
     [InlineData("{T}: Add three mana in any combination of colors.")]
-    [InlineData("{T}: Add two mana of any one color. Spend this mana only to cast spells from your graveyard.")]
+    [InlineData("{T}: Add two mana of any one color. Spend this mana only to cast creature spells.")]
     [InlineData("{T}: Add three mana of any one color. Activate only if you control three or more lands with the same name.")]
     [InlineData("{T}: Add three mana of any one color. Sacrifice this artifact.")]
     [InlineData("{1}, {T}: Add three mana of any one color.")]
@@ -134,9 +133,11 @@ public sealed class TapForManaWriterTests
 
     [Theory]
     [InlineData("an Dragon creature spell.")]
+    [InlineData("a Dragon spell.")]
     [InlineData("a Forest creature spell.")]
     [InlineData("a Dragon or a Goblin creature spell.")]
     [InlineData("a creature spell of the chosen type.")]
+    [InlineData("a Dragon creature spell, and that spell can't be countered.")]
     [InlineData("a Dragon creature spell. Activate only once each turn.")]
     public void OtherSpendingScopesHaveNoReading(string ending) => Family.Read((CardEntity?)null,
         "{T}: Add one mana of any color. Spend this mana only to cast " + ending).Should().BeNull();

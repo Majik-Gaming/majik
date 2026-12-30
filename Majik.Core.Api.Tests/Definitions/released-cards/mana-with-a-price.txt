@@ -1,0 +1,51 @@
+# Lands and creatures whose mana costs life or energy, is limited to certain spells or counts your permanents now work, and so do cards that give you energy.
+Abundant Countryside
+Ally Encampment
+Ancient Tomb
+Bag End Banquet
+Base Camp
+Beastcaller Savant
+Cabal Pit
+Cargo Ship
+Centaur Garden
+Circle of Dreams Druid
+Cloudpost
+Cormela, Glamour Thief
+Decoction Module
+Five Hundred Year Diary
+Fogwell's Gym
+Fíli and Kíli, Joyous
+Gaea's Cradle
+Grand Coliseum
+Guidelight Optimizer
+Humble Naturalist
+Hydro-Channeler
+Intrepid Stablemaster
+Isolinear Processor
+Ixalli's Lorekeeper
+Jasmine Dragon Tea Shop
+La Forge, Perceptive Engineer
+Myr Reservoir
+Nomad Stadium
+Oaken Siren
+Oakhollow Village
+Obsidian Obelisk
+Pelargir Survivor
+Phyrexian Lens
+Priest of Titania
+Purple Dragon Punks
+Rockface Village
+Rofellos, Llanowar Emissary
+Rogue Refiner
+Sage of Shaila's Claim
+Sage of the Unknowable
+Serra's Sanctum
+Sliver Hive
+Somberwald Sage
+Tarnished Citadel
+Tolarian Academy
+Tournament Grounds
+Turtle Lair
+Vedalken Engineer
+Vodalian Arcanist
+White Lotus Hideout

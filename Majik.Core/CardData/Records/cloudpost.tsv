@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudpost	hash	0c088d18d9527fe8	
+Cloudpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Locus
+Cloudpost	1	family:enters-tapped(this)	This land enters tapped.
+Cloudpost	2	family:tap-for-mana({C} for each Locus on the battlefield)	{T}: Add {C} for each Locus on the battlefield.

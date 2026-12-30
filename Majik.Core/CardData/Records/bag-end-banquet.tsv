@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bag End Banquet	hash	2ed2bfafec4a393f	
+Bag End Banquet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Bag End Banquet	1	family:food(you;3;this enters)	When this artifact enters, create three Food tokens.
+Bag End Banquet	2	family:tap-for-mana({C} for each Food you control)	{T}: Add {C} for each Food you control.

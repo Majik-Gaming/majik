@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage of the Unknowable	hash	80fec7437361b85a	
+Sage of the Unknowable	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 0/4
+Sage of the Unknowable	1	family:tap-for-mana(C;cast a colorless spell or to activate an ability)	{T}: Add {C}. Spend this mana only to cast a colorless spell or to activate an ability.

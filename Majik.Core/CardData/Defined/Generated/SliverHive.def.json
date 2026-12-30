@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SliverHive", "name": "Sliver Hive",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {"spells": {"$type": "Subtype", "value": "Sliver"}, "words": "cast a Sliver spell"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Sliver"], "keywords": []
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}}
+        }
+      }
+    ]
+  }]}
+}

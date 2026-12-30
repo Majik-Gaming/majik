@@ -9,9 +9,10 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// Fixed mana activations with a mana price (CR 605.1a, 602.1). A separate tap, a self-sacrifice
-/// and a once-each-turn limit are carried by the same mana frame. The older {1}, {T} citations
-/// and restricted Dragon mana keep their printed forms.
+/// Fixed mana activations with a price in mana, life or energy, and "{T}: Add" lines whose mana is limited in what it
+/// pays for (CR 106.6) or counted from the battlefield (CR 605.1a, 602.1). A separate tap, a self-sacrifice and a
+/// once-each-turn limit are carried by the same mana frame. The older {1}, {T} citations and restricted Dragon mana keep
+/// their printed forms.
 /// </summary>
 public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-mana", "CR 605", "CR 106.1"), IAbilitySourceWriter
 {
@@ -38,12 +39,14 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         var paysResource = text.StartsWith("{T}, Pay ", StringComparison.Ordinal);
-        if (!text.StartsWith('{') || text.StartsWith("{T}", StringComparison.Ordinal) && !paysResource) return null;
+        var tapsOnly = text.StartsWith("{T}" + FixedManaActivation.Add, StringComparison.Ordinal);
+        if (!text.StartsWith('{') || text.StartsWith("{T}", StringComparison.Ordinal) && !paysResource && !tapsOnly) return null;
         if (PairsShape.Match(text) is { Success: true } pairs && SubtypeOf(pairs.Groups["type"].Value) is { } subtype)
             return new LineReading(Name, "1;" + AnyTwo + subtype);
         if (FixedManaActivation.Read(text, card) is not { } read) return null;
         if (paysResource != read.MaterialCost is CostDef.Life or CostDef.Energy) return null;
-        var price = read.Price ?? (paysResource ? text["{T}, ".Length..text.IndexOf(FixedManaActivation.Add, StringComparison.Ordinal)] : null);
+        var price = read.Price ?? (paysResource ? text["{T}, ".Length..text.IndexOf(FixedManaActivation.Add, StringComparison.Ordinal)]
+            : tapsOnly ? "" : null);
         if (price is null) return null;
         if (read is { Price: "{1}", Tap: true, Sacrifice: null, Once: false, Limit: null } && LegacyMana.IsMatch(read.Output))
             return new LineReading(Name, "1;" + read.Output);
@@ -61,8 +64,8 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
             return new FixedManaActivation(output, "{1}", true, null, false);
         if (parts is not ([_, _, "" or "tap", "" or "once"] or [_, _, "" or "tap", "" or "once", _])) return null;
         var resource = FixedManaActivation.ReadResource(parts[0]);
-        if (resource is null && !FixedManaActivation.IsPrice(parts[0])) return null;
-        return new FixedManaActivation(parts[1], resource is null ? parts[0] : null, parts[2] == "tap", reading.Self,
+        if (resource is null && parts[0].Length > 0 && !FixedManaActivation.IsPrice(parts[0])) return null;
+        return new FixedManaActivation(parts[1], resource is null && parts[0].Length > 0 ? parts[0] : null, parts[2] == "tap", reading.Self,
             parts[3] == "once", resource, parts.Length == 5 ? parts[4].Replace("%2C", ",", StringComparison.Ordinal) : null);
     }
 
@@ -94,13 +97,18 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not TapManaDef { DamageToController: 0, HoldsSource: false } tap
-            || tap.Price is null && tap.MaterialCost is not (CostDef.Life or CostDef.Energy)) return null;
+            || tap.Price is null && tap.MaterialCost is not (null or CostDef.Life or CostDef.Energy)) return null;
+        // A free line is this family's only when it limits or counts its mana: the others have their own.
+        if (tap.Price is null && tap.MaterialCost is null
+            && (tap.SacrificeSelf || tap.SpendOnly is null && tap.Counted is null)) return null;
         if (tap.Counted is { } counted)
-            return tap.Price is { } paid && CountedManaOutput.Of(counted) is { } output
-                && tap == new FixedManaActivation(output.Print(), paid.Cost, true, null, false).Define()
-                ? output.Write(cardName, argument => $"WithAbility(new TapManaDef(default, "
-                    + $"new CostDef.Mana({DefinitionLiterals.Literal(paid.Cost)}), {argument}))")
+        {
+            var paid = tap.Price is null ? "" : $"new CostDef.Mana({DefinitionLiterals.Literal(tap.Price.Cost)}), ";
+            return CountedManaOutput.Of(counted) is { } output
+                && tap == new FixedManaActivation(output.Print(), tap.Price?.Cost, true, null, false).Define()
+                ? output.Write(cardName, argument => $"WithAbility(new TapManaDef(default, {paid}{argument}))")
                 : null;
+        }
         if (tap.Price is { } price && tap.SpendOnly is { AbilitiesOf: CostSpellFilter.Subtype(var subtype), Words: null })
         {
             var written = $"new CostSpellFilter.Subtype(CardSubtype.{subtype})";

@@ -25,7 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
-        HeldSubject, PrintedFilterName, ExileDurationSource,
+        HeldSubject, PrintedFilterName, ExileDurationSource, PrintedSpendWords,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -39,6 +39,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(TapManaDef), nameof(TapManaDef.Outputs), Rule.ManaSequence),
         Constructor(typeof(EffectDef.AddFixedMana), nameof(EffectDef.AddFixedMana.Mana), Rule.ManaOutput),
         Constructor(typeof(TappedForManaDef), nameof(TappedForManaDef.Adds), Rule.ManaOutput),
+        Constructor(typeof(SpendOnlyDef), nameof(SpendOnlyDef.Words), Rule.PrintedSpendWords),
         Constructor(typeof(CostDef.Sacrifice), "noun", Rule.SacrificeNoun),
         Constructor(typeof(CostDef.TapPermanents), "noun", Rule.TapNoun),
         Constructor(typeof(CostDef.ReturnPermanents), "noun", Rule.ReturnNoun),
@@ -177,6 +178,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.ManaOutput => IsProducedMana(value),
             Rule.PrintedTokenName => IsPrintedTokenName(CardAt(literal), value),
             Rule.VoteWord => IsPrintedVoteWord(CardAt(literal), value),
+            // CR 106.6: the words the card prints after "Spend this mana only to", which the mana is shown with.
+            Rule.PrintedSpendWords => CardAt(literal) is { } card
+                && PrintedLines.Of(card).Any(line => line.Text.Contains($"Spend this mana only to {value}.", StringComparison.Ordinal)),
             _ => false,
         };
     }
