@@ -245,18 +245,20 @@ public sealed class SpellCastValueTriggersInAGameTests
 
     // CR 105.2, 603.5: any red spell of any player, of several colors too; the life is offered and may be refused.
     [Theory]
-    [InlineData("Lightning Helix", "RW", true, 21)]
-    [InlineData("Lightning Helix", "RW", false, 20)]
-    [InlineData("Shock", "R", true, 21)]
-    public async Task Firewalker_OffersOneLifeForARedSpell(string spell, string mana, bool gains, int life)
+    [InlineData("Bob", "Lightning Helix", "RW", true, 21)]
+    [InlineData("Bob", "Lightning Helix", "RW", false, 20)]
+    [InlineData("Bob", "Shock", "R", true, 21)]
+    [InlineData("Alice", "Shock", "R", true, 21)]
+    public async Task Firewalker_OffersOneLifeForARedSpell(string caster, string spell, string mana, bool gains, int life)
     {
         using var game = new TestGame(carol: new());
         game.Place(game.Alice, Firewalker);
-        var card = InHand(game, game.Bob, spell, mana);
+        var player = caster == "Alice" ? game.Alice : game.Bob;
+        var card = InHand(game, player, spell, mana);
         game.Script(game.Alice).QueueYesNo(gains);
-        game.SetTurn(game.Bob);
+        game.SetTurn(player);
 
-        (await game.CastAsync(game.Bob, card, game.Carol)).Should().BeTrue();
+        (await game.CastAsync(player, card, game.Carol)).Should().BeTrue();
         await game.ResolveAsync();
 
         game.Alice.LifeTotal.Should().Be(life);
@@ -278,6 +280,7 @@ public sealed class SpellCastValueTriggersInAGameTests
     // CR 109.5, 111.10, 202.3: your creature spell of mana value 3 or less makes a Clue; nothing else does.
     [Theory]
     [InlineData("Alice", "Grizzly Bears", "1G", 1)]
+    [InlineData("Alice", "Centaur Courser", "2G", 1)]
     [InlineData("Alice", "Hill Giant", "3R", 0)]
     [InlineData("Alice", "Llanowar Elves", "G", 1)]
     [InlineData("Bob", "Grizzly Bears", "1G", 0)]
