@@ -107,6 +107,35 @@ public sealed class GraveyardCreatureKeywordGrantInAGameTests
         Assert.Empty(CardPlayability.RefusedIn([Anger], EmbeddedCardRepository.Shared, seats));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task LosingFlyingAfterBlockersLeavesTheAttackerUnblocked(int seats)
+    {
+        var seat = new TestSeat(Deck: ["Plains", "Plains"]);
+        using var game = new TestGame(seat, seat, carol: seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        var attacker = (Permanent)game.Place(game.Alice, Bears);
+        var blocker = (Permanent)game.Place(game.Bob, Bears);
+        var island = game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Wonder", ZoneType.Graveyard);
+        attacker.ClearSummoningSickness();
+        Assert.False(ColorEvasionProof.CheckOffer(game, game.Bob, attacker, blocker));
+        game.Script(game.Alice).QueuePriorityAt(Majik.Core.StateMachine.StepStateType.DeclareBlockers, _ =>
+        {
+            Assert.True(attacker.HasEffectiveKeyword("Flying"));
+            game.Leave(island, ZoneType.Exile);
+            Assert.False(attacker.HasEffectiveKeyword("Flying"));
+            return PriorityAction.Pass;
+        });
+
+        // CR 509.1h: the legality of an earlier declaration is settled.
+        var combat = await KeywordLines.Fight(game, game.Alice, [attacker]);
+        Assert.True(combat.Attacked(attacker));
+        Assert.False(attacker.HasEffectiveKeyword("Flying"));
+        Assert.False(combat.Blocked(blocker, attacker));
+        Assert.Equal(2, combat.DealtBy(attacker, game.Bob));
+    }
+
     [Fact]
     public async Task TheOwnerUsesEffectiveLandTypesAndControlAtTheTimeOfEachRead()
     {

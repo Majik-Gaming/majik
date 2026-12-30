@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;

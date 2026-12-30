@@ -146,8 +146,9 @@ internal static class GrantedKeywordDoes
                 if (holder.IsTapped || CombatAbilities.HasMenace(holder))
                 {
                     // Fight uses the same deathtouch rule without declaring an attacker or a lone blocker (CR 701.14a).
-                    game.SetTurn(controller);
-                    await ScenarioKit.Cast(game, controller, "Prey Upon", "G", holder, wall);
+                    using (game.Game.EnterScope())
+                        await Fx.FightTogetherAsync([new(new(holder), new(wall))],
+                            ResolutionContext.For(controller, null, game.Context(controller), null));
                     await game.ResolveAsync();
                 }
                 else
