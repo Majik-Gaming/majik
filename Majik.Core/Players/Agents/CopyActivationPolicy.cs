@@ -24,7 +24,7 @@ public static class CopyActivationPolicy
 {
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.BecomeCopy }, Source: Permanent };
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.BecomeCopy { Lasting: false } }, Source: Permanent };
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)

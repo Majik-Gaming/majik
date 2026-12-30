@@ -119,7 +119,7 @@ internal static class SimpleInstructionRows
         // CR 707.2, 514.2, 608.2b: the source takes the copiable values of the chosen permanent until end of turn.
         new(BecomeCopy, BecomeCopyPhrase.Verb, static frame => frame is
         {
-            Targets.Count: 1, Effect: EffectDef.BecomeCopy { Of: CopiedObject.Target { Slot: 0 } },
+            Targets.Count: 1, Effect: EffectDef.BecomeCopy { Of: CopiedObject.Target { Slot: 0 }, Lasting: false },
         }),
     ];
 
