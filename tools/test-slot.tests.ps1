@@ -1587,6 +1587,14 @@ exit $LASTEXITCODE
         $out = & $gitBash $bashWrapper -- $echoStub.Replace('\', '/') test Majik.Core.Tests.csproj 2>&1
         Assert ($LASTEXITCODE -eq 2) "and without it test-slot.sh refuses the whole suite: exit $LASTEXITCODE, $out"
 
+        # The real merge self-test, once: --guards on a Windows PC runs it, and it
+        # reads paths and line ends. The sweeps below use a stand-in for it.
+        Push-Location (Join-Path $PSScriptRoot '..')
+        try {
+            $out = & python -E scripts\merge-rows.py --self-test 2>&1
+            Assert ($LASTEXITCODE -eq 0) "the merge self-test passes on Windows: exit $LASTEXITCODE, $out"
+        } finally { Pop-Location }
+
         # Copy the real wrappers into a fixture checkout with a stand-in self-test.
         # The wrappers in an engine checkout always run its real merge-rows.py.
         $guardRoot = Join-Path $work 'guards'
@@ -1595,14 +1603,14 @@ exit $LASTEXITCODE
         [void](New-Item -ItemType Directory $guardRoot, $guardTools, $guardScripts)
         Copy-Item -LiteralPath $wrapper, $bashWrapper -Destination $guardTools
         $guardWrapper = (Join-Path $guardTools 'test-slot.sh').Replace('\', '/')
-        $guardProjects = @(Get-ChildItem (Join-Path $PSScriptRoot '..\*\*.csproj') |
-            Where-Object { $_.Directory.Name.Split('.') -contains 'Tests' })
-        foreach ($group in $guardProjects | Group-Object DirectoryName) {
-            $dir = Join-Path $guardRoot $group.Group[0].Directory.Name
-            [void](New-Item -ItemType Directory $dir)
-            Copy-Item -LiteralPath $group.Group.FullName -Destination $dir
+        # Every project, so that the wrapper's own choice of test projects is tested.
+        $projects = 0
+        foreach ($file in Get-ChildItem (Join-Path $PSScriptRoot '..\*\*.csproj')) {
+            $dir = Join-Path $guardRoot $file.Directory.Name
+            [void](New-Item -ItemType Directory -Force $dir)
+            Copy-Item -LiteralPath $file.FullName -Destination $dir
+            if ($file.Directory.Name.Split('.') -contains 'Tests') { $projects++ }
         }
-        $projects = $guardProjects.Count
         Set-Content (Join-Path $guardScripts 'merge-rows.py') @'
 from pathlib import Path
 import sys

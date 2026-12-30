@@ -1019,8 +1019,9 @@ jobs:
               report=()
               if [[ $leg == guards-other ]]; then report+=(-p:BannedApiReport=true); fi
               env -u GITHUB_TOKEN dotnet build "$project" --configuration Debug -p:Optimize=true "${report[@]}" --nologo -v quiet || exit 1
+              banned=0  # the guards run too, so that one run names every failure
               if [[ $leg == guards-other ]]; then
-                env -u GITHUB_TOKEN python3 scripts/banned-api-baseline.py --check --require-all || exit 1
+                env -u GITHUB_TOKEN python3 scripts/banned-api-baseline.py --check --require-all || banned=1
               fi
               if [[ $MAJIK_CI_SERVER_GC == true ]]; then
                 export DOTNET_gcServer=1
@@ -1028,6 +1029,7 @@ jobs:
               tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
                 --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
                 --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
+              exit $banned
             ' bash "${{ matrix.build }}" "${{ matrix.leg }}" ${{ matrix.guards }} || status=$?
           fi
           if [ "$status" = 124 ] || [ "$status" = 137 ]; then

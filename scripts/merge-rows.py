@@ -299,7 +299,10 @@ def table_blobs(refs):
         size = int(length)
         if kind != b"blob" or raw[offset + size:offset + size + 1] != b"\n":
             raise ValueError(f"expected a table blob at {ref[0]}:{ref[1]}")
-        blobs[ref] = split(raw[offset:offset + size].decode("utf-8"))
+        try:
+            blobs[ref] = split(raw[offset:offset + size].decode("utf-8"))
+        except UnicodeDecodeError as error:
+            raise ValueError(f"{ref[0]}:{ref[1]}: {error}") from error
         offset += size + 1
     return blobs
 

@@ -281,6 +281,55 @@ ANALYZED_LEGS = "MajikSkipAnalyzers: ${{ matrix.leg != 'guards-other' }}"
 TEST_ONLY_JOBS = ("core-tests", "api-tests", "full-game-gate")
 
 
+# The one analyzed build is Debug, so a branch that only a Release build compiles
+# is analyzed by nothing. Such a branch holds a literal and nothing else.
+NOT_DEBUG = re.compile(r"!\s*\(*\s*DEBUG\b|\bRELEASE\b|\bDEBUG\s*(?:==\s*false|!=\s*true)")
+LITERAL_LINE = re.compile(r'''\s*(?:(?:return\s+)?(?:true|false|\d+|"[^"\\]*")\s*;)?\s*(?://.*)?''')
+
+
+def release_only_errors(sources):
+    errors = []
+    for name, text in sources:
+        branches = []  # per open #if: [this branch is Release only, an earlier one took Debug]
+        for number, line in enumerate(text.splitlines(), 1):
+            found = re.match(r"\s*#\s*(if|elif|else|endif)\b([^/]*)", line)
+            if not found:
+                if any(only for only, _ in branches) and not LITERAL_LINE.fullmatch(line):
+                    errors.append(f"{name}:{number}: only a Release build compiles this, and no Release build "
+                                  "is analyzed: write it so that Debug compiles it too, or leave a literal")
+                continue
+            word, condition = found.groups()
+            if word == "endif":
+                del branches[-1:]
+                continue
+            if word == "if":
+                branches.append([False, False])
+            if branches:
+                not_debug = bool(NOT_DEBUG.search(condition))
+                _, took_debug = branches[-1]
+                branches[-1] = [not_debug or took_debug,
+                                took_debug or (not not_debug and re.search(r"\bDEBUG\b", condition) is not None)]
+    return errors
+
+
+def release_only_self_test():
+    """The literals pass; a call in any form of a Release-only branch does not."""
+    for code, bad in (("#if DEBUG\nX();\n#else\n    return true; // why\n#endif", False),
+                      ("#if DEBUG\nX();\n#else\n\"Release\";\n#endif\nX();", False),
+                      ("#if !DEBUG\nX();\n#else\nY();\n#endif", True),
+                      ("#if DEBUG\n#else\nX();\n#endif", True),
+                      ("#if DEBUG\n#elif NET\nX();\n#endif", True),
+                      ("#if RELEASE\nX();\n#endif", True),
+                      ("#if !DEBUG\n#else\nX();\n#endif", False),
+                      ("#if DEBUG\n#if NET\n#else\nX();\n#endif\n#endif", False)):
+        if bool(release_only_errors([("C.cs", code)])) != bad:
+            return [f"the check for code only a Release build compiles misreads {code!r}"]
+    projects = [p.parent for p in ROOT.glob("*/*.csproj")]
+    return release_only_errors(
+        (f.relative_to(ROOT).as_posix(), f.read_text(encoding="utf-8", errors="replace"))
+        for project in projects for f in project.rglob("*.cs") if not {"obj", "bin"} & set(f.parts))
+
+
 def analyzer_errors(ci_text):
     """Why CI might no longer analyze the whole solution (Directory.Build.props).
 
@@ -303,7 +352,8 @@ def analyzer_errors(ci_text):
     if not all(required in ci_text for required in (
             'if [[ $leg == guards-other ]]; then report+=(-p:BannedApiReport=true); fi',
             'dotnet build "$project" --configuration Debug -p:Optimize=true "${report[@]}"',
-            'banned-api-baseline.py --check --require-all || exit 1')):
+            'banned-api-baseline.py --check --require-all || banned=1',
+            'exit $banned')):
         errors.append("ci.yml: guards-other must produce and check the whole solution's banned-API reports")
     return errors
 
@@ -315,7 +365,8 @@ def analyzer_self_test(ci_text):
     for why, old, new in (("guards-other skipping analyzers", ANALYZED_LEGS, "MajikSkipAnalyzers: 'true'"),
                           ("no Release solution compile", "dotnet build Majik.sln --configuration Release", ""),
                           ("no banned-API report", "report+=(-p:BannedApiReport=true)", ":"),
-                          ("a missing report allowed", "--check --require-all || exit 1", "--check || exit 1"),
+                          ("a missing report allowed", "--check --require-all || banned=1", "--check || banned=1"),
+                          ("a failed banned-API check forgotten", "exit $banned", "exit 0"),
                           ("guards-other building less than the solution", "build: Majik.sln\n",
                            "build: Majik.Bot.Tests/Majik.Bot.Tests.csproj\n"),
                           ("another job skipping them", "  build-test:\n", "  build-test:\n      MajikSkipAnalyzers: 'true'\n")):
@@ -486,6 +537,7 @@ def self_test():
         errors += run_self_test(project, ci, slot, found[project])
     errors += matrix_results_errors(ci)
     errors += analyzer_self_test(ci)
+    errors += release_only_self_test()
     guarded = '[Trait("Category", "Guard")]\nclass C\n{\n    [OptimizedBuildFact]\n    void T() {}\n}\n'
     if not skipped_guard_errors([("C.cs", guarded)]) or skipped_guard_errors([("C.cs", guarded.replace("Guard", "Other"))]):
         errors.append("the check for a guard test skipped in Debug does not tell a guard from another class")
