@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -38,6 +39,9 @@ internal sealed class PlayerDiscardsEventGame : TriggerEventGame
             ability => ability.Source == source));
         Assert.Same(discarder, firing.TriggeringPlayer);
         Assert.Equal(BatchSize, firing.TriggeringAmount);
+        // The product checks what one firing does. A resolving instruction can cause a fresh discard, which is a
+        // separate firing. Remove the printed ability after this one triggers so it can resolve independently (CR 113.7a).
+        using (game.Game.EnterScope()) game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(source));
         var happened = watch();
         await game.ResolveAsync();
         happened(1);

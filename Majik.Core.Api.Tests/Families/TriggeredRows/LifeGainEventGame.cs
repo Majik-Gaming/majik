@@ -39,7 +39,7 @@ internal sealed partial class LifeGainEventGame : TriggerEventGame
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        var opponent = game.Players.First(player => player != you);
+        var opponent = InstructionGame.Opponent(game, you);
         game.SetTurn(opponent);
         var pending = game.Services.Triggers.PendingCount;
         var recipient = head == Head ? you : opponent;

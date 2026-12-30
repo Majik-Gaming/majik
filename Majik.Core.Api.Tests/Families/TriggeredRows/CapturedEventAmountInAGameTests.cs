@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -84,6 +85,27 @@ public sealed class CapturedEventAmountInAGameTests
     }
 
     [Fact]
+    public async Task DiscardsCausedByAnInstructionCanTriggerTheSameAbilityAgain()
+    {
+        using var game = new TestGame();
+        var frame = TriggerProductGame.Frame(PlayerDiscardsEventGame.AnyoneDiscards, "that player discards a card");
+        var definition = CardDefinition.Creature("Discard Witness", "", 1, 4).WithAbility(frame).Build();
+        var source = game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));
+        var first = game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var second = game.Place(game.Bob, "Island", ZoneType.Hand);
+        var third = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        game.Script(game.Bob).QueueFromHand(second);
+        game.Script(game.Bob).QueueFromHand(third);
+
+        var events = game.Record<TriggeredAbilityTriggeredEvent>();
+        using (game.Game.EnterScope()) Assert.Equal(1, DiscardChoice.Together([first]));
+        await game.ResolveAsync();
+
+        Assert.Equal(0, game.Bob.Zones.Hand.Count);
+        Assert.Equal(3, events.Count(e => e.Ability.Source == source));
+    }
+
+    [Fact]
     public async Task AnAllysGainDoesNotTriggerKavu()
     {
         var teams = ImmutableDictionary<int, int>.Empty.Add(0, 1).Add(1, 2).Add(2, 1).Add(3, 2);
@@ -126,6 +148,8 @@ public sealed class CapturedEventAmountInAGameTests
         using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
         var aura = (Permanent)game.Place(game.Alice, "Sunbond");
         var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        LifeGainEventGame.Gain(game, game.Bob, 1);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
         using (game.Game.EnterScope()) aura.AttachTo(host);
 
         LifeGainEventGame.Gain(game, game.Alice, 5);
