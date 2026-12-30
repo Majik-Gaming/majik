@@ -1,7 +1,8 @@
-# Cards that venture into dungeons and take the initiative.
+# Cards that venture, take the initiative, or check what happened this turn.
 Aarakocra Sneak
 Avenging Hunter
 Bar the Gate
+Cackling Prowler
 Clattering Skeletons
 Cloister Gargoyle
 Delver's Torch
@@ -12,6 +13,7 @@ Dungeon Map
 Fates' Reversal
 Feywild Caretaker
 Fifty Feet of Rope
+Find the Path
 Fly
 Gloom Stalker
 Goliath Paladin

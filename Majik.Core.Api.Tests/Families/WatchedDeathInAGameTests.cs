@@ -400,6 +400,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
+            || frame is { When: TriggerDef.DungeonCompleted, FunctionsIn: ZoneType.Graveyard }
             || frame.Effect is EffectDef.ShareKeywords
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
@@ -417,7 +418,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
-                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep or TriggerDef.DungeonCompleted)
+            && words.TrimEnd('.') != JoinedInstructionGame.InitiativeAndTreasure
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
             && (frame.Effect switch

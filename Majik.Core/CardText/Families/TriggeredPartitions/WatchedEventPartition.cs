@@ -79,12 +79,13 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             && condition is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
                 ? Referent.Source : trigger.Referent;
         var body = new Phrase(words, phrase.Card, referent);
+        var on = TriggerProduct.EventOf(trigger);
         var read = own ?? (optionalGain ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
+            ?? on?.ReadSourceInstruction(words)
             ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, body)
             ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
             ?? TriggerProduct.ReadExposed(TriggerProduct.EffectWords(words, phrase.Card, trigger), session, trigger);
-        var on = TriggerProduct.EventOf(trigger);
         if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.

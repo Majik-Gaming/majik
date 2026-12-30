@@ -137,8 +137,6 @@ public readonly record struct DecisionCheck(string? Problem)
 /// <param name="Prompt">The wording for a person.</param>
 public record DecisionContext(DecisionReason Reason, string Prompt = "")
 {
-    internal IReadOnlyList<Players.Agents.BotPolicies.DungeonChoices.Offer>? DungeonOptions { get; init; }
-
     /// <summary>The moment of the game the question is asked at, as the asked
     /// player sees it. Null where the asking code has none (an effect resolved
     /// with no game).</summary>

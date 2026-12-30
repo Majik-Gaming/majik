@@ -1,0 +1,6 @@
+card	line	proved by	text
+Find the Path	hash	a2fe14cebffdc0a7	
+Find the Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Find the Path	1	family:enchant-creature(land)	Enchant land
+Find the Path	2	family:triggered(watched-event;When ~ enters^ venture into the dungeon.)	When this Aura enters, venture into the dungeon.
+Find the Path	3	family:quoted-mana-grant(Enchanted land has;{T}: Add {G}{G}.)	Enchanted land has "{T}: Add {G}{G}."

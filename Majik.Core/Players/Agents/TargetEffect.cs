@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Dungeons;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
@@ -52,7 +53,7 @@ public readonly record struct TargetEffect(
     /// </summary>
     public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request)
     {
-        if (request.DungeonPolarity != TargetPolarity.Unknown) return new TargetEffect(request.DungeonPolarity);
+        if (request is DungeonTargetRequest dungeon) return new TargetEffect(dungeon.Polarity);
         if (ConditionedDamage(ctx, self, request) is { } damage)
             return new TargetEffect(TargetPolarity.Harmful, Damage: damage);
         if (OfSlot(request.Effect, request.InstructionSlot ?? request.RequirementIndex) is { } effect)

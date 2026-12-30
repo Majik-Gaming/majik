@@ -96,6 +96,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
+    internal const string InitiativeAndTreasure = "you take the initiative and create a Treasure token";
 
     // CR 608.2c, 702.26b: the source is there for every step before it phases out, and for none after.
     private const string DrawThenPhase = "draw a card. This creature phases out";
@@ -114,6 +115,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == InitiativeAndTreasure)
+        {
+            DungeonGameBoard.Arrange(game);
+            return;
+        }
         if (SeatChange(words) is { } seatChanges)
         {
             if (seatChanges.TargetsPlayer)
@@ -153,6 +159,16 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == InitiativeAndTreasure)
+        {
+            var takes = game.Record<InitiativeTakenEvent>();
+            var treasure = WatchSteps(game, you, new(Token: "Treasure", Tokens: TokenAndCounterMultiplier(you)));
+            return times =>
+            {
+                Assert.Equal(times, takes.Count(take => take.Taker == you));
+                treasure(times);
+            };
+        }
         var creation = words.IndexOf(" and create ", StringComparison.Ordinal);
         if (creation >= 0 && words.StartsWith("you gain ", StringComparison.Ordinal)
             && TriggeredCreatureToken.Read(words[(creation + " and ".Length)..]) is { } token)

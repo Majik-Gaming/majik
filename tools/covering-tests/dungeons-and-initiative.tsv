@@ -5,3 +5,4 @@ Majik.Core/Decisions/EffectQuestions.cs	Majik.Core.Api.Tests	class	DungeonFacade
 Majik.Core/Players/Agents/BotPolicies/DungeonChoices.cs	Majik.Core.Api.Tests	class	Families.DungeonRulesInAGameTests	-	Both bots choose rooms and targets by their effects
 Majik.Core/Players/Agents/BotPolicies/DungeonChoices.cs	Majik.Core.Api.Tests	class	Families.DungeonSeededBotGames	-	Seeded four-seat bot games with dungeon cards
 Majik.Core.Tests/Definitions/Cases/DiesVentureDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	A copied venture trigger uses the source's departure event
+Majik.Core/CardText/Families/TriggeredRows/DungeonTurnConditionRow.cs	Majik.Core.Api.Tests	class	Families.MorbidConditionsInAGameTests	-	CR 603.4 and 700.4: a death under either controller enables morbid on the right end step

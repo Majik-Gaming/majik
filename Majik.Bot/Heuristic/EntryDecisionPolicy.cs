@@ -34,7 +34,7 @@ internal static class EntryDecisionPolicy
             ChooseOne<Player> player => ChoosePlayer(player),
             YesNo { Offer: { } offer } => await agent.ChooseToPayAsync(view, offer, ct).ConfigureAwait(false),
             YesNo yes => YesNoPolicy.Accepts(yes.For, view, yes.Context.Prompt, yes.Context.Intent, yes.Context.SourceName),
-            ChooseOption { Context.DungeonOptions: { } rooms } dungeon => DungeonChoices.Pick(dungeon, rooms),
+            ChooseOption { Context: DungeonDecisionContext { Offers: var rooms } } dungeon => DungeonChoices.Pick(dungeon, rooms),
             ChooseOption { Context.Reason: DecisionReason.ReadAhead } chapter => new[] { chapter.Options.Count - 1 },
             ChooseOption { Context.Reason: DecisionReason.ReplacementOrder } order => OrderReplacements(order),
             DeclarativeChoice choice => ChooseDeclared(choice) ?? Unpoliced(choice),

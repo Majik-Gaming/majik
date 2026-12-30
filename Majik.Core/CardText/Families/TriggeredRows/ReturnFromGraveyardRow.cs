@@ -53,10 +53,11 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
     internal override bool Joins(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
         { MayReturn: true, To: ReturnTo.Hand, Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } };
 
+    internal static EffectDef? ReadSource(string words) =>
+        words == ReturnSource ? new EffectDef.ReturnFromGraveyard(new Affected.GraveyardSource(), new ReturnTo.Hand()) : null;
+
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        phrase.Text == ReturnSource
-            ? new EffectDef.ReturnFromGraveyard(new Affected.GraveyardSource(), new ReturnTo.Hand())
-            : phrase.AsStep && phrase.Text.StartsWith(May, StringComparison.Ordinal)
+        phrase.AsStep && phrase.Text.StartsWith(May, StringComparison.Ordinal)
             && session.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase with { Text = phrase.Text[May.Length..] }) is { } back
             ? back with { MayReturn = true } : null;
 

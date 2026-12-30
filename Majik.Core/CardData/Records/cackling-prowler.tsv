@@ -1,5 +1,5 @@
 card	line	proved by	text
 Cackling Prowler	hash	1b7958dcaa515c75	
-Cackling Prowler	0	-	{3}{G} Creature — Hyena Rogue 4/3
-Cackling Prowler	1	-	Ward {2}
+Cackling Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Hyena Rogue 4/3
+Cackling Prowler	1	family:printed-mana-ward(Ward {2})	Ward {2}
 Cackling Prowler	2	family:triggered(watched-event;Morbid — At the beginning of your end step^ if a creature died this turn^ put a +1/+1 counter on ~.)	Morbid — At the beginning of your end step, if a creature died this turn, put a +1/+1 counter on this creature.

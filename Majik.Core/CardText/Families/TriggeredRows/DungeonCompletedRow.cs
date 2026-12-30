@@ -10,6 +10,8 @@ internal sealed class DungeonCompletedRow : WatchedTriggerEventRow<TriggerDef.Du
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken;
 
+    internal override EffectDef? ReadSourceInstruction(string words) => ReturnFromGraveyardRow.ReadSource(words);
+
     // CR 113.6b: an instruction that moves its source out of a specified zone functions there.
     internal override ZoneType ZoneFor(EffectDef effect) =>
         effect is EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource, To: ReturnTo.Hand }

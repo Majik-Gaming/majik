@@ -8,6 +8,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
@@ -40,10 +41,22 @@ public sealed class DungeonRulesInAGameTests
         var builder = CardDefinition.Creature("Fixture Graveyard Explorer", "", 2, 1);
         if (frame is not null) builder.WithAbility(frame);
         var card = (Card)game.Place(game.Alice, DefinitionBuild.Build(builder.Build(), game.Alice), ZoneType.Graveyard);
-        game.Script(game.Alice).QueueYesNo(true);
-        if (sourceLeaves) game.Leave(card, ZoneType.Exile);
-
-        await DungeonGameBoard.Finish(game, game.Alice);
+        var you = game.Alice;
+        game.Script(you).QueueYesNo(true);
+        if (sourceLeaves)
+        {
+            // CR 701.49c: complete while the last room ability is pending, then move the source
+            // before the separate graveyard trigger resolves.
+            you.Venture.SetOutsideTheGame([DungeonGameBoard.Halls(false, 1)]);
+            await game.Game.VentureAsync(you, VentureQuality.AnyDungeon, default);
+            you.Venture.SetOutsideTheGame([]);
+            await game.Game.VentureAsync(you, VentureQuality.AnyDungeon, default);
+            using (game.Game.EnterScope())
+                game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile);
+            await game.ResolveAsync();
+        }
+        else
+            await DungeonGameBoard.Finish(game, you);
 
         Assert.Equal(sourceLeaves ? ZoneType.Exile : ZoneType.Hand, card.Zone);
     }
@@ -175,6 +188,31 @@ public sealed class DungeonRulesInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task BothBotsUseTheTrapAgainstAnOpponent(bool client)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Bob, "Grizzly Bears");
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 727))
+            : new HeuristicBotAgent());
+        var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
+        for (var step = 0; step < 3; step++)
+        {
+            await game.Game.VentureAsync(game.Alice, VentureQuality.Undercity, default);
+            await game.ResolveAsync();
+        }
+
+        Assert.Equal(3, game.Alice.Venture.Current?.Room);
+        Assert.Equal(life[game.Alice], game.Alice.LifeTotal);
+        Assert.Single(game.Players, player => life[player] - player.LifeTotal == 5);
+        Assert.Equal(0, game.Services.Decisions.FallbacksTaken);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task BothBotsAimAnUnblockedAttackerAtTheInitiative(bool client)
     {
         using var game = new TestGame(carol: new(), dave: new());
@@ -231,13 +269,44 @@ public sealed class DungeonRulesInAGameTests
         var reversal = game.Place(game.Alice, "Fates' Reversal", ZoneType.Hand);
         game.AddMana(game.Alice, reversal.ManaCost);
 
+        if (!announceTarget) game.Script(game.Alice).QueueTargets([]);
         Assert.True(await game.CastAsync(game.Alice, reversal, announceTarget ? [creature] : []));
-        if (announceTarget) game.Leave(creature, ZoneType.Exile);
+        if (announceTarget)
+            using (game.Game.EnterScope())
+                await game.Services.Zones.MoveCardAsync(creature, ZoneType.Graveyard, ZoneType.Exile,
+                    ResolutionContext.For(game.Alice, null, null, chosenTargets: null));
         await game.ResolveAsync();
 
         // CR 608.2b. Zero targets were legal to announce; an announced target that left stops the spell.
         Assert.Equal(announceTarget ? 0 : 1, moves.Count);
         Assert.Equal(announceTarget ? ZoneType.Exile : ZoneType.Graveyard, creature.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APathEntersOnALandVenturesAndGrantsTwoGreenMana(int seats)
+    {
+        using var game = NodePilot.Table.New(atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        DungeonGameBoard.Arrange(game);
+        var forest = (Permanent)game.Place(you, "Forest");
+        var other = (Permanent)game.Place(you, "Plains");
+        var aura = (Permanent)game.Place(you, "Find the Path", ZoneType.Hand);
+        game.AddMana(you, aura.ManaCost);
+        var moves = game.Record<VentureMarkerMovedEvent>();
+
+        Assert.True(await game.CastAsync(you, aura, forest));
+        await game.ResolveAsync();
+
+        Assert.Same(forest, aura.AttachedTo);
+        Assert.Same(you, Assert.Single(moves).Player);
+        var mana = Assert.Single(Payment.AbilitiesOf(forest, game.Services.Effects), ability => ability.ManaGenerated.TotalValue == 2);
+        Assert.Equal("{G}{G}", mana.ManaGenerated.ToBraceString());
+        Assert.DoesNotContain(Payment.AbilitiesOf(other, game.Services.Effects), ability => ability.ManaGenerated.TotalValue > 1);
+        Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(forest, mana)));
+        Assert.Equal(2, you.ManaPool.Units.Count(unit => unit.Source == forest.Ref));
     }
 
     internal static bool HasSpellRider(string printed) => printed.EndsWith(". Venture into the dungeon.", StringComparison.Ordinal)

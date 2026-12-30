@@ -154,7 +154,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         // CR 608.2g: a bot judges each way of a cast made as something resolves, which no prompt method carries.
         if (decision.Context.Casting is not null && Agent is ICastJudgingAgent judge
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
-        if (decision is ChooseOption { Context.DungeonOptions: { } rooms } dungeon && Agent is ICastJudgingAgent)
+        if (decision is ChooseOption { Context: DungeonDecisionContext { Offers: var rooms } } dungeon && Agent is ICastJudgingAgent)
         {
             ct.ThrowIfCancellationRequested();
             return Agent is IEntryDecisionAgent dungeonBot

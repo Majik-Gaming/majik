@@ -43,10 +43,12 @@ internal sealed partial class VentureKeywordGame : FixedKeywordGame
     internal override Action<int> Watch(TestGame game, Player you, FixedKeywordWords words, Permanent? source, Permanent? subject)
     {
         var moved = game.Record<VentureMarkerMovedEvent>();
+        var taken = game.Record<InitiativeTakenEvent>();
         return count =>
         {
             Assert.Equal(count, moved.Count);
             Assert.All(moved, move => Assert.Same(you, move.Player));
+            Assert.DoesNotContain(taken, acquisition => acquisition.Taker == you);
         };
     }
 }

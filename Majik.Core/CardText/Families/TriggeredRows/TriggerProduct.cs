@@ -157,6 +157,7 @@ internal abstract class TriggerEventRow : ITriggeredPartition
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
     internal virtual ZoneType ZoneFor(EffectDef effect) => FunctionsIn;
+    internal virtual EffectDef? ReadSourceInstruction(string words) => null;
 
     internal virtual bool RoutesThroughWatchedProduct => false;
 

@@ -15,6 +15,20 @@ public sealed partial class SimpleActivationProofTests
         ProofRunner.For(Proof).Baseline(new LineReading(SimpleActivationFamily.FamilyName,
             $"{KeywordActions};{{3}}: This creature connives."));
 
+    [Theory]
+    [InlineData("Venture into the dungeon")]
+    [InlineData("You take the initiative")]
+    public async Task AKeywordActionProofDistinguishesVentureFromTakingTheInitiative(string words)
+    {
+        var runner = ProofRunner.For(Proof);
+        var reading = new LineReading(SimpleActivationFamily.FamilyName, $"{KeywordActions};{{3}}: {words}.");
+        await runner.Baseline(reading);
+        var other = words == "Venture into the dungeon" ? "You take the initiative" : "Venture into the dungeon";
+        var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>(),
+            candidate => candidate.Parameters == $"{KeywordActions};{{3}}: {other}.");
+        Assert.True(await runner.Kills(reading, mutant), mutant.Parameters);
+    }
+
     [Trait("ReleaseCohortFiltered", "check")]
     [Fact, ProvesFamily(FamilyId, Scenario.ControlChange, Partition = KeywordActions)]
     public Task KeywordActions_ControlChange() => Sweep(KeywordActions, Variant.ControlChange);

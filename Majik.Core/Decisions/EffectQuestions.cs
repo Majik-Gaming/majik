@@ -9,6 +9,9 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Decisions;
 
+internal sealed record DungeonDecisionContext(string Prompt, IReadOnlyList<DungeonChoices.Offer> Offers)
+    : DecisionContext(DecisionReason.Venture, Prompt);
+
 /// <summary>
 /// The questions many effects ask in the same words, each as its decision
 /// record, on the channel a caller names (card code names its context's,
@@ -62,7 +65,7 @@ internal static class EffectQuestions
         IDecisions decisions, Player player, GameContext? view, string question, IReadOnlyList<DungeonChoices.Offer> options,
         CancellationToken ct)
     {
-        var context = new DecisionContext(DecisionReason.Venture, question) { View = view, DungeonOptions = options };
+        var context = new DungeonDecisionContext(question, options) { View = view };
         var chosen = await decisions.Ask(
             new ChooseOption(player, context, options.Select(option => option.Text).ToArray()),
             ct).ConfigureAwait(false);

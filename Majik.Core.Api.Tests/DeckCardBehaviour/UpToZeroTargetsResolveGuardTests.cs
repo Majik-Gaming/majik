@@ -200,6 +200,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     private static async Task<Outcome> RunAsync(Case c, bool turnUnderWay)
     {
         var t = TableWith(c.Card, out var card, turnUnderWay);
+        // An independent venture can proceed without asking what to do to any declined target.
+        t.Alice.Venture.SetOutsideTheGame([Families.DungeonGameBoard.Halls(false), Families.DungeonGameBoard.Halls(true)]);
         var ctx = ContextOf(t);
         var agent = new DeterministicBotAgent();
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;

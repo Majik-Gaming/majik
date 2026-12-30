@@ -172,6 +172,7 @@ internal static class TemplateTargetFilterAllowList
         "Opponent|Whispers of Emrakul|spell|target opponent|target player",
         "Opponent|Witherbloom Command|mode 3|target opponent|target player",
         "Spell|Bant Charm|mode 2|target instant spell|target spell",
+        "Spell|Bar the Gate|spell|target creature or planeswalker spell|target spell",
         "Spell|Brutal Expulsion|mode 0|target spell or creature|target spell or creature",
         "Spell|Deny the Divine|spell|target creature or enchantment spell|target spell",
         "Spell|Dimir Charm|mode 0|target sorcery spell|target spell",

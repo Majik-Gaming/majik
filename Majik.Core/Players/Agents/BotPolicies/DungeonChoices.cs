@@ -66,7 +66,7 @@ internal static class DungeonChoices
             {
                 if (choice is Permanent permanent && givesUp?.Invoke(permanent) == true) continue;
                 var controller = choice as Player ?? (choice as Permanent)?.Controller;
-                var helps = target.DungeonPolarity == TargetPolarity.Beneficial;
+                var helps = target is DungeonTargetRequest { Polarity: TargetPolarity.Beneficial };
                 if (controller is not null && ContextOpponents.AreOpposed(player, controller) != helps)
                     best = Math.Max(best, room.RewardValue);
             }

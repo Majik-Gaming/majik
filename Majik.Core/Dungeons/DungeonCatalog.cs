@@ -39,10 +39,10 @@ internal static class DungeonCatalog
         Room("Mine Tunnels", DungeonReward.Immediate, 4, "Create a Treasure token.", [4, 5], CreateATreasure),
         Room("Storeroom", DungeonReward.Immediate, 3, "Put a +1/+1 counter on target creature.", [6],
             context => PutCounters(context, 1),
-            TargetRequest.For(TargetSpec.Creature(), BotIntent.Buff) with { DungeonPolarity = TargetPolarity.Beneficial }),
+            RoomTarget(TargetSpec.Creature(), BotIntent.Buff, TargetPolarity.Beneficial)),
         Room("Dark Pool", DungeonReward.Life, 2, "Each opponent loses 1 life and you gain 1 life.", [6], DrainEachOpponent),
         Room("Fungi Cavern", DungeonReward.Immediate, 3, "Target creature gets -4/-0 until your next turn.", [6], WeakenTarget,
-            TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick) with { DungeonPolarity = TargetPolarity.Harmful }),
+            RoomTarget(TargetSpec.Creature(), BotIntent.CombatTrick, TargetPolarity.Harmful)),
         Room("Temple of Dumathoin", DungeonReward.Draw, 1, "Draw a card.", [], context => DrawAsync(context, 1)),
     ]);
 
@@ -53,7 +53,7 @@ internal static class DungeonCatalog
         Room("Dungeon Level", DungeonReward.Library, 2, "Scry 1.", [2, 3], context => ScryAction.RunAsync(context.Controller, 1, context)),
         Room("Goblin Bazaar", DungeonReward.Immediate, 4, "Create a Treasure token.", [4], CreateATreasure),
         Room("Twisted Caverns", DungeonReward.Immediate, 3, "Target creature can't attack until your next turn.", [4], StopTargetAttacking,
-            TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick) with { DungeonPolarity = TargetPolarity.Harmful }),
+            RoomTarget(TargetSpec.Creature(), BotIntent.CombatTrick, TargetPolarity.Harmful)),
         Room("Lost Level", DungeonReward.Library, 3, "Scry 2.", [5, 6], context => ScryAction.RunAsync(context.Controller, 2, context)),
         Room("Runestone Caverns", DungeonReward.Library, 5, "Exile the top two cards of your library. You may play them.", [7],
             ExileTopTwoToPlayAsync),
@@ -95,13 +95,13 @@ internal static class DungeonCatalog
             "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
             [1, 2], SearchForABasicLandAsync),
         Room("Forge", DungeonReward.Immediate, 5, "Put two +1/+1 counters on target creature.", [3, 4], context => PutCounters(context, 2),
-            TargetRequest.For(TargetSpec.Creature(), BotIntent.Buff) with { DungeonPolarity = TargetPolarity.Beneficial }),
+            RoomTarget(TargetSpec.Creature(), BotIntent.Buff, TargetPolarity.Beneficial)),
         Room("Lost Well", DungeonReward.Library, 3, "Scry 2.", [4, 5], context => ScryAction.RunAsync(context.Controller, 2, context)),
         Room("Trap!", DungeonReward.Immediate, 5, "Target player loses 5 life.", [6], LoseFiveLife,
-            TargetRequest.For(TargetSpec.Player(), BotIntent.Burn) with { DungeonPolarity = TargetPolarity.Harmful }),
+            RoomTarget(TargetSpec.Player(), BotIntent.Burn, TargetPolarity.Harmful)),
         Room("Arena", DungeonReward.Immediate, 3, "Goad target creature.", [6, 7],
             context => new GoadEffect(DurationDef.UntilYourNextTurn).ExecuteAsync(context),
-            TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick) with { DungeonPolarity = TargetPolarity.Harmful }),
+            RoomTarget(TargetSpec.Creature(), BotIntent.CombatTrick, TargetPolarity.Harmful)),
         Room("Stash", DungeonReward.Immediate, 4, "Create a Treasure token.", [7], CreateATreasure),
         Room("Archives", DungeonReward.Draw, 1, "Draw a card.", [8], context => DrawAsync(context, 1)),
         Room("Catacombs", DungeonReward.Immediate, 7, "Create a 4/1 black Skeleton creature token with menace.", [8],
@@ -122,6 +122,9 @@ internal static class DungeonCatalog
         string name, DungeonReward reward, int value, string text, int[] leadsTo, Func<ResolutionContext, ValueTask> resolve,
         params TargetRequest[] targets) =>
         new(name, text, leadsTo, targets, resolve) { Reward = reward, RewardValue = value };
+
+    private static DungeonTargetRequest RoomTarget(TargetSpec spec, BotIntent intent, TargetPolarity polarity) =>
+        new(TargetRequest.For(spec, intent), polarity);
 
     private static async ValueTask SearchForABasicLandAsync(ResolutionContext context) =>
         await LibrarySearch.RevealToHandAndShuffleAsync(context, context.Controller,
