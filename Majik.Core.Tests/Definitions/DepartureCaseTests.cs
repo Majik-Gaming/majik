@@ -91,8 +91,16 @@ public sealed class DepartureCaseTests
     [InlineData("When this creature dies, create a 1/1 white Spirit creature tokens.", false)]
     [InlineData("When this creature dies, create two 1/1 white Spirit creature tokens, then draw a card.", false)]
     public void FixedCreatureTokenDeathCase_RequiresAWholePrintedSelfDeath(string line, bool matches) =>
-        new FixedCreatureTokenDiesDepartureCase().Match(Face, line).Should()
+        new FixedCreatureTokenDepartureCase().Match(Face, line).Should()
             .Be(matches ? DepartureFirings.Dies : null);
+
+    [Theory]
+    [InlineData("When this Aura leaves the battlefield, create a 1/1 white Spirit creature token with flying.", true)]
+    [InlineData("When another Aura leaves the battlefield, create a 1/1 white Spirit creature token with flying.", false)]
+    [InlineData("When this creature leaves the battlefield, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"", false)]
+    public void FixedCreatureTokenDepartureCase_CoversEveryWayTheAuraLeaves(string line, bool matches) =>
+        new FixedCreatureTokenDepartureCase().Match(Face, line).Should()
+            .Be(matches ? new DepartureFirings(1, 1, 1) : null);
 
     [Theory]
     [InlineData(nameof(Departure.Graveyard), 0, 1)]

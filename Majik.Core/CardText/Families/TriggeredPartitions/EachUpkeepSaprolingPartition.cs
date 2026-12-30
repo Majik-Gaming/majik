@@ -10,9 +10,8 @@ internal sealed class EachUpkeepSaprolingPartition : TriggeredLinePartition
     internal const string Name = "each-upkeep-saproling";
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.When is TriggerDef.EachUpkeep
-        && TriggerProduct.EventOf(frame.When)?.AcceptsInstruction(frame.Effect) != true
-        && TriggerProduct.InstructionFor(frame)?.UsesControllerAlone(frame.Effect) != true;
+    // Preserve the citation on existing records. The product reads the line.
+    internal override bool Owns(TriggeredAbilityDef frame) => Matches(frame);
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

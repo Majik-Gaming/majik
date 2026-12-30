@@ -1,0 +1,6 @@
+card	line	proved by	text
+Clout of the Dominus	hash	ed308ad22aff3210	
+Clout of the Dominus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R} Enchantment — Aura
+Clout of the Dominus	1	family:enchant-creature(creature)	Enchant creature
+Clout of the Dominus	2	family:static-bonus(attachment-clause As long as enchanted creature is blue%2C it gets +1/+1 and has shroud.)	As long as enchanted creature is blue, it gets +1/+1 and has shroud.
+Clout of the Dominus	3	family:static-bonus(attachment-clause As long as enchanted creature is red%2C it gets +1/+1 and has haste.)	As long as enchanted creature is red, it gets +1/+1 and has haste.

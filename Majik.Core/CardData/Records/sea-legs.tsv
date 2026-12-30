@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sea Legs	hash	2287740a49204dbe	
+Sea Legs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Sea Legs	1	family:flash(this)	Flash
+Sea Legs	2	family:enchant-creature(creature)	Enchant creature
+Sea Legs	3	family:static-bonus(attachment-clause Enchanted creature gets +0/+2 as long as it's a Pirate. Otherwise%2C it gets -2/-0.)	Enchanted creature gets +0/+2 as long as it's a Pirate. Otherwise, it gets -2/-0.

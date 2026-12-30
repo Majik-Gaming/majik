@@ -52,6 +52,10 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
+        internal override double SurvivingSourceDamageReward(Players.Player controller) =>
+            Who is Affected.ThisObject && Counter == CounterType.PlusOnePlusOne
+                ? Count * CreatureSacrificeActivationPolicy.CounterBonus : 0;
+
         internal override bool HelpsEachWithCounters(int slot) =>
             Who is Affected.Target { Distributive: true } target && target.Slot == slot && DescribeRecipientChange() is { Helps: true };
 

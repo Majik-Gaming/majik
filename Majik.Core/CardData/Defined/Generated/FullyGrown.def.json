@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "FullyGrown", "name": "Fully Grown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "Trample"},
+            "count": 1
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

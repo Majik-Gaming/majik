@@ -1,0 +1,212 @@
+using FluentAssertions;
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
+using Majik.Core.Services;
+using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class StaticBearerInAGameTests
+{
+    [Theory]
+    [InlineData("Sea Legs", "U", false, false)]
+    [InlineData("Sea Legs", "U", true, false)]
+    [InlineData("Akki War Paint", "R", false, true)]
+    [InlineData("Akki War Paint", "R", true, true)]
+    [InlineData("Edge of the Divinity", "W", false, false)]
+    [InlineData("Edge of the Divinity", "W", true, false)]
+    [InlineData("Gift of Fangs", "B", false, false)]
+    [InlineData("Gift of Fangs", "B", true, false)]
+    public async Task BothBotsHoldAnAuraThatHelpsNoBearerOfTheirs(string name, string mana, bool client, bool artifact)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        if (artifact) ((Permanent)game.Place(game.Alice, "Mind Stone")).Tap();
+        else game.Place(game.Alice, new Creature("Own", "{1}", 3, 5));
+        Build(game, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var action = await AttachmentBot(game, client).ChoosePriorityActionAsync(game.Context(game.Alice));
+        action.Should().BeOfType<PriorityAction.PassAction>();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsHoldTheCloakWhileTheirCreatureIsTapped(bool client)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        var own = game.Place(game.Alice, new Creature("Own", "{1}", 3, 5));
+        own.Tap();
+        Build(game, "Spectral Cloak", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "UU");
+        (await AttachmentBot(game, client).ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.PassAction>();
+        own.Untap();
+        (await AttachmentBot(game, client).ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>();
+    }
+
+    [Theory]
+    [InlineData("Tahngarth's Rage", "R", false)]
+    [InlineData("Tahngarth's Rage", "R", true)]
+    [InlineData("Patriarch's Desire", "3B", false)]
+    [InlineData("Patriarch's Desire", "3B", true)]
+    public async Task NeitherBotStrengthensAnOpposingCreatureThatLives(string name, string mana, bool client)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        var foe = game.Place(game.Bob, new Creature("Foe", "{1}", 4, 6));
+        Build(game, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana.Replace("3", "CCC", StringComparison.Ordinal));
+        (await AttachmentBot(game, client).ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.PassAction>();
+        var frail = game.Place(game.Bob, new Creature("Frail", "{1}", 4, 1));
+        var cast = (await AttachmentBot(game, client).ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        game.SetAgent(game.Alice, AttachmentBot(game, client));
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        frail.Zone.Should().Be(ZoneType.Graveyard);
+        foe.GetEffectivePower().Should().Be(4);
+    }
+
+    [Theory]
+    [InlineData("Hope Against Hope", "WCC", false)]
+    [InlineData("Hope Against Hope", "WCC", true)]
+    [InlineData("Black Scarab", "W", false)]
+    [InlineData("Black Scarab", "W", true)]
+    [InlineData("Gift of Wrath", "RCCC", false)]
+    [InlineData("Gift of Wrath", "RCCC", true)]
+    [InlineData("Tahngarth's Rage", "R", false)]
+    [InlineData("Tahngarth's Rage", "R", true)]
+    [InlineData("Predator's Gambit", "B", false)]
+    [InlineData("Predator's Gambit", "B", true)]
+    public async Task BothBotsStillEnchantTheirOwnCreature(string name, string mana, bool client)
+    {
+        using var game = Table(2);
+        var own = game.Place(game.Alice, new Creature("Own", "{1}", 3, 4));
+        own.ClearSummoningSickness();
+        var foe = game.Place(game.Bob, new Creature("Foe", "{1}", 4, 6, subtypes: [CardSubtype.Human]));
+        using var scope = game.Game.EnterScope();
+        var aura = Build(game, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var bot = AttachmentBot(game, client);
+        var cast = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.AttachedTo.Should().BeSameAs(own);
+    }
+
+    [Theory]
+    [InlineData("Evil Presence", false)]
+    [InlineData("Evil Presence", true)]
+    [InlineData("Spreading Seas", false)]
+    [InlineData("Spreading Seas", true)]
+    [InlineData("Tainted Well", false)]
+    [InlineData("Tainted Well", true)]
+    [InlineData("Nylea's Presence", false)]
+    [InlineData("Nylea's Presence", true)]
+    public async Task AnAuraThatOnlyChangesALandKeepsItsOwnRanking(string name, bool client)
+    {
+        using var game = Table(2);
+        var own = game.Place(game.Alice, "Forest");
+        var foe = game.Place(game.Bob, "Forest");
+        using var scope = game.Game.EnterScope();
+        var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, name == "Nylea's Presence" ? "GC" : "UBCC");
+        game.SetAgent(game.Alice, AttachmentBot(game, client));
+        StaticBearerPolicy.Of(aura, game.Alice).Should().BeNull();
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(aura, []))).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.AttachedTo.Should().BeSameAs(name == "Nylea's Presence" ? own : foe);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EachOfTwoEquipmentMovesOnceInFiveTurns(bool client)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        game.Place(game.Alice, new Creature("One", "{1}", 3, 5));
+        var other = game.Place(game.Alice, new Creature("Two", "{1}", 3, 5));
+        game.Services.Effects.Register(new DefinedStaticEffect(ContinuousEffectDef.Of(Selector.Source,
+            new LayerPart.Abilities(AbilityChange.AddKeywords("First strike"))), Layer.Abilities, other));
+        Build(game, "Jousting Lance");
+        Build(game, "Tenza, Godo's Maul");
+        var bot = AttachmentBot(game, client);
+        game.SetAgent(game.Alice, bot);
+        var activations = game.Record<AbilityActivatedEvent>();
+        for (var turn = 1; turn <= 5; turn++)
+        {
+            game.SetTurn(game.Alice, turn: turn * 2 - 1);
+            game.AddMana(game.Alice, "CCCC");
+            for (var i = 0; i < 6; i++)
+            {
+                var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+                if (action is not PriorityAction.ActivateAbility) break;
+                (await game.ActAsync(game.Alice, action)).Should().BeTrue();
+                await game.ResolveAsync();
+            }
+        }
+        activations.Count.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("Gift of Fangs", "B", "Vampire", false)]
+    [InlineData("Gift of Fangs", "B", "Vampire", true)]
+    [InlineData("Gift of Fangs", "B", "FoeSmall", false)]
+    [InlineData("Gift of Fangs", "B", "FoeSmall", true)]
+    [InlineData("Clutch of Undeath", "BBCCC", "FoeBig", false)]
+    [InlineData("Clutch of Undeath", "BBCCC", "FoeBig", true)]
+    [InlineData("Shield of the Oversoul", "WCC", "OwnGreen", false)]
+    [InlineData("Shield of the Oversoul", "WCC", "OwnGreen", true)]
+    [InlineData("Phyrexian Boon", "BCC", "FoeSmall", false)]
+    [InlineData("Phyrexian Boon", "BCC", "FoeSmall", true)]
+    [InlineData("Akki War Paint", "R", "OwnBig", false)]
+    [InlineData("Akki War Paint", "R", "OwnBig", true)]
+    public async Task ARealCastTakesTheBearerTheScoreNames(string name, string mana, string wanted, bool client)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        game.Place(game.Alice, new Creature("OwnBig", "{1}", 6, 7));
+        game.Place(game.Alice, new Creature("OwnGreen", "{G}", 2, 3));
+        game.Place(game.Bob, new Creature("FoeSmall", "{1}", 4, 2));
+        game.Place(game.Bob, new Creature("FoeBig", "{1}", 6, 3));
+        game.Place(game.Bob, new Creature("FoeGreen", "{G}", 7, 9));
+        if (wanted == "Vampire")
+        {
+            game.Leave(game.Bob.Zones.Battlefield.CardsView.Single(c => c.Name == "FoeSmall"), ZoneType.Exile);
+            game.Place(game.Alice, new Creature("Vampire", "{1}", 1, 3, subtypes: [CardSubtype.Vampire]));
+        }
+        var aura = Build(game, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        var bot = AttachmentBot(game, client);
+        game.SetAgent(game.Alice, bot);
+        var chosen = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().BeOfType<PriorityAction.CastSpell>().Subject;
+        (await game.ActAsync(game.Alice, chosen)).Should().BeTrue();
+        await game.ResolveAsync();
+        var onto = aura.AttachedTo?.Name ?? string.Join(",", game.Players.SelectMany(p => p.Zones.Graveyard.CardsView).Select(c => c.Name));
+        onto.Should().Contain(wanted);
+    }
+}

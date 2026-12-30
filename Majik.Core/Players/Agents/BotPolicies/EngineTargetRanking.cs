@@ -39,6 +39,10 @@ internal static class EngineTargetRanking
             && TargetEffect.OfSlot(instruction, slot) is { Polarity: not TargetPolarity.Unknown } said)
             preferSelf = said.Polarity == TargetPolarity.Beneficial;
 
+        // CR 701.26b: an untap helps whoever controls its target, and does nothing to a permanent that is untapped.
+        var untaps = TargetEffect.OfSlot(instruction, slot) is { Polarity: TargetPolarity.Beneficial, LeavesTapped: false };
+        preferSelf |= untaps;
+
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
             && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
@@ -53,7 +57,9 @@ internal static class EngineTargetRanking
         // by insertion order. Buff-style effects (label hints like "you
         // control", "you may", or no-opponent-context) flip the ranking to
         // prefer caster-side targets.
-        if (request.LegalCandidates.Count > 0 && !request.CandidatesSynthesized)
+        // An Aura or Equipment whose bonus asks about its bearer is judged on each candidate, whoever gathered the pool.
+        var attachment = StaticBearerPolicy.For(ctx, request);
+        if (request.LegalCandidates.Count > 0 && (!request.CandidatesSynthesized || attachment is not null))
         {
             // Vanilla-shell graceful degrade: notice any unimplemented card
             // in the candidate pool so the operator hears about it. We still
@@ -74,7 +80,9 @@ internal static class EngineTargetRanking
                     .Select(c => (Card: c, Value: GraveyardReturnPolicy.TargetValue(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
+            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request, attachment);
+            if (untaps)
+                ordered = ordered.OrderByDescending(c => c is Permanent { IsTapped: true } own && ReferenceEquals(own.Controller, ctx.Self));
             return TargetChoice.ForRanked(ctx, request, ordered)
                 ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList();
         }
@@ -164,7 +172,7 @@ internal static class EngineTargetRanking
     private static IEnumerable<object> RankCandidates(
         IReadOnlyList<object> candidates, GameContext ctx, Player? opponent,
         bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null,
-        TargetRequest? request = null)
+        TargetRequest? request = null, StaticBearerPolicy? attachment = null)
     {
         var self = ctx.Self;
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
@@ -173,6 +181,8 @@ internal static class EngineTargetRanking
         var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
         return candidates.OrderByDescending(c =>
         {
+            if (attachment is not null)
+                return attachment.Score(c) + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fungusaur	hash	49b2fdbd20b0604a	
+Fungusaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Fungus Dinosaur 2/2
+Fungusaur	1	family:triggered(watched-event;Whenever ~ is dealt damage^ put a +1/+1 counter on it.)	Whenever this creature is dealt damage, put a +1/+1 counter on it.

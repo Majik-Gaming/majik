@@ -16,8 +16,9 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (!IsControllerOnlyInstruction(words) && at.Id is ("first-main-phase" or "each-step"
-            or "watched-enters-or-attacks" or "self-attack-with-another-bearer"))
+        if (!IsControllerOnlyInstruction(words) && (at.Id is ("first-main-phase"
+                or "watched-enters-or-attacks" or "self-attack-with-another-bearer")
+            || head == EachStepEventGame.Combat))
             return "CR 603.2: this event has a narrower instruction proof.";
         return FixedKeywordWords.Read(words)!.Game.Excludes(at, head, words);
     }

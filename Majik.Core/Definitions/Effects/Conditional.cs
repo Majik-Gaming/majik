@@ -24,6 +24,8 @@ public abstract partial record EffectDef
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
         internal override IEnumerable<LinkDef> Links => Then.Links;
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
+        internal override bool DealsDamageTo(Func<Affected, bool> includes) => Then.DealsDamageTo(includes);
+
         public override bool TakesLife() => Then.TakesLife();
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>

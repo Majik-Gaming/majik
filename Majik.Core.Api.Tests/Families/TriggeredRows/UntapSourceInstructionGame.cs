@@ -15,7 +15,7 @@ internal sealed class UntapSourceInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (source.IsPresentOnBattlefield && !source.IsTapped) source.Tap();
-        return new InstructionGame(words.StartsWith("you may ", StringComparison.Ordinal) ? words[8..] : words)
-            .Watch(game, you, source, null);
+        if (words.StartsWith("you may ", StringComparison.Ordinal)) words = words[8..];
+        return new InstructionGame(words == "untap it" ? "untap this creature" : words).Watch(game, you, source, null);
     }
 }

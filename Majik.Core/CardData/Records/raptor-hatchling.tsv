@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raptor Hatchling	hash	351ffcd73c35a613	
+Raptor Hatchling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dinosaur 1/1
+Raptor Hatchling	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ create a 3/3 green Dinosaur creature token with trample.)	Enrage — Whenever this creature is dealt damage, create a 3/3 green Dinosaur creature token with trample.

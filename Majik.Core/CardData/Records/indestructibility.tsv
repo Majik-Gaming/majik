@@ -1,0 +1,5 @@
+card	line	proved by	text
+Indestructibility	hash	75067464f2709c9f	
+Indestructibility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Indestructibility	1	family:enchant-creature(permanent)	Enchant permanent
+Indestructibility	2	family:static-bonus(attachment-clause Enchanted permanent has indestructible.)	Enchanted permanent has indestructible.

@@ -337,11 +337,11 @@ public class SnapshotReplayTests
             facade.SubmitAsync(command with { PlayerId = prompt.PlayerId });
     }
 
-    [Fact]
-    public async Task SteelRestrictsTheSameBlocksAfterReplayAndAfterForkingTheRestoredGame()
+    [Theory]
+    [InlineData("Steel of the Godhead", "Merfolk Looter", false)]
+    [InlineData("Shield of the Oversoul", "Silvercoat Lion", true)]
+    public async Task AuraAllowsTheSameBlocksAfterReplayAndAfterForkingTheRestoredGame(string auraName, string attackerName, bool flying)
     {
-        const string auraName = "Steel of the Godhead";
-        const string attackerName = "Merfolk Looter";
         var originalPrompts = Channel.CreateUnbounded<PromptDto>();
         var restoredPrompts = Channel.CreateUnbounded<PromptDto>();
         using var original = Position();
@@ -368,14 +368,23 @@ public class SnapshotReplayTests
         BlockPairs(restored, restoredBlock).Should().Equal("Grizzly Bears/Hill Giant");
 
         var attacker = (Permanent)restored.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == attackerName);
-        var steel = (Permanent)restored.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == auraName);
+        var aura = (Permanent)restored.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == auraName);
         var fork = GameStateCloner.Clone(restored.Seats);
         using (fork.Players[0].Game!.EnterScope())
         {
-            fork.Effects!.HasRestriction((Permanent)fork.CardMap[attacker.InstanceId], CombatRestriction.CannotBeBlocked)
-                .Should().BeTrue();
-            CountSteelRules(fork.Effects, (Permanent)fork.CardMap[steel.InstanceId]).Should().Be(1);
-            CountSteelRules(restored.Game.Services.Effects, steel).Should().Be(1);
+            var copiedAttacker = (Permanent)fork.CardMap[attacker.InstanceId];
+            ((Permanent)fork.CardMap[aura.InstanceId]).AttachedTo.Should().BeSameAs(copiedAttacker);
+            if (flying)
+            {
+                copiedAttacker.HasEffectiveKeyword("Flying").Should().BeTrue();
+                copiedAttacker.GetEffectivePower().Should().Be(3);
+            }
+            else
+            {
+                fork.Effects!.HasRestriction(copiedAttacker, CombatRestriction.CannotBeBlocked).Should().BeTrue();
+                CountSteelRules(fork.Effects, (Permanent)fork.CardMap[aura.InstanceId]).Should().Be(1);
+                CountSteelRules(restored.Game.Services.Effects, aura).Should().Be(1);
+            }
         }
 
         var originalEvents = new List<string>();
@@ -389,7 +398,7 @@ public class SnapshotReplayTests
         (replayed.Winner?.Name).Should().Be(result.Winner?.Name);
         replayed.TurnsPlayed.Should().Be(result.TurnsPlayed);
 
-        static GameFacade Position()
+        GameFacade Position()
         {
             var table = LiveTable.Create(
                 new Seat(Battlefield: [auraName, attackerName, "Hill Giant"]),

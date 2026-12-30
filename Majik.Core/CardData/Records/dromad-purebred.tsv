@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dromad Purebred	hash	c1ffb19b81090fdb	
+Dromad Purebred	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Camel Beast 1/5
+Dromad Purebred	1	family:triggered(watched-event;Whenever ~ is dealt damage^ you gain 1 life.)	Whenever this creature is dealt damage, you gain 1 life.

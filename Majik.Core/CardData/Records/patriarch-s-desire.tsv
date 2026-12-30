@@ -1,0 +1,6 @@
+card	line	proved by	text
+Patriarch's Desire	hash	8ceb03296e8ecca3	
+Patriarch's Desire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Patriarch's Desire	1	family:enchant-creature(creature)	Enchant creature
+Patriarch's Desire	2	family:static-bonus(enchanted +2/-2)	Enchanted creature gets +2/-2.
+Patriarch's Desire	3	family:static-bonus(attachment-clause Threshold — Enchanted creature gets an additional +2/-2 as long as there are seven or more cards in your graveyard.)	Threshold — Enchanted creature gets an additional +2/-2 as long as there are seven or more cards in your graveyard.
