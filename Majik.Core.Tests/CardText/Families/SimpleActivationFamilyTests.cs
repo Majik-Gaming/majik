@@ -17,6 +17,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Land", "{T}, Sacrifice a creature: You gain 1 life.", "gain-life", "new CostDef.TapSelf(), new CostDef.Sacrifice(")]
     [InlineData("Creature — Beast", "Sacrifice a Beast: You gain 4 life.", "gain-life", "new CostDef.Sacrifice(")]
     [InlineData("Creature — Cleric", "{1}, Sacrifice another creature: Draw a card.", "draw", "new CostDef.Mana(\"{1}\"), new CostDef.Sacrifice(")]
+    [InlineData("Creature — Cleric", "{1}, Pay 1 life: Draw a card.", "draw", "new CostDef.Life(1)")]
     [InlineData("Enchantment", "{2}, Sacrifice this enchantment: Draw two cards.", "draw", "CostDef.SacrificeSelf.ThisEnchantment")]
     [InlineData("Artifact Creature — Golem", "Sacrifice this creature: You gain 3 life.", "gain-life", "CostDef.SacrificeSelf.ThisCreature")]
     [InlineData("Land", "{T}, Sacrifice a creature: Draw a card. Activate only once each turn.", "draw", "TimingDef.OncePerTurn")]
@@ -136,7 +137,7 @@ public sealed class SimpleActivationFamilyTests
     // Costs with no row and costs no row will hold.
     [InlineData("{X}, Sacrifice a creature: Draw a card.")]
     [InlineData("Sacrifice X creatures: Draw a card.")]
-    [InlineData("{1}, Pay 1 life: Draw a card.")]
+    [InlineData("{1}, Pay 1 life: Draw a card, then discard a card.")]
     [InlineData("{T}, Sacrifice a creature: Draw six cards.")]
     [InlineData("Discard a land card: Draw a card.")]
     [InlineData("Discard your hand: Draw a card.")]
