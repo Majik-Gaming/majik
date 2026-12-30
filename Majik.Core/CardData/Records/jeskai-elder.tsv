@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Elder	hash	fb056f9b9b9aefe3	
+Jeskai Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Monk 1/2
+Jeskai Elder	1	family:prowess(prowess)	Prowess
+Jeskai Elder	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may draw a card. If you do^ discard a card.)	Whenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card.

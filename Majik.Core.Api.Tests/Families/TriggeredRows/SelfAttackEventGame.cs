@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed class SelfAttackEventGame : TriggerEventGame
+internal class SelfAttackEventGame : TriggerEventGame
 {
     internal override string Id => "self-attack";
 

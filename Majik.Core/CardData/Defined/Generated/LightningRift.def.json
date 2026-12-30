@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LightningRift", "name": "Lightning Rift",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerCycles", "who": "APlayer"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        }
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

@@ -72,6 +72,7 @@ public sealed partial class PlayerDrawTriggerRulesTests
     [InlineData(Second)]
     [InlineData(TheirSecond)]
     [InlineData("Whenever a player draws their third card each turn")]
+    [InlineData("Whenever you draw a card except the first one you draw in each of your draw steps")]
     public void TheHead_IsRead(string head) =>
         TriggerProductGame.TryFrame(head, Counter).Should().NotBeNull();
 
@@ -80,7 +81,8 @@ public sealed partial class PlayerDrawTriggerRulesTests
     [InlineData("When you draw a card")]
     [InlineData("Whenever you draw your first card each turn")]
     [InlineData("Whenever you draw a card during your turn")]
-    [InlineData("Whenever you draw a card except the first one you draw in each of your draw steps")]
+    [InlineData("Whenever you draw a card except the first one you draw each turn")]
+    [InlineData("Whenever you draw a card except the first one you draw in each of their draw steps")]
     [InlineData("Whenever you draw two cards")]
     [InlineData("Whenever you draw your sixth card each turn")]
     [InlineData("Whenever an opponent draws your second card each turn")]

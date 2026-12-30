@@ -314,7 +314,6 @@ Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:Defined
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-
-Lightning Rift	TriggerManager	Factory:owner/name/args	-	-
 Lightning Skelemental	TriggerManager	Factory:effects	-	-
 Lightning Skelemental	ZoneService	Factory:effects	-	-
 Liliana, the Last Hope	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -345,7 +344,6 @@ Mardu Woe-Reaper	TriggerManager	Factory:owner/name/args	-	-
 Marshal of the Lost	ContinuousEffectsService	Factory:owner/name/args	-	-
 Marshal of the Lost	TriggerManager	Factory:owner/name/args	-	-
 Marwyn, the Nurturer	TriggerManager	Factory:owner/name/args	-	-
-Mask of Memory	TriggerManager	Factory:owner/name/args	-	-
 Massacre Wurm	TriggerManager	Factory:owner/name/args	-	-
 Master of Waves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -740,7 +738,6 @@ Wick, the Whorled Mind	ReplacementBus	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	TriggerManager	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	ZoneService	Factory:owner/name/args	-	-
 Wickerfolk Thresher	TriggerManager	Factory:owner/name/args	-	-
-Wilderness Reclamation	TriggerManager	Factory:owner/name/args	-	-
 Wildgrowth Walker	TriggerManager	Factory:owner/name/args	-	-
 Wildwood Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
 Wildwood Mentor	TriggerManager	Factory:owner/name/args	-	-

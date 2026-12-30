@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory"/>. The granted triggered ability is
 /// attached in code below — the JSON ability schema does not express a
 /// life-gain trigger that scales by "that many", so it is hand-rolled here
-/// (same Aura-grants-a-trigger posture as <see cref="CuriosityFactory"/>).
+/// (same Aura-grants-a-trigger posture as Curiosity).
 ///
 /// ## Implemented (v1)
 /// - Enchantment — Aura at {3}{W}; ETB-attach plumbing via the shared

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Paradox Engine	hash	94816f52a5163463	
+Paradox Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact
+Paradox Engine	1	family:triggered(watched-event;Whenever you cast a spell^ untap all nonland permanents you control.)	Whenever you cast a spell, untap all nonland permanents you control.

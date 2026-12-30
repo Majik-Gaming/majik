@@ -45,7 +45,15 @@ public abstract partial record EffectDef
             Duration = duration;
         }
 
-        internal override bool ReadsAnnouncedX => Power == QuantityDef.AnnouncedX || Toughness == QuantityDef.AnnouncedX;
+        // CR 107.3a: "-X" takes the announced X as "+X" does.
+        internal override bool ReadsAnnouncedX => Power.XMultiplier is not (null or 0) || Toughness.XMultiplier is not (null or 0);
+
+        internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
+
+        internal override EffectDef? OfEarlierTarget(int slot) =>
+            Who is Affected.Target ? new ModifyPt(new Affected.Target(slot), Power, Toughness, Duration) : null;
+
+        internal override ModifyPt? AnnouncedPump() => this;
 
         public Affected Who { get; }
 

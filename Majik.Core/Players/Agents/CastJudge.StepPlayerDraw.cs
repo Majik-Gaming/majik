@@ -112,7 +112,7 @@ public static partial class CastJudge
             for (var i = 0; i < abilities.Count; i++)
                 if (abilities[i] is TriggeredAbility { Definition:
                     {
-                        If: null, Optional: false, When: TriggerDef.PlayerDraws { Nth: null } watch,
+                        If: null, Optional: false, When: TriggerDef.PlayerDraws { Nth: null, ExceptFirstInDrawStep: false } watch,
                         Effect: EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed each },
                     } }
                     && Names(watch.Who, controller == drawer)) damage += each.Value;

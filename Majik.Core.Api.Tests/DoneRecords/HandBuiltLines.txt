@@ -4,7 +4,6 @@ All Is Dust: line 1
 Arena of Glory: line 1
 Arena of Glory: line 3
 Atog: line 1
-Aurelia, the Warleader: line 2
 Aven Trooper: line 2
 Badgermole Cub: line 1
 Bloodthrone Vampire: line 1
@@ -26,13 +25,11 @@ Chief Engineer: line 1
 Cling to Dust: line 1
 Cloud Key: line 1
 Cloud Key: line 2
-Combat Celebrant: line 1
 Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
 Cunning Wish: line 1
-Curiosity: line 2
 Cursed Totem: line 1
 Cynical Loner: line 2
 Dauntless Bodyguard: line 1
@@ -47,7 +44,6 @@ Depthshaker Titan: line 2
 Devourer of Destiny: line 1
 Devourer of Destiny: line 2
 Drakuseth, Maw of Flames: line 2
-Drana, Kalastria Bloodchief: line 2
 Dreadwing: line 1
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
@@ -55,8 +51,6 @@ Dross Hopper: line 1
 Eidolon of the Great Revel: line 1
 Endurance: line 3
 Eye of Ugin: line 2
-Faerie Mastermind: line 3
-Faerie Mastermind: line 4
 False Dawn: line 1
 Field of the Dead: line 3
 Fledgling Imp: line 1
@@ -65,8 +59,6 @@ Gingerbread Cabin: line 1
 Gingerbread Cabin: line 2
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
-Glorybringer: line 1
-Glorybringer: line 2
 Gratuitous Violence: line 1
 Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
@@ -95,14 +87,12 @@ Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
-Kessig Wolf Run: line 2
 Krosan Archer: line 2
 Leyline of Sanctity: line 1
 Leyline of Sanctity: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
-Lightning Rift: line 1
 Living Wish: line 1
 Lotus Cobra: line 1
 Lunar Convocation: line 1
@@ -116,7 +106,6 @@ Marauding Mako: line 1
 Market Festival: line 2
 Megatog: line 1
 Misstep: line 1
-Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
 Overabundance: line 1
@@ -138,10 +127,8 @@ Scavenging Ooze: line 1
 Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
-Sign in Blood: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
-Snakeskin Veil: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
 Splinter Twin: line 2
@@ -152,7 +139,6 @@ Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
-Tamiyo's Safekeeping: line 1
 Tasigur, the Golden Fang: line 2
 Territorial Kavu: line 2
 Tezzeret's Touch: line 2
@@ -163,8 +149,6 @@ Thought-Knot Seer: line 1
 Thought-Knot Seer: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
-Toxic Deluge: line 1
-Toxic Deluge: line 2
 Up the Beanstalk: line 1
 Urza's Mine: line 1
 Urza's Power Plant: line 1

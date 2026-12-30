@@ -39,20 +39,23 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["permanent you control"] = "Grizzly Bears",
     };
 
-    [GeneratedRegex(@"^target creature gets (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: plus gains (?<k>[a-z ]+?))? until end of turn$")]
+    [GeneratedRegex(@"^target creature gets (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: plus gains (?<k>[a-z ]+?))? until end of turn(?: for each clue you control)?$")]
     private static partial Regex Pumps();
 
     [GeneratedRegex(@"^creatures you control get (?<p>\+\d+)/(?<t>\+\d+) until end of turn$")]
     private static partial Regex PumpsTheTeam();
 
-    [GeneratedRegex(@"^put a \+1/\+1 counter on (?:(?<one>up to one target creature you control)|(?<each>each creature you control))$")]
+    [GeneratedRegex(@"^put (?<n>a|two) \+1/\+1 counters? on (?:(?<one>(?:up to one )?target creature(?: you control)?)|(?<each>each creature you control))$")]
     private static partial Regex Counters();
 
     [GeneratedRegex(@"^tap (?:up to one )?target creature$")]
     private static partial Regex Taps();
 
-    private static bool Changes(string words) =>
-        Pumps().IsMatch(words) || PumpsTheTeam().IsMatch(words) || Counters().IsMatch(words) || Taps().IsMatch(words);
+    [GeneratedRegex(@"^(?:(?<it>it)|target permanent you control) gains (?<k>[a-z]+(?: plus [a-z]+)?) until end of turn$")]
+    private static partial Regex Grants();
+
+    private static bool Changes(string words) => Pumps().IsMatch(words) || PumpsTheTeam().IsMatch(words)
+        || Counters().IsMatch(words) || Taps().IsMatch(words) || Grants().IsMatch(words);
 
     // CR 613.4c, 514.2: what a pump, a grant or a counter left behind, and what of it cleanup ends. A creature the other
     // side controls is on the table for the steps that name "you control", and gets nothing (CR 109.5).
@@ -67,8 +70,21 @@ public sealed partial class OrderedStepsSpellInAGameTests
             {
                 var given = counter.Groups["each"].Success ? mine : [.. chosen.Cast<Creature>()];
                 given.Should().NotBeEmpty();
-                given.Should().OnlyContain(c => c.Counters.Count(CounterType.PlusOnePlusOne) == 1, words);
+                given.Should().OnlyContain(c => c.Counters.Count(CounterType.PlusOnePlusOne) == Count(counter.Groups["n"].Value), words);
                 Bystander(game).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+                continue;
+            }
+
+            if (Grants().Match(words) is { Success: true } grant)
+            {
+                var keywords = grant.Groups["k"].Value.Split(" plus ")
+                    .Select(word => char.ToUpperInvariant(word[0]) + word[1..]).ToArray();
+                chosen.Should().NotBeEmpty();
+                foreach (var keyword2 in keywords)
+                    chosen.Should().OnlyContain(c => c.HasEffectiveKeyword(keyword2), words);
+                game.Services.Effects.ExpireEndOfTurn();
+                foreach (var keyword2 in keywords)
+                    chosen.Should().NotContain(c => c.HasEffectiveKeyword(keyword2), words);
                 continue;
             }
 
@@ -128,6 +144,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private const string Chooses = "return a creature you control to its owner's hand";
     private const string Sweeps = "destroy all creatures";
 
+    // A pump, a shrink or a grant to a target acts on an object, whatever it counts: the whole-card games put one there.
+    [GeneratedRegex(@"\bcreatures?\b.* gets? [+-]\d|^target (?!player|opponent).+? gains [a-z]")]
+    private static partial Regex Reshapes();
+
     private static bool AnnouncedXHandCast(string line) =>
         line.Contains(" deals X damage to ", StringComparison.Ordinal)
         && line.Contains(". You may cast a spell with mana value X or less ", StringComparison.Ordinal);
@@ -135,7 +155,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private static bool ActsOnAnObject(string line) => AnnouncedXHandCast(line)
         || DividedSpellStepsInAGameTests.ReadsDivision(line) || Clauses(line).Any(words =>
         Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words)
-        || words is Chooses or Sweeps or UntapsTheTeam or TapsOpponents);
+        || words is Chooses or Sweeps or UntapsTheTeam or TapsOpponents || Reshapes().IsMatch(words));
 
     [GeneratedRegex(@"(?: with | and |\. It has |\. They have )""[^""]*""(?<next> (?=[A-Z]))?")]
     private static partial Regex TokenQuote();
@@ -145,10 +165,15 @@ public sealed partial class OrderedStepsSpellInAGameTests
     {
         if (IsTopSearch(printed) && printed.IndexOf(". ", StringComparison.Ordinal) is var end and > 0)
             return [printed[..end], .. Clauses(printed[(end + 2)..])];
-        return TokenQuote().Replace(printed, quote => quote.Groups["next"].Success ? ". " : "").TrimEnd('.').ToLowerInvariant()
+        // "gains hexproof and indestructible" is one grant, not two steps.
+        return TwoGrants().Replace(TokenQuote().Replace(printed, quote => quote.Groups["next"].Success ? ". " : "").TrimEnd('.').ToLowerInvariant(),
+                " gains $1 plus ")
             .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
             .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
     }
+
+    [GeneratedRegex(@" gains ([a-z]+) and (?=[a-z]+ until end of turn)")]
+    private static partial Regex TwoGrants();
 
     private const string UntapsTheTeam = "untap all creatures you control";
     private const string TapsOpponents = "tap all creatures your opponents control";
@@ -164,6 +189,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             if (Changes(words))
             {
+                // "It" is the creature an earlier step named.
+                if (Grants().Match(words).Groups["it"].Success) continue;
                 ArrangeChange(game, words, chosen);
                 continue;
             }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindless Conscription	hash	f271ee839a211089	
+Mindless Conscription	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Mindless Conscription	1	family:triggered(watched-event;When ~ enters and whenever you draw your third card each turn^ amass Zombies 3.)	When this enchantment enters and whenever you draw your third card each turn, amass Zombies 3.

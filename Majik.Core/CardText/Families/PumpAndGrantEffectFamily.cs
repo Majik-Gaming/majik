@@ -6,11 +6,12 @@ namespace Majik.Core.CardText.Families;
 /// <summary>"~ gets +2/+2 and gains trample until end of turn": the two instructions of one sentence about one subject for one
 /// duration, in the order printed, each done in full before the next (CR 608.2c). It is a sequence of the nodes
 /// of <see cref="PumpEffectFamily"/> and <see cref="GrantEffectFamily"/> with the subject and the duration shared, so a
-/// target is read once (CR 115.3).</summary>
+/// target is read once (CR 115.3). It also reads two pumps of one sentence, a target's and the source's.</summary>
 public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
 {
     private const string AndAttack = " and " + AttackPermissionEffectFamily.Words;
     private const string ThenAttack = ". It " + AttackPermissionEffectFamily.Words;
+    private const string AndSource = " until end of turn and ";
 
     private static readonly System.Text.RegularExpressions.Regex Printed = EffectPhrases.Compile(
         $@"^(?<s>[^.]+?) (?<v>gets?) (?<p>{EffectPhrases.Pt})/(?<t>{EffectPhrases.Pt}) and (?<w>gains?) (?<k>[^.]+?) (?<d>{EffectPhrases.DurationWords})$");
@@ -41,7 +42,22 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
                 is [EffectDef.ModifyPt first, var grant] && CanAppendPermission(first)
                 ? new EffectDef.Sequence(Seq.Of(first, grant, new EffectDef.AttackAsThoughNoDefender(first.Who)))
                 : null;
+        if (phrase.Text.IndexOf(AndSource, StringComparison.Ordinal) is > 0 and var split
+            && ReadTargetAndSource(phrase, grammar, split + AndSource.Length) is { } pair) return pair;
         return ReadPumpAndGrant(phrase, grammar);
+    }
+
+    // "Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn": two pumps of one sentence,
+    // the target's and then the source's (CR 608.2c, 601.2c).
+    private static EffectDef.Sequence? ReadTargetAndSource(Phrase phrase, IGrammar grammar, int second)
+    {
+        var first = grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect,
+            phrase with { Text = phrase.Text[..(second - " and ".Length)] });
+        return first is { Who: Affected.Target }
+            && grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase with { Text = phrase.Text[second..] })
+                is { Who: Affected.ThisObject } own
+                ? new EffectDef.Sequence(Seq.Of<EffectDef>(first, own))
+                : null;
     }
 
     private static bool CanAppendPermission(EffectDef.ModifyPt pump) =>
@@ -69,6 +85,8 @@ public sealed class PumpAndGrantEffectFamily : INodeFamily<EffectDef.Sequence>
             return RenderPumpAndGrant(first, grant, renderer) + ThenAttack;
         if (node.Steps is [EffectDef.ModifyPt change, EffectDef.GrantKeywords keywords] && Together(change, keywords))
             return RenderPumpAndGrant(change, keywords, renderer);
+        if (node.Steps is [EffectDef.ModifyPt { Who: Affected.Target } aimed, EffectDef.ModifyPt { Who: Affected.ThisObject } own])
+            return renderer.Render(NodeKind.Effect, aimed) + " and " + renderer.Render(NodeKind.Effect, own);
         throw new InvalidOperationException("These instructions do not share a printed pump, grant, or defender permission shape.");
     }
 

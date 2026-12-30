@@ -17,7 +17,7 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     public const string FamilyName = "modal-spell";
 
     private const string Bullet = "• ";
-    private const string Fixture = "Fixture";
+    internal const string Fixture = "Mode Fixture";
 
     // A null maximum means any number of the printed modes. "Both" requires exactly two printed options (CR 700.2).
     private protected readonly record struct Header(string Words, string Key, int Min, int? Max, int? Count = null,
