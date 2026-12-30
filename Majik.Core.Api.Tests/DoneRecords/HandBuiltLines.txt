@@ -82,9 +82,6 @@ Tameshi, Reality Architect: line 2
 Tasigur, the Golden Fang: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
-Urza's Mine: line 1
-Urza's Power Plant: line 1
-Urza's Tower: line 1
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
 Vivien's Stampede: line 2

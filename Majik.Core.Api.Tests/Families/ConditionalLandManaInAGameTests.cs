@@ -74,6 +74,7 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
         {
             using var floor = TestGame.AtLeastSeats(seats);
             using var game = new TestGame(playersGame: true);
+            NodePilot.Table.Count();
             var land = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
             Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
             Assert.Equal(ZoneType.Battlefield, land.Zone);
@@ -121,6 +122,7 @@ public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
                 Assert.True(await Tap(game, game.Alice, land, ability));
                 Assert.Equal(1 + amount, game.Alice.ManaPool.Colorless);
                 game.Leave(witness, ZoneType.Exile);
+                game.Leave(land, ZoneType.Exile);
                 Assert.Equal(1 + amount, game.Alice.ManaPool.Colorless);
             }
             Assert.Equal(0, game.Services.Stack.Count);
