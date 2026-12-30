@@ -27,6 +27,19 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
     // Shrink-only, compared with main by name (Ratchet), so that no count is checked in for two changes to edit.
     private const string ListFile = "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs";
     private const string KeptFile = "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.cs";
+    private const string RetiredLossyFile = "Majik.Core.Tests/CardData/SpellTemplates/retired-lossy.tsv";
+
+    private static IReadOnlySet<string> RetiredLossyBindings()
+    {
+        var text = Ratchet.Working.Read(RetiredLossyFile)
+            ?? throw new InvalidOperationException($"Missing {RetiredLossyFile}.");
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in Ratchet.Rows(text))
+            if (row is not [var name] || string.IsNullOrWhiteSpace(name) || name != name.Trim() || !names.Add(name))
+                throw new InvalidOperationException($"{RetiredLossyFile}: expected one spell name per row, e.g. Basri's Aegis.");
+        return names;
+    }
+
 
     [GeneratedRegex(@"^\s*\[?@""[^""]+""(,|\] = new\()")]
     private static partial Regex Entry();
@@ -99,16 +112,14 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
         // The one counter instruction retires the support template: these four dropped the sentence after the counters.
         // The chosen-source shield retires the template that dropped a target and red-source rider,
         // a delayed upkeep payment, and a reflexive damage-and-draw trigger, respectively.
-        string[] retiredLossyBindings =
-            ["Basri's Aegis", "Blow Your House Down", "Daring Discovery", "Day's Undoing", "Emergency Powers",
-                "Enter the Enigma", "Honorable Passage", "Intervention Pact", "New Way Forward", "Nissa's Judgment",
-                "Press into Service", "Seismic Shift", "Time Reversal", "Unity of Purpose"];
+        var retiredLossyBindings = RetiredLossyBindings();
         const string path = "Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt";
         var lines = File.ReadAllLines(Path.Combine(Ratchet.RepoRoot(), path));
         var known = lines.Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
         var newlyNotCastable = notCastable.Except(known).ToArray();
         foreach (var n in newlyNotCastable) output.WriteLine($"newly not castable: {n}");
-        newlyNotCastable.Except(retiredLossyBindings).Should().BeEmpty("no other castable spell may become uncastable");
+        newlyNotCastable.Except(retiredLossyBindings).Should().BeEmpty(
+            $"only the retired lossy binds may become uncastable. {RetiredLossyFile} takes one spell name per row, e.g. Basri's Aegis");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_NOT_CASTABLE") == "1")
         {
             var comments = lines.TakeWhile(line => line.StartsWith('#'));
