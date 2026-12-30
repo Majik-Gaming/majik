@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Triggers.OnAttackSelf"/>, each with a 0..1 ("up to one")
 ///   "target card in a graveyard" <see cref="TargetRequest"/>. Resolution
 ///   rechecks legality (CR 608.2b — still in a graveyard) and moves the card
-///   to its owner's exile (mirrors <see cref="SoulGuideLanternFactory"/>'s
+///   to its owner's exile (mirrors Soul-Guide Lantern's
 ///   ETB branch). "Up to one" means a clean no-op when no target is chosen.
 /// - <b>Coven-gated activated ability (CR 602.1 / CR 602.5c)</b> —
 ///   <c>{1}{W}: Choose a color. ...</c> with a

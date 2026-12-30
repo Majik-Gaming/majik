@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	exile-graveyard	Baseline	missing	-	-
+simple-activation	exile-graveyard	ControlChange	missing	-	-
+simple-activation	exile-graveyard	LastKnownInformation	missing	-	-
+simple-activation	exile-graveyard	ThreeSeats	missing	-	-
+simple-activation	exile-graveyard	Replacement	missing	-	-
+simple-activation	exile-graveyard	Copy	missing	-	-

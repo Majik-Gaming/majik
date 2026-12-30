@@ -64,6 +64,12 @@ public sealed class GraveyardExileReplacementFamily : WholeLineFamily, IAbilityS
 
     protected override string? PrintLine(LineReading reading) => FrameOf(reading)?.PrintedText();
 
+    // A card record separates its citations with commas, and the line holds one.
+    public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         FrameOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 

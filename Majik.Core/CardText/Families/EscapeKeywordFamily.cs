@@ -11,11 +11,7 @@ public sealed class EscapeKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     public const string FamilyName = "escape-keyword";
 
     public EscapeKeywordFamily() : base(FamilyName, "CR 702.138a", "CR 702.138b", "CR 601.2b", "CR 601.2h") =>
-        Info = Info with
-        {
-            Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362016589",
-            Form = ProofForm.Scenarios,
-        };
+        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=362016589" };
 
     protected override IReadOnlyList<string> RequiredWords { get; } = ["Escape—{", " other cards from your graveyard."];
 
