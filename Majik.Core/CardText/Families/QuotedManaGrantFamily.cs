@@ -30,7 +30,7 @@ public sealed class QuotedManaGrantFamily : WholeLineFamily, IAbilitySourceWrite
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card) || LineText.IsInstantOrSorcery(card)) return null;
+        if (card is null || !FixedManaActivation.IsPermanent(card)) return null;
         var line = LineText.Bare(text);
         var open = QuotedAbility.OpeningOf(line);
         if (open <= 1 || line[open - 1] != ' ' || line[^1] != '"' || line.Length <= open + 1) return null;
