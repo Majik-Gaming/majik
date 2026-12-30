@@ -589,10 +589,7 @@ public class AgathasSoulCauldronTests
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
-        var joraga = new Creature(
-            "Joraga Treespeaker", "G", 1, 1,
-            subtypes: new[] { CardSubtype.Elf, CardSubtype.Druid });
-        _game.Place(alice, joraga, ZoneType.Graveyard);
+        var joraga = _game.Place(alice, "Joraga Treespeaker", ZoneType.Graveyard);
 
         var bearer = new Creature("Counter Bear", "1G", 2, 2);
         bearer.SetOwner(alice);
@@ -602,15 +599,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, bearer, ZoneType.Library);
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        const string joragaOracle =
-            "Level up {1}{G} ({1}{G}: Put a level counter on this. "
-            + "Level up only as a sorcery.)\n"
-            + "LEVEL 1-4\n1/2\n{T}: Add {G}{G}.\n"
-            + "LEVEL 5+\n1/4\n"
-            + "Elves you control have \"{T}: Add {G}{G}.\"";
-
-        var cauldron = GrantingCauldron(alice, effects,
-            OracleStub(("Joraga Treespeaker", joragaOracle)));
+        var cauldron = GrantingCauldron(alice, effects, EmbeddedCardRepository.Shared.GetByName);
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4529,7 +4518,7 @@ public class AgathasSoulCauldronTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public async Task Grant_RebindsBespokeFactoryCreature_JoragaTreespeaker_LevelCounterToBearer()
+    public async Task Grant_RebindsJoragaTreespeaker_LevelCounterToBearer()
     {
         var alice = _game.Alice;
         var effects = _game.Services.Effects;

@@ -1,6 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Counters;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -22,6 +21,7 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
 
     /// <summary>The N of a station symbol (CR 722.2a); null for every other condition.</summary>
     internal int? ChargeThreshold { get; init; }
+    internal ObjectFilter? CounterFilter { get; init; }
 
     /// <summary>The condition is a symbol the card prints (<see cref="AbilityGrant.IsUnderOwnSymbol"/>); false for a
     /// printed "as long as" sentence.</summary>
@@ -53,12 +53,10 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
     {
         // CR 722.2a, 605.3a. The layer selector can read the projected charge
         // count, including when a preceding mana activation changed it.
-        var selector = ChargeThreshold is { } count
-            ? ObjectFilter.SourceHasCounters(CounterType.Charge, count)
-            : ObjectFilter.Any;
+        var selector = CounterFilter ?? ObjectFilter.Any;
         var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability"))
         {
-            While = ChargeThreshold is null ? condition : null,
+            While = CounterFilter is null ? condition : null,
             WhileReads = Reads,
             IsUnderOwnSymbol = IsUnderOwnSymbol,
         };

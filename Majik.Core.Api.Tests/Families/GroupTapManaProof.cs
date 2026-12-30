@@ -33,6 +33,7 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
         ("Saproling", "creature Saproling"),
         ("Grizzly Bears", "creature Bear"),
         ("Llanowar Elves", "creature Elf Druid"),
+        ("Elvish Visionary", "creature Elf Shaman"),
         ("Food", "artifact Food"),
         ("Forest", "land Forest"),
     ];
@@ -46,6 +47,7 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
             {
                 "Creatures" => "creature",
                 "Elves" => "Elf",
+                "Shamans" => "Shaman",
                 "Foods" => "Food",
                 _ => term,
             });
@@ -60,6 +62,7 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
     public override void Arrange(LineReading node, Scene scene)
     {
         var game = scene.Game;
+        scene.Facts["output"] = Split(node.Parameters).Symbol;
         scene.Facts["mine"] = Place(game, scene.You);
         scene.Facts["theirs"] = Place(game, game.Bob == scene.You ? game.Alice : game.Bob);
     }
@@ -78,18 +81,21 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
     private static readonly string[] Symbols = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"];
 
     // Counted for every symbol: the check asks for the printed one, whatever the played reading makes.
-    private static Dictionary<string, (int[] Mine, int[] Theirs)> Counts(TestGame game, Permanent[] mine, Permanent[] theirs) =>
-        Symbols.ToDictionary(symbol => symbol, symbol => (Count(game, mine, symbol), Count(game, theirs, symbol)));
+    private static Dictionary<string, (int[] Mine, int[] Theirs)> Counts(
+        TestGame game, Permanent[] mine, Permanent[] theirs, string output) =>
+        Symbols.Append(output).Distinct(StringComparer.Ordinal)
+            .ToDictionary(symbol => symbol, symbol => (Count(game, mine, symbol), Count(game, theirs, symbol)));
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var mine = (Permanent[])scene.Facts["mine"]!;
         var theirs = (Permanent[])scene.Facts["theirs"]!;
-        var before = Counts(scene.Game, mine, theirs);
+        var output = (string)scene.Facts["output"]!;
+        var before = Counts(scene.Game, mine, theirs, output);
         var definition = CardDefinition.Artifact(Fixture, "{0}");
         if (!omitLine) definition.WithAbility(Family.Define(node)!.Value.Single());
         scene.Game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
-        scene.Facts["gained"] = Counts(scene.Game, mine, theirs).ToDictionary(pair => pair.Key, pair => (
+        scene.Facts["gained"] = Counts(scene.Game, mine, theirs, output).ToDictionary(pair => pair.Key, pair => (
             pair.Value.Mine.Zip(before[pair.Key].Mine, (after, was) => after - was).ToArray(),
             pair.Value.Theirs.Zip(before[pair.Key].Theirs, (after, was) => after - was).ToArray()));
         return Task.CompletedTask;
@@ -104,13 +110,21 @@ public sealed class GroupTapManaProof : WholeLineProof<GroupTapManaFamily>
         theirs.Should().OnlyContain(gained => gained == 0, "nobody else's permanents gain it");
     }
 
-    protected override IEnumerable<LineReading> ParameterMutations(LineReading node) =>
-        new[]
-        {
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var (output, words) = Split(node.Parameters);
+        string[] changes =
+        [
             "{G};Creatures you control", "{G};Elves you control", "{G};Each Fungus and Saproling you control",
             "{B};Each Fungus and Saproling you control", "{B};Elves you control", "{W};Creatures you control",
             "{G};Foods you control",
+        ];
+        foreach (var parameters in changes)
+            if (parameters != node.Parameters) yield return node with { Parameters = parameters };
+        if (output.Length > "{G}".Length)
+        {
+            var fewer = output[..^3] + ";" + words;
+            if (!changes.Contains(fewer)) yield return node with { Parameters = fewer };
         }
-        .Where(parameters => parameters != node.Parameters)
-        .Select(parameters => node with { Parameters = parameters });
+    }
 }

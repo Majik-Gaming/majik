@@ -41,11 +41,6 @@ Innkeeper's Talent: line 2
 Innkeeper's Talent: line 3
 Innkeeper's Talent: line 4
 Innkeeper's Talent: line 5
-Joraga Treespeaker: line 3
-Joraga Treespeaker: line 4
-Joraga Treespeaker: line 5
-Joraga Treespeaker: line 6
-Joraga Treespeaker: line 7
 Kabuto Moth: line 2
 Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2

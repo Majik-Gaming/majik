@@ -192,6 +192,15 @@ public sealed class CardDefinitionBuilder
         return this;
     }
 
+    /// <summary>A level symbol's inclusive bounds, size and conditional abilities (CR 711.2).</summary>
+    public CardDefinitionBuilder WithLevelBand(Effects.PtEffects.Band band,
+        Func<CardDefinitionBuilder, CardDefinitionBuilder> abilities)
+    {
+        ArgumentNullException.ThrowIfNull(abilities);
+        var under = abilities(CardDefinition.Creature("level symbol", "", 0, 0)).Build().Faces[0].Abilities;
+        return WithAbility(new LevelBandActivation(band, under));
+    }
+
     public CardDefinition Build()
     {
         if (_printedPower is not null && _abilities.Count(ability => ability is FrameDef { DefinesPowerToughness: true }) != 1)

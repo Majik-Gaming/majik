@@ -81,11 +81,15 @@ internal sealed record EntryStaticAbilities(ImmutableArray<AbilityDef.Static> Ab
     };
 
     // CR 613.6, 702.178, 722.2. A conditional section grants its abilities at the layer the printed effect starts.
-    internal static AbilityDef.Static Conditional(ObjectFilter condition, Seq<AbilityDef> abilities, bool startsInType = false)
+    internal static AbilityDef.Static Conditional(ObjectFilter condition, Seq<AbilityDef> abilities,
+        bool startsInType = false, PtFormula? size = null)
     {
-        var grant = new LayerPart.Abilities(AbilityChange.Add([.. abilities.SelectMany(WithStatics)]));
-        return new(ContinuousEffectDef.Of(Selector.SourceMatching(condition),
-            startsInType ? [new LayerPart.Type(TypeChange.Add()), grant] : [grant]));
+        var parts = new List<LayerPart>(3);
+        if (startsInType) parts.Add(new LayerPart.Type(TypeChange.Add()));
+        if (abilities.Count > 0 || size is null)
+            parts.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities.SelectMany(WithStatics)])));
+        if (size is not null) parts.Add(new LayerPart.PtSet(size));
+        return new(ContinuousEffectDef.Of(Selector.SourceMatching(condition), [.. parts]));
 
         static IEnumerable<AbilityDef> WithStatics(AbilityDef ability)
         {

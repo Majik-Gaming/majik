@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "JoragaTreespeaker", "name": "Joraga Treespeaker",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 4, "power": 1, "toughness": 2},
+          "abilities": [{"$type": "TapManaDef", "outputs": ["{G}{G}"]}]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 5, "maxLevel": 2147483647, "power": 1, "toughness": 4},
+          "abilities": [{"$type": "StaticTapManaGrant",
+            "affected": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Elf"},
+              "ControlledByYou"
+            ]},
+            "granted": {"outputs": ["{G}{G}"]}
+          }]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

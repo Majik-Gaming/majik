@@ -240,6 +240,14 @@ with the result of running the writer on the pool row.
 
 A reveal-and-choose instruction makes the entire hand public before the controller chooses from the eligible cards. A search keeps its view with the searcher, including when the eligible list is empty. A permission to play a card applies to the object that reached exile and ends at the printed time (CR 400.7, 514.2, 701.20a, 701.23a–b).
 
+## Leveler definitions
+
+A leveler has one printed face with its unmodified power and toughness. The generator reads level up as a
+sorcery-speed activation that adds a level counter, then reads each level symbol with its inclusive bounds,
+power and toughness box, and conditional abilities (Rules 702.87a and 711.2). A symbol's children use the
+ordinary ability readers within their section. Each printed occurrence needs its own real-game proof.
+An unread or misplaced line prevents generation of the entire face.
+
 ## Replacing a hand-written factory
 
 Build first (`tools/test-slot.sh -- dotnet build Majik.Console`, [builds](testing.md#builds)). `dotnet run --project Majik.Console --no-build -- replace-factories --report` shows whether each factory can be replaced. It reports unread lines, references to the factory or its JSON, and other refused cards registered in the same file. `--apply --cards <file> --compared <report>` writes the generated definition and removes the factory, its card JSON, its golden file and its rows in the hand-kept lists, one factory file at a time and whole or not at all. Before applying, compare the cohort on both routes: `MAJIK_COMPARE_CARDS=<file> MAJIK_COMPARE_OUT=<report>` on `RouteComparisonTests` plays scripted games at two and four seats with the card as built and as the definition builds it (`GameOptions.DefinitionOverrides`, which only tests set). It writes `same`, `differs` or `not-played` for each card (`not-played`: an ability no game used, or a card already built from a definition), and the differing lines to `<report>.details.txt`. `--apply` needs that report (`--compared <report>`) and refuses a card it does not name, and one that differs or was not played whole unless `--explained <file>` gives the reason, read against the printed text (card and reason, tab separated; the reasons go into the pull request). A factory file that registers several cards is replaced with all of them or not at all. Many family proofs play a card only once it has a definition, so claims are judged after the conversion: regenerate the records, then `GeneratedDefinitionGuardTests` names every converted line no family claims. `--claims <file>` (written by `ReplaceFactoriesClaimsTests`) refuses such lines up front.

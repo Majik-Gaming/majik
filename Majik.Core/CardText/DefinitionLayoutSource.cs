@@ -10,6 +10,7 @@ internal static class DefinitionLayoutSource
         {
             Layout.Adventure => WritePair(card.Definition, "Adventurer", writeFace),
             Layout.Split => WritePair(card.Definition, "Split", writeFace),
+            Layout.Leveler => $"CardDefinition.Leveler({writeFace(card.Definition.Faces[0], card.Card, "CardName", "        ")})",
             _ => writeFace(card.Definition.Faces[0], card.Card, "CardName", "        "),
         };
 

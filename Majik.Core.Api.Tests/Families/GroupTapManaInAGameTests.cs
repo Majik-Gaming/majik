@@ -44,6 +44,8 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Creatures you control have \"{T}: Add {G}.\"", "{G};Creatures you control")]
+    [InlineData("Creatures you control have \"{T}: Add {G}{G}.\"", "{G}{G};Creatures you control")]
+    [InlineData("Elves you control have \"{T}: Add {C}{C}.\"", "{C}{C};Elves you control")]
     [InlineData("Each Fungus and Saproling you control has \"{T}: Add {G}.\"", "{G};Each Fungus and Saproling you control")]
     [InlineData("Elves you control have \"{T}: Add {B}.\"", "{B};Elves you control")]
     public void ALineOfTheFrameIsRead_AndRendersBack(string line, string parameters)
@@ -57,7 +59,6 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Creatures you control have \"{T}: Add {G}{G}.\"")]
     [InlineData("Creatures you control have \"{T}: Add {G} or {U}.\"")]
     [InlineData("Creatures you control have \"{T}: Add one mana of any color.\"")]
     [InlineData("Creatures you control have \"{T}: Add {2}.\"")]

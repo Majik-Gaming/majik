@@ -108,7 +108,8 @@ public sealed partial class ManaAbilityCostsGuardTests
                 foreach (var face in ReadPrintedModes(entity, printed).GroupBy(m => m.Printed.Face))
                 {
                     var abilities = FaceManaAbilities(entity, card, face.Key, game);
-                    foreach (var (line, reason) in CollectMissing(face, abilities, entity.Name))
+                    foreach (var (line, reason) in CollectMissing(face.Where(mode => !InstalledLevelMana(card, mode)),
+                                 abilities, entity.Name))
                     {
                         var key = new LineKey(entity.Name, line.Face ?? "", line.Number, line.Text);
                         rows.Add(new(key, AuditedGaps.GetValueOrDefault(key, reason)));
@@ -346,6 +347,23 @@ public sealed partial class ManaAbilityCostsGuardTests
         "one" or "1" => 1, "two" or "2" => 2, "three" or "3" => 3,
         "four" or "4" => 4, "five" or "5" => 5, "six" or "6" => 6, _ => 0,
     };
+
+    // CR 711.2. A tap-mana child belongs to the symbol that prints it, not to the card in another zone.
+    private static bool InstalledLevelMana(ICard card, PrintedMode mode)
+    {
+        if (mode.Printed.Section is not { Kind: SectionKind.LevelBand, Label: var label }
+            || card is not Card { Definition.Layout: Layout.Leveler } concrete
+            || concrete.Definition.Faces[0].Abilities.OfType<LevelBandActivation>()
+                .SingleOrDefault(band => band.Label == "LEVEL " + label) is not { } symbol)
+            return false;
+        var reader = new TapForManaFamily();
+        return reader.Read(null, mode.Printed.Text) is { } read
+            && reader.Define(read) is [TapManaDef tap] && symbol.Abilities.Contains(tap)
+            && concrete.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>().Any(grant =>
+                grant.CounterFilter == symbol.InBand && grant.Ability is ManaAbility mana
+                && mode.Outputs.Contains(mana.ManaGenerated)
+                && MatchesCostsAndConditions(mode, mana, provedSelfSacrifice: false));
+    }
 
     private static IEnumerable<IManaAbility> FaceManaAbilities(CardEntity entity, ICard card, string? face, TestGame game)
     {

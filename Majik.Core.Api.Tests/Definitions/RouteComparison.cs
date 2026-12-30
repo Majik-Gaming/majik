@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Game.Offering;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -241,6 +242,19 @@ internal static partial class RouteComparison
                     table.Game.Leave(subject, ZoneType.Graveyard);
                     return Task.FromResult(true);
                 });
+                if (row.Layout == "leveler" && DefinitionGenerator.GenerateReplacing(row).Card is { } leveler)
+                {
+                    var levels = leveler.Definition.Faces[0].Abilities.OfType<LevelBandActivation>()
+                        .SelectMany(symbol => new[] { symbol.Band.MinLevel - 1, symbol.Band.MinLevel,
+                            symbol.Band.MaxLevel == int.MaxValue ? symbol.Band.MinLevel + 1 : symbol.Band.MaxLevel })
+                        .Where(level => level >= 0).Distinct();
+                    foreach (var level in levels)
+                        await Game($"level {level}", ZoneType.Battlefield, (table, subject) =>
+                        {
+                            if (level > 0) ((Permanent)subject).Counters.Add(CounterType.Level, level);
+                            return Task.FromResult(true);
+                        });
+                }
                 await Game("its controller's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Alice));
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)

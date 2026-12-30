@@ -1,5 +1,6 @@
 using Majik.Core.Keywords;
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -25,7 +26,10 @@ internal static class ActivatedAbilityDefCases
                 : Station.Is(frame)
                     // CR 702.184a: a station line is a keyword line too.
                     ? Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, Station.Keyword), Activation(frame))
-                    : Shown<BuiltAbility>.Of(Activation(frame));
+                    : LevelUpFamily.IsLevelUp(frame)
+                        ? Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, LevelUpFamily.Keyword),
+                            Activation(frame))
+                        : Shown<BuiltAbility>.Of(Activation(frame));
 
         protected override Shown<CopySighting> OnACopy(ActivatedAbilityDef frame) =>
             CrewPower(frame) is null

@@ -5,21 +5,24 @@ using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"[Group] you control has/have "{T}: Add {G}."": each current member of the group has one tap mana ability of
-/// one printed colour or colourless symbol (CR 605.1a, 611.3a, 613.1f), and a creature of the group needs to have been
-/// controlled since the turn began to tap it (CR 302.6). The group is the words of <see cref="AffectedGroupFamily"/>,
-/// named by card types and subtypes: a group by state (counters, combat, tapped) or by being a token is not read here,
-/// and neither is more than one symbol, a choice of colour or a limit on the spending.</summary>
+/// one fixed output of colored or colorless mana (CR 605.1a, 611.3a, 613.1f), including multiple pips. A creature of
+/// the group needs to have been controlled since the turn began to tap (CR 302.6). The group is the words of
+/// <see cref="AffectedGroupFamily"/>, named by card types and subtypes (CR 109.2).</summary>
 public sealed partial class GroupTapManaFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "group-tap-mana";
 
-    [GeneratedRegex("^(?<subject>[^\"]+?) (?<verb>has|have) \"\\{T\\}: Add (?<symbol>\\{[^{}]\\})\\.\"$")]
+    [GeneratedRegex("^(?<subject>[^\"]+?) (?:has|have) \"\\{T\\}: Add (?<symbol>(?:" + FixedManaOutputRow.Symbol + ")+)\\.\"$")]
     private static partial Regex Printed();
+
+    [GeneratedRegex("^(?:" + FixedManaOutputRow.Symbol + @")+\z")]
+    private static partial Regex FixedOutput();
+
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["{T}: Add "];
 
     public GroupTapManaFamily()
         : base(FamilyName, "CR 109.5", "CR 205.3m", "CR 302.6", "CR 605.1a", "CR 611.3a", "CR 613.1f") =>
@@ -49,16 +52,15 @@ public sealed partial class GroupTapManaFamily : WholeLineFamily, IAbilitySource
     private const char Separator = ';';
 
     /// <summary>The symbol and group of a reading, or null when the parameters are not ones this family reads.</summary>
-    private static (CostSymbol Symbol, Affected.Each Group)? Parse(string parameters)
+    private static (string Output, Affected.Each Group)? Parse(string parameters)
     {
-        if (parameters.Split(Separator) is not [var symbol, var subject]
-            || !CostSymbol.TryParse(symbol, out var cost) || cost.Kind is not (CostSymbolKind.Colored or CostSymbolKind.Colorless)
-            || cost.ToString() != symbol || subject.Length == 0) return null;
+        if (parameters.Split(Separator) is not [var output, var subject]
+            || !FixedOutput().IsMatch(output) || subject.Length == 0) return null;
         var session = Grammar.Engine.Start();
         return session.Read<Affected>(NodeKind.Filter, new Phrase(subject, null)) is Affected.Each group
             && group.Filter is ZoneSelector selector && Reads(selector.Filter)
             && Capitalize(session.Render(NodeKind.Filter, group)) == subject
-            ? (cost, group) : null;
+            ? (output, group) : null;
     }
 
     // A group of card types and subtypes the controller controls, with an optional "other".
@@ -94,12 +96,12 @@ public sealed partial class GroupTapManaFamily : WholeLineFamily, IAbilitySource
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         PrintLine(reading) is not null && Parse(reading.Parameters) is var (cost, group) && group.Filter is ZoneSelector selector
-            ? Seq.Of<AbilityDef>(Grant(selector.Filter, cost.ToString())) : null;
+            ? Seq.Of<AbilityDef>(Grant(selector.Filter, cost)) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not StaticTapManaGrant { Granted.Outputs: [var symbol] } grant
-            || !CostSymbol.TryParse(symbol, out var cost) || cost.Kind is not (CostSymbolKind.Colored or CostSymbolKind.Colorless)
+            || !FixedOutput().IsMatch(symbol)
             || !Reads(grant.Affected) || grant != Grant(grant.Affected, symbol)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return writer.Filter(grant.Affected) is not { } filter ? null : AbilitySourceCall.Needing(

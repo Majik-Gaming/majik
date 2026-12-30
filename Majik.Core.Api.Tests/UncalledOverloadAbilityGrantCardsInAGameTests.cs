@@ -1,7 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -23,8 +27,32 @@ namespace Majik.Core.Api.Tests;
 /// Compleat, the cards whose text gives abilities to other permanents (CR 613.1f),
 /// each printed line proved in a real game with the card as a deck builds it.
 /// </summary>
+[PlaysFamily("level-up")]
 public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Layout == Layout.Leveler;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        using var game = Table.New(deck: Library);
+        var card = Put(game, game.Alice, name);
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = PrintedLines.Of(printed).Single(line => line.Text.StartsWith("Level up ", StringComparison.Ordinal));
+        var price = line.Text["Level up ".Length..];
+        var ability = Abilities(card).Single(a => a.Label == line.Text);
+        game.AddMana(game.Alice, price);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        await game.ResolveAsync();
+        Counters(card, CounterType.Level).Should().Be(1);
+        game.Alice.ManaPool.Total.Should().Be(0);
+
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Alice, price);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+    });
+
     private static readonly string[] Library = Enumerable.Repeat("Wastes", 8).ToArray();
 
     private static TestGame NewGame() => new(alice: new(Deck: Library), bob: new(Deck: Library));
@@ -87,11 +115,14 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         }
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Validates("Joraga Treespeaker", 1)]
-    public async Task Joraga_LevelUp_PutsALevelCounter_ForOneGreenAndOne_OnlyAsASorcery()
+    public async Task Joraga_LevelUp_PutsALevelCounter_ForOneGreenAndOne_OnlyAsASorcery(int seats)
     {
-        using var game = NewGame();
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
         const string name = "Joraga Treespeaker";
         (NamedCardFactory.DeclaredDefinitionOf(name)?.Layout).Should().Be(Layout.Leveler);
         var joraga = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
@@ -109,11 +140,60 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         game.Services.Stack.GetAll().Should().ContainSingle("level up uses the stack (CR 602.2a)");
         await game.ResolveAsync();
         Counters(joraga, CounterType.Level).Should().Be(1);
+        Pt(joraga).Should().Be((1, 2));
+        Adding(game, joraga, "GG").Should().ContainSingle();
 
+        var response = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        (await game.CastAsync(game.Alice, response, game.Bob)).Should().BeTrue();
+        game.AddMana(game.Alice, "1G");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("the stack must be empty");
+        await game.ResolveAsync();
         game.SetTurn(game.Bob);
         game.AddMana(game.Alice, "1G");
         (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("only as a sorcery (CR 702.87b): not on the opponent's turn");
         Counters(joraga, CounterType.Level).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Joraga_AWaitingLevelUpDoesNotFollowTheCardThroughExile()
+    {
+        using var game = NewGame();
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        await LevelUp(game, joraga, 1);
+        game.AddMana(game.Alice, "1G");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeTrue();
+
+        var blink = game.Place(game.Alice, "Cloudshift", ZoneType.Hand);
+        game.AddMana(game.Alice, "W");
+        (await game.CastAsync(game.Alice, blink, joraga)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        joraga.IsPresentOnBattlefield.Should().BeTrue();
+        Counters(joraga, CounterType.Level).Should().Be(0, "the source returned as a new permanent (CR 400.7)");
+        Pt(joraga).Should().Be((1, 1));
+        Adding(game, joraga, "GG").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Joraga_AReplacementCanCrossABandAndAbilityLossStopsIt()
+    {
+        using var game = NewGame();
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        var elf = Put(game, game.Alice, "Llanowar Elves");
+        await LevelUp(game, joraga, 4);
+        Put(game, game.Alice, "Doubling Season");
+        await LevelUp(game, joraga, 1);
+        Counters(joraga, CounterType.Level).Should().Be(6);
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, elf, "GG").Should().ContainSingle();
+
+        var silencer = Put(game, game.Bob, "Dress Down");
+        Adding(game, elf, "GG").Should().BeEmpty();
+        Pt(joraga).Should().Be((1, 1));
+        game.Services.Zones.MoveCard(silencer, ZoneType.Battlefield, ZoneType.Graveyard);
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, elf, "GG").Should().ContainSingle();
     }
 
     [Fact]
@@ -202,6 +282,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [Validates("Joraga Treespeaker", 7)]
     public async Task Joraga_GrantsManaToANoncreatureElfOnlyInTheUpperBand(int seats)
     {
         using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library),
