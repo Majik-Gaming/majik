@@ -5,9 +5,11 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -115,5 +117,67 @@ public sealed partial class FixedGroupDamageInAGameTests
     [Fact]
     public Task DragonbackAssaultPlaysEachTriggeredLineInACopy() =>
         TriggeredLineProofTests.Plays("Dragonback Assault", Variant.Copy);
+
+    [Theory]
+    [InlineData("Cinderslash Ravager", "each creature your opponents control")]
+    [InlineData("Goblin Shrine", "each Goblin creature")]
+    [InlineData("Oros, the Avenger", "each nonwhite creature")]
+    public async Task WatchedSweepsPlayTheirPrintedReadingAndKillItsMutants(string name, string group)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = Assert.Single(PrintedLines.Of(card), line => line.Text.Contains(group, StringComparison.Ordinal));
+        var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(card, line));
+        var runner = ProofRunner.For(new TriggeredLineProof());
+
+        await runner.Baseline(reading);
+        Assert.True(await runner.KillsLineRemoval(reading));
+        foreach (var mutation in runner.Mutations(reading).Cast<LineReading>())
+            Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
+    }
+
+    [Theory]
+    [InlineData(2, true, true)]
+    [InlineData(4, true, true)]
+    [InlineData(4, true, false)]
+    [InlineData(4, false, false)]
+    public async Task OrosOffersOnlyAnAffordableSweepAndSparesWhiteCreatures(int seats, bool canPay, bool accepts)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+        var oros = (Permanent)PutGenerated(game, "Oros, the Avenger");
+        var white = game.Place(game.Bob, "White Knight");
+        var nonwhite = game.Place(game.Bob, "Grizzly Bears");
+        var ownNonwhite = game.Place(game.Alice, "Llanowar Elves");
+        game.AddMana(game.Alice, "RRRRWB");
+        Assert.True(await game.CastAsync(game.Alice, oros));
+        await game.ResolveAsync();
+        Assert.True(oros.HasEffectiveKeyword("Flying"));
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Mountain");
+        if (canPay)
+        {
+            game.Place(game.Alice, "Plains");
+            game.Script(game.Alice).QueueYesNo(accepts);
+        }
+        oros.ClearSummoningSickness();
+        var foe = game.Players[^1];
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(oros, foe)]));
+        var damage = game.Record<DamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(14, foe.LifeTotal);
+        Assert.Equal(canPay ? 1 : 0, decisions.Entries.Count(entry => entry.Decision is YesNo { Offer: not null }));
+        var sweep = accepts ? ZoneType.Graveyard : ZoneType.Battlefield;
+        Assert.Equal(sweep, nonwhite.Zone);
+        Assert.Equal(sweep, ownNonwhite.Zone);
+        Assert.Equal(ZoneType.Battlefield, white.Zone);
+        Assert.Equal(ZoneType.Battlefield, oros.Zone);
+        var hits = damage.Where(hit => hit.DamageType == DamageType.Ability).ToArray();
+        Assert.Equal(accepts ? 2 : 0, hits.Length);
+        Assert.All(hits, hit => Assert.Equal(3, hit.Amount));
+    }
 
 }
