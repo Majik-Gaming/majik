@@ -1,0 +1,32 @@
+# Activated abilities that counter stack objects, prevent combat damage, or remove permanents.
+
+Arenson's Aura
+Azorius Guildmage
+Brine Shaman
+Catapult Master
+Daring Apprentice
+Dawnstrider
+Deathgrip
+Devout Chaplain
+Douse
+Eater of Hope
+Ertai, the Corrupted
+Ertai, Wizard Adept
+Hand of Justice
+Kami of False Hope
+Keldon Arsonist
+Knight of Dusk
+Knight-Captain of Eos
+Krark-Clan Engineers
+Lifeforce
+Mystic Snake
+Nullmage Shepherd
+Soulsworn Jury
+Spore Flower
+Spore Frog
+Stronghold Biologist
+Stronghold Machinist
+Teferi's Care
+Unyaro Griffin
+Voidmage Husher
+Voracious Greatshark

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "KrarkClanEngineers", "name": "Krark-Clan Engineers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{R}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Artifact"}]},
+          "count": 2, "noun": "two artifacts"
+        }
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

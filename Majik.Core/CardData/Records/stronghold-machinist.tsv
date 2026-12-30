@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stronghold Machinist	hash	4a33804195f6588e	
+Stronghold Machinist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Spellshaper 1/1
+Stronghold Machinist	1	family:simple-activation(counter;{U}{U}%2C {T}%2C Discard a card: Counter target noncreature spell.)	{U}{U}, {T}, Discard a card: Counter target noncreature spell.

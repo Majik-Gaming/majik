@@ -337,6 +337,16 @@ public sealed class CombatState
     internal IEnumerable<ObjectRef> AttackerRefsBlockedBy(Permanent blocker) =>
         AttackersBlockedBy(blocker).Select(attacker => attacker.Ref);
 
+    /// <summary>CR 509.1g, 608.2b — <paramref name="blocker"/> is blocking the object <paramref name="attacker"/>, or was
+    /// when that attacker left the battlefield. One removed from combat (CR 506.4) is no longer blocked by anything.</summary>
+    internal bool IsBlocking(Permanent blocker, ObjectRef attacker)
+    {
+        if (!blocker.IsPresentOnBattlefield) return false;
+        var self = blocker.Ref;
+        return _data.Blocks.Exists(block => block.Blocker == self && block.Attacker == attacker)
+            && _data.Attacks.Exists(attack => attack.Attacker == attacker);
+    }
+
     /// <summary>CR 509.1g, 509.4 — <paramref name="creature"/> is a blocking
     /// creature.</summary>
     public bool IsBlocking(Permanent? creature)

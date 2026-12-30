@@ -124,31 +124,32 @@ public sealed class TapCostClassGuardTests
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
     private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield,
-        bool CreatureDied = false, string? PrintedLine = null);
+        bool CreatureDied = false, string? PrintedLine = null, bool ArtifactTarget = false);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
-    private static IEnumerable<TapCard> TapAndUntapBoards()
+    private static IEnumerable<TapCard> PrintedTapCostBoards()
     {
         foreach (var card in Repo.SearchWithRules())
         foreach (var line in (card.OracleText ?? "").Split('\n'))
         {
             var match = Regex.Match(line,
-                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three) untapped (?<kind>artifact|creature|Human|Octopus|Spirit|Wizard)s? you control: (?:Tap|Untap) target ");
+                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three|four|five) untapped (?<kind>artifact|white creature|creature|Human|Octopus|Soldier|Spirit|Wizard)s? you control: (?:Tap|Untap|Destroy|Exile) target (?<target>[^.]+)");
             if (!match.Success) continue;
             var amount = match.Groups["amount"].Value;
             var kind = match.Groups["kind"].Value;
-            var needed = amount switch { "two" => 2, "three" => 3, _ => 1 };
+            var needed = amount switch { "two" => 2, "three" => 3, "four" => 4, "five" => 5, _ => 1 };
             if (!match.Groups["self"].Success && amount != "another"
                 && card.TypeLine.Split(' ').Contains(kind, StringComparer.OrdinalIgnoreCase)) needed--;
-            var payer = kind is "artifact" or "creature" ? "Memnite" : "Woodland Changeling";
+            var payer = kind switch { "artifact" or "creature" => "Memnite", "white creature" => "Eager Cadet", _ => "Woodland Changeling" };
             var mana = match.Groups["mana"].Success ? int.Parse(match.Groups["mana"].Value) : 0;
             string[] Board(int count) => [.. Enumerable.Repeat(payer, count), .. Enumerable.Repeat("Wastes", mana)];
-            yield return new(card.Name, Board(needed), needed == 0 ? null : Board(needed - 1));
+            yield return new(card.Name, Board(needed), needed == 0 ? null : Board(needed - 1),
+                ArtifactTarget: match.Groups["target"].Value == "artifact or enchantment");
         }
     }
 
-    private static readonly TapCard[] Activated = [.. TapAndUntapBoards(), .. FixtureBoards("tap.activated")];
+    private static readonly TapCard[] Activated = [.. PrintedTapCostBoards(), .. FixtureBoards("tap.activated")];
 
     // Mana abilities are listed once per permanent, so these are read off the
     // ability itself.
@@ -298,7 +299,7 @@ public sealed class TapCostClassGuardTests
         {
             foreach (var (board, expected) in Boards(card))
             {
-                var t = Table(card.Name, board, card.Zone);
+                var t = Table(card.Name, board, card.Zone, card.ArtifactTarget);
                 var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
                 var ids = TapAbilitiesFor(source.Abilities.OfType<ActivatedAbility>(), card.Name, card.PrintedLine)
                     .Select(a => a.Id).ToHashSet();
@@ -393,7 +394,7 @@ public sealed class TapCostClassGuardTests
         if (card.Short is { } unpayable) yield return (unpayable, false);
     }
 
-    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield) =>
+    private static LiveTable Table(string card, string[] board, ZoneType zone = ZoneType.Battlefield, bool artifactTarget = false) =>
         LiveTable.Create(zone == ZoneType.Graveyard ? new Seat(Battlefield: board, Graveyard: [card])
-            : new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: ["Grizzly Bears"]));
+            : new Seat(Battlefield: [card, .. board]), new Seat(Battlefield: artifactTarget ? ["Grizzly Bears", "Mind Stone"] : ["Grizzly Bears"]));
 }

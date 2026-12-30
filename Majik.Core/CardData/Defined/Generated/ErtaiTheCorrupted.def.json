@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ErtaiTheCorrupted", "name": "Ertai, the Corrupted",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{U}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]},
+          "count": 1, "noun": "a creature or enchantment"
+        }
+      ],
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }]
+  }]}
+}

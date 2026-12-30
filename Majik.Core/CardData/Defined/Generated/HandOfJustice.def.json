@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HandOfJustice", "name": "Hand of Justice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 2, "toughness": 6
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "TapPermanents", "noun": "white creatures", "count": 3}],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

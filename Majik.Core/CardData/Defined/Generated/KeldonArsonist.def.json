@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "KeldonArsonist", "name": "Keldon Arsonist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Land"}]},
+          "count": 2, "noun": "two lands"
+        }
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }]
+  }]}
+}

@@ -148,11 +148,9 @@ internal sealed class ActivationTurnChangeBoard
         if (sourcePresent && !HasTargets) Assert.True(board.Any(entry => entry.Named), _subject);
         return times =>
         {
-            var sourceLeft = !_source.IsPresentOnBattlefield || _source.Ref != _sourceRef;
             foreach (var entry in board)
             {
-                var applications = entry.Named && !(sourceLeft && _subject.Contains("blocking this creature", StringComparison.Ordinal))
-                    ? times : 0;
+                var applications = entry.Named ? times : 0;
                 var present = entry.Card.IsPresentOnBattlefield && entry.Card.Ref == entry.Ref;
                 if (applications > 0 && entry.Toughness > 0 && entry.Toughness + applications * change.Toughness <= 0)
                     Assert.False(present);

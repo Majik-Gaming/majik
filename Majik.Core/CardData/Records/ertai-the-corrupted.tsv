@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ertai, the Corrupted	hash	8b83cb75e7490aca	
+Ertai, the Corrupted	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U}{B} Legendary Creature — Phyrexian Human Wizard 3/4
+Ertai, the Corrupted	1	family:simple-activation(counter;{U}%2C {T}%2C Sacrifice a creature or enchantment: Counter target spell.)	{U}, {T}, Sacrifice a creature or enchantment: Counter target spell.

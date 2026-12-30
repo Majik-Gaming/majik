@@ -149,7 +149,7 @@ internal sealed partial record PrintedActivation(
     [GeneratedRegex(@"^Sacrifice (?<article>a|an|another) (?<noun>.+)$")]
     private static partial Regex SacrificeOther();
 
-    [GeneratedRegex(@"^Tap (?<n>an|another|two|three|four|five|ten)(?<other> other)? untapped (?<noun>.+) you control$")]
+    [GeneratedRegex(@"^Tap (?<n>an|another|two|three|four|five|seven|ten)(?<other> other)? untapped (?<noun>.+) you control$")]
     private static partial Regex Tapping();
 
     [GeneratedRegex(@"^Sacrifice (?<n>two|three|four|five)(?<other> other)? (?<noun>.+)$")]
@@ -169,9 +169,9 @@ internal sealed partial record PrintedActivation(
     internal (CounterType Type, int Count)? Places { get; init; }
 
     private static int Count(string word) => word switch
-        { "a" or "an" or "another" => 1, "two" => 2, "three" => 3, "four" => 4, "ten" => 10, _ => 5 };
+        { "a" or "an" or "another" => 1, "two" => 2, "three" => 3, "four" => 4, "seven" => 7, "ten" => 10, _ => 5 };
 
-    private static ChosenCost? ChosenOf(string cost)
+    internal static ChosenCost? ChosenOf(string cost)
     {
         if (cost == "Discard a card") return new ChosenCost("discard", 1, "card", false);
         foreach (var (kind, shape) in new[] { ("tap", Tapping()), ("sacrifice", SacrificingSeveral()), ("return", ReturningAsCost()) })
@@ -194,6 +194,7 @@ internal sealed partial record PrintedActivation(
     internal CopyWords? Copies { get; init; }
 
     internal InstructionGame? SharedInstruction { get; init; }
+    internal InteractionInstructionGame? Interaction { get; init; }
 
     internal ExileGraveyardActivation? Exiling { get; init; }
 
@@ -225,6 +226,7 @@ internal sealed partial record PrintedActivation(
         var shared = exiling is not null ? null : InstructionGame.ReadActivation(instruction)
             ?? (DiscardInstructionGame.Read(instruction) is not null
                 || !graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
+        var interaction = InteractionInstructionGame.Read(instruction);
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
             ? TapWordsRead.Of(instruction) : null;
@@ -254,7 +256,7 @@ internal sealed partial record PrintedActivation(
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
-            && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
+            && interaction is null && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -315,6 +317,7 @@ internal sealed partial record PrintedActivation(
             Reduction = ReadReduction(effect),
             EachPlayerDraws = draws > 0 && instruction.StartsWith("Each player draws ", StringComparison.Ordinal),
             SharedInstruction = shared,
+            Interaction = interaction,
             Exiling = exiling,
         };
     }
@@ -611,6 +614,7 @@ internal sealed partial class SimpleActivationGame
     private Permanent Matching(string noun, int index)
     {
         noun = noun.StartsWith("creature or token", StringComparison.Ordinal) ? "creature or token" : noun;
+        if (noun == "creature or enchantment") return ActivationCostGame.Fodder(_game, _you, index == 0 ? "creature" : "enchantment");
         return noun == Defender
             ? (Permanent)_game.Place(_you, "Wall of Omens")
             : TapNouns.Fodder(_game, _you, noun, index);
@@ -627,6 +631,8 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Exiling is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef
                 { Effect: EffectDef.ExileFromGraveyards or EffectDef.ExileTargetThenByType } frame && Render(frame) == _line);
+        if (_printed.Interaction is not null)
+            return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame && Render(frame) == _line);
         if (_printed.SharedInstruction is { AddsABlock: false })
             return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
                 && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
@@ -779,6 +785,8 @@ internal sealed partial class SimpleActivationGame
             condition.Holds(_source, _you).Should().BeTrue(_line);
             if (checkOffer) IsOffered().Should().BeTrue(_line);
         }
+        var counter = _printed.Interaction?.Arrange(_game, _you);
+        if (counter is not null) _instructionTarget = counter.Chosen.Single();
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
         _before = _game.Players.ToDictionary(p => p, Look);
@@ -792,10 +800,18 @@ internal sealed partial class SimpleActivationGame
         if (_instructionTarget is not ActivationTurnChangeBoard)
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget)
                 ?? _printed.Exiling?.Watch(_game, _you, _source);
+        if (_printed.Interaction is not null)
+            _observeInstruction = times =>
+            {
+                if (counter is null) InteractionInstructionGame.Prevented(_game, _you, times);
+                else counter.Observe().Should().Be(counter.Expected, _line);
+            };
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
         _activated = await _game.ActivateAsync(_you, ability);
+        if (_activated && counter?.Named is { } legal)
+            _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
         if (_activated && _instructionTarget is ActivationTurnChangeBoard turnChange)
