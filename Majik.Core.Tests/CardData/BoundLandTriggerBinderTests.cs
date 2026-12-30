@@ -251,24 +251,12 @@ public class BoundLandTriggerBinderTests
         _bob.LifeTotal.Should().Be(20, "no chosen target → no damage");
     }
 
-    // -----------------------------------------------------------------------
-    // Frostwalk Bastion — "Whenever this land deals combat damage to a
-    // creature, tap that creature and it doesn't untap during its controller's
-    // next untap step." Bound (non-targeted) via the binder's prod path.
-    // -----------------------------------------------------------------------
-
     [Fact]
     public void FrostwalkBastion_BindsCombatDamageToCreatureRiderTrigger()
     {
-        var land = MakeLandShell("Frostwalk Bastion");
-        _game.Place(_alice, land);
+        var land = _game.Place(_alice, "Frostwalk Bastion");
 
-        // The binder must surface a real ITriggeredAbility for the combat-damage
-        // rider (the audit's MissingTrigger criterion). It's non-targeted.
-        var triggers = OracleTriggeredAbilityBinder.Bind(
-            land, _repo.GetByName("Frostwalk Bastion")!, _alice, _players,
-            eventBus: _game.Services.EventBus).ToList();
-        triggers.Should().ContainSingle();
-        triggers[0].TargetRequests.Should().BeEmpty("the rider acts on the damaged creature, not a chosen target");
+        var trigger = Assert.IsAssignableFrom<TriggeredAbility>(Assert.Single(land.Abilities.OfType<ITriggeredAbility>()));
+        trigger.TargetRequests.Should().BeEmpty("the rider acts on the damaged creature");
     }
 }

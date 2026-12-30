@@ -48,7 +48,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         string[] expected =
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
-            "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
+            "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos", "Bontu's Last Reckoning",
             "Brainstorm", "Brainsurge",
             "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
             "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
@@ -71,7 +71,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Narrow Escape", "Natural End", "Night's Whisper", "Offering to Asha", "On the Job", "Overrule", "Pharika's Cure",
             "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Pillage", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Quarrel's End", "Rabbit Response", "Ray of Dissolution", "Read the Bones",
-            "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
+            "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rhonas's Last Stand", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Risky Shortcut", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sage's Dousing", "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions", "Sign in Blood", "Snakeskin Veil",
@@ -105,6 +105,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
         + @"|^(?:you )?create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
+    private static bool IsLiveLandHold(string words) => words == "lands you control don't untap during your next untap step";
+
+    private static BoardSpellGame.Board? LiveHoldBoard(TestGame game, string printed) =>
+        Clauses(printed).Any(IsLiveLandHold) ? LiveUntapHoldSpellGame.ArrangeLands(game, [game.Alice]) : null;
+
+    private static async Task CheckLiveHold(BoardSpellGame.Board? board)
+    {
+        if (board is null) return;
+        await board.Then();
+        Assert.Equal(board.Expected, board.Observe());
+    }
+
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };
 
     // What the printed words say happens to whom, in order: a card drawn, discarded or milled, a library looked at, a token
@@ -121,7 +133,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"shuffle {caster.Name} Swamp");
                 continue;
             }
-            if (ObjectClause(words, game, events)) continue;
+            if (IsLiveLandHold(words) || ObjectClause(words, game, events)) continue;
             // CR 701.6a: countering is none of these events; the games read it from the spell offered.
             if (words.StartsWith("counter target ", StringComparison.OrdinalIgnoreCase)) continue;
             var clause = Clause().Match(words);
@@ -214,6 +226,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             using var game = NewGame(seats);
             var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
+            var untap = LiveHoldBoard(game, text);
             var topSearch = IsTopSearch(text);
             if (topSearch) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
             var events = Watch(game);
@@ -242,6 +255,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             card.Zone.Should().Be(destination);
             countered.Should().HaveCount(text.StartsWith("Counter target ", StringComparison.Ordinal) ? 1 : 0, text);
             AssertChanges(game, text);
+            await CheckLiveHold(untap);
         }
     }
 
@@ -294,6 +308,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 using var game = NewGame(seats);
                 var line = printed.Text;
+                var untap = LiveHoldBoard(game, line);
                 var card = IsPaidCounter(line) ? PaidCounterFixture(game, row, printed)
                     : OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
@@ -316,6 +331,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 events.Should().Equal(Expected(line, game), line);
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
+                await CheckLiveHold(untap);
             }
     }
 

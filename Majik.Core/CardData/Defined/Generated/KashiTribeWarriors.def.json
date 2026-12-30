@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KashiTribeWarriors", "name": "Kashi-Tribe Warriors",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Snake", "Warrior"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "joinedByAnd": true, "subject": "it", "tapFirst": true
+      }
+    }]
+  }]}
+}

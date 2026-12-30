@@ -12,7 +12,10 @@ internal sealed class TapGroupSpellGame : BoardSpellGame
     internal override string Words => "tap all creatures your opponents control";
     internal override IEnumerable<string> OtherWords => ["tap target creature", "tap all creatures from exile"];
 
-    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words) =>
+        ArrangeGroup(game, casters, foe, words);
+
+    internal static Board ArrangeGroup(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var permanents = TapGroupBoard.Place(game);
         var expected = permanents.Select(p => casters.Any(caster => TapGroupBoard.Picks(words, p, null, caster, foe)));

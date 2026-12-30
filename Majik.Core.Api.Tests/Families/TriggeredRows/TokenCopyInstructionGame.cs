@@ -20,13 +20,13 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (at.CopyEntersAgain(head) is { } repeats) return repeats;
-        if (words.EndsWith("of it", StringComparison.Ordinal) && at is not WatchedEntryEventGame)
+        if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
             if (at is SelfDeathEventGame) return "CR 400.7, 707.2: the departed-source 'it' wording has no copy proof.";
         }
-        return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not WatchedEntryEventGame
-            ? "CR 603.2, 707.2: the object to copy must be a single entrant." : null;
+        return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame)
+            ? "CR 603.2, 707.2: the object to copy must be one creature the event names." : null;
     }
 
     internal override IReadOnlyList<string> Words =>
@@ -59,7 +59,19 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
     }
 
-    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        var namedController = at is SelfMeetsCreatureInCombatEventGame
+            && words.StartsWith("that creature's controller ", StringComparison.Ordinal)
+            ? SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source).Controller : null;
+        return Watch(game, you, source, words, namedController);
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        Watch(game, you, source, words, null);
+
+    private static Action<int> Watch(TestGame game, Player you, Permanent source, string words, Player? namedController)
     {
         var each = Number(words);
         var original = source.Name;
@@ -79,7 +91,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         {
             IReadOnlyList<Permanent> made = eachOpponent || targetOpponent
                 ? madeByOriginal : game.Players.SelectMany(Tokens).Where(token => !before.Contains(token)).ToArray();
-            var creators = eachOpponent ? Opponents(game, you) : targetOpponent ? [Opponents(game, you)[^1]] : [you];
+            var creators = eachOpponent ? Opponents(game, you) : targetOpponent ? [Opponents(game, you)[^1]] : [namedController ?? you];
             Assert.All(made, token => Assert.Contains(token.Controller, creators));
             Assert.All(made, token => Assert.DoesNotContain(Majik.Core.Cards.Types.CardSupertype.Legendary, token.Supertypes));
             if (times == 0) Assert.Empty(made);

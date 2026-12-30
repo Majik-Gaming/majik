@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mercurial Kite	hash	30bec3b0fb83a817	
+Mercurial Kite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird 2/2
+Mercurial Kite	1	family:combat-keyword(flying)	Flying
+Mercurial Kite	2	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ tap that creature. That creature doesn't untap during its controller's next untap step.)	Whenever this creature deals combat damage to a creature, tap that creature. That creature doesn't untap during its controller's next untap step.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirri the Cursed	hash	eb68c66d21cf9274	
+Mirri the Cursed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Vampire Cat 3/2
+Mirri the Cursed	1	family:combat-keyword(flying;first strike;haste)	Flying, first strike, haste
+Mirri the Cursed	2	family:triggered(watched-event;Whenever ~ deals combat damage to a creature^ put a +1/+1 counter on ~.)	Whenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri.

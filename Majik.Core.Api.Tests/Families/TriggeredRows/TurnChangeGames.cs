@@ -53,13 +53,19 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
     internal override string GameFile => "TurnChangeGames.cs";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is not WatchedEntryEventGame ? "CR 603.2, 608.2h: 'that creature' needs a single entrant." : null;
+        at is WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame ? null
+            : "CR 603.2, 608.2h: 'that creature' needs a single creature from the event.";
 
     internal override IReadOnlyList<string> Words =>
     [
         "that creature gets +2/+1 until end of turn", "that creature gains flying until end of turn",
         "that creature gets +1/+1 and gains trample until end of turn", "you may have that creature gain haste until end of turn",
     ];
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => at is SelfMeetsCreatureInCombatEventGame
+        ? TurnChangeWords.Of(words).Watch(SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source))
+        : Watch(game, you, source, words);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

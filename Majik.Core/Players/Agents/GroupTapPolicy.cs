@@ -67,9 +67,22 @@ internal static class GroupTapPolicy
         return false;
     }
 
-    internal static bool HoldsSpell(GameContext game, ICard card, SpellDefinition definition) =>
-        WaitsFor(definition.Effect) is { } tap
-        && Worth(game, tap, CurrentCharacteristics.HasType(card, CardType.Sorcery), slot =>
+    internal static bool HoldsSpell(GameContext game, ICard card, SpellDefinition definition)
+    {
+        if (HeldGroup(definition.Effect) is { } held)
+        {
+            var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
+            var targets = TargetEvaluator.Candidates(definition.TargetRequests[held.Slot].Spec, game, chooser);
+            foreach (var target in targets)
+                if (target is Player player && HeldGroupWorth(game, held.Group, player) > 0) return false;
+            return true;
+        }
+
+        return WaitsFor(definition.Effect) is { } tap && HoldsTapSpell(game, card, definition, tap);
+    }
+
+    private static bool HoldsTapSpell(GameContext game, ICard card, SpellDefinition definition, EffectDef.Tap tap) =>
+        Worth(game, tap, CurrentCharacteristics.HasType(card, CardType.Sorcery), slot =>
             TargetEvaluator.Candidates(definition.TargetRequests[slot].Spec, game, new TargetChooser(game.Self, card, SourceIsSpell: true))) <= 0;
 
     internal static bool WorthActivating(GameContext game, ActivatedAbility ability, ActivatedAbilityDef frame, EffectDef.Tap tap) =>
@@ -86,20 +99,38 @@ internal static class GroupTapPolicy
 
     internal static IReadOnlyList<object>? ChooseTarget(GameContext game, TargetRequest request, EffectDef? effect, int slot)
     {
-        if (request.CopyRetarget is not null
-            || effect is not EffectDef.Tap { Who: Affected.ControlledByTarget held } || held.Slot != slot) return null;
+        var hold = HeldGroup(effect);
+        var group = hold ?? (effect as EffectDef.Tap)?.Who as Affected.ControlledByTarget;
+        if (request.CopyRetarget is not null || group is null || group.Slot != slot) return null;
         Player? best = null;
         var bestWorth = double.NegativeInfinity;
         foreach (var candidate in request.LegalCandidates.OfType<Player>())
         {
-            var value = Moment(game, mainPhase: true) is { } attacking
-                ? Board(game, held.Group, candidate, attacking, candidate) : 0;
+            var value = hold is not null ? HeldGroupWorth(game, group.Group, candidate)
+                : Moment(game, mainPhase: true) is { } attacking ? Board(game, group.Group, candidate, attacking, candidate) : 0;
             // Even off-window a compulsory trigger should spare the bot and its teammates.
             if (!Opponents(game.Self, candidate)) value -= 1;
             if (value <= bestWorth) continue;
             (best, bestWorth) = (candidate, value);
         }
         return best is null ? null : [best];
+    }
+
+    private static Affected.ControlledByTarget? HeldGroup(EffectDef? effect) =>
+        effect is EffectDef.DoesNotUntapNextStep { TapFirst: true, Who: Affected.ControlledByTarget group } ? group : null;
+
+    // An already tapped creature also loses the next chance to attack or block. Read the public board once for that seat.
+    private static double HeldGroupWorth(GameContext game, Affected.Each group, Player player)
+    {
+        var worth = 0.0;
+        foreach (var card in player.Zones.Battlefield.CardsView)
+        {
+            if (card is not Permanent { IsPresentOnBattlefield: true } permanent
+                || !group.Includes(permanent, player) || !permanent.IsEffectivelyCreature()) continue;
+            worth += 0.35 + Math.Max(0, permanent.GetEffectivePower()) * 0.2;
+            if (!permanent.IsTapped) worth += 0.45;
+        }
+        return Opponents(game.Self, player) ? worth : -worth;
     }
 
     // On one's own turn, already declared attackers can still benefit if blocks are ahead (CR 509.1a).

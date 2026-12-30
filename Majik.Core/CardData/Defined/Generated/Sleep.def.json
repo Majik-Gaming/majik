@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Sleep", "name": "Sleep",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "ControlledByTarget",
+          "group": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}},
+          "slot": 0
+        },
+        "subject": "those creatures", "tapFirst": true
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

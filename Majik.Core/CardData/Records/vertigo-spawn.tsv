@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vertigo Spawn	hash	7f123441f3b635f6	
+Vertigo Spawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion 0/3
+Vertigo Spawn	1	family:combat-keyword(defender)	Defender
+Vertigo Spawn	2	family:triggered(watched-event;Whenever ~ blocks a creature^ tap that creature. That creature doesn't untap during its controller's next untap step.)	Whenever this creature blocks a creature, tap that creature. That creature doesn't untap during its controller's next untap step.

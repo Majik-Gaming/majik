@@ -23,6 +23,7 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
+        if (at is SelfMeetsCreatureInCombatEventGame) return null;
         if (words.StartsWith("it ", StringComparison.Ordinal))
             return at is WatchedEntryEventGame ? null
                 : !at.ItNamesSource ? "CR 603.2: 'it' needs an event that refers to the source or entrant." : at.CannotChangeSource;
@@ -53,19 +54,37 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
         if (Chosen(words) is { } chosen) _victims[game] = TapVictims.Arrange(game, you, head, chosen, Spares);
     }
 
+    private static bool Held(Permanent permanent) =>
+        UntapStepRestrictions.ShouldSkipUntap(permanent, permanent.Controller!);
+
+    private static IEnumerable<Permanent> Board(TestGame game) =>
+        game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>();
+
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (at is not SelfMeetsCreatureInCombatEventGame || Chosen(words) is not null)
+            return Watch(game, you, source, words);
+        var named = SelfMeetsCreatureInCombatEventGame.NamedCreature(game, source);
+        var wasTapped = named.IsTapped;
+        return times =>
+        {
+            Assert.Equal(1, times);
+            Assert.Equal(wasTapped, named.IsTapped);
+            Assert.Same(named, Assert.Single(Board(game), Held));
+        };
+    }
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        static bool Held(Permanent permanent) => UntapStepRestrictions.ShouldSkipUntap(permanent, permanent.Controller!);
-        IEnumerable<Permanent> Board() => game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>();
-
         if (_sourcePronouns.Contains(game))
             return times => Assert.Equal(times > 0, Held(source));
         if (Chosen(words) is not { } chosen)
         {
-            var before = Board().ToHashSet();
+            var before = Board(game).ToHashSet();
             return times =>
             {
-                var held = Board().Where(Held).ToArray();
+                var held = Board(game).Where(Held).ToArray();
                 Assert.Equal(times, held.Length);
                 Assert.All(held, permanent => Assert.DoesNotContain(permanent, before));
             };

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Labyrinth Minotaur	hash	b745b9c42308d5f8	
+Labyrinth Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Minotaur 1/4
+Labyrinth Minotaur	1	family:triggered(watched-event;Whenever ~ blocks a creature^ that creature doesn't untap during its controller's next untap step.)	Whenever this creature blocks a creature, that creature doesn't untap during its controller's next untap step.

@@ -260,7 +260,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks for the first time each turn|attacks|dies"
         + @"|is put into a graveyard from the battlefield"
-        + @"|deals combat damage to (?:a player|an opponent))"
+        + @"|blocks a creature|deals combat damage to (?:a player|an opponent|a creature))"
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
         + @"|" + LifeGainEventGame.Head
@@ -1099,6 +1099,9 @@ internal static partial class TriggeredLineGames
             case var attached when IsAttachedDamage(attached):
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves,
                     bearer.AttachedTo ?? throw new InvalidOperationException("The combat damage fixture needs an attached creature."));
+                return;
+            case BlocksCreature or HitsCreature:
+                await MeetCreatureInCombat(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case "Whenever ~ deals combat damage to a player" or "Whenever ~ deals combat damage to an opponent":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves);

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WallOfFrost", "name": "Wall of Frost",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef", "when": "BlocksCreatureSelf",
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "subject": "that creature"
+        }
+      }
+    ]
+  }]}
+}

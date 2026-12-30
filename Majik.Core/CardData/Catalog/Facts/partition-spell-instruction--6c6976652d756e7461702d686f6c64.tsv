@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	live-untap-hold	Baseline	passed	InstructionRowProofTests.LiveUntapHold_Baseline	-
+spell-instruction	live-untap-hold	ControlChange	passed	InstructionRowProofTests.LiveUntapHold_ControlChange	-
+spell-instruction	live-untap-hold	LastKnownInformation	passed	InstructionRowProofTests.LiveUntapHold_Countered	-
+spell-instruction	live-untap-hold	ThreeSeats	passed	InstructionRowProofTests.LiveUntapHold_ThreeSeats	-
+spell-instruction	live-untap-hold	Replacement	passed	InstructionRowProofTests.LiveUntapHold_RestInPeace	-
+spell-instruction	live-untap-hold	Copy	passed	InstructionRowProofTests.LiveUntapHold_Copy	-

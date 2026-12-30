@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MercurialKite", "name": "Mercurial Kite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "HitsCreatureSelf",
+        "effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "subject": "that creature", "tapFirst": true
+        }
+      }
+    ]
+  }]}
+}
