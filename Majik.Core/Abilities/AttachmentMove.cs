@@ -19,9 +19,8 @@ internal static class AttachmentMove
 
     internal static bool Try(ResolutionContext context, Permanent source, Permanent bearer)
     {
-        if (!context.SourceIsStillThatPermanent(source) || ReferenceEquals(source.AttachedTo, bearer)
-            || !CanAttach(source, bearer)) return false;
-        source.AttachTo(bearer);
+        if (!context.SourceIsStillThatPermanent(source) || !CanAttach(source, bearer)) return false;
+        if (!ReferenceEquals(source.AttachedTo, bearer)) source.AttachTo(bearer);
         return true;
     }
 }
