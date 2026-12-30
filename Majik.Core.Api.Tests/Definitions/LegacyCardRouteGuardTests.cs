@@ -146,12 +146,23 @@ public sealed partial class LegacyCardRouteGuardTests(ITestOutputHelper output)
             ? PrintedLines.Of(card).Where(line => line.Number != 0 && line.Text == text).ToArray() : [];
         if (printed.Length == 0)
             return $"{entry.Name} never printed '{text}' as a rules line. Correct the wording or remove the exception ({item}).";
-        if (printed.All(line => DefinitionGenerator.Readers.Any(reader =>
-                reader.Read(card!, line) is { } reading
-                && DefinitionGenerator.DefineReading(card!, line, reader, reading) is var def
-                && (def.Abilities.Count > 0 || def.Spell is not null))))
+        if (printed.All(line => IsReadByDefinition(card!, line)))
             return $"{entry.Name}: '{text}' is now read by a definition family. Remove the exception and migrate the card ({item}).";
         return null;
+    }
+
+    private static bool IsReadByDefinition(CardEntity card, PrintedLine line)
+    {
+        // These layouts have section readers as well as (or in place of) whole-line families.
+        if (card.Layout == "class") return ClassSectionSource.Lines(card, []).Count > 0;
+        if (card.Layout == "leveler")
+            return LevelerSections.Lines(card, [], DefinitionGenerator.ReadPermanentLine)
+                .Any(read => read.Line == line.Number);
+
+        return DefinitionGenerator.Readers.Any(reader =>
+            reader.Read(card, line) is { } reading
+            && DefinitionGenerator.DefineReading(card, line, reader, reading) is var def
+            && (def.Abilities.Count > 0 || def.Spell is not null));
     }
 
     private static HashSet<Entry> CurrentRoutes(Ratchet.ITree tree)

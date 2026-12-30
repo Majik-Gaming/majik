@@ -91,6 +91,20 @@ public sealed partial class LegacyCardRouteGuardTests
             Card("This creature can use the fixture switch.")));
     }
 
+    [Fact]
+    public void AnExceptionAlsoExpiresWhenALayoutReaderReadsTheText()
+    {
+        var card = new CardEntity
+        {
+            Name = FixtureName, TypeLine = "Creature — Elf", Layout = "leveler",
+            ManaCost = "{G}", Power = "1", Toughness = "1",
+            OracleText = "Level up {1}{G}\nLEVEL 1-4\n2/2\nFlying\nLEVEL 5+\n4/4\nFlying",
+        };
+        var exception = new ExceptionRow(new(Factory, FixtureName), "LEVEL 1-4", FixtureItem);
+
+        Assert.Contains("is now read", ExceptionProblem(exception, card)!, StringComparison.Ordinal);
+    }
+
     private sealed class SourceFixture(Dictionary<string, string> files) : Ratchet.ITree
     {
         public string? Read(string path) => files.GetValueOrDefault(path);
