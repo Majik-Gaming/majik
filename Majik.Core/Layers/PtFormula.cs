@@ -75,6 +75,9 @@ public abstract record Quantity
     /// <summary>The number, for a quantity that is one.</summary>
     internal virtual int? Fixed => null;
 
+    /// <summary>Whether the printed words take away: a negative number, or "-1/-1 for each".</summary>
+    internal bool CanBeNegative => this is Negated or Product { Times: < 0 } || Fixed < 0;
+
     /// <summary>The number of <paramref name="kind"/> counters on the source ("for each charge counter on it").</summary>
     public static Quantity CountersOnSource(CounterType kind) => new SourceCounterCount(kind);
 

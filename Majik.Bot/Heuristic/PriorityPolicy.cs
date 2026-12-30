@@ -501,10 +501,12 @@ public class PriorityPolicy
         switch (card)
         {
             case Creature crt:
-                delta += _weights.BoardPower * Math.Max(0, crt.Power);
-                delta += _weights.BoardToughness * Math.Max(0, crt.Toughness);
+                // The size it enters with, for one that counts it (CR 604.3, 614.12).
+                var (power, toughness) = EntrySizePolicy.SizeAsItEnters(crt, self) ?? (crt.Power, crt.Toughness);
+                delta += _weights.BoardPower * Math.Max(0, power);
+                delta += _weights.BoardToughness * Math.Max(0, toughness);
                 // Big creatures count as a "key card" payoff.
-                if (crt.Power >= 4) delta += _weights.KeyCardInPlay;
+                if (power >= 4) delta += _weights.KeyCardInPlay;
                 break;
             case Permanent _:
                 // Artifact / Enchantment / Planeswalker — broadly board-positive.

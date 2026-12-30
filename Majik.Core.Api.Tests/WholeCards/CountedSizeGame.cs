@@ -189,6 +189,23 @@ internal static class CountedSizeGame
         else raised.Should().BePositive($"{name}: something put raises its count");
         still.Should().BePositive($"{name}: something put is not counted");
 
+        // CR 110.5: "untapped" and "tapped" are asked of the permanent now. A counted one is turned and turned back.
+        if (counts.Any(count => FilterContains<ObjectFilter.IsTappedNow>(count)))
+        {
+            var before = Total();
+            var turned = puts.Where(put => !put.IsSource && put.Zone == ZoneType.Battlefield).Select(put => (Permanent)put.Card).First(permanent =>
+            {
+                permanent.Tap();
+                if (Total() != before) return true;
+                permanent.Untap();
+                return false;
+            });
+            Holds($"{turned.Name} is tapped");
+            turned.Untap();
+            Holds($"{turned.Name} is untapped");
+            Total().Should().Be(before);
+        }
+
         // Counted things leave and the count follows. A count of different types falls only with the last card of one,
         // so they go one at a time until it does. A life total has nothing to remove.
         if (!counts.Contains(Quantity.YourLife))
