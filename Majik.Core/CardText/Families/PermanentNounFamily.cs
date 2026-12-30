@@ -36,9 +36,11 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         Exclusions = [new ScenarioExclusion(Scenario.Replacement, "CR 205.2a, 614.1: a noun that names permanents is a description of objects, not an event; no replacement effect applies to it")],
     };
 
-    public ObjectFilter? Read(Phrase phrase, IGrammar grammar)
+    public ObjectFilter? Read(Phrase phrase, IGrammar grammar) => ReadWords(phrase.Text);
+
+    internal static ObjectFilter? ReadWords(string text)
     {
-        if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
+        if (Printed().Match(text) is not { Success: true } m) return null;
         var article = m.Groups["article"].Value;
         var words = m.Groups["words"].Value;
         var status = m.Groups["status"].Success ? m.Groups["status"].Value.Trim() : null;
@@ -72,7 +74,11 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
             : null;
     }
 
-    public string Render(ObjectFilter node, IRenderer renderer)
+    public string Render(ObjectFilter node, IRenderer renderer) => Print(node)
+        ?? throw new InvalidOperationException($"{node} is not a noun phrase this family reads.");
+
+    /// <summary>The words of <paramref name="node"/>, or null for a filter these words do not print.</summary>
+    internal static string? Print(ObjectFilter node)
     {
         var other = node is ObjectFilter.And { B: ObjectFilter.NotTheSource };
         var rest = other ? ((ObjectFilter.And)node).A : node;
@@ -80,16 +86,16 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         if (rest is ObjectFilter.And { B: ObjectFilter.WithKeyword with } withKeyword) { keyword = with.Keyword; rest = withKeyword.A; }
         if (rest is ObjectFilter.And { B: ObjectFilter.IsTappedNow } tapped) { status = "tapped"; rest = tapped.A; }
         else if (rest is ObjectFilter.And { B: ObjectFilter.Not { A: ObjectFilter.IsTappedNow } } untapped) { status = "untapped"; rest = untapped.A; }
-        var alternatives = Alternatives(rest);
+        if (Alternatives(rest) is not { } alternatives) return null;
         var text = string.Join(" or ", alternatives);
         if (status is not null) text = $"{status} {text}";
         if (keyword is not null) text += $" with {keyword}";
         return other ? $"another {text}" : $"{SliceInfo.Article(status ?? alternatives[0])} {text}";
     }
 
-    private static List<string> Alternatives(ObjectFilter node) => node switch
+    private static List<string>? Alternatives(ObjectFilter node) => node switch
     {
-        ObjectFilter.Or or => [.. Alternatives(or.A), .. Alternatives(or.B)],
+        ObjectFilter.Or or => Alternatives(or.A) is { } a && Alternatives(or.B) is { } b ? [.. a, .. b] : null,
         ObjectFilter.HasCardType t => [t.Type.ToString().ToLowerInvariant()],
         ObjectFilter.HasCardSubtype s => [s.Subtype.ToString()],
         ObjectFilter.IsAToken => ["token"],
@@ -97,6 +103,6 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
             => ["nontoken creature"],
         ObjectFilter.Not { A: ObjectFilter.HasCardType { Type: CardType.Land } } => ["nonland permanent"],
-        _ => throw new InvalidOperationException($"{node.GetType().Name} is not a noun phrase this family reads."),
+        _ => null,
     };
 }

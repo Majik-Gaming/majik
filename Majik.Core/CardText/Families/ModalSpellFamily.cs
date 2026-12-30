@@ -103,11 +103,15 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         ManaCost = words.Contains(CountedSentence.WhereX, StringComparison.Ordinal) ? "{0}" : "{X}",
     };
 
-    // The words of a mode without its bullet and its last period, or null for a mode of any other shape.
+    // The words of a mode without its bullet and its last period, or null for a mode of any other shape. A mode that ends
+    // in a quotation keeps it whole.
     private static string? WordsOf(LinePart mode) =>
         mode.Section.Kind == SectionKind.Mode && mode.Text.StartsWith(Bullet, StringComparison.Ordinal)
-        && mode.Text.EndsWith('.') && mode.Text.AsSpan(Bullet.Length).IndexOfAny('|', '~') < 0
-            ? mode.Text[Bullet.Length..^1] : null;
+        && mode.Text.AsSpan(Bullet.Length).IndexOfAny('|', '~') < 0
+            ? Unended(mode.Text[Bullet.Length..]) : null;
+
+    private static string? Unended(string text) =>
+        text.EndsWith('.') ? text[..^1] : text.EndsWith(".\"", StringComparison.Ordinal) ? text : null;
 
     private Header? Parse(LineReading reading, out string[] modes)
     {
@@ -139,7 +143,7 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override string? PrintLine(LineReading reading) =>
         Parse(reading, out var cited) is { } header && ModesOf(reading, cited) is { } modes
-            ? header.Words + string.Concat(modes.Select(mode => $" {Bullet}{mode.Words}."))
+            ? header.Words + string.Concat(modes.Select(mode => $" {Bullet}{OneLineSpell.Ended(mode.Words)}"))
             : null;
 
     public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
@@ -165,7 +169,7 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         foreach (var (words, spell) in modes)
         {
             // A mode's prompt is derived from its typed records: words the records do not print are never claimed.
-            if (ModeOf(spell, words + ".", reading.Self) is not { } mode) return null;
+            if (ModeOf(spell, OneLineSpell.Ended(words), reading.Self) is not { } mode) return null;
             built.Add(mode);
         }
 
@@ -174,19 +178,26 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         return Write(whole, reading.Self ?? "") is null ? null : whole;
     }
 
+    // The mode whose derived words are the printed ones, or a second wording of the same records that reads back as this
+    // spell ("each creature and each planeswalker"): the prompt then says what the printed mode says.
     private static ModeDef? ModeOf(SpellDef spell, string text, string? self)
     {
+        ModeDef? reworded = null;
         foreach (var name in new[] { null, self ?? Fixture })
         {
             try
             {
                 var mode = EffectDef.Modal.CreateMode(spell.Targets, spell.Effect, name);
                 if (mode.Text == text) return mode;
+                if (reworded is null && Unended(mode.Text) is { } words
+                    && OneLineSpell.Read(words, FaceOf(words, name ?? self)) is { } again
+                    && again.Spell.Targets == spell.Targets && again.Spell.Effect == spell.Effect)
+                    reworded = mode;
             }
             catch (InvalidOperationException) { }
         }
 
-        return null;
+        return reworded;
     }
 
     private protected static AbilitySourceCall? Write(SpellDef spell, string cardName)
@@ -202,8 +213,8 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     private protected virtual AbilitySourceCall? WriteSpell(SpellDef spell, string cardName) =>
         spell.Effect is EffectDef.Modal modal
         && _headers.Any(header => header.Limit == modal.Limit)
-        && modal.Modes.All(mode => mode.Text.EndsWith('.')
-            && OneLineSpell.Read(mode.Text[..^1], FaceOf(mode.Text, cardName))
+        && modal.Modes.All(mode => Unended(mode.Text) is { } words
+            && OneLineSpell.Read(words, FaceOf(mode.Text, cardName))
                 is { } read && read.Spell.Targets == mode.Targets && read.Spell.Effect == mode.Effect)
             ? Write(spell, cardName) : null;
 
