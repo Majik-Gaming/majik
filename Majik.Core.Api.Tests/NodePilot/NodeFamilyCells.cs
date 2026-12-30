@@ -27,6 +27,7 @@ public sealed class ManaCostCells : NodeFamilyCellsWithReplacement<ManaCostProof
 public sealed class TapCostCells : NodeFamilyCells<TapCostProof>;
 
 public sealed class SacrificeSelfCostCells : NodeFamilyCellsWithReplacement<SacrificeSelfCostProof>;
+public sealed class ExileSelfCostCells : NodeFamilyCellsWithReplacement<ExileSelfCostProof>;
 
 public sealed class SacrificeCostCells : NodeFamilyCellsWithReplacement<SacrificeCostProof>;
 

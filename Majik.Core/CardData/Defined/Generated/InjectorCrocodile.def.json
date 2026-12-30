@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "InjectorCrocodile", "name": "Injector Crocodile",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Crocodile"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 3}
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Swamp"}]
+      }
+    ]
+  }]}
+}

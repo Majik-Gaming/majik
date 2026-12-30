@@ -139,7 +139,6 @@ Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
-Dryad Militant	ReplacementBus	Factory:owner/name/args	-	-
 Dryad of the Ilysian Grove	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen's Elite	TriggerManager	Factory:owner/name/args	-	-
 Dwynen's Elite	ZoneService	Factory:owner/name/args	-	-
@@ -456,7 +455,6 @@ Quirion Beastcaller	TriggerManager	Factory:owner/name/args	-	-
 Raffine, Scheming Seer	TriggerManager	Factory:owner/name/args	-	-
 Ragavan, Nimble Pilferer	TriggerManager	Factory:owner/name/args	BorosEnergy | DomainZoo	-
 Ragavan, Nimble Pilferer	ZoneService	Factory:owner/name/args	BorosEnergy | DomainZoo	-
-Ranger of Eos	TriggerManager	Factory:owner/name/args	-	-
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
@@ -474,9 +472,6 @@ Renegade Rallier	ZoneService	Factory:owner/name/args	-	-
 Resplendent Angel	ContinuousEffectsService	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Resplendent Angel	TriggerManager	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Resplendent Angel	ZoneService	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
-Rest in Peace	ReplacementBus	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
-Rest in Peace	TriggerManager	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
-Rest in Peace	ZoneService	Factory:owner/name/args	AzoriusBlink | AzoriusControl | AzoriusLotusBelcher | Belcher | BorosEnergy | BorosLandDestruction | Burn | EsperBlink	-
 Reveillark	TriggerManager	Factory:owner/name/args	-	-
 Reveillark	ZoneService	Factory:owner/name/args	-	-
 Revolutionist	TriggerManager	Factory:owner/name/args	-	-
@@ -542,7 +537,6 @@ Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Soaring Thought-Thief	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Solemn Simulacrum	TriggerManager	Factory:owner/name/args	-	-
-Soul-Guide Lantern	TriggerManager	Factory:owner/name/args	Affinity | EldraziTron	-
 Soulherder	ReplacementBus	Factory:owner/name/args	-	-
 Soulherder	TriggerManager	Factory:owner/name/args	-	-
 Soulherder	ZoneService	Factory:owner/name/args	-	-
@@ -552,7 +546,6 @@ Spark Elemental	TriggerManager	Factory:effects	-	-
 Spark Elemental	ZoneService	Factory:effects	-	-
 Spell Queller	Stack	Factory:owner/name/args	-	-
 Spell Queller	TriggerManager	Factory:owner/name/args	-	-
-Spellseeker	TriggerManager	Factory:owner/name/args	-	-
 Spellstutter Sprite	Stack	Factory:owner/name/args	AzoriusBlink	-
 Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Sphere of the Suns	TriggerManager	Factory:owner/name/args	-	-
@@ -624,7 +617,6 @@ Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-
 Tender Wildguide	TriggerManager	Factory:owner/name/args	-	-
 Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
-Territorial Kavu	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Tersa Lightshatter	TriggerManager	Factory:owner/name/args	-	-
 Tezzeret, Agent of Bolas	ContinuousEffectsService	Factory:owner/name/args	-	-
 Thalia's Lancers	TriggerManager	Factory:owner/name/args	-	-
@@ -670,7 +662,6 @@ Tourach, Dread Cantor	ReplacementBus	Factory:owner/name/args	-	-
 Tourach, Dread Cantor	TriggerManager	Factory:owner/name/args	-	-
 Trespasser's Curse	TriggerManager	Factory:owner/name/args	-	-
 Tribute Mage	TriggerManager	Factory:owner/name/args	-	-
-Trinket Mage	TriggerManager	Factory:owner/name/args	-	-
 Triskelion	ReplacementBus	Factory:owner/name/args	-	-
 Twin-Silk Spider	TriggerManager	Factory:owner/name/args	-	-
 Twin-Silk Spider	ZoneService	Factory:owner/name/args	-	-
@@ -701,7 +692,6 @@ Vengevine	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vengevine	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vesperlark	TriggerManager	Factory:owner/name/args	-	-
 Vesperlark	ZoneService	Factory:owner/name/args	-	-
-Veteran Explorer	TriggerManager	Factory:owner/name/args	-	-
 Vexing Bauble	Stack	Factory:effects	-	-
 Vexing Bauble	TriggerManager	Factory:effects	-	-
 Vexing Devil	TriggerManager	Factory:effects	-	-

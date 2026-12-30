@@ -36,10 +36,18 @@ internal sealed class WatchedEntryRow : TriggerEventRow
         _ => false,
     };
 
+    private static bool CreatureOnly(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Creature } => true,
+        ObjectFilter.And both => CreatureOnly(both.A) || CreatureOnly(both.B),
+        _ => false,
+    };
+
     // CR 104.4b, 603.6a. The new predefined token can itself enter as a watched permanent.
+    // A Role token is an enchantment and no creature (CR 111.10).
     internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
-        trigger is TriggerDef.ObjectEnters entry && effect is EffectDef.CreatePredefinedTokens
-        && !NoToken(entry.What) && !LandOnly(entry.What);
+        trigger is TriggerDef.ObjectEnters entry && !NoToken(entry.What) && !LandOnly(entry.What)
+        && (effect is EffectDef.CreatePredefinedTokens || effect is EffectDef.CreateRole && !CreatureOnly(entry.What));
 
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectEnters { SaysWhen: false, NotPutWithThisAbility: false };

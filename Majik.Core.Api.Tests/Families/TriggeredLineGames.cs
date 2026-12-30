@@ -144,12 +144,15 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil,
     // damage from the source, or a counter, a keyword grant or tokens.
-    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't |(?:it|~) deals ))|, then (?=[^,.]+ get \+)")]
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't |(?:it|~) deals |exile (?:(?:up to one )?target card from a graveyard|all graveyards|each opponent's graveyard)))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
     [GeneratedRegex(@"^(?<who>each opponent |each player (?=loses )|you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three|four|five) cards?"
         + @"|(?<life>gains?|loses?) (?<n>\d+) life|(?<look>scry|surveil) (?<n>\d+))$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
+
+    private static TriggeredWords? Buried(string trigger, string effect) =>
+        TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<ExileGraveyardCardsEffectGame>());
 
     // Null for words that are not two or more of those parts. A bare verb has the subject before it, which is you.
     private static TriggeredWords? Joined(string trigger, string effect)
@@ -160,6 +163,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         foreach (var part in parts)
         {
             var lower = SliceInfo.Lower(part);
+            if (Buried(trigger, lower) is { } buried) { words = words with { Own = buried.Own, OwnWords = buried.OwnWords, Optional = buried.Optional }; continue; }
             if (Puts().IsMatch(lower) || lower.StartsWith("it gains ", StringComparison.Ordinal))
             {
                 var step = Of($"{trigger}, {lower}.");
@@ -398,6 +402,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (ExileAndReturn().Match(effect) is { Success: true } blink)
             return new(trigger, blink.Groups["subject"].Value, 0, 0, [], null, 0, [])
                 { Blinks = (blink.Groups["later"].Success, blink.Groups["under"].Value == "your"), Optional = blink.Groups["may"].Success };
+        // A card of a graveyard is no permanent: these words are read before the removals of the battlefield.
+        if (Buried(trigger, effect) is { } exiling) return exiling;
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (effect.Contains(" from a graveyard. If it was ", StringComparison.Ordinal)
             && TriggeredEffectGame.Reading(trigger, effect) is { } graveyardBranch) return graveyardBranch;
@@ -1613,7 +1619,10 @@ internal static partial class TriggeredLineGames
             moment = moment with { Named = [.. picked] };
         }
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
-        if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings, sacrificed); return; }
+        // Exiling cards from a graveyard changes no seat and no permanent: the line's other instructions are judged as usual.
+        if (words.Own is ExileGraveyardCardsEffectGame buried)
+            buried.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
+        else if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings, sacrificed); return; }
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");

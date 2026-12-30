@@ -12,9 +12,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// before, and no other is touched.</summary>
 internal sealed class ExileReturnInstructionGame : TriggerInstructionGame
 {
-    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
-    private readonly Dictionary<TestGame, Action> _due = [];
-    private readonly Dictionary<TestGame, Permanent> _nextEndSource = [];
+    private readonly PerGame<Permanent[]> _victims = new();
+    private readonly PerGame<Action> _due = new();
+    private readonly PerGame<Permanent> _nextEndSource = new();
 
     internal override string Id => "exile-return";
 

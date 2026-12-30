@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Activated graveyard-hate ability (hand-built)
 /// <b>{T}, Exile this artifact: Exile all graveyards.</b> There is no JSON
 /// "exile all graveyards" effect verb, so this ability is constructed in C#
-/// here — mirroring <see cref="RelicOfProgenitusFactory"/>'s sweep ability but
+/// here — mirroring Relic of Progenitus's sweep ability but
 /// WITHOUT the "draw a card" tail and WITHOUT a target. Exile is not a mana
 /// ability (CR 605 — it goes on the stack). The cost is {T} plus a self-exile
 /// additional cost; the self-exile zone move (Battlefield → Exile) is performed

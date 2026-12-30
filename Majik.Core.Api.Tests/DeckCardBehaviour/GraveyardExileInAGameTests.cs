@@ -1,7 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -193,5 +196,87 @@ public sealed class GraveyardExileInAGameTests
 
         Count(t.Alice, ZoneType.Exile, "Lightning Bolt").Should().Be(1, "a red spell would go to a graveyard");
         Count(t.Bob, ZoneType.Graveyard, "Grizzly Bears").Should().Be(1, "a green creature is not affected");
+    }
+
+    [Theory]
+    [InlineData("Samurai of the Pale Curtain", "Grizzly Bears")]
+    [InlineData("Dryad Militant", "Murder")]
+    [InlineData("Sanctifier en-Vec", "Murder")]
+    public async Task ACreatureThatLosesItsAbilities_ExilesNothing_UntilItHasThemAgain(string source, string watched)
+    {
+        // CR 611.3, 613.1f: the replacement is a static ability of the creature.
+        using var game = new TestGame(new TestSeat(Deck: ["Island", "Island"]));
+        var creature = game.Place(game.Alice, source);
+        async Task<ICard> Cast(string name, string mana, object target)
+        {
+            var card = game.Place(game.Alice, name, ZoneType.Hand);
+            game.AddMana(game.Alice, mana);
+            (await game.CastAsync(game.Alice, card, target)).Should().BeTrue(name);
+            await game.ResolveAsync();
+            return card;
+        }
+
+        async Task<ZoneType> WhereItGoes()
+        {
+            var bears = game.Place(game.Bob, "Grizzly Bears");
+            var murder = await Cast("Murder", "1BB", bears);
+            return watched == "Murder" ? murder.Zone : bears.Zone;
+        }
+
+        (await WhereItGoes()).Should().Be(ZoneType.Exile);
+        var aura = await Cast("Kenrith's Transformation", "1G", creature);
+        (await WhereItGoes()).Should().Be(ZoneType.Graveyard);
+        game.Leave(aura, ZoneType.Exile);
+        (await WhereItGoes()).Should().Be(ZoneType.Exile);
+    }
+
+    [Theory]
+    [InlineData("Samurai of the Pale Curtain", false)]
+    [InlineData("Samurai of the Pale Curtain", true)]
+    [InlineData("Dryad Militant", false)]
+    [InlineData("Dryad Militant", true)]
+    [InlineData("Sanctifier en-Vec", false)]
+    [InlineData("Sanctifier en-Vec", true)]
+    public async Task ACreatureOrItsClone_InACopyOfTheGame_ExilesOnlyWhileItHasItsAbilities(string source, bool clone)
+    {
+        // CR 611.3, 613.1f, 707.2.
+        using var game = new TestGame(new TestSeat(Deck: ["Island", "Island"]));
+        var creature = game.Place(game.Alice, source);
+        if (clone)
+        {
+            game.Script(game.Alice).QueueFromPile(creature);
+            var copy = await game.EnterAsync(game.Alice, "Clone");
+            await game.ResolveAsync();
+            game.Leave(creature, ZoneType.Hand);
+            creature = copy;
+        }
+
+        // A Samurai watches permanents; the others watch the card in hand.
+        var from = source.StartsWith("Samurai", StringComparison.Ordinal) ? ZoneType.Battlefield : ZoneType.Hand;
+        ICard Watched() => game.Place(game.Bob, from == ZoneType.Hand ? "Murder" : "Grizzly Bears", from);
+        void Check(ZoneType expected)
+        {
+            var watched = Watched();
+            var fork = SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+                game.Services.Stack, game.Services.TurnState, Majik.Core.CardData.EmbeddedCardRepository.Shared);
+            using (fork.Game.EnterScope())
+            {
+                var twin = fork.State.CardMap[watched.InstanceId];
+                fork.Game.Services.Zones.MoveCard(twin, from, ZoneType.Graveyard);
+                twin.Zone.Should().Be(expected, "in the copy of the game");
+            }
+
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(watched, from, ZoneType.Graveyard);
+            watched.Zone.Should().Be(expected, "in the game");
+        }
+
+        Check(ZoneType.Exile);
+        var aura = game.Place(game.Alice, "Kenrith's Transformation", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        (await game.CastAsync(game.Alice, aura, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+        Check(ZoneType.Graveyard);
+        game.Leave(aura, ZoneType.Exile);
+        Check(ZoneType.Exile);
     }
 }

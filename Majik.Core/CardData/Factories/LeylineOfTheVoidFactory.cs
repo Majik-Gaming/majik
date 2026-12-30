@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// to a non-controller player is rewritten to
 /// <see cref="ZoneType.Exile"/>. Cards heading to Leyline's
 /// controller's own graveyard pass through unchanged — distinct from
-/// <see cref="RestInPeaceFactory"/>'s symmetric rewrite.
+/// Rest in Peace's symmetric rewrite.
 ///
 /// "Opponent's graveyard" is determined by the moving card's
 /// <see cref="ICard.Owner"/> (CR 109.5 — a card always goes to its

@@ -98,7 +98,7 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
     // More than any event game triggers.
     private const int Spares = 4;
 
-    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly PerGame<Permanent[]> _victims = new();
 
     internal override string Id => "turn-change-target";
 
@@ -142,7 +142,7 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
 /// other player's.</summary>
 internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
 {
-    private readonly Dictionary<TestGame, (Permanent[] In, Permanent[] Out)> _board = [];
+    private readonly PerGame<(Permanent[] In, Permanent[] Out)> _board = new();
 
     internal override string Id => "turn-change-group";
 

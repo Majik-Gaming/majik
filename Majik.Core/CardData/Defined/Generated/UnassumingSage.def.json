@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "UnassumingSage", "name": "Unassuming Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Peasant", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "CreateRole", "role": "Sorcerer Role",
+          "host": {"$type": "ThisObject", "printedReference": "it"}
+        }
+      }
+    }]
+  }]}
+}

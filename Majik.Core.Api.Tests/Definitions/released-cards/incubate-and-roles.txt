@@ -1,0 +1,6 @@
+# Five cards that incubate or hand out a Sorcerer Role can now be played.
+Injector Crocodile
+Marauding Dreadship
+Splashy Spellcaster
+Tiller of Flesh
+Unassuming Sage

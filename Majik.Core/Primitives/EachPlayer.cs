@@ -55,6 +55,10 @@ public static class EachPlayer
         return rc.Game is { } game ? ApnapOrdering.Opponents(game, player) : Array.Empty<Player>();
     }
 
+    /// <summary>CR 101.4 — who "each player" covers, or "each opponent" of <paramref name="you"/>.</summary>
+    internal static IReadOnlyList<Player> Of(ResolutionContext rc, Player you, bool opponentsOnly) =>
+        opponentsOnly ? OpponentsOf(rc, you) : Of(rc);
+
     /// <summary>
     /// CR 101.4 — asks one decision of each of <paramref name="players"/> in
     /// APNAP order and returns the answers in the order given; the caller then

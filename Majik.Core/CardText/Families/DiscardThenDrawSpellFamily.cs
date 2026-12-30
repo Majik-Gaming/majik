@@ -37,6 +37,11 @@ public sealed class DiscardThenDrawSpellFamily : WholeLineFamily, IAbilitySource
         : new(Seq<TargetSpec>.Empty, new EffectDef.DiscardThenDraw(
             new EffectDef.Draw(QuantityDef.Of(reading.Parameters == "1" ? 1 : 2))));
 
+    // The words of a mode that holds this instruction (CR 700.2).
+    internal override string? PrintSpell(SpellDef spell, string self) =>
+        spell is { Targets.Count: 0, Effect: EffectDef.DiscardThenDraw { Then: EffectDef.Draw { Count: QuantityDef.Fixed count } } }
+            ? Print(count.Value == 1 ? "1" : count.Value == 2 ? "2" : "") : null;
+
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {
         if (spell is not { Targets.Count: 0, Effect: EffectDef.DiscardThenDraw discard }) return null;

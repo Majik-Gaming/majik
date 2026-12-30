@@ -164,6 +164,11 @@ public sealed partial class SpellBesideLinesInAGameTests
                 using var floor = TestGame.AtLeastSeats(seats);
                 await PrintedSacrificeProofTests.PlayByName(name);
             }
+            else if (FamilyRegistry.Reader<EscapeKeywordFamily>().Read(row, line) is not null)
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                await EscapeKeywordGames.LineGame.Play(name, []);
+            }
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
             else if (DamageToAnyTargetLinesInAGameTests.Family.Read(row, line) is { } damage)
                 await Damages(row, damage, seats);
