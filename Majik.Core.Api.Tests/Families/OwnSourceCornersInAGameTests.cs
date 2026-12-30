@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -21,6 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Permanents that tap, untap or return themselves: what happens when they leave, change hands or are copied
 /// while the ability waits, and when each bot pays for them.</summary>
 [Trait("NotAGuard", "plays the printed cards through the facade")]
+[OwnCardRows("what happens when the source leaves, changes hands or is copied while its ability waits, and what each bot pays")]
 public sealed class OwnSourceCornersInAGameTests
 {
     // CR 603.4, 400.7, 400.3: a new object is not returned, and a stolen one goes to its owner.
