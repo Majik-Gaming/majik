@@ -207,8 +207,6 @@ Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
 Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
-Gilded Goose	TriggerManager	Factory:owner/name/args	-	-
-Gilded Goose	ZoneService	Factory:owner/name/args	-	-
 Glaring Fleshraker	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	ZoneService	Factory:owner/name/args	-	-
 Glen Elendra Archmage	Stack	Factory:effects	-	-

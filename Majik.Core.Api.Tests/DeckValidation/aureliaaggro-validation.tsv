@@ -16,8 +16,8 @@ Arid Mesa	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, 
 Baneslayer Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 5/5
 Baneslayer Angel	1	CommanderDeckCardsInAGameTests.BaneslayerAngel_HasEachCombatKeywordOfItsLine, CommanderDeckCardsInAGameTests.BaneslayerAngel_HasProtectionFromDemonsAndFromDragons, family:intrinsic-color-protection(flying;first strike;lifelink;Demons;Dragons)	Flying, first strike, lifelink, protection from Demons and from Dragons
 Barbarian Ring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
-Barbarian Ring	1	DeckLandLinesInAGameTests.BarbarianRing_TapsForRed_AndDealsOneDamageToAlice	{T}: Add {R}. This land deals 1 damage to you.
-Barbarian Ring	2	DeckLandLinesInAGameTests.BarbarianRing_Threshold_SacrificesForTwoDamage_OnlyWithSevenCardsInTheGraveyard	Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.
+Barbarian Ring	1	DeckLandLinesInAGameTests.BarbarianRing_TapsForRed_AndDealsOneDamageToAlice, family:tap-for-mana-and-damage(R;1)	{T}: Add {R}. This land deals 1 damage to you.
+Barbarian Ring	2	DeckLandLinesInAGameTests.BarbarianRing_Threshold_SacrificesForTwoDamage_OnlyWithSevenCardsInTheGraveyard, family:targeted-damage-activation(any-target;Threshold — {R}%2C {T}%2C Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.)	Threshold — {R}, {T}, Sacrifice this land: It deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.
 Battlefield Forge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Battlefield Forge	1	family:tap-for-mana(C)	{T}: Add {C}.
 Battlefield Forge	2	family:tap-for-mana-and-damage(R or W;1)	{T}: Add {R} or {W}. This land deals 1 damage to you.
@@ -56,7 +56,7 @@ Drifting Meadow	2	PoolWideningCardsInAGameTests.ACyclingLand_EntersTapped_TapsFo
 Drifting Meadow	3	PoolWideningCardsInAGameTests.ACyclingLand_EntersTapped_TapsForItsColor_AndCycles, family:cycling({2})	Cycling {2}
 Eldrazi Temple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Eldrazi Temple	1	EldraziTronLandsInAGameTests.EldraziTemple_TapsForOneColorless_ThatPaysAnySpell, family:tap-for-mana(C)	{T}: Add {C}.
-Eldrazi Temple	2	EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_DoNotPayANonEldraziSpell_AndANamedTempleIsRefused, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAColorlessEldraziSpell, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAnActivatedAbilityOfAColorlessEldrazi	{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
+Eldrazi Temple	2	EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_DoNotPayANonEldraziSpell_AndANamedTempleIsRefused, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAColorlessEldraziSpell, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAnActivatedAbilityOfAColorlessEldrazi, family:pay-and-tap-for-mana(;CC;tap;;cast colorless Eldrazi spells or activate abilities of colorless Eldrazi)	{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
 Elegant Parlor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Mountain Plains
 Elegant Parlor	1	DeckLandLinesInAGameTests.ASurveilLand_EntersTapped_AndSurveilsOne, ReplacementsInAGameTests.ElegantParlor_EntersTapped, family:enters-tapped(this)	This land enters tapped.
 Elegant Parlor	2	DeckLandLinesInAGameTests.ASurveilLand_EntersTapped_AndSurveilsOne, family:surveil(you;1;this enters)	When this land enters, surveil 1.
@@ -170,8 +170,8 @@ Strike It Rich	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacterist
 Strike It Rich	1	family:treasure(you;1)	Create a Treasure token.
 Strike It Rich	2	PredefinedTokenCardsInAGameTests.StrikeItRich_FlashesBackForTwoAndARed_ThenIsExiled, family:flashback-keyword({2}{R})	Flashback {2}{R}
 Sunbaked Canyon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
-Sunbaked Canyon	1	DeckLandLinesInAGameTests.SunbakedCanyon_DoesNotMakeGreen, DeckLandLinesInAGameTests.SunbakedCanyon_PaysOneLife_ForRedOrWhite	{T}, Pay 1 life: Add {R} or {W}.
-Sunbaked Canyon	2	DeckLandLinesInAGameTests.SunbakedCanyon_SacrificesToDrawACard, DeckLandLinesInAGameTests.SunbakedCanyon_WithNoOtherMana_CannotDraw	{1}, {T}, Sacrifice this land: Draw a card.
+Sunbaked Canyon	1	DeckLandLinesInAGameTests.SunbakedCanyon_DoesNotMakeGreen, DeckLandLinesInAGameTests.SunbakedCanyon_PaysOneLife_ForRedOrWhite, family:pay-and-tap-for-mana(Pay 1 life;R or W;tap;)	{T}, Pay 1 life: Add {R} or {W}.
+Sunbaked Canyon	2	DeckLandLinesInAGameTests.SunbakedCanyon_SacrificesToDrawACard, DeckLandLinesInAGameTests.SunbakedCanyon_WithNoOtherMana_CannotDraw, family:sacrifice-source-fixed-draw({1};1;tap;land)	{1}, {T}, Sacrifice this land: Draw a card.
 Swords to Plowshares	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
 Swords to Plowshares	1	PoolWideningCardsInAGameTests.SwordsToPlowshares_ExilesAndItsControllerGainsItsPower, family:target-controller-spell(gains-life;exile target creature. Its controller gains life equal to its power)	Exile target creature. Its controller gains life equal to its power.
 Talisman of Conviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact

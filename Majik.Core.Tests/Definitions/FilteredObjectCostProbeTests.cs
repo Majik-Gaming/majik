@@ -183,8 +183,8 @@ public sealed class FilteredObjectCostProbeTests
         var goose = game.Place(payer, "Gilded Goose");
         var food = TokenFactory.CreateFood(payer, game.Services.Zones);
         game.SetTurn(payer, turn: 2);
-        var mana = goose.Abilities.OfType<GildedGooseManaAbility>().First();
-        var part = (IObjectSelectionCost)mana.SacrificeChoice;
+        var mana = goose.Abilities.OfType<ManaAbility>().First();
+        var part = (IObjectSelectionCost)mana.SacrificeChoiceCost!;
         var expected = new SacrificePayment(payer, new(goose, IsCost: true));
         var events = game.Record<PermanentSacrificedEvent>();
 

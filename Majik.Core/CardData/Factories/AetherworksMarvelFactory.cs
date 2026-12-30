@@ -88,7 +88,7 @@ namespace Majik.Core.CardData.Factories;
 ///   structurally but does NOT register it with a
 ///   <see cref="TriggerManager"/>. A 2-arg
 ///   <c>Create(owner, triggers)</c> overload follows the
-///   <see cref="AetherHubFactory.Create(Player, TriggerManager?)"/>
+///   Aether Hub
 ///   posture when bus-driven firing is needed.
 /// </summary>
 [CardName("Aetherworks Marvel")]

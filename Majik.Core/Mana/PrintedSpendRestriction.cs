@@ -37,7 +37,7 @@ public static class PrintedSpendRestriction
         @"\s*Spend\s+this\s+mana\s+only\s+(?<body>[^.]*?)(?<uncounterable>,\s*and\s+that\s+spell\s+can't\s+be\s+countered)?\.",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    private static readonly Regex ClauseSplit = new(
+    internal static readonly Regex ClauseSplit = new(
         @"\s*,?\s+or\s+(?:to\s+)?(?=(?:cast|activate)\b)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -89,7 +89,6 @@ public static class PrintedSpendRestriction
 
         var spellTests = new List<Func<ISpell, CardSubtype?, bool>>();
         var abilityTests = new List<Func<ManaSpendContext, CardSubtype?, bool>>();
-        var description = new List<string>();
         foreach (var clause in ClauseSplit.Split(body))
         {
             var c = clause.Trim();
@@ -98,19 +97,16 @@ public static class PrintedSpendRestriction
                 var phrase = c[5..].Trim();
                 if (SpellAlternatives(phrase) is not { } alts) return null;
                 spellTests.AddRange(alts);
-                description.Add(StripArticle(phrase));
             }
             else if (AbilityClause.Match(c) is { Success: true } a)
             {
                 if (!a.Groups["sources"].Success)
                 {
                     abilityTests.Add(static (_, _) => true);
-                    description.Add("an ability");
                     continue;
                 }
                 if (SourceAlternatives(a.Groups["sources"].Value.Trim()) is not { } alts) return null;
                 abilityTests.AddRange(alts);
-                description.Add("abilities of " + StripArticle(a.Groups["sources"].Value.Trim()));
             }
             else
             {
@@ -120,7 +116,7 @@ public static class PrintedSpendRestriction
 
         var spells = spellTests.ToArray();
         var abilities = abilityTests.ToArray();
-        var label = string.Join(" or ", description);
+        var label = LabelOf(body);
         var restriction = OfTheChosenType.IsMatch(body)
             ? SpendRestriction.ForChosenType(label, source, AllowsSpell, abilities.Length == 0 ? null : AllowsAbility)
             : new SpendRestriction(label, spell => AllowsSpell(spell, null),
@@ -137,6 +133,15 @@ public static class PrintedSpendRestriction
             return false;
         }
     }
+
+    /// <summary>What a player is shown as the limit: the printed words without their verbs and leading articles.</summary>
+    internal static string LabelOf(string body) => string.Join(" or ", ClauseSplit.Split(body).Select(clause =>
+    {
+        var c = clause.Trim();
+        if (c.StartsWith("cast ", StringComparison.OrdinalIgnoreCase)) return StripArticle(c[5..].Trim());
+        var sources = AbilityClause.Match(c).Groups["sources"];
+        return sources.Success ? "abilities of " + StripArticle(sources.Value.Trim()) : "an ability";
+    }));
 
     internal static CardSubtype? ReadFixedCreatureSpell(string phrase)
     {

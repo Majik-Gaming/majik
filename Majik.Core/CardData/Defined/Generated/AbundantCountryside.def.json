@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AbundantCountryside", "name": "Abundant Countryside",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {"spells": {"$type": "Type", "value": "Creature"}, "words": "cast a creature spell"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Shapeshifter"], "keywords": ["Changeling"]
+        }
+      }
+    ]
+  }]}
+}

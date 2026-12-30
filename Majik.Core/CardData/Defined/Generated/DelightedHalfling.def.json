@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DelightedHalfling", "name": "Delighted Halfling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Halfling", "Citizen"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "rider": "SpellCantBeCountered",
+        "spendOnly": {
+          "spells": {"$type": "Supertype", "value": "Legendary"},
+          "words": "cast a legendary spell"
+        }
+      }
+    ]
+  }]}
+}

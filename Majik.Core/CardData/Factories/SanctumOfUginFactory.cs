@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Land identity (no printed supertypes / subtypes — non-basic).
 /// - <b>{T}: Add {C}</b> — vanilla <see cref="ManaAbility"/> producing
 ///   one generic mana (CR 605.1, same shape as
-///   <see cref="EldraziTempleFactory"/>'s first ability).
+///   Eldrazi Temple's first ability).
 /// - <b>Spell-cast trigger (CR 603.1)</b> over <see cref="SpellCastEvent"/>:
 ///   predicate is:
 ///     1. The spell's controller is Sanctum's controller ("you cast").
@@ -109,7 +109,7 @@ public static class SanctumOfUginFactory
         // {T}: Add {C}
         // CR 605.1 — mana abilities don't use the stack. {C} folds into
         // the generic bucket per ManaCost.Parse (ManaCost.cs:170).
-        // Same shape as EldraziTempleFactory's first ability.
+        // Same shape as Eldrazi Temple's first ability.
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("C")));
 

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PurpleDragonPunks", "name": "Purple Dragon Punks",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}"],
+      "spendOnly": {
+        "spells": {"$type": "Type", "value": "Artifact"},
+        "anyAbility": true, "words": "cast an artifact spell or to activate an ability"
+      }
+    }]
+  }]}
+}

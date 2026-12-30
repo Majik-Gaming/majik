@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -44,7 +45,7 @@ public class RiderManaPaymentTests
     [Fact]
     public void AutoPay_DoesNotTapASecondSourceForARider()
     {
-        var temple = OnBattlefield(EldraziTempleFactory.Create(_alice));
+        var temple = OnBattlefield((Land)NamedCardFactory.Create("Eldrazi Temple", _alice));
         Cavern();
 
         AutoSelect(ManaCost.Parse("{2}"), Eldrazi("{2}"), out var payment).Should().BeTrue();

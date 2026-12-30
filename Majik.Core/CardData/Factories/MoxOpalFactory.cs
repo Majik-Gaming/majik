@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Card identity: Legendary Artifact with mana cost {0}.
 /// - "Add one mana of any color" is modeled as five
 ///   <see cref="ManaAbility"/> instances (one per WUBRG) — same shape as
-///   <see cref="DelightedHalflingFactory"/>, City of Brass, etc. The
+///   Delighted Halfling, City of Brass, etc. The
 ///   <see cref="OracleManaBinder"/> already expands this oracle phrase
 ///   into five abilities at bind time; the factory mirrors that shape
 ///   inline so the Metalcraft gate can be wired without round-tripping

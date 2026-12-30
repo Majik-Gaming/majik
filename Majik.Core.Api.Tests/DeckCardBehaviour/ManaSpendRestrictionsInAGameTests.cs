@@ -1,3 +1,5 @@
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -22,6 +24,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("what the payment resolver withholds limited mana from, through the facade")]
 public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -76,6 +79,14 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
     {
     };
 
+    private static readonly Lazy<HashSet<string>> FamilyCards = new(() =>
+        PaidManaLinesInAGameTests.Family.PlayedCards().ToHashSet(StringComparer.Ordinal));
+
+    /// <summary>Whether the mana line family's own games play every restricted line of the card: each option with a spell the
+    /// words name and one they do not (<see cref="PricedManaGames"/>). Such a source needs no row here.</summary>
+    internal static bool PlayedByItsFamily(string name) => FamilyCards.Value.Contains(name)
+        && Repo.GetByName(name)!.OracleText!.Split('\n').Where(line => RestrictedLine.IsMatch(line)).All(PricedManaGames.Plays);
+
     /// <summary>Every implemented card in the pool whose text has a restricted
     /// mana line. (A land with no factory is built from its text by the same
     /// binder; its restricted mana carries the sentence when it is read and pays
@@ -93,8 +104,8 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
     {
         var inventory = Inventory();
         output.WriteLine($"{inventory.Count} playable sources with restricted mana: {string.Join(", ", inventory)}");
-        inventory.Where(n => !Probes.ContainsKey(n) && !Known.ContainsKey(n))
-            .Should().BeEmpty("a new source of restricted mana needs a real-game probe (or a Known entry citing its item)");
+        inventory.Where(n => !Probes.ContainsKey(n) && !Known.ContainsKey(n) && !PlayedByItsFamily(n))
+            .Should().BeEmpty("a new source of restricted mana needs a real-game probe or its line family's games (or a Known entry citing its item)");
         Probes.Keys.Should().BeSubsetOf(inventory, "a probe names a source in the class");
         Known.Keys.Should().BeSubsetOf(inventory, "the Known list is shrink-only");
     }

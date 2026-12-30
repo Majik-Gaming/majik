@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TolarianAcademy", "name": "Tolarian Academy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "counted": {
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "type": "Blue"
+      }
+    }]
+  }]}
+}

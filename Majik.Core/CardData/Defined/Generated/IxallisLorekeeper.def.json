@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "IxallisLorekeeper", "name": "Ixalli's Lorekeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "spendOnly": {
+        "spells": {"$type": "Subtype", "value": "Dinosaur"},
+        "abilitiesOf": {"$type": "Subtype", "value": "Dinosaur"},
+        "anySource": true, "words": "cast a Dinosaur spell or activate an ability of a Dinosaur source"
+      }
+    }]
+  }]}
+}
