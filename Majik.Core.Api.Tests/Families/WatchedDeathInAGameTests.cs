@@ -195,7 +195,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     private static async Task PlayEntryOrAttackWithReplacements(TestGame game, LineReading reading)
     {
-        if (TriggeredLineProof.Line(reading).EndsWith(GraveyardReturnTriggerInAGameTests.AuraReturn, StringComparison.Ordinal))
+        if (IsReturningAura(reading))
         {
             await PlayReturningAuraFixture(game, TriggeredLineFamily.Frame(reading), replace: true);
             return;
@@ -210,6 +210,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
     private static bool IsDeparture(LineReading reading) =>
         TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves { To: not DepartureEvent.ReturnsToHand };
+
+    private static bool IsReturningAura(LineReading reading) => reading.Self == "this Aura"
+        && TriggeredLineProof.Line(reading) ==
+            "When ~ is put into a graveyard from the battlefield, return it to its owner's hand.";
 
     private static Task PlayReturningAuraFixture(TestGame game, TriggeredAbilityDef? frame,
         bool replace = false, bool changeObject = false)
@@ -231,7 +235,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
-        if (line.EndsWith(GraveyardReturnTriggerInAGameTests.AuraReturn, StringComparison.Ordinal))
+        if (IsReturningAura(printed))
             return PlayReturningAuraFixture(game, frame, changeObject: sourceLeaves);
         if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))
         {
@@ -412,10 +416,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
-                if (line.EndsWith(GraveyardReturnTriggerInAGameTests.AuraReturn, StringComparison.Ordinal))
+                if (IsReturningAura(lines[i].Reading))
                 {
                     var host = (Permanent)game.Place(at.You, "Grizzly Bears");
-                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, at.Put(card));
+                    var aura = AttachedCombatRestrictionInAGameTests.PlaceAura(game, at, card, host, textRoute: false);
+                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, aura);
                     continue;
                 }
                 if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))

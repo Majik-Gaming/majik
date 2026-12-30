@@ -18,7 +18,6 @@ namespace Majik.Core.Api.Tests.Families.TriggeredEffects;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class GraveyardReturnTriggerInAGameTests
 {
-    internal const string AuraReturn = ", return it to its owner's hand.";
     internal const string BatchedReturn = " are returned to hand, draw a card.";
     internal const string Once = " This ability triggers only once each turn.";
 
@@ -77,9 +76,14 @@ public sealed class GraveyardReturnTriggerInAGameTests
         bool replace = false, bool changeObject = false)
     {
         var owner = aura.Owner!;
-        using (game.Game.EnterScope()) aura.AttachTo(host);
+        if (!ReferenceEquals(aura.AttachedTo, host))
+            using (game.Game.EnterScope()) aura.AttachTo(host);
         if (replace) await ScenarioKit.PutReplacement(game, game.Players.First(seat => seat != you), "Rest in Peace");
-        var seen = game.Record<TriggeredAbilityTriggeredEvent>();
+        var controllers = new List<Player>();
+        game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (ReferenceEquals(e.Ability.Source, aura)) controllers.Add(e.Ability.Controller);
+        });
         if (changeObject)
             game.Services.EventBus.Subscribe<StackObjectAddedEvent>(e =>
             {
@@ -90,14 +94,13 @@ public sealed class GraveyardReturnTriggerInAGameTests
         game.Leave(host, ZoneType.Graveyard);
         await game.ResolveAsync();
 
-        var firings = seen.Where(e => ReferenceEquals(e.Ability.Source, aura)).ToArray();
         if (replace)
         {
-            Assert.Empty(firings);
+            Assert.Empty(controllers);
             Assert.Equal(ZoneType.Exile, aura.Zone);
             return;
         }
-        Assert.Same(you, Assert.Single(firings).Ability.Controller);
+        Assert.Same(you, Assert.Single(controllers));
         if (aura.IsToken || changeObject) Assert.DoesNotContain(aura, owner.Zones.Hand.GetCards());
         else Assert.Contains(aura, owner.Zones.Hand.GetCards());
         if (changeObject) Assert.Contains(aura, owner.Zones.Graveyard.GetCards());
@@ -118,8 +121,8 @@ public sealed class GraveyardReturnTriggerInAGameTests
             await game.Services.Zones.MoveCardsToAsync([new ZoneMove(land, ZoneType.Hand), new ZoneMove(secondLand, ZoneType.Hand)],
                 ResolutionContext.For(you, null, null, chosenTargets: null));
         }
-        var queued = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>();
-        Assert.Single(queued.Where(firing => ReferenceEquals(firing.Source, source)));
+        Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>(),
+            firing => ReferenceEquals(firing.Source, source));
         if (sourceLeaves) game.Leave(source, ZoneType.Exile);
         await game.ResolveAsync();
         Assert.Equal(library - 1, you.Zones.Library.CardsView.Count);

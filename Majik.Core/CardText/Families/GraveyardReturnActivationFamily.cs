@@ -56,29 +56,42 @@ public sealed class GraveyardReturnActivationFamily : ActivatedLineFamily
     private protected override bool AcceptsEffect(EffectDef effect) =>
         effect is EffectDef.ReturnCardFromGraveyard or EffectDef.ReturnFromGraveyard or EffectDef.Instructions;
 
-    private protected override bool Accepts(ActivatedAbilityDef frame) =>
-        LegacyParameters(frame) is not null || frame switch
-        {
-            { Costs: [CostDef.TapSelf, CostDef.SacrificeSelf], Targets: [{ Min: 0, Max: 1 }],
+    private protected override bool Accepts(ActivatedAbilityDef frame) => PartitionOfFrame(frame).Length != 0;
+
+    private protected override string PartitionOfFrame(ActivatedAbilityDef frame)
+    {
+        if (LegacyParameters(frame) is { } legacy) return legacy;
+        if (frame is
+            {
+                Costs: [CostDef.TapSelf, CostDef.SacrificeSelf], Targets: [{ Min: 0, Max: 1 }],
                 Effect: EffectDef.Instructions
                 {
                     Joins: [EffectDef.StepJoin.Sentence],
                     Steps: [EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0 }, To: ReturnTo.LibraryBottom },
                         EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }],
-                } } => frame.Timing == TimingDef.AnyTime,
-            { Costs: [CostDef.Mana], Targets.Count: 0,
+                },
+            } && frame.Timing == TimingDef.AnyTime)
+            return "bottom-then-draw";
+        if (frame is
+            {
+                Costs: [CostDef.Mana fixedMana], Targets.Count: 0,
                 Effect: EffectDef.Instructions
                 {
                     Joins: [EffectDef.StepJoin.CommaThen],
                     Steps: [EffectDef.Mill { Count: QuantityDef.Fixed, Who: Drawers.You },
                         EffectDef.ReturnFromGraveyard { OpponentChoosesOne: true }],
-                } } => frame.Timing == TimingDef.AnyTime && ActivationCostRows.IsFixedMana(frame.Costs[0]),
-            { Costs: [CostDef.Mana mana, CostDef.ReturnPermanents { Count: 1, Noun: "a land" }],
+                },
+            } && frame.Timing == TimingDef.AnyTime && ActivationCostRows.IsFixedMana(fixedMana))
+            return "opponent-picks";
+        if (frame is
+            {
+                Costs: [CostDef.Mana variableMana, CostDef.ReturnPermanents { Count: 1, Noun: "a land" }],
                 Targets: [{ Min: 1, Max: 1, Filter: AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } } }],
-                Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0 }, To: ReturnTo.Battlefield } } =>
-                frame.Timing == TimingDef.Sorcery && ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, mana),
-            _ => false,
-        };
+                Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0 }, To: ReturnTo.Battlefield },
+            } && frame.Timing == TimingDef.Sorcery && ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, variableMana))
+            return "announced-return";
+        return "";
+    }
 
     private static string? LegacyParameters(ActivatedAbilityDef frame)
     {
@@ -93,14 +106,6 @@ public sealed class GraveyardReturnActivationFamily : ActivatedLineFamily
 
     private static bool GenericPrice(string text) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 && DefinitionLiterals.Number(n) == text;
-
-    private protected override string PartitionOfFrame(ActivatedAbilityDef frame) =>
-        LegacyParameters(frame) ?? (frame.Effect switch
-        {
-            EffectDef.ReturnFromGraveyard => "announced-return",
-            EffectDef.Instructions { Steps: [EffectDef.Mill, _] } => "opponent-picks",
-            _ => "bottom-then-draw",
-        });
 
     // The subtype lands keep their existing citations. The shared frame reads those paragraphs back too.
     private protected override string Parameters(string partition, string line) =>

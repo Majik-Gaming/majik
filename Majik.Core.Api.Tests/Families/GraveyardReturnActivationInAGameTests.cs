@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -39,6 +40,8 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static bool Selects(CardEntity card) => GeneratedCardInventory.Contains(card.Name);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -85,6 +88,7 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         {
             using var game = Table.New(variant);
             var table = Table.Of(game);
+            GraveyardReturnActivationProof.PutForeignDecoy(game, table.You);
             await GraveyardReturnActivationProof.PlaySharedReturn(game, table.You, table.Put(name), shape);
             return;
         }

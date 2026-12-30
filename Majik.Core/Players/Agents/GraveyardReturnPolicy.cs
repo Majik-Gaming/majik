@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -108,7 +109,7 @@ public static class GraveyardReturnPolicy
         var recipient = effect.To is ReturnTo.Battlefield { UnderOwnersControl: false } ? self : owner;
         if (effect.To is ReturnTo.Battlefield && Services.ZoneService.EntryIsProhibited(card, recipient)) return 0;
         var value = Value(effect, card, recipient);
-        return self.Game?.AreOpponents(self.Id, recipient.Id) == true ? -value : value;
+        return ContextOpponents.AreOpposed(self, recipient) ? -value : value;
     }
 
     /// <summary>Both bots hold a simple group return with no useful result for their side.</summary>

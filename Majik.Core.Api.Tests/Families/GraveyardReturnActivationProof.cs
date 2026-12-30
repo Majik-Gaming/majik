@@ -35,7 +35,12 @@ public sealed class GraveyardReturnActivationProof : WholeLineProof<GraveyardRet
         OracleText = Family.TryRender(node),
     };
 
-    public override void Arrange(LineReading node, Scene scene) => scene.Facts[Original] = node;
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        scene.Facts[Original] = node;
+        if (Family.PartitionOf(node) is "bottom-then-draw" or "announced-return" or "opponent-picks")
+            PutForeignDecoy(scene.Game, scene.You);
+    }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
@@ -83,6 +88,9 @@ public sealed class GraveyardReturnActivationProof : WholeLineProof<GraveyardRet
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
         ScenarioKit.Unchanged(before, after, 1);
 
+    internal static void PutForeignDecoy(TestGame game, Player you) =>
+        game.Place(game.Players.Last(seat => seat != you), "Mind Stone", ZoneType.Graveyard);
+
     internal static async Task PlaySharedReturn(TestGame game, Player you, ICard source, string shape)
     {
         var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
@@ -91,7 +99,6 @@ public sealed class GraveyardReturnActivationProof : WholeLineProof<GraveyardRet
         if (shape == "bottom-then-draw")
         {
             var choice = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
-            game.Place(foe, "Lightning Bolt", ZoneType.Graveyard);
             game.Place(you, "Mountain", ZoneType.Library);
             game.Place(you, "Island", ZoneType.Library);
             var was = you.Zones.Library.GetCards().ToArray();
@@ -111,8 +118,8 @@ public sealed class GraveyardReturnActivationProof : WholeLineProof<GraveyardRet
             var choice = game.Place(you, "Mind Stone", ZoneType.Graveyard);
             var dear = game.Place(you, "Chromatic Lantern", ZoneType.Graveyard);
             var creature = game.Place(you, "Walking Corpse", ZoneType.Graveyard);
-            game.Place(foe, "Mind Stone", ZoneType.Graveyard);
             var land = game.Place(you, "Plains");
+            game.Place(you, "Island", ZoneType.Library);
             game.AddMana(you, "{2}{W}");
             game.Script(you).QueueX(2);
             Assert.True(await game.ActivateAsync(you, ability, choice));
@@ -139,6 +146,7 @@ public sealed class GraveyardReturnActivationProof : WholeLineProof<GraveyardRet
             {
                 Assert.Contains(old, options);
                 Assert.DoesNotContain(land, options);
+                Assert.DoesNotContain(Assert.Single(foe.Zones.Graveyard.GetCards()), options);
                 Assert.Contains(before.OfType<ICard>().First(card => card.Name == "Shock"), options);
                 return [old];
             });
