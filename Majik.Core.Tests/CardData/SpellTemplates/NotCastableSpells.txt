@@ -533,6 +533,7 @@ Hideous Visage
 Hit // Run
 Hobbit's Sting
 Hold the Line
+Honorable Passage
 Hostile Negotiations
 Hour of Devastation
 Hour of Eternity
@@ -577,6 +578,7 @@ Inscription of Insight
 Inscription of Ruin
 Insult // Injury
 Integrity // Intervention
+Intervention Pact
 Into the Core
 Into the Fire
 Into the Fray
@@ -728,6 +730,7 @@ Necrotic Wound
 Neutralize the Guards
 Never // Return
 Neverending Torment
+New Way Forward
 Night Terrors
 Nightcreep
 Nightmare Incursion

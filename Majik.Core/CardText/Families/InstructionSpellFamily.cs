@@ -120,6 +120,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 
     private protected override bool Accepts(SpellDef spell) => RowOf(spell, out var ambiguous) is not null || !ambiguous && Exposed(spell) is not null;
 
+    internal static bool ReferencesStayInParagraph(SpellDef spell) => RowOf(spell, out _)?.ReferencesStayInParagraph == true;
+
     private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell, out _)?.Id ?? Exposed(spell)!.Id;
 
     private protected override string? SelfIn(SpellDef spell, string words) =>
