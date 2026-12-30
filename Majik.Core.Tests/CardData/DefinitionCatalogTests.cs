@@ -12,13 +12,6 @@ public sealed class DefinitionCatalogTests
     private const string Second = "Expansion // Explosion";
     private const string Resource = "catalog-test.definitions.pack";
 
-    // Whichever hand-written card comes first: their number only falls, so none is named here.
-    private static string HandWrittenCard => GeneratedCardInventory.HandWrittenTypes
-        .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
-        .OrderBy(t => t.Name, StringComparer.Ordinal)
-        .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>())
-        .First().Name;
-
     [Theory]
     [InlineData("Assaultron Invader", "alias")]
     public void OtherCompiledRegistrationsAlsoReserveNames(string name, string origin)
@@ -32,8 +25,8 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void CompiledClassesAlsoReserveNames()
     {
-        var name = HandWrittenCard;
-        var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
+        const string name = "Fixture Compiled Registration";
+        var error = Assert.Throws<InvalidOperationException>(() => CatalogWithRegistration(name, "compiled class"));
         Assert.Contains(name, error.Message);
         Assert.Contains("compiled class", error.Message);
         Assert.Contains(Resource, error.Message);
@@ -42,8 +35,8 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void LegacyJsonRegistrationsAlsoReserveNames()
     {
-        var name = NamedCardFactory.GeneratedJsonCardNames.First();
-        var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Card(name, "NewKey"))));
+        const string name = "Fixture JSON Registration";
+        var error = Assert.Throws<InvalidOperationException>(() => CatalogWithRegistration(name, "legacy JSON"));
         Assert.Contains(name, error.Message);
         Assert.Contains("legacy JSON", error.Message);
         Assert.Contains(Resource, error.Message);
@@ -159,6 +152,9 @@ public sealed class DefinitionCatalogTests
         Assert.Contains("Definition catalog", error.Message);
         Assert.Contains(Resource, error.Message);
     }
+
+    private static DefinitionCatalog CatalogWithRegistration(string name, string kind) =>
+        new(Pack(Card(name, "NewKey")), _ => null, [(name, kind, "fixture")], [], []);
 
     private static DefinitionPack Pack(params DefinitionPackWriter.Input[] cards) =>
         DefinitionPack.Open(DefinitionPackWriter.Write(cards), Resource);
