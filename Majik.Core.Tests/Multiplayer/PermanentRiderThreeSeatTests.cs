@@ -16,6 +16,7 @@ public sealed class PermanentRiderThreeSeatTests
     [ThreeSeatCase("Alchemax Slayer-Bots", 1, OpponentWordings.AnOpponent, 1, Host.Entry)]
     [ThreeSeatCase("Enterprise NX-01", 1, OpponentWordings.AnOpponent, 1, Host.Entry)]
     [ThreeSeatCase("Fractal Mascot", 2, OpponentWordings.AnOpponent, 1, Host.Entry)]
+    [ThreeSeatCase("Freeze in Place", 1, OpponentWordings.AnOpponent, 3, Host.Spell)]
     [ThreeSeatCase("Frostfist Strider", 2, OpponentWordings.AnOpponent, 1, Host.Entry)]
     [ThreeSeatCase("Gilded Scuttler", 2, OpponentWordings.AnOpponent, 1, Host.Entry)]
     [ThreeSeatCase("Grappling Kraken", 1, OpponentWordings.AnOpponent, 1, Host.Landfall)]

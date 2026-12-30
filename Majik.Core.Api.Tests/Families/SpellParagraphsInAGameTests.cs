@@ -106,9 +106,10 @@ public sealed partial class SpellParagraphsInAGameTests
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {
         var lines = Lines(name).Select(line => line.Text).ToList();
-        if (lines is [var opening, var follow] && follow.StartsWith("Scry ", StringComparison.Ordinal)
-            && PermanentRiderObservation.Read(opening) is { } permanent)
-            await OrderedStepsSpellInAGameTests.PlayPermanentRider(name, permanent, seats, follow);
+        if (lines is [var opening, var follow]
+            && OrderedStepsSpellInAGameTests.ReadPermanentRiderSpell(opening + " " + follow)
+                is { Scry: not null } permanent)
+            await OrderedStepsSpellInAGameTests.PlayPermanentRider(name, permanent.Rider, seats, permanent.Scry);
         else if (lines is [var firstLine, DrawOne])
         {
             await ActsThenDraws(name, Game(seats, name), Variant.Plain);

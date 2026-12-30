@@ -332,6 +332,7 @@ Fractal Mascot	2	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPerma
 Fractured Identity	1	each player	CopyCreatorsThreeSeatTests.AnyOfTheThreeSeatsCanBeTheOneWhoGetsNoCopy	Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it.
 Fractured Sanity	1	each opponent	FracturedSanityThreeSeatTests.CastingAndCyclingEachMillBothOpponents	Each opponent mills fourteen cards.
 Fractured Sanity	3	each opponent	FracturedSanityThreeSeatTests.CastingAndCyclingEachMillBothOpponents	When you cycle this card, each opponent mills four cards.
+Freeze in Place	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	Tap target creature an opponent controls and put three stun counters on it. Scry 2.
 Freyalise's Charm	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a black spell, you may pay {G}{G}. If you do, you draw a card.
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Frilled Sparkshooter	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.

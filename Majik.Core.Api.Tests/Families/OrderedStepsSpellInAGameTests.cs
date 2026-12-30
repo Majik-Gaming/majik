@@ -91,7 +91,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             .Where(entry => entry.Declaration.Faces[0].Spell is { Effect: EffectDef.Instructions }
                 && CardImplementation.IsPlayable(entry.Name, out _)
                 && PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(entry.Name)!)
-                    .Any(line => PermanentRiderObservation.Read(line.Text) is not null))
+                    .Any(line => ReadPermanentRiderSpell(line.Text) is not null))
             .Select(entry => entry.Name);
         expected = [.. expected, .. permanentRiders];
 
@@ -241,13 +241,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
             return;
         }
 
-        if (PermanentRiderObservation.Read(Family.LinesOf(name)[0].Text) is { } permanent)
+        if (ReadPermanentRiderSpell(Family.LinesOf(name)[0].Text) is { } permanent)
         {
             foreach (var seats in new[] { 2, 4 })
             {
                 if (SpellParagraphsInAGameTests.Composes(name))
                     await new SpellParagraphsInAGameTests().EveryPrintedLineHasItsEffect_InPrintedOrder(name, seats);
-                else await PlayPermanentRider(name, permanent, seats);
+                else await PlayPermanentRider(name, permanent.Rider, seats, permanent.Scry);
             }
             return;
         }
@@ -312,25 +312,32 @@ public sealed partial class OrderedStepsSpellInAGameTests
         var lines = FamilyCards.PoolLines()
             .SelectMany(card => card.Lines.Where(line => Family.Read(card.Card, line) is not null)
                 .Select(line => (card.Card, Line: line, Split: line.Face is not null
-                    && NamedCardFactory.DeclaredDefinitionOf(card.Card.Name) is { HasSplitSpellFaces: true })))
+                    && NamedCardFactory.DeclaredDefinitionOf(card.Card.Name) is { HasSplitSpellFaces: true },
+                    Rider: ReadPermanentRiderSpell(line.Text))))
             // Whole-card games arrange objects. Play released halves here as well, using their own targets and cost.
-            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
+            .Where(entry => entry.Split || entry.Rider is { Scry: not null }
+                || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
                 || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
             // These need cards outside the game or the card's own name: the whole-card games play them.
             .Where(entry => !WishStepsInAGameTests.Plays(entry.Line.Text)
-                && PermanentRiderObservation.Read(entry.Line.Text) is null)
+                && entry.Rider is null or { Scry: not null })
             .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
         var text = lines.Select(entry => entry.Line.Text);
         text.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
             .And.Contain(line => line.StartsWith("You gain"));
         lines.Should().Contain(entry => entry.Split && entry.Line.Face == "Explosion")
             .And.Contain(entry => entry.Split && entry.Line.Face == "Intervention");
-        foreach (var (row, printed, split) in lines)
+        foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);
+                    continue;
+                }
+                if (rider is { Scry: not null } permanent)
+                {
+                    await PlayPermanentRider(row.Name, permanent.Rider, seats, permanent.Scry);
                     continue;
                 }
                 if (BoundedSearchInAGameTests.SearchesThenShufflesItselfIn(printed.Text))
