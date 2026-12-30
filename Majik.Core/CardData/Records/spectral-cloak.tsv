@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectral Cloak	hash	86256d4c75afd294	
+Spectral Cloak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Enchantment — Aura
+Spectral Cloak	1	family:enchant-creature(creature)	Enchant creature
+Spectral Cloak	2	family:static-bonus(attachment-clause Enchanted creature has shroud as long as it's untapped.)	Enchanted creature has shroud as long as it's untapped.

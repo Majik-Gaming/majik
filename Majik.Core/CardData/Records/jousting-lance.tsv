@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jousting Lance	hash	cb6b2deb29c29a06	
+Jousting Lance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Jousting Lance	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Jousting Lance	2	family:static-bonus(attachment-clause During your turn%2C equipped creature has first strike.)	During your turn, equipped creature has first strike.
+Jousting Lance	3	family:equip({3})	Equip {3}

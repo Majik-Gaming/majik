@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "CloutOfTheDominus", "name": "Clout of the Dominus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U/R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasColor", "color": "Blue"}
+        ]}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Shroud"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasColor", "color": "Red"}
+        ]}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Haste"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -139,6 +139,8 @@ A bonus to the only creature its source's controller controls checks the current
 
 Player conditions use the source's current controller, including the controller of an Aura (CR 109.5, 611.3a). The projected board carries public totals such as hand size and the turn's draw and cast counts. A poison threshold is checked against each opposing player in the game. Apply the changes from the first combat damage step together before evaluating the bonus for regular damage (CR 122.1f, 510.2, 510.4, 800.4a).
 
+An Aura or Equipment can check the characteristics of its current bearer. “You” names the attachment's controller, “it” names the bearer and “its controller” checks the bearer’s controller (CR 109.5, 301.5, 303.4m). An otherwise clause shares the same ability marker and applies to that bearer only while the first condition fails. Independent additions can apply together. The bots use the live selector to evaluate a proposed attachment before choosing where it goes.
+
 ## Phased status and battlefield membership
 
 Ordinary battlefield reads use `CardsView`, `GetCards`, `Count` and `ContainsCard`. These reads and `Game.TryGet` only see permanents present under the rules (CR 702.26b–d). Copying a game, reversing a payment, clearing damage and removing an owner's objects on departure use the internal `RetainedCardsView` (CR 514.2, 702.26k, 734.1, 800.4a). It includes phased-out permanents in their original order. Use `Game.TryGetRetained` when game maintenance follows an identity through phasing, such as preserving a source's linked exile records (CR 607.2a, 702.26d).

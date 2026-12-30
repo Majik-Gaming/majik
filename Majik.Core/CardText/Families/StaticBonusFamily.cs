@@ -86,7 +86,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false, ImmutableArray<ProtectionGrantDef> Protections = default)
     {
         internal StaticClause.Change? PrintedChange { get; init; }
-        internal ObjectFilter? AttachmentCondition { get; init; }
+        internal ObjectFilter? AttachmentFilter { get; init; }
+        internal ImmutableArray<Parts> AttachmentFollowing { get; init; }
         internal string? AttachmentPrinted { get; init; }
         internal ObjectFilter? GroupCondition { get; init; }
         /// <summary>What the attached creature can't do, in the line's words.</summary>
@@ -110,6 +111,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         { IsGroup: true, Change: not null } => GroupPtControlled,
         { IsGroup: true } => GroupKeywords,
         { Change.Toughness: < 0 } => AttachedLowersToughness,
+        { AttachmentFollowing.IsDefaultOrEmpty: false } attached when attached.AttachmentFollowing.Any(arm => arm.Change is { Toughness: < 0 }) =>
+            AttachedLowersToughness,
         { Change: not null, Protections.IsDefaultOrEmpty: false } => AttachedPtKeywords,
         { Change: not null, Keywords.IsEmpty: false } => AttachedPtKeywords,
         { Change: not null } => AttachedPt,
@@ -217,6 +220,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (reading.Parameters.StartsWith(ControlPairPrefix, StringComparison.Ordinal))
             return ReadControlPairParts(DecodeControlPair(reading.Parameters)) is { } pair ? Seq.Of<AbilityDef>(pair.Frame) : null;
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
+        if (parts.AttachmentPrinted is not null) return Seq.Of(DefineAttachment(parts));
         AbilityDef ability = parts switch
         {
             { Subject: TurnHexproof } => new AbilityDef.Static(GroupEffect(TurnGroup(parts), null, ["Hexproof"])),
@@ -227,7 +231,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             { Restriction: { } restriction, Change: { } change } => new AbilityDef.Static(Effect(change, [])),
             { Protections.IsDefaultOrEmpty: false, Change: { } change } =>
                 new AbilityDef.Static(ProtectionEffect(change, parts.Protections)),
-            _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence), parts.AttachmentCondition)),
+            _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
         };
         // The restriction is the ability the restriction line alone would be (CR 508.1c, 509.1b).
         return parts.Restriction is { } cant ? Seq.Of(ability, Restriction(parts.Subject, cant)!) : Seq.Of(ability);
@@ -242,7 +246,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     // The effect of the line, one part for each layer it applies in (CR 613.6): the same effect for the definition the
     // reader makes and the one the writer recognises.
-    private static ContinuousEffectDef Effect((int Power, int Toughness)? change, IEnumerable<string> keywords, ObjectFilter? condition = null)
+    private static ContinuousEffectDef Effect((int Power, int Toughness)? change, IEnumerable<string> keywords, Selector? selector = null)
     {
         List<LayerPart> parts = [];
         if (change is { } c) parts.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
@@ -250,13 +254,14 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (names.Length > 0)
             parts.Add(new LayerPart.Abilities(names.Any(NeedsItsOwnRecord)
                 ? AbilityChange.Add([.. names.Select(Given)]) : AbilityChange.AddKeywords(names)));
-        return ContinuousEffectDef.Of(StaticClause.Affects(Selector.AttachedTo, condition), [.. parts]);
+        return ContinuousEffectDef.Of(selector ?? Selector.AttachedTo, [.. parts]);
     }
 
     // The static ability of a line with keywords. The change of power and toughness alone is the one
     // EquippedCreatureGetsFamily writes for every attached subject, so it is not written here (one writer for a shape).
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
+        if (ability is StaticAttachedBonuses bonuses) return WriteAttachmentBonuses(bonuses, cardName);
         if (ability is StaticBonusPair pair) return WriteControlPair(pair, cardName);
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
         if (fixedAbility.Effect.Affects is ZoneSelector)
@@ -280,7 +285,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     // Exactly the effect Define makes from some reading, with keywords: an ability the line does not print, another
     // selector, a duration, a keyword with a number or a part in another layer is no reading's.
     private static ((int Power, int Toughness)? Change, ImmutableArray<string> Keywords)? Written(
-        ContinuousEffectDef effect, ObjectFilter? condition = null)
+        ContinuousEffectDef effect, AttachedToSelector? selector = null)
     {
         (int Power, int Toughness)? change = null;
         ImmutableArray<string> keywords = [];
@@ -301,8 +306,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
                     return null;
             }
         }
-        if (keywords.IsEmpty && (condition is null || change is null)) return null;
-        var expected = Effect(change, keywords, condition);
+        if (keywords.IsEmpty && (selector is null || change is null)) return null;
+        var expected = Effect(change, keywords, selector);
         return effect.Affects.Equals(expected.Affects) && effect.Duration.Equals(expected.Duration)
             && effect.Parts.Length == expected.Parts.Length
             && effect.Parts.Zip(expected.Parts).All(pair => PartsAlike(pair.First, pair.Second))

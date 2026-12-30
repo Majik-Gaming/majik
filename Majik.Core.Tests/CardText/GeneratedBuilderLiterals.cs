@@ -422,6 +422,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         // A count of the cards with one name (CR 201.2, 608.2h).
         if (PrintedLines.Of(card).Any(line => line.Text.Contains($"card named {value} in each graveyard", StringComparison.Ordinal)))
             return true;
+        var attachment = new StaticBonusFamily();
+        if (PrintedLines.Of(card).Any(line => line.Text.Contains($"Equipment named {value} is attached", StringComparison.Ordinal)
+            && attachment.Read(card, line) is { } read && StaticBonusFamily.Parse(read.Parameters) is { } parts
+            && !parts.AttachmentFollowing.IsDefaultOrEmpty
+            && parts.AttachmentFollowing.Any(arm => arm.AttachmentFilter is { } filter && NamesOperand(filter)))) return true;
         var reader = new TriggeredLineFamily();
         return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
             && (TriggeredLineFamily.Frame(reading)?.Effect switch
@@ -435,6 +440,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         bool NamesOperand(ObjectFilter filter) => filter switch
         {
             ObjectFilter.HasName named => named.Name == value,
+            ObjectFilter.SourceMatches(var inner) => NamesOperand(inner),
+            ObjectFilter.AnyOnTheBattlefield(var noun) => NamesOperand(noun),
             ObjectFilter.And(var left, var right) => NamesOperand(left) || NamesOperand(right),
             ObjectFilter.Or(var left, var right) => NamesOperand(left) || NamesOperand(right),
             _ => false,

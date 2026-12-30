@@ -78,13 +78,14 @@ public sealed class StaticBonusLinesInAGameTests
         EmbeddedCardRepository.HasFactory(card.Name)
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
             || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword)
+            || Family.Read(card, line) is { } read && StaticBonusFamily.Parse(read.Parameters)?.AttachmentPrinted is not null
             || ControllerAuraCardsInAGameTests.Selects(card) || ReanimationAuraCardGames.Reanimates(card))
         && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text) && !RequiresDefinition(card, line)
             || HasExactBonus(card, line));
 
     private static bool RequiresDefinition(CardEntity card, PrintedLine line) =>
         Family.Read(card, line) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
-            { Group: not null } or { Subject: StaticBonusFamily.TurnHexproof } or { Protections.IsDefaultOrEmpty: false }
+            { Group: not null } or { AttachmentPrinted: not null } or { Subject: StaticBonusFamily.TurnHexproof } or { Protections.IsDefaultOrEmpty: false }
             || Family.Read(card, line) is { } attached && StaticBonusFamily.Parse(attached.Parameters) is { } parts
             && (parts.Restriction is not null || parts.Keywords.Any(k => k.Contains(' ') && k.Contains('{')
                 || k.StartsWith("protection from ", StringComparison.Ordinal)));
@@ -132,6 +133,12 @@ public sealed class StaticBonusLinesInAGameTests
             else if (StaticControlInAGameTests.IsSoleCreature(parts.GroupCondition))
                 StaticControlInAGameTests.PlaySoleCreature(name, variant, parts);
             else ordinary.Add(line);
+        }
+        var partsOfCard = ordinary.Select(line => StaticBonusFamily.Parse(line.Parameters)!).ToArray();
+        if (partsOfCard.Any(parts => parts.AttachmentPrinted is not null))
+        {
+            await StaticBearerGame.PlayCard(name, variant, partsOfCard);
+            return;
         }
         // A card with a line for any group is played with all its lines at once: their groups can overlap.
         if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) await PlayAnyGroup(name, variant, ordinary);
@@ -366,24 +373,8 @@ public sealed class StaticBonusLinesInAGameTests
         aura.Controller.Should().Be(table.You);
         aura.AttachedTo.Should().BeSameAs(first, $"{name} entered attached to the creature (CR 303.4f)");
         var wearers = new[] { first, second, theirs };
-        foreach (var reading in Family.LinesOf(name))
-            if (StaticBonusFamily.Parse(reading.Parameters)?.AttachmentCondition is { } condition)
-                await StaticPlayerConditionGame.PrepareFalse(game, table.You, condition);
         var enchanted = wearers.Select(creature => (Stats: StaticBonusProof.Stats(creature),
             Skills: StaticBonusProof.Keywords(creature).ToArray())).ToArray();
-        if (parts.AttachmentCondition is { } filter)
-        {
-            var undo = await StaticPlayerConditionGame.Enable(game, table.You, aura, filter);
-            var (powerOn, toughnessOn) = StaticBonusProof.Stats(first);
-            var baseline = enchanted[0];
-            (powerOn - baseline.Stats.Item1, toughnessOn - baseline.Stats.Item2).Should().Be(parts.Change ?? (0, 0));
-            StaticBonusProof.Keywords(first).Except(baseline.Skills).Should().Equal(StaticBonusProof.Shown(parts));
-            await undo();
-            StaticBonusProof.Stats(first).Should().Be(baseline.Stats);
-            StaticBonusProof.Keywords(first).Should().Equal(baseline.Skills);
-            ScenarioKit.Leave(game, aura);
-            return;
-        }
         StaticBonusProof.ExpectProtection(first, parts, true, "the Aura protects its host");
         StaticBonusProof.ExpectWard(first, parts, true, "the Aura gives its host the ward");
         StaticBonusProof.ExpectRestriction(game, first, parts, true, "the Aura restricts its host");

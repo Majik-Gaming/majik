@@ -1,0 +1,6 @@
+card	line	proved by	text
+True-Faith Censer	hash	6578cc47da346932	
+True-Faith Censer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+True-Faith Censer	1	family:static-bonus(equipped +1/+1 vigilance)	Equipped creature gets +1/+1 and has vigilance.
+True-Faith Censer	2	family:static-bonus(attachment-clause As long as equipped creature is a Human%2C it gets an additional +1/+0.)	As long as equipped creature is a Human, it gets an additional +1/+0.
+True-Faith Censer	3	family:equip({2})	Equip {2}

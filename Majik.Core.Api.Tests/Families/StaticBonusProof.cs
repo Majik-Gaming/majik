@@ -32,6 +32,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string SourceSubtype = "source subtype";
     private const string World = "world";
     private const string Played = "played";
+    private const string AttachmentFailure = "attachment result";
     private const string ControlReading = "control reading";
     private const string ControlFailure = "control failure";
 
@@ -84,9 +85,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         if (StaticBonusFamily.Parse(node.Parameters) is { Group: { } group } parts)
             scene.Facts[World] = new StaticBonusGroupWorld(game, scene.You, game.Bob,
                 [new(group, parts.Change, parts.Keywords, parts.GroupCondition)]);
-        scene.Facts[Attached] = game.Place(scene.You, Creature);
-        scene.Facts[Beside] = game.Place(scene.You, Creature);
-        scene.Facts[Theirs] = game.Place(game.Bob, Creature);
+        var attachmentClause = StaticBonusFamily.Parse(node.Parameters)?.AttachmentPrinted is not null;
+        scene.Facts[Attached] = Place(scene.You);
+        scene.Facts[Beside] = Place(scene.You);
+        scene.Facts[Theirs] = Place(game.Bob);
+
+        Card Place(Majik.Core.Players.Player player) => attachmentClause
+            ? game.Place(player, new Creature("Bearer Fixture", "{1}", 3, 5)) : game.Place(player, Creature);
         if (StaticBonusFamily.Parse(node.Parameters)?.GroupSubtype is { } subtype)
         {
             scene.Facts[SourceSubtype] = subtype;
@@ -129,11 +134,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         else if (parts.Subject == StaticBonusFamily.TurnHexproof) game.SetTurn(scene.You);
         else if (parts.GroupSubtype is null && parts.Group is null) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
         scene.Facts[Bearer] = card;
-        if (parts.AttachmentCondition is { } filter)
+        if (parts.AttachmentPrinted is not null)
         {
-            await StaticPlayerConditionGame.PrepareFalse(game, scene.You, filter);
-            StaticBonusLinesInAGameTests.Expect(creature, parts, false, "the Aura's controller has not met the condition");
-            await StaticPlayerConditionGame.Enable(game, scene.You, card, filter);
+            scene.Facts[AttachmentFailure] = await Xunit.Record.ExceptionAsync(() =>
+                StaticBearerGame.Verify(game, card, creature, [parts], isolated: true));
+            return;
         }
         if (parts.GroupCondition is { } groupCondition)
         {
@@ -158,6 +163,13 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;
         var host = (Permanent)scene.Facts[Attached]!;
+        if (parts.AttachmentPrinted is not null)
+        {
+            played.Should().Be(node, "the built attachment must represent the exact printed reading");
+            scene.Facts.GetValueOrDefault(AttachmentFailure).Should().BeNull("every attached arm must play: {0}",
+                scene.Facts.GetValueOrDefault(AttachmentFailure));
+            return;
+        }
         if (parts.Subject == StaticBonusFamily.TurnHexproof)
         {
             var world = scene.Facts.GetValueOrDefault(World) as StaticBonusGroupWorld;
@@ -236,7 +248,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         // A restriction is its own ability, the one the restriction line alone would be (CR 508.1c, 509.1b).
         var effect = effects.Should().ContainSingle(e => e.Def.Parts.OfType<LayerPart.PtModify>().Any() || e.Def.Parts.OfType<LayerPart.Abilities>().Any())
             .Subject;
-        effect.Def.Affects.Should().Be(StaticClause.Affects(Selector.AttachedTo, parts.AttachmentCondition));
+        effect.Def.Affects.Should().Be(Selector.AttachedTo);
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
@@ -246,7 +258,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             expected.Add($"protection {string.Join(",", parts.Protections.Select(p => p.Text))}");
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
 
-        if (parts.AttachmentCondition is null) ScenarioKit.Unchanged(before, after, 1);
+        ScenarioKit.Unchanged(before, after, 1);
     }
 
     private static void CheckAnyGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)

@@ -126,6 +126,8 @@ internal static partial class LiveDefinition
             && Supports(f.B, inAttackRule, liveOnlyConditions, staticPlayerFacts),
         ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions, staticPlayerFacts),
         ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.AttachedToMatching f => Supports(f.Host, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.ReadAsController f => Supports(f.Condition, inAttackRule, liveOnlyConditions, staticPlayerFacts),
         ObjectFilter.SourceMatches f => Supports(f.Condition, inAttackRule, liveOnlyConditions, staticPlayerFacts),
         ObjectFilter.ExiledWithIt f => Supports(f.Card, inAttackRule, liveOnlyConditions, staticPlayerFacts),
         ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions, staticPlayerFacts),
@@ -276,6 +278,7 @@ internal static partial class LiveDefinition
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
         ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
+        ObjectFilter.ReadAsController f => Matches(f.Condition, scope with { You = obj.Controller }, obj, counts: null),
         ObjectFilter.SourceMatches f => SourceMatches(f.Condition, scope),
         ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
             && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
@@ -284,6 +287,9 @@ internal static partial class LiveDefinition
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
         ObjectFilter.HasName f => CardNames.Has(obj, f.Name),
         ObjectFilter.SharesTheSourcesName => CardNames.Current(obj).Shares(scope.NamesOfSource),
+        ObjectFilter.AttachedToMatching f => obj is Permanent item
+            && (ReferenceEquals(item, scope.Source) ? scope.HostOfSource : item.AttachedTo) is { IsPresentOnBattlefield: true } host
+            && Matches(f.Host, scope, host, counts),
         ObjectFilter.WithAttached f => obj is Permanent bearer && (scope.AtDeclaration
             ? AnyCurrentAttachmentMatches(bearer, f.Attachment, scope)
             : AnyMatches(bearer.Attachments, f.Attachment, scope)),

@@ -67,9 +67,11 @@ internal readonly record struct LiveScope(
     /// else the ones it has now; none for an effect with no source.</summary>
     public ObjectNames NamesOfSource => LastNames ?? (Source is null ? default : CardNames.Current(Source));
 
-    /// <summary>What the source is attached to: the host an effect of a source that has left was given (CR 608.2h), else what it is
-    /// attached to now.</summary>
-    public Permanent? HostOfSource => AttachmentState is { } state ? state.CurrentHost : Source?.AttachedTo;
+    // A bot can evaluate a possible attachment without moving any permanent (CR 301.5, 303.4a).
+    internal Permanent? ProposedHost { get; init; }
+
+    /// <summary>What the source is attached to: a proposed attachment, the given last known host (CR 608.2h), or the current host.</summary>
+    public Permanent? HostOfSource => ProposedHost ?? (AttachmentState is { } state ? state.CurrentHost : Source?.AttachedTo);
 
     /// <summary>The players whose zones a count looks in.</summary>
     public IEnumerable<Player> Players =>

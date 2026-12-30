@@ -53,6 +53,7 @@ internal static class ClientTargetRanking
         var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
+        var attachment = StaticBearerPolicy.For(ctx, request);
         var scored = request.LegalCandidates
             .Select(c =>
             {
@@ -70,6 +71,8 @@ internal static class ClientTargetRanking
                 if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
                     : TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 if (TurnChangePolicy.ServesNow(request, c, ctx, observed)) score += 1000;
+                if (attachment is not null)
+                    score = attachment.Score(c) + Math.Clamp(score * 0.01, -25, 25);
                 if (graveyardReturn is { } back)
                     score = GraveyardReturnPolicy.TargetValue(back, c, self);
                 return (candidate: c, score);

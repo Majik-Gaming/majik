@@ -1,0 +1,53 @@
+# Auras and Equipment whose bonuses follow the creature they are attached to or the state of the game.
+Aboshan's Desire
+Abzan Runemark
+Akki War Paint
+Black Scarab
+Bladed Bracers
+Blue Scarab
+Bride's Gown
+Butcher's Cleaver
+Champion's Helm
+Clout of the Dominus
+Clutch of Undeath
+Edge of the Divinity
+Equestrian Skill
+Face of Divinity
+Favor of the Overbeing
+Favorable Destiny
+Fists of the Demigod
+Gift of Fangs
+Gift of Wrath
+Gimli's Axe
+Green Scarab
+Groom's Finery
+Heavy Mattock
+Hero's Heirloom
+Hope Against Hope
+Hunter's Blowgun
+Indestructibility
+Jeskai Runemark
+Jousting Lance
+Kamahl's Desire
+Mardu Runemark
+Nyx Infusion
+Patriarch's Desire
+Phyrexian Boon
+Predator's Gambit
+Quick-Draw Katana
+Red Scarab
+Runes of the Deus
+Sea Legs
+Serra's Boon
+Sharpened Pitchfork
+Shield of the Oversoul
+Silver-Inlaid Dagger
+Snow Devil
+Spectral Cloak
+Strange Augmentation
+Sultai Runemark
+Tahngarth's Rage
+Temur Runemark
+Tenza, Godo's Maul
+True-Faith Censer
+White Scarab

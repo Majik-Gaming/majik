@@ -72,6 +72,8 @@ internal sealed class StaticCombatPolicy
         ObjectFilter.Or(var a, var b) => FactsOf(a, nouns) | FactsOf(b, nouns),
         ObjectFilter.Not(var a) => FactsOf(a, nouns),
         ObjectFilter.SourceMatches(var a) => FactsOf(a, nouns),
+        ObjectFilter.ReadAsController(var a) => FactsOf(a, nouns),
+        ObjectFilter.AttachedToMatching(var host) => FactsOf(host, nouns),
         ObjectFilter.YouControlOne(var noun) => FactsOfCount(noun, nouns),
         ObjectFilter.YouControlSeveral(_, var noun) => FactsOfCount(noun, nouns),
         ObjectFilter.AnyOnTheBattlefield(var noun) => FactsOfCount(noun, nouns),

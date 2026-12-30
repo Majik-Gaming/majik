@@ -171,8 +171,11 @@ internal static class EngineTargetRanking
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
         var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
+        var attachment = StaticBearerPolicy.For(ctx, request);
         return candidates.OrderByDescending(c =>
         {
+            if (attachment is not null)
+                return attachment.Score(c) + Math.Clamp(Score(c, self, opponent, preferSelf, label, intent) * 0.01, -25, 25);
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
