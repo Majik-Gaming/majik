@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Gutterbones", "name": "Gutterbones",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Skeleton", "Warrior"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "timing": {
+          "window": "YourTurn", "limit": "None",
+          "if": {"$type": "CountAtLeast",
+            "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+            "minimum": 1
+          }
+        },
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

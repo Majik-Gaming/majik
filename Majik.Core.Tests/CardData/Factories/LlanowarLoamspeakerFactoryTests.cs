@@ -2,7 +2,6 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Xunit;
@@ -10,8 +9,8 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="LlanowarLoamspeakerFactory"/> (Dominaria United,
-/// {1}{G}).
+/// Unit tests for Llanowar Loamspeaker (Dominaria United,
+/// {1}{G}), as built by <see cref="NamedCardFactory"/>.
 ///
 /// Creature — Elf Druid 1/3. Oracle text:
 ///   "{T}: Add one mana of any color.
@@ -26,7 +25,7 @@ public class LlanowarLoamspeakerFactoryTests
     [Fact]
     public void Identity()
     {
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(_alice);
+        var loamspeaker = (Creature)NamedCardFactory.Create("Llanowar Loamspeaker", _alice);
 
         loamspeaker.Name.Should().Be("Llanowar Loamspeaker");
         loamspeaker.ManaCost.Should().Be("{1}{G}");
@@ -42,7 +41,7 @@ public class LlanowarLoamspeakerFactoryTests
     [Fact]
     public void HasFiveColorManaAbility_OnePerWubrg()
     {
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(_alice);
+        var loamspeaker = (Creature)NamedCardFactory.Create("Llanowar Loamspeaker", _alice);
 
         // "{T}: Add one mana of any color." — modeled as five ManaAbility
         // instances (one per WUBRG), the Birds of Paradise / Paradise Druid
@@ -61,7 +60,7 @@ public class LlanowarLoamspeakerFactoryTests
     [Fact]
     public void HasActivatedAnimateAbility_TapCost_SorcerySpeed()
     {
-        var loamspeaker = LlanowarLoamspeakerFactory.Create(_alice);
+        var loamspeaker = (Creature)NamedCardFactory.Create("Llanowar Loamspeaker", _alice);
 
         // The non-mana activated ability is the land-animate ability. (Mana
         // abilities are ManaAbility, not ActivatedAbility, so this Single()

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StaveOff", "name": "Stave Off",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainChosenProtection", "who": {"$type": "Target", "slot": 0}, "choice": "Color"},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

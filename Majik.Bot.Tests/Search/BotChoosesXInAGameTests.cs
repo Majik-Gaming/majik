@@ -371,4 +371,28 @@ public sealed class BotChoosesXInAGameTests
         or Majik.Core.Definitions.EffectDef.DealDamage { Recipient: Majik.Core.Definitions.Affected.Each }
         or Majik.Core.Definitions.EffectDef.ModifyPt { Who: Majik.Core.Definitions.Affected.Each,
             Toughness: Majik.Core.Definitions.QuantityDef.Negated };
+
+    // "Mana value X" takes a permanent at one X only, and only from a player the creature dealt combat damage (CR 120.3): the
+    // bot announces the X that takes the best of it, and pays for nothing while no player was hit.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASweepOfExactlyX_OfThePlayersItsSourceHit_TakesTheXWorthMost(bool hit)
+    {
+        var (game, bot) = NewGame();
+        using var open = game;
+        Lands(game, ("Swamp", 6));
+        var hellkite = (Permanent)game.Place(game.Alice, "Steel Hellkite");
+        foreach (var name in new[] { Bears, Bears, Bears, "Hill Giant" }) game.Place(game.Bob, name);
+        if (hit)
+        {
+            using var scope = game.Game.EnterScope();
+            Majik.Core.Effects.DamageFunnel.Deal(game.Bob, 1, hellkite, combat: true);
+        }
+
+        (await BotUses(game, bot, hellkite)).Should().Be(hit);
+
+        OnBattlefield(game.Bob, Bears).Should().Be(hit ? 0 : 3);
+        OnBattlefield(game.Bob, "Hill Giant").Should().Be(1);
+    }
 }

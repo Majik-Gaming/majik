@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// Tests for <see cref="EncroachingWastesFactory"/> — Theros utility land:
 /// {T}: Add {C} and {4}, {T}, Sacrifice this land: destroy target nonbasic
-/// land. Gate-free sibling of <see cref="WastelandFactory"/> /
+/// land. Gate-free sibling of Wasteland /
 /// <see cref="TectonicEdgeFactory"/>; the only delta from Wasteland is the
 /// {4} generic mana on the activation cost (CR 602.1).
 ///

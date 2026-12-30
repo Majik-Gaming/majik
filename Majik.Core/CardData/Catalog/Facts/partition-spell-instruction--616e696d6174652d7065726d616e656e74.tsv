@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	animate-permanent	Baseline	passed	InstructionRowProofTests.SharedInstruction_Baseline	-
+spell-instruction	animate-permanent	ControlChange	passed	InstructionRowProofTests.SharedInstruction_ControlChange	-
+spell-instruction	animate-permanent	LastKnownInformation	passed	InstructionRowProofTests.SharedInstruction_Countered	-
+spell-instruction	animate-permanent	ThreeSeats	passed	InstructionRowProofTests.SharedInstruction_ThreeSeats	-
+spell-instruction	animate-permanent	Replacement	passed	InstructionRowProofTests.SharedInstruction_RestInPeace	-
+spell-instruction	animate-permanent	Copy	passed	InstructionRowProofTests.SharedInstruction_Copy	-

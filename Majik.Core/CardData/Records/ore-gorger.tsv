@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ore Gorger	hash	986af4cc5048fcb5	
+Ore Gorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Spirit 3/1
+Ore Gorger	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may destroy target nonbasic land.)	Whenever you cast a Spirit or Arcane spell, you may destroy target nonbasic land.

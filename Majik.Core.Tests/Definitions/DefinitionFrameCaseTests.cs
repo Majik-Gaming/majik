@@ -280,9 +280,9 @@ public sealed class DefinitionFrameCaseTests
     public void CopyProblems_TwoFrameTypesThatShareAReadingContributeInPrintedOrder()
     {
         var activation = Example<ActivatedAbilityDef>();
-        var printed = Example<PrintedTransformCreatureFaces.PrintedActivation>();
+        var monstrosity = Example<FixedMonstrosityDef>();
         var definition = CardDefinition.Creature("Fixture Two Activations", "{G}", 1, 1)
-            .WithAbility(activation).WithAbility(printed).Build();
+            .WithAbility(activation).WithAbility(monstrosity).Build();
         using var game = new TestGame();
         var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
         var copy = TokenFactory.CreateCopies((Permanent)source, game.Alice).Single();

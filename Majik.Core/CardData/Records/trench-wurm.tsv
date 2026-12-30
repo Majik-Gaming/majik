@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trench Wurm	hash	2b283e98abd58bae	
+Trench Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Wurm 3/3
+Trench Wurm	1	family:targeted-removal-activation(destroy;{2}{R}%2C {T}: Destroy target nonbasic land.)	{2}{R}, {T}: Destroy target nonbasic land.

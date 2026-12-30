@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GoblinRuinblaster", "name": "Goblin Ruinblaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{R}"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target nonbasic land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}},
+            {"$type": "HasCardType", "type": "Land"}
+          ]}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Goblin Ruinblaster"}
+      }
+    ]
+  }]}
+}

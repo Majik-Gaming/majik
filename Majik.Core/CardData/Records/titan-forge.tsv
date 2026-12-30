@@ -1,0 +1,5 @@
+card	line	proved by	text
+Titan Forge	hash	14cb785fcab400eb	
+Titan Forge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Titan Forge	1	family:put-counters-activation({3}%2C {T};1 charge;this)	{3}, {T}: Put a charge counter on this artifact.
+Titan Forge	2	family:simple-activation(creature-token;{T}%2C Remove three charge counters from this artifact: Create a 9/9 colorless Golem artifact creature token.)	{T}, Remove three charge counters from this artifact: Create a 9/9 colorless Golem artifact creature token.

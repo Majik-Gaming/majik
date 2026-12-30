@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	animate-permanent	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	animate-permanent	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	animate-permanent	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	animate-permanent	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	animate-permanent	Replacement	excluded	-	CR 613.1d, 614.1: an animation is a continuous effect.
+simple-activation	animate-permanent	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

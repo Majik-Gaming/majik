@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spawning Pit	hash	528757f7f6aa4abe	
+Spawning Pit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Spawning Pit	1	family:put-counters-activation(Sacrifice a creature;1 charge;this)	Sacrifice a creature: Put a charge counter on this artifact.
+Spawning Pit	2	family:simple-activation(creature-token;{1}%2C Remove two charge counters from this artifact: Create a 2/2 colorless Spawn artifact creature token.)	{1}, Remove two charge counters from this artifact: Create a 2/2 colorless Spawn artifact creature token.

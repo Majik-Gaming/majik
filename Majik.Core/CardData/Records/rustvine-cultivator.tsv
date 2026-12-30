@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rustvine Cultivator	hash	1de79ed9bb20c4c8	
+Rustvine Cultivator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Phyrexian Elf Druid 1/2
+Rustvine Cultivator	1	family:put-counters-activation({T};1 oil;this)	{T}: Put an oil counter on this creature.
+Rustvine Cultivator	2	family:simple-activation(untap-target;{T}%2C Remove an oil counter from this creature: Untap target land.)	{T}, Remove an oil counter from this creature: Untap target land.
