@@ -6,6 +6,8 @@
       warning above 70% (the share a passing run should stay under). With the
       job's status (job.status), a cancelled job near its limit is flagged
       as a possible timeout (#6058).
+      If MAJIK_CI_MEMORY_SAMPLES is set, report the lowest sampled available
+      runner memory and warn below 1.5 GiB.
   ci-job-summary.py classes <trx-dir> [top-n]
       the slowest test classes of the TRX files in a directory, and the totals.
   ci-job-summary.py blame <results-dir> [<test filter>]
@@ -28,6 +30,7 @@ Commands print Markdown on stdout; the workflow appends it to $GITHUB_STEP_SUMMA
 import collections
 import datetime
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -52,6 +55,23 @@ def duration(name, start, limit_min, status=""):
     note = outcome(status, pct, limit_min)
     if note:
         print(f"\n{note}")
+    if samples := os.environ.get("MAJIK_CI_MEMORY_SAMPLES"):
+        report_memory(pathlib.Path(samples))
+
+
+def report_memory(samples):
+    try:
+        with samples.open(encoding="utf-8") as stream:
+            minimum = min((int(line) for line in stream if line.strip().isdigit()), default=None)
+    except OSError:
+        minimum = None
+    if minimum is None:
+        print("\nLowest available runner memory: no samples recorded.")
+        return
+    print(f"\nLowest available runner memory: {minimum / 1024:,.0f} MiB.")
+    if minimum < 1536 * 1024:
+        print("::warning title=Low runner memory::Available runner memory fell below 1.5 GiB.",
+              file=sys.stderr)
 
 
 def outcome(status, pct, limit_min):
