@@ -161,7 +161,6 @@ public class PlayPermissionsAreOfferedTests
         typeof(SurgeAlternativeCost), typeof(SuspendAlternativeCost), typeof(ExileGreenMVXAlternativeCost),
         typeof(PrintedAlternativeCostWithX),
         typeof(SacrificeNontokenGreenCreatureAlternativeCost),
-       
     }.ToDictionary(t => t, _ => "a way to cast a card from the hand")
         .Concat(new Dictionary<Type, string>
         {

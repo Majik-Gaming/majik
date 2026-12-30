@@ -173,6 +173,50 @@ public sealed class AlternativeCastPriceInAGameTests
         };
     }
 
+    /// <summary>The game above asks the definition what to pay. This is what the cards say, written by hand: the mana and
+    /// life, what must be controlled, then each part.</summary>
+    [Theory]
+    [InlineData("Cave-In", "0 mana, 0 life; ExileFromHand 1 Red")]
+    [InlineData("Dark Triumph", "0 mana, 0 life, with Swamp; Sacrifice 1 Creature")]
+    [InlineData("Daze", "0 mana, 0 life; ReturnToHand 1 Island")]
+    [InlineData("Delraich", "0 mana, 0 life; Sacrifice 3 Black Creature")]
+    [InlineData("Demon of Death's Gate", "0 mana, 6 life; Sacrifice 3 Black Creature")]
+    [InlineData("Downhill Charge", "0 mana, 0 life; Sacrifice 1 Mountain")]
+    [InlineData("Ensnare", "0 mana, 0 life; ReturnToHand 2 Island")]
+    [InlineData("Fieldmist Borderpost", "1 mana, 0 life; ReturnToHand 1 Basic Land")]
+    [InlineData("Fireblast", "0 mana, 0 life; Sacrifice 2 Mountain")]
+    [InlineData("Firewild Borderpost", "1 mana, 0 life; ReturnToHand 1 Basic Land")]
+    [InlineData("Flare of Denial", "0 mana, 0 life; Sacrifice 1 Nontoken Blue Creature")]
+    [InlineData("Flare of Duplication", "0 mana, 0 life; Sacrifice 1 Nontoken Red Creature")]
+    [InlineData("Foil", "0 mana, 0 life; Discard 1 Island; Discard 1")]
+    [InlineData("Force of Will", "0 mana, 1 life; ExileFromHand 1 Blue")]
+    [InlineData("Fury of the Horde", "0 mana, 0 life; ExileFromHand 2 Red")]
+    [InlineData("Mistvein Borderpost", "1 mana, 0 life; ReturnToHand 1 Basic Land")]
+    [InlineData("Pulverize", "0 mana, 0 life; Sacrifice 2 Mountain")]
+    [InlineData("Rouse", "0 mana, 2 life, with Swamp")]
+    [InlineData("Snapback", "0 mana, 0 life; ExileFromHand 1 Blue")]
+    [InlineData("Snuff Out", "0 mana, 4 life, with Swamp")]
+    [InlineData("Thwart", "0 mana, 0 life; ReturnToHand 3 Island")]
+    [InlineData("Veinfire Borderpost", "1 mana, 0 life; ReturnToHand 1 Basic Land")]
+    [InlineData("Vine Dryad", "0 mana, 0 life; ExileFromHand 1 Green")]
+    [InlineData("Wildfield Borderpost", "1 mana, 0 life; ReturnToHand 1 Basic Land")]
+    public void ThePriceIsThePrintedOne(string name, string printed)
+    {
+        var price = PriceOf(name)!;
+        var parts = price.Parts.Select(part => string.Join(" ", new[]
+        {
+            part.Action.ToString(), part.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            part.Filter.Nontoken ? "Nontoken" : null, part.Filter.Basic ? "Basic" : null,
+            part.Filter.Color?.ToString(), part.Filter.Type?.ToString(),
+            part.Filter.Subtypes.Count > 0 ? string.Join("/", part.Filter.Subtypes) : null,
+        }.OfType<string>()));
+        var mana = price.Mana.ToString() is { Length: > 0 } text ? text : "0";
+        var first = $"{mana} mana, {price.Life} life" + (price.ControlsSubtype is { } with ? $", with {with}" : "");
+
+        Assert.Equal(printed, string.Join("; ", parts.Prepend(first)));
+        Assert.Equal(AlternativeCostTurn.Any, price.Turn);
+    }
+
     [Theory]
     [InlineData("Flare of Denial", "Merfolk of the Pearl Trident")]
     [InlineData("Flare of Duplication", "Goblin Piker")]
@@ -284,5 +328,61 @@ public sealed class AlternativeCastPriceInAGameTests
         Assert.Equal(19, game.Alice.LifeTotal);
         Assert.Equal(ZoneType.Exile, opt.Zone);
         Assert.Equal(ZoneType.Hand, kept.Zone);
+    }
+
+    /// <summary>"an Island card and another card": the one Island card is not both.</summary>
+    [Fact]
+    public void Foil_WithOneOtherCardInHand_IsNotOffered()
+    {
+        using var game = new TestGame();
+        var foil = game.Place(game.Alice, "Foil", ZoneType.Hand);
+        game.Place(game.Alice, "Island", ZoneType.Hand);
+        game.PushSpell(game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand));
+        Assert.Empty(Offers(game, foil));
+
+        game.Place(game.Alice, "Island", ZoneType.Hand);
+        Assert.Single(Offers(game, foil));
+    }
+
+    /// <summary>One offer for each card that could be exiled, at every priority: none of them weighs the hand to find
+    /// what it needs least, so a large hand costs a little more, not twenty times as much.</summary>
+    [Fact]
+    public void ALargeHandOfCardsToName_IsOfferedWithoutSortingItForEach()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Force of Will", ZoneType.Hand);
+        for (var i = 0; i < 40; i++) game.Place(game.Alice, "Opt", ZoneType.Hand);
+        game.SetTurn(game.Bob);
+        game.PushSpell(game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand));
+        using var scope = game.Game.EnterScope();
+        var context = game.Context();
+
+        AllocationMeasurement.MeasureBytes(() =>
+            Assert.Equal(40, OfferedPriorityActions.For(context, game.Services.Effects).OfType<PriorityAction.CastSpell>()
+                .Count(cast => cast.AlternativeCost is PrintedAlternativeCost))).AtMost(4_000_000);
+    }
+
+    /// <summary>The Forces that keep a factory read the same printed price: one offer for the card of their colour, none
+    /// for another card, and none in their own turn.</summary>
+    [Theory]
+    [InlineData("Force of Negation", "Opt", "Dark Ritual")]
+    [InlineData("Force of Despair", "Dark Ritual", "Lightning Bolt")]
+    [InlineData("Force of Rage", "Lightning Bolt", "Giant Growth")]
+    [InlineData("Force of Vigor", "Giant Growth", "Opt")]
+    public void AForceWithAFactory_NamesACardOfItsColor_InAnotherPlayersTurn(string name, string pays, string other)
+    {
+        using var game = new TestGame();
+        var force = game.Place(game.Alice, name, ZoneType.Hand);
+        game.Place(game.Alice, other, ZoneType.Hand);
+        game.Place(game.Bob, "Sol Ring");
+        game.PushSpell(game.Bob, game.Place(game.Bob, "Opt", ZoneType.Hand));
+        game.SetTurn(game.Bob);
+        Assert.Empty(Offers(game, force));
+
+        var named = game.Place(game.Alice, pays, ZoneType.Hand);
+        Assert.Same(named, ((PrintedAlternativeCost)Assert.Single(Offers(game, force)).Alternative!).NamedCard);
+
+        game.SetTurn(game.Alice);
+        Assert.Empty(Offers(game, force));
     }
 }
