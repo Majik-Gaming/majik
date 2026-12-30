@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transgress the Mind	hash	35b15d2bb06cc945	
+Transgress the Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Transgress the Mind	1	family:devoid(devoid)	Devoid
+Transgress the Mind	2	family:spell-instruction(revealed-hand;target player reveals their hand. You choose a card from it with mana value 3 or greater and exile that card)	Target player reveals their hand. You choose a card from it with mana value 3 or greater and exile that card.

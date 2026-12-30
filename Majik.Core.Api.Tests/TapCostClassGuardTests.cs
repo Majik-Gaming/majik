@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -234,6 +235,7 @@ public sealed class TapCostClassGuardTests
     {
         var found = CardFilter.Current.Of(Repo.SearchWithRules(), card => card.Name)
             .Where(c => (c.OracleText ?? "").Split('\n').Any(IsTapCostLine))
+            .Where(c => !PrintedZoneAbilityLinesInAGameTests.PlaysGraveyardReturnTapCost(c))
             .Select(c => c.Name)
             .ToList();
 

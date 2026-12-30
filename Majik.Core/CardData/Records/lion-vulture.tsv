@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lion Vulture	hash	2428ad6150f1c049	
+Lion Vulture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Cat Bird 2/2
+Lion Vulture	1	family:combat-keyword(flying)	Flying
+Lion Vulture	2	family:triggered(watched-event;At the beginning of your end step^ if an opponent lost life this turn^ put a +1/+1 counter on ~ and draw a card.)	At the beginning of your end step, if an opponent lost life this turn, put a +1/+1 counter on this creature and draw a card.

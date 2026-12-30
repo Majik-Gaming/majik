@@ -184,6 +184,45 @@ public sealed class RemovalWithARiderIsJudgedTests
     }
 
     [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public async Task RevealingAHandWithAnOptionalBenefit_UsesHandSizeAndFriendlyTargets(
+        bool opposingHand, bool friendlyTarget, bool worthwhile)
+    {
+        var spells = BotDefinitionCards.InDefinedNamespace()
+            .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Targets: [_, { Min: 0 }], Effect: EffectDef.Instructions steps }
+                && steps.Steps is [EffectDef.ChooseFromRevealedHand, EffectDef.PutCounters { Who: Affected.Target { Slot: 1 } } counter]
+                && counter.DescribeRecipientChange() is { Helps: true })
+            .Select(d => d.Name).ToArray();
+        Assert.NotEmpty(spells);
+
+        using var game = WithLibraries();
+        var enemy = game.Place(game.Bob, "Wind Drake");
+        if (opposingHand) game.Place(game.Bob, "Forest", ZoneType.Hand);
+        var friend = friendlyTarget ? game.Place(game.Alice, "Hill Giant") : null;
+        var engine = new HeuristicBotAgent();
+        var desktop = new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 17));
+        foreach (var name in spells)
+        {
+            var spell = game.Place(game.Alice, name, ZoneType.Hand);
+            var context = game.Context(game.Alice);
+            Assert.Equal(worthwhile, CastJudge.WouldCast(context, spell));
+            Assert.Equal(!worthwhile, EmptySpellRule.DoesNothing(context, game.Alice, spell, free: false));
+            var definition = context.SpellDefinitions!(spell, game.Alice)!;
+            var optional = definition.TargetRequests[1].WithCandidates(friend is null ? [enemy] : [enemy, friend]) with
+            {
+                Effect = definition.Effect,
+                RequirementIndex = 1,
+                RequirementCount = 2,
+            };
+            object[] expected = friend is null ? [] : [friend];
+            Assert.Equal(expected, (await engine.ChooseTargetsAsync(context, optional)).ToArray());
+            Assert.Equal(expected, (await desktop.ChooseTargetsAsync(context, optional)).ToArray());
+        }
+    }
+
+    [Theory]
     [InlineData("Titan's Strength")]
     [InlineData("Moment of Triumph")]
     [InlineData("Kindled Heroism")]

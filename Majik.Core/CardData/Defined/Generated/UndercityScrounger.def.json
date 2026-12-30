@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "UndercityScrounger", "name": "Undercity Scrounger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Rogue"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        }
+      }
+    }]
+  }]}
+}

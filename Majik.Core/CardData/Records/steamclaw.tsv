@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steamclaw	hash	7a7d16bdb3db0187	
+Steamclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Steamclaw	1	family:simple-activation(exile-graveyard;{3}%2C {T}: Exile target card from a graveyard.)	{3}, {T}: Exile target card from a graveyard.
+Steamclaw	2	family:simple-activation(exile-graveyard;{1}%2C Sacrifice this artifact: Exile target card from a graveyard.)	{1}, Sacrifice this artifact: Exile target card from a graveyard.

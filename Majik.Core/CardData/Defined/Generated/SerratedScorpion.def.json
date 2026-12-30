@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SerratedScorpion", "name": "Serrated Scorpion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Scorpion"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "it"}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

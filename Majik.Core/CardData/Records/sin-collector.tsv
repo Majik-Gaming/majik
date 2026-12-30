@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sin Collector	hash	3e924c4f08704e89	
+Sin Collector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Human Cleric 2/1
+Sin Collector	1	family:triggered(watched-event;When ~ enters^ target opponent reveals their hand. You choose an instant or sorcery card from it and exile that card.)	When this creature enters, target opponent reveals their hand. You choose an instant or sorcery card from it and exile that card.

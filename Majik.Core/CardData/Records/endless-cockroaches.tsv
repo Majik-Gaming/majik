@@ -1,0 +1,4 @@
+card	line	proved by	text
+Endless Cockroaches	hash	03002d7b9cdf72cb	
+Endless Cockroaches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Insect 1/1
+Endless Cockroaches	1	family:triggered(watched-event;When ~ dies^ return it to its owner's hand.)	When this creature dies, return it to its owner's hand.

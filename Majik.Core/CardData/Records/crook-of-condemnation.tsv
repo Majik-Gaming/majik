@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crook of Condemnation	hash	e67fcc0a69434961	
+Crook of Condemnation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Crook of Condemnation	1	family:simple-activation(exile-graveyard;{1}%2C {T}: Exile target card from a graveyard.)	{1}, {T}: Exile target card from a graveyard.
+Crook of Condemnation	2	family:simple-activation(exile-graveyard;{1}%2C Exile this artifact: Exile all graveyards.)	{1}, Exile this artifact: Exile all graveyards.

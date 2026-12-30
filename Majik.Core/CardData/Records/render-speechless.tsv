@@ -1,0 +1,5 @@
+card	line	proved by	text
+Render Speechless	hash	963870dff91c9257	
+Render Speechless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Sorcery
+Render Speechless	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Render Speechless	2	family:put-counters-spell(2;up to one target creature)	Put two +1/+1 counters on up to one target creature.

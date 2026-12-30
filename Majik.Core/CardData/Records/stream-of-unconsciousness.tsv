@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stream of Unconsciousness	hash	b5b2d92f093d2d35	
+Stream of Unconsciousness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Kindred Instant — Wizard
+Stream of Unconsciousness	1	family:ordered-steps-spell(target creature gets -4/-0 until end of turn. If you control a Wizard; draw a card)	Target creature gets -4/-0 until end of turn. If you control a Wizard, draw a card.

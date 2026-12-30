@@ -178,7 +178,10 @@ internal static partial class PricedManaGames
     {
         var rider = words.EndsWith(", and that spell can't be countered", StringComparison.Ordinal);
         var limit = rider ? words[..words.LastIndexOf(", and ", StringComparison.Ordinal)] : words;
-        Probes.TryGetValue(limit, out var probe).Should().BeTrue($"\"{limit}\" needs its probes here");
+        const string activationFirst = "activate an ability or ";
+        var uses = limit.StartsWith(activationFirst, StringComparison.Ordinal)
+            ? limit[activationFirst.Length..] + " or activate an ability" : limit;
+        Probes.TryGetValue(uses, out var probe).Should().BeTrue($"\"{limit}\" needs its probes here");
 
         // A spell the words do not name takes none of it, and is cast once unrestricted mana stands in (CR 106.6).
         var (refusedGame, refusedYou, refusedSource) = Set(name, cost, variant);

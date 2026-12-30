@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AutomatedArtificer", "name": "Automated Artificer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Artificer"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"],
+      "spendOnly": {
+        "spells": {"$type": "Type", "value": "Artifact"},
+        "anyAbility": true, "words": "activate an ability or cast an artifact spell"
+      }
+    }]
+  }]}
+}

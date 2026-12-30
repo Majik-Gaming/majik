@@ -71,3 +71,24 @@ public sealed class ThreeSeatCaseAttribute(string card, int line, OpponentWordin
 
     public override IEnumerable<object[]> GetData(MethodInfo testMethod) => [[Card, .. arguments]];
 }
+
+/// <summary>A theory proves nonmodal multiplayer lines selected from their printed wording.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class ThreeSeatPrintedLinesAttribute(string source) : DataAttribute
+{
+    internal IEnumerable<IThreeSeatProof> Claims(MethodInfo method) =>
+        Cases(method).SelectMany(line => OpponentWording.All.Where(wording => line.Wordings.HasFlag(wording))
+            .Select(wording => new Claim(line.Card, line.Number, wording)));
+
+    public override IEnumerable<object[]> GetData(MethodInfo testMethod) =>
+        Cases(testMethod).Select(line => new object[] { line.Card, line.Number });
+
+    private IEnumerable<(string Card, int Number, OpponentWordings Wordings)> Cases(MethodInfo method) =>
+        (IEnumerable<(string, int, OpponentWordings)>)method.DeclaringType!
+            .GetMethod(source, BindingFlags.Public | BindingFlags.Static)!.Invoke(null, null)!;
+
+    private sealed record Claim(string Card, int Line, OpponentWordings Wording) : IThreeSeatProof
+    {
+        public IReadOnlyList<int> Modes => [];
+    }
+}

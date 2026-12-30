@@ -1,0 +1,43 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+
+namespace Majik.TestSupport;
+
+public static class ProofParity
+{
+    private static readonly object Gate = new();
+    private static readonly string Output = Environment.GetEnvironmentVariable("MAJIK_PROOF_PARITY")
+        ?? throw new InvalidOperationException("The proof parity probe requires a receipt path.");
+
+    public static void Write(string owner, string kind, params object?[] payload)
+    {
+        var line = JsonSerializer.Serialize(new object[] { owner, kind, payload });
+        lock (Gate) File.AppendAllText(Output, line + "\n");
+    }
+
+    public static void Rows<T>(string owner, string kind, IEnumerable<T> rows)
+    {
+        foreach (var row in rows) Write(owner, kind, row);
+    }
+
+    /// <summary>Every data row of the classes' theories, with its arguments whole.</summary>
+    public static void Theories(Assembly assembly, params string[] classes)
+    {
+        foreach (var name in classes)
+        {
+            var type = assembly.GetTypes().Single(t => t.Name == name);
+            foreach (var method in type.GetMethods())
+                foreach (var data in method.GetCustomAttributes<Xunit.Sdk.DataAttribute>(inherit: false))
+                    foreach (var row in data.GetData(method))
+                        Write(name, "theory-row", method.Name, row);
+        }
+    }
+
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void SetCulture()
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+    }
+}
