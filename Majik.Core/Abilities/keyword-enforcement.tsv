@@ -1,0 +1,70 @@
+# Keyword, mechanism, order within the mechanism (ties use ordinal keyword order).
+Affinity	cost reduction	10
+Annihilator	keyword trigger	10
+Assist	total cost payment	10
+Cascade	keyword trigger	20
+Changeling	characteristic	10
+Convoke	total cost payment	20
+Crew	crew or saddle	10
+Cycling	cycling	10
+Deathtouch	combat	10
+Defender	combat	20
+Delve	total cost payment	30
+Demonstrate	keyword trigger	30
+Desertwalk	combat	30
+Devoid	characteristic	20
+Double strike	combat	40
+Echo	keyword trigger	40
+Embalm	hand or graveyard ability	50
+Equip	equip	10
+Escape	cast option	50
+Eternalize	hand or graveyard ability	60
+Evoke	keyword trigger	50
+Fear	combat	50
+First strike	combat	60
+Flanking	flanking trigger	10
+Flash	timing	10
+Flashback	cast option	10
+Flying	combat	70
+For Mirrodin!	keyword trigger	60
+Forestwalk	combat	80
+Fuse	cast option	20
+Harmonize	cast option	60
+Haste	combat	90
+Hexproof	targeting	10
+Horsemanship	combat	100
+Improvise	total cost payment	40
+Indestructible	combat	110
+Infect	combat	120
+Intimidate	combat	130
+Islandwalk	combat	140
+Job select	keyword trigger	70
+Kicker	kicker cost offered	10
+Lifelink	combat	150
+Living weapon	keyword trigger	80
+Menace	combat	160
+Modular	keyword trigger	90
+Mountainwalk	combat	170
+Ninjutsu	ninjutsu	10
+Plainswalk	combat	180
+Protection	protection	10
+Reach	combat	190
+Rebound	rebound replacement	10
+Reinforce	hand or graveyard ability	20
+Saddle	crew or saddle	20
+Scavenge	hand or graveyard ability	40
+Shadow	combat	200
+Shroud	targeting	20
+Skulk	combat	210
+Spectacle	cast option	40
+Squad	keyword trigger	100
+Storm	keyword trigger	110
+Suspend	cast option	30
+Swampwalk	combat	220
+Toxic	combat	230
+Trample	combat	240
+Transmute	hand or graveyard ability	10
+Unearth	hand or graveyard ability	30
+Unleash	combat	250
+Vigilance	combat	260
+Wither	combat	270

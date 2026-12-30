@@ -1,0 +1,5 @@
+Majik.Core/Abilities/keyword-enforcement.tsv	Majik.Core.Api.Tests	class	DeckValidation.UnprovenKeywordsGuardTests	11	Each enforcement row needs an independent game proof
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	The constructed comparisons depend on their hand-written expectations
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	TapCostClassGuardTests	-	The tap-cost boards are stored in the expectation table
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	DoneRecords.UnbuiltLineGuardTests	-	The unbuilt-line allowances are stored in the expectation table
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	DeckValidation.UnprovenKeywordsGuardTests	11	The documented unproven keywords are stored in the expectation table

@@ -28,7 +28,8 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     private const string LegacyFile = "Majik.Core.Api.Tests/DeckValidation/UnprovenKeywordsGuardTests.cs";
     private const string DeckExample = """unproven.deck | ["Generous Ent","Forestcycling"] | null | #4990""";
     private const string CastExample = "unproven.cast | Memory Deluge | null | #4076";
-
+    private const string EnforcementRow =
+        "Majik.Core/Abilities/keyword-enforcement.tsv. Row: Flying | combat | 70 (use tabs between fields).";
 
     /// <summary>On a validated deck: "Card|keyword" → the open item that makes
     /// it work. Shrink-only.</summary>
@@ -97,7 +98,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
             .Where(x => !proven.Any(p => p.Mechanism == x.Mechanism && string.Equals(p.Keyword, x.Keyword, StringComparison.OrdinalIgnoreCase)))
             .Select(x => $"{x.Mechanism}: {x.Keyword}")
             .ToList();
-        unproven.Should().BeEmpty("every keyword in a row has a real-game proof through that row's mechanism, or leaves the row");
+        unproven.Should().BeEmpty("every keyword in a row has a real-game proof through that row's mechanism, or leaves the row. " + EnforcementRow);
         proofs.Select(p => p.Proof.Mechanism).Except(KeywordEnforcement.Mechanisms.Keys).Should().BeEmpty(
             "a proof names a listed mechanism");
         using var scope = CastingRestrictions.PushScope();
@@ -105,7 +106,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         foreach (var (test, proof) in proofs)
         {
             KeywordEnforcement.EnforcedBy(BuildLive(proof.Card), proof.Keyword).Should().Be(proof.Mechanism,
-                $"{test} proves {proof.Card}'s {proof.Keyword} through that mechanism");
+                $"{test} proves {proof.Card}'s {proof.Keyword} through that mechanism, which needs its row in {EnforcementRow}");
         }
     }
 
