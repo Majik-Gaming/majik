@@ -16,11 +16,12 @@ public sealed class GuardExpectationTableTests
     [InlineData("tap.activated\tCard\tnull\t")]
     [InlineData("tap.activated\tCard\tnull\twhy\textra")]
     [InlineData("tap.activated\tCard\tnull\ntap.activated\tCard\tnull")]
+    [InlineData("tap.activted\tCard\tnull")]
     public void MalformedOrDuplicateRowsFail(string text) =>
         Assert.Throws<InvalidOperationException>(() => GuardExpectations.Read(text));
 
     [Fact]
-    public void LaterTapBoardSelectsItsPrintedAbilityEvenWithOtherTapCosts()
+    public void ATapBoardTestsOneAbility_ChosenByItsPrintedLine()
     {
         using var game = new TestGame();
         var source = (Permanent)game.Place(game.Alice, "Crookclaw Elder");
@@ -29,23 +30,10 @@ public sealed class GuardExpectationTableTests
         const string wizardLine = "Tap two untapped Wizards you control: Target creature gains flying until end of turn";
         var chosen = Assert.Single(TapCostClassGuardTests.TapAbilitiesFor(abilities, source.Name, wizardLine));
         Assert.Contains("Wizards", chosen.Label);
-        Assert.Equal(2, TapCostClassGuardTests.TapAbilitiesFor(abilities, source.Name, line: null).Length);
+        Assert.Throws<InvalidOperationException>(() =>
+            TapCostClassGuardTests.TapAbilitiesFor(abilities, source.Name, line: null));
         Assert.Throws<InvalidOperationException>(() =>
             TapCostClassGuardTests.TapAbilitiesFor(abilities.Where(ability => ability != chosen), source.Name, wizardLine));
-    }
-
-    [Fact]
-    public void AnotherGameMustPlayTheSameCardAndLine()
-    {
-        const string line = "Tap two untapped Wizards you control: Target creature gains flying until end of turn.";
-        const string proof = "TapCostEffectProofTests.NamedCard";
-        TapCostClassGuardTests.RequireOtherTapGame("Crookclaw Elder", line, proof);
-        Assert.Throws<InvalidOperationException>(() =>
-            TapCostClassGuardTests.RequireOtherTapGame("Crookclaw Elder", line, "UnknownFixture.UnknownTest"));
-        Assert.Throws<InvalidOperationException>(() =>
-            TapCostClassGuardTests.RequireOtherTapGame("Fixture Without A Card Case", line, proof));
-        Assert.Throws<InvalidOperationException>(() => TapCostClassGuardTests.RequireOtherTapGame(
-            "Crookclaw Elder", "Tap two untapped Birds you control: Draw a card.", proof));
     }
 
     [Theory]

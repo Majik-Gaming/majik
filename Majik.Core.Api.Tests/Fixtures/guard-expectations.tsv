@@ -8,7 +8,6 @@ tap.activated	Captain Janeway, Endgame	[["Wastes","Wastes"],["Wastes"],"Battlefi
 tap.activated	Cloudgoat Ranger	[["Woodland Changeling","Woodland Changeling","Woodland Changeling"],["Woodland Changeling","Woodland Changeling"],"Battlefield",false,50]
 tap.activated	Collation Trimatrix	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,60]
 tap.activated	Crackling Perimeter	[["Boros Guildgate"],["Forest"],"Battlefield",false,70]
-tap.activated	Crookclaw Elder	[["Woodland Changeling"],[],"Battlefield",false,80]
 tap.activated	Cryptbreaker	[["Woodland Changeling","Woodland Changeling"],["Woodland Changeling"],"Battlefield",false,100]
 tap.activated	Deathless Ancient	[["Woodland Changeling","Woodland Changeling","Woodland Changeling"],["Woodland Changeling","Woodland Changeling"],"Graveyard",false,90]
 tap.activated	Drowner of Secrets	[[],null,"Battlefield",false,110]
@@ -24,7 +23,6 @@ tap.activated	Heap Gate	[["Boros Guildgate","Wastes"],["Forest","Wastes"],"Battl
 tap.activated	Honor-Worn Shaku	[["Isamaru, Hound of Konda"],[],"Battlefield",false,140]
 tap.activated	Karplusan Giant	[["Snow-Covered Forest"],["Forest"],"Battlefield",false,400]
 tap.activated	Keeper of the Nine Gales	[["Woodland Changeling","Woodland Changeling"],["Woodland Changeling"],"Battlefield",false,150]
-tap.activated	Kumena, Tyrant of Orazca	[["Woodland Changeling"],[],"Battlefield",false,160]
 tap.activated	Larder Zombie	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,170]
 tap.activated	Llanowar Behemoth	[[],null,"Battlefield",false,410]
 tap.activated	Lodestone Myr	[[],null,"Battlefield",false,420]
@@ -54,14 +52,16 @@ tap.activated	Voice of the Woods	[["Woodland Changeling","Woodland Changeling","
 tap.activated	Volrath's Gardens	[["Memnite","Wastes","Wastes"],["Wastes","Wastes"],"Battlefield",false,330]
 tap.activated	Warden of the Inner Sky	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,520]
 tap.activated	Whirler Rogue	[["Memnite","Memnite"],["Memnite"],"Battlefield",false,530]
+tap.activated	["Crookclaw Elder","Tap two untapped Birds you control: Draw a card."]	[["Woodland Changeling"],[],"Battlefield",false,80]
+tap.activated	["Crookclaw Elder","Tap two untapped Wizards you control: Target creature gains flying until end of turn."]	[["Woodland Changeling"],[],"Battlefield",false,570]
+tap.activated	["Kumena, Tyrant of Orazca","Tap another untapped Merfolk you control: Kumena can't be blocked this turn."]	[["Woodland Changeling"],[],"Battlefield",false,160]
+tap.activated	["Kumena, Tyrant of Orazca","Tap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control."]	[["Woodland Changeling","Woodland Changeling","Woodland Changeling","Woodland Changeling"],["Woodland Changeling","Woodland Changeling","Woodland Changeling"],"Battlefield",false,590]
+tap.activated	["Kumena, Tyrant of Orazca","Tap three untapped Merfolk you control: Draw a card."]	[["Woodland Changeling","Woodland Changeling"],["Woodland Changeling"],"Battlefield",false,580]
 tap.mana	Heritage Druid	[["Llanowar Elves","Llanowar Elves"],["Llanowar Elves"],"Battlefield",false,40]
 tap.mana	Holdout Settlement	[["Memnite"],[],"Battlefield",false,20]
 tap.mana	Springleaf Drum	[["Memnite"],[],"Battlefield",false,10]
 tap.mana	Survivors' Encampment	[["Memnite"],[],"Battlefield",false,30]
 tap.mana	Urza, Lord High Artificer	[["Memnite"],[],"Battlefield",false,50]
-tap.other-game	["Crookclaw Elder","Tap two untapped Wizards you control: Target creature gains flying until end of turn."]	null	TapCostEffectProofTests.NamedCard
-tap.other-game	["Kumena, Tyrant of Orazca","Tap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control."]	null	PutCountersActivationInAGameTests.EveryCard_PutsItsCountersOnItsRecipients
-tap.other-game	["Kumena, Tyrant of Orazca","Tap three untapped Merfolk you control: Draw a card."]	null	CostRowActivationInAGameTests.TheCardsCostIsPaidOnce_AndItsInstructionDone
 unbuilt.read	Bone Dragon: without "other"	null	the cost never offers the card itself (ExileGraveyardCardsCost's "another"): ACardIsNotExiledForItsOwnReturn
 unproven.cast	Cabal Therapy	null	#4795
 unproven.cast	Memory Deluge	null	#4076

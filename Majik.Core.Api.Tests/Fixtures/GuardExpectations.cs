@@ -13,6 +13,14 @@ internal static class GuardExpectations
 
     internal sealed record Row(string Key, JsonElement Value, string? Reason);
 
+    // A row of a group no guard reads would be a check nobody runs.
+    private static readonly FrozenSet<string> Groups =
+        FrozenSet.Create(StringComparer.Ordinal, "tap.activated", "tap.mana", "unbuilt.read", "unproven.deck", "unproven.cast");
+
+    private static string AnyRow => Format(string.Join(", ", Groups.Order(StringComparer.Ordinal)),
+        "unproven.cast | Memory Deluge | null | #4076")
+        + " The fields are group, key, JSON value and, for a null value only, the reason.";
+
     private static readonly Lazy<ILookup<string, Row>> Working = new(() =>
         Read(Ratchet.Working.Read(Path) ?? throw new InvalidOperationException($"Missing {Path}.")));
 
@@ -45,7 +53,7 @@ internal static class GuardExpectations
         rows.ToFrozenDictionary(row => key?.Invoke(row.Key) ?? row.Key, row =>
         {
             if (row.Value.ValueKind != JsonValueKind.Null || string.IsNullOrWhiteSpace(row.Reason))
-                throw new InvalidOperationException($"{Path}: {group}/{row.Key} needs a valid key, null payload and a reason.");
+                throw new InvalidOperationException($"{group}/{row.Key} needs a valid key, null payload and a reason. {AnyRow}");
             return row.Reason;
         }, StringComparer.Ordinal);
 
@@ -57,7 +65,8 @@ internal static class GuardExpectations
             && first.ValueKind == JsonValueKind.String && second.ValueKind == JsonValueKind.String
             && !string.IsNullOrWhiteSpace(first.GetString()) && !string.IsNullOrWhiteSpace(second.GetString()))
             return (first.GetString()!, second.GetString()!);
-        throw new InvalidOperationException($"{Path}: {key} needs two nonblank strings as its key.");
+        throw new InvalidOperationException($"{key} needs two nonblank strings as its key, "
+            + $"e.g. [\"Generous Ent\",\"Forestcycling\"]. {AnyRow}");
     }
 
     internal static ILookup<string, Row> Read(string text)
@@ -67,9 +76,9 @@ internal static class GuardExpectations
         foreach (var fields in Ratchet.Rows(text))
         {
             if (fields.Length is < 3 or > 4 || fields.Any(string.IsNullOrWhiteSpace)
-                || !Regex.IsMatch(fields[0], @"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$")
+                || !Groups.Contains(fields[0])
                 || fields[1] != fields[1].Trim() || !keys.Add((fields[0], fields[1])))
-                throw new InvalidOperationException($"{Path}: invalid or duplicate row: {string.Join(" | ", fields)}.");
+                throw new InvalidOperationException($"Invalid or duplicate row: {string.Join(" | ", fields)}. {AnyRow}");
             try
             {
                 using var value = JsonDocument.Parse(fields[2]);
@@ -77,7 +86,7 @@ internal static class GuardExpectations
             }
             catch (JsonException exception)
             {
-                throw new InvalidOperationException($"{Path}: invalid JSON for {fields[0]}/{fields[1]}.", exception);
+                throw new InvalidOperationException($"Invalid JSON for {fields[0]}/{fields[1]}. {AnyRow}", exception);
             }
         }
         return rows.ToLookup(entry => entry.Group, entry => entry.Row, StringComparer.Ordinal);

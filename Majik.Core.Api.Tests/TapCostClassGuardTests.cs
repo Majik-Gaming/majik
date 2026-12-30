@@ -156,9 +156,11 @@ public sealed class TapCostClassGuardTests
 
     private static TapCard[] FixtureBoards(string group)
     {
+        var rows = GuardExpectations.Rows(group).ToArray();
+        if (rows.Length == 0) throw new InvalidOperationException($"No {group} row. {TapFixtureFormat}");
         var boards = new List<(TapCard Card, int Order)>();
         var keys = new HashSet<(string Name, string? Line)>();
-        foreach (var row in GuardExpectations.Rows(group))
+        foreach (var row in rows)
         {
             var (name, line) = FixtureKey(row.Key);
             if (row.Value.ValueKind != JsonValueKind.Array || row.Reason is not null
@@ -203,6 +205,8 @@ public sealed class TapCostClassGuardTests
     private static string TapFixtureFormat =>
         GuardExpectations.Format("tap.activated or tap.mana",
             """tap.activated | Adaptive Gemguard | [["Memnite"],[],"Battlefield",false,10]""")
+        + " The value is [permanents beside the card with which the cost can be paid, ones with which it is one permanent short "
+        + "(the card itself may count towards the cost; null when it pays alone), the card's zone, whether a creature died this turn, game order]."
         + """ Use ["Card Name","printed activated line"] as the key for a separate line. """
         + "The last number is the game order. Choose a positive number near the neighboring boards; equal numbers sort by key.";
 
@@ -217,14 +221,6 @@ public sealed class TapCostClassGuardTests
             .ToList();
         var activated = Activated.Select(card => (card.Name, card.PrintedLine)).ToHashSet();
         var mana = Mana.Select(card => card.Name).ToHashSet(StringComparer.Ordinal);
-        var alreadyPlayed = new HashSet<(string Name, string Line)>();
-        foreach (var (key, proof) in GuardExpectations.Reasons("tap.other-game"))
-        {
-            var (name, line) = GuardExpectations.Pair(key);
-            RequireOtherTapGame(name, line, proof);
-            if (!alreadyPlayed.Add((name, TapLineText(line))))
-                throw new InvalidOperationException($"Duplicate tap.other-game row for {name}: {line}. {TapFixtureFormat}");
-        }
         var missing = new List<string>();
 
         foreach (var (name, lines) in printed)
@@ -248,8 +244,7 @@ public sealed class TapCostClassGuardTests
                 }
                 var words = TapLineText(line);
                 tapLine++;
-                if (!activated.Contains((name, words)) && !(tapLine == 1 && activated.Contains((name, null)))
-                    && !alreadyPlayed.Contains((name, words)))
+                if (!activated.Contains((name, words)) && !(tapLine == 1 && activated.Contains((name, null))))
                     missing.Add($"{name}: {line}");
             }
         }
@@ -257,35 +252,17 @@ public sealed class TapCostClassGuardTests
         missing.Should().BeEmpty(TapFixtureFormat);
     }
 
-    internal static void RequireOtherTapGame(string name, string line, string proof)
-    {
-        using var allCases = CardFilter.EveryCard();
-        var words = TapLineText(line);
-        var played = proof switch
-        {
-            $"{nameof(TapCostEffectProofTests)}.{nameof(TapCostEffectProofTests.NamedCard)}" =>
-                TapCostEffectProofTests.Cards.Cast<object[]>().Any(row => Equals(row[0], name))
-                && new TapCostEffectFamily().LinesOf(name) is [var hit] && TapLineText(hit.Text) == words,
-            $"{nameof(CostRowActivationInAGameTests)}.{nameof(CostRowActivationInAGameTests.TheCardsCostIsPaidOnce_AndItsInstructionDone)}" =>
-                CostRowActivationInAGameTests.Cards().Cast<object[]>().Any(row => Equals(row[0], name))
-                && new SimpleActivationFamily().LinesOf(name).Any(found => TapLineText(found.Text) == words),
-            $"{nameof(PutCountersActivationInAGameTests)}.{nameof(PutCountersActivationInAGameTests.EveryCard_PutsItsCountersOnItsRecipients)}" =>
-                PutCountersActivationInAGameTests.Family.LinesOf(name).Any(found => TapLineText(found.Text) == words
-                    && PutCountersActivationInAGameTests.Lines().Cast<object[]>()
-                        .Any(row => Equals(row[0], name) && Equals(row[1], found.Line))),
-            _ => false,
-        };
-        if (!played)
-            throw new InvalidOperationException($"No {proof} game plays {name}: {line}. {TapFixtureFormat}");
-    }
-
+    /// <summary>The one installed ability a board tests. A board is payable when its ability is offered, so a board
+    /// that could be satisfied by either of two would not say which one works.</summary>
     internal static ActivatedAbility[] TapAbilitiesFor(IEnumerable<ActivatedAbility> abilities, string name, string? line)
     {
         var matching = abilities.Where(ability => ability.Costs.OfType<ITapChoiceCost>().Any()
                 && (line is null || (ability.Label is { } label && TapLineText(label) == line)))
             .ToArray();
-        if (matching.Length == 0 || line is not null && matching.Length != 1)
-            throw new InvalidOperationException($"Expected {(line is null ? "a" : "one matching")} installed tap ability on {name} ({line}). {TapFixtureFormat}");
+        if (matching.Length != 1)
+            throw new InvalidOperationException($"{name}: {matching.Length} installed tap abilities for "
+                + $"{line ?? "a row with the card's name only"}, and a board tests one. Give each printed line its own row. "
+                + TapFixtureFormat);
         return matching;
     }
 

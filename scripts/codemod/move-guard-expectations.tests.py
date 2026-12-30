@@ -82,8 +82,6 @@ def transferred(base):
                 expected[destination].extend(rows)
     for table, rows in expected.items():
         stored = (ROOT / table).read_text(encoding="utf-8").splitlines()
-        if table == migration.TABLE:
-            stored = [line for line in stored if not line.startswith("tap.other-game\t")]
         required = migration.table_text(table, rows, 2 if table == migration.TABLE else 1).splitlines()
         assert required == stored, f"lost or changed expectations in {table}"
         print(f"{table}: all {len(required)} rows have their original values and order fields.")
