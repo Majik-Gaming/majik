@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CrumblingVestige", "name": "Crumbling Vestige",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "AddManaOfChosenColor", "colors": ["White", "Blue", "Black", "Red", "Green"]}
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

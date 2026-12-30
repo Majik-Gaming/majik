@@ -35,7 +35,7 @@ public static class UtopiaSprawlFactory
     }
 
     public static Enchantment Create(Player owner) =>
-        Create(owner, LotusCobraFactory.DefaultColor, triggers: null);
+        Create(owner, ManaColor.Green, triggers: null);
 
     internal static Enchantment Create(Player owner, ManaColor chosenColor, TriggerManager? triggers)
     {
