@@ -43,7 +43,8 @@ public class PlagueEngineerTests
 
         c.Name.Should().Be("Plague Engineer");
         c.HasType(CardType.Creature).Should().BeTrue();
-        c.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue("Phyrexian is the only enum-backed printed subtype (Carrier has no enum value)");
+        c.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue();
+        c.HasSubtype(CardSubtype.Carrier).Should().BeTrue();
         c.HasSubtype(CardSubtype.Human).Should().BeFalse();
         c.BasePower.Should().Be(2);
         c.BaseToughness.Should().Be(2);

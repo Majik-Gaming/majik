@@ -267,7 +267,7 @@ internal static partial class LiveDefinition
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
         ObjectFilter.HasChosenCreatureType => (scope.CostSource ?? scope.Source) is { } source
-            && CreatureTypes.ChosenSubtypeFor(source) is { } type && CurrentCharacteristics.HasSubtype(obj, type),
+            && CreatureTypes.CurrentSubtypeFor(source) is { } type && CurrentCharacteristics.HasSubtype(obj, type),
         ObjectFilter.HasChosenColor => (scope.CostSource ?? scope.Source) is Permanent { IsPresentOnBattlefield: true } chooser
             && CardData.ColorChoice.CurrentOf(chooser) is { } chosen && LiveRead.Colors(obj).Contains(chosen),
         ObjectFilter.And f => Matches(f.A, scope, obj, counts) && Matches(f.B, scope, obj, counts),

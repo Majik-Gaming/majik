@@ -88,7 +88,7 @@ public sealed partial class ManaPaymentResolver
 
         // CR 605.1b — a trigger on the tap can deal damage too (Overabundance, for a land).
         static int Damage(List<IManaAbility> steps) =>
-            steps.Sum(a => a is ProjectedManaAbility projected ? projected.Bundle.DamageSources?.Count ?? 0 : 0);
+            steps.Sum(a => a is ProjectedManaAbility projected ? projected.Bundle.DamageSources?.Sum(hit => hit.Amount) ?? 0 : 0);
         return Damage(other) <= Damage(first) && LeavesAsMuch(payer, candidates, first, other);
     }
 
