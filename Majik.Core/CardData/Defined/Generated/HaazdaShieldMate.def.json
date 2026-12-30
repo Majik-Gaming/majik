@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "HaazdaShieldMate", "name": "Haazda Shield Mate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{W}{W}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing"}
+      }
+    ]
+  }]}
+}

@@ -35,6 +35,9 @@ internal abstract class SpellInstructionRow
     /// <summary>Whether this row reads the whole paragraph, including words that lean on an earlier instruction.</summary>
     internal virtual bool ReadsLeaning(string paragraph) => ReadsKicked && Candidate(paragraph);
 
+    /// <summary>Whether all references in this row's paragraph are resolved by the paragraph itself.</summary>
+    internal virtual bool ReferencesStayInParagraph => false;
+
     /// <summary>Whether the spell's effect and targets are the row's.</summary>
     internal abstract bool Accepts(SpellDef spell);
 

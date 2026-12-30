@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rune of Protection: Lands	hash	06dcc36363715cf8	
+Rune of Protection: Lands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Rune of Protection: Lands	1	family:chosen-source-shield-activation(;{W}: The next time a land source of your choice would deal damage to you this turn%2C prevent that damage.)	{W}: The next time a land source of your choice would deal damage to you this turn, prevent that damage.
+Rune of Protection: Lands	2	family:cycling({2})	Cycling {2}

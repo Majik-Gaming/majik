@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RighteousAura", "name": "Righteous Aura",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, {"$type": "Life", "amount": 2}],
+      "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing"}
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FalseDawn", "name": "False Dawn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ReplaceYourColoredMana", "color": "White", "spendAsAny": true}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

@@ -4,7 +4,7 @@ namespace Majik.Core.Effects;
 
 internal abstract record PreventionAftermath
 {
-    internal sealed record ReturnDamage(object Source) : PreventionAftermath;
+    internal sealed record ReturnDamage(object Source, DamageSourceInfo? RememberedSource = null) : PreventionAftermath;
     internal sealed record GainLife : PreventionAftermath;
 }
 
@@ -59,7 +59,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
     internal IReplaceableEvent? AftermathFor(DamageIntent prevented) => Aftermath switch
     {
         PreventionAftermath.ReturnDamage returned when prevented.SourceController is { } controller =>
-            DamageFunnel.IntentFor(controller, prevented.Amount, returned.Source, combat: false),
+            DamageFunnel.IntentFor(controller, prevented.Amount, returned.Source, combat: false, returned.RememberedSource),
         PreventionAftermath.GainLife => new LifeGainIntent(Beneficiary, prevented.Amount),
         _ => null,
     };
@@ -95,7 +95,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
                 switch (AftermathFor(intent))
                 {
                     case DamageIntent { TargetPlayer: { } player } hit:
-                        DamageFunnel.Deal(player, hit.Amount, hit.Source);
+                        DamageFunnel.DealWithResult(player, hit.Amount, hit.Source, rememberedSource: hit.SourceInfo);
                         break;
                     case LifeGainIntent gain:
                         Primitives.Fx.GainLife(gain.Target, gain.Amount);

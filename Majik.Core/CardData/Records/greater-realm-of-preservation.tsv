@@ -1,0 +1,4 @@
+card	line	proved by	text
+Greater Realm of Preservation	hash	95ed217c628ed3e2	
+Greater Realm of Preservation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Greater Realm of Preservation	1	family:chosen-source-shield-activation(;{1}{W}: The next time a black or red source of your choice would deal damage to you this turn%2C prevent that damage.)	{1}{W}: The next time a black or red source of your choice would deal damage to you this turn, prevent that damage.

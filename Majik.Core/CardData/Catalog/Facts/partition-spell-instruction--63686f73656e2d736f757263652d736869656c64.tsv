@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	chosen-source-shield	Baseline	passed	ChosenSourceShieldSpellProofTests.PreventsExactlyOneHitFromTheChosenSource	-
+spell-instruction	chosen-source-shield	ControlChange	passed	ChosenSourceShieldSpellProofTests.TheCasterUsesSomeoneElsesCard	-
+spell-instruction	chosen-source-shield	LastKnownInformation	passed	ChosenSourceShieldSpellProofTests.ACounteredSpellCanBeCastAgain	-
+spell-instruction	chosen-source-shield	ThreeSeats	passed	ChosenSourceShieldSpellProofTests.TheLifeGainWorksAcrossSeats	-
+spell-instruction	chosen-source-shield	Replacement	passed	ChosenSourceShieldSpellProofTests.TheShieldWorksWhenItsSpellIsExiled	-
+spell-instruction	chosen-source-shield	Copy	passed	ChosenSourceShieldSpellProofTests.ACopyMakesItsOwnShield	-

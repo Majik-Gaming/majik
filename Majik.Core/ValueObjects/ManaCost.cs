@@ -200,7 +200,7 @@ public class ManaCost : IEquatable<ManaCost>
         var bus = player.Game?.Services.Replacements;
         if (SpendColors.Length != 0 || bus == null || !bus.Has<Effects.ManaAddition>()) return this;
         var colors = bus.Registered<Effects.ManaAddition>().OfType<Effects.ReplaceColoredMana>()
-            .Where(r => r.Controller == player).Select(r => r.Color).Distinct().ToImmutableArray();
+            .Where(r => r.SpendAsAny && r.Controller == player).Select(r => r.Color).Distinct().ToImmutableArray();
         return colors.Length == 0 ? this : WithSpendColors(colors);
     }
 

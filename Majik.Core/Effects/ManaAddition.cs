@@ -17,12 +17,13 @@ internal sealed record ManaAddition(Player Player, Player? Controller, object? S
         bus.Orders(this, maxOrders: null);
 }
 
-// False Dawn's resolving spell fixes the affected player and replacement color for the turn.
-internal sealed class ReplaceColoredMana(Player player, ManaColor color) :
+// The resolving effect fixes the controller, replacement color and spending permission for the turn.
+internal sealed class ReplaceColoredMana(Player player, ManaColor color, bool spendAsAny = true) :
     IReplacementEffect<ManaAddition>, IEndOfTurnExpirable
 {
     internal ManaColor Color => color;
     internal Player Controller => player;
+    internal bool SpendAsAny => spendAsAny;
     public override string ToString() => $"Add {color} mana";
     public bool OneShot => false;
     public object Tag => this;

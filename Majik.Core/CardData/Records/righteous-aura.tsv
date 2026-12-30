@@ -1,0 +1,4 @@
+card	line	proved by	text
+Righteous Aura	hash	cd817a98da7004fe	
+Righteous Aura	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Righteous Aura	1	family:chosen-source-shield-activation(;{W}%2C Pay 2 life: The next time a source of your choice would deal damage to you this turn%2C prevent that damage.)	{W}, Pay 2 life: The next time a source of your choice would deal damage to you this turn, prevent that damage.

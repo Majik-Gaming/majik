@@ -122,10 +122,12 @@ public sealed class DeflectingPalmInAGameTests
         var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
         var bobPalm = t.In(t.Bob, ZoneType.Hand, "Deflecting Palm");
         var alice = new Steps()
-            .Then(_ => AliceMain(t), _ => LiveTable.Cast(alicePalm))
-            .Then(_ => AliceMain(t) && bobPalm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bolt));
-        var bob = new Steps().Then(_ => AliceMain(t) && alicePalm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bobPalm));
+            .Then(_ => AliceMain(t), _ => LiveTable.Cast(bolt))
+            .Then(_ => t.AliceTurn && bobPalm.Zone == ZoneType.Stack, _ => LiveTable.Cast(alicePalm));
+        var bob = new Steps().Then(_ => t.AliceTurn && bolt.Zone == ZoneType.Stack, _ => LiveTable.Cast(bobPalm));
         t.PreferTargets.Add(t.Bob.Id);
+        t.PreferTargets.Add(bobPalm.InstanceId);
+        t.PreferTargets.Add(bolt.InstanceId);
 
         await t.RunAsync(alice.Run, bob.Run, maxTurns: 2);
 

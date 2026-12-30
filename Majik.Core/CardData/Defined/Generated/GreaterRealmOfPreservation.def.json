@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GreaterRealmOfPreservation", "name": "Greater Realm of Preservation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+      "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing",
+        "quality": {"$type": "Or", "operands": [
+          {"$type": "HasColor", "color": "Black"},
+          {"$type": "HasColor", "color": "Red"}
+        ]}
+      }
+    }]
+  }]}
+}

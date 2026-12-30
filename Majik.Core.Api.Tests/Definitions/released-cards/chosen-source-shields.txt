@@ -1,0 +1,22 @@
+# Shields that prevent the next damage from a source you choose.
+Cho-Arrim Alchemist
+Circle of Protection: Artifacts
+Circle of Protection: Black
+Circle of Protection: Blue
+Circle of Protection: Green
+Circle of Protection: Red
+Circle of Protection: White
+Greater Realm of Preservation
+Haazda Shield Mate
+Invulnerability
+Pentagram of the Ages
+Reverse Damage
+Righteous Aura
+Rune of Protection: Artifacts
+Rune of Protection: Black
+Rune of Protection: Blue
+Rune of Protection: Green
+Rune of Protection: Lands
+Rune of Protection: Red
+Rune of Protection: White
+Story Circle

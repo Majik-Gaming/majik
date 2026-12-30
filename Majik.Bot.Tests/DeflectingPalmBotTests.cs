@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -41,4 +43,48 @@ public sealed class DeflectingPalmBotTests : IDisposable
         alice.LifeTotal.Should().Be(19);
         dealt.Should().ContainSingle(hit => hit.SourceCard == palm && hit.TargetPlayer == alice && hit.Amount == 1);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotChoosesTheBurnSpellOverABattlefieldSource(bool client)
+    {
+        var alice = _game.Alice;
+        var bob = _game.Bob;
+        _game.Place(bob, "Hill Giant");
+        var bolt = _game.Place(bob, "Lightning Bolt", ZoneType.Hand);
+        var palm = _game.Place(alice, "Deflecting Palm", ZoneType.Hand);
+        _game.AddMana(bob, "R");
+        _game.AddMana(alice, "RW");
+        (await _game.CastAsync(bob, bolt, alice)).Should().BeTrue();
+        (await _game.CastAsync(alice, palm)).Should().BeTrue();
+        _game.SetAgent(alice, Agent(alice, client));
+
+        await _game.ResolveAsync();
+
+        (alice.LifeTotal, bob.LifeTotal).Should().Be((20, 17));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotCastsFalseDawnToDrawACard(bool client)
+    {
+        var alice = _game.Alice;
+        _game.Place(alice, "Plains");
+        _game.Place(alice, "Wastes");
+        var dawn = _game.Place(alice, "False Dawn", ZoneType.Hand);
+        _game.Place(alice, "Island", ZoneType.Library);
+        var drawn = _game.Record<CardDrawnEvent>();
+        _game.SetAgent(alice, Agent(alice, client));
+
+        await _game.RunTurnAsync(alice);
+
+        dawn.Zone.Should().Be(ZoneType.Graveyard);
+        drawn.Should().HaveCount(2, "one draw for the turn and one from False Dawn");
+    }
+
+    private static IPlayerAgent Agent(Player player, bool client) => client
+        ? new BotPlayerAgent(player, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+        : new HeuristicBotAgent();
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Circle of Protection: Blue	hash	9fb5fc7c5e26f4ad	
+Circle of Protection: Blue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Circle of Protection: Blue	1	family:chosen-source-shield-activation(;{1}: The next time a blue source of your choice would deal damage to you this turn%2C prevent that damage.)	{1}: The next time a blue source of your choice would deal damage to you this turn, prevent that damage.

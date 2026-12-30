@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StoryCircle", "name": "Story Circle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "Color"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing", "quality": "HasChosenColor"}
+      }
+    ]
+  }]}
+}

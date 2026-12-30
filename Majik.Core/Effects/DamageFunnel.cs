@@ -181,7 +181,8 @@ public static class DamageFunnel
         bool alreadyFiltered = false,
         IEventBus? events = null,
         bool spell = false,
-        bool firstStrike = false)
+        bool firstStrike = false,
+        DamageSourceInfo? rememberedSource = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (!CanBeDealt(target, amount)) return default;
@@ -192,7 +193,7 @@ public static class DamageFunnel
         group?.Include(target);
         using var changeTogether = group is null ? Primitives.Fx.ChangeTogether(target) : null;
         source ??= DamageSourceScope.SourceOf(DamageSourceScope.Current);
-        var info = source is null ? null : DamageSourceInfo.Of(source);
+        var info = rememberedSource ?? (source is null ? null : DamageSourceInfo.Of(source));
         if (source is null)
         {
             ReportWithoutSource(target, amount);

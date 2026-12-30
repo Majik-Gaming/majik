@@ -1,0 +1,4 @@
+card	line	proved by	text
+Circle of Protection: White	hash	b79e125f20513392	
+Circle of Protection: White	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Circle of Protection: White	1	family:chosen-source-shield-activation(;{1}: The next time a white source of your choice would deal damage to you this turn%2C prevent that damage.)	{1}: The next time a white source of your choice would deal damage to you this turn, prevent that damage.

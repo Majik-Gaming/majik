@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Effects/PreventNextFromChosenSource.cs	Majik.Core.Api.Tests	class	Families.ChosenSourceShieldSpellProofTests	-	CR 609.7a and 615.5: choose a source, prevent its damage, apply the rider
+Majik.Core/Effects/DamageSourceChoice.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DeflectingPalmInAGameTests	-	CR 400.7 and 609.7a: source identity, copies and replay
+Majik.Core/CardText/Families/ChosenSourceShield*.cs	Majik.Core.Api.Tests	class	Families.ChosenSourceShieldActivationProofTests	-	CR 602.2 and 615.8: pay for and resolve the printed shield
+Majik.Core/Definitions/Effects/ReplaceYourColoredMana.cs	Majik.Core.Api.Tests	class	Families.ReplaceYourColoredManaSpellProofTests	-	CR 106.6 and 609.4b: production, spending and cleanup
+Majik.Core/ValueObjects/ManaCost.cs	Majik.Core.Api.Tests	class	Families.RestrictedTapManaInAGameTests	-	CR 106.6: recoloring preserves spending restrictions
