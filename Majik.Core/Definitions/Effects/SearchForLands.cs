@@ -168,7 +168,7 @@ public abstract partial record EffectDef
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = filter != ObjectFilter.Any,
-                JudgesDestination = Tutors && To != FoundLandsGo.TopAfterShuffle,
+                JudgesDestination = Tutors && To is not (FoundLandsGo.TopAfterShuffle or FoundLandsGo.IntoYourGraveyard),
                 ShuffleReason = To switch
                 {
                     FoundLandsGo.TopAfterShuffle => context.SourceName.ToLowerInvariant().Replace(' ', '-'),
