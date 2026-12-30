@@ -184,6 +184,7 @@ internal static class TargetedRemovalSpellGame
             case "enchanted": return p.Attachments.Any(a => a.HasSubtype(CardSubtype.Aura));
             case "nontoken": return !p.IsToken;
             case "nonlegendary": return !p.HasSupertype(CardSupertype.Legendary);
+            case "basic": return p.HasSupertype(CardSupertype.Basic);
         }
         if (word.StartsWith("non-", StringComparison.Ordinal)) return !p.HasSubtype(Enum.Parse<CardSubtype>(word[4..]));
         if (word.StartsWith("non", StringComparison.Ordinal)) return !Is(word[3..], p);
@@ -195,13 +196,30 @@ internal static class TargetedRemovalSpellGame
     {
         var parts = reading.Parameters.Split(';');
         return (parts[0] == TargetedRemovalSpellFamily.Destroys, parts[1].Replace(" &", ",", StringComparison.Ordinal),
-            parts.Length > 2);
+            parts.Length > 2 && parts[2] == "no-regeneration");
     }
+
+    /// <summary>The mana value the destroyed permanent may have at most, of a reading that names one.</summary>
+    internal static int? AtMost(LineReading reading) =>
+        reading.Parameters.Split(';') is [_, _, var term] && term.StartsWith("at-most=", StringComparison.Ordinal)
+            ? int.Parse(term["at-most=".Length..], System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    /// <summary>Of the offered permanents, the one the games aim at: for a bound, the largest within it.</summary>
+    internal static Permanent Aim(LineReading reading, IReadOnlyList<Permanent> offered, Player you) =>
+        AtMost(reading) is not { } most ? Pick(offered, you)
+            : Pick([.. offered.Where(p => p.GetEffectiveManaValue() <= most).OrderByDescending(p => p.GetEffectiveManaValue())], you);
 
     /// <summary>The permanent went where the instruction sends it, or a regeneration shield kept it (CR 701.19a, 701.19c).</summary>
     internal static void Removed(TestGame game, Permanent picked, LineReading reading, int shields = 1)
     {
         var (destroys, _, noRegeneration) = Parts(reading);
+        // CR 608.2c: the condition about the destroyed permanent's mana value, asked as the spell resolves.
+        if (AtMost(reading) is { } most && picked.GetEffectiveManaValue() > most)
+        {
+            picked.Zone.Should().Be(ZoneType.Battlefield, $"{picked.Name} is beyond the bound of \"{reading.Parameters}\"");
+            picked.RegenerationShieldCount.Should().Be(shields, $"{picked.Name} was not destroyed at all");
+            return;
+        }
         var expected = !destroys ? ZoneType.Exile : noRegeneration ? ZoneType.Graveyard : ZoneType.Battlefield;
         if (picked.IsToken && expected != ZoneType.Battlefield)
         {
@@ -256,7 +274,7 @@ internal static class TargetedRemovalSpellGame
         var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
         var named = Named(game, caster, words);
         named.Should().NotBeEmpty($"the board has something \"{words}\" names");
-        var picked = Pick(named, caster);
+        var picked = Aim(reading, named, caster);
         List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(Picks(words) - 1)];
         // CR 707.10: the copy and the original each destroy what they both target.
         var shields = variant == Variant.Copy && targets.Count > 1 ? 2 : 1;

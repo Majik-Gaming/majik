@@ -105,7 +105,7 @@ internal static class GeneratedDataReview
             PrintedLines.Of(row).Any(line => ZoneKeywords.ReadKeywords(row, line.Text)?.Contains(zone.AsPrinted()) == true),
         (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
-            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
+            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf or EffectDef.AnimatePermanent, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
@@ -149,7 +149,7 @@ internal static class GeneratedDataReview
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
             or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
-            or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope, token),
+            or (DurationDef.Conditional, "SourceWords") or (Affected.Each, nameof(Affected.Each.SourceReference)) => Source(row, text, scope, token),
         _ => false,
     };
 

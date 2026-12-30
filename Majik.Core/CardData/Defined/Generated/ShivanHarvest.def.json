@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ShivanHarvest", "name": "Shivan Harvest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{R}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target nonbasic land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }]
+  }]}
+}

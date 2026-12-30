@@ -1,0 +1,5 @@
+card	line	proved by	text
+Solarion	hash	43f210e5083f7c03	
+Solarion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Construct 0/0
+Solarion	1	family:sunburst(1)	Sunburst
+Solarion	2	family:double-counters-activation(double-counters;{T}: Double the number of +1/+1 counters on this creature.)	{T}: Double the number of +1/+1 counters on this creature.

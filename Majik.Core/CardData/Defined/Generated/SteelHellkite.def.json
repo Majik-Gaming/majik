@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "SteelHellkite", "name": "Steel Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{X}"}],
+        "effect": {"$type": "Destroy", "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "ControllerDealtCombatDamage"
+          ]}},
+          "distributive": true, "sourceReference": "this creature",
+          "manaValue": {"value": "X", "atLeast": false, "exactly": true}
+        }},
+        "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+      }
+    ]
+  }]}
+}

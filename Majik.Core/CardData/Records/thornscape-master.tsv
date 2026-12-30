@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thornscape Master	hash	9b4e644b158642e2	
+Thornscape Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Human Wizard 2/2
+Thornscape Master	1	family:targeted-damage-activation(permanent;{R}{R}%2C {T}: This creature deals 2 damage to target creature.)	{R}{R}, {T}: This creature deals 2 damage to target creature.
+Thornscape Master	2	family:simple-activation(chosen-protection;{W}{W}%2C {T}: Target creature gains protection from the color of your choice until end of turn.)	{W}{W}, {T}: Target creature gains protection from the color of your choice until end of turn.

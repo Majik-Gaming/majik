@@ -87,6 +87,9 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        // One the shared policy only times, such as a land that becomes a creature for a turn.
+        if (!TurnChangePolicy.WorthActivating(ability, ctx)) return 0;
+
         // A copy until cleanup: judged whole by the shared policy.
         if (CopyActivationPolicy.Judges(ability))
         {

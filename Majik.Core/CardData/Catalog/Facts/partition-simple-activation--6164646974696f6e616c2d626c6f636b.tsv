@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	additional-block	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	additional-block	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	additional-block	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	additional-block	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	additional-block	Replacement	excluded	-	CR 611.2a, 614.1: a blocking permission is continuous.
+simple-activation	additional-block	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

@@ -70,6 +70,7 @@ internal static partial class ActivationCostGame
         "brick" => CounterType.Brick,
         "book" => CounterType.Book,
         "story" => CounterType.Story,
+        "fuse" => CounterType.Fuse,
         "devotion" => CounterType.Devotion,
         "corpse" => CounterType.Corpse,
         _ => CounterType.Charge,

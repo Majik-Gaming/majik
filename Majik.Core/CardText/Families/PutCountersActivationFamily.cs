@@ -8,7 +8,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"[costs]: Put [N] +1/+1 counters on [this creature, a target, each of several targets, each permanent of a
-/// group, or the creature this is attached to]." Also places fixed named counters on one announced permanent.
+/// group, or the creature this is attached to]." Also places fixed named counters on one announced permanent or on this one.
 /// Both forms use the restrictions the activated frame reads (CR 602.1, 602.2b, 602.5b, 602.5d, 122.6). The source takes counters only while it is the same
 /// object (CR 400.7); a group and an attached creature are picked as the ability resolves and are not targets (CR 608.2c),
 /// and an illegal target gets nothing (CR 608.2b). Each permanent gets its counters as one placement (CR 614.16).</summary>
@@ -35,6 +35,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
     private static bool Candidate(string text) => text.Contains(": Support ", StringComparison.Ordinal)
         || text.Contains(Verb, StringComparison.Ordinal)
             && (text.Contains(Counter, StringComparison.Ordinal)
+                || text.Contains(" counter on this ", StringComparison.Ordinal)
                 || text.Contains(" counter", StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal));
 
     protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
@@ -108,8 +109,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         var targets = new List<TargetSpec>();
         if (parts[2] == Self)
         {
-            put = counter == CounterType.PlusOnePlusOne && IsPrintedReference(reading.Self)
-                ? new(new Affected.ThisObject(reading.Self), CounterType.PlusOnePlusOne, count) : null;
+            put = IsPrintedReference(reading.Self) ? new(new Affected.ThisObject(reading.Self), counter, count) : null;
         }
         else
         {
@@ -124,7 +124,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         if (parts.Length == 4)
         {
             if (!parts[3].StartsWith(ActivationRestrictionText.Prefix, StringComparison.Ordinal) || !parts[3].EndsWith('.')
-                || ActivationRestrictionText.Read(parts[3][ActivationRestrictionText.Prefix.Length..^1], null) is not { } restriction)
+                || ActivationRestrictionText.Read(parts[3][ActivationRestrictionText.Prefix.Length..^1], host) is not { } restriction)
                 return null;
             timing = restriction;
         }
@@ -174,7 +174,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         if (!(untargeted ? frame.Targets.Count == 0 : targeted)) return null;
         var marker = CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker } word ? word : null;
         if (put.Counter != CounterType.PlusOnePlusOne
-            && (marker is null || !targeted || !PutCountersEffectFamily.IsNamedCounterTarget(frame.Targets[0]))) return null;
+            && (marker is null || self is null && (!targeted || !PutCountersEffectFamily.IsNamedCounterTarget(frame.Targets[0])))) return null;
 
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets([.. frame.Targets]);

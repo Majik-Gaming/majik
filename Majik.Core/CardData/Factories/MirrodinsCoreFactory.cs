@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// One non-mana <see cref="ActivatedAbility"/> whose only cost is
 /// <see cref="AdditionalCost.Tap"/>. The effect places one
 /// <see cref="CounterType.Charge"/> counter — same shape as
-/// <see cref="RatchetBombFactory"/>'s "{T}: Put a charge counter". This is NOT
+/// Ratchet Bomb's "{T}: Put a charge counter". This is NOT
 /// a mana ability (it produces no mana, so CR 605.1a excludes it); it uses the
 /// stack.
 ///

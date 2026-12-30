@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -20,6 +21,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// (CR 400.7).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("a second activation the same turn is refused, and allowed again in a later turn and to the new object (CR 602.5b, 400.7)")]
 public sealed class OnceEachTurnCardsInAGameTests
 {
     [Theory]

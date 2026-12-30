@@ -1,0 +1,4 @@
+card	line	proved by	text
+Avalanche Caller	hash	af8e6c847391333e	
+Avalanche Caller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Snow Creature — Human Wizard 1/3
+Avalanche Caller	1	family:simple-activation(animate-permanent;{2}: Target snow land you control becomes a 4/4 Elemental creature with hexproof and haste until end of turn. It's still a land.)	{2}: Target snow land you control becomes a 4/4 Elemental creature with hexproof and haste until end of turn. It's still a land.

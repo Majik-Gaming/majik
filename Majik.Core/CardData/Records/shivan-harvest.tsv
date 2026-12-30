@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shivan Harvest	hash	bc63476af24f867d	
+Shivan Harvest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Shivan Harvest	1	family:targeted-removal-activation(destroy;{1}{R}%2C Sacrifice a creature: Destroy target nonbasic land.)	{1}{R}, Sacrifice a creature: Destroy target nonbasic land.

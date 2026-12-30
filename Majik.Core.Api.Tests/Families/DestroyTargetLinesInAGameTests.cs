@@ -61,6 +61,11 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    /// <summary>The life a revolt paragraph gives whoever resolves the spell after a permanent of theirs left.</summary>
+    internal static int RevoltLife(CardEntity row) => System.Text.RegularExpressions.Regex.Match(row.OracleText ?? "",
+        @"Revolt — If a permanent left the battlefield under your control this turn, you gain (\d+) life\.") is { Success: true } rider
+        ? int.Parse(rider.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+
     // Also play destruction spells with an independent ability such as cycling, flashback, storm or suspend.
     // The paid sacrifice activation is played on generated cards, including flash and combat keyword siblings.
     public static bool Plays(CardEntity card, PrintedLine line)
@@ -126,7 +131,9 @@ public sealed class DestroyTargetLinesInAGameTests
                     target.Zone.Should().Be(ZoneType.Battlefield);
                 }
                 others.Should().OnlyContain(o => o.Zone == ZoneType.Battlefield, "only the target is destroyed");
-                (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20, 20));
+                // CR 608.2c: a revolt rider sees the caster's own permanent the first instruction has just destroyed.
+                var gained = own && kinds.Contains(type) ? RevoltLife(row) : 0;
+                (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20 + gained, 20));
             }
         }
 
