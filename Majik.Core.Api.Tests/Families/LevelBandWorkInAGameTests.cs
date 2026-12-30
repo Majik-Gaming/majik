@@ -18,12 +18,11 @@ public sealed class LevelBandWorkInAGameTests(ITestOutputHelper output)
     {
         var baseline = Measure(otherCreatures, withLeveler: false);
         var active = Measure(otherCreatures, withLeveler: true);
-        output.WriteLine($"{otherCreatures} other creatures, no leveler: {baseline.Bytes} B, {baseline.Types} type passes");
-        output.WriteLine($"{otherCreatures} other creatures, upper band: {active.Bytes} B, {active.Types} type passes");
-        active.Types.Should().BeLessThanOrEqualTo(baseline.Types + 1);
+        output.WriteLine($"{otherCreatures} other creatures: {baseline} type passes without a leveler, {active} in the upper band");
+        active.Should().BeLessThanOrEqualTo(baseline + 1);
     }
 
-    private static (long Bytes, int Types) Measure(int otherCreatures, bool withLeveler)
+    private static int Measure(int otherCreatures, bool withLeveler)
     {
         using var game = new TestGame(seed: 71102);
         var permanents = new List<Permanent> { (Permanent)game.Place(game.Alice, "Wastes") };
@@ -43,11 +42,11 @@ public sealed class LevelBandWorkInAGameTests(ITestOutputHelper output)
             foreach (var permanent in permanents) EffectiveManaAbilities.For(permanent, effects);
         }
 
-        var bytes = AllocationMeasurement.MinimumBytes(ReadMana);
+        ReadMana();
         var types = effects.TypesPasses;
         var nested = effects.NestedFullPasses;
         ReadMana();
         effects.NestedFullPasses.Should().Be(nested);
-        return (bytes, effects.TypesPasses - types);
+        return effects.TypesPasses - types;
     }
 }
