@@ -22,7 +22,7 @@ internal static class LookAndTakePhrase
         if (!reveals && !text.StartsWith(Look, StringComparison.Ordinal)) return null;
         var start = reveals ? Reveal.Length : Look.Length;
         var end = text.IndexOf(Library, start, StringComparison.Ordinal);
-        if (end < 0 || CardCount.Read(text[start..end], extended: true) is not int count || count is < 2 or > 10) return null;
+        if (end < 0 || CardCount.Read(text.AsSpan(start, end - start), extended: true) is not int count || count is < 2 or > 10) return null;
 
         var take = reveals ? "put " : "reveal ";
         var instruction = text.AsSpan(end + Library.Length);

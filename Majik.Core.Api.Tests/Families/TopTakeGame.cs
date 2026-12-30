@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.ValueObjects;
 using Majik.Core.Abilities;
 using Majik.Core.Players.Agents;
 using Majik.Core.CardData;
@@ -92,14 +94,75 @@ public sealed class TopTakeGame
         await ScenarioKit.Cast(game, you, name, mana);
         await game.ResolveAsync();
 
-        var choice = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>()
-            .Where(pick => pick.Context.Reason is DecisionReason.FromRevealed or DecisionReason.LookedAt));
+        var choice = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>(),
+            pick => pick.Context.Reason is DecisionReason.FromRevealed or DecisionReason.LookedAt);
         Assert.Empty(choice.Options);
         Assert.Equal([first, second], choice.Shown);
         Assert.Equal(publicPrefix ? 2 : 0, reveals.Count);
         Assert.Equal(publicPrefix ? 0 : 2, you.Zones.Library.Count);
         Assert.Empty(you.Zones.Hand.CardsView);
         Assert.False(you.HasLost);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public async Task TheSharedSelectionOnlyRevealsAndMovesTheBoundedPrefix(int count)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var prefix = Enumerable.Range(0, count).Select(_ => game.Place(you, "Opt", ZoneType.Library)).ToArray();
+        var outside = game.Place(you, "Forest", ZoneType.Library);
+        var reveals = game.Record<CardRevealedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        var effect = new EffectDef.LookAndTakeToHand(count, new CostSpellFilter.Type(CardType.Land)) { Reveals = true };
+        var definition = CardDefinition.Instant("Fixture Bounded Reveal", "{0}").Spell(_ => { }, effect).Build();
+        var card = (Card)DefinitionBuild.Build(definition, you);
+        game.Place(you, card, ZoneType.Hand);
+        game.Script(you).QueueFromRevealed((shown, offered) =>
+        {
+            Assert.Equal(prefix, shown);
+            Assert.Empty(offered);
+            return null;
+        });
+
+        Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [])));
+        await game.ResolveAsync();
+
+        Assert.Equal(prefix, reveals.Select(reveal => reveal.Card));
+        Assert.All(prefix, one => Assert.Equal(ZoneType.Graveyard, one.Zone));
+        Assert.Same(outside, Assert.Single(you.Zones.Library.CardsView));
+        Assert.Empty(draws);
+        Assert.False(you.HasLost);
+    }
+
+    [Fact]
+    public async Task RandomBottomAgreesAtTheSameSeedAndVariesAcrossSeeds()
+    {
+        var first = await OrderAt(37);
+        Assert.Equal(first, await OrderAt(37));
+        Assert.True(first != await OrderAt(53) || first != await OrderAt(79));
+
+        static async Task<string> OrderAt(int seed)
+        {
+            using var game = new TestGame(carol: new(), dave: new(), seed: seed);
+            var you = game.Alice;
+            var prefix = new[] { "Opt", "Divination", "Shock", "Consider", "Reprieve" }
+                .Select(name => game.Place(you, name, ZoneType.Library)).ToArray();
+            var creature = game.Place(you, "Grizzly Bears", ZoneType.Library);
+            var decisions = new DecisionLog();
+            decisions.Attach(game.Game);
+            var reveals = game.Record<CardRevealedEvent>();
+            await ScenarioKit.Cast(game, you, "Basic Conjuration", "{1}{G}{G}");
+            await game.ResolveAsync();
+
+            Assert.Same(creature, Assert.Single(you.Zones.Hand.CardsView));
+            Assert.Equal(prefix.OrderBy(card => card.Name), you.Zones.Library.CardsView.OrderBy(card => card.Name));
+            Assert.DoesNotContain(decisions.Entries, entry => entry.Decision.Context.Reason == DecisionReason.ReorderLibrary);
+            Assert.Same(creature, Assert.Single(reveals).Card);
+            return string.Join("/", you.Zones.Library.CardsView.Select(card => card.Name));
+        }
     }
 
     [Fact]
@@ -116,29 +179,79 @@ public sealed class TopTakeGame
         Assert.Equal(forest, Assert.Single(game.Alice.Zones.Hand.CardsView));
     }
 
+    [Fact]
+    public async Task ChangelingQualifiesWhileInTheLibrary()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Place(you, "Forest", ZoneType.Library);
+        var changeling = game.Place(you, "Woodland Changeling", ZoneType.Library);
+        game.Script(you).QueueLibraryPick(options => Assert.Single(options));
+        await ScenarioKit.Cast(game, you, "Courageous Outrider", "{3}{W}");
+        await game.ResolveAsync();
+        Assert.Equal(changeling, Assert.Single(you.Zones.Hand.CardsView));
+    }
+
+    [Fact]
+    public async Task TheWanderersMayDeclineAPermanent()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var row = EmbeddedCardRepository.Shared.GetByName("Boughside Wanderers")!;
+        var observer = new TopTakeObserver(game, you, TopTakeObserver.Match(row.OracleText!).Value, decline: true);
+        observer.Queue();
+        await ScenarioKit.Cast(game, you, row.Name, row.ManaCost!);
+        await game.ResolveAsync();
+        observer.Check();
+        Assert.Empty(you.Zones.Hand.CardsView);
+    }
+
     internal static async Task PlayJoined(string name, string printed, Match look, int seats)
     {
-        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        using var game = NodePilot.Table.New(atLeast: seats);
         var you = game.Alice;
         game.Place(you, "Psychosis Crawler");
         var life = you.LifeTotal;
         var observer = new TopTakeObserver(game, you, look.Value);
         observer.Queue();
+        var steps = new List<string>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Hand) steps.Add("take");
+            if (move.ToZone == ZoneType.Battlefield && move.ArrivedCard is Permanent { IsToken: true }) steps.Add("token");
+        });
+        game.Services.EventBus.Subscribe<LifeChangedEvent>(change =>
+        {
+            if (change.Player == you) steps.Add("life");
+        });
         var mana = EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost!;
         await ScenarioKit.Cast(game, you, name, mana);
         await game.ResolveAsync();
         observer.Check();
         var next = printed[(look.Index + look.Length)..].Trim('.', ' ');
-        if (next == "You gain 3 life") Assert.Equal(life + 3, you.LifeTotal);
+        if (next == "You gain 3 life")
+        {
+            Assert.Equal(life + 3, you.LifeTotal);
+            Assert.Equal(["take", "life"], steps);
+        }
         else if (next == "Create a 1/1 green and white Citizen creature token")
-            Assert.Contains(you.Zones.Battlefield.CardsView, card => card.Name == "Citizen");
+        {
+            var citizen = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Creature>(),
+                card => card.IsToken && card.HasSubtype(CardSubtype.Citizen));
+            Assert.Equal((1, 1), (citizen.Power, citizen.Toughness));
+            Assert.Equal(new[] { ManaColor.Green, ManaColor.White }.Order(), CurrentCharacteristics.Colors(citizen).Order());
+            Assert.Equal(["take", "token"], steps);
+        }
         else
         {
             Assert.StartsWith("Create a 0/1 colorless Eldrazi Spawn creature token with ", next, StringComparison.Ordinal);
-            var token = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Creature>(), card => card.Name == "Eldrazi Spawn");
+            var token = Assert.Single(you.Zones.Battlefield.CardsView.OfType<Creature>(), card => card.IsToken && card.HasSubtype(CardSubtype.Eldrazi)
+                    && card.HasSubtype(CardSubtype.Spawn));
             Assert.Equal(0, token.Power);
             Assert.Equal(1, token.Toughness);
             var manaAbility = Assert.Single(token.Abilities.OfType<IManaAbility>());
+            Assert.Equal(ManaCost.Parse("{C}"), manaAbility.ManaGenerated);
+            Assert.Equal(["take", "token"], steps);
             Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(token, manaAbility)));
             Assert.False(token.IsPresentOnBattlefield);
         }

@@ -158,8 +158,8 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         OpponentCastTargetingYou,
-        EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice,
+        EquipmentEnters, EnchantmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, SacrificeFood,
         Draw, SnowEnters, TokenBatchEnters, EnchantedHit, Unmeasured,
     }
 
@@ -197,14 +197,17 @@ public sealed class TriggeredMayInventoryTests
         }
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Counted + ".", StringComparison.Ordinal)) return Drive.Cast;
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Odd + ".", StringComparison.Ordinal)) return Drive.RevealOddOnAttack;
-        // Self names become bare "this" here. Drive the entry or attack of a named source with a look-and-take choice.
+        // Self names become bare "this" here. Exercise the printed event before observing the library choice.
         var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
-        if (look >= 0 && line.EndsWith("in a random order.", StringComparison.Ordinal)
-            && LookAndTakePhrase.Read(SliceInfo.Sentence(line[(look + 2)..^1])) is not null)
+        if (look >= 0 && TopTakeObserver.Reads(line[(look + 2)..]))
         {
             var head = line[..look];
             if (head is "When this enters" or "Whenever this enters or attacks") return Drive.Cast;
-            if (head == "Whenever this attacks") return Drive.Battlefield;
+            if (head == "When this dies") return Drive.Dies;
+            if (head is "Whenever this attacks" or "Whenever you attack") return Drive.Battlefield;
+            if (head == "Whenever this deals combat damage to a player") return Drive.SelfHit;
+            if (head == "Constellation — Whenever an enchantment you control enters") return Drive.EnchantmentEnters;
+            if (head == "Whenever you sacrifice a Food") return Drive.SacrificeFood;
         }
         if (line.Contains("Whenever you cast your second spell each turn, ", StringComparison.Ordinal)
             && line.EndsWith(CopyTriggeringCastRow.Words + ".", StringComparison.Ordinal))
@@ -319,6 +322,7 @@ public sealed class TriggeredMayInventoryTests
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
+        if (drive == Drive.EnchantmentEnters) hand.Add("Ghostly Prison");
         if (drive == Drive.LifeGain) hand.Add("Sacred Nectar");
         if (drive == Drive.Draw) hand.Add("Opt");
         if (drive == Drive.SnowEnters) hand.Add("Snow-Covered Island");
@@ -331,7 +335,11 @@ public sealed class TriggeredMayInventoryTests
         // A land left to put from the hand once the game has played its Mountain.
         if (name is "Chulane, Teller of Tales" or "Loam Dweller") hand.Add("Forest");
         if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
-        var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
+        var oracle = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+        var look = TopTakeObserver.Match(oracle);
+        var lookWitness = look.Success ? TopTakeObserver.Witnesses(look.Value).FirstOrDefault() : null;
+        var library = lookWitness is not null ? Enumerable.Repeat(lookWitness, Library.Length).ToArray()
+            : drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : drive == Drive.RevealOddOnAttack ? [.. Library.Skip(1), Library[0]]
             : LibraryFor.GetValueOrDefault(name, Library);
         // The attacking creatures may already be tapped. A fixed tap offer needs untapped creatures left
@@ -358,10 +366,9 @@ public sealed class TriggeredMayInventoryTests
             ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")
             : LiveTable.Create(alice, bob);
         // CR 118.3: stock the named resource before trying to observe a sacrifice offer.
-        var oracle = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText;
-        if (oracle?.Contains("you may sacrifice a Food.", StringComparison.Ordinal) == true)
+        if (drive == Drive.SacrificeFood || oracle.Contains("you may sacrifice a Food.", StringComparison.Ordinal))
             t.PlaceBuilt(t.Alice, TokenFactory.CreateFood(t.Alice));
-        if (oracle?.Contains("you may sacrifice a Blood token.", StringComparison.Ordinal) == true)
+        if (oracle.Contains("you may sacrifice a Blood token.", StringComparison.Ordinal))
             t.PlaceBuilt(t.Alice, TokenFactory.CreateBlood(t.Alice));
         if (EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
             "return target tapped creature ", StringComparison.Ordinal) == true)
@@ -502,6 +509,11 @@ public sealed class TriggeredMayInventoryTests
             case Drive.TokenBatchEnters:
                 steps.Add(() => LiveTable.Cast(H("Raise the Alarm")));
                 break;
+            case Drive.SacrificeFood:
+                var food = t.Alice.Zones.Battlefield.CardsView.Single(item => item.Name == "Food");
+                var eat = Assert.Single(food.Abilities.OfType<IActivatedAbility>());
+                steps.Add(() => { StackLibrary(); return new ActivateAbilityCommand(food.InstanceId, eat.Id); });
+                break;
             case Drive.Sacrifice:
                 var seer = t.In(t.Alice, ZoneType.Battlefield, "Viscera Seer");
                 var sacrifice = Assert.Single(seer.Abilities.OfType<IActivatedAbility>());
@@ -510,6 +522,9 @@ public sealed class TriggeredMayInventoryTests
                 break;
             case Drive.EquipmentEnters:
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });
+                break;
+            case Drive.EnchantmentEnters:
+                steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Ghostly Prison")); });
                 break;
             case Drive.DragonEntersWithGraveyardSource:
             case Drive.DragonEntersWithBattlefieldSource:
@@ -535,7 +550,8 @@ public sealed class TriggeredMayInventoryTests
         {
             t.Problems.Should().BeEmpty();
             resolved.Should().BeTrue("the announced target must fire the trigger");
-            asks.Should().ContainSingle(ask => ask.Contains(nameof(ChooseYesNoCommand), StringComparison.Ordinal));
+            var question = lookWitness is null ? nameof(ChooseYesNoCommand) : nameof(ChooseLibraryPickCommand);
+            asks.Should().ContainSingle(ask => ask.Contains(question, StringComparison.Ordinal), name);
         }
         if (drive == Drive.EquippedHit)
         {

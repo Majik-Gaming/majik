@@ -28,15 +28,15 @@ public abstract partial record EffectDef
             var player = context.Controller;
             var resolution = context.Resolution;
             var decisions = resolution.DecisionsOf(player);
-            if (!StillPlaying()) return default;
+            if (!StillPlaying()) return LibrarySelectionResult.Empty;
             var prefix = player.Zones.Library.CardsView.Take(Count).ToArray();
-            if (prefix.Length == 0) return default;
+            if (prefix.Length == 0) return LibrarySelectionResult.Empty;
             var originals = prefix.ToDictionary<ICard, ICard, ObjectRef?>(card => card, card => (card as Card)?.Ref,
                 ReferenceEqualityComparer.Instance);
             var reason = context.SourceName is { Length: > 0 } source ? source : "Reveal";
             using var showing = RevealAndChoose.ShowLibraryCards(player, prefix, reason, publicPrefix);
             var shown = prefix.Where(IsOriginal).ToArray();
-            if (shown.Length == 0 || !StillPlaying()) return default;
+            if (shown.Length == 0 || !StillPlaying()) return LibrarySelectionResult.Empty;
             var kind = Kind;
             var eligible = shown.Where(card => CardKindPhrase.Matches(kind, card)).ToArray();
             var label = CardKindPhrase.Print(Kind);
@@ -47,14 +47,14 @@ public abstract partial record EffectDef
                 : await decisions.FromLookedAtAsync(player, pickView, shown, eligible, $"Reveal {label} card", resolution.Ct)
                     .ConfigureAwait(false);
             resolution.Ct.ThrowIfCancellationRequested();
-            if (!StillPlaying()) return default;
+            if (!StillPlaying()) return LibrarySelectionResult.Empty;
             if (picked is not null && (!eligible.Contains(picked, ReferenceEqualityComparer.Instance) || !IsOriginal(picked)))
                 picked = null;
 
             var selected = picked is null ? null : originals[picked];
             if (picked is not null && !publicPrefix)
                 LibrarySearch.PublishRevealIfRequested(player, picked, context.SourceName);
-            if (!StillPlaying()) return default;
+            if (!StillPlaying()) return LibrarySelectionResult.Empty;
 
             var remainder = shown.Where(card => !ReferenceEquals(card, picked) && IsOriginal(card))
                 .Select(card => originals[card]).OfType<ObjectRef>().ToImmutableArray();
@@ -94,7 +94,10 @@ public abstract partial record EffectDef
     }
 
     internal readonly record struct LibrarySelectionResult(ObjectRef? Chosen, bool RevealedChosen,
-        ImmutableArray<CommittedZoneMove> Moves, ImmutableArray<ObjectRef> Remaining);
+        ImmutableArray<CommittedZoneMove> Moves, ImmutableArray<ObjectRef> Remaining)
+    {
+        internal static LibrarySelectionResult Empty => new(null, false, [], []);
+    }
 
     private static bool StillLookedAt(HiddenZoneReveals.Scope showing, ICard card, ObjectRef? original) =>
         showing.Shows(card) && (card as Card)?.Ref == original;
