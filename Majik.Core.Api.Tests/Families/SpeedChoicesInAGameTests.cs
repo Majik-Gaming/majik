@@ -88,19 +88,27 @@ public sealed class SpeedChoicesInAGameTests
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
         var player = game.Alice;
         var hazoret = (Permanent)game.Place(player, "Hazoret, Godseeker");
-        var bear = (Permanent)game.Place(player, "Grizzly Bears");
         var opposing = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        opposing.ClearSummoningSickness();
         SpeedRules.Change(player, 3);
-        Assert.False(BlockLegality.CanBlock(hazoret, opposing, null));
-        var attackers = game.Record<CreatureAttacksEvent>();
         game.SetAgent(player, Bot(game, client));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(opposing, player)]));
+        var blockers = game.Record<CreatureBlocksEvent>();
 
-        await game.RunTurnAsync(player, turn: 2);
+        Assert.False(BlockLegality.CanBlock(hazoret, opposing, null));
+        await game.RunTurnAsync(game.Bob, turn: 2);
+        Assert.Equal(14, player.LifeTotal);
+        Assert.DoesNotContain(blockers, block => ReferenceEquals(block.Blocker, hazoret));
+
+        var bear = (Permanent)game.Place(player, "Grizzly Bears");
+        bear.ClearSummoningSickness();
+        var attackers = game.Record<CreatureAttacksEvent>();
+        await game.RunTurnAsync(player, turn: 3);
         Assert.Contains(attackers, attack => ReferenceEquals(attack.Attacker, bear));
         Assert.DoesNotContain(attackers, attack => ReferenceEquals(attack.Attacker, hazoret));
         Assert.Equal(4, player.Speed);
         Assert.True(BlockLegality.CanBlock(hazoret, opposing, null));
-        await game.RunTurnAsync(player, turn: 3);
+        await game.RunTurnAsync(player, turn: 4);
         Assert.Contains(attackers, attack => ReferenceEquals(attack.Attacker, hazoret));
     }
 
