@@ -385,6 +385,33 @@ public sealed class LandRetypingInAGameTests
         }
     }
 
+    // CR 303.4a, 305.7: one set type takes from the land, several types or an addition give it colors.
+    [Theory]
+    [InlineData("Lush Growth", true)]
+    [InlineData("Nylea's Presence", true)]
+    [InlineData("Sea's Claim", false)]
+    [InlineData("Evil Presence", false)]
+    public async Task ABotEnchantsItsOwnLandOnlyWhereTheAuraHelpsIt(string name, bool own)
+    {
+        foreach (var clientBot in new[] { false, true })
+        {
+            using var game = Table(2);
+            foreach (var land in new[] { "Forest", "Island", "Swamp", "Forest" }) game.Place(game.Alice, land);
+            foreach (var land in new[] { "Bayou", "Mountain" }) game.Place(game.Bob, land);
+            var aura = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            foreach (var player in game.Players)
+            {
+                IPlayerAgent bot = clientBot ? BotSeat.Create(player, "Default", 1, "heuristic") : new HeuristicBotAgent();
+                game.SetAgent(player, bot);
+            }
+
+            await game.PlayOnAsync(game.Alice, turn: 3, lastTurn: 3).WaitAsync(HangGuard.Bound);
+
+            aura.AttachedTo.Should().NotBeNull();
+            aura.AttachedTo!.Controller.Should().BeSameAs(own ? game.Alice : game.Bob);
+        }
+    }
+
     [Theory]
     [InlineData("Promising Vein", "Urza's Cave")]
     [InlineData(Planet, "Risa")]

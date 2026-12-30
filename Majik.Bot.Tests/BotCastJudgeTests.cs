@@ -471,6 +471,8 @@ public sealed class BotCastJudgeTests
     [InlineData("Immolation", TargetPolarity.Harmful)]
     [InlineData("Spreading Seas", TargetPolarity.Harmful)]
     [InlineData("Sea's Claim", TargetPolarity.Harmful)]
+    [InlineData("Lush Growth", TargetPolarity.Beneficial)]
+    [InlineData("Nylea's Presence", TargetPolarity.Beneficial)]
     [InlineData("Twisted Experiment", TargetPolarity.Beneficial)]
     [InlineData("Defensive Stance", TargetPolarity.Beneficial)]
     [InlineData("Seeker", TargetPolarity.Beneficial)]
