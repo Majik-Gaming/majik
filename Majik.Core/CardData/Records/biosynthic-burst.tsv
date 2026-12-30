@@ -1,0 +1,4 @@
+card	line	proved by	text
+Biosynthic Burst	hash	250286df55566c8e	
+Biosynthic Burst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Biosynthic Burst	1	family:ordered-steps-spell(put a +1/+1 counter on target creature you control. It gains reach; trample; and indestructible until end of turn. Untap it)	Put a +1/+1 counter on target creature you control. It gains reach, trample, and indestructible until end of turn. Untap it.
