@@ -5,8 +5,8 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Sunburst as a printed keyword (CR 702.44a, 207.2). The line installs the keyword, which tells a player paying
-/// for the spell and a bot choosing X that colours count; the counters the permanent enters with are registered from the
-/// printed word by <see cref="EntersWithCountersBinder"/> (CR 614.1c).</summary>
+/// for the spell and a bot choosing X that colours count; for a card built from its definition <see cref="DefinitionBuild"/>
+/// registers the counters it enters with beside it (CR 614.1c), and <see cref="EntersWithCountersBinder"/> for any other.</summary>
 public sealed class SunburstKeywordFamily : WholeLineFamily
 {
     public const string FamilyName = "sunburst";

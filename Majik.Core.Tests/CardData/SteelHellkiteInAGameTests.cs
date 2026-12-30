@@ -62,6 +62,24 @@ public sealed class SteelHellkiteInAGameTests
             "Alice took no combat damage from Steel Hellkite");
     }
 
+    // A bot answers the waiting sweep only for a permanent of a player the Hellkite hit, with that mana value.
+    [Theory]
+    [InlineData(true, 2, true)]
+    [InlineData(true, 3, false)]
+    [InlineData(false, 2, false)]
+    public async Task DestructionSweep_OnTheStack_IsReadByABot(bool wasHit, int x, bool expected)
+    {
+        var hellkite = Hellkite();
+        var skeletons = (Permanent)_game.Place(_bob, "Drudge Skeletons");
+        if (wasHit) Hit(_bob, hellkite, 3);
+        _game.Script(_alice).QueueX(x);
+        _game.AddMana(_alice, x.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        (await _game.ActivateAsync(_alice, Sweep(hellkite))).Should().BeTrue();
+
+        (Majik.Core.Players.Agents.RegenerationWorth.For(_game.Context(_bob), skeletons) > 0).Should().Be(expected);
+    }
+
     [Fact]
     public async Task DestructionSweep_DamageToACreature_DoesNotCountItsController()
     {

@@ -20,6 +20,16 @@ public sealed record ManaValueBound(QuantityDef Value, bool AtLeast) : IDefiniti
         Value.Printed ?? (Value is QuantityDef.SourceCounters counted && source is not null
             ? source.Counters.Count(counted.Counter) : null);
 
+    /// <summary>The number of a spell or ability on the stack: the printed one, the announced <paramref name="x"/>, or the counters
+    /// <paramref name="source"/> had as the object <paramref name="named"/> (CR 608.2h).</summary>
+    internal int? KnownOnTheStack(Cards.Permanent? source, Cards.ObjectRef? named, int? x) => Value switch
+    {
+        QuantityDef.X => x,
+        QuantityDef.SourceCounters counted when source is not null =>
+            Cards.ObjectViews.Of(source, named).Status.Counters.Count(counted.Counter),
+        _ => Value.Printed,
+    };
+
     /// <summary>The bound as C#, for a generated definition; null when its number has no spelling there.</summary>
     internal string? SourceIn(CardText.DefinitionSourceWriter writer) =>
         Value.SourceIn(writer) is { } value

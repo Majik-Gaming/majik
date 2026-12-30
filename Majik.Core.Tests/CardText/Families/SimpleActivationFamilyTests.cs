@@ -160,6 +160,9 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: You may mill a card.")]
     // A group with no words here: a counted bound, another spelling of "you don't control", a qualifier with no reader,
     // a duration, a choice and the sentence about regeneration after "each".
+    // An X only the cost, or only the instruction, names (CR 107.3a).
+    [InlineData("{T}: Destroy all creatures with mana value X or less.")]
+    [InlineData("{X}, {T}: Destroy all creatures with mana value 2 or less.")]
     [InlineData("{T}: Destroy all creatures with mana value equal to the number of cards in your hand.")]
     [InlineData("{T}: Destroy all creatures your opponents control.")]
     [InlineData("{T}: Destroy all Auras attached to target creature.")]

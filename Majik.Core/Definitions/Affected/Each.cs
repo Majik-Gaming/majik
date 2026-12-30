@@ -1,5 +1,7 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.CardText;
 
@@ -39,6 +41,22 @@ public abstract partial record Affected
         public bool Includes(Permanent permanent, Players.Player caster, Permanent? source = null) =>
             LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
             && (ManaValue?.Known(source) is not { } known || Within(permanent, known));
+
+        /// <summary>Whether the group of <paramref name="waiting"/>, a spell or ability on the stack, includes this permanent. Its X
+        /// is announced (CR 601.2b, 602.2b), and its source, which may have been the cost, is read as it last was (CR 113.7a,
+        /// 608.2h).</summary>
+        internal bool IncludesFor(IStackObject waiting, Permanent permanent)
+        {
+            var (source, named, x) = waiting switch
+            {
+                ActivatedAbility activation => (activation.Source as Permanent, activation.SourceObject, activation.AnnouncedX),
+                TriggeredAbility trigger => (trigger.Source as Permanent, trigger.SourceObject, null),
+                Spells.Spell spell => (null, (ObjectRef?)null, spell.ChosenX),
+                _ => default,
+            };
+            return LiveDefinition.Picks(Filter, new LiveScope(source, waiting.Controller, null) { SourceObject = named }, permanent)
+                && (ManaValue?.KnownOnTheStack(source, named, x) is not { } known || Within(permanent, known));
+        }
 
         /// <summary>Whether the group of <paramref name="entrant"/>'s own ability would include it, asked before it enters.</summary>
         internal bool IncludesItsSource(Permanent entrant, Players.Player controller) =>

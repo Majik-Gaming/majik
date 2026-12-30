@@ -96,7 +96,7 @@ public static class ReturnToHandActivationPolicy
             foreach (var target in OntoTheStack.TargetsOf(waiting))
                 if (ReferenceEquals(target, permanent)) return true;
             if (waiting is Spells.Spell spell && EffectOf(ctx, spell)?.Removes is { } group
-                && group.Includes(permanent, spell.Controller)) return true;
+                && group.IncludesFor(spell, permanent)) return true;
         }
         return false;
     }
@@ -110,7 +110,7 @@ public static class ReturnToHandActivationPolicy
             return waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent);
         if (effect is not EffectDef.ReturnToOwnersHand { Who: var who }) return false;
         return who is Affected.Each group
-            ? group.Includes(permanent, waiting.Controller)
+            ? group.IncludesFor(waiting, permanent)
             : OntoTheStack.TargetsOf(waiting).Contains(permanent);
     }
 
