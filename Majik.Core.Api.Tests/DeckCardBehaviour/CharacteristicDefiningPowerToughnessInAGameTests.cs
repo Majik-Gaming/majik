@@ -134,6 +134,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Aven Trailblazer"] = ((2, 5), (2, 5), (2, 5)),
             ["Aysen Crusader"] = ((2, 2), (2, 2), (2, 2)),
             ["Darksteel Juggernaut"] = ((3, 3), (2, 2), (2, 2)),
+            ["Dauthi Warlord"] = ((1, 1), (0, 1), (0, 1)), // Only the Warlord has shadow on this board.
             ["Lhurgoyf"] = ((2, 3), (2, 3), (3, 4)),
             ["Masumaro, First to Live"] = ((0, 0), (2, 2), (0, 0)),
             ["People of the Woods"] = ((1, 1), (1, 1), (1, 1)),

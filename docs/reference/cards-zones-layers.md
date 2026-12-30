@@ -139,6 +139,8 @@ A bonus to the only creature its source's controller controls checks the current
 
 Player conditions use the source's current controller, including the controller of an Aura (CR 109.5, 611.3a). The projected board carries public totals such as hand size and the turn's draw and cast counts. A poison threshold is checked against each opposing player in the game. Apply the changes from the first combat damage step together before evaluating the bonus for regular damage (CR 122.1f, 510.2, 510.4, 800.4a).
 
+An Aura or Equipment can check the characteristics of its current bearer. “You” names the attachment's controller, “it” names the bearer and “its controller” checks the bearer’s controller (CR 109.5, 301.5, 303.4m). An otherwise clause shares the same ability marker and applies to that bearer only while the first condition fails. Independent additions can apply together. The bots use the live selector to evaluate a proposed attachment before choosing where it goes.
+
 Group bonuses can read each recipient's tap state, attachments, counters, or commander designation. A creature is modified by any counter or Equipment controlled by any player, and an Aura counts when its controller also controls the creature (CR 700.9). A commander keeps its designation when control changes, and a copy has its own designation (CR 903.3). A chosen-type bonus uses the choice linked to that instance of the source and reads creature types after layer 4 (CR 400.7, 607.2d, 613.1d). An Incarnation's graveyard ability follows the land types and creatures its owner currently controls (CR 109.5, 113.6b).
 
 ## Phased status and battlefield membership

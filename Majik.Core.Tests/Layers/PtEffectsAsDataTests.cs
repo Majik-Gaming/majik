@@ -73,6 +73,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Named("Goblin"),
         ObjectFilter.SharesNameWithSource,
         ObjectFilter.HasAttached(ObjectFilter.Is(CardType.Artifact)),
+        new ObjectFilter.AttachedToMatching(ObjectFilter.Is(CardSubtype.Elf)),
+        new ObjectFilter.ReadAsController(ObjectFilter.DuringYourTurn),
         new ObjectFilter.IsAttackingAlone(),
         new ObjectFilter.BlocksSource(),
         new ObjectFilter.IsCommander(),
@@ -215,6 +217,10 @@ public sealed class PtEffectsAsDataTests
         var chosenColor = new EffectScope(view, source.Ref, game.Alice.Ref);
         Selector.Permanents(ObjectFilter.OfChosenColor).Select(chosenColor).Should().Contain(elf.Ref).And.NotContain(source.Ref);
         var filters = Filters(game.Bob.Ref);
+        Selector.Permanents(new ObjectFilter.AttachedToMatching(ObjectFilter.Is(CardSubtype.Elf)))
+            .Select(chosenColor).Should().Contain(source.Ref).And.NotContain(elf.Ref);
+        Selector.Permanents(new ObjectFilter.ReadAsController(ObjectFilter.DuringYourTurn))
+            .Select(chosenColor).Should().Contain(elf.Ref).And.NotContain(theirs.Ref);
         foreach (var bearer in new Permanent[] { source, elf })
         {
             var live = new LiveScope(bearer, game.Alice, game.Services.Effects);

@@ -96,6 +96,7 @@ internal static class DeclarationReach
         ObjectFilter.Or(var a, var b) => Varies(a) || Varies(b),
         ObjectFilter.Not(var a) => Varies(a),
         ObjectFilter.ReadAs(_, var a) => Varies(a),
+        ObjectFilter.ReadAsController(var a) => Varies(a),
         ObjectFilter.SourceMatches(var a) => Varies(a),
         ObjectFilter.IsTappedNow or ObjectFilter.IsAttackingNow or ObjectFilter.IsAttackingAlone
             or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.BlocksSource => true,
@@ -109,6 +110,8 @@ internal static class DeclarationReach
         ObjectFilter.Or(var a, var b) => AsksAnother(a, ofTheSource, nouns) || AsksAnother(b, ofTheSource, nouns),
         ObjectFilter.Not(var a) => AsksAnother(a, ofTheSource, nouns),
         ObjectFilter.ReadAs(_, var a) => AsksAnother(a, ofTheSource, nouns),
+        ObjectFilter.ReadAsController(var a) => AsksAnother(a, ofTheSource, nouns),
+        ObjectFilter.AttachedToMatching(var a) => Varies(a) || AsksAnother(a, ofTheSource: false, nouns),
         ObjectFilter.SourceMatches(var a) => !ofTheSource && Varies(a) || AsksAnother(a, ofTheSource: true, nouns),
         ObjectFilter.WithAttached(var a) => Varies(a) || AsksAnother(a, ofTheSource: false, nouns),
         ObjectFilter.YouControlOne(var a) => CountVaries(a, nouns) || AsksAnother(a, ofTheSource: false, nouns),
@@ -165,12 +168,13 @@ internal static class DeclarationReach
         ObjectFilter.Or(var a, var b) => Counts(a, nouns) || Counts(b, nouns),
         ObjectFilter.Not(var a) => Counts(a, nouns),
         ObjectFilter.ReadAs(_, var a) => Counts(a, nouns),
+        ObjectFilter.ReadAsController(var a) => Counts(a, nouns),
         ObjectFilter.SourceMatches(var a) => Counts(a, nouns),
         ObjectFilter.DevotionBelow => true,
         ObjectFilter.YouControlOne(var noun) => nouns?.CanName(noun) != false,
         ObjectFilter.YouControlSeveral(_, var noun) => nouns?.CanName(noun) != false,
         ObjectFilter.AnyOnTheBattlefield(var noun) => nouns?.CanName(noun) != false,
-        _ => AsksAnother(filter, ofTheSource: true, nouns) || filter is ObjectFilter.WithAttached,
+        _ => AsksAnother(filter, ofTheSource: true, nouns) || filter is ObjectFilter.WithAttached or ObjectFilter.AttachedToMatching,
     };
 
     private static bool Counts(Quantity? quantity) => quantity switch
