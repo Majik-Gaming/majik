@@ -158,12 +158,13 @@ public sealed partial class CreaturePowerDamageInAGameTests
         Assert.Collection(game.Script(game.Carol).TargetRequestsSeen,
             first =>
             {
-                Assert.Equal(("target creature you control", 1, 1), (first.Description, first.MinTargets, first.MaxTargets));
+                Assert.Equal(("target creature you control (deals the damage)", 1, 1),
+                    (first.Description, first.MinTargets, first.MaxTargets));
                 Assert.Same(dealer, Assert.Single(first.LegalCandidates));
             },
             second =>
             {
-                Assert.Equal(("target creature or planeswalker you don't control", 1, 1),
+                Assert.Equal(("target creature or planeswalker you don't control (takes the damage)", 1, 1),
                     (second.Description, second.MinTargets, second.MaxTargets));
                 Assert.Equal(2, second.LegalCandidates.Count);
                 Assert.Contains(planeswalker, second.LegalCandidates);

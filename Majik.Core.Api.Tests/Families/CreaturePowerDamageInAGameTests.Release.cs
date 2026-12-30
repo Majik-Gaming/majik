@@ -98,8 +98,8 @@ public sealed partial class CreaturePowerDamageInAGameTests
         var victim = (Permanent)game.Place(game.Bob, "Wall of Stone");
         await ScenarioKit.Cast(game, game.Alice, "Soul's Fire", "{2}{R}", dealer, victim);
         var prompts = game.Script(game.Alice).TargetRequestsSeen;
-        Assert.EndsWith("(deals the damage)", prompts[0].Description);
-        Assert.EndsWith("(takes the damage)", prompts[1].Description);
+        Assert.Equal("target creature you control (deals the damage)", prompts[0].Description);
+        Assert.Equal("any target (takes the damage)", prompts[1].Description);
         game.Services.Effects.Register(ControlEffects.Gain(dealer, game.Bob));
         await game.ResolveAsync();
         Assert.Equal(0, victim.MarkedDamage);

@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -22,13 +23,19 @@ internal static class ObjectAmountWitness
 
     internal static int MeasurePayment(TestGame game, Card? payment)
     {
-        if (payment is not Permanent creature) throw new InvalidOperationException("The game needs the creature paid as a cost.");
+        Assert.True(payment is Permanent, "No creature is there to sacrifice, though the line reads the sacrificed creature's power.");
+        var creature = (Permanent)payment!;
         SeparateBody(game, creature);
         var power = Math.Max(0, creature.GetEffectivePower());
         Payment[game] = power;
         return power;
     }
 
-    internal static int PaidPower(TestGame game) => Payment.TryGetValue(game, out var power) ? power
-        : throw new InvalidOperationException("Measure the sacrificed creature on the battlefield before paying the cost.");
+    /// <summary>The power measured before the cost was paid. A reading that lost its sacrifice fails here as an assertion.</summary>
+    internal static int PaidPower(TestGame game)
+    {
+        Assert.True(Payment.TryGetValue(game, out var power),
+            "No creature was sacrificed, though the line reads the sacrificed creature's power.");
+        return power;
+    }
 }
