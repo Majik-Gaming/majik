@@ -50,14 +50,14 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BotIntent.Reanimate"/> (upside intent → default agent
 ///   accepts and picks the first candidate); returning <see langword="null"/>
 ///   is a legal decline (CR 117.x). Mirrors the graveyard→hand return
-///   idiom shipped on <see cref="TasigurTheGoldenFangFactory"/>.
+///   idiom shipped on Tasigur, the Golden Fang.
 ///
 /// ## Impending — modelled as a marker keyword (deferred mechanic)
 /// "Impending 5—{1}{B}" is an alternative-cost keyword (Duskmourn). The
 /// engine does not yet have a first-class Impending alt-cost / "isn't a
 /// creature until the last time counter is removed" path. Following the
 /// established marker-keyword precedent (Delve on
-/// <see cref="TasigurTheGoldenFangFactory"/>, Suspend on the suspend
+/// Tasigur, the Golden Fang, Suspend on the suspend
 /// family), Impending is wired as a <see cref="KeywordAbility"/> marker
 /// with <c>Arg = 5</c> so introspection (UI, bots, the alt-cost probe
 /// stream) can see the keyword + counter count on the card. The full

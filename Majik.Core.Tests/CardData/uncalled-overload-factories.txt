@@ -636,7 +636,6 @@ SwordOfTheMeekFactory
 SwordOfTruthAndJusticeFactory
 SwordOfWarAndPeaceFactory
 TarriansSoulcleaverFactory
-TasigurTheGoldenFangFactory
 TeferiHeroOfDominariaFactory
 TempleOfTheDragonQueenFactory
 TenaciousUnderdogFactory

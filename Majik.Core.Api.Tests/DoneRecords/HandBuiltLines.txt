@@ -11,7 +11,6 @@ Cackling Witch: line 1
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
-Conjurer's Bauble: line 1
 Cursed Totem: line 1
 Defense Grid: line 1
 Depthshaker Titan: line 1
@@ -61,7 +60,6 @@ Megatog: line 1
 Misstep: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
-Rancor: line 3
 Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
@@ -74,9 +72,6 @@ Spreading Seas: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Tameshi, Reality Architect: line 1
-Tameshi, Reality Architect: line 2
-Tasigur, the Golden Fang: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
 Urza's Mine: line 1

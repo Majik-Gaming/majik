@@ -17,10 +17,19 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard;
 
     internal override bool Matches(EffectDef effect) =>
-        effect is EffectDef.ReturnFromGraveyard { Who: Affected.Target { JoinedSource: null } };
+        effect is EffectDef.ReturnFromGraveyard
+        { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource };
+
+    // Only a self-death supplies the graveyard arrival (CR 400.7e).
+    // The artifact's older line family still owns its existing records.
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource }
+        || trigger is TriggerDef.DiesSelf { PrintedReference: not ArtifactEntryDestroyPermanentFamily.ThisArtifact };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
+        effect is EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource }
+            ? effect is EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand, MayReturn: false } && targets.Count == 0
+            : targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
         && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter:
             ZoneSelector { Zone: ZoneType.Graveyard } or GraveyardManaValueSelector { Basis.Zone: ZoneType.Graveyard }
             or AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } } };
@@ -47,5 +56,6 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
             ? May + renderer.Render(NodeKind.Effect, back with { MayReturn = false }) : null;
 
     // CR 603.5: "you may" is chosen as the ability resolves; the target was chosen before.
-    internal override bool MayBeOptional(EffectDef effect) => true;
+    internal override bool MayBeOptional(EffectDef effect) =>
+        effect is not EffectDef.ReturnFromGraveyard { Who: Affected.DepartedSource };
 }

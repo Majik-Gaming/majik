@@ -596,7 +596,6 @@ Sword of the Meek	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffe
 Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Tasigur, the Golden Fang	Players	Factory:owner/name/args	DimirMidrange	-
 Teferi, Hero of Dominaria	TriggerManager	Factory:owner/name/args	AzoriusControl	-
 Tenacious Underdog	TriggerManager	Factory:owner/name/args	-	-
 Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-

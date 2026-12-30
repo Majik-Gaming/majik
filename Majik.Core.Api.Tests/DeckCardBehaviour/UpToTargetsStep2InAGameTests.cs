@@ -126,6 +126,23 @@ public sealed class ConjurersBaubleInAGameTests
         game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheOnlyCardPutOnTheBottomIsTheCardDrawn(bool fourSeats)
+    {
+        using var game = new TestGame(carol: fourSeats ? new() : null, dave: fourSeats ? new() : null);
+        var bauble = game.Place(game.Alice, Bauble);
+        var target = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        game.Alice.Zones.Library.GetCards().Should().BeEmpty();
+
+        (await Activate(game, bauble, target)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(target);
+        game.Alice.HasLost.Should().BeFalse();
+    }
+
     [Fact]
     public async Task Rule115_1_ThreeSeats_OnlyItsControllersGraveyardIsOffered()
     {

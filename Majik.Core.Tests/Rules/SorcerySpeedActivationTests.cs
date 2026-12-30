@@ -86,7 +86,7 @@ public class SorcerySpeedActivationTests
     [Fact]
     public void Tasigur_Activation_IsLegalAtInstantSpeed()
     {
-        var tasigur = _game.Place(_alice, TasigurTheGoldenFangFactory.Create(_alice));
+        var tasigur = _game.Place(_alice, NamedCardFactory.Create("Tasigur, the Golden Fang", _alice));
         var ability = GetActivated(tasigur);
 
         ability.IsSorcerySpeed.Should().BeFalse(

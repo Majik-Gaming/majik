@@ -246,7 +246,7 @@ public static class AimedByXPolicy
         var own = ReferenceEquals(owner, game.Self);
         // A graveyard return can bring another player's card under this caster's control (CR 110.2a).
         if (target is ICard { Zone: ZoneType.Graveyard } && instruction is EffectDef.ReturnFromGraveyard back)
-            return (own || back.To is ReturnTo.Battlefield) && GraveyardReturnPolicy.Value(back, target, game.Self) > 0;
+            return GraveyardReturnPolicy.TargetValue(back, target, game.Self) > 0;
         return effect.Polarity switch
         {
             TargetPolarity.Harmful => !own,

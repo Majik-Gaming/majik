@@ -1,60 +1,103 @@
 using System.Globalization;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
-using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A land's paid tap and sacrifice ability to return one creature card of a named subtype or one Ugin
-/// planeswalker card from your graveyard to your hand (CR 602.2b, 608.2b, 701.21a). The target is chosen before
-/// the costs are paid and held as that graveyard object through resolution (CR 400.7).</summary>
-public sealed class GraveyardReturnActivationFamily : WholeLineFamily, IAbilitySourceWriter
+/// <summary>Graveyard returns paid for by an activation (CR 602.2b). Chosen targets are held from announcement through
+/// resolution (CR 400.7, 608.2b). An opponent's pick happens during resolution, after any preceding mill (CR 608.2c–d).</summary>
+public sealed class GraveyardReturnActivationFamily : ActivatedLineFamily
 {
     public const string FamilyName = "graveyard-return-activation";
-    private const string Return = "Return ";
+    private const string FromGraveyard = " from your graveyard";
     private const string ToHand = " to your hand";
+    private const string Return = "Return ";
 
     public GraveyardReturnActivationFamily() : base(FamilyName, "CR 109.5", "CR 400.7", "CR 602.2b", "CR 608.2b", "CR 701.21a")
         => Info = Info with { Form = ProofForm.Scenarios };
 
-    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
+    protected override IReadOnlyList<string> RequiredWords { get; } = [FromGraveyard];
+
+    private protected override bool Candidate(string line) =>
+        line.Contains(FromGraveyard, StringComparison.Ordinal)
+        && (line.Contains(": Return target ", StringComparison.Ordinal)
+            || line.Contains(": Put up to one target ", StringComparison.Ordinal)
+            || line.Contains(": Mill ", StringComparison.Ordinal));
+
+    private protected override bool Leaves(CardEntity card, string line) =>
+        line.EndsWith(ToHand + ".", StringComparison.Ordinal)
+        && line.Contains(": Return target ", StringComparison.Ordinal) && !LineText.IsA(card, "Land");
+
+    private protected override bool AcceptsCost(CostDef cost) =>
+        base.AcceptsCost(cost) || cost is CostDef.ReturnPermanents
+        || ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, cost);
+
+    private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)
     {
-        if (!text.EndsWith(" from your graveyard to your hand.", StringComparison.Ordinal)
-            || !text.Contains(": Return target ", StringComparison.Ordinal)
-            || card.Faces.Count != 0 || !LineText.HasOneFace(card) || !LineText.IsA(card, "Land")
-            || printed.Face is not null) return null;
-        return ActivatedFrameFamily.Read(new Phrase(text, card) { Occurrence = printed }, Grammar.Engine.Start(), ReadEffect) is { } frame
-            && ParametersOf(frame) is { } parameters && FrameOf(parameters) == frame && Print(frame) == text
-            ? new LineReading(Name, parameters) : null;
+        if (phrase.Text.StartsWith(Return, StringComparison.Ordinal))
+        {
+            if (phrase.Text.EndsWith(ToHand, StringComparison.Ordinal)
+                && GraveyardTargetPhrase.Read(phrase.Text[Return.Length..^ToHand.Length]) is { } legacy
+                && GraveyardTargetPhrase.SubtypeOf(legacy) is not null)
+                return new EffectDef.ReturnCardFromGraveyard(grammar.DeclareTarget(legacy));
+            return grammar.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase with { ActivatedBounds = true });
+        }
+
+        return OrderedSteps.Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, grammar,
+            static effect => effect is EffectDef.ReturnFromGraveyard or EffectDef.Draw or EffectDef.Mill);
     }
 
-    private static EffectDef? ReadEffect(Phrase phrase, IGrammar grammar) =>
-        phrase.Text.StartsWith(Return, StringComparison.Ordinal) && phrase.Text.EndsWith(ToHand, StringComparison.Ordinal)
-        && GraveyardTargetPhrase.Read(phrase.Text[Return.Length..^ToHand.Length]) is { } target
-            ? new EffectDef.ReturnCardFromGraveyard(grammar.DeclareTarget(target)) : null;
+    private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
+        effect is EffectDef.ReturnCardFromGraveyard(var slot)
+            && GraveyardTargetPhrase.Print(renderer.Target(slot)) is { } target ? Return + target + ToHand : null;
 
-    protected override string? PrintLine(LineReading reading) =>
-        FrameOf(reading) is { } frame ? Print(frame) : null;
+    private protected override bool AcceptsEffect(EffectDef effect) =>
+        effect is EffectDef.ReturnCardFromGraveyard or EffectDef.ReturnFromGraveyard or EffectDef.Instructions;
 
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        FrameOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+    private protected override bool Accepts(ActivatedAbilityDef frame) => PartitionOfFrame(frame).Length != 0;
 
-    private static ActivatedAbilityDef? FrameOf(LineReading reading) =>
-        reading is { Family: FamilyName, Self: null, Rest: null } ? FrameOf(reading.Parameters) : null;
+    private protected override string PartitionOfFrame(ActivatedAbilityDef frame)
+    {
+        if (LegacyParameters(frame) is { } legacy) return legacy;
+        if (frame is
+            {
+                Costs: [CostDef.TapSelf, CostDef.SacrificeSelf], Targets: [{ Min: 0, Max: 1 }],
+                Effect: EffectDef.Instructions
+                {
+                    Joins: [EffectDef.StepJoin.Sentence],
+                    Steps: [EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0 }, To: ReturnTo.LibraryBottom },
+                        EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }],
+                },
+            } && frame.Timing == TimingDef.AnyTime)
+            return "bottom-then-draw";
+        if (frame is
+            {
+                Costs: [CostDef.Mana fixedMana], Targets.Count: 0,
+                Effect: EffectDef.Instructions
+                {
+                    Joins: [EffectDef.StepJoin.CommaThen],
+                    Steps: [EffectDef.Mill { Count: QuantityDef.Fixed, Who: Drawers.You },
+                        EffectDef.ReturnFromGraveyard { OpponentChoosesOne: true }],
+                },
+            } && frame.Timing == TimingDef.AnyTime && ActivationCostRows.IsFixedMana(fixedMana))
+            return "opponent-picks";
+        if (frame is
+            {
+                Costs: [CostDef.Mana variableMana, CostDef.ReturnPermanents { Count: 1, Noun: "a land" }],
+                Targets: [{ Min: 1, Max: 1, Filter: AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } } }],
+                Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target { Slot: 0 }, To: ReturnTo.Battlefield },
+            } && frame.Timing == TimingDef.Sorcery && ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, variableMana))
+            return "announced-return";
+        return "";
+    }
 
-    private static ActivatedAbilityDef? FrameOf(string parameters) =>
-        parameters.Split(';') is [var price, var noun, "Ugin"] && GenericPrice(price)
-        && GraveyardTargetPhrase.ReadCreatureSubtype(noun) is { } subtype
-            ? new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{" + price + "}"), new CostDef.TapSelf(),
-                    CostDef.SacrificeSelf.ThisLand), Seq.Of(GraveyardTargetPhrase.Of(subtype)),
-                new EffectDef.ReturnCardFromGraveyard(0), TimingDef.AnyTime)
-            : null;
-
-    private static string? ParametersOf(ActivatedAbilityDef frame)
+    private static string? LegacyParameters(ActivatedAbilityDef frame)
     {
         if (frame.Costs is not [CostDef.Mana mana, CostDef.TapSelf, CostDef.SacrificeSelf self]
             || self != CostDef.SacrificeSelf.ThisLand || frame.Effect is not EffectDef.ReturnCardFromGraveyard(0)
+            || frame.Timing != TimingDef.AnyTime
             || frame.Targets is not [var target] || GraveyardTargetPhrase.SubtypeOf(target) is not { } subtype
             || !mana.Cost.StartsWith('{') || !mana.Cost.EndsWith('}')) return null;
         var price = mana.Cost[1..^1];
@@ -64,29 +107,13 @@ public sealed class GraveyardReturnActivationFamily : WholeLineFamily, IAbilityS
     private static bool GenericPrice(string text) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 && DefinitionLiterals.Number(n) == text;
 
-    private static string Print(ActivatedAbilityDef frame) => ActivatedFrameFamily.Render(frame, Grammar.Engine.Start(),
-        static (effect, renderer) => effect is EffectDef.ReturnCardFromGraveyard(var slot)
-            && GraveyardTargetPhrase.Print(renderer.Target(slot)) is { } target
-                ? Return + target + ToHand : throw new InvalidOperationException("Expected a graveyard return effect."));
+    // The subtype lands keep their existing citations. The shared frame reads those paragraphs back too.
+    private protected override string Parameters(string partition, string line) =>
+        partition.EndsWith(";Ugin", StringComparison.Ordinal) ? partition : base.Parameters(partition, line);
 
-    private static bool Owns(ActivatedAbilityDef frame) => ParametersOf(frame) is { } parameters && FrameOf(parameters) == frame;
-
-    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame && Owns(frame) ? Print(frame) : null;
-
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
-    {
-        if (ability is not ActivatedAbilityDef frame || !Owns(frame)) return null;
-        var writer = new DefinitionSourceWriter(cardName);
-        writer.Namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting", "Majik.Core.Zones"]);
-        if (TargetSpecSource.TryWrite(frame.Targets[0], writer) is not { } target || frame.Effect.SourceIn(writer) is not { } effect)
-            return null;
-        var costs = frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, writer.Namespaces)).ToArray();
-        if (costs.Any(cost => cost is null)) return null;
-        return AbilitySourceCall.Needing(
-            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
-            + $"            Seq.Of({target}),\n"
-            + $"            {effect}, TimingDef.AnyTime))",
-            [.. writer.Namespaces]);
-    }
+    private protected override (string Partition, string Line)? Split(string parameters) =>
+        parameters.Split(';') is [var price, var subtype, "Ugin"] && GenericPrice(price)
+            && GraveyardTargetPhrase.ReadCreatureSubtype(subtype) is not null
+            ? (parameters, $"{{{price}}}, {{T}}, Sacrifice this land: Return target {subtype} creature card or Ugin planeswalker card from your graveyard to your hand.")
+            : base.Split(parameters);
 }

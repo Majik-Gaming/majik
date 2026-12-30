@@ -22,6 +22,36 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class AuraLifecycleInAGameTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Validates("Sluggishness", 1)]
+    [Validates("Sluggishness", 2)]
+    public async Task SluggishnessStopsOnlyTheEnchantedCreatureFromBlocking(bool fourSeats)
+    {
+        using var game = new TestGame(carol: fourSeats ? new() : null, dave: fourSeats ? new() : null,
+            format: Majik.Core.Rules.GameFormat.Legacy);
+        var enchanted = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var other = (Permanent)game.Place(game.Bob, "Hill Giant");
+        game.Place(game.Bob, "Forest");
+        var aura = (Permanent)game.Place(game.Alice, "Sluggishness", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{1}{R}");
+
+        (await game.CastAsync(game.Alice, aura, enchanted)).Should().BeTrue(
+            string.Join(", ", game.Script(game.Alice).ActionsReversed));
+        game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates
+            .Should().BeEquivalentTo(new[] { enchanted, other });
+        await game.ResolveAsync();
+
+        aura.AttachedTo.Should().BeSameAs(enchanted);
+        game.Services.Effects.HasRestriction(enchanted, CombatRestriction.CannotBlock).Should().BeTrue();
+        game.Services.Effects.HasRestriction(enchanted, CombatRestriction.CannotAttack).Should().BeFalse();
+        game.Services.Effects.HasRestriction(other, CombatRestriction.CannotBlock).Should().BeFalse();
+        game.Leave(aura, ZoneType.Exile);
+        game.Services.Effects.HasRestriction(enchanted, CombatRestriction.CannotBlock).Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData("Pacifism")]
     [InlineData("Rancor")]
     public void PlacedAuraFollowsItsBearerAndLeavesNoEffect(string name)
@@ -286,12 +316,15 @@ public sealed class AuraLifecycleInAGameTests
             table.Alice.Zones.Hand.GetCards().Should().Contain(aura);
     }
 
-    [Fact]
-    public async Task Rancor_LosingItsOnlyTargetNeverAttachesOrTriggers()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Rancor_NeverAttachesOrTriggersWhenTheAuraSpellDoesNotResolve(bool countered)
     {
+        var response = countered ? "Counterspell" : "Unsummon";
         var table = LiveTable.Create(
             new(Hand: ["Rancor"], Battlefield: ["Forest"]),
-            new(Hand: ["Unsummon"], Battlefield: ["Grizzly Bears", "Island"]));
+            new(Hand: [response], Battlefield: ["Grizzly Bears", "Island", "Island"]));
         var aura = (Permanent)table.In(table.Alice, ZoneType.Hand, "Rancor");
         var bears = table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
         table.PreferTargets.Add(bears.InstanceId);
@@ -302,12 +335,12 @@ public sealed class AuraLifecycleInAGameTests
         {
             if (responded || table.Facade.LiveStack.Top is not Spell spell || spell.Card != aura) return null;
             responded = true;
-            return LiveTable.Cast(table.In(table.Bob, ZoneType.Hand, "Unsummon"));
+            return LiveTable.Cast(table.In(table.Bob, ZoneType.Hand, response));
         });
 
         table.Problems.Should().BeEmpty();
         responded.Should().BeTrue();
-        bears.Zone.Should().Be(ZoneType.Hand);
+        bears.Zone.Should().Be(countered ? ZoneType.Battlefield : ZoneType.Hand);
         aura.Zone.Should().Be(ZoneType.Graveyard);
         aura.AttachedTo.Should().BeNull();
         triggered.Should().BeFalse();
