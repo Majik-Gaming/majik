@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 /// materialised from the embedded JSON definition (<c>scavenger-grounds.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — the same JSON-backed posture as
-/// <see cref="RamunapRuinsFactory"/> / <see cref="SentinelTotemFactory"/>.
+/// Ramunap Ruins / <see cref="SentinelTotemFactory"/>.
 ///
 /// ## Implemented (v1)
 /// - <b>Land — Desert</b> + <b>{T}: Add {C}</b> (from JSON; CR 605.1 — a mana

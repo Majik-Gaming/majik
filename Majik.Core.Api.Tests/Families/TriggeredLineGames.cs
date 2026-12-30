@@ -309,7 +309,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         var m = Line().Match(line);
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
-        var effect = m.Groups["effect"].Value;
+        // The splitter keeps the space before reminder text it takes out before the full stop (#6046).
+        var effect = m.Groups["effect"].Value.TrimEnd();
         // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
         if (Paid().Match(effect) is { Success: true } paid)
         {

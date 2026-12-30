@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tarnished Citadel	hash	e38d630974e355d9	
+Tarnished Citadel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Tarnished Citadel	1	family:tap-for-mana(C)	{T}: Add {C}.
+Tarnished Citadel	2	family:tap-for-mana-and-damage(any color;3)	{T}: Add one mana of any color. This land deals 3 damage to you.

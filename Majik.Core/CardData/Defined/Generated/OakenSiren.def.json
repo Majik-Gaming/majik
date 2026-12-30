@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OakenSiren", "name": "Oaken Siren",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Siren", "Pirate"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TapManaDef", "outputs": ["{U}"],
+        "spendOnly": {
+          "spells": {"$type": "Type", "value": "Artifact"},
+          "abilitiesOf": {"$type": "Type", "value": "Artifact"},
+          "anySource": true, "words": "cast an artifact spell or activate an ability of an artifact source"
+        }
+      }
+    ]
+  }]}
+}

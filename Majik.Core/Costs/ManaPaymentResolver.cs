@@ -222,6 +222,8 @@ public sealed partial class ManaPaymentResolver
         : ability.ExtraCost switch
         {
             { Mana: not null, Life: 0, Other: null } => 1,
+            // Energy before life or damage: a player is out of the game without life, never without energy.
+            { Mana: null, Life: 0, DamageToController: 0, Energy: > 0 and var energy } => 50 + energy,
             { Mana: null, Life: > 0 and var life, Other: null } => 100 + life,
             { Mana: null, Life: > 0 and var damage } => 200 + damage,
             not null => 300,

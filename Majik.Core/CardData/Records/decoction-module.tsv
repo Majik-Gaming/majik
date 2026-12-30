@@ -1,0 +1,5 @@
+card	line	proved by	text
+Decoction Module	hash	6959ed1f95cd92d2	
+Decoction Module	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Decoction Module	1	family:triggered(watched-event;Whenever a creature you control enters^ you get {E} .)	Whenever a creature you control enters, you get {E} .
+Decoction Module	2	family:simple-activation(return-target;{4}%2C {T}: Return target creature you control to its owner's hand.)	{4}, {T}: Return target creature you control to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Somberwald Sage	hash	6ec6e90240b2abe7	
+Somberwald Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Druid 0/1
+Somberwald Sage	1	family:pay-and-tap-for-mana(;3 of any one color;tap;;cast creature spells)	{T}: Add three mana of any one color. Spend this mana only to cast creature spells.

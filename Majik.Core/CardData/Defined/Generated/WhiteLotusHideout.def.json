@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WhiteLotusHideout", "name": "White Lotus Hideout",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Lesson"},
+            "right": {"$type": "Subtype", "value": "Shrine"},
+            "usesAnd": false
+          },
+          "words": "cast a Lesson or Shrine spell"
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}}
+    ]
+  }]}
+}

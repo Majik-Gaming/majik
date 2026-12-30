@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "HumbleNaturalist", "name": "Humble Naturalist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "spendOnly": {"spells": {"$type": "Type", "value": "Creature"}, "words": "cast a creature spell"}
+    }]
+  }]}
+}

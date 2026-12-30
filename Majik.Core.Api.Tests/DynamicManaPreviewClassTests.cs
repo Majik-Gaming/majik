@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
@@ -25,6 +26,7 @@ namespace Majik.Core.Api.Tests;
 /// the ability's additional-cost payer).</para>
 /// </summary>
 [Trait("Category", "Guard")]
+[OwnCardRows("what a counted or chosen mana source shows before it is first tapped")]
 public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
 {
     private static readonly EmbeddedCardRepository Repo = new();

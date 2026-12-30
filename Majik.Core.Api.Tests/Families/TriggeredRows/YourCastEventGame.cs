@@ -136,6 +136,7 @@ internal static class CastSpells
         ["a Knight"] = Of("{1}{W}", CardType.Creature, CardSubtype.Knight),
         ["a Kobold"] = Of("{R}", CardType.Creature, CardSubtype.Kobold),
         ["a Merfolk"] = Of("{1}{U}", CardType.Creature, CardSubtype.Merfolk),
+        ["an Artificer or artifact"] = Of("{1}{U}", CardType.Creature, CardSubtype.Artificer),
         ["a Myr"] = Of("{2}", CardType.Creature, CardSubtype.Myr),
         ["a Pirate"] = Of("{1}{U}", CardType.Creature, CardSubtype.Pirate),
         ["a Turtle"] = Of("{1}{U}", CardType.Creature, CardSubtype.Turtle),

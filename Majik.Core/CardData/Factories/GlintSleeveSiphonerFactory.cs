@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -41,15 +42,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (same posture as <see cref="FlamebladeAdeptFactory"/> /
 ///   <see cref="InsolentNeonateFactory"/>).
 /// - <b>Enters-or-attacks energy trigger</b> (CR 603.6a ETB + CR 508.1f
-///   attack + CR 107.14 energy) — printed as a single ability with two
-///   trigger events. Modelled as TWO <see cref="TriggeredAbility"/>
-///   instances sharing one resolution body (one over
-///   <see cref="Triggers.OnEnterBattlefieldSelf"/>, one over
-///   <see cref="Triggers.OnAttackSelf"/>), because each printed event is a
-///   distinct trigger condition that puts its own copy on the stack
-///   (CR 603.2e — a single ability with multiple trigger events fires once
-///   per matching event). Each resolution calls
-///   <see cref="Player.GainEnergy"/>(1) on the controller (one {E}).
+///   attack + CR 107.14 energy) — one <see cref="TriggeredAbility"/> over
+///   both events (<c>TriggerDef.EntersOrAttacksSelf</c>), as printed (CR 603.2).
 /// - <b>Pay-{E}{E} upkeep draw trigger</b> (CR 500.4 upkeep / CR 117.5
 ///   optional "may pay" / CR 120.2 draw / CR 119.3 life loss) — a
 ///   <see cref="TriggeredAbility"/> over <see cref="Triggers.OnStepBegin"/>
@@ -137,10 +131,7 @@ public static class GlintSleeveSiphonerFactory
         // ----------------------------------------------------------------
         // "Whenever this creature enters or attacks, you get {E}."
         //   (CR 603.6a ETB + CR 508.1f attack + CR 107.14 energy.)
-        // Printed as a single ability with two trigger events. Each event
-        // is its own trigger condition that puts a copy on the stack
-        // (CR 603.2e), so we wire TWO TriggeredAbility instances sharing a
-        // common one-energy resolution body. No target — the ability names
+        // One ability with two trigger events (CR 603.2). No target: it names
         // the controller ("you get {E}").
         // ----------------------------------------------------------------
         IEffect EnergyEffect() => Effect.WithContext(
@@ -151,24 +142,15 @@ public static class GlintSleeveSiphonerFactory
                 controller.GainEnergy(EnergyGainPerTrigger);
             });
 
-        var entersTrigger = new TriggeredAbility(
+        var entersOrAttacks = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
+            condition: new TriggerDef.EntersOrAttacksSelf().Bind(card, owner),
             effects: new[] { EnergyEffect() },
             activeZones: new[] { ZoneType.Battlefield });
 
-        var attacksTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnAttackSelf(card),
-            effects: new[] { EnergyEffect() },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        card.AddAbility(entersTrigger);
-        card.AddAbility(attacksTrigger);
-        triggers?.RegisterTriggeredAbility(entersTrigger);
-        triggers?.RegisterTriggeredAbility(attacksTrigger);
+        card.AddAbility(entersOrAttacks);
+        triggers?.RegisterTriggeredAbility(entersOrAttacks);
 
         // ----------------------------------------------------------------
         // "At the beginning of your upkeep, you may pay {E}{E}. If you do,

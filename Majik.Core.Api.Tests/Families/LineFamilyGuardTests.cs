@@ -134,6 +134,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("{2}, {T}: Add {U}{B}.", "{2};UB;tap;")]
     [InlineData("{2}, {T}: Add one mana of any color.", "{2};any color;tap;")]
     [InlineData("{R}: Add {B}.", "{R};B;;")]
+    [InlineData("{1}, {T}: Add {U}{B}. Spend this mana only to cast creature spells.", "{1};UB;tap;;cast creature spells")]
     public void ThePaidManaReader_TakesAWholeLine(string line, string parameters) =>
         PaidManaLinesInAGameTests.Family.ParametersOf(null, line).Should().Be(parameters);
 
@@ -146,25 +147,25 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("{1}, {T}: Add one mana of any type.")]
     [InlineData("{1}, {T}: Add two mana in any combination of colors.")]
     [InlineData("{1}, {T}, Sacrifice this artifact: Add one mana of any color.")]
-    [InlineData("{1}, {T}: Add one mana of any color. Spend this mana only to cast creature spells.")]
     [InlineData("{1}, {T}, Sacrifice this artifact: Add {U}{B}.")]
-    [InlineData("{1}, {T}: Add {U}{B}. Spend this mana only to cast creature spells.")]
     public void ThePaidManaReader_LeavesAnythingElse(string line) =>
         PaidManaLinesInAGameTests.Family.ParametersOf(null, line).Should().BeNull();
 
     [Theory]
     [InlineData("{T}: Add {R} or {W}. This land deals 1 damage to you.", "R or W;1")]
     [InlineData("{T}: Add {G} or {U}. This artifact deals 1 damage to you.", "G or U;1")]
+    [InlineData("{T}: Add {R} or {W}. This land deals 2 damage to you.", "R or W;2")]
+    [InlineData("{T}: Add {R} or {W}. This creature deals 1 damage to you.", "R or W;1")]
+    [InlineData("{T}: Add {R}, {W}, or {U}. This land deals 1 damage to you.", "R or W or U;1")]
     public void ThePainManaReader_TakesAWholeLine(string line, string parameters) =>
         PainManaLinesInAGameTests.Family.ParametersOf(null, line).Should().Be(parameters).And.NotContain(",");
 
     [Theory]
     [InlineData("{T}: Add {R} or {W}.")]
-    [InlineData("{T}: Add {R} or {W}. This land deals 2 damage to you.")]
+    [InlineData("{T}: Add {R} or {W}. This land deals 4 damage to you.")]
     [InlineData("{T}: Add {R} or {R}. This land deals 1 damage to you.")]
     [InlineData("{T}, Pay 1 life: Add {R} or {W}.")]
-    [InlineData("{T}: Add {R} or {W}. This creature deals 1 damage to you.")]
-    [InlineData("{T}: Add {R}, {W}, or {U}. This land deals 1 damage to you.")]
+    [InlineData("{T}: Add {R} or {W}. This land deals 1 damage to any target.")]
     public void ThePainManaReader_LeavesAnythingElse(string line) =>
         PainManaLinesInAGameTests.Family.ParametersOf(null, line).Should().BeNull();
 

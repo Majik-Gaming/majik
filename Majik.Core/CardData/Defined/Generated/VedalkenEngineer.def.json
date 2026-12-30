@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VedalkenEngineer", "name": "Vedalken Engineer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Artificer"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"],
+      "spendOnly": {
+        "spells": {"$type": "Type", "value": "Artifact"},
+        "abilitiesOf": {"$type": "Type", "value": "Artifact"},
+        "words": "cast artifact spells or activate abilities of artifacts"
+      }
+    }]
+  }]}
+}
