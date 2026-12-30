@@ -128,7 +128,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Shelter")]
+    [InlineData("Shimmering Mirage")]
     public void AReadableDrawDoesNotProveAnUnsupportedSibling(string name)
     {
         var repo = EmbeddedCardRepository.Shared;

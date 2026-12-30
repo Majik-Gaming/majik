@@ -476,7 +476,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // CR 603.5: "you may have S get ..." is the same change, chosen as the ability resolves.
         var mayHave = effect.StartsWith("you may have ", StringComparison.Ordinal);
         if (mayHave) effect = effect["you may have ".Length..];
-        if (Changes().Match(effect) is not { Success: true } change)
+        // A chosen protection is no keyword to watch by name (CR 608.2d): its own game reads it.
+        var picksProtection = effect.Contains(" gains protection from ", StringComparison.Ordinal)
+            && effect.Contains(" of your choice", StringComparison.Ordinal);
+        if (picksProtection || Changes().Match(effect) is not { Success: true } change)
             return TriggeredEffectGame.Reading(trigger, effect)
                 ?? throw new NotSupportedException($"The games cannot play '{effect}'.");
         var keywords = change.Groups["kw"].Success ? Regex.Split(change.Groups["kw"].Value, ", and |, | and ") : [];

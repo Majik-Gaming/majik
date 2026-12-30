@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "ClanGuildmage", "name": "Clan Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}, "TapSelf"],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBlock"]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{G}"}, "TapSelf"],
+        "effect": {"$type": "AnimatePermanent",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 4, "toughness": 4, "subtypes": ["Elemental"], "colors": [], "keywords": ["Haste"]
+        },
+        "targets": [{
+          "description": "target land you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "AlseidOfLifesBounty", "name": "Alseid of Life's Bounty",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Nymph"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "GainChosenProtection", "who": {"$type": "Target", "slot": 0}, "choice": "Color"},
+        "targets": [{
+          "description": "target creature or enchantment you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

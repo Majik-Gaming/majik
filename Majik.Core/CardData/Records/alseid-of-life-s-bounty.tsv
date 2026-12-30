@@ -1,0 +1,5 @@
+card	line	proved by	text
+Alseid of Life's Bounty	hash	d0859ed578ed03a4	
+Alseid of Life's Bounty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment Creature — Nymph 1/1
+Alseid of Life's Bounty	1	family:combat-keyword(lifelink)	Lifelink
+Alseid of Life's Bounty	2	family:simple-activation(chosen-protection;{1}%2C Sacrifice this creature: Target creature or enchantment you control gains protection from the color of your choice until end of turn.)	{1}, Sacrifice this creature: Target creature or enchantment you control gains protection from the color of your choice until end of turn.

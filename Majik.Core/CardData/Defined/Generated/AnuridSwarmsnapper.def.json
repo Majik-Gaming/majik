@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AnuridSwarmsnapper", "name": "Anurid Swarmsnapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Frog", "Beast"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "BlockCapacityThisTurn",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "additional": 1
+        }
+      }
+    ]
+  }]}
+}

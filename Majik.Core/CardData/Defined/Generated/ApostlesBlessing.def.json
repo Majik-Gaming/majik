@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ApostlesBlessing", "name": "Apostle's Blessing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W/P}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "GainChosenProtection",
+        "who": {"$type": "Target", "slot": 0},
+        "choice": "ArtifactsOrColor"
+      },
+      "targets": [{
+        "description": "target artifact or creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

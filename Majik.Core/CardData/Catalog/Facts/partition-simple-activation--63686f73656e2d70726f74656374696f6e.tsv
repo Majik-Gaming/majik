@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	chosen-protection	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	chosen-protection	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	chosen-protection	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	chosen-protection	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	chosen-protection	Replacement	excluded	-	CR 613.1f, 614.1: a granted ability is a continuous effect.
+simple-activation	chosen-protection	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-
