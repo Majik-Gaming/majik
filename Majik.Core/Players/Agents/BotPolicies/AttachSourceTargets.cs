@@ -10,7 +10,7 @@ internal sealed record AttachmentTargetRequest : TargetRequest
     internal Permanent Source { get; }
 }
 
-internal sealed class AttachSourceTargets() : TargetChoice(61, client: 63, strategy: 121)
+internal sealed class AttachSourceTargets() : TargetChoice(61, client: 62, strategy: 121)
 {
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
