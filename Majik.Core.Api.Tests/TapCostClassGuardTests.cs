@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -5,6 +6,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -119,7 +121,7 @@ public sealed class TapCostClassGuardTests
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
     private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield,
-        bool CreatureDied = false);
+        bool CreatureDied = false, int TapLine = 1);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -143,102 +145,121 @@ public sealed class TapCostClassGuardTests
         }
     }
 
-    private static readonly TapCard[] Activated =
-    [
-        .. TapAndUntapBoards(),
-        new("Adaptive Gemguard", ["Memnite"], []),
-        new("Altar Golem", ["Memnite", "Memnite", "Memnite", "Memnite"], ["Memnite", "Memnite", "Memnite"]),
-        new("Ancestor's Prophet", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
-        new("Captain Janeway, Endgame", ["Wastes", "Wastes"], ["Wastes"]),
-        new("Cloudgoat Ranger", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling"]),
-        new("Collation Trimatrix", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Crackling Perimeter", ["Boros Guildgate"], ["Forest"]),
-        new("Crookclaw Elder", ["Woodland Changeling"], []),
-        new("Deathless Ancient", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"],
-            ["Woodland Changeling", "Woodland Changeling"], ZoneType.Graveyard),
-        new("Cryptbreaker", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
-        new("Drowner of Secrets", [], null),
-        new("Hair-Strung Koto", ["Memnite"], []),
-        new("Heap Gate", ["Boros Guildgate", "Wastes"], ["Forest", "Wastes"]),
-        new("Honor-Worn Shaku", ["Isamaru, Hound of Konda"], []),
-        new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
-        new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
-        new("Larder Zombie", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Saradoc, Master of Buckland", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
-        new("Myr Turbine", [.. Enumerable.Repeat("Alpha Myr", 5)], [.. Enumerable.Repeat("Alpha Myr", 4)]),
-        new("Network Terminal", ["Memnite", "Wastes"], ["Wastes"]),
-        new("Prosperous Partnership", ["Memnite", "Memnite", "Memnite"], ["Memnite", "Memnite"]),
-        new("Shadow Stinger", ["Woodland Changeling"], []),
-        new("Shao Jun", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
-        new("Siege Zombie", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Skirsdag High Priest", ["Memnite", "Memnite"], ["Memnite"], CreatureDied: true),
-        new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
-        new("Tradewind Rider", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Sunshot Militia", ["Memnite"], []),
-        new("Azami, Lady of Scrolls", [], null),
-        new("Galecaster Colossus", [], null),
-        new("Dune Diviner", ["Sunscorched Desert", "Wastes"], ["Wastes"]),
-        new("Volrath's Gardens", ["Memnite", "Wastes", "Wastes"], ["Wastes", "Wastes"]),
-        new("Black Oak of Odunos", ["Memnite", "Swamp"], ["Swamp"]),
-        new("Bramblesnap", [], null),
-        new("Dwarven Bloodboiler", [], null),
-        new("Gateway Shade", ["Boros Guildgate"], ["Forest"]),
-        new("Ghirapur Aether Grid", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Goldfury Strider", ["Memnite"], []),
-        new("Karplusan Giant", ["Snow-Covered Forest"], ["Forest"]),
-        new("Llanowar Behemoth", [], null),
-        new("Lodestone Myr", [], null),
-        new("Mothdust Changeling", [], null),
-        new("Persistent Petitioners", ["Persistent Petitioners", "Persistent Petitioners", "Persistent Petitioners"],
-            ["Persistent Petitioners", "Persistent Petitioners"]),
-        new("Revelsong Horn", ["Memnite", "Plains"], ["Plains"]),
-        new("Root-Kin Ally", ["Memnite"], []),
-        new("Scotty, Chief Engineer", ["Memnite"], []),
-        new("Spurred Wolverine", ["Spurred Wolverine"], []),
-        new("Telethopter", [], null),
-        new("Topan Ascetic", [], null),
-        new("Tyvar, the Pummeler", ["Memnite"], []),
-        new("Warden of the Inner Sky", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Whirler Rogue", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Selesnya Evangel", ["Memnite", "Wastes"], ["Wastes"]),
-        new("Grove of the Guardian", ["Memnite", "Memnite", "Forest", "Plains", "Wastes", "Wastes", "Wastes"],
-            ["Memnite", "Forest", "Plains", "Wastes", "Wastes", "Wastes"]),
-        new("Voice of the Woods", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"],
-            ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
-    ];
+    private static readonly TapCard[] Activated = [.. TapAndUntapBoards(), .. FixtureBoards("tap.activated")];
 
     // Mana abilities are listed once per permanent, so these are read off the
     // ability itself.
-    private static readonly TapCard[] Mana =
-    [
-        new("Springleaf Drum", ["Memnite"], []),
-        new("Holdout Settlement", ["Memnite"], []),
-        new("Survivors' Encampment", ["Memnite"], []),
-        new("Heritage Druid", ["Llanowar Elves", "Llanowar Elves"], ["Llanowar Elves"]),
-        new("Urza, Lord High Artificer", ["Memnite"], []),
-    ];
+    private static readonly TapCard[] Mana = FixtureBoards("tap.mana");
 
-    // Tap costs paid to cast a spell; proven in their own real-game tests.
-    private static readonly HashSet<string> SpellCosts =
-    [
-        "Battle Screech", "Fear of Exposure", "Gaze of Justice", "Group Project", "Guardian of the Great Door",
-        "Shared Discovery", "Warlord's Elite",
-    ];
+    private static TapCard[] FixtureBoards(string group)
+    {
+        var boards = new List<(TapCard Card, int Order)>();
+        var keys = new HashSet<(string Name, int TapLine)>();
+        foreach (var row in GuardExpectations.Rows(group))
+        {
+            var (name, tapLine) = FixtureKey(row.Key);
+            if (row.Value.ValueKind != JsonValueKind.Array || row.Reason is not null
+                || row.Value.EnumerateArray().ToArray() is not [var payable, var shortBoard, var zone, var died, var order]
+                || zone.ValueKind != JsonValueKind.String
+                || zone.GetString() is not (nameof(ZoneType.Battlefield) or nameof(ZoneType.Graveyard))
+                || group == "tap.mana" && (tapLine != 1 || zone.GetString() != nameof(ZoneType.Battlefield))
+                || died.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
+                || order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out var position) || position <= 0
+                || !keys.Add((name, tapLine)))
+                throw new InvalidOperationException($"Invalid tap board {row.Key}. {TapFixtureFormat}");
+
+            boards.Add((new(name, Payers(payable), shortBoard.ValueKind == JsonValueKind.Null ? null : Payers(shortBoard),
+                Enum.Parse<ZoneType>(zone.GetString()!), died.GetBoolean(), tapLine), position));
+        }
+
+        return boards.OrderBy(board => board.Order).ThenBy(board => board.Card.Name, StringComparer.Ordinal)
+            .ThenBy(board => board.Card.TapLine).Select(board => board.Card).ToArray();
+    }
+
+    private static (string Name, int TapLine) FixtureKey(string key)
+    {
+        if (!key.StartsWith('[')) return (key, 1);
+
+        using var json = JsonDocument.Parse(key);
+        if (json.RootElement.EnumerateArray().ToArray() is [var name, var line]
+            && name.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(name.GetString())
+            && line.ValueKind == JsonValueKind.Number && line.TryGetInt32(out var number) && number > 1)
+            return (name.GetString()!, number);
+        throw new InvalidOperationException($"Invalid tap board key {key}. {TapFixtureFormat}");
+    }
+
+    private static string[] Payers(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Array)
+        {
+            var payers = value.EnumerateArray().ToArray();
+            if (payers.All(payer => payer.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(payer.GetString())))
+                return payers.Select(payer => payer.GetString()!).ToArray();
+        }
+        throw new InvalidOperationException($"Expected an array of payer names. {TapFixtureFormat}");
+    }
+
+    private static string TapFixtureFormat =>
+        GuardExpectations.Format("tap.activated or tap.mana",
+            """tap.activated | Adaptive Gemguard | [["Memnite"],[],"Battlefield",false,10]""")
+        + """ For a later activated tap line, use e.g. ["Card Name",2] as the key.""";
 
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]
     public void EveryImplementedCardWithATapCostIsListed()
     {
-        var found = CardFilter.Current.Of(Repo.SearchWithRules(), card => card.Name)
-            .Where(c => (c.OracleText ?? "").Split('\n').Any(IsTapCostLine))
-            .Select(c => c.Name)
+        var printed = CardFilter.Current.Of(Repo.SearchWithRules(), card => card.Name)
+            .Select(card => (card.Name, Lines: (card.OracleText ?? "").Split('\n').Where(IsTapCostLine).ToArray()))
+            .Where(card => card.Lines.Length != 0)
             .ToList();
+        var activated = Activated.Select(card => (card.Name, card.TapLine)).ToHashSet();
+        var mana = Mana.Select(card => card.Name).ToHashSet(StringComparer.Ordinal);
+        var alreadyPlayed = GuardExpectations.Reasons("tap.other-game", key =>
+        {
+            var (name, line) = GuardExpectations.Pair(key);
+            return $"{name} | {line}";
+        });
+        var missing = new List<string>();
 
-        found.Except(Activated.Concat(Mana).Select(c => c.Name)).Except(SpellCosts).Where(name =>
-            NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability =>
-                ability is TapManaDef { MaterialCost: CostDef.TapPermanents })) != true).Should().BeEmpty(
-            "a new card that taps untapped permanents as a cost is added to this guard");
+        foreach (var (name, lines) in printed)
+        {
+            var definition = NamedCardFactory.DeclaredDefinitionOf(name);
+            // Spell prices (CR 118.8, 601.2h, 702.34a) cannot stand in for an activated price (CR 602.2b).
+            var castLines = lines.Count(IsAdditionalCastCost);
+            var flashbackLines = lines.Count(IsFlashback);
+            if ((castLines > 0 || flashbackLines > 0) && !HasSpellTapCost(name, definition, castLines, flashbackLines))
+                missing.Add($"{name}: the printed spell cost needs a typed required or flashback tap cost");
+
+            var tapLine = 0;
+            foreach (var line in lines.Where(line => !IsAdditionalCastCost(line) && !IsFlashback(line)))
+            {
+                if (line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].StartsWith(" Add ", StringComparison.Ordinal))
+                {
+                    if (!mana.Contains(name) && definition?.Faces.Any(face => face.Abilities.Any(ability =>
+                        ability is TapManaDef { MaterialCost: CostDef.TapPermanents })) != true)
+                        missing.Add($"{name}: {line}");
+                    continue;
+                }
+                if (!activated.Contains((name, ++tapLine)) && !alreadyPlayed.ContainsKey($"{name} | {line}"))
+                    missing.Add($"{name}: {line}");
+            }
+        }
+
+        missing.Should().BeEmpty(TapFixtureFormat);
+    }
+
+    private static bool IsAdditionalCastCost(string line) => line.StartsWith("As an additional cost", StringComparison.Ordinal);
+    private static bool IsFlashback(string line) => line.StartsWith("Flashback", StringComparison.Ordinal);
+
+    internal static bool HasSpellTapCost(string name, CardDefinition? definition, int castLines, int flashbackLines)
+    {
+        if (definition is null)
+            return castLines == 0 && flashbackLines == 1 && name == BattleScreechFactory.CardName
+                && NamedSpellDefinitions.TryGetAdapted(name, out _);
+
+        return definition.Faces.Sum(face => CastWayDef.RequiredOf(face)?.Costs.OfType<CostDef.TapPermanents>().Count() ?? 0) >= castLines
+            && definition.Faces.Sum(face => face.Abilities.OfType<FlashbackDef>()
+                .Sum(flashback => flashback.Costs.OfType<CostDef.TapPermanents>().Count())) >= flashbackLines;
     }
 
     private static bool IsTapCostLine(string line)
@@ -263,6 +284,7 @@ public sealed class TapCostClassGuardTests
                 var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
                 var ids = source.Abilities.OfType<ActivatedAbility>()
                     .Where(a => a.Costs.OfType<ITapChoiceCost>().Any())
+                    .Skip(card.TapLine - 1).Take(1)
                     .Select(a => a.Id)
                     .ToHashSet();
                 if (card.CreatureDied)
@@ -285,7 +307,7 @@ public sealed class TapCostClassGuardTests
             }
         }
 
-        failures.Should().BeEmpty();
+        failures.Should().BeEmpty(TapFixtureFormat);
     }
 
     // CR 302.6, 602.2b: a tap symbol needs a ready source, but the two other creatures may have just entered.
@@ -347,7 +369,7 @@ public sealed class TapCostClassGuardTests
             }
         }
 
-        failures.Should().BeEmpty();
+        failures.Should().BeEmpty(TapFixtureFormat);
     }
 
     private static IEnumerable<(string[] Board, bool Expected)> Boards(TapCard card)
