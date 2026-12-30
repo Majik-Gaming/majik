@@ -60,7 +60,7 @@ public class BotDeckImplementationAuditTests
             // The "Whenever this creature becomes the target of a spell an
             // opponent controls, counter that spell unless its controller
             // discards a card" line is the templated wording of the WARD
-            // keyword (CR 702.21), implemented by RealitySmasherFactory as a
+            // keyword (CR 702.21), implemented by the shared definition as a
             // KeywordAbility("Ward") + a bound WardEffect — not a separate
             // unimplemented triggered ability. Heuristic false positive.
             "Reality Smasher",

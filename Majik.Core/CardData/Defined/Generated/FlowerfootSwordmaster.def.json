@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FlowerfootSwordmaster", "name": "Flowerfoot Swordmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Mouse", "Soldier"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "self": "this creature", "who": "You",
+          "firstEachTurn": true
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Mouse"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "onceEachTurn": true, "word": "Valiant"
+      }
+    ]
+  }]}
+}

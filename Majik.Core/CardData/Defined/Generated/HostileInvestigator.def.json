@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HostileInvestigator", "name": "Hostile Investigator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Rogue", "Detective"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDiscards", "who": "APlayer", "acrossPlayers": true},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+        "onceEachTurn": true
+      }
+    ]
+  }]}
+}

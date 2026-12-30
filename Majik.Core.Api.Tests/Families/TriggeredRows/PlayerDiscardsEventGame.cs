@@ -15,11 +15,12 @@ internal sealed class PlayerDiscardsEventGame : TriggerEventGame
     internal const string YouDiscard = "Whenever you discard one or more cards";
     internal const string OpponentDiscards = "Whenever an opponent discards one or more cards";
     internal const string AnyoneDiscards = "Whenever a player discards one or more cards";
+    internal const string AcrossPlayers = "Whenever one or more players discard one or more cards";
     internal const int BatchSize = 2;
 
     internal override string Id => "player-discards";
-    internal override IReadOnlyList<string> Heads => [YouDiscard, OpponentDiscards, AnyoneDiscards];
-    internal override bool NamesPlayer(string head) => head != YouDiscard;
+    internal override IReadOnlyList<string> Heads => [YouDiscard, OpponentDiscards, AnyoneDiscards, AcrossPlayers];
+    internal override bool NamesPlayer(string head) => head is OpponentDiscards or AnyoneDiscards;
 
     internal static void Discard(TestGame game, Player player, int count)
     {
@@ -33,11 +34,22 @@ internal sealed class PlayerDiscardsEventGame : TriggerEventGame
         var opponent = game.Players.Last(player => player != you);
         var discarder = head == YouDiscard ? you : opponent;
         var mark = game.Services.Triggers.PendingCount;
-        if (head != AnyoneDiscards) Discard(game, discarder == you ? opponent : you, 1);
-        Discard(game, discarder, BatchSize);
+        if (head == AcrossPlayers)
+        {
+            var own = game.Place(you, "Forest", ZoneType.Hand);
+            var other = game.Place(opponent, "Forest", ZoneType.Hand);
+            using var scope = game.Game.EnterScope();
+            Assert.Equal(BatchSize, DiscardChoice.Together([own, other]));
+        }
+        else
+        {
+            if (head != AnyoneDiscards) Discard(game, discarder == you ? opponent : you, 1);
+            Discard(game, discarder, BatchSize);
+        }
         var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(mark),
             ability => ability.Source == source));
-        Assert.Same(discarder, firing.TriggeringPlayer);
+        if (head == AcrossPlayers) Assert.Null(firing.TriggeringPlayer);
+        else Assert.Same(discarder, firing.TriggeringPlayer);
         Assert.Equal(BatchSize, firing.TriggeringAmount);
         // The product checks what one firing does. A resolving instruction can cause a fresh discard, which is a
         // separate firing. Remove the printed ability after this one triggers so it can resolve independently (CR 113.7a).

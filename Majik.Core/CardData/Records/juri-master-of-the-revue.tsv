@@ -1,0 +1,5 @@
+card	line	proved by	text
+Juri, Master of the Revue	hash	1b9aa6d440c05cc3	
+Juri, Master of the Revue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Legendary Creature — Human Shaman 1/1
+Juri, Master of the Revue	1	family:triggered(watched-event;Whenever you sacrifice a permanent^ put a +1/+1 counter on ~.)	Whenever you sacrifice a permanent, put a +1/+1 counter on Juri.
+Juri, Master of the Revue	2	family:triggered(watched-event;When ~ dies^ it deals damage equal to its power to any target.)	When Juri dies, it deals damage equal to its power to any target.

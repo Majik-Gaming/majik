@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nettle Guard	hash	d8975eda97ca3c91	
+Nettle Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Mouse Soldier 3/1
+Nettle Guard	1	family:triggered(watched-event;Valiant — Whenever ~ becomes the target of a spell or ability you control for the first time each turn^ it gets +0/+2 until end of turn.)	Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, it gets +0/+2 until end of turn.
+Nettle Guard	2	family:destroy-target(paid-sacrifice;artifact or enchantment)	{1}, Sacrifice this creature: Destroy target artifact or enchantment.

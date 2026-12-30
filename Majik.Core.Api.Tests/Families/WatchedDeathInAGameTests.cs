@@ -216,7 +216,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
     private static bool IsDeparture(LineReading reading) =>
-        TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves { To: not DepartureEvent.ReturnsToHand };
+        TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves
+            { To: not DepartureEvent.ReturnsToHand, GraveyardOf: null };
 
     private static bool IsReturningAura(LineReading reading) => reading.Self == "this Aura"
         && TriggeredLineProof.Line(reading) ==
@@ -339,17 +340,29 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static ProductReading? ProductLine(LineReading reading)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
-            || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain } or TriggerDef.LeavesSelf)
-                && frame.Effect is not EffectDef.ChooseFromRevealedHand)
+            || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
+                or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { Self: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
+                or TriggerDef.ObjectLeaves { GraveyardOf: not null })
+                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamage { Amount: QuantityDef.SourcePower }))
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
         var line = TriggeredLineProof.Line(reading);
         var at = line.IndexOf(", ", StringComparison.Ordinal);
         var head = line[..at].Replace("~", "this creature", StringComparison.Ordinal);
-        if (head.StartsWith("Survival — ", StringComparison.Ordinal)) head = head["Survival — ".Length..];
+        if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
+            head = head[(word.Length + " — ".Length)..];
+        var words = line[(at + 2)..];
+        if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
+        {
+            const string condition = "if " + OwnerGraveyardDepartureEventGame.Condition;
+            head += ", " + condition;
+            words = words[(condition.Length + 2)..];
+        }
         var @event = TriggerEventGame.All.Single(game => game.Id == on.Id);
         if (!@event.Heads.Contains(head, StringComparer.Ordinal)) return null;
-        var words = line[(at + 2)..].TrimEnd('.');
+        if (frame.OnceEachTurn && words.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal))
+            words = words[..^GraveyardReturnTriggerInAGameTests.Once.Length];
+        words = words.TrimEnd('.');
         var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
         if (tapped) words = words["if ~ is tapped, ".Length..];
         return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id), head, words, tapped);
@@ -365,8 +378,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch()
         {
-            if (sourceLeaves && !tapped && source.IsPresentOnBattlefield) game.Leave(source, ZoneType.Exile);
-            return then.WatchFor(on, game, you, source, head, words);
+            var losesGraveyardCondition = sourceLeaves && on.SourceStartsIn == ZoneType.Graveyard;
+            if (losesGraveyardCondition || sourceLeaves && !tapped && source.IsPresentOnBattlefield)
+                game.Leave(source, ZoneType.Exile);
+            var check = then.WatchFor(on, game, you, source, head, words);
+            return losesGraveyardCondition ? _ => check(0) : check;
         }
 
         if (enter is null)
@@ -447,7 +463,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
         internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
         {
-            if (!IsDeparture(printed)) return PlayEvent(game, printed, frame);
+            if (ProductLine(printed) is not null || !IsDeparture(printed)) return PlayEvent(game, printed, frame);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
             var source = Source(game, game.Alice, words, frame);
             return TriggeredLineGames.PlayDeaths(game, game.Alice, words, source);
@@ -492,6 +508,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         var entering = (Permanent)game.Game.CreateCard(at.Owner, card);
                         await PlayProductLine(game, at.You, entering, product, enter: () => TriggeredLineProofTests.Entry(game, at, card));
                     }
+                    else if (product.Event.SourceStartsIn == ZoneType.Graveyard)
+                        await PlayProductLine(game, at.Owner, (Permanent)game.Place(at.Owner, card, ZoneType.Graveyard), product);
                     else
                         await PlayProductLine(game, at.You, at.Put(card), product);
                     continue;
@@ -642,6 +660,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("nonbasic ", "", StringComparison.Ordinal),
                 line.Replace("noncreature permanents are returned to hand", "nonland permanents are returned to hand", StringComparison.Ordinal),
                 line.Replace(GraveyardReturnTriggerInAGameTests.Once, "", StringComparison.Ordinal),
+                line.Replace(" for the first time each turn", "", StringComparison.Ordinal),
+                line.Replace("counter that spell unless its controller discards a card", "counter that spell", StringComparison.Ordinal),
+                line.Replace("deals damage equal to its power", "deals 1 damage", StringComparison.Ordinal),
+                line.Replace("if this card is in your graveyard, ", "", StringComparison.Ordinal),
                 Regex.Replace(line, @"each opponent loses (\d+) life", "~ deals $1 damage to each opponent"),
                 Regex.Replace(line, @"~ deals (\d+) damage to each opponent", "each opponent loses $1 life"),
                 Regex.Replace(line, @"each opponent loses (\d+) life", "you lose $1 life"),

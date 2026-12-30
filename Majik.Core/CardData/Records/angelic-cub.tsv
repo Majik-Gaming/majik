@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Cub	hash	361383c2c5d81438	
+Angelic Cub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Angel 1/1
+Angelic Cub	1	family:triggered(watched-event;Whenever ~ becomes the target of a spell or ability for the first time each turn^ put a +1/+1 counter on it.)	Whenever this creature becomes the target of a spell or ability for the first time each turn, put a +1/+1 counter on it.
+Angelic Cub	2	family:conditional-self-static(first;;flying;this creature has three or more +1/+1 counters on it;)	As long as this creature has three or more +1/+1 counters on it, it has flying.

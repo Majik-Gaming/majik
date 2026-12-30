@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "HeartfireHero", "name": "Heartfire Hero",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Mouse", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "self": "this creature", "who": "You",
+          "firstEachTurn": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "onceEachTurn": true, "word": "Valiant"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "players": "Opponents", "printedSource": "it"
+        }
+      }
+    ]
+  }]}
+}

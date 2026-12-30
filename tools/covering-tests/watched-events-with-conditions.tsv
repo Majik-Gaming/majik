@@ -1,0 +1,6 @@
+# Watched target choices, grouped discards and graveyard conditions.
+Majik.Core/Abilities/PermanentsBecomeTargetsCondition.cs	Majik.Core.Api.Tests	class	Families.WatchedEventsInAGameTests	3	First targeting, copy and source lifetime
+Majik.Core/Definitions/Frames/TriggerDef.PlayerDiscards.cs	Majik.Core.Api.Tests	class	Families.WatchedEventsInAGameTests	3	Grouped discards and once each turn
+Majik.Core/Definitions/Effects/CounterTriggeringCast.cs	Majik.Core.Api.Tests	class	ResolutionPaymentChoicesInAGameTests	3	The targeting spell's controller chooses whether to pay
+Majik.Core/Players/Agents/WardPricePolicy.cs	Majik.Bot.Tests	class	BotWardPriceTests	3	Reserve the casting cost and one discard
+Majik.Core.Api.Tests/Families/WatchedEventsInAGameTests.cs	Majik.Core.Api.Tests	class	Families.WatchedEventsInAGameTests	3	Rules in play at two and four seats

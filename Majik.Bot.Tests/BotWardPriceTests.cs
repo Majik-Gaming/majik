@@ -82,6 +82,47 @@ public sealed class BotWardPriceTests
         (await Casts(game, client, murder)).Should().BeTrue("three for Murder and two for the ward");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotHoldsRemovalUntilItCanDiscardAndPaysWithItsSpareLand(bool client)
+    {
+        using var game = Table(swamps: 3, seats: 4);
+        var smasher = game.Place(game.Players[^1], "Reality Smasher");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeFalse();
+
+        game.Services.LandDrops.RecordLandPlayed(game.Alice);
+        var spare = game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeTrue();
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        smasher.Zone.Should().Be(ZoneType.Graveyard);
+        spare.Zone.Should().Be(ZoneType.Graveyard);
+        creature.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotMakesTheZombieBeforeExilingItsGraveyardSource(bool client)
+    {
+        using var game = Table(swamps: 4, seats: 4);
+        var bridge = game.Place(game.Alice, "Bridge from Below", ZoneType.Graveyard);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Players[^1], "Grizzly Bears");
+        var wrath = game.Place(game.Alice, "Damnation", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, wrath)).Should().BeTrue();
+        Seat(game, client);
+        await game.ResolveAsync();
+
+        bridge.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.Zones.Battlefield.CardsView.Should().ContainSingle(card => card.Name == "Zombie Token");
+    }
+
     // CR 605.3a: the ward is paid with any source the bot would activate, also one that auto-pay leaves to the player.
     [Theory]
     [InlineData(false, "Lotus Petal")]

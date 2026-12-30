@@ -14,6 +14,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// The source's own lines are written out beside each wording and read by nothing of the engine.</summary>
 internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 {
+    private const string PowerAny = "it deals damage equal to its power to any target";
+    private const string PowerOpponents = "it deals damage equal to its power to each opponent";
     private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
 
     private enum Hit
@@ -22,6 +24,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         OpposingCreature,
         You,
         ThatPlayer,
+        AllOpponents,
     }
 
     // More than any event game triggers.
@@ -32,6 +35,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
         ["this creature deals 1 damage to any target"] = (1, Hit.LastOpponent),
         // After the source's own event, "it" is the source (CR 603.2, 608.2h).
         ["it deals 2 damage to any target"] = (2, Hit.LastOpponent),
+        [PowerAny] = (2, Hit.LastOpponent),
+        [PowerOpponents] = (2, Hit.AllOpponents),
         ["this creature deals damage to any target equal to the number of Mountains you control"] = (2, Hit.LastOpponent),
         ["this creature deals X damage to target creature, where X is the number of Mountains you control"] = (2, Hit.OpposingCreature),
         ["this creature deals 2 damage to any target"] = (2, Hit.OpposingCreature),
@@ -54,6 +59,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     };
 
     private readonly PerGame<Permanent[]> _victims = new();
+    private readonly PerGame<int> _power = new();
 
     internal override string Id => "damage";
 
@@ -61,6 +67,8 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     {
         if (words == EachOtherOpponent)
             return at.NoCombatDamageAmount(head) ?? at.NoNamedPlayer(head);
+        if (words is PowerAny or PowerOpponents && at is not (SelfDeathEventGame or SelfLeavesEventGame or SelfEntryOrDeathEventGame))
+            return "CR 603.10a, 608.2h: this wording is read with the departed source as its antecedent.";
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSource)
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
@@ -90,6 +98,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == EachOtherOpponent) return;
+        if (words is PowerAny or PowerOpponents) _power[game] = Math.Max(0, source.GetEffectivePower());
         var (_, on) = Read(words);
         if (words.Contains("Mountains you control", StringComparison.Ordinal))
         {
@@ -113,6 +122,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
     {
         if (words == EachOtherOpponent) return WatchHit(game, you, source);
         var (amount, on) = Read(words);
+        if (words is PowerAny or PowerOpponents) amount = _power[game];
         var foe = game.Players.Last(seat => seat != you);
         var victims = _victims[game];
         var lives = game.Players.Select(seat => (seat, seat.LifeTotal)).ToArray();
@@ -127,7 +137,7 @@ internal sealed partial class DamageInstructionGame : TriggerInstructionGame
             };
             // A combat head reads the board inside combat on one side of its damage, so only the ability's changes show.
             foreach (var (seat, life) in lives)
-                Assert.Equal(life - (seat == damaged ? times * amount : 0), seat.LifeTotal);
+                Assert.Equal(life - (seat == damaged || on == Hit.AllOpponents && seat != you ? times * amount : 0), seat.LifeTotal);
             Assert.Equal(marked[0] + (on == Hit.OpposingCreature ? times * amount : 0), victims[0].MarkedDamage);
             Assert.Equal(marked[1], victims[1].MarkedDamage);
         };

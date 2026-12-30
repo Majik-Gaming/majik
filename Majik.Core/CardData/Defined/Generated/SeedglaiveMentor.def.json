@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SeedglaiveMentor", "name": "Seedglaive Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Mouse", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject", "self": "this creature", "who": "You",
+          "firstEachTurn": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "onceEachTurn": true, "word": "Valiant"
+      }
+    ]
+  }]}
+}
