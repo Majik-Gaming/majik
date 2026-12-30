@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pillar Launch	hash	7d887e5632518dbe	
+Pillar Launch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Pillar Launch	1	family:ordered-steps-spell(target creature gets +2/+2 and gains reach until end of turn. Untap it)	Target creature gets +2/+2 and gains reach until end of turn. Untap it.

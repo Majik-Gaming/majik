@@ -17,6 +17,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     // Not in a mode that says no name (ModalSpellFamily): no proof plays a mode of this shape, and reading one costs the
     // pool scan more than a card may.
     public bool ReadsEarlierTargets => face != ModalSpellFamily.Fixture;
+    public bool ReadsEarlierPlayers => ReadsEarlierTargets;
 
     // A turn change says how long it lasts; asking the row for other words would cost the pool scan for nothing.
     private static bool NamesADuration(string words) => words.Contains("until ", StringComparison.OrdinalIgnoreCase)

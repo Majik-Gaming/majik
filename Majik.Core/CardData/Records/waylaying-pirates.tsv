@@ -1,0 +1,4 @@
+card	line	proved by	text
+Waylaying Pirates	hash	8d26f3800d796d9a	
+Waylaying Pirates	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Pirate 3/3
+Waylaying Pirates	1	family:triggered(watched-event;When ~ enters^ if you control an artifact^ tap target artifact or creature an opponent controls and put a stun counter on it.)	When this creature enters, if you control an artifact, tap target artifact or creature an opponent controls and put a stun counter on it.

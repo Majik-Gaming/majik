@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stall Out	hash	feed54d30508ac53	
+Stall Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Stall Out	1	family:ordered-steps-spell(tap target creature or Vehicle; then put three stun counters on it)	Tap target creature or Vehicle, then put three stun counters on it.
+Stall Out	2	family:cycling({2})	Cycling {2}

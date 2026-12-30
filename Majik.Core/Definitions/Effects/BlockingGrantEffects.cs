@@ -19,6 +19,14 @@ public abstract partial record EffectDef
     {
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
+        internal override Affected? PermanentForFollowingStep() => IsSupport ? null : Who;
+
+        internal override string? PermanentStepWords(string subject, bool continues) =>
+            continues && CardText.Families.PutCountersEffectFamily.PrintCounter(Counter, Count,
+                onSource: false, bounded: true) is { } counters ? "put " + counters + " on " + subject : null;
+
+        internal override void ProjectBoundStep(ref Players.Agents.BoundStepWorth worth) => worth.Put(this);
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override PutCounters? CountersPlaced() => this;

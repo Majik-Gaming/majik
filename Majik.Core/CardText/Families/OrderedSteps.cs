@@ -93,6 +93,7 @@ internal static partial class OrderedSteps
             return piece.Length > 0 && char.IsUpper(piece[0]) ? SliceInfo.Lower(piece) : "";
         }
 
+        var readsPermanents = reader.ReadsEarlierTargets && HasPermanentRider(text);
         var found = new List<List<(int From, int To)>>(2);
         var chosen = new List<(int From, int To)>();
         // A piece is probed once, in a session of its own, so a failed division declares no target.
@@ -111,12 +112,13 @@ internal static partial class OrderedSteps
             {
                 var words = WordsOf(start, end, it);
                 // Only words about an earlier target read differently after another one, so only they are probed again.
-                var asked = reader.ReadsEarlierTargets && (Pronoun(words.Text) is not null || StartsWithABareVerb(words.Text))
-                    ? subject : subject with { Player = null, Permanent = null };
+                var asked = (readsPermanents && Pronoun(words.Text) is not null
+                    || reader.ReadsEarlierPlayers && StartsWithABareVerb(words.Text))
+                    ? subject : subject with { Player = null, Permanent = null, Source = false, LegacySource = false };
                 var key = (start, end, asked, words.Referent);
                 if (!probes.TryGetValue(key, out var probe))
                     probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), asked, reader,
-                        AllowsConditional(start, end))?.Step;
+                        AllowsConditional(start, end), readsPermanents)?.Step;
                 if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
                     && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
@@ -124,7 +126,7 @@ internal static partial class OrderedSteps
                 {
                     if (chosen.Count > 1) found.Add([.. chosen]);
                 }
-                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe));
+                else Divide(end + 1, probe, Antecedent(probe, it), subject.After(probe, readsPermanents));
                 chosen.RemoveAt(chosen.Count - 1);
             }
         }
@@ -141,17 +143,15 @@ internal static partial class OrderedSteps
         {
             // A step that is one only with the first target slot is none after another target.
             var said = WordsOf(from, to, named);
-            var pronoun = earlier.Permanent is not null && reader.ReadsEarlierTargets ? Pronoun(said.Text) : null;
-            // The probe of a step after two targets was asked about other slots, so it is not found and the step is read again.
-            if ((pronoun is { } word && probes.GetValueOrDefault((from, to, earlier, said.Referent)) is { } probed ? (probed, word)
-                    : ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to))) is not { } read) return null;
-            // "It" is one object only while the spell has one target, a permanent (CR 608.2c).
-            if (read.Subject is EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature
+            if (ReadStep(said, grammar, earlier, reader, AllowsConditional(from, to), readsPermanents) is not { } read)
+                return null;
+            // A pronoun does not declare a target. The target on the whole line must still be singular (CR 608.2c).
+            if (IsPermanentRider(read.Subject) && earlier.Permanent is not null
                 && !IsOnePermanent(grammar.Targets, read.Subject)) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
-            earlier = earlier.After(read.Step);
+            earlier = earlier.After(read.Step, readsPermanents);
             named = Antecedent(read.Step, named);
         }
 
@@ -198,23 +198,22 @@ internal static partial class OrderedSteps
 
     /// <summary>Whom a later step without words of its own for it is about (CR 608.2c): "you", the player of a target slot
     /// for a bare verb, and the permanent of a target slot for "it" and "that creature".</summary>
-    private readonly record struct Subject(bool You, int? Player, int? Permanent)
+    private readonly record struct Subject(bool You, int? Player, int? Permanent, bool Source, bool LegacySource)
     {
-        public Subject After(EffectDef step)
+        public Subject After(EffectDef step, bool readsPermanents)
         {
             var player = step.TargetPlayerSlot;
-            var permanent = step.ChangedTargetSlot ?? (NamesNoObject(step) ? Permanent : null);
-            return new Subject(IsYours(step), player, permanent);
+            var carry = readsPermanents ? PreservesPermanent(step) : NamesNoObject(step);
+            var change = readsPermanents ? ChangedPermanent(step) : null;
+            var permanent = step.ChangedTargetSlot ?? (change as Affected.Target)?.Slot ?? (carry ? Permanent : null);
+            return new Subject(IsYours(step), player, permanent, change is Affected.ThisObject || carry && Source,
+                step is EffectDef.PutCounters { Who: Affected.ThisObject } || carry && LegacySource);
         }
     }
 
     /// <summary>Whether <paramref name="step"/> names no object, so that a later pronoun means what it meant before it.</summary>
     internal static bool NamesNoObject(EffectDef step) =>
         step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.LibraryLook;
-
-    private static bool IsOnePermanent(IReadOnlyList<TargetSpec> targets, EffectDef.StepSubject word) =>
-        targets is [{ Min: 1, Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } } only]
-        && (word == EffectDef.StepSubject.It || only.Description.StartsWith(TargetCreature, StringComparison.Ordinal));
 
     // A step printed after an earlier target's: it is read as a step about a target of its own, apart, so that none is
     // declared, and then given the earlier slot.
@@ -224,28 +223,31 @@ internal static partial class OrderedSteps
         return reader.Read(phrase with { Text = words, AsStep = true }, apart)?.AboutTargetPlayer(slot);
     }
 
-    // As About, for a pronoun: "it gains hexproof" is what "target creature gains hexproof" is, of the earlier target.
-    private static EffectDef? AboutPermanent(Phrase phrase, string rest, IStepReader reader, int slot)
-    {
-        var apart = Grammar.Engine.Start(phrase.Card);
-        return reader.ReadChange(phrase with { Text = TargetCreature + " " + rest, AsStep = true }, apart) is { } read
-            && apart.Targets is [_] ? read.OfEarlierTarget(slot) : null;
-    }
-
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        Phrase phrase, IGrammar grammar, Subject earlier, IStepReader reader, bool allowsConditional)
+        Phrase phrase, IGrammar grammar, Subject earlier, IStepReader reader, bool allowsConditional, bool readsPermanents)
     {
         var piece = phrase.Text;
         if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
             && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
             return (conditional, EffectDef.StepSubject.Usual);
-        if (reader.ReadsEarlierTargets && earlier.Permanent is { } permanent && Pronoun(piece) is { } pronoun)
-            return AboutPermanent(phrase, piece[(PronounWords(pronoun).Length + 1)..], reader, permanent) is { } changed
-                ? (changed, pronoun) : null;
+        if (readsPermanents && Pronoun(piece) is { } pronoun)
+        {
+            Affected? who = earlier.Permanent is { } slot ? new Affected.Target(slot)
+                : earlier.Source && pronoun == EffectDef.StepSubject.It ? new Affected.ThisObject("it") : null;
+            if (who is not null)
+            {
+                if (AboutPermanent(phrase, reader, who, pronoun) is not { } changed) return null;
+                var legacySource = who is Affected.ThisObject && earlier.LegacySource
+                    && TurnChangeRows.Of(changed) is not null && reader.Joins(changed, grammar.Targets);
+                return (changed, legacySource ? EffectDef.StepSubject.Usual : pronoun);
+            }
+        }
+        if (readsPermanents && ReadPermanentOpening(phrase with { AsStep = true }, grammar) is { } opening)
+            return (opening, EffectDef.StepSubject.Usual);
         var subject = EffectDef.StepSubject.Usual;
         if (piece.StartsWith(YouDraw, StringComparison.Ordinal))
             (piece, subject) = (piece[You.Length..], EffectDef.StepSubject.Named);
-        else if (reader.ReadsEarlierTargets && earlier.Player is { } player && StartsWithABareVerb(piece))
+        else if (reader.ReadsEarlierPlayers && earlier.Player is { } player && StartsWithABareVerb(piece))
             return About(phrase, TargetPlayer + " " + piece, reader, player) is { } theirs
                 && reader.Joins(theirs, grammar.Targets) ? (theirs, EffectDef.StepSubject.Shared) : null;
         else if (piece.StartsWith("lose ", StringComparison.Ordinal) || piece.StartsWith("gain ", StringComparison.Ordinal))
@@ -263,12 +265,6 @@ internal static partial class OrderedSteps
         || piece.StartsWith("gains ", StringComparison.Ordinal) || piece.StartsWith("draws ", StringComparison.Ordinal)
         || piece.StartsWith("mills ", StringComparison.Ordinal) || piece.StartsWith("discards ", StringComparison.Ordinal);
 
-    // What a pronoun step can be is a change that lasts until end of turn, so words that name no duration are not one.
-    private static EffectDef.StepSubject? Pronoun(string piece) =>
-        !piece.EndsWith(" until end of turn", StringComparison.Ordinal) ? null
-        : piece.StartsWith("it ", StringComparison.Ordinal) ? EffectDef.StepSubject.It
-        : piece.StartsWith("that creature ", StringComparison.Ordinal) ? EffectDef.StepSubject.ThatCreature : null;
-
     private static string PronounWords(EffectDef.StepSubject pronoun) =>
         pronoun == EffectDef.StepSubject.It ? "it" : "that creature";
 
@@ -283,17 +279,20 @@ internal static partial class OrderedSteps
         var text = new System.Text.StringBuilder();
         for (var i = 0; i < node.Steps.Count; i++)
         {
-            var printed = node.Steps[i] is EffectDef.Conditional conditional
-                ? ConditionalStep.Render(conditional, renderer, reader) : reader.Render(node.Steps[i], renderer);
-            if (printed is not { } words) return null;
+            var step = node.Steps[i];
             var subject = node.Subjects.Count == 0 ? EffectDef.StepSubject.Usual : node.Subjects[i];
-            words = subject switch
+            var written = node.Subjects.Count > 0 ? RenderPermanentStep(step, renderer, subject) : null;
+            var printed = written ?? (step is EffectDef.Conditional conditional
+                ? ConditionalStep.Render(conditional, renderer, reader) : reader.Render(step, renderer));
+            if (printed is not { } words) return null;
+            words = written is not null ? words : subject switch
             {
                 EffectDef.StepSubject.Named => You + words,
                 EffectDef.StepSubject.Shared when words.StartsWith(You, StringComparison.Ordinal) => words[You.Length..],
-                EffectDef.StepSubject.Shared when node.Steps[i].TargetPlayerSlot is { } slot => WithoutTarget(words, renderer, slot),
-                EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when node.Steps[i].ChangedTargetSlot is { } slot =>
+                EffectDef.StepSubject.Shared when step.TargetPlayerSlot is { } slot => WithoutTarget(words, renderer, slot),
+                EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when step.ChangedTargetSlot is { } slot =>
                     PronounWords(subject) + " " + WithoutTarget(words, renderer, slot),
+                EffectDef.StepSubject.It when ChangedPermanent(step) is Affected.ThisObject => words,
                 EffectDef.StepSubject.Usual => words,
                 _ => throw new InvalidOperationException("This instruction carries no subject."),
             };

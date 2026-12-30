@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arachnoid Adaptation	hash	dce54df4dc91c887	
+Arachnoid Adaptation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Arachnoid Adaptation	1	family:ordered-steps-spell(target creature gets +2/+2 and gains reach until end of turn. Untap it)	Target creature gets +2/+2 and gains reach until end of turn. Untap it.

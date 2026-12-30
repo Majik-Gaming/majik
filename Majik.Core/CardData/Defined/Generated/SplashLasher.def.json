@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SplashLasher", "name": "Splash Lasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Frog", "Wizard"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{1}{U}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0},
+              "counter": {"name": "Stun"},
+              "count": 1
+            },
+            "join": "And", "subject": "It"
+          }
+        ]},
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

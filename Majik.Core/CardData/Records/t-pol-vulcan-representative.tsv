@@ -1,0 +1,4 @@
+card	line	proved by	text
+T'Pol, Vulcan Representative	hash	d04b39df78f84a9f	
+T'Pol, Vulcan Representative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Vulcan Scientist 4/3
+T'Pol, Vulcan Representative	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put two stun counters on it.)	When T'Pol enters, tap target creature an opponent controls and put two stun counters on it.

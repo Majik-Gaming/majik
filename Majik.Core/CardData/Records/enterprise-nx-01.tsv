@@ -1,0 +1,6 @@
+card	line	proved by	text
+Enterprise NX-01	hash	d4193097cf77c153	
+Enterprise NX-01	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Artifact — Spacecraft 4/3
+Enterprise NX-01	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls and put a stun counter on it.)	When Enterprise NX-01 enters, tap target creature an opponent controls and put a stun counter on it.
+Enterprise NX-01	2	family:station()	Station
+Enterprise NX-01	3	family:station-symbol(6|4/3|1|family:combat-keyword(flying;vigilance))	6+ | Flying, vigilance

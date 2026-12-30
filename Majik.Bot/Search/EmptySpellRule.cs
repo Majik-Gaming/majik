@@ -209,6 +209,10 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.IfCastDuringOwnMain guarded)
                 return Selected(guarded) is { } branch ? Effect(branch) : Impact.Empty;
+            if (effect is EffectDef.Instructions bound && Definition.TargetRequests is [var request]
+                && InstructionWorth.JudgesBoundTarget(bound))
+                return InstructionWorth.BoundTargetHasValue(bound, Ctx, Admitted(0), request.MinTargets == 0)
+                    ? Impact.CouldHelp : request.MinTargets == 0 ? Impact.Empty : Impact.WrongSide;
             if (effect is EffectDef.Sequence sequence)
             {
                 // CR 608.2c: the subsequent untap and haste help the creature's new controller.

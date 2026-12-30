@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seasoned Hallowblade	hash	7436cc584d055a50	
+Seasoned Hallowblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 3/1
+Seasoned Hallowblade	1	family:joined-activation(;Discard a card: Tap this creature. It gains indestructible until end of turn.)	Discard a card: Tap this creature. It gains indestructible until end of turn.

@@ -61,6 +61,7 @@ public sealed class OrderedStepsTests
     [InlineData("Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.")]
     [InlineData("Put a +1/+1 counter on target creature. That creature gains trample until end of turn.")]
     [InlineData("Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life.")]
+    [InlineData("Put a +1/+1 counter on up to one target creature. It gains trample until end of turn.")]
     public void ALaterStepOnTheEarlierTarget_IsOneParagraphWithOneTarget(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Instant", Layout = "normal", OracleText = text };
@@ -82,7 +83,6 @@ public sealed class OrderedStepsTests
     [InlineData("Put a +1/+1 counter on each of up to two target creatures. It gains hexproof until end of turn.")]
     [InlineData("Put a +1/+1 counter on target creature. Target opponent loses 2 life. It gains trample until end of turn.")]
     [InlineData("Exile target creature. It gains haste until end of turn.")]
-    [InlineData("Put a +1/+1 counter on up to one target creature. It gains trample until end of turn.")]
     [InlineData("You draw two cards and loses 2 life.")]
     public void APronoun_WithoutOneEarlierPermanentTarget_IsNotRead(string text)
     {

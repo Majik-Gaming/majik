@@ -1,0 +1,4 @@
+card	line	proved by	text
+Utrom Scientists	hash	42f54f57a5e85205	
+Utrom Scientists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Utrom Robot Scientist 2/2
+Utrom Scientists	1	family:triggered(watched-event;When ~ enters^ tap up to one target creature and put a stun counter on it.)	When this creature enters, tap up to one target creature and put a stun counter on it.
