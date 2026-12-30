@@ -45,13 +45,50 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (ChangesTheTurn(frame.Effect) || PumpsForX(frame)
+        && (ChangesTheTurn(frame.Effect) || IsBriefForGroups(frame.Effect) || PumpsForX(frame)
             || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
             || frame.Effect is EffectDef.GainChosenProtection);
 
     // A pump or grant alone, or bound to a tap or an untap of the same permanent.
     private static bool ChangesTheTurn(EffectDef effect) =>
         TurnChangeRows.Of(effect) is not null || OrderedSteps.TurnChangeOf(effect) is not null;
+
+    // CR 514.2, 608.2c: several instructions about groups, of which each is a change of the turn or an untap.
+    private static bool IsBriefForGroups(EffectDef effect) => IsBrief(effect, aimed: false);
+
+    private static bool IsBrief(EffectDef effect, bool aimed)
+    {
+        if (effect is not EffectDef.Instructions joined || OrderedSteps.HasPermanentRider(joined)) return false;
+        var changes = false;
+        foreach (var step in joined.Steps)
+        {
+            if (step is EffectDef.Untap { Who: Affected.Each }) continue;
+            if (TurnChangeRows.Of(step, anySlot: aimed) is not { Amount: null, Who: Affected.Each or Affected.Target } change
+                || !aimed && change.Who is Affected.Target) return false;
+            changes = true;
+        }
+        return changes;
+    }
+
+    // An untap is for a creature that then can block an attacker (CR 509.1a), or stops being tapped after the bot's combat.
+    private static bool UntapServesNow(EffectDef.Untap untap, GameContext game, Permanent? source = null)
+    {
+        if (untap.Who is not Affected.Each group) return false;
+        foreach (var card in game.Self.Zones.Battlefield.CardsView)
+            if (card is Permanent { IsTapped: true } permanent && permanent.IsEffectivelyCreature()
+                && permanent.Counters.Count(Counters.CounterType.Stun) == 0 && group.Includes(permanent, game.Self, source)
+                && (game.Self == game.ActivePlayer ? game.CurrentPhase == StepStateType.PostCombatMain
+                    : UntapWorth.AttackersItCouldBlock(game, permanent).Any())) return true;
+        return false;
+    }
+
+    /// <summary>Whether a change until end of turn that is good for the bot on <paramref name="permanent"/> does something
+    /// before it ends (CR 514.2): it helps one of the bot's own now, kills another player's, or takes power from one that
+    /// fights the bot.</summary>
+    internal static bool MattersNow(TurnChange change, Permanent permanent, GameContext game, bool sorcery) =>
+        permanent.Controller == game.Self ? Serves(permanent, change, sorcery, game.Self, game)
+            : Dies(permanent, change.Toughness)
+                || game.CurrentPhase == StepStateType.DeclareBlockers && change.Power < 0 && FightsYou(permanent, game.Self);
 
     // CR 107.3, 514.2. Here X is chosen and paid, not a quantity counted from the board.
     private static bool PumpsForX(ActivatedAbilityDef frame) =>
@@ -72,6 +109,11 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
+        if (IsBriefForGroups(frame.Effect))
+            return ((EffectDef.Instructions)frame.Effect).Steps.Any(step => step is EffectDef.Untap untap
+                ? UntapServesNow(untap, game, source)
+                : TurnChangeRows.Of(step) is { } part && part.Who.Foreseen(activation, game)
+                    .Any(permanent => Serves(permanent, part, frame.Timing.SorcerySpeed, game.Self, game)));
         if (frame.Effect is EffectDef.GainChosenProtection protection)
             return AnswersWithProtection(protection, activation, frame.Costs.Any(cost => cost is CostDef.SacrificeSelf), game);
         // Wait for blocks and spend only a positive X while the source can still deal combat damage (CR 509.1h).
@@ -167,6 +209,9 @@ public static class TurnChangePolicy
             return !Reached(byTarget.Who, definition, card, self, game).Any(permanent =>
                 InstructionWorth.ObservedTurnChange(effect, self, spell: card, target: permanent) is { } bonus
                 && !Empty(bonus) && Serves(permanent, bonus, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game));
+        if (IsBriefForGroups(effect))
+            return ((EffectDef.Instructions)effect).Steps.All(step => step is EffectDef.Untap untap ? !UntapServesNow(untap, game)
+                : HoldsSpell(definition with { Effect = step }, card, self, game));
         if (InstructionWorth.ObservedTurnChange(effect, self, spell: card) is not { } change) return false;
         if (Empty(change)) return empty = true;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
@@ -229,7 +274,7 @@ public static class TurnChangePolicy
             : ChangesCombat(effect));
 
         static bool ChangesCombat(EffectDef instruction) =>
-            ChangesTheTurn(instruction) || AnnouncedTokenPolicy.Protection(instruction) is not null;
+            ChangesTheTurn(instruction) || IsBrief(instruction, aimed: true) || AnnouncedTokenPolicy.Protection(instruction) is not null;
     }
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,

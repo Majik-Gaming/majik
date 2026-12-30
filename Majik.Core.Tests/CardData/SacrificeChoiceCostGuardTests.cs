@@ -3,6 +3,8 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Costs;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -199,6 +201,7 @@ public sealed class SacrificeChoiceCostGuardTests
             PrintedAbilityConditions.EnableMaxSpeed(owner, name);
             s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
             if (card is not Majik.Core.Cards.Permanent source) continue;
+            ChargeForItsSymbols(source);
 
             var costs = card.Abilities
                 .SelectMany(a => a switch
@@ -249,7 +252,15 @@ public sealed class SacrificeChoiceCostGuardTests
         if (AsksOnSomeAbility(card)) return true;
         // Some abilities are registered while the card is on the battlefield.
         s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
+        if (card is Majik.Core.Cards.Permanent permanent) ChargeForItsSymbols(permanent);
         return AsksOnSomeAbility(card);
+    }
+
+    // CR 722.2a: what stands under a station symbol is an ability of the permanent from that number of charge counters on.
+    private static void ChargeForItsSymbols(Majik.Core.Cards.Permanent permanent)
+    {
+        var symbols = NamedCardFactory.DefinitionOf(permanent.Name)?.Faces[0].Abilities.OfType<StationSymbolDef>().ToList();
+        if (symbols is { Count: > 0 }) permanent.Counters.Add(CounterType.Charge, symbols.Max(symbol => symbol.Counters));
     }
 
     private static bool AsksOnSomeAbility(Majik.Core.Cards.ICard card) =>

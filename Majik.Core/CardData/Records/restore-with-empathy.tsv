@@ -1,0 +1,4 @@
+card	line	proved by	text
+Restore with Empathy	hash	7d6a883956de92a3	
+Restore with Empathy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Restore with Empathy	1	family:ordered-steps-spell(return target permanent card from your graveyard to your hand. You gain 4 life)	Return target permanent card from your graveyard to your hand. You gain 4 life.

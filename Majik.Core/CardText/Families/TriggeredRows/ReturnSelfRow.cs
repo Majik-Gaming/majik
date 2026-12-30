@@ -8,6 +8,10 @@ internal sealed class ReturnSelfRow : TriggerInstructionRow
 {
     internal override string Id => "return-self";
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
+
     internal override TriggerOffer Needs(EffectDef effect) =>
         Named((effect as EffectDef.ReturnSelfToOwnersHand)?.PrintedReference, TriggerOffer.SourcePermanent);
 

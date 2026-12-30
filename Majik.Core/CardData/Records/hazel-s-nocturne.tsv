@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hazel's Nocturne	hash	f949fc9617eafcaf	
+Hazel's Nocturne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Hazel's Nocturne	1	family:ordered-steps-spell(return up to two target creature cards from your graveyard to your hand. Each opponent loses 2 life and you gain 2 life)	Return up to two target creature cards from your graveyard to your hand. Each opponent loses 2 life and you gain 2 life.
