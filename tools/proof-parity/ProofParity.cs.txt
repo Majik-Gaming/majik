@@ -1,0 +1,29 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace Majik.TestSupport;
+
+public static class ProofParity
+{
+    private static readonly object Gate = new();
+    private static readonly string Output = Environment.GetEnvironmentVariable("MAJIK_PROOF_PARITY")
+        ?? throw new InvalidOperationException("The proof parity probe requires a receipt path.");
+
+    public static void Write(string owner, string kind, params object?[] payload)
+    {
+        var line = JsonSerializer.Serialize(new object[] { owner, kind, payload });
+        lock (Gate) File.AppendAllText(Output, line + "\n");
+    }
+
+    public static void Rows<T>(string owner, string kind, IEnumerable<T> rows)
+    {
+        foreach (var row in rows) Write(owner, kind, row);
+    }
+
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void SetCulture()
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+    }
+}
