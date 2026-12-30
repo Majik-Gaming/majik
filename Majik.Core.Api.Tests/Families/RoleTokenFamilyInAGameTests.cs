@@ -359,6 +359,54 @@ public sealed class RoleTokenFamilyInAGameTests
         game.Bob.LifeTotal.Should().Be(role == PredefinedToken.WickedRole ? 19 : 20);
     }
 
+    /// <summary>CR 707.2 — a copy of a Role (Copy Enchantment) has the Role's
+    /// abilities, and "you" is the copy's controller. Bob's copy of Alice's Role
+    /// is the newer of his two on the creature, so his older one goes
+    /// (CR 704.5z); hers and the copy both work, and each Wicked one drains the
+    /// other player.</summary>
+    [Theory]
+    [MemberData(nameof(Roles))]
+    public async Task ACopyOfARole_HasItsAbilitiesForItsOwnController(string name)
+    {
+        var role = PredefinedToken.Named(name);
+        using var game = new TestGame();
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Permanent hers, older;
+        using (game.Game.EnterScope())
+        {
+            hers = Create(role, game.Alice, bears, game.Services.Zones).Single();
+            older = Create(role == PredefinedToken.MonsterRole ? PredefinedToken.RoyalRole : PredefinedToken.MonsterRole,
+                game.Bob, bears, game.Services.Zones).Single();
+        }
+        var copy = (Permanent)game.Place(game.Bob, "Copy Enchantment", ZoneType.Hand);
+        game.AddMana(game.Bob, "UUU");
+        game.SetTurn(game.Bob);
+        // What it enters as a copy of, then the creature an Aura that was not cast enchants (CR 303.4f).
+        game.Script(game.Bob).QueueFromPile(hers);
+        game.Script(game.Bob).QueueChoice(_ => [bears]);
+
+        (await game.CastAsync(game.Bob, copy)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        copy.GetEffectiveName().Should().Be(role.TokenName);
+        copy.GetEffectiveSubtypes().Should().BeEquivalentTo([CardSubtype.Aura, CardSubtype.Role]);
+        bears.Attachments.Should().BeEquivalentTo([hers, copy]);
+        Anywhere(game.Players, older).Should().BeFalse();
+        (bears.GetEffectivePower(), bears.GetEffectiveToughness()).Should().Be(
+            role == PredefinedToken.CursedRole ? (1, 1) : role == PredefinedToken.YoungHeroRole ? (2, 2) : (4, 4),
+            "one of each player's");
+        var triggers = role == PredefinedToken.RoyalRole || role == PredefinedToken.SorcererRole
+            || role == PredefinedToken.YoungHeroRole ? 2 : 0;
+        bears.EffectiveAbilities.OfType<Majik.Core.Abilities.TriggeredAbility>().Should().HaveCount(triggers);
+
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(bears, ZoneType.Battlefield, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+
+        var drained = role == PredefinedToken.WickedRole ? 19 : 20;
+        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((drained, drained));
+    }
+
     // ── what it can be attached to, and leaving ─────────────────────────
 
     /// <summary>CR 303.4i — attached to an object it can't enchant (a land, or
@@ -426,6 +474,81 @@ public sealed class RoleTokenFamilyInAGameTests
         (bears.GetEffectivePower(), bears.GetEffectiveToughness()).Should().Be((2, 2));
         bears.Abilities.OfType<Majik.Core.Abilities.TriggeredAbility>().Should().BeEmpty("the abilities it had from the Role are gone");
         t.Bob.LifeTotal.Should().Be(20);
+    }
+
+    // ── the triggers of the cards that create them ──────────────────────
+
+    /// <summary>CR 613.4b — the Cursed Role's 1/1 is the base: a +1/+1
+    /// counter and Giant Growth's +3/+3 are added to it, on a 6/6.</summary>
+    [Fact]
+    public async Task SpitefulHexmage_TheCounterAndThePumpAreAddedToOneOne()
+    {
+        using var game = new TestGame();
+        var dreadmaw = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
+        using (game.Game.EnterScope())
+            Majik.Core.Services.CountersService.Add(dreadmaw, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1, null);
+        var growth = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        (await game.CastAsync(game.Alice, growth, dreadmaw)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).QueueTargets([dreadmaw]);
+        game.Enter(game.Alice, "Spiteful Hexmage");
+        await game.ResolveAsync();
+
+        dreadmaw.Attachments.Should().ContainSingle().Which.Name.Should().Be("Cursed");
+        (dreadmaw.GetEffectivePower(), dreadmaw.GetEffectiveToughness()).Should().Be((5, 5));
+    }
+
+    /// <summary>CR 608.2b, 303.4i — the creature the Role was for is gone when
+    /// the trigger resolves: its target, or the permanent itself for "attached
+    /// to it". No token is created.</summary>
+    [Theory]
+    [InlineData("Spiteful Hexmage", "Memnite")]
+    [InlineData("Redtooth Genealogist", "Memnite")]
+    [InlineData("Cursed Courtier", "Cursed Courtier")]
+    public async Task TheCreatureLeavesInResponse_NoRoleIsCreated(string card, string bolted)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Memnite");
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        var entering = game.Game.CreateCard(game.Alice, card);
+        var victim = bolted == card ? entering
+            : game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == bolted);
+        if (card != "Cursed Courtier") game.Script(game.Alice).QueueTargets([victim]);
+        game.Script(game.Bob).QueuePriority(new Majik.Core.Players.Agents.PriorityAction.CastSpell(bolt, []));
+        game.Script(game.Bob).QueueTargets([victim]);
+        var moves = game.Record<Majik.Core.Events.CardMovedEvent>();
+
+        game.Enter(game.Alice, (Card)entering);
+        await game.ResolveAsync();
+
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        victim.Zone.Should().Be(ZoneType.Graveyard);
+        moves.Should().NotContain(m => m.Card.Name == "Cursed" || m.Card.Name == "Royal", "no token is created, not even to leave again");
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().NotContain(p => p.IsToken);
+    }
+
+    /// <summary>The bot gives a Cursed Role to the creature it costs it least,
+    /// and every other Role to the creature it helps most.</summary>
+    [Theory]
+    [InlineData("Spiteful Hexmage", "Colossal Dreadmaw", "Memnite", "Memnite")]
+    [InlineData("Spiteful Hexmage", "Colossal Dreadmaw", null, "Spiteful Hexmage")]
+    [InlineData("Redtooth Genealogist", "Colossal Dreadmaw", "Memnite", "Colossal Dreadmaw")]
+    public async Task TheBotPicksTheCreatureForTheRole(string card, string first, string? second, string expected)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, first);
+        if (second is not null) game.Place(game.Alice, second);
+        game.SetAgent(game.Alice, new Majik.Core.Players.Agents.HeuristicBotAgent());
+
+        game.Enter(game.Alice, card);
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(p => p.Attachments.Count > 0).Should().ContainSingle()
+            .Which.Name.Should().Be(expected);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────

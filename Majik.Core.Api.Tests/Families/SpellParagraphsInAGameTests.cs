@@ -147,6 +147,8 @@ public sealed partial class SpellParagraphsInAGameTests
             using var table = TestGame.AtLeastSeats(seats);
             await AdditionalLandPlaySpellInAGameTests.PlayPermission(name);
         }
+        else if (lines is [var makesTokens, "Investigate."] && CreatesCreatureTokens(name, makesTokens))
+            await CreatesThenInvestigates(name, seats, makesTokens);
         else if (lines is [var firstAction, "Investigate."] && ActsThenInvestigates(firstAction))
         {
             await ActsThenInvestigates(name, seats, firstAction);

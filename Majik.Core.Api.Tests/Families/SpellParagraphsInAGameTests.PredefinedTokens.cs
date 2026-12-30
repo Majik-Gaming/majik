@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -57,6 +59,31 @@ public sealed partial class SpellParagraphsInAGameTests
         if (choose && first.Contains("doesn't untap", StringComparison.Ordinal))
             using (game.Game.EnterScope())
                 Assert.True(UntapStepRestrictions.ShouldSkipUntap(target, game.Bob));
+    }
+
+    private static bool CreatesCreatureTokens(string name, string first) => first.StartsWith("Create ", StringComparison.Ordinal)
+        && new FixedCreatureTokenSpellFamily().Read(Row(name), PrintedLines.Of(Row(name)).First(line => line.Text == first)) is not null;
+
+    // CR 608.2c: the tokens the first paragraph prints, then one investigation, for the caster alone.
+    private static async Task CreatesThenInvestigates(string name, int seats, string makes)
+    {
+        using var game = Game(seats, name);
+        Table.Count();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var printed = FixedCreatureTokenSpellInAGameTests.PrintedCohort.Read(makes);
+        var actions = game.Record<KeywordActionEvent>();
+        game.AddMana(you, KeywordLines.Mana(Row(name).ManaCost));
+
+        Assert.True(await game.CastAsync(you, InHand(game, name)));
+        await game.ResolveAsync();
+
+        printed.Compare(you, you.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsToken && card.IsEffectivelyCreature()), printed.Count);
+        Assert.Equal(KeywordActionFamilies.Investigate, Assert.Single(actions).Action);
+        Assert.Single(you.Zones.Battlefield.CardsView, card => card.Name == "Clue Token");
+        Assert.All(game.Players.Where(seat => seat != you), seat =>
+            Assert.DoesNotContain(seat.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true }));
     }
 
     private static async Task ExilesBeforeCreatingTokens(string name, int seats, PredefinedTokenWords tokens)

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CursedCourtier", "name": "Cursed Courtier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Noble"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateRole", "role": "Cursed Role",
+          "host": {"$type": "ThisObject", "printedReference": "it"}
+        }
+      }
+    ]
+  }]}
+}

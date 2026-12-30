@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ConverterBeast", "name": "Converter Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Beast"], "power": 0,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 5}
+    }]
+  }]}
+}
