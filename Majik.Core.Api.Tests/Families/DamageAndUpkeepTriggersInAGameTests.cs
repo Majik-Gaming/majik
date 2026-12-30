@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -14,6 +15,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.Core.Players.Agents;
 using Majik.TestSupport;
@@ -251,9 +253,76 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
         Assert.Equal(new[] { game.Bob, game.Bob }, damage.Where(hit => hit.SourceCard == tablet).Select(hit => hit.TargetPlayer));
     }
 
+    // CR 610.3b: the trigger resolves with a legal target even though its exile duration has already ended.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public async Task TrapjawTyrantExilesNothingIfItLeavesBeforeResolution(int seats, bool lethal)
+    {
+        using var game = NewTable(seats);
+        var source = PlaceGenerated(game, game.Alice, "Trapjaw Tyrant");
+        var victim = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var dealer = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var resolutions = game.Record<StackObjectResolvedEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        game.SetTurn(game.Bob, StepStateType.PreCombatMain);
+        game.Script(game.Alice).QueueTargets([victim]);
+
+        if (!lethal)
+        {
+            game.Place(game.Bob, "Island");
+            var bounce = game.Place(game.Bob, "Unsummon", ZoneType.Hand);
+            game.Script(game.Bob).QueueTargets([source]);
+            game.Script(game.Bob).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+            {
+                Assert.Same(source, Assert.IsType<TriggeredAbility>(game.Services.Stack.Top).Source);
+                return new PriorityAction.CastSpell(bounce, []);
+            });
+        }
+
+        DamageFunnel.Deal(source, lethal ? dealer.GetEffectivePower() : 1, dealer);
+        await game.ResolveAsync();
+
+        Assert.Single(resolutions, resolved => resolved.StackObject is TriggeredAbility firing && firing.Source == source);
+        Assert.Equal(lethal ? ZoneType.Graveyard : ZoneType.Hand, source.Zone);
+        Assert.Equal(ZoneType.Battlefield, victim.Zone);
+        Assert.DoesNotContain(moves, move => move.Card == victim && move.ToZone == ZoneType.Exile);
+    }
+
+    [Theory]
+    [InlineData("any target", false)]
+    [InlineData("target creature", false)]
+    [InlineData("up to one target creature", false)]
+    [InlineData("another target creature", true)]
+    [InlineData("target creature an opponent controls", true)]
+    [InlineData("target opponent or planeswalker", true)]
+    public void DamageReceivedOnlyClaimsProvedPairsWhoseTargetCannotRepeatTheTrigger(string target, bool allowed)
+    {
+        const string head = "Whenever this creature is dealt damage";
+        Assert.Equal(allowed, TriggerProductGame.Allowed(head, $"it deals 2 damage to {target}"));
+    }
+
+    [Fact]
+    public void RepetitionGuardDetectsDamageToTheSourceAndGroupsThatIncludeIt()
+    {
+        var row = new DamageReceivedSelfRow();
+        var trigger = new TriggerDef.DamageReceivedSelf("this creature");
+        var amount = QuantityDef.Of(1);
+        var creatures = ObjectFilter.Is(CardType.Creature);
+        Assert.True(row.Repeats(trigger,
+            new EffectDef.DealDamage(new Affected.Each(Selector.Source), amount), []));
+        Assert.True(row.Repeats(trigger,
+            new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(creatures)), amount), []));
+        Assert.False(row.Repeats(trigger,
+            new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(creatures & ObjectFilter.Other)), amount), []));
+    }
+
     [Theory]
     [InlineData("Whenever this creature is dealt damage, draw that many cards.")]
     [InlineData("Whenever this creature attacks or blocks, this creature deals 1 damage to defending player.")]
+    [InlineData("Whenever this creature attacks or blocks, put a -1/-1 counter on it.")]
     [InlineData("At the beginning of each upkeep, you gain 3 life and then enchant a card in your hand.")]
     public void UnsupportedEventInputsAndTrailingInstructionsStayRefused(string line) =>
         Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _));
@@ -278,6 +347,8 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
 
     [Theory]
     [InlineData(2, 0, true)]
+    [InlineData(2, 1, true)]
+    [InlineData(4, 0, true)]
     [InlineData(4, 1, true)]
     [InlineData(4, 1, false)]
     public async Task CopterCanLootAfterCrewAndEitherDeclaration(int seats, int half, bool accepts)
@@ -287,6 +358,9 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
         var events = new AttacksOrBlocksSelfEventGame();
         var draws = game.Record<CardDrawnEvent>();
         var discards = game.Record<DiscardedEvent>();
+        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
+        var hand = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        game.Script(game.Alice).QueueFromHand(hand);
         game.Script(game.Alice).QueueYesNo(accepts);
 
         await events.CauseHalf(half, game, game.Alice, source, events.Heads[0], () =>
@@ -294,8 +368,17 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
             var before = draws.Count;
             return _ =>
             {
-                Assert.Equal(accepts ? 1 : 0, draws.Skip(before).Count(draw => draw.Player == game.Alice));
-                Assert.Equal(accepts ? 1 : 0, discards.Count(discard => discard.Player == game.Alice));
+                Assert.Single(firings, firing => firing.Ability.Source == source);
+                var lootDraws = draws.Skip(before).Where(draw => draw.Player == game.Alice).ToArray();
+                var lootDiscards = discards.Where(discard => discard.Player == game.Alice).ToArray();
+                Assert.Equal(accepts ? 1 : 0, lootDraws.Length);
+                Assert.Equal(accepts ? 1 : 0, lootDiscards.Length);
+                if (accepts)
+                {
+                    Assert.Same(hand, Assert.Single(lootDiscards).Card);
+                    Assert.Equal(ZoneType.Graveyard, hand.Zone);
+                    Assert.Equal(ZoneType.Hand, Assert.Single(lootDraws).Card.Zone);
+                }
             };
         });
     }
@@ -353,7 +436,7 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
 
         Assert.Equal(0, DamageReceivedWorth.OfSafeBlock(plain, attacker));
         Assert.Equal(0.5, DamageReceivedWorth.OfSafeBlock(rewarded, attacker));
-        Assert.Equal(0, DamageReceivedWorth.OfSafeBlock(rewarded, lethal));
+        Assert.Null(DamageReceivedWorth.OfSafeBlock(rewarded, lethal));
         var plan = HeuristicBotAgent.ProposeBlocks(game.Context(game.Alice), [attacker], [plain, rewarded]);
         Assert.Same(rewarded, Assert.Single(plan.Blockers).Blocker);
         var clientBot = new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 39, Strategy: "heuristic"));
@@ -424,27 +507,81 @@ public sealed class DamageAndUpkeepTriggersInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AFreePingCanGrowAFungusaurThatWillSurvive(bool fatal)
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, false, false, true)]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, true, false, false)]
+    [InlineData(false, false, true, false)]
+    [InlineData(true, false, true, false)]
+    public async Task AFreePingGrowsAFungusaurOnlyWhenDamageIsDealtAndItSurvives(
+        bool client, bool doubles, bool prevented, bool alreadyDamaged)
     {
         using var game = NewTable(2);
         game.SetTurn(game.Alice);
         var pinger = (Permanent)game.Place(game.Alice, "Prodigal Sorcerer");
         pinger.ClearSummoningSickness();
         var fungus = PlaceGenerated(game, game.Alice, "Fungusaur");
-        if (fatal) fungus.MarkDamage(fungus.GetEffectiveToughness() - 1);
+        if (doubles) game.Place(game.Alice, "Gratuitous Violence");
+        if (prevented) game.Services.Replacements.Register(new PreventAllDamageToCreatureShield(fungus));
+        if (alreadyDamaged || doubles) fungus.MarkDamage(fungus.GetEffectiveToughness() - (doubles ? 2 : 1));
         var ping = Assert.Single(pinger.Abilities.OfType<ActivatedAbility>());
-        var action = new PriorityAction.ActivateAbility(ping, []);
-        var target = TargetedDamageActivationPolicy.AimOf(action, game.Context(game.Alice));
-        Assert.Same(fatal ? (object)game.Bob : fungus, target);
+        var expectedReward = !doubles && !prevented && !alreadyDamaged;
+        var hurt = game.Record<DamageDealtEvent>();
+        var bot = Bot(game.Alice, client);
+        game.SetAgent(game.Alice, bot);
 
-        Assert.True(await game.ActivateAsync(game.Alice, ping, target!));
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(ping, action.Ability);
+        Assert.True(await game.ActAsync(game.Alice, action));
+        // Resolve the one activation with passing agents, keeping the bot's choice of target on the stack.
+        game.SetAgent(game.Alice, game.Script(game.Alice));
         await game.ResolveAsync();
 
-        Assert.Equal(fatal ? 0 : 1, fungus.Counters.Count(CounterType.PlusOnePlusOne));
+        var hit = Assert.Single(hurt, damage => damage.SourceCard == pinger);
+        if (expectedReward) Assert.Same(fungus, hit.TargetCard);
+        else Assert.Same(game.Bob, hit.TargetPlayer);
+        Assert.Equal(expectedReward ? 1 : 0, fungus.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.True(fungus.IsPresentOnBattlefield);
     }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
+    public async Task BotsBlockForTheRewardOnlyIfCombatDamageIsDealtAndTheBlockerSurvives(
+        bool client, bool doubles, bool prevented)
+    {
+        using var game = NewTable(2);
+        var plain = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture blocker", "", 2, 2).WithKeyword("Indestructible").Build(), game.Alice));
+        var fungus = PlaceGenerated(game, game.Alice, "Fungusaur");
+        var attacker = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture attacker", "", 1, 5).Build(), game.Bob));
+        if (doubles) game.Place(game.Bob, "Gratuitous Violence");
+        if (prevented) game.Services.Replacements.Register(new PreventAllDamageToCreatureShield(fungus));
+        attacker.ClearSummoningSickness();
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        var hits = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Bob);
+
+        var rewarded = !doubles && !prevented;
+        var hit = Assert.Single(hits, damage => damage.SourceCard == attacker);
+        Assert.Same(rewarded ? fungus : plain, hit.TargetCard);
+        Assert.Equal(doubles ? 2 : 1, hit.Amount);
+        Assert.Equal(rewarded ? 1 : 0, fungus.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.True(fungus.IsPresentOnBattlefield);
+    }
+
+    private static IPlayerAgent Bot(Player player, bool client) => client
+        ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: 39, Strategy: "heuristic"))
+        : new HeuristicBotAgent();
 
     private static TestGame NewTable(int seats)
     {

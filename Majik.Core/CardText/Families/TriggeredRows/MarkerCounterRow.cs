@@ -13,11 +13,8 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
 
     internal override string Id => Name;
 
-    // The shared event and source-counter rows prove the attack-or-block pair (CR 508.3a, 509.3a, 122.1a).
     internal override bool Reserves(TriggeredAbilityDef frame) =>
-        frame.If is not ConditionDef.EntrantComparedWithSource && IsMarkerPlacement(frame)
-        && !(frame is { When: TriggerDef.AttacksOrBlocksSelf, Effect: EffectDef.PutCounters put }
-            && put.Counter == Counters.CounterType.MinusOneMinusOne);
+        frame.If is not ConditionDef.EntrantComparedWithSource && IsMarkerPlacement(frame);
 
     private static bool IsMarkerPlacement(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject } put

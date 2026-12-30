@@ -11,20 +11,29 @@ internal static class DamageReceivedWorth
 {
     internal static bool CanMatter(Player seat) => seat.Game?.Services.Triggers.HasDamageReceivedListeners == true;
 
-    internal static double OfSafeBlock(Permanent blocker, Permanent attacker) =>
-        OfSurvivedHit(blocker, attacker, attacker.CombatDamagePower(), combat: true);
+    internal static double? OfSafeBlock(Permanent blocker, Permanent attacker, int incoming = 0) =>
+        Forecast(blocker, attacker, attacker.CombatDamagePower(),
+            BlockKeywordForecast.BlockerToughness(blocker, attacker) - incoming, combat: true);
 
-    internal static double OfSurvivedHit(Permanent recipient, ICard dealer, int hit, bool combat = false)
+    internal static double OfSurvivedHit(Permanent recipient, ICard dealer, int hit) =>
+        Forecast(recipient, dealer, hit, recipient.GetEffectiveToughness(), combat: false) ?? 0;
+
+    // Null excludes a lethal block from the safe choices. Zero is a surviving creature with no payoff.
+    private static double? Forecast(Permanent recipient, ICard dealer, int hit, int toughness, bool combat)
     {
         if (recipient.Controller is not { } you || !CanMatter(you) || hit <= 0 || !recipient.IsEffectivelyCreature())
             return 0;
 
-        var toughness = combat && dealer is Permanent attacker
-            ? BlockKeywordForecast.BlockerToughness(recipient, attacker) : recipient.GetEffectiveToughness();
-        if (dealer is Permanent source && CombatAbilities.HasDeathtouch(source)
-            || hit + recipient.MarkedDamage >= toughness
-            || you.Replacements?.Lessens(new DamageIntent(dealer, hit, TargetCreature: recipient) { IsCombatDamage = combat }) == true)
-            return 0;
+        if (toughness <= 0) return null;
+        var intent = DamageFunnel.IntentFor(recipient, hit, dealer, combat);
+        if (intent is null) return 0;
+        // CR 614–616, 704.5g–h: account for amplification and prevention before claiming a survivable hit.
+        var result = you.Replacements is { } bus ? bus.PreviewDamageSequence(greatest: true)(intent) : intent;
+        if (result is not { Amount: > 0 } || result.Target != recipient) return 0;
+        if (result.SourceInfo is { MinusCountersToCreatures: true } && result.Amount >= toughness
+            || !CombatAbilities.HasIndestructible(recipient)
+                && (result.SourceInfo?.Deathtouch == true || result.Amount >= toughness - recipient.MarkedDamage))
+            return null;
 
         var worth = 0.0;
         var abilities = recipient.EffectiveAbilities;

@@ -31,14 +31,10 @@ public sealed class MarkerCounterPartitionShapeTests
     [Theory]
     [InlineData("At the beginning of your upkeep, you may put a charge counter on this artifact.", "Artifact")]
     [InlineData("At the beginning of your upkeep, if this artifact is tapped, put a charge counter on it.", "Artifact")]
+    [InlineData("Whenever this creature attacks or blocks, put a -1/-1 counter on it.", "Creature")]
     [InlineData("Whenever this creature attacks, put a flying counter on it.", "Creature")]
     [InlineData("Whenever a creature dies, put a charge counter on this artifact.", "Artifact")]
     public void AnyOtherShape_IsNotClaimed(string line, string type) => Partition(line, type).Should().BeNull();
-
-    [Fact]
-    public void AttackOrBlockMinusCountersUseTheSharedTriggerPartition() =>
-        Partition("Whenever this creature attacks or blocks, put a -1/-1 counter on it.", "Creature")
-            .Should().Be(WatchedEventPartition.Name);
 
     // The same frame made optional or given an intervening "if" has no game here (CR 603.4, 603.5).
     [Fact]

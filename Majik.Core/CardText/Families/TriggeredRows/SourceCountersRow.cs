@@ -12,8 +12,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
 
     internal override bool UsesControllerAlone(EffectDef effect) =>
         effect is EffectDef.PutCounters put && put.Counter == CounterType.PlusOnePlusOne;
-    internal override bool Joins(EffectDef effect) => effect is EffectDef.PutCounters put
-        && put.Counter != CounterType.MinusOneMinusOne && (Matches(effect) || IsMarkerPlacement(effect));
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.PutCounters && (Matches(effect) || IsMarkerPlacement(effect));
 
     internal static bool IsMarkerPlacement(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not (null or "it") }, Count: 1 } put
@@ -33,7 +32,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount };
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put
-            && (put.Counter == CounterType.PlusOnePlusOne || put.Counter == CounterType.MinusOneMinusOne)
+            && put.Counter == CounterType.PlusOnePlusOne
         || IsMarkerPlacement(effect)
         || effect is EffectDef.PutCountedCounters
         {
@@ -42,10 +41,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is EffectDef.PutCounters put && put.Counter == CounterType.MinusOneMinusOne
-            ? trigger is TriggerDef.AttacksOrBlocksSelf
-            : IsMarkerPlacement(effect) ? condition is ConditionDef.EntrantComparedWithSource
-            : effect is not EffectDef.PutCountedCounters || condition is null;
+        IsMarkerPlacement(effect) ? condition is ConditionDef.EntrantComparedWithSource
+        : effect is not EffectDef.PutCountedCounters || condition is null;
 
     private const string Put = "put ";
     private const string On = " on ";

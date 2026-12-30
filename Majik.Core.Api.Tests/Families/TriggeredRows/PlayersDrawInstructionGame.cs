@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -47,9 +48,14 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             if (words == Paired && times > 0)
             {
                 var requests = game.Script(you).TargetRequestsSeen
-                    .Where(request => request.LegalCandidates.Any(candidate => candidate is Player)).ToArray();
+                    .Where(request => request.Effect is EffectDef.PlayersDraw { Who: Drawers.YouAnd }).ToArray();
                 Assert.NotEmpty(requests);
-                Assert.All(requests, request => Assert.DoesNotContain(you, request.LegalCandidates));
+                Assert.All(requests, request =>
+                {
+                    Assert.Contains(target, request.LegalCandidates);
+                    Assert.All(request.LegalCandidates, candidate => Assert.IsType<Player>(candidate));
+                    Assert.DoesNotContain(you, request.LegalCandidates);
+                });
             }
             foreach (var (seat, hand) in before)
             {

@@ -1244,6 +1244,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
             var able = available.Where(b => Majik.Core.Combat.BlockLegality.CanBlock(b, atk, null)).ToList();
+            var projected = DamageReceivedWorth.CanMatter(ctx.Self)
+                ? able.ToDictionary(blocker => blocker, blocker => DamageReceivedWorth.OfSafeBlock(blocker, atk))
+                : null;
+
+            bool Survives(Permanent blocker) => projected is null
+                ? CanSurvive(blocker, atk, atkFirstStrike) : projected[blocker].HasValue;
 
             // 1. Deathtouch blocker (any toughness ≥ 1) profitably kills any
             //    attacker, except when first-strike would kill the blocker
@@ -1252,7 +1258,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 .Where(b => BlockKeywordForecast.BlockerDamage(b, atk) > 0 && CombatAbilities.HasDeathtouch(b))
                 .Where(b => wantsItDead && (!atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
-                    || BlockKeywordForecast.BlockerToughness(b, atk) > atk.CombatDamagePower()))
+                    || (projected is null ? BlockKeywordForecast.BlockerToughness(b, atk) > atk.CombatDamagePower() : Survives(b))))
                 .OrderBy(CombatLoss)            // sacrifice cheapest deathtoucher
                 .FirstOrDefault();
 
@@ -1260,7 +1266,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    First-strike asymmetry: attacker FS without our FS kills
             //    blocker before its damage applies (blocker doesn't kill).
             var safeKill = able
-                .Where(b => wantsItDead && CanSurvive(b, atk, atkFirstStrike) && CanKill(b, atk, atkDeathtouch))
+                .Where(b => wantsItDead && Survives(b) && CanKill(b, atk, atkDeathtouch))
                 .OrderBy(b => b.CombatDamagePower())            // preserve bigger blockers
                 .FirstOrDefault();
 
@@ -1284,7 +1290,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // 3. Profitable trade after the value each creature returns when it dies.
             var trade = able
-                .Where(b => CanKill(b, atk, atkDeathtouch) && !CanSurvive(b, atk, atkFirstStrike))
+                .Where(b => CanKill(b, atk, atkDeathtouch) && !Survives(b))
                 .Where(b => CombatLoss(atk) >= CombatLoss(b))
                 .OrderBy(CombatLoss)
                 .FirstOrDefault();
@@ -1322,9 +1328,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
 
             // 5. Safe-but-doesn't-kill — smallest tough that survives.
-            var safeChoices = able.Where(b => CanSurvive(b, atk, atkFirstStrike) && (wantsItDead || !CanKill(b, atk, atkDeathtouch)));
-            var safe = DamageReceivedWorth.CanMatter(ctx.Self)
-                ? safeChoices.OrderBy(b => b.GetEffectiveToughness() - DamageReceivedWorth.OfSafeBlock(b, atk)).FirstOrDefault()
+            var safeChoices = able.Where(b => Survives(b) && (wantsItDead || !CanKill(b, atk, atkDeathtouch)));
+            var safe = projected is not null
+                ? safeChoices.OrderBy(b => b.GetEffectiveToughness() - projected[b].GetValueOrDefault()).FirstOrDefault()
                 : safeChoices.OrderBy(static b => b.GetEffectiveToughness()).FirstOrDefault();
             if (safe != null && !atkMenace)
             {
