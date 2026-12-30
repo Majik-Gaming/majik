@@ -138,7 +138,10 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
                 _ => null,
             })).Where(e => e.Card is not null).ToList();
             // The likeliest threat first: what an opponent has on the stack, then their creatures.
-            var candidates = onStack.Select(e => e.Card!).Concat(EveryBattlefield.Permanents(you, chosen: null))
+            var command = game.AllPlayers.Where(player => !player.HasLost)
+                .SelectMany(player => player.Zones.Command.CardsView)
+                .Where(card => card is not Card { ShowsFaceDown: true });
+            var candidates = onStack.Select(e => e.Card!).Concat(EveryBattlefield.Permanents(you, chosen: null)).Concat(command)
                 .Where(c => !ReferenceEquals(c, spellSource))
                 .Distinct()
                 .OrderBy(c => ReferenceEquals(c.Controller, you) ? 2 : c.IsPresentOnBattlefield ? 1 : 0)
