@@ -159,6 +159,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// what it uses (CR 104.4b). No game plays it, and no line of it is claimed.</summary>
     internal virtual bool Repeats(TriggerDef trigger, EffectDef effect) => false;
 
+    internal virtual bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        Repeats(trigger, effect);
+
     /// <summary>The event is a permanent leaving the battlefield, so it is matched as the game stood before the move
     /// (CR 603.10a). An intervening "if" would then count what is leaving; no line with one is claimed.</summary>
     internal virtual bool LooksBack => false;
@@ -436,7 +439,7 @@ internal static class TriggerProduct
         targets ??= [];
         var controllerOnly = then.UsesControllerAlone(effect);
         if ((!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
-            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
+            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect, targets)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
