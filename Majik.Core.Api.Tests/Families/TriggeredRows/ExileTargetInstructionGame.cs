@@ -35,7 +35,8 @@ internal sealed class ExileTargetInstructionGame : TriggerInstructionGame
             var exiled = held && source.Zone != ZoneType.Battlefield ? 0 : times * DestroyTargetInstructionGame.Picks(words);
             Assert.All(victims.Take(exiled), victim => Assert.Equal(ZoneType.Exile, victim.Zone));
             Assert.All(victims.Skip(exiled), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
-            Assert.Equal(stays, source.Zone);
+            // A spell whose cast triggered this has resolved since (CR 608.3).
+            Assert.Equal(stays == ZoneType.Stack ? ZoneType.Battlefield : stays, source.Zone);
         };
     }
 }
