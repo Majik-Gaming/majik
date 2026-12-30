@@ -17,6 +17,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -218,6 +219,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .OfType<TriggeredAbilityDef>().Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill }) == true;
         var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options)
             || separateMill && Regex.IsMatch(oracle, EntersSelf + @", draw a card, then discard a card\.", EntersSelf.Options);
+        var randomDiscard = Regex.IsMatch(oracle, EntersSelf + @", discard a card at random\.", EntersSelf.Options);
         var returnsColoredCreature = Regex.IsMatch(oracle,
             EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
@@ -285,6 +287,12 @@ public sealed class EntersTriggerLookBackInventoryTests
                 Wastes: witness is null ? 20 : 0),
             new Seat(Hand: Hand, Battlefield: oppositeBoard,
                 Graveyard: Graveyard, Library: Library));
+        // CR 113.7a, 603.6a, 603.6c: the entry and departure fire separately. This comparison measures the entry.
+        if (leaveAtOnce)
+            t.Facade.Game.Services.Triggers.AddAbilitySuppression(t, ability => ability is TriggeredAbility
+            {
+                Source: ICard card, Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.LeavesSelf },
+            } && card.Name == name);
         t.KeepOpeningHands = witness is not null;
         if (Regex.IsMatch(oracle, EntersSelf + @"(?: or dies)?, proliferate\.", EntersSelf.Options))
         {
@@ -373,10 +381,12 @@ public sealed class EntersTriggerLookBackInventoryTests
                 && card.Zone == ZoneType.Battlefield)
             {
                 // A source with shroud can still leave before its trigger resolves (CR 113.7a, 702.18a).
-                if (card is Permanent permanent && CombatAbilities.HasKeyword(permanent, "Shroud"))
+                // Exile the source of a random discard so both games have the same eligible hand (CR 701.9a).
+                if (randomDiscard || card is Permanent permanent && CombatAbilities.HasKeyword(permanent, "Shroud"))
                 {
                     using (t.Facade.Game.EnterScope())
-                        t.Facade.Game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Hand);
+                        t.Facade.Game.Services.Zones.MoveCard(card, ZoneType.Battlefield,
+                            randomDiscard ? ZoneType.Exile : ZoneType.Hand);
                     moved = movedWithoutTargeting = true;
                     return steps(p);
                 }

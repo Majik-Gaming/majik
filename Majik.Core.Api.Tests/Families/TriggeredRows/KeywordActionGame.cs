@@ -28,7 +28,7 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
         action.Arrange(game, you);
         if (action.Target is not null)
         {
-            var target = TriggerEventGame.Creature(game, you);
+            var target = action.Target == "land you control" ? game.Place(you, "Forest") : TriggerEventGame.Creature(game, you);
             game.Script(you).OtherTargets = _ => [target];
         }
     }

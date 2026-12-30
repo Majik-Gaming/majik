@@ -1,0 +1,4 @@
+card	line	proved by	text
+Papercraft Decoy	hash	1619b603d5ae3032	
+Papercraft Decoy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Frog 2/1
+Papercraft Decoy	1	family:triggered(watched-event;When ~ leaves the battlefield^ you may pay {2}. If you do^ draw a card.)	When this creature leaves the battlefield, you may pay {2}. If you do, draw a card.

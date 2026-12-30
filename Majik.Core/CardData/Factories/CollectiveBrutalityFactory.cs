@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Mode 0 — discard-from-opponent's-hand. CR 701.16 reveal +
 ///     <see cref="IPlayerAgent.ChooseFromHandAsync"/> pick (filtered to
 ///     instant/sorcery cards) + discard. Mirrors
-///     <see cref="ThoughtseizeFactory"/>'s reveal/pick/discard, but the
+///     Thoughtseize's reveal/pick/discard, but the
 ///     filter is instant-or-sorcery (not "nonland") and there is no life
 ///     loss. Target slot: <see cref="ChosenSpellParams.Targets"/>[0].
 ///   Mode 1 — target creature gets -2/-2 until end of turn. CR 613.1g
@@ -109,7 +109,7 @@ public static class CollectiveBrutalityFactory
     /// (chosen target → live game object).</param>
     /// <param name="agent">Optional player-agent for the mode-0 hand pick.
     /// When null the pick falls back to the first instant/sorcery card
-    /// (parity with <see cref="ThoughtseizeFactory"/>).</param>
+    /// (parity with Thoughtseize).</param>
     public static SpellDefinition BuildDefinition(
         Player caster,
         Func<object, object> targetResolver,

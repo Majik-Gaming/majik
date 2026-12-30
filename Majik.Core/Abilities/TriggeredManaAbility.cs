@@ -50,7 +50,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, Player>? recipient = null,
     Func<TriggeredManaAbility, ManaProduction, Player>? chooser = null,
     SpendRestriction? restriction = null, ManaDuration duration = ManaDuration.Step,
-    Func<TriggeredManaAbility, ManaProduction, bool>? rider = null, bool expiresAtCleanup = false)
+    bool expiresAtCleanup = false)
     : TriggeredManaAbility(source, controller, expiresAtCleanup, restriction)
 {
     private enum TapScope { Any, Controller, AttachedLand }
@@ -158,7 +158,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     {
         if (Source is ICard source && departures.Contains(source) || recipient is not null) return TapOrder.Distinct;
         if (DealsDamagePerLandTap) return TapOrder.Ordered;
-        if (rider is not null || DamageToTapper > 0) return TapOrder.Distinct;
+        if (DamageToTapper > 0) return TapOrder.Distinct;
         if (ReadsOnlyTapFacts) return TapOrder.Free;
         if (Scope != TapScope.AttachedLand || Source is not Permanent { AttachedTo: { } host }) return TapOrder.Distinct;
         // The callback belongs to the enchanted land. Keep it out of every
@@ -176,12 +176,11 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         var player = recipient?.Invoke(this, production) ?? production.Player;
         return new ManaFiring(Controller, player, chooser?.Invoke(this, production) ?? player, Source as Card,
             Source is Card c ? c.Ref : default, options, SpendRestriction, duration,
-            rider is null ? null : () => rider(this, production),
-            DamageToTapper > 0 ? new ManaTriggerDamage(Source, DamageToTapper) : null, DealsDamagePerLandTap);
+            DamageToTapper > 0 ? new ManaTriggerDamage((Card)Source, DamageToTapper) : null);
     }
 }
 
-// The chainable shape has no user-supplied predicate, output function or rider.
+// The chainable shape has no user-supplied predicate or output function.
 internal sealed class ManaAddedAbility(Card source, Player controller)
     : TriggeredManaAbility(source, controller)
 {
@@ -193,7 +192,7 @@ internal sealed class ManaAddedAbility(Card source, Player controller)
         if (color is null || !added.FromLand || added.Player != Controller.Id || added.Mana[color.Value] == 0)
             return null;
         return new ManaFiring(Controller, Controller, Controller, (Card)Source, ((Card)Source).Ref,
-            [ManaCost.OneOf(color.Value)], null, ManaDuration.Step, null);
+            [ManaCost.OneOf(color.Value)], null, ManaDuration.Step);
     }
 }
 
@@ -204,13 +203,13 @@ internal sealed record ManaProduction(Player Player, object? Source, ManaCost Ma
 // Only characteristics that the pool's mana-added trigger reads are captured.
 internal sealed record ManaAddedEvent(Guid Player, ObjectRef Source, Guid? Controller, bool FromLand, ManaCounts Mana);
 
-internal readonly record struct ManaTriggerDamage(object Source, int Amount);
+internal readonly record struct ManaTriggerDamage(Card Source, int Amount);
 
 internal sealed record ManaFiring(Player Controller, Player Recipient, Player Chooser, Card? Card, ObjectRef Source,
-    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider,
-    ManaTriggerDamage? Damage = null, bool DealsDamageToPayer = false)
+    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration,
+    ManaTriggerDamage? Damage = null)
 {
-    internal bool HasSideEffect => Rider is not null || Damage is not null;
+    internal bool HasSideEffect => Damage is not null;
 
     internal IReadOnlyList<ManaUnit> Units(ManaCost output) =>
         ManaUnit.Of(output, Source, Duration, Restriction, rider: null, snow: ManaUnit.IsSnowSource(Card, Recipient.Game, Source),

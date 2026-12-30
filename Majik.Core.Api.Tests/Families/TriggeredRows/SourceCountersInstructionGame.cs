@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -16,6 +17,8 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource ?? (words switch
     {
+        CapturedEventAmountInAGameTests.Counters when at is not (PlayerDiscardsEventGame or LifeGainEventGame) =>
+            "CR 119.9, 603.2c: this line needs the actual discard or life gain amount.",
         Named => at.NoNamedPlayer(head),
         Attacked when at is not SelfAttackEventGame => "CR 508.3a: the event does not name a direct defender.",
         Active when at is not (EachStepEventGame or EachPlayerStepEventGame) => "CR 603.2: the event does not name the player beginning the step.",
@@ -25,7 +28,7 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
     internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
         words == Plain && at is not SelfCastEventGame ? null : base.ExcludedByEvent(at, head, words);
 
-    internal override IReadOnlyList<string> Words => [Plain, Named, Attacked, Active];
+    internal override IReadOnlyList<string> Words => [Plain, Named, Attacked, Active, CapturedEventAmountInAGameTests.Counters];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
@@ -34,8 +37,19 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
             game.Place(seat, "Forest");
     }
 
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (words != CapturedEventAmountInAGameTests.Counters) return Watch(game, you, source, words);
+        var amount = at is LifeGainEventGame ? LifeGainEventGame.GainSize : PlayerDiscardsEventGame.BatchSize;
+        return times => Assert.Equal(amount * times, source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+    }
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        return times => Assert.Equal(times, source.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne));
+        var before = source.Counters.Count(CounterType.PlusOnePlusOne);
+        // CR 400.7: an ability still on the stack cannot add counters to its departed source.
+        var added = source.IsPresentOnBattlefield ? TokenAndCounterMultiplier(you) : 0;
+        return times => Assert.Equal(before + times * added, source.Counters.Count(CounterType.PlusOnePlusOne));
     }
 }

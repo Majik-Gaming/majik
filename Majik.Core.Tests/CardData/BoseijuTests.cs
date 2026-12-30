@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="BoseijuFactory"/> and <see cref="DiscardSelfCost"/>.
+/// Unit tests for Boseiju and <see cref="DiscardSelfCost"/>.
 ///
 /// Covers:
 /// - Card identity (name, Legendary supertype, Land type)
@@ -29,7 +29,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_IsLegendary()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
 
         bos.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
     }
@@ -37,7 +37,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_IsLand()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
 
         bos.HasType(CardType.Land).Should().BeTrue();
     }
@@ -45,7 +45,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_OwnerAndControllerAreSet()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
 
         bos.Owner.Should().BeSameAs(_alice);
         bos.Controller.Should().BeSameAs(_alice);
@@ -58,7 +58,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_HasExactlyOneManaAbility()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
 
         bos.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
     }
@@ -66,7 +66,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_ManaAbility_ProducesGreen()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         var mana = bos.Abilities.OfType<ManaAbility>().Single();
 
         mana.ManaGenerated.Green.Should().Be(1, "Boseiju taps for exactly one {G}");
@@ -80,7 +80,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_HasExactlyOneChannelAbility()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
 
         bos.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "only the Channel ability; mana abilities are ManaAbility, not ActivatedAbility");
@@ -89,7 +89,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_ChannelAbility_HasManaCostCost()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         var channel = bos.Abilities.OfType<ActivatedAbility>().Single();
 
         channel.Costs.OfType<ManaCostCost>().Should().HaveCount(1);
@@ -98,7 +98,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_ChannelAbility_ManaCostIs1G()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         var channel = bos.Abilities.OfType<ActivatedAbility>().Single();
         var manaCost = channel.Costs.OfType<ManaCostCost>().Single().Cost;
 
@@ -109,7 +109,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_ChannelAbility_HasDiscardSelfCost()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         var channel = bos.Abilities.OfType<ActivatedAbility>().Single();
 
         channel.Costs.OfType<DiscardSelfCost>().Should().HaveCount(1);
@@ -118,7 +118,7 @@ public class BoseijuTests
     [Fact]
     public void Boseiju_ChannelAbility_HasExactlyTwoCosts()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         var channel = bos.Abilities.OfType<ActivatedAbility>().Single();
 
         channel.Costs.Should().HaveCount(2, "ManaCostCost({1}{G}) + DiscardSelfCost");
@@ -131,7 +131,7 @@ public class BoseijuTests
     [Fact]
     public void DiscardSelfCost_CanPay_WhenCardIsInHand()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         _alice.Zones.Hand.AddCard(bos);   // Zone.AddCard calls SetZone internally
         var cost = new DiscardSelfCost(bos);
 
@@ -141,7 +141,7 @@ public class BoseijuTests
     [Fact]
     public void DiscardSelfCost_CannotPay_WhenCardIsOnBattlefield()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         _alice.Zones.Battlefield.AddCard(bos);
         var cost = new DiscardSelfCost(bos);
 
@@ -152,7 +152,7 @@ public class BoseijuTests
     [Fact]
     public void DiscardSelfCost_CannotPay_WhenCardIsInGraveyard()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         _alice.Zones.Graveyard.AddCard(bos);
         var cost = new DiscardSelfCost(bos);
 
@@ -162,7 +162,7 @@ public class BoseijuTests
     [Fact]
     public void DiscardSelfCost_Pay_MovesCardFromHandToGraveyard()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         _alice.Zones.Hand.AddCard(bos);
         var cost = new DiscardSelfCost(bos);
 
@@ -176,7 +176,7 @@ public class BoseijuTests
     [Fact]
     public void DiscardSelfCost_Pay_ThrowsWhenCardNotInHand()
     {
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         // Card is still in Library (default zone) — not in hand
         var cost = new DiscardSelfCost(bos);
 
@@ -189,7 +189,7 @@ public class BoseijuTests
     public void DiscardSelfCost_CannotPay_WhenCallerIsNotOwner()
     {
         var bob = new Player("Bob", 20);
-        var bos = BoseijuFactory.Create(_alice);
+        var bos = NamedCardFactory.Create("Boseiju, Who Endures", _alice)!;
         // Put the card in Bob's hand zone, but it is still owned by Alice
         _alice.Zones.Hand.AddCard(bos);
         var cost = new DiscardSelfCost(bos);
@@ -198,30 +198,4 @@ public class BoseijuTests
             "only the owner can discard their own card via Channel");
     }
 
-    // -----------------------------------------------------------------------
-    // Channel ability resolve (no-op effect — v1)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Boseiju_ChannelAbility_ResolvesWithoutThrowing()
-    {
-        var bos = BoseijuFactory.Create(_alice);
-        var channel = bos.Abilities.OfType<ActivatedAbility>().Single();
-
-        var act = () => channel.Resolve();
-
-        act.Should().NotThrow("v1 effect is a no-op stub");
-    }
-
-    [Fact]
-    public void Boseiju_ChannelAbility_ResolvesWithoutThrowing_WithOpponentsResolver()
-    {
-        var bob = new Player("Bob", 20);
-        var bos = BoseijuFactory.Create(_alice, opponentsResolver: () => new[] { _alice, bob });
-        var channel = bos.Abilities.OfType<ActivatedAbility>().Single();
-
-        var act = () => channel.Resolve();
-
-        act.Should().NotThrow();
-    }
 }

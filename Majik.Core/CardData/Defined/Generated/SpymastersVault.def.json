@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SpymastersVault", "name": "Spymaster's Vault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 1,
+        "filter": {"$type": "HasCardSubtype", "subtype": "Swamp"}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "Target", "slot": 0},
+          "amount": {"$type": "TurnCount", "fact": "CreatureDeaths"}
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

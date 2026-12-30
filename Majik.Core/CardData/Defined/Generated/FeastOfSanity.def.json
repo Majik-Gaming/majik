@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FeastOfSanity", "name": "Feast of Sanity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "YouDiscardCard",
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        }},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

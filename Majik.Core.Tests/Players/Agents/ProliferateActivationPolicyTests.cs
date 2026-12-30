@@ -1,6 +1,7 @@
 using Majik.Core.Zones;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -28,7 +29,7 @@ public sealed class ProliferateActivationPolicyTests
 
     private ActivatedAbility YawgmothsProliferate()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         yawg.SetController(_alice);
         _game.Place(_alice, yawg);
         return yawg.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.Any(c => c is DiscardACardCost));

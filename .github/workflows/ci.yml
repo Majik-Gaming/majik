@@ -373,7 +373,20 @@ jobs:
       contents: read
     steps:
       - name: Job start
-        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+        run: &start-test-job |
+          samples="$RUNNER_TEMP/majik-memory-kib"
+          {
+            echo "JOB_START=$(date +%s)"
+            echo "MAJIK_CI_MEMORY_SAMPLES=$samples"
+          } >> "$GITHUB_ENV"
+          # Keep the sample log outside the checkout. The runner cleans up the
+          # background process at job end.
+          (
+            while true; do
+              awk '/^MemAvailable:/ {print $2; exit}' /proc/meminfo
+              sleep 5
+            done
+          ) </dev/null >"$samples" 2>/dev/null &
 
       - uses: actions/checkout@v7
         id: checkout
@@ -455,12 +468,13 @@ jobs:
 
       - name: Job time and slowest classes
         if: always()
+        shell: bash
         run: |
           {
             python3 scripts/ci-job-summary.py duration "core-tests (${{ matrix.shard }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}"
             echo
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Report the passing shard
         id: passed
@@ -477,6 +491,7 @@ jobs:
     if: needs.plan.outputs.suite == 'run'
     outputs:
       deck-behaviour: ${{ steps.passed.outputs.deck-behaviour }}
+      whole-card-games: ${{ steps.passed.outputs.whole-card-games }}
       families: ${{ steps.passed.outputs.families }}
       catalog: ${{ steps.passed.outputs.catalog }}
       rest: ${{ steps.passed.outputs.rest }}
@@ -494,12 +509,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [deck-behaviour, families, catalog, rest]
+        shard: [deck-behaviour, whole-card-games, families, catalog, rest]
     permissions:
       contents: read
     steps:
       - name: Job start
-        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+        run: *start-test-job
 
       - uses: actions/checkout@v7
         id: checkout
@@ -538,6 +553,9 @@ jobs:
         # took 222 s here on 2026-12-16; 420 s still names a hang inside the job limit.
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}')"
+          case '${{ matrix.shard }}' in
+            families|rest) export DOTNET_gcServer=1 ;;
+          esac
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "(Category!=Guard)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
@@ -562,12 +580,13 @@ jobs:
 
       - name: Job time and slowest classes
         if: always()
+        shell: bash
         run: |
           {
             python3 scripts/ci-job-summary.py duration "api-tests (${{ matrix.shard }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}"
             echo
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Report the passing shard
         id: passed
@@ -584,13 +603,13 @@ jobs:
       contents: read
       issues: read
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 14
     env:
-      JOB_LIMIT_MIN: 9
+      JOB_LIMIT_MIN: 14
       MajikSkipAnalyzers: 'true' # Directory.Build.props
     steps:
       - name: Job start
-        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+        run: *start-test-job
 
       - uses: actions/checkout@v7
         id: checkout
@@ -627,13 +646,15 @@ jobs:
 
       - name: Full-game gate
         # #3543 — every ordered BotDeckCatalog archetype pair x 2 seeds,
-        # heuristic bot on both seats, turn cap 30, in parallel shards (~7s on
-        # 16 cores). Fails on a fault / zone-desync signature not on the
+        # heuristic bot on both seats, turn cap 30, in parallel shards. On
+        # 2026-12-30 the 1,058-game test took 56–88 s on passing runners.
+        # HangGuard.Bound gives each game 300 s. Allow 420 s of test-host
+        # silence for that deadline and for the rest of the shard to report.
+        # Fails on a fault / zone-desync signature not on the
         # allow-list in Majik.Bot.Tests/FullGameGate/FullGameGateTests.cs. Also
         # fails on a card name whose cast or activation changed nothing
         # (NoChangeDetector) that is not on
-        # Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv (the detector adds
-        # about 3 s: ~10 s on 16 cores, ~12 s with 4 shards). Its own step so the signature table
+        # Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv. Its own step so the signature table
         # (detailed logger) is readable in the log.
         # #4199: a listed entry (either list) that no longer occurs is a warning
         # (step summary and an annotation below), since which seeded games reach
@@ -651,7 +672,7 @@ jobs:
         run: |
           dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
             --filter "Category=FullGameGate" --logger "console;verbosity=detailed" \
-            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
+            --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
@@ -693,7 +714,8 @@ jobs:
 
       - name: Job time
         if: always()
-        run: python3 scripts/ci-job-summary.py duration "full-game-gate" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        run: python3 scripts/ci-job-summary.py duration "full-game-gate" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Full-game gate warnings
         # Turn the gate's warnings (allow-list entries not reached on a pull
@@ -818,6 +840,7 @@ jobs:
       guards-api-families-other: ${{ steps.guards.outputs.guards-api-families-other }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
       guards-core-cards: ${{ steps.guards.outputs.guards-core-cards }}
+      guards-core-definitions: ${{ steps.guards.outputs.guards-core-definitions }}
       guards-core-engine: ${{ steps.guards.outputs.guards-core-engine }}
       guards-other: ${{ steps.guards.outputs.guards-other }}
     # Read-only token: it is in the environment of the step that runs the
@@ -855,7 +878,7 @@ jobs:
           - leg: guards-api-deck-whole-cards
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
-            guards: --project Majik.Core.Api.Tests --shard deck-whole-cards
+            guards: --project Majik.Core.Api.Tests --shard deck-whole-cards,whole-card-games
           - leg: guards-api-families-audit
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -883,15 +906,16 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard rest
-          # The Core guards in two legs, by test time. As one they took up to
-          # 21 of 25 min (2026-12-29) and were the last job of nearly every run,
-          # 6 min behind the next, so they decided how long a pull request waits.
-          # The cards leg took 11m53s through the guard step. Allow twice
-          # that time plus the two minutes reserved for cleanup.
+          # The Core guards in three legs, by test time. With definitions in
+          # the cards leg, it took 11.4–15.6 min on 2026-12-30.
           - leg: guards-core-cards
             limit: 26
             build: Majik.Core.Tests/Majik.Core.Tests.csproj
-            guards: --project Majik.Core.Tests --shard definitions,card-data,payment-search
+            guards: --project Majik.Core.Tests --shard card-data,payment-search
+          - leg: guards-core-definitions
+            limit: 20
+            build: Majik.Core.Tests/Majik.Core.Tests.csproj
+            guards: --project Majik.Core.Tests --shard definitions
           - leg: guards-core-engine
             limit: 20
             build: Majik.Core.Tests/Majik.Core.Tests.csproj
@@ -904,7 +928,7 @@ jobs:
             guards: --project Majik.Bot.Tests --project Majik.Bot.Tests.Integration --project Majik.Server.Tests
     steps:
       - name: Job start
-        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+        run: *start-test-job
 
       - uses: actions/checkout@v7
         id: checkout
@@ -976,6 +1000,7 @@ jobs:
         if: startsWith(matrix.leg, 'guards')
         env:
           GITHUB_TOKEN: ${{ github.token }} # as in the full-game gate job, for guards that read item states
+          MAJIK_CI_SERVER_GC: ${{ matrix.leg == 'guards-api-deck-cards' || matrix.leg == 'guards-core-engine' }}
         run: |
           # #6058: share the remaining budget between the Debug build and tests.
           # Leave two minutes for the summary, blame files and runner cleanup.
@@ -994,6 +1019,9 @@ jobs:
             timeout --kill-after=20s "${left}s" bash -c '
               env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug -p:Optimize=true --nologo -v quiet || exit 1
               shift
+              if [[ $MAJIK_CI_SERVER_GC == true ]]; then
+                export DOTNET_gcServer=1
+              fi
               tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
                 --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
                 --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
@@ -1073,6 +1101,7 @@ jobs:
 
       - name: Job time
         if: always()
+        shell: bash
         # #6146: a guards leg also lists its slowest classes (it logs trx), as the
         # core and api legs do. One test of the rest leg ran for about 5 minutes
         # alone, at the inactivity limit of --blame-hang, and no summary showed it.
@@ -1157,7 +1186,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 14
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 5 && all_passed "$BOT_SERVER_RESULTS" 15
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

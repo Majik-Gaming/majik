@@ -237,7 +237,7 @@ internal static class EarlierRecordCases
 
     internal sealed class TriggerDefEntersSelfCase : RecordCase<TriggerDef.EntersSelf>
     {
-        protected override TriggerDef.EntersSelf Make() => new TriggerDef.EntersSelf();
+        protected override TriggerDef.EntersSelf Make() => new TriggerDef.EntersSelf("this land", Untapped: true);
     }
 
     internal sealed class TriggerDefDiesSelfCase : RecordCase<TriggerDef.DiesSelf>
@@ -401,6 +401,7 @@ internal static class EarlierRecordCases
             Make() with { Count = QuantityDef.SourcePower.Its, EntersTapped = true, Abilities = default },
             Make() with { Fate = new(TokenFateAction.Exile, TokenFateTiming.EndOfCombat, TokenFateReference.It) },
             Make() with { GrantedHaste = new(CreatedTokenHasteReference.It, UntilEndOfTurn: true) },
+            Make() with { MayAttachEquipment = true, Abilities = default },
             Make() with { TappedAndAttacking = true, AttackWording = TokenAttackWording.AfterToken },
         ];
     }

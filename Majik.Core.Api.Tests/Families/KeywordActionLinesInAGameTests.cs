@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -170,6 +171,10 @@ public sealed class KeywordActionLinesInAGameTests
         if ((row.OracleText ?? "").Contains("Target creature you control gains protection", StringComparison.Ordinal))
             targets.Add(game.Place(game.Alice, "Craw Wurm"));
 
+        var reveal = PrintedLines.Of(row).FirstOrDefault(line => RevealedHandWords.Starts(line.Text));
+        var hand = reveal is null ? null : BoardSpellGame.Of(row, reveal.Text)?.Invoke(game, [game.Alice], game.Bob);
+        if (hand is not null) targets.AddRange(hand.Chosen);
+
         var land = row.TypeLine.Contains("Land", StringComparison.Ordinal);
         var card =game.Place(game.Alice, row.Name, way == Way.Dies ? ZoneType.Battlefield : ZoneType.Hand);
         var seen = game.Record<KeywordActionEvent>();
@@ -220,6 +225,12 @@ public sealed class KeywordActionLinesInAGameTests
                 break;
         }
         await game.ResolveAsync();
+
+        if (hand is not null)
+        {
+            await hand.Then();
+            hand.Observe().Should().Be(hand.Expected, "the revealed hand instruction resolves beside the keyword action");
+        }
 
         var expected = lines.SelectMany(line => Performers(game, line.Action).Select(p => (line.Action.Family.Name, p, line.Action.Family.Name == KeywordActionFamilies.Fight ? 1 : line.Action.Amount))).ToList();
         seen.Select(e => (e.Action, e.Player, e.Amount)).Should().Equal(expected,

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ContainmentConstruct", "name": "Containment Construct",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "YouDiscardCard",
+      "effect": {"$type": "PermitPlay", "card": "DiscardedCard", "until": "EndOfTurn"}
+    }]
+  }]}
+}

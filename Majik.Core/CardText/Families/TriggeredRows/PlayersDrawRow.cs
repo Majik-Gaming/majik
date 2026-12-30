@@ -29,17 +29,20 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.PlayersDraw
+    internal override bool Matches(EffectDef effect) => MatchesJoined(effect) || effect is EffectDef.PlayersDraw
     {
         Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false, Additional: false,
     } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1);
+
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        MatchesJoined(effect) ? targets is [var target] && target == TargetSpec.Opponent() : base.Takes(effect, targets);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
         if (text == EachOpponent)
             return new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Opponents), QuantityDef.Of(1));
-        return ReadEach(text);
+        return ReadEach(text) ?? OpponentDraw.Read(phrase, session);
     }
 
     private static EffectDef? ReadEach(string text) =>

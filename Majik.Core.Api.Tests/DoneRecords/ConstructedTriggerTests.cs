@@ -999,7 +999,8 @@ public sealed class ConstructedTriggerTests
             {
                 if (built is not Card card || card.Name != Lunar) return;
                 var bat = card.AbilitiesOfEveryFace.OfType<TriggeredAbility>()
-                    .Single(t => t.Effects[0].Description.Contains("Bat", StringComparison.Ordinal));
+                    .Single(t => t.DefinedEffect is EffectDef.CreateCreatureTokens tokens
+                        && tokens.Subtypes.Contains(CardSubtype.Bat));
                 card.RemoveAbility(bat);
                 card.AddAbility(new TriggeredAbility(card, card.Owner!, bat.Condition, effects: bat.Effects,
                     activeZones: [ZoneType.Battlefield],

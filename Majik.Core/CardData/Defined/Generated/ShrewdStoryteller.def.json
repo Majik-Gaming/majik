@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ShrewdStoryteller", "name": "Shrewd Storyteller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Survivor"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "PostCombatMain"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "if": {"$type": "SourceTapState", "source": {"printedReference": "this creature"}, "tapped": true},
+      "word": "Survival"
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thalakos Seer	hash	514bc4dd88cc3bed	
+Thalakos Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Thalakos Wizard 1/1
+Thalakos Seer	1	family:combat-keyword(shadow)	Shadow
+Thalakos Seer	2	family:triggered(watched-event;When ~ leaves the battlefield^ draw a card.)	When this creature leaves the battlefield, draw a card.

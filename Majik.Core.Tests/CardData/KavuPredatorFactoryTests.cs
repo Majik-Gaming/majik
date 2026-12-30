@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -13,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="KavuPredatorFactory"/> (Apocalypse, {1}{G}).
+/// Unit tests for Kavu Predator (Apocalypse, {1}{G}).
 ///
 /// Covers:
 /// - Identity (name, type Creature, subtype Kavu, P/T 2/2, mana cost,
@@ -23,9 +22,6 @@ namespace Majik.Core.Tests.CardData;
 /// - Lifegain-punish trigger (CR 119.3 / 109.5 / 603.6a / 603.7): condition
 ///   matches an OPPONENT's strictly-positive life delta only — NOT the
 ///   controller's gain, NOT life loss.
-/// - Resolution places "that many" +1/+1 counters on this creature — amount
-///   captured via SetPendingGainAmount test hook AND via the event-bus
-///   subscription auto-stamp.
 /// - Trigger active only on the battlefield (CR 113.6).
 /// </summary>
 public class KavuPredatorFactoryTests
@@ -40,7 +36,7 @@ public class KavuPredatorFactoryTests
     [Fact]
     public void KavuPredator_Identity()
     {
-        var c = KavuPredatorFactory.Create(_alice);
+        var c = Assert.IsType<Creature>(NamedCardFactory.Create("Kavu Predator", _alice));
 
         c.Name.Should().Be("Kavu Predator");
         c.ManaCost.Should().Be("{1}{G}");
@@ -65,7 +61,7 @@ public class KavuPredatorFactoryTests
     [Fact]
     public void KavuPredator_HasTrampleKeyword()
     {
-        var c = KavuPredatorFactory.Create(_alice);
+        var c = NamedCardFactory.Create("Kavu Predator", _alice);
 
         c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
             .Should().Contain("Trample", "CR 702.19 — Trample is printed on Kavu Predator");
@@ -78,7 +74,7 @@ public class KavuPredatorFactoryTests
     [Fact]
     public void PunishTrigger_FiresForOpponentGain_NotControllerGain_NotLoss()
     {
-        var c = KavuPredatorFactory.Create(_alice);
+        var c = NamedCardFactory.Create("Kavu Predator", _alice);
         var trigger = c.Abilities.OfType<TriggeredAbility>().Single();
 
         // An opponent (Bob) gaining life fires it (CR 109.5).
@@ -102,7 +98,7 @@ public class KavuPredatorFactoryTests
     [Fact]
     public void KavuPredator_PunishTrigger_OnlyActiveOnBattlefield()
     {
-        var c = KavuPredatorFactory.Create(_alice);
+        var c = NamedCardFactory.Create("Kavu Predator", _alice);
 
         var trigger = c.Abilities.OfType<TriggeredAbility>().Single();
         trigger.ActiveZones.Should().Contain(ZoneType.Battlefield);

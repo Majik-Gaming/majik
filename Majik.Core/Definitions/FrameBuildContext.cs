@@ -502,7 +502,8 @@ public sealed class FrameBuildContext
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && (a is TriggeredAbilityDef || IsGrantableTriggeredKeyword(a)))
-                        && !(ability.Effect.Affects == Selector.AttachedTo && (IsAttachedObject(a) || a is ActivatedAbilityDef))
+                        && !(ability.Effect.Affects == Selector.AttachedTo && (IsAttachedObject(a)
+                            || a is ActivatedAbilityDef activation && StaticActivatedAbilityGrant.CopiesItsBearer(activation)))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsGrantableTriggeredKeyword(a)) > 1)
                     throw new NotSupportedException(

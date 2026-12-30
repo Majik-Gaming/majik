@@ -1,6 +1,8 @@
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -8,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -38,6 +41,8 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static bool Selects(CardEntity card) => GeneratedCardInventory.Contains(card.Name);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -79,6 +84,15 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
     private static async Task PlayCard(string name, Variant variant)
     {
         var line = Family.LinesOf(name).Should().ContainSingle().Subject;
+        var shape = Family.PartitionOf(line.Reading);
+        if (shape is "bottom-then-draw" or "announced-return" or "opponent-picks")
+        {
+            using var game = Table.New(variant);
+            var table = Table.Of(game);
+            GraveyardReturnActivationProof.PutForeignDecoy(game, table.You);
+            await GraveyardReturnActivationProof.PlaySharedReturn(game, table.You, table.Put(name), shape);
+            return;
+        }
         foreach (var choice in new[] { Dragon, Ugin, Changeling })
         {
             using var game = Table.New(variant);
@@ -164,6 +178,138 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         (source.IsTapped, other.IsTapped).Should().Be((false, false));
         source.Zone.Should().Be(ZoneType.Battlefield);
         game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EmptyMillStillReturnsAnEarlierNonlandIfThereIsOne(bool hasNonland)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var source = game.Place(you, "Tasigur, the Golden Fang");
+        var chooser = game.Players[^1];
+        var land = game.Place(you, "Forest", ZoneType.Graveyard);
+        var older = hasNonland ? game.Place(you, "Opt", ZoneType.Graveyard) : null;
+        var asked = false;
+        game.Script(you).QueueChoice(options =>
+        {
+            asked = true;
+            Assert.Contains(chooser, options);
+            return [chooser];
+        });
+        game.AddMana(you, "{2}{G}{U}");
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.Equal(hasNonland, asked);
+        Assert.Empty(you.Zones.Library.GetCards());
+        Assert.Equal(ZoneType.Graveyard, land.Zone);
+        if (older is null) Assert.Empty(you.Zones.Hand.GetCards());
+        else Assert.Same(older, Assert.Single(you.Zones.Hand.GetCards()));
+    }
+
+    [Fact]
+    public async Task TheClientBotUsesAnAffordableXAndReturnsALandForReanimation()
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat, seed: 1, dave: seat, playersGame: true);
+        var you = game.Alice;
+        game.SetAgent(you, new BotPlayerAgent(you, new BotConfig("Midrange")));
+        game.SetTurn(you);
+        var source = game.Place(you, "Tameshi, Reality Architect");
+        foreach (var name in new[] { "Plains", "Island", "Forest" }) game.Place(you, name);
+        var affordable = game.Place(you, "Mind Stone", ZoneType.Graveyard);
+        var costly = game.Place(you, "Gilded Lotus", ZoneType.Graveyard);
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var preview = ActivationTargetPreview.Single(ability, game.Context(), game.Services.Effects);
+        Assert.NotNull(preview);
+        Assert.Same(affordable, Assert.Single(preview.LegalCandidates));
+
+        await game.PlayOnAsync(you, turn: 2, lastTurn: 2).WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(ZoneType.Battlefield, affordable.Zone);
+        Assert.Equal(ZoneType.Graveyard, costly.Zone);
+    }
+
+    [Fact]
+    public async Task ASeededFourSeatGamePlaysWithBothBotsAndFiveGraveyardReturns()
+    {
+        var supply = new TestSeat(Deck: ScenarioKit.Library);
+        const int seed = 352461493;
+        using var game = new TestGame(supply, supply, supply, seed: seed, dave: supply, playersGame: true);
+        for (var seat = 0; seat < game.Players.Count; seat++)
+        {
+            var player = game.Players[seat];
+            game.SetAgent(player, seat % 2 == 0 ? new HeuristicBotAgent()
+                : new BotPlayerAgent(player, new BotConfig("Midrange")));
+            game.Place(player, "Grizzly Bears");
+            game.Place(player, "Plains");
+            game.Place(player, "Forest");
+            game.Place(player, "Island");
+            game.Place(player, "Island");
+            game.Place(player, "Mind Stone", ZoneType.Graveyard);
+        }
+        game.Place(game.Alice, "Tameshi, Reality Architect");
+        game.Place(game.Alice, "Conjurer's Bauble");
+        game.Place(game.Bob, "Tasigur, the Golden Fang");
+        game.Place(game.Carol, "Rancor", ZoneType.Hand);
+        game.Place(game.Players[^1], "Launch", ZoneType.Hand);
+        var changes = game.Record<Majik.Core.Events.CardMovedEvent>();
+
+        await game.PlayFromStartAsync(turns: 16).WaitAsync(HangGuard.Bound);
+
+        Assert.Contains(changes, move => move.FromZone == ZoneType.Graveyard
+            && move.ToZone is ZoneType.Hand or ZoneType.Library or ZoneType.Battlefield);
+        Assert.True(game.Services.Stack.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void TheBotPickingForAnOpponentReadsEachCandidateOnce(int count)
+    {
+        using var game = new TestGame();
+        var cards = Enumerable.Range(0, count).Select(index => (object)game.Place(game.Alice,
+            index == count - 1 ? "Opt" : "Serra Angel", ZoneType.Graveyard)).ToArray();
+        var candidates = new MeasuredCandidates(cards);
+        var request = new ChoiceRequest(ChoiceKind.PickOne, "Choose for the other player", Candidates: candidates,
+            Min: 1, Max: 1, ForAnother: new PickForAnother(game.Alice, PickedHelpThem: true));
+
+        Assert.Equal(count != 0, PickForAnotherPlayer.TryChoose(request, out var pick));
+        Assert.Equal(count, candidates.Visits);
+        if (count > 0) Assert.Same(cards[^1], Assert.Single(pick));
+
+        const int repetitions = 32;
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var attempt = 0; attempt < repetitions; attempt++)
+                PickForAnotherPlayer.TryChoose(request, out _);
+        }).AtMost(256 * repetitions);
+        output.WriteLine($"{count} candidates: {count} visits, {bytes / repetitions} allocated bytes per pick");
+    }
+
+    private sealed class MeasuredCandidates(object[] cards) : IReadOnlyList<object>
+    {
+        public int Visits { get; private set; }
+        public int Count => cards.Length;
+        public object this[int index]
+        {
+            get
+            {
+                Visits++;
+                return cards[index];
+            }
+        }
+
+        public IEnumerator<object> GetEnumerator()
+        {
+            for (var index = 0; index < Count; index++) yield return this[index];
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     [Theory]

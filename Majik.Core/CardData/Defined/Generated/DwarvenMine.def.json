@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DwarvenMine", "name": "Dwarven Mine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 3,
+        "filter": {"$type": "HasCardSubtype", "subtype": "Mountain"}
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land", "untapped": true},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Dwarf"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

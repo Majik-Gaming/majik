@@ -1,6 +1,7 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 
@@ -14,7 +15,8 @@ public sealed partial class ZoneAbilityFamily
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         TryRender(reading) is { } text
             && (reading.Rest == Separator + TreasureInstruction + Separator
-                ? HandDiscardFrame(text) : GraveyardReturnFrame(text)) is { } frame
+                ? HandDiscardFrame(text) : reading.Rest?.StartsWith(Channel + Separator, StringComparison.Ordinal) == true
+                    ? ChannelSearchFrame(text) : GraveyardReturnFrame(text)) is { } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
 
@@ -37,6 +39,7 @@ public sealed partial class ZoneAbilityFamily
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability)
     {
+        if (ability is ActivatedAbilityDef { FlavorWord: Channel } channel) return ChannelSearchText(channel);
         if (ability is ActivatedAbilityDef { ActivatedFrom: ZoneType.Graveyard } graveyard)
             return GraveyardReturnText(graveyard);
         if (ability is not ActivatedAbilityDef
@@ -67,9 +70,19 @@ public sealed partial class ZoneAbilityFamily
         if (costs.Any(cost => cost is null)) return null;
         var flavor = frame.FlavorWord is { } word ? $", {DefinitionLiterals.Literal(word)}" : "";
         writer.Namespaces.Add("Majik.Core.Zones");
+        var targets = frame.Targets.Select((spec, slot) => TargetSpecSource.TryWrite(spec, writer, frame.Effect, slot)).ToArray();
+        if (targets.Any(target => target is null)) return null;
+        if (targets.Length > 0) writer.Namespaces.Add("Majik.Core.Targeting");
+        var declared = targets.Length == 0 ? "default" : $"Seq.Of<TargetSpec>({string.Join(", ", targets)})";
+        var less = "";
+        if (frame.CostsLess is { } reduction)
+        {
+            if (QuantitySource.Write(reduction.Count, writer) is not { } count) return null;
+            less = $", CostsLess = new ActivationCostReduction({DefinitionLiterals.Number(reduction.GenericEach)}, {count})";
+        }
         return AbilitySourceCall.Needing(
-            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), default,\n"
-            + $"            {effect}, {timing}{flavor}) {{ ActivatedFrom = ZoneType.{frame.ActivatedFrom} }})",
+            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), {declared},\n"
+            + $"            {effect}, {timing}{flavor}) {{ ActivatedFrom = ZoneType.{frame.ActivatedFrom}{less} }})",
             [.. writer.Namespaces]);
     }
 }

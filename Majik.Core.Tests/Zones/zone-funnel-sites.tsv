@@ -31,7 +31,6 @@ hand-add	CardData/Factories/ScryingSheetsFactory.cs	1
 hand-add	CardData/Factories/SeaGateOracleFactory.cs	2
 hand-add	CardData/Factories/SpellseekerFactory.cs	1
 hand-add	CardData/Factories/SqueeGoblinNabobFactory.cs	1
-hand-add	CardData/Factories/TasigurTheGoldenFangFactory.cs	1
 hand-add	CardData/Factories/TezzeretsTouchFactory.cs	1
 hand-add	CardData/Factories/TheUnderworldCookbookFactory.cs	1
 hand-add	CardData/Factories/TidehollowScullerFactory.cs	1
@@ -90,7 +89,6 @@ set-after-add	CardData/Factories/KarnLiberatedFactory.cs	1
 set-after-add	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
 set-after-add	CardData/Factories/KonaRescueBeastieFactory.cs	1
 set-after-add	CardData/Factories/KozileksReturnFactory.cs	1
-set-after-add	CardData/Factories/LightUpTheStageFactory.cs	1
 set-after-add	CardData/Factories/LordSkitterSewerKingFactory.cs	1
 set-after-add	CardData/Factories/MizzixsMasteryFactory.cs	1
 set-after-add	CardData/Factories/MurktideRegentFactory.cs	1

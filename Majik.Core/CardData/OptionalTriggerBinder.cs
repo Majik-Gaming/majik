@@ -38,8 +38,8 @@ public static class OptionalTriggerBinder
     /// resolving context's agent; the guard keeps this list honest.</summary>
     public static readonly IReadOnlySet<string> AsksInItsBody = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Basking Broodscale", "Bristlebud Farmer", "Conspiracy Theorist", "Containment Construct",
-        "Cultivator Colossus", "Cynical Loner",
+        "Basking Broodscale", "Bristlebud Farmer", "Conspiracy Theorist",
+        "Cultivator Colossus",
         "Glint-Sleeve Siphoner", "Isochron Scepter", "Kona, Rescue Beastie", "Kozilek's Return",
         "Sanctum of Ugin", "Scrapwork Mutt", "Ugin's Labyrinth",
         "Voltaic Brawler",
@@ -91,7 +91,7 @@ public static class OptionalTriggerBinder
                 or EffectDef.MayPutFromHand or EffectDef.HandEntryWithEndStep
                 or EffectDef.OptionalBehold or EffectDef.PutOwnedCommander { Optional: true }
                 or EffectDef.RevealTopIf { Before: null, LookFirst: false }
-                or EffectDef.ReselectAttack or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,
+                or EffectDef.ReselectAttack or EffectDef.PermitPlay or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,
         };
 
     /// <summary>True for a trigger built for a printed trigger line: not a

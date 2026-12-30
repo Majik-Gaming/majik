@@ -307,7 +307,7 @@ public sealed class DepartedChooserTests
             if (prompt.ChoiceView is { } choice)
             {
                 var options = prompt.ChoiceOptions!;
-                if (prompt.Label?.StartsWith("Tasigur: choose a nonland card", StringComparison.Ordinal) == true)
+                if (choice is { Min: 1, Max: 1 } && options.Any(option => option.Id == bolt.InstanceId))
                 {
                     cardOffers.Add(prompt.PlayerId);
                     if (prompt.PlayerId == table.Bob.Id)

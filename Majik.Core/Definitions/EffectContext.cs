@@ -54,20 +54,23 @@ public class EffectContext
     internal ReadOnlyMemory<uint> ExiledGraveyardTypes =>
         this is WithCardResults result ? result.Exiled : default;
 
-    // Keep result storage off contexts that are unrelated to either instruction.
+    internal int ExiledFromHand => this is WithCardResults result ? result.FromHand : 0;
+
+    // Store results only on the contexts of instructions that set them.
     private sealed class WithCardResults(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
-        VoteTally? votes, Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled)
+        VoteTally? votes, Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled, int fromHand)
         : EffectContext(resolution, card, discoveredManaValue, votes, chosenPlayer)
     {
         internal ImmutableArray<RevealedTopCard> Revealed { get; } = revealed;
         internal ReadOnlyMemory<uint> Exiled { get; } = exiled;
+        internal int FromHand { get; } = fromHand;
     }
 
     private EffectContext Derive(ResolutionContext resolution, int? discoveredManaValue, VoteTally? votes,
-        Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled) =>
-        revealed.IsDefaultOrEmpty && exiled.IsEmpty
+        Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled, int? fromHand = null) =>
+        revealed.IsDefaultOrEmpty && exiled.IsEmpty && (fromHand ?? ExiledFromHand) == 0
         ? new EffectContext(resolution, _card, discoveredManaValue, votes, chosenPlayer)
-        : new WithCardResults(resolution, _card, discoveredManaValue, votes, chosenPlayer, revealed, exiled);
+        : new WithCardResults(resolution, _card, discoveredManaValue, votes, chosenPlayer, revealed, exiled, fromHand ?? ExiledFromHand);
 
     internal EffectContext WithRevealedTopCards(ImmutableArray<RevealedTopCard> cards) =>
         cards.IsDefaultOrEmpty && RevealedTopCards.IsEmpty ? this
@@ -76,6 +79,10 @@ public class EffectContext
     internal EffectContext WithExiledGraveyard(ReadOnlyMemory<uint> types) =>
         types.IsEmpty && ExiledGraveyardTypes.IsEmpty ? this
             : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, types);
+
+    internal EffectContext WithExiledFromHand(int count) =>
+        count == ExiledFromHand ? this
+            : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, ExiledGraveyardTypes, count);
 
     /// <summary>This context reading <paramref name="resolution"/>, keeping what an earlier instruction fixed.</summary>
     private EffectContext With(ResolutionContext resolution) =>

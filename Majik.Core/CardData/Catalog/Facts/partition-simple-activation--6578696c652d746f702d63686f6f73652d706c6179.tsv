@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	exile-top-choose-play	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	exile-top-choose-play	ControlChange	passed	SimpleActivationProofTests.ExileChoicesUnderAnotherController	-
+simple-activation	exile-top-choose-play	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	exile-top-choose-play	ThreeSeats	passed	SimpleActivationProofTests.ExileChoicesAtThreeSeats	-
+simple-activation	exile-top-choose-play	Replacement	passed	ZonePermissionsAndSearchesInAGameTests.Channeler_OnlyOffersCardsActuallyExiled	-
+simple-activation	exile-top-choose-play	Copy	passed	SimpleActivationProofTests.ExileChoicesAsTokenCopies	-

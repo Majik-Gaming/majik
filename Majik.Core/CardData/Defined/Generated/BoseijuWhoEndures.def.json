@@ -1,0 +1,54 @@
+{
+  "version": 1, "classKey": "BoseijuWhoEndures", "name": "Boseiju, Who Endures",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}, "DiscardSelf"],
+        "effect": {"$type": "ThenForTargetController", "slot": 0,
+          "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+          "rider": {"$type": "SearchForLands",
+            "finds": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardSubtype", "subtype": "Plains"},
+                {"$type": "HasCardSubtype", "subtype": "Island"},
+                {"$type": "HasCardSubtype", "subtype": "Swamp"},
+                {"$type": "HasCardSubtype", "subtype": "Mountain"},
+                {"$type": "HasCardSubtype", "subtype": "Forest"}
+              ]}
+            ]},
+            "to": "OntoTheBattlefield", "may": true
+          },
+          "noun": "ThatPlayer"
+        },
+        "targets": [{
+          "description": "target artifact, enchantment, or nonbasic land an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "And", "operands": [
+                {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}},
+                {"$type": "HasCardType", "type": "Land"}
+              ]}
+            ]},
+            "ControlledByAnOpponent"
+          ]}}
+        }],
+        "flavorWord": "Channel", "activatedFrom": "Hand",
+        "costsLess": {
+          "genericEach": 1,
+          "count": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardSupertype", "supertype": "Legendary"},
+              "ControlledByYou"
+            ]
+          }}}
+        }
+      }
+    ]
+  }]}
+}

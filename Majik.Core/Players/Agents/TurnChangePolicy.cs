@@ -9,6 +9,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Layers;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -43,8 +44,15 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
+        && (TurnChangeRows.Of(frame.Effect) is not null || PumpsForX(frame)
+            || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
             || frame.Effect is EffectDef.GainChosenProtection);
+
+    // CR 107.3, 514.2. Here X is chosen and paid, not a quantity counted from the board.
+    private static bool PumpsForX(ActivatedAbilityDef frame) =>
+        frame is { Costs: [CostDef.Mana { Cost: "{X}" }], Targets.Count: 0,
+            Effect: EffectDef.ModifyPt { Who: Affected.ThisObject, Toughness: QuantityDef.Fixed { Value: 0 } } pump }
+        && pump.Power == QuantityDef.AnnouncedX && pump.Duration == DurationDef.UntilEndOfTurn;
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
@@ -61,6 +69,11 @@ public static class TurnChangePolicy
         var source = (Permanent)activation.Source;
         if (frame.Effect is EffectDef.GainChosenProtection protection)
             return AnswersWithProtection(protection, activation, frame.Costs.Any(cost => cost is CostDef.SacrificeSelf), game);
+        // Wait for blocks and spend only a positive X while the source can still deal combat damage (CR 509.1h).
+        if (PumpsForX(frame))
+            return game.CurrentPhase == StepStateType.DeclareBlockers
+                && CombatStatus.Of(game.Self) is { CombatDamageDealt: false } combat && combat.IsAttackingOrBlocking(source)
+                && ActivationTargetPreview.LargestX(activation, game, game.Self.Game?.Services.Effects) is > 0;
         var sacrificesSource = frame.Effect is EffectDef.WhereX && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf);
         if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: source, sacrificesSource: sacrificesSource)
             is not { } change || Empty(change)) return false;

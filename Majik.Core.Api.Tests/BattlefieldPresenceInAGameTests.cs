@@ -95,7 +95,7 @@ public sealed class BattlefieldPresenceInAGameTests
         aura.AttachTo(bear);
         game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
         {
-            if (!ReferenceEquals(e.Ability.Source, aura)) return;
+            if (!ReferenceEquals(e.Ability.Source, bear)) return;
             aura.SetPhasedStatus(new(game.Alice.Id));
             bear.SetPhasedStatus(new(game.Alice.Id, aura.Ref));
         });

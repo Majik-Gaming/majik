@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> builds the card shape + dies trigger only
 ///   (no continuous-effects / zone service). The trigger's return-as-Aura
 ///   body is a safe no-op without a service (mirrors the shape-only posture of
-///   <see cref="RancorFactory"/>'s single-arg overload). Suitable for shape /
+///   the Rancor factory's old single-argument overload). Suitable for shape /
 ///   dispatch tests.
 /// - <see cref="Create(Player, ContinuousEffectsService?, ZoneService?, TriggerManager?)"/>
 ///   wires the live return-as-Aura primitive + (optionally) registers the dies

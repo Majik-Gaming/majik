@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Blood	hash	1b9f1a65c8fd976f	
+Wall of Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Wall 0/2
+Wall of Blood	1	family:combat-keyword(defender)	Defender
+Wall of Blood	2	family:pump-activation(self;Pay 1 life: This creature gets +1/+1 until end of turn.)	Pay 1 life: This creature gets +1/+1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earth Village Ruffians	hash	d911a37c9bbde0c0	
+Earth Village Ruffians	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/G} Creature — Human Soldier Rogue 3/1
+Earth Village Ruffians	1	family:triggered(watched-event;When ~ dies^ earthbend 2.)	When this creature dies, earthbend 2.

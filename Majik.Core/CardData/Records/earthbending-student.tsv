@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earthbending Student	hash	27af30d9f9b76f73	
+Earthbending Student	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Warrior Ally 1/3
+Earthbending Student	1	family:triggered(watched-event;When ~ enters^ earthbend 2.)	When this creature enters, earthbend 2.
+Earthbending Student	2	family:static-bonus(group-clause Land creatures you control have vigilance.)	Land creatures you control have vigilance.

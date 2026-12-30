@@ -56,6 +56,9 @@ internal static class ActivationCostRows
         new("remove-counters", static cost => cost is CostDef.RemoveCounters),
     ];
 
+    // CR 119.4. A fixed life payment is admitted where both the cost and the instruction have a game.
+    internal static readonly ActivationCostRow Life = new("life", static cost => cost is CostDef.Life { Amount: > 0 });
+
     // CR 118.3, 602.2b. The source is exiled as the cost: the simple and joined frames' games pay it.
     internal static readonly ActivationCostRow ExileSelf = new("exile-source", static cost => cost is CostDef.ExileSelf);
 

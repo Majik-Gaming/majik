@@ -3119,8 +3119,6 @@ new Player	CardData/Factories/SinkIntoStuporSoporificSpringsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SipOfHemlockFactoryTests.cs	3
 new Player	CardData/Factories/SipOfHemlockFactoryTests.cs	2
 new Player	CardData/Factories/SizzleFactoryTests.cs	3
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SkewerTheCriticsFactoryTests.cs	1
-new Player	CardData/Factories/SkewerTheCriticsFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SkithiryxTheBlightDragonFactoryTests.cs	2
 new ContinuousEffectsService	CardData/Factories/SkithiryxTheBlightDragonFactoryTests.cs	1
 new Player	CardData/Factories/SkithiryxTheBlightDragonFactoryTests.cs	1
@@ -3704,8 +3702,6 @@ new Player	CardData/Factories/ThoughtScourFactoryTests.cs	2
 new Stack	CardData/Factories/ThoughtScourFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThrabenCharmFactoryTests.cs	6
 new Player	CardData/Factories/ThrabenCharmFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThragtuskFactoryTests.cs	2
-new Player	CardData/Factories/ThragtuskFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThreeTreeCityFactoryTests.cs	2
 new Player	CardData/Factories/ThreeTreeCityFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThreeTreeMascotFactoryTests.cs	3

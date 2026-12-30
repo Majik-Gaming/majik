@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hobgoblin, Mantled Marauder	hash	1ee85f2ccc57d444	
+Hobgoblin, Mantled Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Goblin Human Villain 1/2
+Hobgoblin, Mantled Marauder	1	family:combat-keyword(flying;haste)	Flying, haste
+Hobgoblin, Mantled Marauder	2	family:triggered(watched-event;Whenever you discard a card^ ~ gets +2/+0 until end of turn.)	Whenever you discard a card, Hobgoblin gets +2/+0 until end of turn.

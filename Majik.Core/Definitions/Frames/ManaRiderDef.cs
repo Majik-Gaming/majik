@@ -32,18 +32,20 @@ public abstract record ManaRiderDef : IDefinitionData
         internal override ManaRider Build(Permanent source) => ManaRider.SpellCantBeCountered;
     }
 
-    /// <summary>CR 106.6, 400.7a, 702.10. The paid creature spell of this type gains haste until end of turn.</summary>
-    public sealed record HasteForCreatureSubtype(CardSubtype Subtype) : ManaRiderDef
+    /// <summary>CR 106.6, 400.7a, 702.10. The paid creature spell gains haste until end of turn, with an optional
+    /// subtype qualification.</summary>
+    public sealed record HasteForCreatureSubtype(CardSubtype? Subtype = null) : ManaRiderDef
     {
         internal override ManaRider Build(Permanent source)
         {
-            if (!CreatureTypes.IsCreatureType(Subtype))
+            if (Subtype is { } required && !CreatureTypes.IsCreatureType(required))
                 throw new ArgumentException("The mana rider requires a creature type.", nameof(Subtype));
 
-            var name = Subtype.ToString();
-            var article = CardText.LineText.Article(name);
-            return ManaRider.AsCast($"if that mana is spent on {article} {name} creature spell, it gains haste until end of turn",
-                CostSpellFilter.CreatureOfSubtype(Subtype), static spell =>
+            CostSpellFilter spellFilter = Subtype is { } subtype
+                ? CostSpellFilter.CreatureOfSubtype(subtype) : new CostSpellFilter.Type(CardType.Creature);
+            var words = Subtype is null ? "if any of that mana is spent on a creature spell"
+                : $"if that mana is spent on {CardText.LineText.Article(Subtype.ToString()!)} {Subtype} creature spell";
+            return ManaRider.AsCast(words + ", it gains haste until end of turn", spellFilter, static spell =>
                 {
                     if (spell.Card is not Permanent permanent || spell.Controller.Game?.Services.Effects is not { } effects) return;
                     EffectDef.GrantKeywords.GrantToCommittedSpell(effects, permanent, "Haste");

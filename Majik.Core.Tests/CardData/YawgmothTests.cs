@@ -11,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="YawgmothFactory"/>.
+/// Unit tests for <c>Yawgmoth, Thran Physician</c>.
 ///
 /// Card: Yawgmoth, Thran Physician — Legendary Creature — Human Cleric,
 /// {2}{B}{B} (2/4). Current Scryfall oracle (verified against the seed):
@@ -46,7 +46,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_IsLegendaryCreature()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         yawg.HasType(CardType.Creature).Should().BeTrue();
         yawg.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
@@ -55,7 +55,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_HasHumanClericSubtypes()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         // CR 205.3 — printed "Human Cleric" only; the card is NOT Phyrexian
         // (the seed type line carries no Phyrexian subtype).
@@ -67,7 +67,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_IsTwoFour()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         yawg.BasePower.Should().Be(2);
         yawg.BaseToughness.Should().Be(4);
@@ -76,7 +76,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_OwnerAndControllerAreSet()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         yawg.Owner.Should().BeSameAs(_alice);
         yawg.Controller.Should().BeSameAs(_alice);
@@ -89,7 +89,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_HasItsTwoActivatedAbilities()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         // Pay 1 life, Sacrifice another creature: ...; {B}{B}, Discard a card: Proliferate.
         yawg.Abilities.OfType<ActivatedAbility>().Should().HaveCount(2);
@@ -106,10 +106,10 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_AbilityCosts_IncludePayOneLife()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         var ab = SacrificeAbility(yawg);
 
-        ab.Costs.OfType<AdditionalCost>()
+        ab.Costs
             .Should().Contain(
                 ac => ac.Description.Contains("1 life"),
                 "the cost must include 'Pay 1 life'");
@@ -118,7 +118,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_AbilityCosts_IncludeSacrificeAnotherCreature()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         var ab = SacrificeAbility(yawg);
 
         ab.Costs.OfType<SacrificeFilteredCost>()
@@ -128,7 +128,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_SacrificeAnotherCreatureCost_CannotPayWhenNoOtherCreature()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         // Yawgmoth is NOT yet on battlefield; alice has no creatures.
         var ab = SacrificeAbility(yawg);
         var cost = ab.Costs.OfType<SacrificeFilteredCost>().Single();
@@ -139,7 +139,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_SacrificeAnotherCreatureCost_CanPayWhenOtherCreaturePresent()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         var fodder = new Creature("Grizzly Bears", "1G", 2, 2);
         fodder.SetOwner(_alice);
         fodder.SetController(_alice);
@@ -154,7 +154,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_SacrificeAnotherCreatureCost_PayMovesCreatureToGraveyard()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         var fodder = new Creature("Grizzly Bears", "1G", 2, 2);
         fodder.SetOwner(_alice);
         fodder.SetController(_alice);
@@ -181,7 +181,7 @@ public class YawgmothTests
         topCard.SetController(_alice);
         _alice.Zones.Library.AddCard(topCard);
 
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         var ab = SacrificeAbility(yawg);
         ab.Resolve();
@@ -194,7 +194,7 @@ public class YawgmothTests
     public void Yawgmoth_Effect_DrawMarksEmptyLibrary()
     {
         // Alice's library is empty — draw should flag TriedToDrawFromEmptyLibrary.
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         var ab = SacrificeAbility(yawg);
         ab.Resolve();
@@ -215,7 +215,7 @@ public class YawgmothTests
         bobCard.SetController(bob);
         bob.Zones.Hand.AddCard(bobCard);
 
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
 
         var ab = SacrificeAbility(yawg);
         ab.Resolve();
@@ -235,7 +235,7 @@ public class YawgmothTests
     [Fact]
     public void Yawgmoth_Ability_IsRebindSafe()
     {
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         var ab = SacrificeAbility(yawg);
 
         ab.RebindSafe.Should().BeTrue(
@@ -251,7 +251,7 @@ public class YawgmothTests
         // source). After RebindTo(newSource), the rebound cost must exclude the
         // NEW source, not the original Yawgmoth.
         var bob = new Player("Bob", 20);
-        var yawg = YawgmothFactory.Create(_alice);
+        var yawg = (Creature)NamedCardFactory.Create("Yawgmoth, Thran Physician", _alice);
         var ab = SacrificeAbility(yawg);
 
         var bearer = new Creature("Counter Bear", "1G", 2, 2);
@@ -272,7 +272,7 @@ public class YawgmothTests
             "with only the bearer on the battlefield there is no OTHER creature to sacrifice");
 
         // The pay-1-life leg passes through unchanged (it captures no permanent).
-        rebound.Costs.OfType<AdditionalCost>()
+        rebound.Costs
             .Should().Contain(c => c.Description.Contains("1 life"),
                 "the pay-life leg survives the rebind");
 

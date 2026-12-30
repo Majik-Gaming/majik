@@ -121,7 +121,8 @@ internal static class GraveyardTargetPhrase
             if (value == VariableBound)
             {
                 live = definedX;
-                announced = live is null && context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true;
+                announced = live is null && (context.ActivatedBounds
+                    || context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true);
                 if (live is null && !announced) return null;
             }
             else if (value.StartsWith(InlineComparison, StringComparison.Ordinal))
@@ -156,6 +157,12 @@ internal static class GraveyardTargetPhrase
         var printed = forLibrary ? PrintForLibrary(spec) : Print(spec);
         return printed == phrase ? spec with { Description = phrase } : null;
     }
+
+    internal static ObjectFilter? ReadHandNoun(string noun) => noun == "nonland" ? !ObjectFilter.Is(CardType.Land)
+        : ReadNoun(noun, allowSubtypeExclusion: false) ?? ReadLibraryNoun(noun);
+
+    internal static string? PrintHandNoun(ObjectFilter filter) => filter is ObjectFilter.Not(ObjectFilter.HasCardType(CardType.Land))
+        ? "nonland" : PrintNoun(filter) ?? PrintLibraryNoun(filter);
 
     private static ObjectFilter? ReadLibraryNoun(string noun)
     {

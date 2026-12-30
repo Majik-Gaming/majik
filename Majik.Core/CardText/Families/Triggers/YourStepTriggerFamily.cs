@@ -14,6 +14,7 @@ public sealed class YourStepTriggerFamily : INodeFamily<TriggerDef.YourStep>
         ("your upkeep", StepStateType.Upkeep),
         ("your draw step", StepStateType.Draw),
         ("your first main phase", StepStateType.PreCombatMain),
+        ("your second main phase", StepStateType.PostCombatMain),
         ("combat on your turn", StepStateType.BeginningOfCombat),
         ("your end step", StepStateType.End),
     ];

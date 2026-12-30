@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glorifier of Dusk	hash	5c8eba93791f24ab	
+Glorifier of Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Vampire Soldier 4/4
+Glorifier of Dusk	1	family:pump-activation(self;Pay 2 life: This creature gains flying until end of turn.)	Pay 2 life: This creature gains flying until end of turn.
+Glorifier of Dusk	2	family:pump-activation(self;Pay 2 life: This creature gains vigilance until end of turn.)	Pay 2 life: This creature gains vigilance until end of turn.

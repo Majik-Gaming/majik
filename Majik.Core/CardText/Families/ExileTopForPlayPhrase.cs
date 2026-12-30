@@ -45,6 +45,20 @@ internal static class ExileTopForPlayPhrase
         return null;
     }
 
+    internal static EffectDef.ExileTopForPlay? ReadChoice(string phrase)
+    {
+        if (!phrase.StartsWith(Head, StringComparison.Ordinal) || CountOf(phrase) is not QuantityDef.Fixed { Value: > 1 } count)
+            return null;
+        var effect = new EffectDef.ExileTopForPlay(count) { ChooseOne = true };
+        return PrintChoice(effect) == phrase ? effect : null;
+    }
+
+    internal static string? PrintChoice(EffectDef.ExileTopForPlay effect) =>
+        effect is { ChooseOne: true, Count: QuantityDef.Fixed { Value: >= 2 and <= 10 } count,
+            Expiry: ExilePlayExpiry.EndOfTurn, Words: { Pronoun: false, DurationElsewhere: false }, StillExiled: null }
+            ? $"{Head}{Words[count.Value - 2]} cards of your library, then choose one of them. You may play that card this turn"
+            : null;
+
     private static QuantityDef? CountOf(string phrase)
     {
         var rest = phrase.AsSpan(Head.Length);
@@ -61,7 +75,7 @@ internal static class ExileTopForPlayPhrase
     /// cards, which its frame writes.</summary>
     internal static string? Print(EffectDef.ExileTopForPlay node)
     {
-        if (node.StillExiled is not null) return null;
+        if (node.StillExiled is not null || node.ChooseOne) return null;
         var one = node.Count is QuantityDef.Fixed { Value: 1 };
         var number = node.Count is QuantityDef.Fixed { Value: var n } ? n : 0;
         var cards = one ? "card"

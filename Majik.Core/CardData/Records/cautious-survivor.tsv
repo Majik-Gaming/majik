@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cautious Survivor	hash	0e1a128bf59e7e9e	
+Cautious Survivor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Survivor 4/4
+Cautious Survivor	1	family:triggered(watched-event;Survival — At the beginning of your second main phase^ if ~ is tapped^ you gain 2 life.)	Survival — At the beginning of your second main phase, if this creature is tapped, you gain 2 life.

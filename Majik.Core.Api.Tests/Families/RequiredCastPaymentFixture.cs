@@ -49,6 +49,8 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
         CostDef.ReturnPermanents returned => new(returned.Count, BattlefieldCard(returned.Noun), ZoneType.Battlefield, ZoneType.Hand),
         CostDef.TapPermanents tap => new(tap.Count, BattlefieldCard(tap.Noun), ZoneType.Battlefield, Tap: true),
         CostDef.PutCounters => new(1, "Grizzly Bears", ZoneType.Battlefield, Counter: true),
+        CostDef.ExileGraveyardCards { Type: CardType.Instant, OrType: CardType.Sorcery } exile =>
+            new(exile.Count, "Opt", ZoneType.Graveyard, ZoneType.Exile),
         CostDef.ExileGraveyardCards exile => new(exile.Count, "Grizzly Bears", ZoneType.Graveyard, ZoneType.Exile),
         CostDef.RandomDiscard random => new(random.Count, "Forest", ZoneType.Hand, ZoneType.Graveyard),
         CostDef.Life or CostDef.LifeX => null,

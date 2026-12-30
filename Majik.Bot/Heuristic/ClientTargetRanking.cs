@@ -71,7 +71,7 @@ internal static class ClientTargetRanking
                     : TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 if (TurnChangePolicy.ServesNow(request, c, ctx, observed)) score += 1000;
                 if (graveyardReturn is { } back)
-                    score = GraveyardReturnPolicy.Value(back, c, self);
+                    score = GraveyardReturnPolicy.TargetValue(back, c, self);
                 return (candidate: c, score);
             })
             .OrderByDescending(s => s.score)

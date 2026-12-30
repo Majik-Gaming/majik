@@ -26,7 +26,7 @@ public class KnownPartialImplementationsTests
     // ("Blocked on a per-activation X ledger") until the per-activation X ledger
     // shipped (GAP 2: ActivatedAbility.ChosenX + ResolutionContext.ChosenX). Its
     // reanimation ability now emits via that ledger
-    // (see TameshiRealityArchitectFactory + TameshiRealityArchitectTests), so the
+    // (see TameshiRealityArchitectTests), so the
     // card is FULL and must NOT carry a stale registry entry. This locks the
     // cleanup in so the Partial entry can never be silently re-introduced.
     [Fact]

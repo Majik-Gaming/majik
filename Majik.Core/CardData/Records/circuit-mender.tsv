@@ -1,0 +1,5 @@
+card	line	proved by	text
+Circuit Mender	hash	0cb3c42043891970	
+Circuit Mender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Insect 2/3
+Circuit Mender	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.
+Circuit Mender	2	family:triggered(watched-event;When ~ leaves the battlefield^ draw a card.)	When this creature leaves the battlefield, draw a card.

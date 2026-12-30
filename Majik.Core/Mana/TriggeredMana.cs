@@ -8,7 +8,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Mana;
 
 internal sealed record ManaSelection(ObjectRef Source, Player Chooser, ManaCost Output, int? ReplacementOrder = null);
-internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices, IReadOnlyList<Card>? DamageSources = null)
+internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices, IReadOnlyList<ManaTriggerDamage>? DamageSources = null)
 {
     internal ManaCost Output(ManaSpendContext? spend) => ManaCost.FromPool(Counts(spend));
 
@@ -74,7 +74,7 @@ internal static class TriggeredMana
             var choices = orders.Count == 1 ? Array.Empty<ManaSelection>() :
                 [new ManaSelection(ManaUnit.SourceOf(ability), player, mana, i)];
             var firings = ForProduction(ability, player, mana);
-            var damageSources = firings.Where(firing => firing.DealsDamageToPayer).Select(firing => firing.Card!).ToArray();
+            var damageSources = firings.Where(firing => firing.Damage.HasValue).Select(firing => firing.Damage!.Value).ToArray();
             var initial = new ManaBundle(Services.ManaAbilityActivator.UnitsOf(ability, mana), choices, damageSources);
             if (firings.Count == 0)
             {
@@ -309,7 +309,6 @@ internal static class TriggeredMana
             Primitives.Fx.DealDamageFrom(damage.Source, firing.Recipient, damage.Amount);
             if (mayReplaceDamage) retain?.Invoke();
         }
-        if (firing.Rider?.Invoke() == false) retain?.Invoke();
         return added;
     }
 

@@ -635,7 +635,6 @@ SwordOfTheMeekFactory
 SwordOfTruthAndJusticeFactory
 SwordOfWarAndPeaceFactory
 TarriansSoulcleaverFactory
-TasigurTheGoldenFangFactory
 TeferiHeroOfDominariaFactory
 TempleOfTheDragonQueenFactory
 TenaciousUnderdogFactory
@@ -663,7 +662,6 @@ ThirdPathIconoclastFactory
 ThopterFoundryFactory
 ThoughtKnotSeerFactory
 ThrabenInspectorFactory
-ThragtuskFactory
 ThundertrapTrainerFactory
 TidebinderMageFactory
 TidehollowScullerFactory

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stingerquill Annex	hash	19cb824841d8ca5c	
+Stingerquill Annex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Stingerquill Annex	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Stingerquill Annex	2	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.

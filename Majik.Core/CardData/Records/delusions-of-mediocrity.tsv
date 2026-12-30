@@ -1,0 +1,5 @@
+card	line	proved by	text
+Delusions of Mediocrity	hash	ac80439e5e37727f	
+Delusions of Mediocrity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Delusions of Mediocrity	1	family:enters-gain-life(10)	When this enchantment enters, you gain 10 life.
+Delusions of Mediocrity	2	family:triggered(watched-event;When ~ leaves the battlefield^ you lose 10 life.)	When this enchantment leaves the battlefield, you lose 10 life.

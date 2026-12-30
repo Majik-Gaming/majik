@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chittering Dispatcher	hash	6475ddb95fbbf8c4	
+Chittering Dispatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Eldrazi Drone 2/3
+Chittering Dispatcher	1	family:devoid(devoid)	Devoid
+Chittering Dispatcher	2	family:triggered-keyword(Myriad)	Myriad
+Chittering Dispatcher	3	family:triggered(watched-event;When ~ leaves the battlefield^ create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}.")	When this creature leaves the battlefield, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."

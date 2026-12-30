@@ -12,6 +12,7 @@ internal sealed class SearchInstructionGame : TriggerInstructionGame
     [
         "you may search your library for a basic land card, reveal it, put it into your hand, then shuffle",
         "search your library for a basic land card, put it onto the battlefield tapped, then shuffle",
+        "you may search your library for a card, put it into your graveyard, then shuffle",
         "search your library for a legendary creature card, reveal it, put it into your hand, then shuffle",
         "search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle",
     ];

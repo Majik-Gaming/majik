@@ -19,6 +19,9 @@ public enum DepartureEvent
 
     /// <summary>"Leaves the battlefield": to any zone (CR 603.6c).</summary>
     Leaves,
+
+    /// <summary>"Is returned to hand": moves from the battlefield to a hand (CR 400.3, 603.10a).</summary>
+    ReturnsToHand,
 }
 
 public abstract partial record TriggerDef
@@ -54,13 +57,24 @@ public abstract partial record TriggerDef
 
         internal override string Words => CardText.Families.ObjectLeavesWords.Of(this) ?? "an object leaves the battlefield";
 
+        // The batch return games prove the rider across separate returns in a turn (CR 603.2, 603.2c).
+        internal override bool SupportsOnceEachTurn => OneOrMore && To == DepartureEvent.ReturnsToHand;
+
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            OneOrMore ? new OneOrMoreDepartureWatch(this) : new DepartureWatch(this);
+            !OneOrMore ? new DepartureWatch(this)
+            : To == DepartureEvent.ReturnsToHand ? new BatchedTriggerCondition(new DepartureWatch(this))
+            : new OneOrMoreDepartureWatch(this);
 
         // The order is the cheap tests first: the zone, whose it was, "another", and only then the layered reads of the filter.
         internal bool Matches(CardMovedEvent move, ITriggeredAbility ability)
         {
-            if ((To != DepartureEvent.Leaves || GraveyardOf is not null) && move.ToZone != ZoneType.Graveyard) return false;
+            var destination = To switch
+            {
+                DepartureEvent.ReturnsToHand => ZoneType.Hand,
+                DepartureEvent.Leaves when GraveyardOf is null => (ZoneType?)null,
+                _ => ZoneType.Graveyard,
+            };
+            if (destination is { } zone && move.ToZone != zone) return false;
             if (move.DepartedCard is not Permanent leaving) return false;
             var you = Triggers.You(ability, ability.Controller);
             if (GraveyardOf is { } whose && !WhoseIsMet(whose, move.ArrivedCard.Owner, you)) return false;

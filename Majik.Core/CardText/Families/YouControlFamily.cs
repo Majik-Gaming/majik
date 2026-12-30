@@ -36,7 +36,8 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
         var noun = m.Groups["noun"].Value;
         if (Either().Match(noun) is { Success: true } either && !m.Groups["power"].Success)
             return EitherOf(either) is { } both ? new ConditionDef.YouControl(both, ArticleEach: true) : null;
-        var filter = noun.EndsWith(Planeswalker, StringComparison.Ordinal)
+        // "an Ashiok planeswalker" names a type; "a planeswalker" is the plain noun.
+        var filter = noun.EndsWith(Planeswalker, StringComparison.Ordinal) && noun.Split(' ').Length == 3
             ? NamedPlaneswalker(noun)
             : PermanentWords(noun) ?? grammar.Read<ObjectFilter>(NodeKind.Filter, phrase with { Text = noun });
         if (filter is null) return null;

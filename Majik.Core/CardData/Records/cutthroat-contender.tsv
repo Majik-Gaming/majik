@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cutthroat Contender	hash	765df55bfd7f4dab	
+Cutthroat Contender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Warrior 1/1
+Cutthroat Contender	1	family:pump-activation(self;Pay 1 life: This creature gets +1/+0 until end of turn. Activate only once each turn.)	Pay 1 life: This creature gets +1/+0 until end of turn. Activate only once each turn.

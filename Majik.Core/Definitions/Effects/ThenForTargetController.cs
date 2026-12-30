@@ -17,6 +17,7 @@ public enum TargetNoun
     Land,
     Permanent,
     Planeswalker,
+    ThatPlayer,
 }
 
 public abstract partial record EffectDef

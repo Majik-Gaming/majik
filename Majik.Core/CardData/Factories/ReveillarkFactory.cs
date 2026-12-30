@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// materialised from the embedded JSON definition (<c>reveillark.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="ThragtuskFactory"/>. The keyword markers + the LTB
+/// Thragtusk. The keyword markers + the LTB
 /// reanimation trigger are layered on here because the JSON
 /// <c>AbilityDefinition</c> schema doesn't express Flying / Evoke / a
 /// leaves-the-battlefield reanimation.
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Reveillark moves OUT of the battlefield to any destination (dies,
 ///   bounce, exile, evoke-sacrifice, flicker all qualify) — filtered via
 ///   <see cref="CardMovedEvent"/> with <c>FromZone == Battlefield</c> (same
-///   shape as <see cref="ThragtuskFactory"/>'s LTB and
+///   shape as Thragtusk's LTB and
 ///   <see cref="SkyclaveApparitionFactory"/>). On resolution it returns up
 ///   to two target creature cards with power 2 or less from the
 ///   controller's graveyard to the battlefield under the controller's

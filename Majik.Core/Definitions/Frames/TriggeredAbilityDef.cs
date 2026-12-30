@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
@@ -49,6 +50,9 @@ public enum Referent
     /// <summary>The source after its own death, "it" being the source as it last existed (CR 113.7a, 608.2h). Only damage
     /// reads "it" then; the permanent is gone, so nothing changes it (CR 400.7).</summary>
     DepartedSource,
+
+    /// <summary>The object the discard made (CR 400.7, 701.9a).</summary>
+    DiscardedCard,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
@@ -75,6 +79,9 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>Whether the event can supply the actual spell cast to a copy instruction (CR 601.2i, 707.10).</summary>
     internal virtual bool NamesExactCast => false;
 
+    /// <summary>Whether this event has a game proof for the printed once-each-turn rider (CR 603.2).</summary>
+    internal virtual bool SupportsOnceEachTurn => false;
+
     /// <summary>Choices this trigger reads from the object it belongs to (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
 
@@ -85,14 +92,15 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.Never();
     }
 
-    /// <summary>"When this [permanent] enters" (CR 603.6a).</summary>
-    public sealed record EntersSelf(string? PrintedReference = null) : TriggerDef
+    /// <summary>"When this [permanent] enters [untapped]" (CR 603.6a). Untapped describes the entry,
+    /// so tapping the permanent after that event does not change what triggered.</summary>
+    public sealed record EntersSelf(string? PrintedReference = null, bool Untapped = false) : TriggerDef
     {
-        internal override string Words => "enters";
+        internal override string Words => Untapped ? "enters untapped" : "enters";
 
         internal override Referent Referent => Referent.Source;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source, Untapped);
     }
 
     /// <summary>"When this [permanent] enters during the [step]" (CR 603.2, 603.6a): the step is part of the event, so it
@@ -131,6 +139,8 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record LeavesSelf(string? PrintedReference = null) : TriggerDef
     {
         internal override string Words => "leaves the battlefield";
+
+        internal override Referent Referent => Referent.DepartedSource;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
@@ -653,7 +663,8 @@ public abstract partial record TriggerDef : IDefinitionData
     {
         internal override string Words => $"beginning of your {Step}";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnStepBegin(builtFor, Step);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Step == StepStateType.PostCombatMain
+            ? Triggers.OnSecondMainBegin(builtFor) : Triggers.OnStepBegin(builtFor, Step);
     }
 
     /// <summary>CR 505.1, 505.1a. One firing for each main phase the controller begins.</summary>
@@ -742,6 +753,9 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// (CR 400.7, 603.3c, 700.2b).</summary>
     public bool EachModeOncePerTurn { get; init; }
 
+    /// <summary>Count at most one firing of this ability of this object on each turn (CR 400.7, 603.2).</summary>
+    public bool OnceEachTurn { get; init; }
+
     internal int TargetRequestCount => Effect is EffectDef.Modal modal
         ? modal.Modes.Sum(mode => mode.Targets.Count) : Targets.Count;
 
@@ -810,7 +824,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         var trigger = When switch
         {
-            TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
+            TriggerDef.EntersSelf { PrintedReference: { } self, Untapped: false } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
             TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null, ManaValue: null,
                 TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None } =>
                 writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
@@ -901,6 +915,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 Who: Affected.ThisObject, Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,
             } pump && pump.Duration == DurationDef.UntilEndOfTurn)
             description += $", it gets {power.Value:+#;-#;+0}/{toughness.Value:+#;-#;+0} until end of turn";
+        // CR 113.3c, 608.2h: "that many" of the event is said beside it, so both players see what waits.
+        if (effect.EventAmountWords is { } counted) description += $", {counted}";
 
         var condition = When.Bind(card, builtFor);
         if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);
@@ -926,6 +942,9 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             IsReflexive = When is TriggerDef.Reflexive,
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
+            OnceEachTurnLine = OnceEachTurn
+                ? Grammar.Engine.Start().Render(NodeKind.Ability, this with { OnceEachTurn = false })
+                : null,
             // CR 702.1. The keyword supplied the ability.
             KeywordName = carriedProgram?.Keyword ?? effect.TriggerKeyword,
         };

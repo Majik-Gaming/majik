@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -10,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -32,6 +34,35 @@ public sealed class ObjectChoicesAndExileLinksTests
     private Player Bob => _game.Bob;
 
     // ---- choices made as it enters (CR 614.12) ---------------------------
+
+    [Fact]
+    public void ATokenKeepsItsOwnCreatureTypeWhenAnotherCopyEffectEnds()
+    {
+        var original = (Permanent)_game.Place(Alice, "Adaptive Automaton");
+        CreatureTypes.Write(original, CardSubtype.Elf);
+        var token = Assert.Single(TokenFactory.CreateCopies(original, Alice, zones: _game.Services.Zones));
+        Assert.Null(CreatureTypes.WrittenOn(token));
+        CreatureTypes.Write(token, CardSubtype.Goblin);
+        Assert.Equal(CardSubtype.Goblin, CreatureTypes.WrittenOn(token));
+
+        // CR 607.5a, 707.2. Only the token's first set of abilities can use this answer.
+        var overlay = CopyEffects.RegisterCopy(_game.Services.Effects, token, original);
+        Assert.Null(CreatureTypes.WrittenOn(token));
+        _game.Services.Effects.Unregister(overlay);
+        Assert.Equal(CardSubtype.Goblin, CreatureTypes.WrittenOn(token));
+        Assert.Equal(CardSubtype.Elf, CreatureTypes.WrittenOn(original));
+    }
+
+    [Fact]
+    public void AColorChosenOnATokenBelongsToItsOwnManaAbility()
+    {
+        var original = (Permanent)_game.Place(Alice, "Coldsteel Heart");
+        ColorChoice.Of(original)!.Choose(ManaColor.Green);
+        var token = Assert.Single(TokenFactory.CreateCopies(original, Alice, zones: _game.Services.Zones));
+        ColorChoice.Of(token)!.Choose(ManaColor.Blue);
+        Assert.Equal(1, Assert.Single(token.Abilities.OfType<ManaAbility>()).ManaGenerated.Blue);
+        Assert.Equal(1, Assert.Single(original.Abilities.OfType<ManaAbility>()).ManaGenerated.Green);
+    }
 
     [Fact]
     public async Task AChosenCreatureType_DoesNotSurviveABlink()

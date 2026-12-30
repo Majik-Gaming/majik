@@ -121,6 +121,7 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever another creature you control dies")]
     [InlineData("Whenever another creature you control leaves the battlefield")]
     [InlineData("Whenever a creature an opponent controls dies")]
+    [InlineData("Whenever one or more noncreature permanents are returned to hand")]
     public async Task DepartureCountsTheGraveyardAtResolution(string head)
     {
         const string on = "departure";

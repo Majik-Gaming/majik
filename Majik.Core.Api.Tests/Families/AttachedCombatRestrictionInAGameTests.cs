@@ -31,6 +31,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class AttachedCombatRestrictionInAGameTests
 {
     private const string ForbidsAttackAndBlock = "Enchanted creature;attack or block";
+    private const string ForbidsBlock = "Enchanted creature;block";
     private static readonly StaticCombatRestrictionFamily CombatFamily = new();
 
     /// <summary>The common game plays the unrestricted enchant line. Player Auras and Auras that
@@ -60,15 +61,23 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || StaticDoesNotUntapProofTests.Enchants(card)
         || EnchantsALand(card);
 
-    internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
-        or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker"
-        || HasAttackAndBlockRestriction(name);
+    internal static bool IsProvedHere(string name) => HasNamedGame(name)
+        || HasHostRestriction(name, ForbidsAttackAndBlock)
+        || HasHostRestriction(name, ForbidsBlock);
 
-    private static bool HasAttackAndBlockRestriction(string name) =>
+    internal static bool ProvesAttachedCombatRestriction(CardEntity card, PrintedLine line) => HasNamedGame(card.Name)
+        || CombatFamily.Read(card, line) is { Parameters: ForbidsAttackAndBlock or ForbidsBlock }
+        && IsProvedHere(card.Name);
+
+    private static bool HasNamedGame(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists"
+        or "Detained by Legionnaires" or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker";
+
+    private static bool HasHostRestriction(string name, string restriction) =>
         EmbeddedCardRepository.Shared.GetByName(name) is { } card
         && CreatureAuraEnchantGame.HasOrdinaryDefinition(card)
         && NamedCardFactory.DeclaredDefinitionOf(name)?.Faces is [var face]
-        && PrintedLines.Of(card).Any(line => CombatFamily.Read(card, line) is { Parameters: ForbidsAttackAndBlock } read
+        && PrintedLines.Of(card).Any(line => CombatFamily.Read(card, line) is { } read
+            && read.Parameters == restriction
             && CombatFamily.Define(read) is [var frame] && face.Abilities.Contains(frame));
 
     private static bool SupportsOnEntry(string name) =>
@@ -195,16 +204,18 @@ public sealed class AttachedCombatRestrictionInAGameTests
     }
 
     private static bool StopsAttackingAndBlocking(string name) =>
-        name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction" || HasAttackAndBlockRestriction(name);
+        name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction"
+        || HasHostRestriction(name, ForbidsAttackAndBlock);
 
     internal static async Task PlayReading(string name, Variant variant, bool omitLine = false, bool textRoute = false)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
-        var stopsCombat = StopsAttackingAndBlocking(name);
+        var stopsAttack = StopsAttackingAndBlocking(name);
+        var stopsBlock = stopsAttack || HasHostRestriction(name, ForbidsBlock);
         var attacker = Put(game, table.You, "Hill Giant");
         var blocked = Put(game, table.Foe, "Grizzly Bears");
-        var host = stopsCombat ? blocked : attacker;
+        var host = stopsBlock ? blocked : attacker;
         if (SupportsOnEntry(name))
         {
             game.Script(table.Owner).OtherTargets = _ => [];
@@ -219,7 +230,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         {
             "Invisibility" => new[] { Put(game, table.Foe, "Wall of Omens") },
             "Seeker" => new[] { Put(game, table.Foe, "Memnite"), Put(game, table.Foe, "Savannah Lions") },
-            _ when stopsCombat => new[] { Put(game, table.Foe, "Runeclaw Bear") },
+            _ when stopsBlock => new[] { Put(game, table.Foe, "Runeclaw Bear") },
             _ => [],
         };
         if (name == "Invisibility")
@@ -227,11 +238,11 @@ public sealed class AttachedCombatRestrictionInAGameTests
             game.Services.Effects.Register(AbilityEffects.LoseAll(allowed[0]));
             game.Services.Effects.Register(AbilityEffects.Grant(blocked, "Defender"));
         }
-        if (stopsCombat) Assert.False(BlockLegality.CanAttack(host, out _));
+        if (stopsBlock) Assert.Equal(!stopsAttack, BlockLegality.CanAttack(host, out _));
         game.Services.Effects.Register(AbilityEffects.Grant(attacker, "MustBeBlockedByAllAble"));
         var request = BlockingRestrictionInAGameTests.Request(game, table.Foe, attacker);
         var hostile = new BlockPlan([new(blocked, attacker)]);
-        Assert.Equal(!stopsCombat, request.Eligible.Contains(blocked));
+        Assert.Equal(!stopsBlock, request.Eligible.Contains(blocked));
         Assert.False(BlockingPairInAGameTests.Offers(game, attacker, blocked));
         Assert.NotNull(request.Check(hostile));
         Assert.Equal(allowed.Length, request.RequirementsToObey);

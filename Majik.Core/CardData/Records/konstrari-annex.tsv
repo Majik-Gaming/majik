@@ -1,0 +1,5 @@
+card	line	proved by	text
+Konstrari Annex	hash	41e35e9c4a51033c	
+Konstrari Annex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Konstrari Annex	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Konstrari Annex	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

@@ -1,10 +1,7 @@
 Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
-Arena of Glory: line 1
-Arena of Glory: line 3
 Atog: line 1
 Aven Trooper: line 2
-Badgermole Cub: line 1
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
 Bound in Gold: line 2
@@ -14,12 +11,7 @@ Cackling Witch: line 1
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
-Conjurer's Bauble: line 1
-Containment Construct: line 1
-Cori-Steel Cutter: line 2
-Cryptcaller Chariot: line 2
 Cursed Totem: line 1
-Cynical Loner: line 2
 Defense Grid: line 1
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
@@ -30,11 +22,8 @@ Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
 Dross Hopper: line 1
 False Dawn: line 1
-Field of the Dead: line 3
 Fledgling Imp: line 1
 Fury: line 2
-Gingerbread Cabin: line 1
-Gingerbread Cabin: line 2
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
 Gratuitous Violence: line 1
@@ -60,20 +49,12 @@ Kabuto Moth: line 2
 Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
-Kavu Predator: line 2
 Krosan Archer: line 2
-Lunar Convocation: line 1
-Lunar Convocation: line 2
-Lunar Convocation: line 3
-Magmatic Channeler: line 1
-Magmatic Channeler: line 2
 Mana Vapors: line 1
-Marauding Mako: line 1
 Megatog: line 1
 Misstep: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
-Rancor: line 3
 Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
@@ -81,16 +62,9 @@ Sarkhan, Dragon Ascendant: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
 Skyhunter Strike Force: line 3
-Spymaster's Vault: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Tameshi, Reality Architect: line 1
-Tameshi, Reality Architect: line 2
-Tasigur, the Golden Fang: line 2
-The Stone Brain: line 1
-Thought-Knot Seer: line 1
-Thought-Knot Seer: line 2
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
 Urza's Mine: line 1
@@ -102,5 +76,3 @@ Vivien's Stampede: line 2
 Vorinclex, Monstrous Raider: line 2
 Vorinclex, Monstrous Raider: line 3
 Whiptongue Hydra: line 2
-Yawgmoth, Thran Physician: line 2
-Yawgmoth, Thran Physician: line 3

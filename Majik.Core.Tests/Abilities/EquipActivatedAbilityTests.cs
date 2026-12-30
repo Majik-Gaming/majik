@@ -84,7 +84,7 @@ public class EquipActivatedAbilityTests
             .Abilities.OfType<EquipActivatedAbility>().Single()
             .EquipCost.Generic.Should().Be(2);
 
-        var cori = CoriSteelCutterFactory.Create(_alice)
+        var cori = NamedCardFactory.Create("Cori-Steel Cutter", _alice)
             .Abilities.OfType<EquipActivatedAbility>().Single();
         cori.EquipCost.Generic.Should().Be(1);
         cori.EquipCost.Red.Should().Be(1, "Cori-Steel Cutter is Equip {1}{R}");

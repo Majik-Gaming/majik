@@ -23,7 +23,7 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         if (words.EndsWith("of it", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame))
         {
             if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
-            if (at is SelfDeathEventGame) return "CR 400.7, 707.2: the departed-source 'it' wording has no copy proof.";
+            if (at is SelfDeathEventGame or SelfLeavesEventGame) return "CR 400.7, 707.2: the departed-source 'it' wording has no copy proof.";
         }
         return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not (WatchedEntryEventGame or SelfMeetsCreatureInCombatEventGame)
             ? "CR 603.2, 707.2: the object to copy must be one creature the event names." : null;

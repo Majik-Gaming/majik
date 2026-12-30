@@ -1,0 +1,6 @@
+card	line	proved by	text
+Giant Inheritance	hash	8f5e422500439b52	
+Giant Inheritance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Enchantment — Aura
+Giant Inheritance	1	family:enchant-creature(creature)	Enchant creature
+Giant Inheritance	2	family:static-grant(Enchanted creature;+5/+5;;Whenever this creature attacks%2C create a Monster Role token attached to up to one target attacking creature.)	Enchanted creature gets +5/+5 and has "Whenever this creature attacks, create a Monster Role token attached to up to one target attacking creature."
+Giant Inheritance	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

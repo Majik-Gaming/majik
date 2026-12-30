@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UnfulfilledDesires", "name": "Unfulfilled Desires",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "Life", "amount": 1}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

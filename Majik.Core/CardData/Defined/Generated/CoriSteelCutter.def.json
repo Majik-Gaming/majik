@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "CoriSteelCutter", "name": "Cori-Steel Cutter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Trample"},
+            {"$type": "Keyword", "name": "Haste"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Monk"], "keywords": ["Prowess"], "mayAttachEquipment": true
+        },
+        "word": "Flurry"
+      },
+      {"$type": "EquipDef", "cost": "{1}{R}"}
+    ]
+  }]}
+}

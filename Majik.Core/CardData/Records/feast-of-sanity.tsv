@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feast of Sanity	hash	82d2957d2aa860aa	
+Feast of Sanity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Feast of Sanity	1	family:triggered(watched-event;Whenever you discard a card^ ~ deals 1 damage to any target and you gain 1 life.)	Whenever you discard a card, this enchantment deals 1 damage to any target and you gain 1 life.

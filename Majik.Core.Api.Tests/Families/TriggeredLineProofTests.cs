@@ -27,6 +27,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 {
     private const string Expected = "expected";
     private const string DiscoveredReading = "discovered-reading";
+    private const string LandAndTurnFacts = "land-and-turn-facts";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -77,6 +78,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (TriggeredLineFamily.Frame(node) is { } frame
+            && LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, frame, frame) is not null)
+        {
+            scene.Facts[LandAndTurnFacts] = frame;
+            return;
+        }
         if (TriggeredPartitionGame.For(PartitionOf(node)) is not null)
         {
             scene.Facts[DiscoveredReading] = node;
@@ -122,6 +129,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (scene.Facts.TryGetValue(LandAndTurnFacts, out var wording) && wording is TriggeredAbilityDef expected)
+            return LandAndTurnFactTriggerCardGame.PlanFixture(scene.Game, expected, omitLine ? null : frame)!();
         if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed
             && TriggeredPartitionGame.For(PartitionOf(printed)) is { } partition)
             return partition.Play(scene.Game, printed, omitLine ? null : frame);
@@ -166,7 +175,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     /// <summary>A source of the kind the words speak of, with the one ability.</summary>
     internal static async Task Play(TestGame game, TriggeredWords words, TriggeredAbilityDef? ability,
-        bool sourceLeaves = false, int seats = 2)
+        bool sourceLeaves = false, int seats = 2, bool entryReplacedWithTapped = false)
     {
         var you = game.Alice;
         var excludedSelf = words.Optional && TriggeredLineGames.EntryOf(words.Trigger) is
@@ -175,7 +184,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         // The bounded sweep witness needs a source outside its group. Self-exile has a separate duration game.
         var mana = words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "";
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
-        var definition = words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
+        var definition = words.EntersUntapped ? CardDefinition.Land("Fixture Source")
+            : words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
             ? CardDefinition.Enchantment("Fixture Source", "")
             : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
@@ -184,7 +194,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
         if (words.EntersItself || excludedSelf is not null)
         {
-            await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves);
+            await TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null,
+                sourceLeaves, entryReplacedWithTapped: entryReplacedWithTapped);
             return;
         }
         var source = (Permanent)game.Place(you, card);
@@ -271,8 +282,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (line.Contains("create that many ", StringComparison.Ordinal))
         {
-            yield return With(line.Replace("create that many ", "create two ", StringComparison.Ordinal));
-            yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            var combat = line.Contains("combat damage", StringComparison.Ordinal);
+            yield return With(line.Replace("create that many ", combat ? "create two " : "create three ", StringComparison.Ordinal));
+            if (combat) yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            if (line.Contains("create that many tapped ", StringComparison.Ordinal))
+                yield return With(line.Replace("create that many tapped ", "create that many ", StringComparison.Ordinal));
             if (line.Contains("Blood tokens", StringComparison.Ordinal))
                 yield return With(line.Replace("Blood tokens", "Treasure tokens", StringComparison.Ordinal));
             if (line.Contains("Treasure tokens", StringComparison.Ordinal))
@@ -280,6 +294,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             if (line.Contains("with prowess", StringComparison.Ordinal))
                 yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
         }
+        if (line.Contains("put that many +1/+1 counters", StringComparison.Ordinal))
+            yield return With(line.Replace("put that many ", "put three ", StringComparison.Ordinal));
         foreach (var price in SacrificePriceFixture.Mutations(line)) yield return With(price);
         foreach (var mill in MillInstructionGame.Mutations(line)) yield return With(mill);
         var mutated = OrdinalCastGame.ChangeOrdinal(line);
@@ -662,11 +678,19 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     /// the words say.</summary>
     internal static async Task Plays(string name, Variant variant)
     {
+        var row = EmbeddedCardRepository.Shared.GetByName(name);
         var lines = Family.LinesOf(name).ToArray();
         foreach (var line in lines)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (row is not null && TriggeredLineFamily.FrameOn(row, line.Reading) is { } frame
+                && LandAndTurnFactTriggerCardGame.Plan(game, table, row, frame) is { } play)
+            {
+                IsolatePrintedTrigger(game, line, lines);
+                await play();
+                continue;
+            }
             if (TriggeredPartitionGame.For(Proof().PartitionOf(line.Reading)) is { } partition)
             {
                 await partition.PlayCard(game, table, name);
@@ -1210,14 +1234,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             source.Zone.Should().Be(ZoneType.Exile);
         }
 
-        // CR 614.12, 603.6a: an entry replaced by a tapped one is still an entry, and still triggers.
+        // CR 614.12, 603.6a: an entry replaced by a tapped one still triggers an unqualified entry ability.
         foreach (var reading in proof.PoolReadings.Where(r => proof.PartitionOf(r) == Enters))
         {
             using var game = Table.New(deck: ScenarioKit.Library);
             await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
             EntersTapped(game, game.Alice);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
-            await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading));
+            await TriggeredLineProof.Play(game, words, TriggeredLineFamily.Frame(reading),
+                entryReplacedWithTapped: words.EntersUntapped);
         }
 
         // Doubling Season again: the entry and the attack are two firings, each doubled where it places counters, and a

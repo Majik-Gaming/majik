@@ -84,9 +84,9 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         return _trigger
             ? TriggerProduct.ReadOwnWords(words, session, TriggerRows)
                 ?? grammar.Read<EffectDef>(NodeKind.Effect, words)
-                ?? InstructionRows.Read(words, grammar, _host, (TriggerOffer)int.MaxValue)
+                ?? InstructionRows.Read(words, grammar, _host, (TriggerOffer)long.MaxValue)
                 ?? ReadJoined(words, session)
-            : InstructionRows.Read(words, grammar, _host, (TriggerOffer)int.MaxValue)
+            : InstructionRows.Read(words, grammar, _host, (TriggerOffer)long.MaxValue)
                 ?? ReadJoined(words, session)
                 ?? TriggerProduct.ReadOwnWords(words, session, ActivationRows)
                 ?? grammar.Read<EffectDef>(NodeKind.Effect, words);

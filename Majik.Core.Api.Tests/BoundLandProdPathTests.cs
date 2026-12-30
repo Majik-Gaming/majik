@@ -1,6 +1,6 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -49,6 +49,7 @@ public class BoundLandProdPathTests
     [InlineData("Reflecting Pool", 7)]   // WUBRG + {C} dynamic mana abilities, and one for an empty set (CR 106.5)
     [InlineData("Boseiju, Who Shelters All", 1)] // {T}, Pay 2 life: Add {C}
     [InlineData("Sunken Citadel", 2)]    // 1 chosen-colour single + 1 restricted-double (CR 614.12)
+    [InlineData("Temple of the Dragon Queen", 1)] // 1 chosen-colour single-pip (CR 614.12)
     public void FormerlyStubLand_NowHasBoundManaAbilities(string name, int expectedManaAbilities)
     {
         var card = BuildThroughProd(name)[name];
