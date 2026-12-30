@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SabertoothNishoba", "name": "Sabertooth Nishoba",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{W}", "types": ["Creature"], "subtypes": ["Cat", "Beast", "Warrior"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ColorProtectionDef", "color": "Blue"},
+      {"$type": "ColorProtectionDef", "color": "Red"}
+    ]
+  }]}
+}

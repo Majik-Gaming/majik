@@ -120,6 +120,14 @@ internal sealed class StaticBonusGroupWorld
             || terms.TryGetValue(ObjectFilter.YouControl, out var yours) && !yours;
         var controller = belongsToOpponent ? _foe : _you;
         var effects = _game.Services.Effects;
+        // An Aura is built as one, on a creature of its own: an Aura that is on nothing leaves (CR 704.5m).
+        if (terms.TryGetValue(ObjectFilter.Is(CardSubtype.Aura), out var isAura) && isAura)
+        {
+            var bearer = _game.Place(controller, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature($"Fixture Bearer {++_hosts}", "{1}", 3, 5).Build(), controller));
+            var worn = Attach(bearer, controller, CardSubtype.Aura);
+            return new Member(worn, terms, StaticBonusProof.Stats(worn), [.. StaticBonusProof.Keywords(worn)]);
+        }
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
         var mana = terms.Keys.OfType<ObjectFilter.PermanentManaValue>().SingleOrDefault();
         var cost = mana is null ? 5 : terms[mana] ? mana.Value : Math.Max(0, mana.Value + (mana.AtLeast == true ? -1 : 1));
@@ -187,7 +195,7 @@ internal sealed class StaticBonusGroupWorld
             [.. StaticBonusProof.Keywords(permanent)]);
     }
 
-    private void Attach(Permanent creature, Player controller, CardSubtype kind)
+    private Permanent Attach(Permanent creature, Player controller, CardSubtype kind)
     {
         var definition = kind == CardSubtype.Aura
             ? CardDefinition.Enchantment("Fixture Charm", "{1}").WithSubtypes(CardSubtype.Aura)
@@ -196,6 +204,7 @@ internal sealed class StaticBonusGroupWorld
         var attachment = _game.Place(controller, (Permanent)DefinitionBuild.Build(definition.Build(), controller));
         using var scope = _game.Game.EnterScope();
         attachment.AttachTo(creature);
+        return attachment;
     }
 
     /// <summary>Each permanent has exactly the change and the keywords of the lines whose group holds it.</summary>
@@ -221,7 +230,7 @@ internal sealed class StaticBonusGroupWorld
     /// <summary>A creature of the world whose groups give it <paramref name="keyword"/> and which did not have it before the
     /// source, the source's controller's where there is one; null when no group of the lines gives it to one.</summary>
     internal Permanent? Holder(string keyword) => _members
-        .Where(m => (keyword is "hexproof" or "shroud" || m.Permanent.IsEffectivelyCreature())
+        .Where(m => (keyword is "hexproof" or "shroud" or "exalted" || m.Permanent.IsEffectivelyCreature())
             && !m.Keywords.Contains(keyword) && Given(m.Terms, _lines).Keywords.Contains(keyword))
         .OrderBy(m => m.Permanent.Controller == _you ? 0 : 1)
         .Select(m => m.Permanent).FirstOrDefault();

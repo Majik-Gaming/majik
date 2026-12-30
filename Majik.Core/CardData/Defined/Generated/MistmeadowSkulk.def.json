@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MistmeadowSkulk", "name": "Mistmeadow Skulk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ProtectionDef", "text": "mana value 3 or greater"}
+    ]
+  }]}
+}

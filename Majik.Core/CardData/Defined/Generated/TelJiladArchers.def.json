@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TelJiladArchers", "name": "Tel-Jilad Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elf", "Archer"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}

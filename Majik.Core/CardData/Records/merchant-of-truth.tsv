@@ -1,0 +1,6 @@
+card	line	proved by	text
+Merchant of Truth	hash	65ad7afa232f3a83	
+Merchant of Truth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel Detective 2/5
+Merchant of Truth	1	family:combat-keyword(flying)	Flying
+Merchant of Truth	2	family:triggered(watched-event;Whenever a nontoken creature you control dies^ investigate.)	Whenever a nontoken creature you control dies, investigate.
+Merchant of Truth	3	family:static-bonus(of Clues_you_control exalted)	Clues you control have exalted.

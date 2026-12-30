@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Needlebug", "name": "Needlebug",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flash"}, {"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}

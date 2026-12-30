@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TeysaEnvoyOfGhosts", "name": "Teysa, Envoy of Ghosts",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ProtectionDef", "text": "creatures"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "You"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "TriggeringPermanent",
+            "printedReference": "that creature"
+          }}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["White", "Black"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+            },
+            "join": "Sentence"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

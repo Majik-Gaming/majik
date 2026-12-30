@@ -1,0 +1,5 @@
+card	line	proved by	text
+Super Strength	hash	c763c8e0474cd3d7	
+Super Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Enchantment — Aura
+Super Strength	1	family:enchant-creature(creature)	Enchant creature
+Super Strength	2	family:static-bonus(enchanted +4/+4 trample|ward {1})	Enchanted creature gets +4/+4 and has trample and ward {1}.

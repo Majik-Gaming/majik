@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crystal Carapace	hash	f503683c2cc0ba1a	
+Crystal Carapace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Crystal Carapace	1	family:enchant-creature(creature)	Enchant creature
+Crystal Carapace	2	family:static-bonus(enchanted +3/+3 ward {2})	Enchanted creature gets +3/+3 and has ward {2}.
+Crystal Carapace	3	family:cycling({2})	Cycling {2}

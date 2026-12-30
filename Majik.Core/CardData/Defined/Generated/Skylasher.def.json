@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Skylasher", "name": "Skylasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ColorProtectionDef", "color": "Blue"}
+    ]
+  }]}
+}

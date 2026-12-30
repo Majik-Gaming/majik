@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SparkhunterMasticore", "name": "Sparkhunter Masticore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Masticore"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1}]},
+      {"$type": "ProtectionDef", "text": "planeswalkers"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{
+          "description": "target planeswalker",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Planeswalker"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

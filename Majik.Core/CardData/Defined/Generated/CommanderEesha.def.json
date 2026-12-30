@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CommanderEesha", "name": "Commander Eesha",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ProtectionDef", "text": "creatures"}]
+  }]}
+}
