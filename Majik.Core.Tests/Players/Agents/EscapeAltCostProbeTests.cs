@@ -92,8 +92,8 @@ public class EscapeAltCostProbeTests
     }
 
     [Theory]
-    [InlineData("Uro, Titan of Nature's Wrath", "{G}{G}{U}{U}", 5)]
-    [InlineData(Phlage, "{R}{R}{W}{W}", 5)]
+    [InlineData("Uro, Titan of Nature's Wrath", "{U}{U}{G}{G}", 5)]
+    [InlineData(Phlage, "{W}{W}{R}{R}", 5)]
     [InlineData("Phoenix of Ash", "{2}{R}{R}", 3)]
     [InlineData("Kroxa, Titan of Death's Hunger", "{B}{B}{R}{R}", 5)]
     [InlineData("Cling to Dust", "{3}{B}", 5)]
