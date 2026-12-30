@@ -81,7 +81,8 @@ public static class InstructionWorth
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
         if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
-            && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
+            && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand))
+            && !ProliferateActivationPolicy.IsWorthACard(ability, game.Self, game.AllPlayers))
             price += CreatureSacrificeActivationPolicy.PointsPerCard;
         // CR 107.4f: a point for each life that a Phyrexian symbol takes when no mana pays for it.
         if (judged.Value > price) price += BotLifePolicy.PhyrexianLifeNeeded(new PriorityAction.ActivateAbility(ability, []), game.Self);

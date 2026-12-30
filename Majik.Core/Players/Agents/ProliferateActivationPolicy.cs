@@ -56,6 +56,12 @@ public static class ProliferateActivationPolicy
             && DiscardCostPolicy.IsSurplusLand(self, DiscardCostPolicy.Choose(self, eligible));
     }
 
+    /// <summary>Whether <paramref name="ability"/> only proliferates and does the harm or good that a discarded spell
+    /// is worth, so that the shared instruction value does not charge the card again.</summary>
+    internal static bool IsWorthACard(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
+        OnlyProliferates(ability)
+        && ProliferatePolicy.Choose(self, Majik.Core.Primitives.Proliferate.Candidates(players)).Any(c => DoesRealWork(self, c));
+
     private static bool DoesRealWork(Player self, object candidate) => candidate switch
     {
         Permanent p when !ReferenceEquals(p.Controller ?? p.Owner, self)
