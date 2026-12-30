@@ -24,9 +24,9 @@ ENGINE_CONFLICTS = {
 }
 
 
-def git(root, *args, allowed=(0,)):
+def git(root, *args, allowed=(0,), timeout=120):
     result = subprocess.run(
-        ["git", *args], cwd=root, encoding="utf-8", capture_output=True, timeout=120
+        ["git", *args], cwd=root, encoding="utf-8", capture_output=True, timeout=timeout
     )
     if result.returncode not in allowed:
         raise ValueError(f"git {args[0]} exited {result.returncode}: {result.stderr.strip()}")
@@ -89,8 +89,9 @@ GROUPS = {
 
 REQUIRED_EVIDENCE = {
     TAP: {"activated-board", "mana-board", "spell-cost", "crew-games", "morbid-game",
-          "EveryActivatedTapCostIsOfferedOnlyWhenItCanBePaid", "EveryManaAbilityTapCostCanBeActivatedOnlyWhenItCanBePaid"},
-    UNBUILT: {"card", "bare-keyword", "word-mutant"},
+          "EveryActivatedTapCostIsOfferedOnlyWhenItCanBePaid", "EveryManaAbilityTapCostCanBeActivatedOnlyWhenItCanBePaid",
+          "theory-row"},
+    UNBUILT: {"card", "bare-keyword", "word-mutant", "theory-row"},
     PARTIAL: {"partial-expected", "retired-lossy", "kept"},
 }
 
@@ -151,6 +152,7 @@ def guard_hooks(tree, cls):
             ("card", "playable.Select(row => row.Name)"), ("unbuilt.read", "ReadAnotherWay"),
             ("bare-keyword", "BareKeywords"), ("hand-built", "HandBuiltLines.Value"),
             ("hand-built-actual", "notByPart"), ("unread", "unread"), ("uncounted", "uncounted"),
+            ("shown-by-shape", "toPlay.Select(entry => new[] { entry.Row.Name, entry.Line })"),
         ):
             add(unbuilt, method, '            + "or a factory that builds the line, or refuse it");',
                 "Rows", f'"{kind}", {value}')
@@ -190,6 +192,12 @@ def install(tree, group):
     for project, classes in GROUPS[group].items():
         with (tree / project / "ProofParityAssembly.cs").open("x", encoding="utf-8") as stream:
             stream.write("[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]\n")
+            # A test's display name cuts a long argument, so the TRX alone would call two different rows equal.
+            names = ", ".join(f'"{cls}"' for cls in classes)
+            stream.write("internal static class ProofParityTheories\n{\n"
+                         "    [System.Runtime.CompilerServices.ModuleInitializer]\n"
+                         "    internal static void Record() => Majik.TestSupport.ProofParity.Theories(\n"
+                         f"        typeof(ProofParityTheories).Assembly, {names});\n}}\n")
         for cls in classes:
             guard_hooks(tree, cls)
     hook(tree, "Majik.TestSupport/TestGame", "TestGame",
@@ -310,10 +318,16 @@ def compare(left, right):
     for file in before:
         for label, delta in (("missing", before[file] - after[file]),
                              ("extra", after[file] - before[file])):
-            if delta:
-                first = min(delta)
-                print(f"{file}: {sum(delta.values())} {label}; first {first} ({delta[first]} occurrence(s))")
+            # By class and kind: one first difference per file would name a harness construction, not the lost card.
+            kinds = defaultdict(list)
+            for key in sorted(delta):
+                kinds[tuple(json.loads(key)[:2])].append(key)
+            for keys in kinds.values():
                 changed = True
+                print(f"{file}: {sum(delta[key] for key in keys)} {label}; "
+                      f"first {keys[0]} ({delta[keys[0]]} occurrence(s))")
+                for key in keys[1:5]:
+                    print(f"{file}: also {label} {key} ({delta[key]} occurrence(s))")
     print("Receipts differ" if changed else "Receipts match")
     return int(changed)
 
@@ -331,31 +345,39 @@ def capture(ref, group, out):
     scratch = Path(tempfile.mkdtemp(prefix="majik-parity-")).resolve()
     tree = scratch / "tree"
     try:
-        git(ROOT, "worktree", "add", "--quiet", "--detach", str(tree), sha)
-        try:
-            install(tree, group)
-            for project, classes in GROUPS[group].items():
-                raw = scratch / f"{project}.jsonl"
-                env = {**os.environ, "MAJIK_PROOF_PARITY": str(raw), "DOTNET_CLI_UI_LANGUAGE": "en-US"}
-                run = ["bash", "tools/test-slot.sh", "--", "dotnet"]
-                subprocess.run([*run, "build", project], cwd=tree, env=env, check=True, timeout=950)
-                test_filter = "|".join(f"FullyQualifiedName~.{cls}." for cls in classes)
-                subprocess.run([*run, "test", project, "--no-build", "--filter", test_filter,
-                                "--results-directory", str(scratch), "--logger", f"trx;LogFileName={project}.trx"],
-                               cwd=tree, env=env, check=True, timeout=950)
-                write_jsonl(out / f"{project}.cases.jsonl", trx_rows(scratch / f"{project}.trx", classes))
-                write_jsonl(out / f"{project}.probe.jsonl", read_rows(raw))
-            (out / "receipt.json").write_text(canonical({"schema": 1, "group": group, "ref": sha}) + "\n",
-                                              encoding="utf-8", newline="\n")
-            _, rows = receipt(out)
-            print(f"Captured {group}: {sum(sum(collection.values()) for collection in rows.values())} records")
-        finally:
-            git(ROOT, "worktree", "remove", "--force", str(tree))
+        # Inside the try: a checkout cut off half way is registered and locked, and is still ours to remove.
+        git(ROOT, "worktree", "add", "--quiet", "--detach", str(tree), sha, timeout=900)
+        install(tree, group)
+        for project, classes in GROUPS[group].items():
+            raw = scratch / f"{project}.jsonl"
+            env = {**os.environ, "MAJIK_PROOF_PARITY": str(raw), "DOTNET_CLI_UI_LANGUAGE": "en-US"}
+            # No timeout here: the wrapper waits for a slot and then bounds its own run.
+            run = ["bash", "tools/test-slot.sh", "--", "dotnet"]
+            subprocess.run([*run, "build", project], cwd=tree, env=env, check=True)
+            test_filter = "|".join(f"FullyQualifiedName~.{cls}." for cls in classes)
+            subprocess.run([*run, "test", project, "--no-build", "--filter", test_filter,
+                            "--results-directory", str(scratch), "--logger", f"trx;LogFileName={project}.trx"],
+                           cwd=tree, env=env, check=True)
+            write_jsonl(out / f"{project}.cases.jsonl", trx_rows(scratch / f"{project}.trx", classes))
+            write_jsonl(out / f"{project}.probe.jsonl", read_rows(raw))
+        (out / "receipt.json").write_text(canonical({"schema": 1, "group": group, "ref": sha}) + "\n",
+                                          encoding="utf-8", newline="\n")
+        _, rows = receipt(out)
+        print(f"Captured {group}: {sum(sum(collection.values()) for collection in rows.values())} records")
     finally:
-        # Keep a failed removal inspectable rather than deleting a registered worktree.
-        if not tree.exists():
-            shutil.rmtree(scratch)
+        if tree.exists():
+            git(ROOT, "worktree", "remove", "--force", "--force", str(tree), timeout=900)
+        # Not reached when the removal fails, so that checkout stays inspectable.
+        shutil.rmtree(scratch)
     return 0
+
+
+def public(text):
+    """The text without this machine's folders: a report or an error may be posted."""
+    for folder, name in ((ROOT, "<engine>"), (Path(tempfile.gettempdir()).resolve(), "<temp>"), (Path.home(), "<home>")):
+        for form in (str(folder).replace("\\", "\\\\"), str(folder), folder.as_posix()):
+            text = re.sub(re.escape(form), name, text, flags=re.IGNORECASE)
+    return text
 
 
 def main():
@@ -382,5 +404,7 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit("proof-parity: interrupted")
     except (ValueError, OSError, KeyError, ElementTree.ParseError, subprocess.SubprocessError) as error:
-        sys.exit(f"proof-parity: {error}")
+        sys.exit(public(f"proof-parity: {error}"))

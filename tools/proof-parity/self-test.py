@@ -40,7 +40,8 @@ def tap_fixture(root):
     duplicate = [owner, "row", ["Source", ["First", "First"]]]
     four = [owner, "morbid-game", [4]]
     mutant = [owner, "word-mutant", ["Source", "one", "two"]]
-    rows = [short, paid, duplicate, duplicate, four, mutant]
+    game = ["LiveTable", "construction", [2]]  # sorts ahead of the class's own rows
+    rows = [short, paid, duplicate, duplicate, four, mutant, game]
     cases = [[method, "case", [method, "Passed"]]]
 
     def write(name, evidence):
@@ -59,13 +60,17 @@ def tap_fixture(root):
         "swapped-payers": ([short, [owner, "offer", ["Source", ["Second", "First"], *paid[2][2:]]],
                             *rows[2:]], 1),
         "lost-duplicate": (rows[:2] + rows[3:], 1),
-        "changed-seat": (rows[:4] + [[owner, "morbid-game", [3]], mutant], 1),
-        "changed-mutant": (rows[:5] + [[owner, "word-mutant", ["Source", "one", "three"]]], 1),
+        "changed-seat": (rows[:4] + [[owner, "morbid-game", [3]], *rows[5:]], 1),
+        "changed-mutant": (rows[:5] + [[owner, "word-mutant", ["Source", "one", "three"]], game], 1),
+        "lost-with-its-game": (rows[1:-1], 1),
     }
     for name, (evidence, expected) in controls.items():
         with redirect_stdout(io.StringIO()) as report:
             assert parity.compare(before, write(name, evidence)) == expected, name
         assert ("first" in report.getvalue()) == bool(expected), name
+        if name == "lost-with-its-game":
+            assert parity.canonical(short) in report.getvalue(), "the lost board is named, not only its game"
+    assert str(Path.home()).lower() not in parity.public(repr([str(Path.home() / "file")])).lower()
 
 
 if __name__ == "__main__":
@@ -73,4 +78,4 @@ if __name__ == "__main__":
         root = Path(directory)
         merge_fixture(root)
         tap_fixture(root)
-    print("Passed 2 merge controls and 6 receipt controls")
+    print("Passed 2 merge controls, 7 receipt controls and the path check")
