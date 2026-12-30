@@ -17,7 +17,7 @@ internal class PlayerDrawsEventGame : TriggerEventGame
     internal override bool NamesPlayer(string head) => !head.StartsWith("Whenever you draw ", StringComparison.Ordinal);
 
     internal static string? DrawAgain(string head, bool drawsForOtherPlayers = false) =>
-        !head.Contains("second card", StringComparison.Ordinal)
+        head.Contains(" draw", StringComparison.Ordinal) && !head.Contains("second card", StringComparison.Ordinal)
         && (drawsForOtherPlayers || !head.Contains("an opponent draws ", StringComparison.Ordinal))
             ? "CR 104.4b, 121.2, 603.2, 704.5b: these draws can repeat until a library runs out."
             : null;

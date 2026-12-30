@@ -112,6 +112,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
             ConditionDef.NoManaSpentOnTriggeringSpell noMana =>
                 $"new ConditionDef.NoManaSpentOnTriggeringSpell({(noMana.NamesThatSpell ? "true" : "false")})",
+            ConditionDef.TargetIs target when Filter(target.What) is { } what =>
+                $"new ConditionDef.TargetIs({DefinitionLiterals.Number(target.Slot)}, {what})",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",

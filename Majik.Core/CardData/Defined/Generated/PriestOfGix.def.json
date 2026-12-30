@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PriestOfGix", "name": "Priest of Gix",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Human", "Cleric", "Minion"],
+      "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{B}{B}{B}"}
+    }]
+  }]}
+}

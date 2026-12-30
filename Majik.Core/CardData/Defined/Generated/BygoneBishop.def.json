@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BygoneBishop", "name": "Bygone Bishop",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "AtMost", "value": 3}
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CullingTheWeak", "name": "Culling the Weak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "AddFixedMana", "mana": "{B}{B}{B}{B}"}}
+  }]}
+}

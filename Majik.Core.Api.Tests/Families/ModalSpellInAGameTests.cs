@@ -115,7 +115,8 @@ public sealed class ModalSpellInAGameTests
         }
         game.SetTurn(game.Alice);
         // "Creature tokens" needs a token on each side.
-        if (text.Contains("Creature tokens", StringComparison.Ordinal))
+        if (text.Contains("Creature tokens", StringComparison.Ordinal)
+            || text.Contains("sacrifices a creature token", StringComparison.Ordinal))
         {
             using var scope = game.Game.EnterScope();
             foreach (var player in game.Players)
@@ -142,7 +143,8 @@ public sealed class ModalSpellInAGameTests
     // and resolves nothing of its own. An artifact is cast on its caster's turn.
     private static async Task CastSpellToCounter(TestGame game, string words, bool several)
     {
-        var (name, mana) = words.Contains("artifact", StringComparison.Ordinal) ? ("Howling Mine", "2")
+        var (name, mana) = words.Contains("sorcery", StringComparison.Ordinal) ? ("Divination", "2U")
+            : words.Contains("artifact", StringComparison.Ordinal) ? ("Howling Mine", "2")
             : words.Contains("multicolored", StringComparison.Ordinal) ? ("Lightning Helix", "RW")
             : words.Contains("blue", StringComparison.Ordinal) ? ("Opt", "U")
             : words.Contains("creature spell", StringComparison.Ordinal) && !words.Contains("noncreature", StringComparison.Ordinal)
@@ -167,6 +169,11 @@ public sealed class ModalSpellInAGameTests
             var helps = mode.Effect.DescribeRecipientChange() is { Helps: true };
             var pick = (mode.Text.StartsWith("Untap ", StringComparison.Ordinal)
                 ? pool.FirstOrDefault(c => c is Permanent { IsTapped: true }) : null)
+                // "... if it's blue": any permanent may be aimed at, so the proof takes one of that color (CR 608.2c).
+                ?? (mode.Text.Split(" if it's ") is [_, var color]
+                    ? pool.FirstOrDefault(c => c is Permanent body && !OwnedBy(c, game.Alice)
+                        && CurrentCharacteristics.Colors(body).Any(held => held.ToString().Equals(color.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)))
+                    : null)
                 ?? pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c) && OwnedBy(c, game.Alice) == helps)
                 ?? pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c))
                 ?? pool.FirstOrDefault(c => !picks.Contains(c));

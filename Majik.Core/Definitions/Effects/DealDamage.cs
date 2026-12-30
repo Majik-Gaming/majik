@@ -29,6 +29,10 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        internal override string? CastInstructionOnStack(IReadOnlyList<TargetSpec> targets) =>
+            Recipient is Affected.TriggeringPlayer && Dealer is null && Players == DamagedPlayers.None
+                && Amount is QuantityDef.Fixed amount ? $"{amount.Value} damage to the spell's caster" : null;
+
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;

@@ -588,9 +588,9 @@ public abstract partial record TriggerDef : IDefinitionData
                 : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
             return Who switch
             {
-                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast),
-                TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast),
-                _ => Triggers.OnSpellCast(Spell, atOrdinal, TargetsAtCast),
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue),
+                TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast, ManaValue),
+                _ => Triggers.OnSpellCast(Spell, atOrdinal, TargetsAtCast, ManaValue),
             };
         }
     }
@@ -676,8 +676,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect.CopiesTriggeringCast && !when.NamesExactCast)
-            throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
+        if (effect.NamesTriggeringCast && !when.NamesExactCast)
+            throw new ArgumentException("Naming the triggering spell requires a trigger that names the cast.", nameof(when));
         if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
             && (TriggerProduct.AmountNeeds(effect, targets) & TriggerOffer.SpellManaValueAmount) == TriggerOffer.SpellManaValueAmount)
             throw new ArgumentException("A cast trigger cannot capture both its target count and its mana value.", nameof(when));
@@ -777,7 +777,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal EffectDef.PutCounters? OptionalCastCounters => this is
         {
-            Optional: true, When: TriggerDef.SpellCast { Spell: null }, Word: null, If: null, Targets.Count: 0,
+            Optional: true, When: TriggerDef.SpellCast { Spell: null, ManaValue: null }, Word: null, If: null, Targets.Count: 0,
             Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
         } && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
@@ -795,7 +795,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
 
-    internal bool CopiesTriggeringCast => Effect.CopiesTriggeringCast;
+    internal bool NamesTriggeringCast => Effect.NamesTriggeringCast;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
     /// only the object the ability triggered from (CR 400.7, 611.2c, 613.4c, 514.2).</summary>
@@ -809,7 +809,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         var trigger = When switch
         {
             TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
-            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null,
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null, ManaValue: null,
                 TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None } =>
                 writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
             _ => null,
@@ -887,6 +887,9 @@ public sealed record TriggeredAbilityDef : FrameDef
             description += explore.Count == 1 ? ", it explores" : $", it explores {explore.Count} times";
         else if (effect is EffectDef.KeywordAction action)
             description += $", {action.WordsOnTheStack(Targets)}";
+        else if (When is TriggerDef.SpellCast or TriggerDef.EntersOrWatched { Watched: TriggerDef.SpellCast }
+            && CastInstructionOnStack() is { } instruction)
+            description += $", {instruction}";
         else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
             description += $", destroy {Targets[0].Description}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
@@ -928,6 +931,17 @@ public sealed record TriggeredAbilityDef : FrameDef
             ? new TriggerProgram.ModeHistoryFrameProgram(this, trigger.Id, modeRequest!.Modes.Count) { Granter = granter }
             : TriggerProgram.OfFrame(this, prompt, granter));
         return trigger;
+    }
+
+    // CR 113.3c, 603.1, 603.4, 603.5. Keep the instruction beside the cast event, including any
+    // intervening condition. The question's words describe the action without asking it early.
+    private string? CastInstructionOnStack()
+    {
+        var words = Effect.CastInstructionOnStack(Targets);
+        if (words is null) return null;
+        if (Optional) words = "you may " + words;
+        if (If is null) return words;
+        return If is ConditionDef.NoManaSpentOnTriggeringSpell ? "if no mana was spent to cast it, " + words : null;
     }
 
     // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.

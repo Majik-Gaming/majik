@@ -123,7 +123,7 @@ public static class AbilityPresence
             .Where(t => t is not TriggeredAbility { KeywordName: CastOptions.OffspringKind })
             .Distinct().ToList();
         // A face-down cast ability belongs to its keyword line; it stands for no static line.
-        var statics = abilities.OfType<IStaticAbility>().Where(s => s is not (KeywordAbility or FaceDownCastAbility)).Cast<object>()
+        var statics = abilities.OfType<IStaticAbility>().Where(s => s is not (KeywordAbility or FaceDownCastAbility or OpeningHandAbility)).Cast<object>()
             .Concat(EffectsFrom(facade, card)).ToList();
         var other = abilities.Where(a => a is not KeywordAbility and not ProtectionAbility and not IManaAbility and not LoyaltyAbility
             and not IActivatedAbility and not ITriggeredAbility and not IStaticAbility).Cast<object>().ToList();
@@ -141,12 +141,13 @@ public static class AbilityPresence
                 case LineKind.Keyword:
                     verdicts[i] = JudgeKeyword(l, card, keywordMarkers, ref protection, castOptionKinds, activated, OffBattlefield);
                     break;
-                // CR 103.6a. The opening-hand action has its own marker. It consumes
+                // CR 103.6. An opening-hand action is an ability of its own. It consumes
                 // none of the permanent's continuous effects on the battlefield.
                 case LineKind.Static when l.Text == "If this card is in your opening hand, you may begin the game with it on the battlefield.":
-                    verdicts[i] = keywordMarkers.Any(k => k.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword)
-                        ? new LineVerdict(l, Presence.Present, "opening-hand Leyline marker")
-                        : new LineVerdict(l, Presence.Absent, "no opening-hand Leyline marker");
+                    verdicts[i] = OpeningHand(l, abilities, reveal: false);
+                    break;
+                case LineKind.Static when l.Text.StartsWith("You may reveal this card from your opening hand.", StringComparison.Ordinal):
+                    verdicts[i] = OpeningHand(l, abilities, reveal: true);
                     break;
                 case LineKind.Loyalty:
                     var match = loyalty.FirstOrDefault(a => LoyaltyText(a.LoyaltyChange) == l.Cost || l.Cost!.EndsWith("X", StringComparison.Ordinal));
@@ -214,6 +215,11 @@ public static class AbilityPresence
         }
         return verdicts.Select(v => v!).ToList();
     }
+
+    private static LineVerdict OpeningHand(OracleLine l, IEnumerable<object> abilities, bool reveal) =>
+        abilities.OfType<OpeningHandAbility>().Any(a => a.Action.Effect is not null == reveal)
+            ? new LineVerdict(l, Presence.Present, "opening-hand action")
+            : new LineVerdict(l, Presence.Absent, "no opening-hand action");
 
     private static LineVerdict Pitch(OracleLine l, ICard card, ISet<string> kinds)
     {

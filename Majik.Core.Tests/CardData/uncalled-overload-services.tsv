@@ -82,8 +82,6 @@ Bristlebud Farmer	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	ZoneService	Factory:owner/name/args	-	-
 Brutal Cathar	TriggerManager	FrontFactory:owner/name/args	-	-
 Burrenton Forge-Tender	ReplacementBus	Factory:owner/name/args	-	-
-Bygone Bishop	TriggerManager	Factory:owner/name/args	-	-
-Bygone Bishop	ZoneService	Factory:owner/name/args	-	-
 Cabal Therapist	TriggerManager	Factory:owner/name/args	-	-
 Cackling Prowler	ReplacementBus	Factory:owner/name/args	-	-
 Cackling Prowler	TriggerManager	Factory:owner/name/args	-	-
@@ -94,8 +92,6 @@ Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
 Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
-Chalice of the Void	Stack	Factory:owner/name/args	EldraziTron	-
-Chalice of the Void	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
@@ -131,8 +127,6 @@ Desolation Twin	ZoneService	Factory:owner/name/args	-	-
 Destiny Spinner	ContinuousEffectsService	Factory:owner/name/args	-	-
 Detention Sphere	TriggerManager	Factory:owner/name/args	-	-
 Devoted Druid	ReplacementBus	Factory:owner/name/args	-	-
-Devourer of Destiny	TriggerManager	Factory:owner/name/args	EldraziRamp | EldraziTron	-
-Devourer of Destiny	ZoneService	Factory:owner/name/args	EldraziRamp | EldraziTron	-
 Diamond Mare	TriggerManager	Factory:owner/name/args	-	-
 Disciple of the Vault	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
@@ -144,7 +138,6 @@ Dwynen's Elite	TriggerManager	Factory:owner/name/args	-	-
 Dwynen's Elite	ZoneService	Factory:owner/name/args	-	-
 Dwynen, Gilt-Leaf Daen	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Dwynen, Gilt-Leaf Daen	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Eidolon of the Great Revel	TriggerManager	Factory:owner/name/args	Burn	-
 Eldrazi Displacer	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Eldrazi Mimic	ContinuousEffectsService	Factory:owner/name/args	-	-
 Eldrazi Mimic	TriggerManager	Factory:owner/name/args	-	-
@@ -259,7 +252,6 @@ Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
 Horror of the Broken Lands	ContinuousEffectsService	Factory:owner/name/args	-	-
 Horror of the Broken Lands	TriggerManager	Factory:owner/name/args	-	-
 Hugs, Grisly Guardian	TriggerManager	Factory:owner/name/args	-	-
-Hulking Raptor	TriggerManager	Factory:owner/name/args	-	-
 Hydroelectric Specimen	Stack	FrontFactory:owner/name/args	AzoriusLotusBelcher	-
 Hydroid Krasis	TriggerManager	Factory:owner/name/args	-	-
 Ice-Fang Coatl	ContinuousEffectsService	Factory:owner/name/args	SultaiMidrange	-
@@ -293,7 +285,6 @@ Knight of the Ebon Legion	TriggerManager	Factory:owner/name/args	-	-
 Knight of the White Orchid	TriggerManager	Factory:owner/name/args	-	-
 Kona, Rescue Beastie	TriggerManager	Factory:owner/name/args	-	-
 Kona, Rescue Beastie	ZoneService	Factory:owner/name/args	-	-
-Kor Firewalker	TriggerManager	Factory:owner/name/args	Burn	-
 Kor Outfitter	TriggerManager	Factory:owner/name/args	-	-
 Koth of the Hammer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Kozilek's Return	TriggerManager	Factory:owner/name/args	EldraziRamp	-
@@ -322,7 +313,6 @@ Lonis, Cryptozoologist	ZoneService	Factory:owner/name/args	-	-
 Lord Skitter, Sewer King	TriggerManager	Factory:owner/name/args	-	-
 Lord Skitter, Sewer King	ZoneService	Factory:owner/name/args	-	-
 Lotleth Troll	ReplacementBus	Factory:owner/name/args	-	-
-Lotus Cobra	TriggerManager	Factory:owner/name/args	-	-
 Lumbering Worldwagon	TriggerManager	Factory:owner/name/args	-	-
 Lumra, Bellow of the Woods	TriggerManager	Factory:owner/name/args	-	-
 Mabel, Heir to Cragflame	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -674,7 +664,6 @@ Umezawa's Jitte	TriggerManager	Factory:owner/name/args	BorosLandDestruction	-
 Underworld Breach	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEventx2
 Unsettled Mariner	Stack	Factory:owner/name/args	-	-
 Unsettled Mariner	TriggerManager	Factory:owner/name/args	-	-
-Up the Beanstalk	TriggerManager	Factory:owner/name/args	-	-
 Uro, Titan of Nature's Wrath	TriggerManager	Factory:owner/name/args	-	-
 Uro, Titan of Nature's Wrath	ZoneService	Factory:owner/name/args	-	-
 Urza's Bauble	TriggerManager	Factory:effects	-	-
@@ -692,8 +681,6 @@ Vengevine	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vengevine	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vesperlark	TriggerManager	Factory:owner/name/args	-	-
 Vesperlark	ZoneService	Factory:owner/name/args	-	-
-Vexing Bauble	Stack	Factory:effects	-	-
-Vexing Bauble	TriggerManager	Factory:effects	-	-
 Vexing Devil	TriggerManager	Factory:effects	-	-
 Vexing Devil	ZoneService	Factory:effects	-	-
 Vexing Shusher	Stack	Factory:owner/name/args	-	-

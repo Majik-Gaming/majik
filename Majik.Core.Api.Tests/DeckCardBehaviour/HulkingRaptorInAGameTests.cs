@@ -176,6 +176,9 @@ public sealed class HulkingRaptorInAGameTests
         stacked.Should().BeEmpty();
         game.Players.Should().OnlyContain(player => player.ManaPool.Total == 0);
 
+        game.SetTurn(controller, StepStateType.Untap, turn: seats);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        stacked.Should().BeEmpty();
         game.SetTurn(controller, StepStateType.Draw, turn: seats);
         game.Players.Should().OnlyContain(player => player.ManaPool.Total == 0);
         await game.BeginStepAsync(StepStateType.PreCombatMain);

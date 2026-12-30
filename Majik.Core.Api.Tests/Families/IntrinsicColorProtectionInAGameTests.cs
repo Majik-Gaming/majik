@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Simulation;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -189,6 +190,9 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
     {
         qualities.Should().NotBeEmpty();
         card.Controller.Should().BeSameAs(table.You);
+        // A card's trigger on the red spells these games cast is its other line's proof.
+        game.Services.Triggers.AddAbilitySuppression(card, ability => ability is TriggeredAbility
+            { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.SpellCast } });
         var before = Snapshot.Of(game);
         foreach (var (_, quality) in qualities.DistinctBy(item => item.Quality))
         {

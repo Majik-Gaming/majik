@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DalRElAugmentOrphan", "name": "Dal R'El, Augment Orphan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Mutant", "Rogue"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "AddManaOfChosenColor", "colors": ["Red", "Green"]},
+        "word": "Landfall"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Land"},
+            "count": 1, "noun": "a land"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

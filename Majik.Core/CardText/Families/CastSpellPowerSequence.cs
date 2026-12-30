@@ -13,7 +13,7 @@ internal static class CastSpellPowerSequence
     private const string WithPower = "with power ";
 
     internal static bool CanRead(TriggerDef when) => when is TriggerDef.SpellCast
-        { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: CardType.Creature } };
+        { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: CardType.Creature }, ManaValue: null };
 
     internal static bool MayRead(string text) => text.Contains(NextCheck, StringComparison.Ordinal);
 

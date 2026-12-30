@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TributeToTheWild", "name": "Tribute to the Wild",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "OpponentsSacrifice", "what": {"$type": "Or", "operands": [
+      {"$type": "HasCardType", "type": "Artifact"},
+      {"$type": "HasCardType", "type": "Enchantment"}
+    ]}}}
+  }]}
+}

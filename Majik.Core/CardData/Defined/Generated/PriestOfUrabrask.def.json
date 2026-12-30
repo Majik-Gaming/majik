@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PriestOfUrabrask", "name": "Priest of Urabrask",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Human", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{R}{R}{R}"}
+    }]
+  }]}
+}

@@ -285,4 +285,32 @@ public class RecordingScriptedAgentTests
         p.Game!.Place(p, c, ZoneType.Battlefield);
         return c;
     }
+
+    // CR 400.11b, 608.2d — record the bot's answer like any other choice. A replay has to
+    // follow that answer even if the bot would now take a different card.
+    [Fact]
+    public async Task TheSideboardPickIsRecordedAndReplayed()
+    {
+        using var game = new TestGame(alice: new TestSeat(Sideboard: ["Damnation", "Pyroclasm"]));
+        var alice = game.Alice;
+        game.Place(alice, "Mountain");
+        var pile = alice.Wishboard.GetCards().ToArray();
+        var script = new List<BotDecisionRecord>();
+        var recording = new RecordingPlayerAgent(new HeuristicBotAgent(), answer =>
+        {
+            script.Add(answer);
+            return Task.CompletedTask;
+        });
+
+        using var scope = game.Game.EnterScope();
+        var pick = await recording.ChooseFromPileAsync(alice, pile, "a sorcery card", true, BotIntent.Tutor);
+        pick.Should().BeSameAs(pile[1]);
+        script.Should().ContainSingle().Which.Kind.Should().Be(BotDecisionKind.Choose);
+
+        for (var i = 0; i < 4; ++i) game.Place(alice, "Swamp");
+        var replay = new ScriptedPlayerAgent(script);
+        (await replay.ChooseFromPileAsync(alice, pile, "a sorcery card", true, BotIntent.Tutor))
+            .Should().BeSameAs(pick);
+        replay.Consumed.Should().Be(1);
+    }
 }

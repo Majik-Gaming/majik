@@ -1,0 +1,4 @@
+card	line	proved by	text
+Priest of Gix	hash	5a42928246acb2c3	
+Priest of Gix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Human Cleric Minion 2/1
+Priest of Gix	1	family:triggered(watched-event;When ~ enters^ add {B}{B}{B}.)	When this creature enters, add {B}{B}{B}.

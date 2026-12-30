@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leyline of the Meek	hash	ee1ffab43025c2d4	
+Leyline of the Meek	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Leyline of the Meek	1	family:opening-hand(begin)	If this card is in your opening hand, you may begin the game with it on the battlefield.
+Leyline of the Meek	2	family:static-bonus(of creature_tokens +1/+1)	Creature tokens get +1/+1.

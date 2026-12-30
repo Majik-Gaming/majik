@@ -1,4 +1,4 @@
 card	line	proved by	text
 Pyroblast	hash	859e82ac3594647d	
 Pyroblast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
-Pyroblast	1	PoolWideningCardsInAGameTests.ABlast_CountersABlueSpell_OrDestroysABluePermanent, PoolWideningCardsInAGameTests.ABlast_LeavesWhatIsNotBlue	Choose one — • Counter target spell if it's blue. • Destroy target permanent if it's blue.
+Pyroblast	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, PoolWideningCardsInAGameTests.ABlast_CountersABlueSpell_OrDestroysABluePermanent, PoolWideningCardsInAGameTests.ABlast_LeavesWhatIsNotBlue, family:modal-spell(one;spell-instruction~Counter target spell if it's blue|spell-instruction~Destroy target permanent if it's blue)	Choose one — • Counter target spell if it's blue. • Destroy target permanent if it's blue.

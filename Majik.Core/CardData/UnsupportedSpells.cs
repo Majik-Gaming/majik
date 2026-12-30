@@ -56,7 +56,6 @@ public static class UnsupportedSpells
         StringComparer.Ordinal,
         new[]
         {
-            "Cabal Ritual",
             "Cabal Therapy",
             "Call to the Netherworld",
             "Consult the Star Charts",

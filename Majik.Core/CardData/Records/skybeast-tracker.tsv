@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skybeast Tracker	hash	2855dbabef8f4dd3	
+Skybeast Tracker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Giant Archer 2/4
+Skybeast Tracker	1	family:combat-keyword(reach)	Reach
+Skybeast Tracker	2	family:triggered(watched-event;Whenever you cast a spell with mana value 5 or greater^ create a Food token.)	Whenever you cast a spell with mana value 5 or greater, create a Food token.

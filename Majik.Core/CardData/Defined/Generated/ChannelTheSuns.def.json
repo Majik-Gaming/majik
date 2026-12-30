@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ChannelTheSuns", "name": "Channel the Suns",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "AddFixedMana", "mana": "{W}{U}{B}{R}{G}"}}
+  }]}
+}

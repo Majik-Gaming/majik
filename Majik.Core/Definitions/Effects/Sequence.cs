@@ -143,6 +143,10 @@ public abstract partial record EffectDef
         internal override Affected.Each? Removes =>
             Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
 
+        internal override Majik.Core.Effects.WishTutorEffect? OnlyTakesFromOutside =>
+            Steps is [var first, ..] && first.OnlyTakesFromOutside is { } take && Steps.Skip(1).All(step => step.IsOnlyARider)
+                ? take : null;
+
         // A spell of several instructions changes nothing only when each of them says it would change nothing.
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell
         {
@@ -161,12 +165,12 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
 
-        internal override bool CopiesTriggeringCast
+        internal override bool NamesTriggeringCast
         {
             get
             {
                 for (var index = 0; index < Steps.Count; index++)
-                    if (Steps[index].CopiesTriggeringCast) return true;
+                    if (Steps[index].NamesTriggeringCast) return true;
                 return false;
             }
         }

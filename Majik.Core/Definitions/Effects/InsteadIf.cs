@@ -14,6 +14,12 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => Usually.Intent | Instead.Intent;
 
+        // Read as the condition stands, with the spell not yet in the graveyard (CR 608.2n).
+        internal override IReadOnlyList<ValueObjects.ManaCost>? ManaForThisStep(Player caster, ICard spell,
+            IReadOnlyList<Player> players) => If.AsksOnlyPlayers && spell is Card card
+                ? (If.HoldsFor(caster, card, players) ? Instead : Usually).ManaForThisStep(caster, spell, players)
+                : null;
+
         internal override string? SelfWords => Usually.SelfWords ?? Instead.SelfWords;
 
         internal override bool ReadsAnnouncedX => Usually.ReadsAnnouncedX || Instead.ReadsAnnouncedX;
@@ -22,7 +28,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Usually.ReadsCastSpellPower || Instead.ReadsCastSpellPower;
 
-        internal override bool CopiesTriggeringCast => Usually.CopiesTriggeringCast || Instead.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Usually.NamesTriggeringCast || Instead.NamesTriggeringCast;
 
         internal override TriggerOffer EventAmountNeeds => Usually.EventAmountNeeds | Instead.EventAmountNeeds;
 

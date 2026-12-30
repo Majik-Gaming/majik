@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "PyreticRitual", "name": "Pyretic Ritual",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "AddFixedMana", "mana": "{R}{R}{R}"}}
+  }]}
+}

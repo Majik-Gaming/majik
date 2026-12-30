@@ -17,7 +17,8 @@ internal sealed class OptionalDiscardDrawPartition : TriggeredLinePartition
     internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { If: null, Optional: false, Word: null, RequiredAnchor: null, Targets.Count: 0, FunctionsIn: ZoneType.Battlefield } && frame is
         {
-            When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: CardType.Creature } },
+            When: TriggerDef.SpellCast
+                { Who: TriggerPlayer.You, Spell: CostSpellFilter.Type { Value: CardType.Creature }, ManaValue: null },
             Effect: EffectDef.OptionalDiscardDraw { Then.Count: QuantityDef.Fixed { Value: 1 } },
         } or
         {

@@ -22,7 +22,7 @@ public enum ManaAffordability
 /// <see cref="Payment.IsPayable"/>. Read once and asked about many costs: a
 /// priority's offer prices a whole hand against one board.
 /// </summary>
-internal sealed class ManaAvailability
+internal class ManaAvailability
 {
     // An optional sequence uses a finite announced count. This
     // ceiling is for X hints and bot choices when a repeatable source can
@@ -71,7 +71,17 @@ internal sealed class ManaAvailability
     }
 
     /// <summary>Keep the payer and ability filter for a different board view, without sharing cached sources.</summary>
-    internal ManaAvailability ReadAgain() => new(_context, _abilities);
+    internal virtual ManaAvailability ReadAgain() => new(_context, _abilities);
+
+    internal virtual ManaPool Pool => _payer.ManaPool;
+
+    // Only a dry run may see the pool and unused sources after an earlier, projected payment (CR 601.2g-h).
+    internal sealed class Forecast(PaymentContext context, ManaPool pool, Func<IManaAbility, bool> available)
+        : ManaAvailability(context, available)
+    {
+        internal override ManaPool Pool => pool;
+        internal override ManaAvailability ReadAgain() => new Forecast(_context, pool, _abilities!);
+    }
 
     internal void Invalidate()
     {
@@ -197,7 +207,7 @@ internal sealed class ManaAvailability
         get
         {
             var available = Sources.Select(SourcePotential).ToArray();
-            var finite = _payer.ManaPool.Total + available.Sum(a => a.Finite);
+            var finite = Pool.Total + available.Sum(a => a.Finite);
             return (int)Math.Min(int.MaxValue,
                 available.Any(a => a.CanReplenishItself) ? Math.Max(finite, RepeatableManaXCeiling) : finite);
         }
@@ -257,7 +267,7 @@ internal sealed class ManaAvailability
     {
         ArgumentNullException.ThrowIfNull(cost);
         cost = cost.ForPaymentBy(_payer);
-        var pool = _payer.SpendablePool(spend);
+        var pool = Pool.CountsFor(spend);
         if (spend.ObjectCosts is not null) spend = spend.ReadEligibility(_payer);
         if (spend.HasReservations && !ManaPaymentState.Start(_payer).CanFinish(spend)) return ManaAffordability.Impossible;
         if (cost.PhyrexianPips.Count == 0 && pool.CanPay(cost)) return ManaAffordability.Payable;
@@ -354,7 +364,7 @@ internal sealed class ManaAvailability
     private bool Search(ManaCost match, ManaSpendContext spend, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         int life, ManaPaymentResolver.AvailabilityShare share, out ManaPaymentResolver.OrderedSearchStop stop,
         ManaPaymentResolver.SearchLimitStatus? limit) =>
-        ManaPaymentResolver.FindPayment(_payer.ManaPool, options, match, spend, everySource: false, out stop,
+        ManaPaymentResolver.FindPayment(Pool, options, match, spend, everySource: false, out stop,
             keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: life, anyWitness: true,
             availabilityShare: share, limitStatus: limit) is not null;
 

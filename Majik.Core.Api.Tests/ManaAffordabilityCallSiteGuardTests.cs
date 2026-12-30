@@ -30,6 +30,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Payments/PaymentRequest.cs", "TryAutoSelectSources")] = (1, AutoPay),        // an empty answer that names Phyrexian pips to pay with life (#3885)
         [("Majik.Core/Players/Agents/BotLifePolicy.cs", "TryAutoSelectSources")] = (1, AutoPay),  // #3885: the Phyrexian life the bot's payment would need
         [("Majik.Core/Players/Agents/BotManaPolicy.cs", "SelectSourcesAllowing")] = (1, BotNames), // names consumable sources after auto-pay declines
+        [("Majik.Core/Players/Agents/OutsideCardPolicy.cs", "CanAfford")] = (1, ProvedOnly),       // which card from outside the game the bot could cast now; a cutoff only ranks it lower
         [("Majik.Core/Players/Agents/HeuristicBotAgent.cs", "TryAutoSelectSources")] = (1, AutoPay), // choose sources that can supply more than one pip
         [("Majik.Core/Players/Agents/CastJudge.cs", "CanAutoPay")] = (1, AutoPay),                 // whether one automatic budget can fund a grant and the follow-up cast
         [("Majik.Core/Players/Agents/LandPlayPreference.cs", "CanPayWithAnySource")] = (1, AnySource), // a bot keeps a land in hand while no source can pay what it asks as it enters (CR 118.12a)

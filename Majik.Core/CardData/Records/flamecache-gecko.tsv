@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flamecache Gecko	hash	6dc850f8d9130bdc	
+Flamecache Gecko	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Warlock 2/2
+Flamecache Gecko	1	family:triggered(watched-event;When ~ enters^ if an opponent lost life this turn^ add {B}{R}.)	When this creature enters, if an opponent lost life this turn, add {B}{R}.
+Flamecache Gecko	2	family:simple-activation(draw;{1}{R}%2C Discard a card: Draw a card.)	{1}{R}, Discard a card: Draw a card.

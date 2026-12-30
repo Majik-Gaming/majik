@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DarkRitual", "name": "Dark Ritual",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "AddFixedMana", "mana": "{B}{B}{B}"}}
+  }]}
+}

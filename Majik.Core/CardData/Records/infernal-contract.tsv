@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infernal Contract	hash	017b35956384216a	
+Infernal Contract	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{B} Sorcery
+Infernal Contract	1	family:ordered-steps-spell(draw four cards. You lose half your life; rounded up)	Draw four cards. You lose half your life, rounded up.

@@ -10,7 +10,12 @@ public sealed class EntersOrWatchedTriggerFamily : INodeFamily<TriggerDef.Enters
     private const string Joint = " enters and whenever ";
 
     internal static IEnumerable<TriggerDef.EntersOrWatched> Events() =>
-        PlayerDrawsTriggerFamily.Events().Select(watched => new TriggerDef.EntersOrWatched(watched, "this creature"));
+        PlayerDrawsTriggerFamily.Events()
+            .Append<TriggerDef>(new TriggerDef.SpellCast(TriggerPlayer.You, null)
+            {
+                ManaValue = new TriggerDef.SpellCast.ManaValueTest.AtLeast(5),
+            })
+            .Select(watched => new TriggerDef.EntersOrWatched(watched, "this creature"));
 
     public string Id => "trigger.enters-or-watched";
     public NodeKind Kind => NodeKind.Trigger;
@@ -26,7 +31,8 @@ public sealed class EntersOrWatchedTriggerFamily : INodeFamily<TriggerDef.Enters
         var self = text[When.Length..at];
         if (self == WholeLineFamily.OwnName || !SelfReference.IsWholeReference(self, phrase.Card)) return null;
         var watched = grammar.Read<TriggerDef>(NodeKind.Trigger, new Phrase("Whenever " + text[(at + Joint.Length)..], phrase.Card));
-        return watched is TriggerDef.PlayerDraws ? new TriggerDef.EntersOrWatched(watched, self) : null;
+        return watched is TriggerDef.PlayerDraws or TriggerDef.SpellCast { Who: TriggerPlayer.You }
+            ? new TriggerDef.EntersOrWatched(watched, self) : null;
     }
 
     public string Render(TriggerDef.EntersOrWatched node, IRenderer renderer) =>

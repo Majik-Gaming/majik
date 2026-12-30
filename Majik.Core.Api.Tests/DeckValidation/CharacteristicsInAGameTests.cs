@@ -388,7 +388,7 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(
-        @"^(When [^\n]+? enters|At the beginning of your end step), (you may )?return (?![^.\n]*\b(another|other|card)\b)[^.\n]* to (its|their) owner('s|s') hands?",
+        @"^(When [^\n]+? enters( and whenever you cast [^,\n]+)?|At the beginning of your end step), (you may )?return (?![^.\n]*\b(another|other|card)\b)[^.\n]* to (its|their) owner('s|s') hands?",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
 

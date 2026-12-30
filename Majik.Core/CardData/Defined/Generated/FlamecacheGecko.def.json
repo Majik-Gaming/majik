@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FlamecacheGecko", "name": "Flamecache Gecko",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warlock"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "AddFixedMana", "mana": "{B}{R}"},
+        "if": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+          "minimum": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

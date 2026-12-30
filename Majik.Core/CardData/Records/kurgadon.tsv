@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kurgadon	hash	1ef426fa98739a70	
+Kurgadon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 3/3
+Kurgadon	1	family:triggered(watched-event;Whenever you cast a creature spell with mana value 6 or greater^ put three +1/+1 counters on ~.)	Whenever you cast a creature spell with mana value 6 or greater, put three +1/+1 counters on this creature.

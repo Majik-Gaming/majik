@@ -94,6 +94,9 @@ public abstract partial record EffectDef
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
+        internal override string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            OptionalQuestion(targets);
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
         {
             if (Count is not QuantityDef.Fixed count) return null;

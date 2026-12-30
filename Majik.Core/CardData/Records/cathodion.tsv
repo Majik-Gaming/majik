@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cathodion	hash	b1dc6730b74e17f6	
+Cathodion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 3/3
+Cathodion	1	family:triggered(watched-event;When ~ dies^ add {C}{C}{C}.)	When this creature dies, add {C}{C}{C}.

@@ -84,6 +84,7 @@ internal static class EmptySpellRule
         if (AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)) return true;
         if (GroupRemovalPolicy.HoldsConditionalSpell(ctx, card, definition)) return true;
         if (Majik.Core.Players.Agents.BotPolicies.HoldUnmetGraveyardCast.GainsNothing(ctx, card, definition)) return true;
+        if (Majik.Core.Players.Agents.BotPolicies.HoldEmptyOutsideTake.GainsNothing(definition, self)) return true;
         if (CastJudge.WaitsForAttackProtection(ctx, card, definition)) return true;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)) return true;
         if (CountedDamageWorth.HoldsSpell(ctx, card, definition)) return true;

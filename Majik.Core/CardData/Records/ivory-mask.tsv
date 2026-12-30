@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ivory Mask	hash	e2130c478387385e	
+Ivory Mask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Ivory Mask	1	family:player-keyword(shroud)	You have shroud.

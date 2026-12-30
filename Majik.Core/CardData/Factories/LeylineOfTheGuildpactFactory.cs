@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -45,7 +46,7 @@ public static class LeylineOfTheGuildpactFactory
         var card = new Enchantment(CardName, PrintedManaCost, supertypes: null, subtypes: null);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.AddAbility(new KeywordAbility(OpeningHandLeylineAlternativeCost.LeylineKeyword, card, owner));
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
         return card;
     }
 }

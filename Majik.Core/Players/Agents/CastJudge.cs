@@ -152,8 +152,12 @@ public static partial class CastJudge
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
+        if (GroupRemovalPolicy.HoldsGroupSacrifice(game, card, definition)) return false;
         if (DiscardWorth.HoldsSpell(definition, card, game, alternative)) return false;
         if (BotPolicies.HoldUnmetGraveyardCast.GainsNothing(game, card, definition)) return false;
+        if (BotPolicies.HoldEmptyOutsideTake.GainsNothing(definition, self)) return false;
+        if (AddsManaForNothing(game, card, definition, free, alternative)) return false;
+        if (HoldDrawThatDecks.DrawsOut(definition.Effect, self)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (CountedDamageWorth.HoldsSpell(game, card, definition)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;

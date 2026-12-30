@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mire in Misery	hash	325965c35c7bd67a	
+Mire in Misery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Mire in Misery	1	family:spell-instruction(opponents-sacrifice-nontoken;each opponent sacrifices a creature or enchantment of their choice)	Each opponent sacrifices a creature or enchantment of their choice.

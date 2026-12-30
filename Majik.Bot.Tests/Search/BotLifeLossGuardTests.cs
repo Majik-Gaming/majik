@@ -51,7 +51,7 @@ public sealed class BotLifeLossGuardTests
             List<EffectDef> effects = isSpell
                 ? definition?.Effect is { } spell ? [spell] : []
                 : [.. card.Abilities.OfType<TriggeredAbility>().Select(t => t.MandatoryEntryEffect).OfType<EffectDef>()];
-            Check(name, "cast", Lost(game, card, effects),
+            Check(name, "cast", () => Lost(game, card, effects),
                 () => LifeLossRule.RefusesCast(game.Context(game.Alice), game.Alice, card, definition, free: false));
 
             if (isSpell || !card.Abilities.OfType<ActivatedAbility>().Any(a => a.Definition is ActivatedAbilityDef { Effect: var taking } && taking.TakesLife()))
@@ -61,8 +61,11 @@ public sealed class BotLifeLossGuardTests
             {
                 if (ability.Definition is not ActivatedAbilityDef { Effect: var effect }) continue;
                 var action = new PriorityAction.ActivateAbility(ability, [], false);
-                var lost = Lost(game, permanent, [effect]);
-                Check(name, "activation", lost == 0 ? 0 : lost + BotLifePolicy.LifePaidBy(action),
+                Check(name, "activation", () =>
+                    {
+                        var lost = Lost(game, permanent, [effect]);
+                        return lost == 0 ? 0 : lost + BotLifePolicy.LifePaidBy(action);
+                    },
                     () => LifeLossRule.Refuses(game.Context(game.Alice), game.Alice, action));
             }
         }
@@ -71,10 +74,14 @@ public sealed class BotLifeLossGuardTests
         judged.Should().Contain(["Night's Whisper", "Reckless Spite", "Phyrexian Rager"]);
         judged.Count.Should().BeGreaterThanOrEqualTo(Judged, "the count of definitions the guard covers only grows");
 
-        void Check(string name, string how, int lost, Func<bool> refuses)
+        void Check(string name, string how, Func<int> loses, Func<bool> refuses)
         {
+            var lost = loses();
             if (lost == 0) return;
             judged.Add(name);
+            // The life total the loss just kills from. A loss that follows the total ("half your life", CR 107.1a) is read
+            // again at the total it is judged at.
+            for (game.Alice.LifeTotal = lost; loses() < game.Alice.LifeTotal; game.Alice.LifeTotal = lost) lost = loses();
             game.Alice.LifeTotal = lost;
             if (!refuses()) wrong.Add($"{name} ({how}): offered at {lost} life");
             game.Alice.LifeTotal = lost + 1;

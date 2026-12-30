@@ -49,21 +49,10 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Opening-hand luck-counter start</b>: "If this card is in your opening
 ///   hand and you're not the starting player, you may begin the game with
 ///   Gemstone Caverns on the battlefield with a luck counter on it. If you do,
-///   exile a card from your hand." This is a CR 103.5 opening-hand action —
-///   the same family as the Leyline cycle's
-///   <see cref="Majik.Core.Game.OpeningHandLeylineAlternativeCost"/> subscriber,
-///   which already consumes <see cref="Majik.Core.Events.OpeningHandCheckEvent"/>.
-///   Gemstone Caverns is the documented future subscriber for that event, but
-///   it needs three things the Leyline subscriber does not model: (1) the
-///   "you're not the starting player" gate, (2) putting the land in with a
-///   luck counter (vs. plain put-onto-battlefield), and (3) the
-///   "exile a card from your hand" additional cost. Building that shared
-///   start-of-game-action surface is a distinct engine slice. Until it lands,
-///   this factory ships the gameplay-relevant mana ability fully and flags the
-///   start clause with the marker keyword
-///   <see cref="OpeningHandStartKeyword"/> so the future subscriber can
-///   discover Gemstone Caverns the same keyword-driven way it discovers
-///   Leylines. No half-built subscriber wiring is shipped here.
+///   exile a card from your hand." This is an action from the opening hand (CR 103.6), but
+///   <see cref="OpeningHandAbility"/> does not model (1) the "you're not the starting player" gate,
+///   (2) the luck counter it enters with and (3) exiling a card from the hand. The card carries the marker
+///   <see cref="OpeningHandStartKeyword"/> until it does.
 /// - <b>Single modal-colour mana ability</b>: "add one mana of any color" is
 ///   five separate <see cref="ManaAbility"/> instances — same posture as
 ///   Cavern of Souls / Gemstone Mine / City of Brass.
@@ -73,11 +62,7 @@ public static class GemstoneCavernsFactory
 {
     public const string CardName = "Gemstone Caverns";
 
-    /// <summary>Marker keyword flagging Gemstone Caverns as an opening-hand
-    /// luck-counter start candidate (CR 103.5). The deferred start-of-game
-    /// subscriber discovers tagged cards the same way
-    /// <see cref="Majik.Core.Game.OpeningHandLeylineAlternativeCost"/>
-    /// discovers Leylines. See class xmldoc for the deferral.</summary>
+    /// <summary>Marker keyword for the opening-hand action not built yet (CR 103.6). See class xmldoc.</summary>
     public const string OpeningHandStartKeyword = "GemstoneCavernsOpeningHandStart";
 
     /// <summary>
@@ -93,10 +78,7 @@ public static class GemstoneCavernsFactory
         land.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Opening-hand luck-counter start clause (CR 103.5) — deferred.
-        // Flagged with a marker keyword for the future shared start-of-game
-        // subscriber (sibling of OpeningHandLeylineAlternativeCost). See
-        // class xmldoc for why the subscriber itself is not built here.
+        // Opening-hand luck-counter start (CR 103.6): not built, marked. See class xmldoc.
         // ----------------------------------------------------------------
         land.AddAbility(new KeywordAbility(OpeningHandStartKeyword, land, owner));
 
