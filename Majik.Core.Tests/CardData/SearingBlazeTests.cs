@@ -16,7 +16,8 @@ public class SearingBlazeTests
     [Fact]
     public void SearingBlaze_IsInstant_AtCostRR()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
         var card = NamedCardFactory.Create("Searing Blaze", alice);
 
         card.Should().BeOfType<Instant>();
@@ -62,7 +63,8 @@ public class SearingBlazeTests
     [Fact]
     public void TurnState_Reset_ClearsLandfallTally()
     {
-        var alice = new Player("Alice", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
         var turn = new TurnState();
         turn.RecordLandEnteredBattlefield(alice);
         turn.LandEnteredThisTurn(alice).Should().BeTrue();
