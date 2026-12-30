@@ -27,7 +27,6 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
 [PlaysFamily(ConditionalLandManaFamily.FamilyName)]
-[OwnCardRows("Printed mana and qualifying land types for the Verges and Urza lands.")]
 public sealed class ConditionalLandManaInAGameTests(ITestOutputHelper output)
 {
     private const string Mine = "Urza's Mine";
