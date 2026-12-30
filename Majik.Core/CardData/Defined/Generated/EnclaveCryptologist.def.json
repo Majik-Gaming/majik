@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "EnclaveCryptologist", "name": "Enclave Cryptologist",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 0,
+        "toughness": 1
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 2, "power": 0, "toughness": 1},
+          "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "Sequence", "steps": [
+              {"$type": "Draw", "count": 1},
+              {"$type": "Discard", "count": 1}
+            ]}
+          }]
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 3, "maxLevel": 2147483647, "power": 0, "toughness": 1},
+          "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+            "effect": {"$type": "Draw", "count": 1}
+          }]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

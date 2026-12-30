@@ -138,10 +138,15 @@ public sealed class TriggeredLineEntryPowerWriterTests
             new EntryPowerDamagePartition().Accepts(variant).Should().BeFalse(name);
             var owner = TriggeredLinePartition.OwnerOf(variant);
             var written = writer.TryWriteAbility(variant, row.Name);
-            if (name is "another" or "opponent" or "any player" or "subtype" or "word")
+            if (name is "when" or "another" or "opponent" or "any player" or "subtype" or "word")
             {
                 owner.Should().BeOfType<WatchedEventPartition>(name);
                 written.Should().NotBeNull(name);
+                if (name == "when")
+                {
+                    TriggeredLineFamily.ProofOf(variant).Should().NotBeNull(name);
+                    Grammar.Engine.Start(row).Render(NodeKind.Ability, variant).Should().Be("When a creature you control enters, " + Body);
+                }
             }
             else
             {

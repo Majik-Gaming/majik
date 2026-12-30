@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "IronShieldElf", "name": "Iron-Shield Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Tap", "who": {"$type": "ThisObject", "printedReference": "it"}},
+          "join": "Sentence", "subject": "It"
+        }
+      ]}
+    }]
+  }]}
+}

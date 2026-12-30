@@ -157,7 +157,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.CountersPutThisWay counters => Using("Majik.Core.Counters", $"new ConditionDef.CountersPutThisWay("
                 + $"{Families.PutCountersEffectFamily.SourceOf(counters.Kind)}, {DefinitionLiterals.Number(counters.Minimum)})"),
             ConditionDef.SourceEnteredThisTurn entry => $"new ConditionDef.SourceEnteredThisTurn({Self(entry.Subject)}, "
-                + $"{(entry.SpellsOutBattlefield ? "true" : "false")})",
+                + $"{(entry.SpellsOutBattlefield ? "true" : "false")})"
+                + (entry.Negated ? " { Negated = true }" : ""),
             ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
                 $"new ConditionDef.EntryOrControl({entry}, {control})",
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})",
@@ -188,7 +189,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
                 $"new ConditionDef.SelfHasCounters({Families.PutCountersEffectFamily.SourceOf(c.Kind)}, {DefinitionLiterals.Number(c.AtLeast)})"),
             ConditionDef.SelfHasFewerCounters c => Using("Majik.Core.Counters",
                 $"new ConditionDef.SelfHasFewerCounters({Families.PutCountersEffectFamily.SourceOf(c.Kind)}, "
-                + $"{DefinitionLiterals.Number(c.Below)}, {Self(c.PrintedReference)})"),
+                + $"{DefinitionLiterals.Number(c.Below)}, {Self(c.PrintedReference)})"
+                + (c.SpellsHasNo ? " { SpellsHasNo = true }" : "")),
             _ => null,
         };
     }

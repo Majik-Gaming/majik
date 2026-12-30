@@ -167,7 +167,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         static string CreatureState(Permanent permanent)
         {
             // Land taps also pay for Boomerang. Record the nonland taps and
-            // combat changes from the kicked triggers before leaving main.
+            // combat changes from the entry triggers before leaving main.
             var tapped = permanent.HasType(CardType.Land) ? "" : $":{permanent.IsTapped}";
             if (!permanent.HasType(CardType.Creature)) return tapped;
             var abilities = string.Join(",", permanent.ActiveEffects!.EffectiveKeywords(permanent).Order(StringComparer.Ordinal));
@@ -217,6 +217,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
         // CR 603.2, 603.6a. Measure the entry before a separate trigger reacts to its draw or discard.
         var triggers = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().ToArray() ?? [];
+        var pumpsAndGrants = triggers.Any(frame => frame is
+        {
+            When: TriggerDef.EntersSelf,
+            Effect: EffectDef.Sequence
+            {
+                Steps: [EffectDef.ModifyPt { Who: Affected.Each }, EffectDef.GrantKeywords { Who: Affected.Each }],
+            },
+        });
         var separateMill = triggers.Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill });
         var separateDiscard = triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.PlayersDiscard })
             && triggers.Any(frame => frame.When is TriggerDef.PlayerDiscards);
@@ -323,7 +331,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
-        var trackCreatureState = kicked || damageByPower || bonusByPower;
+        var trackCreatureState = kicked || pumpsAndGrants || damageByPower || bonusByPower;
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         if (simpleDiscard)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
