@@ -43,6 +43,8 @@ public sealed class PaidManaLinesInAGameTests
         {
             if (line.Parameters.StartsWith("1;any two colors;", StringComparison.Ordinal))
                 await PlayRestrictedPairs(name);
+            else if (PricedManaGames.Plays(line.Text))
+                await PricedManaGames.Play(name, line.Text);
             else
                 await FixedManaOutputGames.Play(name, line.Text);
         }

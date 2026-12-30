@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Tests for <see cref="IfnirDeadlandsFactory"/>.
 ///
 /// Ifnir Deadlands — Land — Desert (Amonkhet). The black twin of
-/// <see cref="RamunapRuinsFactory"/>.
+/// Ramunap Ruins.
 /// Oracle text (verified against Scryfall):
 ///   "{T}: Add {C}.
 ///    {T}, Pay 1 life: Add {B}.

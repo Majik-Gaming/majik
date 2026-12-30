@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SolarTransformer", "name": "Solar Transformer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "GainEnergy", "amount": 3}
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "materialCost": {"$type": "Energy", "amount": 1}
+      }
+    ]
+  }]}
+}

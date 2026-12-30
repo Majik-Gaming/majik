@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="Majik.Core.Mana.SpendRestriction"/>. This is the land-ability
 /// analogue of Eldrazi Temple's "{T}: Add {C}{C}. Spend this mana only to cast
 /// Eldrazi spells or activate abilities of Eldrazi" rider (see
-/// <see cref="EldraziTempleFactory"/>): the restriction's
+/// Eldrazi Temple): the restriction's
 /// <see cref="Majik.Core.Mana.SpendRestriction.Predicate"/> denies every spell
 /// (<c>_ => false</c>), and its
 /// <see cref="Majik.Core.Mana.SpendRestriction.AbilityPredicate"/> permits an

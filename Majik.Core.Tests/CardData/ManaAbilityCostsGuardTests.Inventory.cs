@@ -47,6 +47,10 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex RecentCreatureMaximumOutput = new("^Add an amount of (?<pip>" + @"\{[WUBRGC]\})"
         + " equal to the greatest power among creatures you control that entered (?<battlefield>the battlefield )?this turn$");
 
+    // CR 605.3b — what is counted is proved by the line family's games; this reads the mana and that it is counted.
+    private static readonly Regex PermanentCountOutput = new("^Add (?<pip>" + @"\{[WUBRGC]\})"
+        + @" for each [A-Za-z' -]+ (?:you control|on the battlefield)$");
+
     private static readonly Regex ReadIdentityWords = new(@"^Add one mana of any color in your commander's color identity$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
     private static readonly Regex ManaPayment = new(@"^(?:\{(?:[0-9]+|[WUBRGCS](?:/[WUBRGCP])?|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\})+$");
@@ -77,7 +81,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
         int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false,
-        bool ReadsCommanderMaximum = false, Quantity? RecentCreatureMaximum = null, bool ReadsRecentEntry = false, CostDef? Material = null);
+        bool ReadsCommanderMaximum = false, Quantity? RecentCreatureMaximum = null, bool ReadsRecentEntry = false, CostDef? Material = null,
+        bool CountsPermanents = false);
 
     [Fact]
     [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
@@ -210,10 +215,12 @@ public sealed partial class ManaAbilityCostsGuardTests
         }
 
         var reads = ReadSet(production);
+        var perPermanent = PermanentCountOutput.Match(production);
         ManaCost[] outputs = countsAttackedOpponents
             ? [.. "WUBRG".Select(pip => ManaCost.Parse(new string(pip, InventoryAttackedOpponents)))]
             : readsCommanderMaximum ? [.. "WUBRG".Select(pip => ManaCost.Parse(pip.ToString()))]
             : recentMaximum is not null ? [ManaCost.Parse(recentPower.Groups["pip"].Value)]
+            : perPermanent.Success ? [ManaCost.Parse(perPermanent.Groups["pip"].Value)]
             : reads is null ? ReadOutputs(production, names)
             : [.. (reads is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
@@ -293,7 +300,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
             reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents, readsCommanderMaximum,
-            recentMaximum, readsRecentEntry, material);
+            recentMaximum, readsRecentEntry, material, perPermanent.Success);
     }
 
     private static CostDef? ReadMaterialPrice(string part)
@@ -421,7 +428,12 @@ public sealed partial class ManaAbilityCostsGuardTests
     }
 
     private static bool MatchesOutput(PrintedMode mode, IManaAbility ability, ManaCost expected) =>
-        mode.CountsAttackedOpponents
+        mode.CountsPermanents
+            // The preview counts what stands on this board, so it is some number of the printed mana.
+            ? ability is ManaAbility { HasCountedTapOutput: true, PostCostOutput: null, Lasts: ManaDuration.Step }
+                && (ability.ManaGenerated.IsZero || ability.ManaGenerated.Equals(
+                    ManaCost.Parse(string.Concat(Enumerable.Repeat(expected.ToBraceString(), ability.ManaGenerated.TotalValue)))))
+            : mode.CountsAttackedOpponents
             ? ability is ManaAbility { HasCountedTapOutput: true, PostCostOutput: null, Lasts: ManaDuration.Step } && ability.ManaGenerated.Equals(expected)
             : mode.ReadsCommanderMaximum
             ? ability is ManaAbility { PostCostOutput: GreatestManaValueTapOutput maximum, Lasts: ManaDuration.Step }
@@ -487,7 +499,8 @@ public sealed partial class ManaAbilityCostsGuardTests
     }
 
     private static string? NormaliseSpendScope(string? description) => description is null ? null
-        : Regex.Replace(description.ToLowerInvariant(), @"\b(?:to |cast |activate |an? )|(?<=\bspell)s\b", "");
+        : Regex.Replace(description.ToLowerInvariant(), @"\b(?:to |cast |activate |an? )|(?<=\bspell)s\b", "")
+            .Replace("ability of", "abilities of", StringComparison.Ordinal);
 
     private static bool ManaCostIsUndeclared(IManaAbility ability) => ability.HasAdditionalCost && ability.ExtraCost is null;
 

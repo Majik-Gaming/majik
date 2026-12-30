@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "IntrepidStablemaster", "name": "Intrepid Stablemaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Mount"},
+            "right": {"$type": "Subtype", "value": "Vehicle"},
+            "usesAnd": false
+          },
+          "words": "cast Mount or Vehicle spells"
+        }
+      }
+    ]
+  }]}
+}

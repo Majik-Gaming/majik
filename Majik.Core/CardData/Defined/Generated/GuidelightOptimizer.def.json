@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GuidelightOptimizer", "name": "Guidelight Optimizer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Robot"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}"],
+      "spendOnly": {
+        "spells": {"$type": "Type", "value": "Artifact"},
+        "anyAbility": true, "words": "cast an artifact spell or activate an ability"
+      }
+    }]
+  }]}
+}

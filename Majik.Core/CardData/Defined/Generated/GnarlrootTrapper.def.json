@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "GnarlrootTrapper", "name": "Gnarlroot Trapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"],
+        "spendOnly": {"spells": {"$type": "Both",
+          "left": {"$type": "Subtype", "value": "Elf"},
+          "right": {"$type": "Type", "value": "Creature"}
+        }},
+        "materialCost": {"$type": "Life", "amount": 1}
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target attacking Elf you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardSubtype", "subtype": "Elf"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

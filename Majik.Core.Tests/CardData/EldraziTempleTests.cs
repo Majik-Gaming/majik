@@ -11,7 +11,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="EldraziTempleFactory"/> (Rise of the Eldrazi).
+/// Unit tests for Eldrazi Temple (Rise of the Eldrazi).
 ///
 /// Covers:
 /// - Identity (name, Land type, owner/controller, non-legendary, non-basic).

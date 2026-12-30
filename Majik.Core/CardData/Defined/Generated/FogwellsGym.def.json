@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FogwellsGym", "name": "Fogwell's Gym",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{R}"], "damageToController": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

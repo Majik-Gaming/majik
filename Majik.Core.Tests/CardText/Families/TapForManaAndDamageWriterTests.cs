@@ -30,7 +30,7 @@ public sealed class TapForManaAndDamageWriterTests
     [Theory]
     [InlineData("{T}, Pay 1 life: Add {W} or {B}.")]
     [InlineData("{1}, {T}: Add {W} or {B}. This land deals 1 damage to you.")]
-    [InlineData("{T}: Add {W} or {B}. This land deals 2 damage to you.")]
+    [InlineData("{T}: Add {W} or {B}. This land deals 4 damage to you.")]
     [InlineData("{T}: Add {W} or {W}. This land deals 1 damage to you.")]
     [InlineData("{T}: Add {W} or {B}. This land deals 1 damage to you. Activate only once each turn.")]
     public void AnotherShape_IsNotRead(string text) =>
@@ -38,9 +38,9 @@ public sealed class TapForManaAndDamageWriterTests
 
     [Theory]
     [InlineData("W or B;1", "land", "Activate only once each turn.")]
-    [InlineData("W or B;1", "creature", null)]
+    [InlineData("W or B;1", "enchantment", null)]
     [InlineData("W or W;1", "land", null)]
-    [InlineData("W or B;2", "land", null)]
+    [InlineData("W or B;4", "land", null)]
     public void AnotherReading_HasNoDefinition(string parameters, string self, string? rest) =>
         new TapForManaAndDamageFamily()
             .Define(new LineReading("tap-for-mana-and-damage", parameters, self, rest)).Should().BeNull();
@@ -50,11 +50,9 @@ public sealed class TapForManaAndDamageWriterTests
     {
         TapManaDef[] unsupported =
         [
-            new(Seq.Of("{W}", "{B}"), DamageToController: 2),
+            new(Seq.Of("{W}", "{B}"), DamageToController: 4),
             new(Seq.Of("{W}", "{B}"), new CostDef.Mana("{1}"), DamageToController: 1),
             new(Seq.Of("{U}{B}"), new CostDef.Mana("{1}"), DamageToController: 1),
-            new(Seq.Of("{U}{B}"), DamageToController: 1),
-            new(Seq.Of("{W}", "{C}"), DamageToController: 1),
             new(Seq.Of("{W}", "{W}"), DamageToController: 1),
         ];
         foreach (var ability in unsupported)

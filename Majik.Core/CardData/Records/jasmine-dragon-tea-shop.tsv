@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jasmine Dragon Tea Shop	hash	7c1915eaac771ce3	
+Jasmine Dragon Tea Shop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Jasmine Dragon Tea Shop	1	family:tap-for-mana(C)	{T}: Add {C}.
+Jasmine Dragon Tea Shop	2	family:pay-and-tap-for-mana(;any color;tap;;cast an Ally spell or activate an ability of an Ally source)	{T}: Add one mana of any color. Spend this mana only to cast an Ally spell or activate an ability of an Ally source.
+Jasmine Dragon Tea Shop	3	family:simple-activation(creature-token;{5}%2C {T}: Create a 1/1 white Ally creature token.)	{5}, {T}: Create a 1/1 white Ally creature token.

@@ -42,7 +42,7 @@ Deduce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndC
 Deduce	1	PredefinedTokenCardsInAGameTests.Deduce_DrawsACard_AndInvestigates, family:ordered-steps-spell(draw a card. Investigate)	Draw a card. Investigate.
 Delighted Halfling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Halfling Citizen 1/2
 Delighted Halfling	1	YawgmothRemainingLinesInAGameTests.DelightedHalfling_TapForC_AddsOneColourlessMana_AnySpellMayBePaidWithIt, family:tap-for-mana(C)	{T}: Add {C}.
-Delighted Halfling	2	YawgmothRemainingLinesInAGameTests.DelightedHalfling_ALegendarySpellPaidWithItsMana_CantBeCountered	{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.
+Delighted Halfling	2	YawgmothRemainingLinesInAGameTests.DelightedHalfling_ALegendarySpellPaidWithItsMana_CantBeCountered, family:pay-and-tap-for-mana(;any color;tap;;cast a legendary spell%2C and that spell can't be countered)	{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.
 Dimir Signet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
 Dimir Signet	1	family:pay-and-tap-for-mana(1;UB)	{1}, {T}: Add {U}{B}.
 Dismember	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/P}{B/P} Instant
@@ -53,7 +53,7 @@ Dredger's Insight	2	YawgmothRemainingLinesInAGameTests.DredgersInsight_Enters_Mi
 Dryad Arbor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land Creature — Forest Dryad 1/1
 Eldrazi Temple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Eldrazi Temple	1	EldraziTronLandsInAGameTests.EldraziTemple_TapsForOneColorless_ThatPaysAnySpell, family:tap-for-mana(C)	{T}: Add {C}.
-Eldrazi Temple	2	EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_DoNotPayANonEldraziSpell_AndANamedTempleIsRefused, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAColorlessEldraziSpell, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAnActivatedAbilityOfAColorlessEldrazi	{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
+Eldrazi Temple	2	EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_DoNotPayANonEldraziSpell_AndANamedTempleIsRefused, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAColorlessEldraziSpell, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAnActivatedAbilityOfAColorlessEldrazi, family:pay-and-tap-for-mana(;CC;tap;;cast colorless Eldrazi spells or activate abilities of colorless Eldrazi)	{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
 Elvish Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Druid 1/1
 Elvish Mystic	1	family:tap-for-mana(G)	{T}: Add {G}.
 Endurance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Elemental Incarnation 3/4
@@ -80,8 +80,8 @@ Generous Ent	3	PredefinedTokenCardsInAGameTests.GenerousEnt_Forestcycles_ForAnyF
 Gilded Goose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Bird 0/2
 Gilded Goose	1	PredefinedTokenCardsInAGameTests.GildedGoose_HasFlying, family:combat-keyword(flying)	Flying
 Gilded Goose	2	family:food(you;1;this enters)	When this creature enters, create a Food token.
-Gilded Goose	3	PredefinedTokenCardsInAGameTests.GildedGoose_PaysOneAndAGreenAndTaps_ForAFood	{1}{G}, {T}: Create a Food token.
-Gilded Goose	4	ObjectCostManaAfterControlChangeInAGameTests.StolenGoose_FundsRebirthWithOneFood_AndAnotherFoodPaysTheSpellCost, PredefinedTokenCardsInAGameTests.GildedGoose_SacrificesAFood_ForOneManaOfAnyColor	{T}, Sacrifice a Food: Add one mana of any color.
+Gilded Goose	3	PredefinedTokenCardsInAGameTests.GildedGoose_PaysOneAndAGreenAndTaps_ForAFood, family:simple-activation(predefined-tokens;{1}{G}%2C {T}: Create a Food token.)	{1}{G}, {T}: Create a Food token.
+Gilded Goose	4	ObjectCostManaAfterControlChangeInAGameTests.StolenGoose_FundsRebirthWithOneFood_AndAnotherFoodPaysTheSpellCost, PredefinedTokenCardsInAGameTests.GildedGoose_SacrificesAFood_ForOneManaOfAnyColor, family:material-for-mana({T}%2C Sacrifice a Food: Add one mana of any color.)	{T}, Sacrifice a Food: Add one mana of any color.
 Gingerbread Cabin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Forest
 Gingerbread Cabin	1	PredefinedTokenCardsInAGameTests.GingerbreadCabin_EntersUntappedWithThreeOtherForests_AndThenMakesAFood	This land enters tapped unless you control three or more other Forests.
 Gingerbread Cabin	2	PredefinedTokenCardsInAGameTests.GingerbreadCabin_EntersUntappedWithThreeOtherForests_AndThenMakesAFood	When this land enters untapped, create a Food token.
