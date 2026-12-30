@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	exile-graveyard	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	exile-graveyard	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	exile-graveyard	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	exile-graveyard	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	exile-graveyard	Replacement	excluded	-	CR 614.1: no rule or counter replaces exiling a card from a graveyard.
+simple-activation	exile-graveyard	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

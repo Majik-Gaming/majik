@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MaraudingDreadship", "name": "Marauding Dreadship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 4, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "KeywordAction", "action": "Incubate", "amount": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

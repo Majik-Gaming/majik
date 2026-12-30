@@ -1141,6 +1141,13 @@ public class Permanent : Card
     public virtual (int Power, int Toughness)? CardPowerAndToughness()
     {
         if (HasFaceDownCastFace) return (Effects.ContinuousEffectsService.FaceDownSize, Effects.ContinuousEffectsService.FaceDownSize);
+        return OwnPowerAndToughness();
+    }
+
+    /// <summary>CR 208.2a, 604.3: the printed power and toughness with the card's own defining ability applied, on the
+    /// battlefield too, without what any other effect, a counter or a pump does. Null when it prints none.</summary>
+    internal (int Power, int Toughness)? OwnPowerAndToughness()
+    {
         if (PrintedPowerToughness is not { } printed) return null;
         if (CharacteristicPowerToughness is not { } defined || CharacteristicContext.For(this) is not { } ctx)
             return printed;

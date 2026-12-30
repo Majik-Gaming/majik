@@ -94,7 +94,7 @@ internal static class GeneratedDataReview
         (PrintedFace, nameof(PrintedFace.ManaCost)) => text.Length == 0 || IsManaCost(text),
         (PrintedFace, nameof(PrintedFace.PrintedPower)) => row.Power == text || row.Faces.Any(face => face.Power == text),
         (PrintedFace, nameof(PrintedFace.PrintedToughness)) => row.Toughness == text || row.Faces.Any(face => face.Toughness == text),
-        (CostDef.Mana or EquipDef or HarmonizeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
+        (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
             or (TappedForManaDef, nameof(TappedForManaDef.Adds)) => IsProducedMana(text),
@@ -157,7 +157,7 @@ internal static class GeneratedDataReview
             AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
-            or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
+            or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or CostDef.ExileSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
             or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
             or (DurationDef.Conditional, "SourceWords") or (Affected.Each, nameof(Affected.Each.SourceReference)) => Source(row, text, scope, token),
         _ => false,
@@ -203,6 +203,8 @@ internal static class GeneratedDataReview
     }
 
     private static bool IsModeLabel(CardEntity row, ModeDef mode, string text) =>
-        text == EffectDef.Modal.CreateMode(mode.Targets, mode.Effect, row.Name).Text
+        // CR 700.2a: a mode may carry the card's own bullet.
+        row.OracleText?.Split('\n').Contains("• " + text) == true
+        || text == EffectDef.Modal.CreateMode(mode.Targets, mode.Effect, row.Name).Text
         || text == EffectDef.Modal.CreateMode(mode.Targets, mode.Effect).Text;
 }

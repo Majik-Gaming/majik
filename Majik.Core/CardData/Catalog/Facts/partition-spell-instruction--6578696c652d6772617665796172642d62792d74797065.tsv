@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	exile-graveyard-by-type	Baseline	passed	InstructionRowProofTests.ExileByType_Baseline	-
+spell-instruction	exile-graveyard-by-type	ControlChange	passed	InstructionRowProofTests.ExileByType_ControlChange	-
+spell-instruction	exile-graveyard-by-type	LastKnownInformation	passed	InstructionRowProofTests.ExileByType_Countered	-
+spell-instruction	exile-graveyard-by-type	ThreeSeats	passed	InstructionRowProofTests.ExileByType_ThreeSeats	-
+spell-instruction	exile-graveyard-by-type	Replacement	passed	InstructionRowProofTests.ExileByType_RestInPeace	-
+spell-instruction	exile-graveyard-by-type	Copy	passed	InstructionRowProofTests.ExileByType_Copy	-

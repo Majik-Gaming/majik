@@ -82,8 +82,10 @@ internal static class CardReadingVariants
                     !colors.Any(match => match.Value.Equals(other, StringComparison.OrdinalIgnoreCase)))
                 .Select(other => Replace(text, color, MatchInitialCase(color.Value, other))));
 
+        // A word of a predefined Role's name ("Young Hero Role") is no creature type: no card can print another (CR 111.10).
         var types = TypeWord.Matches(text, start).Select(match => (Match: match, Type: CreatureType(match.Value)))
-            .Where(term => term.Type is not null && !text.AsSpan(0, term.Match.Index).EndsWith("named ", StringComparison.Ordinal)).ToArray();
+            .Where(term => term.Type is not null && !text.AsSpan(0, term.Match.Index).EndsWith("named ", StringComparison.Ordinal)
+                && !text.AsSpan(term.Match.Index + term.Match.Length).StartsWith(" Role", StringComparison.Ordinal)).ToArray();
         foreach (var group in types.GroupBy(term => term.Type!.Value))
         {
             var existing = group.Key;

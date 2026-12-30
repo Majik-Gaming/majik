@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gatecreeper Vine	hash	4e837bec862379b6	
+Gatecreeper Vine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant 0/2
+Gatecreeper Vine	1	family:combat-keyword(defender)	Defender
+Gatecreeper Vine	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card or a Gate card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a basic land card or a Gate card, reveal it, put it into your hand, then shuffle.

@@ -42,7 +42,7 @@ public class CardSelectionManaSinkTests
 
     private static ActivatedAbility RelicSweep(BotTestScenario s)
     {
-        var relic = Majik.Core.CardData.Factories.RelicOfProgenitusFactory.Create(s.Self);
+        var relic = (Majik.Core.Cards.Permanent)Majik.Core.CardData.NamedCardFactory.Create("Relic of Progenitus", s.Self);
         s.Self.Game!.Place(s.Self, relic, ZoneType.Battlefield);
         return relic.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<ManaCostCost>().Any());
     }

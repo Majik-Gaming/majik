@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GreenSunsZenith", "name": "Green Sun's Zenith",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasColor", "color": "Green"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "to": "OntoTheBattlefield",
+        "manaValue": {"value": "X", "atLeast": false}
+      }},
+      {
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "ThisObject", "printedReference": "Green Sun's Zenith"},
+          "where": {"position": "Shuffled"}
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}
