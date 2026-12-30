@@ -44,7 +44,6 @@ public class CardDrawScanTests
         ["CardData/Definitions/CardDefRuntime.cs"] = 1,
         ["CardData/Factories/DarkConfidantFactory.cs"] = 1,
         ["CardData/Factories/FierceEmpathFactory.cs"] = 1,
-        ["CardData/Factories/GoblinGuideFactory.cs"] = 1,
         ["CardData/Factories/GrimTutorFactory.cs"] = 1,
         ["CardData/Factories/KarnScionOfUrzaFactory.cs"] = 1,
         ["CardData/Factories/MastermindsAcquisitionFactory.cs"] = 1,

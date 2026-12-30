@@ -16,12 +16,11 @@ namespace Majik.Core.Costs;
 /// This is a pay-life-only alternative cost (no mana paid, no card pitched):
 /// the life paid is the spell's mana value (CR 202.3 — the converted total of
 /// the printed mana cost; X counts as the announced value once chosen). It
-/// composes the existing <see cref="PayLifeIfControlSwampAlternativeCost"/>
-/// pay-life-on-resolve pattern + the existing
+/// uses a pay-life-on-resolve pattern + the existing
 /// <see cref="ManaCost.TotalValue"/> mana-value primitive — no new engine
 /// mechanic.
 ///
-/// Differences vs. <see cref="PayLifeIfControlSwampAlternativeCost"/>:
+/// Differences vs. a printed fixed life price:
 ///   * The life amount is NOT a fixed constant — it is computed from the cast
 ///     card's mana value at announce / resolve time
 ///     (<see cref="LifeAmountFor"/>), so a {3}{B}{B}{B} spell costs 6 life, a

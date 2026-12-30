@@ -85,7 +85,7 @@ public class JsonTargetingEffectsTests
     {
         var ballista = _game.Place(_alice, "Walking Ballista");
         var pingAbility = ballista.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<Majik.Core.Costs.RemovePlusOnePlusOneCounterCost>().Any());
+            .Single(a => !a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
 
         pingAbility.TargetRequests.Should().HaveCount(1);
         pingAbility.TargetRequests[0].MinTargets.Should().Be(1);
@@ -97,7 +97,7 @@ public class JsonTargetingEffectsTests
     {
         var ballista = _game.Place(_alice, "Walking Ballista");
         var pingAbility = ballista.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<Majik.Core.Costs.RemovePlusOnePlusOneCounterCost>().Any());
+            .Single(a => !a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
 
         // Two creatures on the battlefield — only the chosen one takes damage.
         var victim = OnBattlefield(new Creature("Victim", "{G}", 2, 2), _bob);
@@ -114,7 +114,7 @@ public class JsonTargetingEffectsTests
     {
         var ballista = _game.Place(_alice, "Walking Ballista");
         var pingAbility = ballista.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<Majik.Core.Costs.RemovePlusOnePlusOneCounterCost>().Any());
+            .Single(a => !a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
 
         await ActivateAndResolve(pingAbility, _bob);
 
@@ -126,7 +126,7 @@ public class JsonTargetingEffectsTests
     {
         var ballista = _game.Place(_alice, "Walking Ballista");
         var pingAbility = ballista.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<Majik.Core.Costs.RemovePlusOnePlusOneCounterCost>().Any());
+            .Single(a => !a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
 
         var bystander = OnBattlefield(new Creature("Bystander", "{G}", 2, 2), _bob);
 

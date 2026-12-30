@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Fireblast", "name": "Fireblast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice two Mountains", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 2,
+        "filter": {"subtypes": ["Mountain"]},
+        "words": "sacrifice two Mountains"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Pulverize", "name": "Pulverize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Sacrifice two Mountains", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "Sacrifice", "count": 2,
+        "filter": {"subtypes": ["Mountain"]},
+        "words": "sacrifice two Mountains"
+      }]
+    }}],
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Artifact"}
+    }}}}
+  }]}
+}

@@ -168,7 +168,7 @@ internal static class LegalActionEnumerator
     private static ICard? GivenUp(PriorityAction.CastSpell cast) => cast.AlternativeCost switch
     {
         Majik.Core.Costs.EvokeAlternativeCost { ExiledCard: { } exiled } => exiled,
-        Majik.Core.Costs.PitchAlternativeCost { ExiledCard: { } pitched } => pitched,
+        Majik.Core.Costs.PrintedAlternativeCost { NamedCard: { } named } => named,
         _ => null,
     };
 

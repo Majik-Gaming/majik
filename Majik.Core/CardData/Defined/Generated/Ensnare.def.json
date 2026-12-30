@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Ensnare", "name": "Ensnare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Return two Islands you control to their owner's hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ReturnToHand", "count": 2,
+        "filter": {"subtypes": ["Island"]},
+        "words": "return two Islands you control to their owner's hand"
+      }]
+    }}],
+    "spell": {"effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Creature"}
+    }}}}
+  }]}
+}

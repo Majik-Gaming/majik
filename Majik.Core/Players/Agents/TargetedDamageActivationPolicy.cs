@@ -13,10 +13,10 @@ namespace Majik.Core.Players.Agents;
 /// <summary>
 /// When a bot activates an ability whose whole effect is damage to one chosen target (CR 115.4, 120), and what it aims it at,
 /// shared by every bot. Only an opponent or an opponent's permanent is worth it: the bot's own are legal targets too (CR
-/// 115.1), so with nothing else there it would have to hit itself. An ability that sacrifices its source is used only when
-/// it takes an opponent out or fells a permanent worth at least what is given up, unless the source is leaving anyway; one
-/// that discards a card, likewise, unless the card is a land the hand does not need (<see cref="DiscardCostPolicy"/>). A
-/// cost that sacrifices a chosen permanent is weighed by <see cref="CreatureSacrificeActivationPolicy"/>. Not a rule of the
+/// 115.1), so with nothing else there it would have to hit itself. An ability that sacrifices its source, or
+/// takes the counter that keeps it alive, is used only when it takes an opponent out or fells a permanent worth at least
+/// what is given up, unless the source is leaving anyway; one that discards a card, likewise, unless the card is a land the
+/// hand does not need (<see cref="DiscardCostPolicy"/>). A cost that sacrifices a chosen permanent is weighed by <see cref="CreatureSacrificeActivationPolicy"/>. Not a rule of the
 /// game: activating stays legal (CR 602.2), only the bot does not propose it.
 /// </summary>
 public static class TargetedDamageActivationPolicy
@@ -40,6 +40,9 @@ public static class TargetedDamageActivationPolicy
 
         return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
     }
+
+    /// <summary>Whether <see cref="WorthActivating"/> weighs what <paramref name="ability"/> gives up.</summary>
+    internal static bool Judges(IActivatedAbility ability) => Judged(ability) is not null;
 
     /// <summary>What the bot must target for <paramref name="action"/> to buy what it was judged by, or null.</summary>
     public static object? AimOf(PriorityAction? action, GameContext game)
@@ -99,11 +102,14 @@ public static class TargetedDamageActivationPolicy
     }
 
     // What the costs give up beside mana, a tap and counters, in SacrificeTradePolicy points; null for nothing: the source,
-    // unless it is leaving anyway, and a card, unless it is a land the hand does not need.
+    // sacrificed or dying of the counters it loses, unless it is leaving anyway, and a card, unless it is a land the
+    // hand does not need.
     private static int? GivenUp(ActivatedAbilityDef frame, ActivatedAbility ability, ICard source, Player self)
     {
         int? price = null;
-        if (frame.Costs.Any(c => c is CostDef.SacrificeSelf) && source is Permanent leaving && !SacrificeSituation.IsDoomed(leaving))
+        if (source is Permanent leaving
+            && frame.Costs.Any(c => c is CostDef.SacrificeSelf || c is CostDef.RemoveCounters counters && counters.TakesItsSource(leaving))
+            && !SacrificeSituation.IsDoomed(leaving))
             price = SacrificeTradePolicy.CostOfGivingUp(leaving);
         if (ability.Costs.OfType<Costs.IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(self, DiscardCostPolicy.Choose(self, hand)))

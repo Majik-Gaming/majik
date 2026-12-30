@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using static Majik.Core.Tests.CardText.GeneratedBuilderLiterals;
 
 namespace Majik.Core.Tests.CardText;
@@ -82,6 +83,12 @@ internal static class GeneratedDataReview
     private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) => (owner, member) switch
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
+        // CR 118.9 — a printed alternative price and its parts keep the words the offer shows.
+        // A part after "and" shares its verb ("discard an Island card and another card").
+        (PrintedAlternativeCostSpec or AlternativeCostPart, "Words") =>
+            row.OracleText?.Contains(owner is AlternativeCostPart ? text[(text.IndexOf(' ') + 1)..] : text,
+                StringComparison.OrdinalIgnoreCase) == true,
+        (ManaCost, "BraceText") => IsManaCost(text),
         (CardDefinition, nameof(CardDefinition.DefinitionKey)) => text == "definition:" + row.Name,
         (PrintedFace, nameof(PrintedFace.Name)) => text == row.Name || row.Faces.Any(face => face.Name == text),
         (PrintedFace, nameof(PrintedFace.ManaCost)) => text.Length == 0 || IsManaCost(text),

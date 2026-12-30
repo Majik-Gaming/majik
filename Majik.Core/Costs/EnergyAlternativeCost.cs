@@ -38,10 +38,10 @@ namespace Majik.Core.Costs;
 /// closure receives X explicitly, so this cost type doesn't need to thread
 /// the X value — it just records that energy was paid.
 ///
-/// ## Why this lives next to <see cref="PitchAlternativeCost"/>
+/// ## Why this lives next to <see cref="PrintedAlternativeCost"/>
 ///
 /// Same overall shape: a printed alt-cost that replaces the mana cost
-/// with a non-mana resource payment (PitchAlternativeCost: exile a hand
+/// with a non-mana resource payment (a Force: exile a hand
 /// card of a colour; EnergyAlternativeCost: spend N energy). Both expose
 /// <see cref="ManaCost.Zero"/> as <see cref="AlternativeManaCost"/> so
 /// the cast flow's "totalCost = AlternativeManaCost + X" line resolves

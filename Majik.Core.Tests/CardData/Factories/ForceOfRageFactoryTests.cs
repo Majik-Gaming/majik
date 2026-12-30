@@ -25,8 +25,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   * Pitch cast on opponent's turn — exiles a red card, no life loss.
 ///   * Resolve spawns three 3/1 red Elemental tokens with Trample + Haste.
 ///   * Delayed end-step trigger sacrifices the three tokens.
-///   * PitchAltCostProbe surfaces a Red / 0-life candidate from
-///     <see cref="PitchAltCostProbe.DefaultLookup"/>.
 /// </summary>
 [Trait("Color", "R")]
 public class ForceOfRageFactoryTests
@@ -56,28 +54,6 @@ public class ForceOfRageFactoryTests
         four.HasType(CardType.Instant).Should().BeTrue();
         CardColors.GetColors(four).Should().Contain(ManaColor.Red);
     }
-    [Fact]
-    public void PitchAltCostProbe_DefaultLookup_RecognisesForceOfRage_RedZeroLife()
-    {
-        var four = ForceOfRageFactory.Create(_alice);
-        four.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(four);
-
-        var redFuel = new Instant("Lightning Bolt", "{R}") { Owner = _alice };
-        redFuel.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(redFuel);
-
-        var probe = new PitchAltCostProbe(PitchAltCostProbe.DefaultLookup);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _bob, 1, StepStateType.PreCombatMain, _stack);
-
-        var candidates = probe.CandidatesFor(four, _alice, ctx).ToList();
-        candidates.Should().HaveCount(1);
-        var pitch = candidates[0].Should().BeOfType<PitchAlternativeCost>().Subject;
-        pitch.RequiredColor.Should().Be(ManaColor.Red);
-        pitch.LifeCost.Should().Be(0);
-        pitch.ExiledCard.Should().BeSameAs(redFuel);
-    }
-
     [Fact]
     public void Resolve_SpawnsThreeRedElementalTokens_TrampleAndHaste()
     {
@@ -153,7 +129,7 @@ public class ForceOfRageFactoryTests
 
         var startingLife = _alice.LifeTotal;
 
-        var pitchCost = new PitchAlternativeCost(ManaColor.Red, redFuel, lifeCost: 0);
+        var pitchCost = PrintedPrice("Force of Rage", redFuel);
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
         // Force of Rage is an Instant, so it's castable on the opponent's
@@ -178,5 +154,14 @@ public class ForceOfRageFactoryTests
         var tokens = _alice.Zones.Battlefield.GetCards().OfType<Creature>().ToList();
         tokens.Should().HaveCount(3,
             because: "Force of Rage resolves on the stack and spawns three tokens");
+    }
+
+    // The price the card prints, given to the hand-built card in hand as a game's card builder gives it.
+    private static PrintedAlternativeCost PrintedPrice(string name, ICard pitched)
+    {
+        var spell = (Card)((Player)pitched.Owner!).Zones.Hand.GetCards().Single(card => card.Name == name);
+        spell.SetPrintedAlternativeCost(PrintedAlternativeCostParser.TryParse(
+            EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!));
+        return new(spell.PrintedAlternativeCost!, pitched);
     }
 }

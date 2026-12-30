@@ -49,6 +49,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
+            "Brainstorm", "Brainsurge",
             "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
             "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
             "Crushing Disappointment", "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
@@ -99,7 +100,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     }
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target (?:player|opponent)|each player|each opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
-        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
+        + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^put (?<back>a|two) cards? from your hand on top of your library(?: in any order)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
         + @"|^(?:you )?create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
@@ -145,6 +146,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{Group("k")} {caster.Name} {Count(Group("x"))}");
             else if (clause.Groups["u"].Success)
                 events.AddRange(Enumerable.Repeat($"untap {caster.Name}", Count(Group("un"))));
+            else if (clause.Groups["back"].Success)
+                events.AddRange(Enumerable.Repeat($"back {caster.Name}", Count(Group("back"))));
             else if (clause.Groups["hand"].Success)
                 events.Add($"enter {caster.Name} forest{(clause.Groups["tapped"].Success ? " tapped" : "")}");
             else if (clause.Groups["i"].Success)
@@ -584,6 +587,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Add($"{(e.ToZone == ZoneType.Graveyard ? "destroy" : e.ToZone == ZoneType.Exile ? "exile" : "return")} {e.Card.Name}");
             // A card put into the graveyard by surveil is kept on top here, so a card from the library is milled.
             if (e.FromZone == ZoneType.Library && e.ToZone == ZoneType.Graveyard) events.Add($"mill {e.Card.Owner!.Name}");
+            if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Library) events.Add($"back {e.Card.Owner!.Name}");
             if (e.FromZone == ZoneType.Hand && e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent entered)
                 events.Add($"enter {entered.Controller!.Name} {entered.Name.ToLowerInvariant()}{(entered.IsTapped ? " tapped" : "")}");
             if (e.ToZone == ZoneType.Battlefield && e.ArrivedCard is Permanent { IsToken: true } token)

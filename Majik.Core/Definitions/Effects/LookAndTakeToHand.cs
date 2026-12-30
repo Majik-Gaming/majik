@@ -1,7 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Services;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -13,31 +12,34 @@ public abstract partial record EffectDef
     /// draw (CR 121.1), and a library shorter than <paramref name="Count"/> gives what it has (CR 104.3c).</summary>
     public sealed record LookAndTakeToHand(int Count, CostSpellFilter What) : EffectDef
     {
+        /// <summary>"Reveal the top four cards of your library ... Put the rest into your graveyard": every card is shown
+        /// to all players (CR 701.20a), the one taken goes to hand and the others to the graveyard, together.</summary>
+        public bool Reveals { get; init; }
+
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            SourceOf(What, writer) is { } what
+            CardKindPhrase.SourceIn(What, writer) is { } what
                 ? $"new EffectDef.LookAndTakeToHand({DefinitionLiterals.Number(Count)}, {what})"
+                    + (Reveals ? " { Reveals = true }" : "")
                 : null;
-
-        private static string? SourceOf(CostSpellFilter filter, DefinitionSourceWriter writer) => filter switch
-        {
-            CostSpellFilter.Type type => writer.Using("Majik.Core.Cards.Types", $"new CostSpellFilter.Type(CardType.{type.Value})"),
-            CostSpellFilter.Subtype subtype =>
-                writer.Using("Majik.Core.Cards.Types", $"new CostSpellFilter.Subtype(CardSubtype.{subtype.Value})"),
-            CostSpellFilter.Either { UsesAnd: false } either
-                when SourceOf(either.Left, writer) is { } left && SourceOf(either.Right, writer) is { } right =>
-                $"new CostSpellFilter.Either({left}, {right}, UsesAnd: false)",
-            _ => null,
-        };
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             var player = context.Controller;
             if (player.HasLost) return;
+            if (Reveals)
+            {
+                await RevealAndChoose.RevealTopAndChooseAsync(context.Resolution, player, Count,
+                    card => CardKindPhrase.Matches(What, card), optional: true,
+                    $"Put {CardKindPhrase.Print(What)} card into your hand", ZoneType.Hand, ZoneType.Graveyard,
+                    context.SourceName is { Length: > 0 } source ? source : "Reveal", reveals: true).ConfigureAwait(false);
+                return;
+            }
+
             using var looking = LookAtLibraryTop(context, Count, out var cards);
             if (looking is null) return;
-            var eligible = cards.Where(Matches).ToArray();
+            var eligible = cards.Where(card => CardKindPhrase.Matches(What, card)).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
                 $"Reveal {LookAndTakePhrase.Kind(What)} card").ConfigureAwait(false);
             // CR 800.4a: a player who left the game during the choice is moved nothing.
@@ -57,12 +59,6 @@ public abstract partial record EffectDef
                 }
             }
             LibraryBottom.PutInRandomOrder(player, cards.Where(card => !ReferenceEquals(card, picked)), looking);
-
-            bool Matches(ICard card)
-            {
-                IReadOnlySet<ManaColor>? colors = null;
-                return What.Matches(card, ref colors);
-            }
         }
     }
 

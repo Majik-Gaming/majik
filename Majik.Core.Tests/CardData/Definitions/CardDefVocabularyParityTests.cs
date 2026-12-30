@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Definitions;
 /// The sample spans every JSON cost type (<c>mana</c>, <c>tap_self</c>,
 /// <c>sacrifice_self</c>, <c>remove_counter</c>, <c>discard_self</c>) and
 /// every JSON effect verb (counter / deal-damage / draw / surveil / scry /
-/// destroy-target / untap-target / gain-life / mill-then-pick / connive /
+/// destroy-target / untap-target / gain-life / connive /
 /// amass — the targeted verbs are real after PLAN 01 Slice F), plus a DSL
 /// <c>Define()</c> card. The
 /// <see cref="SnapshotSummary"/> ability digest (<c>act:&lt;costs&gt;=&gt;&lt;effects&gt;</c>
@@ -37,9 +37,23 @@ public class CardDefVocabularyParityTests
     private static string AbilityDigest(ICard card) =>
         SnapshotSummary.Build(card)["abilities"]!.ToJsonString(SnapshotSummary.Options);
 
+    private const string CounterGun = "counter-gun-fixture";
+
+    // {4}: a +1/+1 counter; remove one: 1 damage. A fixture, so no shipped card has to stay on this route.
+    private const string CounterGunJson = """
+        { "name": "Zz Counter Gun", "types": ["Creature", "Artifact"], "manaCost": "{X}{X}", "power": 0, "toughness": 0,
+          "abilities": [
+            { "kind": "activated", "costs": [ { "type": "mana", "amount": "4" } ],
+              "effects": [ { "type": "put_counter", "counter": "+1/+1", "amount": 1, "target": "self" } ] },
+            { "kind": "activated", "costs": [ { "type": "remove_counter", "counter": "+1/+1", "amount": 1, "from": "self" } ],
+              "effects": [ { "type": "deal_damage", "amount": 1, "target": "any" } ] } ] }
+        """;
+
     private static ICard BuildJson(string slug)
     {
-        var def = CardDefinitionLoader.FromEmbeddedResource(slug);
+        var def = slug == CounterGun
+            ? CardDefinitionLoader.FromJson(CounterGunJson)
+            : CardDefinitionLoader.FromEmbeddedResource(slug);
         return CardDefinitionFactory.Build(def, Alice);
     }
 
@@ -50,11 +64,11 @@ public class CardDefVocabularyParityTests
     // ------------------------------------------------------------------
 
     [Theory]
-    // Walking Ballista: {4}=>put_counter (ManaCostCost) +
+    // Counter gun: {4}=>put_counter (ManaCostCost) +
     //   remove_counter=>deal_damage (RemovePlusOnePlusOneCounterCost). The
     //   damage verb is real (PLAN 01 Slice F) but still materializes to an
     //   Effect closure, so the shape digest is unchanged.
-    [InlineData("walking-ballista",
+    [InlineData(CounterGun,
         "act:ManaCostCost=>Effect", "act:RemovePlusOnePlusOneCounterCost=>Effect")]
     // Boseiju: {1}{G}, Discard self => destroy target (real, Slice F).
     [InlineData("boseiju",
@@ -86,7 +100,6 @@ public class CardDefVocabularyParityTests
     [InlineData("library-surveyor")]      // surveil_self
     [InlineData("sentinel-totem")]        // scry_self
     [InlineData("skyclave-cleric")]       // gain_life_self
-    [InlineData("dredgers-insight")]      // mill_then_pick + card_leaves_your_graveyard
     [InlineData("test-conniver")]         // connive_self
     [InlineData("lazotep-recruit")]       // amass_self
     public void JsonCard_TriggeredShape_AllEffectsMaterialize(string slug)
@@ -103,12 +116,12 @@ public class CardDefVocabularyParityTests
     }
 
     [Fact]
-    public void WalkingBallista_FullDigest_Unchanged()
+    public void CounterGun_FullDigest_Unchanged()
     {
         // Full ability digest pin — guards the exact cost+effect concrete
         // types across both activated abilities at once. Both the mana cost
         // ({4}) and the counter-removal cost route through Costs.* now.
-        var card = BuildJson("walking-ballista");
+        var card = BuildJson(CounterGun);
         var digest = AbilityDigest(card);
 
         digest.Should().Contain("ManaCostCost");

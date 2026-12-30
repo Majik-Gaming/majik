@@ -23,8 +23,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   * Card shape + dispatch.
 ///   * Pitch cast on opponent's turn — exiles a black card, no life loss.
 ///   * Destroys only creatures that entered this turn — bystanders survive.
-///   * PitchAltCostProbe surfaces a Black / 0-life candidate from
-///     <see cref="PitchAltCostProbe.DefaultLookup"/>.
 /// </summary>
 [Trait("Color", "B")]
 public class ForceOfDespairFactoryTests
@@ -54,28 +52,6 @@ public class ForceOfDespairFactoryTests
         fod.HasType(CardType.Instant).Should().BeTrue();
         CardColors.GetColors(fod).Should().Contain(ManaColor.Black);
     }
-    [Fact]
-    public void PitchAltCostProbe_DefaultLookup_RecognisesForceOfDespair_BlackZeroLife()
-    {
-        var fod = ForceOfDespairFactory.Create(_alice);
-        fod.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(fod);
-
-        var blackFuel = new Instant("Fatal Push", "{B}") { Owner = _alice };
-        blackFuel.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(blackFuel);
-
-        var probe = new PitchAltCostProbe(PitchAltCostProbe.DefaultLookup);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _bob, 1, StepStateType.PreCombatMain, _stack);
-
-        var candidates = probe.CandidatesFor(fod, _alice, ctx).ToList();
-        candidates.Should().HaveCount(1);
-        var pitch = candidates[0].Should().BeOfType<PitchAlternativeCost>().Subject;
-        pitch.RequiredColor.Should().Be(ManaColor.Black);
-        pitch.LifeCost.Should().Be(0);
-        pitch.ExiledCard.Should().BeSameAs(blackFuel);
-    }
-
     [Fact]
     public void Resolve_NoTurnStateWired_IsNoOp()
     {
@@ -156,7 +132,7 @@ public class ForceOfDespairFactoryTests
 
         var startingLife = _alice.LifeTotal;
 
-        var pitchCost = new PitchAlternativeCost(ManaColor.Black, pitchFuel, lifeCost: 0);
+        var pitchCost = PrintedPrice("Force of Despair", pitchFuel);
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _bob, 2, StepStateType.PreCombatMain, _stack);
@@ -173,5 +149,14 @@ public class ForceOfDespairFactoryTests
             because: "pitched black card is exiled (CR 118.9)");
         _alice.LifeTotal.Should().Be(startingLife,
             because: "Force of Despair has no life rider");
+    }
+
+    // The price the card prints, given to the hand-built card in hand as a game's card builder gives it.
+    private static PrintedAlternativeCost PrintedPrice(string name, ICard pitched)
+    {
+        var spell = (Card)((Player)pitched.Owner!).Zones.Hand.GetCards().Single(card => card.Name == name);
+        spell.SetPrintedAlternativeCost(PrintedAlternativeCostParser.TryParse(
+            EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!));
+        return new(spell.PrintedAlternativeCost!, pitched);
     }
 }
