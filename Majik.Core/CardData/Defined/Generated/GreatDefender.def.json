@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GreatDefender", "name": "Great Defender",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "TargetPermanentManaValue", "slot": 0},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 0, "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

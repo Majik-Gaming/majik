@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spikeshot Elder	hash	249d6908ccd39ba2	
+Spikeshot Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Shaman 1/1
+Spikeshot Elder	1	family:targeted-damage-activation(any-target;{1}{R}{R}: This creature deals damage equal to its power to any target.)	{1}{R}{R}: This creature deals damage equal to its power to any target.

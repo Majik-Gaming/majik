@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sif's Spearmaster	hash	258626a2f292f7db	
+Sif's Spearmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — God Warrior Hero 1/4
+Sif's Spearmaster	1	family:targeted-damage-activation(player;{T}: This creature deals damage equal to its power to target opponent.)	{T}: This creature deals damage equal to its power to target opponent.

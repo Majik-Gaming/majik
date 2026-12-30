@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "MarneusCalgar", "name": "Marneus Calgar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}{B}", "types": ["Creature"], "subtypes": ["Astartes", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": "IsAToken", "oneOrMore": true},
+        "effect": {"$type": "Draw", "count": 1},
+        "word": "Master Tactician"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+          "colors": ["White"], "subtypes": ["Astartes", "Warrior"], "keywords": ["Vigilance"]
+        },
+        "flavorWord": "Chapter Master"
+      }
+    ]
+  }]}
+}

@@ -16,7 +16,7 @@ public sealed class CreaturePowerDamageProof : WholeLineProof<CreaturePowerDamag
 {
     private const string Fixture = "Creature damage proof";
 
-    public override string PartitionOf(LineReading node) => node.Parameters;
+    public override string PartitionOf(LineReading node) => Family.PartitionOf(node);
 
     protected override CardEntity Host(LineReading node) => new()
     {
@@ -28,7 +28,11 @@ public sealed class CreaturePowerDamageProof : WholeLineProof<CreaturePowerDamag
         var excess = node.Parameters == CreaturePowerDamageFamily.TrampleExcess;
         var dealer = (Permanent)scene.Game.Place(scene.You, "Rumbling Baloth");
         scene.Facts["dealer"] = dealer;
-        scene.Facts["recipient"] = scene.Game.Place(scene.Game.Bob, excess ? "Grizzly Bears" : "Wall of Stone");
+        var words = Family.TryRender(node)!;
+        scene.Facts["recipient"] = words.EndsWith("to target player.", StringComparison.Ordinal)
+            ? scene.Game.Bob
+            : scene.Game.Place(scene.Game.Bob, excess ? "Grizzly Bears"
+                : words.Contains("with flying", StringComparison.Ordinal) ? "Wall of Air" : "Wall of Stone");
         if (excess) scene.Game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Trample"));
     }
 
@@ -48,27 +52,27 @@ public sealed class CreaturePowerDamageProof : WholeLineProof<CreaturePowerDamag
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var dealer = (Permanent)scene.Facts["dealer"]!;
-        var recipient = (Permanent)scene.Facts["recipient"]!;
+        var recipient = scene.Facts["recipient"]!;
         var hits = (List<DamageDealtEvent>)scene.Facts["hits"]!;
         var excess = node.Parameters == CreaturePowerDamageFamily.TrampleExcess;
         Assert.Equal(excess ? 2 : 1, hits.Count);
-        var hit = Assert.Single(hits, damage => ReferenceEquals(damage.TargetCard, recipient));
+        var hit = Assert.Single(hits, damage => ReferenceEquals(damage.TargetCard ?? (object?)damage.TargetPlayer, recipient));
         Assert.Same(dealer, hit.SourceCard);
-        Assert.Same(recipient, hit.TargetCard);
         Assert.Equal((excess ? 2 : 4, DamageType.Ability), (hit.Amount, hit.DamageType));
         if (excess)
         {
             var spill = Assert.Single(hits, damage => ReferenceEquals(damage.TargetPlayer, scene.Game.Bob));
             Assert.Same(dealer, spill.SourceCard);
             Assert.Equal((2, DamageType.Ability), (spill.Amount, spill.DamageType));
-            Assert.Equal(ZoneType.Graveyard, recipient.Zone);
+            Assert.Equal(ZoneType.Graveyard, ((Permanent)recipient).Zone);
             Assert.Equal(18, scene.Game.Bob.LifeTotal);
         }
-        else
+        else if (recipient is Permanent permanent)
         {
-            Assert.Equal(4, recipient.MarkedDamage);
+            Assert.Equal(4, permanent.MarkedDamage);
             Assert.Equal(before.Seats.Select(seat => seat.Life), after.Seats.Select(seat => seat.Life));
         }
+        else Assert.Equal(16, scene.Game.Bob.LifeTotal);
         Assert.Equal(0, dealer.MarkedDamage);
         Assert.Contains(Fixture, after[0].Graveyard);
     }

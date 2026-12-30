@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "LegolasMasterArcher", "name": "Legolas, Master Archer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Elf", "Archer"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+            "source": {"printedReference": "Legolas"}
+          }
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Legolas"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": "ControlledByYou"}
+            ]},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "SourcePower", "printedReference": "its"},
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Legolas"
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

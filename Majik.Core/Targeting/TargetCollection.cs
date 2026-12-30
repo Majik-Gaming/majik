@@ -383,6 +383,16 @@ public static class TargetCollection
             };
             if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
                 promptReq = new FightTargetRequest(promptReq, fightPartners, scoredFight.CardsPerDeath);
+            if (firing is not null) promptReq = Players.Agents.ObjectAmountWorth.ForTrigger(firing, promptReq);
+            if (Players.Agents.ObjectAmountWorth.IsDamagePair(req.Effect) && requests.Count == 2 && requests[1] is { } recipient)
+            {
+                var dealer = index == 1 ? collected[0].OfType<Permanent>().FirstOrDefault() : null;
+                var recipients = index == 0 ? Candidates(recipient.Spec, ctx, who, current) : [];
+                var role = index == 0 ? "deals the damage" : "takes the damage";
+                promptReq = new Players.Agents.BotPolicies.ObjectDamageTargetRequest(
+                    promptReq with { Description = $"{promptReq.Description} ({role})" }, dealer, recipients,
+                    recipient.DistinctFromRequest == 0);
+            }
             var question = new ChooseTargets(controller,
                 new DecisionContext(DecisionReason.Targets, promptReq.Description)
                 {
@@ -633,6 +643,10 @@ public static class TargetCollection
             };
         if (prompt.Effect is Definitions.EffectDef.AttachSource && who.Source is Permanent attachment)
             prompt = prompt with { AttachmentSource = attachment };
+        else if (prompt.Effect is Definitions.EffectDef.WhereX
+            { Amount: Definitions.QuantityDef.SourcePower or Definitions.QuantityDef.SourceToughness }
+            && who.Source is Permanent source && (who.SourceObject is null || who.SourceObject == source.Ref))
+            prompt = new Players.Agents.ObjectTurnChangeTargetRequest(prompt, source);
         return labelSource is null ? prompt : prompt.WithSourceLabel(labelSource);
     }
 

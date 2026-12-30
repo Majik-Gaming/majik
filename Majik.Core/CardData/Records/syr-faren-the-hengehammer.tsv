@@ -1,0 +1,4 @@
+card	line	proved by	text
+Syr Faren, the Hengehammer	hash	f76c1589d08f4a91	
+Syr Faren, the Hengehammer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Legendary Creature — Human Knight 2/2
+Syr Faren, the Hengehammer	1	family:triggered(watched-event;Whenever ~ attacks^ another target attacking creature gets +X/+X until end of turn^ where X is ~'s power.)	Whenever Syr Faren attacks, another target attacking creature gets +X/+X until end of turn, where X is Syr Faren's power.

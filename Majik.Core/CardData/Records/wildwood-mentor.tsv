@@ -1,5 +1,5 @@
 card	line	proved by	text
 Wildwood Mentor	hash	bac4ab079cb83e15	
-Wildwood Mentor	0	-	{2}{G} Creature — Treefolk 1/1
-Wildwood Mentor	1	-	Whenever a token you control enters, put a +1/+1 counter on this creature.
-Wildwood Mentor	2	-	Whenever this creature attacks, another target attacking creature gets +X/+X until end of turn, where X is this creature's power.
+Wildwood Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Treefolk 1/1
+Wildwood Mentor	1	family:triggered(watched-event;Whenever a token you control enters^ put a +1/+1 counter on ~.)	Whenever a token you control enters, put a +1/+1 counter on this creature.
+Wildwood Mentor	2	family:triggered(watched-event;Whenever ~ attacks^ another target attacking creature gets +X/+X until end of turn^ where X is ~'s power.)	Whenever this creature attacks, another target attacking creature gets +X/+X until end of turn, where X is this creature's power.

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ArniRenownedChampion", "name": "Arni, Renowned Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "WhereX", "amount": "TriggeringCreaturePower",
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "Arni"},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

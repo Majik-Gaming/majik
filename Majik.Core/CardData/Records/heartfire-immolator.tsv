@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heartfire Immolator	hash	e09f363f337e8a4d	
+Heartfire Immolator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 2/2
+Heartfire Immolator	1	family:prowess(prowess)	Prowess
+Heartfire Immolator	2	family:targeted-damage-activation(permanent;{R}%2C Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.)	{R}, Sacrifice this creature: It deals damage equal to its power to target creature or planeswalker.
