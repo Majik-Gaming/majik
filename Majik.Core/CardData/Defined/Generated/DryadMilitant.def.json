@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DryadMilitant", "name": "Dryad Militant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/W}", "types": ["Creature"], "subtypes": ["Dryad", "Soldier"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "GraveyardExileDef", "what": "InstantOrSorceryCard", "scope": "Any",
+      "fromAnywhere": true
+    }]
+  }]}
+}

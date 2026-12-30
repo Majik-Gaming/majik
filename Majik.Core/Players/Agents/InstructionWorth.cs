@@ -76,7 +76,7 @@ public static class InstructionWorth
     private static int? ValuedActivationGain(ActivatedAbility ability, EffectDef effect, GameContext game)
     {
         var source = ability.Source as Permanent;
-        var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
+        var selfSacrifice = ability.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf or CostDef.ExileSelf);
         if (OfActivation(ability, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
         var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
         if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);

@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - The activated graveyard-hate ability
 ///   <b>{T}, Exile this artifact: Exile all graveyards</b> is hand-built in the
 ///   factory (no JSON verb exists for "exile all graveyards") — mirrors
-///   <see cref="RelicOfProgenitusFactory"/>'s sweep ability (CR 605, exile is
+///   Relic of Progenitus's sweep ability (CR 605, exile is
 ///   not a mana ability; the self-exile zone move is performed by the effect
 ///   closure since the generic additional-cost pay path is a stub).
 ///

@@ -9,5 +9,6 @@ internal sealed class ExileTargetThenByTypeCase : RecordCase<EffectDef.ExileTarg
         new EffectDef.AddFixedMana("{G}"), new EffectDef.GainLife(QuantityDef.Of(2)));
 
     internal override IEnumerable<object> Different() =>
-        [Make() with { Slot = 1 }, Make() with { Type = CardType.Artifact }, Make() with { IfType = Make().Otherwise }];
+        [Make() with { Slot = 1 }, Make() with { Type = CardType.Artifact }, Make() with { IfType = Make().Otherwise! },
+            Make() with { Otherwise = null }];
 }

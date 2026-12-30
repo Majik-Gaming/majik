@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///    If a black or red permanent, spell, or card not on the battlefield
 ///    would be put into a graveyard, exile it instead."
 ///
-/// Structurally this is <see cref="RestInPeaceFactory"/> (ETB
+/// Structurally this is Rest in Peace (ETB
 /// exile-all-graveyards + static graveyard→exile replacement) FILTERED to
 /// black-or-red objects. The base
 /// shape (name, Creature, Human/Cleric, {W}{W}, 2/2) is materialised from
