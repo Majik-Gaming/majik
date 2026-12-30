@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Mode 0 — Create a 1/1 white Bird with flying</b> (CR 111.4): mints a
 ///   token via <see cref="TokenFactory.CreateOnBattlefield(TokenFactory.TokenSpec, Player, ZoneService?)"/>
 ///   (Bird subtype, white, Flying keyword). Same token shape as
-///   <see cref="GlintNestCraneFactory"/>'s Bird cousin.
+///   <c>Glint-Nest Crane</c>'s Bird cousin.
 /// - <b>Mode 1 — Return another target nonland permanent to its owner's
 ///   hand</b> (CR 701.20): bounce via <see cref="Fx.BounceToHand(ICard, ZoneService?)"/>.
 ///   "Another" = distinct object from Aether Channeler itself (CR 601.2c);

@@ -206,7 +206,7 @@ internal sealed partial record PrintedActivation(
         var dash = printedCosts.IndexOf(" — ", StringComparison.Ordinal);
         if (dash >= 0) printedCosts = printedCosts[(dash + 3)..];
         var (costs, effect) = (printedCosts.Split(", "), line[(colon + 2)..]);
-        var instruction = effect[..effect.IndexOf('.')];
+        var instruction = TopTakeObserver.Reads(effect) ? effect.TrimEnd('.') : effect[..effect.IndexOf('.')];
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match
             ? int.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture) : 0;
@@ -416,6 +416,8 @@ internal sealed partial class SimpleActivationGame
     internal IReadOnlyList<Permanent> Fodder => _fodder;
 
     /// <summary>The objects and resources the printed costs ask for, one object more than the sacrifice takes.</summary>
+    private TopTakeObserver? _topTake;
+
     internal void Arrange(bool withMana = true)
     {
         // Cards to draw, look at and mill; every seat where the words name every player.
@@ -494,6 +496,7 @@ internal sealed partial class SimpleActivationGame
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
+            if (TopTakeObserver.Reads(instruction.Words)) _topTake = new(_game, _you, instruction.Words);
             if (instruction.CountedDamage is { } damage)
             {
                 damage.Count.Arrange(_game);
@@ -853,7 +856,11 @@ internal sealed partial class SimpleActivationGame
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
-        if (_activated) QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
+        if (_activated)
+        {
+            QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
+            _topTake?.Queue();
+        }
         // CR 608.2d: asked as the ability resolves.
         if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
             _game.Script(_you).QueueChoice(options =>
@@ -958,12 +965,14 @@ internal sealed partial class SimpleActivationGame
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
                     + (yours && _search is { GoesToHand: true } search ? search.Count : 0)
+                    + (yours && _topTake is not null ? 1 : 0)
                     - (yours && _held is not null ? 1 : 0);
             var discarded = _printed.SharedInstruction?.Discarding is { } discard
                 && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;
             after.Hand.Should().Be(afterOtherEffects - discarded, $"the hand of {seat.Name}");
         }
 
+        _topTake?.Check();
         _observeInstruction?.Invoke(1);
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
@@ -1043,7 +1052,7 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
-        if (_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
+        if (_topTake is not null || _observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Liliana's Spoils	hash	bf097ec470e3749d	
+Liliana's Spoils	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Liliana's Spoils	1	family:spell-instruction(players-discard;target opponent discards a card)	Target opponent discards a card.
+Liliana's Spoils	2	family:spell-instruction(look-and-take;look at the top five cards of your library. You may reveal a black card from among them and put it into your hand. Put the rest on the bottom of your library in a random order)	Look at the top five cards of your library. You may reveal a black card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

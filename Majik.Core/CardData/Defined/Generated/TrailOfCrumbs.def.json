@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TrailOfCrumbs", "name": "Trail of Crumbs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Food"}},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "then": {"$type": "LookAndTakeToHand", "count": 2, "what": "PermanentCard", "anyOrder": true}
+        }
+      }
+    ]
+  }]}
+}

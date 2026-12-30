@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -15,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("the private bottom order replays from the open library prompt")]
 public sealed class LookAndDistributePromptTests
 {
     private const string Name = "Moment of Truth";
@@ -144,6 +146,7 @@ public sealed class LookAndDistributePromptTests
     [Theory]
     [InlineData("Impulse", false)]
     [InlineData("Shimmer of Possibility", true)]
+    [InlineData("Seek the Wilds", false)]
     public async Task BottomOrderIsPrivateAndReplaysFromThePendingLook(string name, bool random)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
@@ -165,7 +168,10 @@ public sealed class LookAndDistributePromptTests
         Assert.True(IsPick(offer));
         var top = live.Alice.Zones.Library.CardsView.Take(4).ToArray();
         var rest = live.Alice.Zones.Library.CardsView.Skip(4).Select(c => c.InstanceId).ToArray();
-        offer.Candidates!.Select(candidate => candidate.InstanceId).Should().Equal(top.Select(c => c.InstanceId));
+        var eligible = name == "Seek the Wilds" ? top.Where(c => c is Creature or Land).ToArray() : top;
+        offer.LibraryView!.Select(card => card.InstanceId).Should().Equal(top.Select(c => c.InstanceId));
+        offer.Candidates!.Select(candidate => candidate.InstanceId).Should().Equal(eligible.Select(c => c.InstanceId));
+        var picked = eligible[^1].InstanceId;
         var before = Fingerprint(live);
         var forkPrompts = Channel.CreateUnbounded<PromptDto>();
         using var fork = await Restore(live, forkPrompts);
@@ -193,7 +199,7 @@ public sealed class LookAndDistributePromptTests
         {
             var shuffles = new List<LibraryShuffledEvent>();
             facade.EventBus.Subscribe<LibraryShuffledEvent>(shuffles.Add);
-            await Submit(facade, prompt, new ChooseLibraryPickCommand(top[3].InstanceId));
+            await Submit(facade, prompt, new ChooseLibraryPickCommand(picked));
             var next = await Next(prompts);
             if (!random)
             {
@@ -212,7 +218,7 @@ public sealed class LookAndDistributePromptTests
             var library = facade.Alice.Zones.Library.CardsView.Select(c => c.InstanceId).ToArray();
             library.Take(rest.Length).Should().Equal(rest);
             var bottom = library.Skip(rest.Length).ToArray();
-            var others = top.Take(3).Select(c => c.InstanceId).ToArray();
+            var others = top.Select(c => c.InstanceId).Where(id => id != picked).ToArray();
             if (random) bottom.Should().BeEquivalentTo(others);
             else bottom.Should().Equal(others.Reverse());
             return bottom;
@@ -228,7 +234,8 @@ public sealed class LookAndDistributePromptTests
 
     private static LiveTable Position(int seats = 4, string name = Name)
     {
-        var caster = new Seat(Hand: [name], Battlefield: ["Island", "Island"], Library: ScenarioKit.Library);
+        var caster = new Seat(Hand: [name], Battlefield: [name == "Seek the Wilds" ? "Forest" : "Island", "Island"],
+            Library: ScenarioKit.Library);
         return seats == 3 ? LiveTable.Create(caster, new Seat(), new Seat())
             : LiveTable.Create(caster, new Seat(), new Seat(), new Seat());
     }

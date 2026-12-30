@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ajani's Influence	hash	965bf190af3556ff	
+Ajani's Influence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Ajani's Influence	1	family:put-counters-spell(2;target creature)	Put two +1/+1 counters on target creature.
+Ajani's Influence	2	family:spell-instruction(look-and-take;look at the top five cards of your library. You may reveal a white card from among them and put it into your hand. Put the rest on the bottom of your library in a random order)	Look at the top five cards of your library. You may reveal a white card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

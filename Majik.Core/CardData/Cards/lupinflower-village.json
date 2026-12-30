@@ -1,7 +1,0 @@
-{
-  "name": "Lupinflower Village",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "C" }
-  ]
-}

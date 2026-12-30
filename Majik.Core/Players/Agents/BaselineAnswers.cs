@@ -556,6 +556,9 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromRevealedAsync(
         IPlayerAgent agent, GameContext? ctx, IReadOnlyList<ICard> revealed, IReadOnlyList<ICard> eligible, bool optional, string label, CancellationToken ct = default)
     {
+        if (ctx?.LibraryDistribution?.ToHandFromTop == true)
+            return BotPolicies.TopSelection.Pick(ctx.Self, eligible);
+
         // PLAN 01 (Slice C) shim — declarative PickOne over the ELIGIBLE
         // subset. Default ChooseAsync returns the first eligible card
         // (legacy FirstOrDefault auto-pick). Optional is surfaced on the

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AdventurousImpulse", "name": "Adventurous Impulse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndTakeToHand", "count": 3,
+      "what": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Creature"},
+        "right": {"$type": "Type", "value": "Land"},
+        "usesAnd": false
+      },
+      "anyOrder": true
+    }}
+  }]}
+}

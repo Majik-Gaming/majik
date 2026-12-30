@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -14,7 +15,96 @@ public abstract partial record EffectDef
 {
     public enum LookDestination { Hand, Graveyard, Top, Bottom, ExileForPlay }
 
-    public enum LookRemainder { Stay, ChosenBottom, RandomBottom, Exile }
+    public enum LookRemainder { Stay, ChosenBottom, RandomBottom, Exile, ToGraveyard }
+
+    // A bounded prefix, one optional pick to hand, and an independent disposition for the rest.
+    // Stored effects project into this value so the persisted shape stays independent of runtime selection.
+    internal readonly record struct LibrarySelection(int Count, CostSpellFilter Kind, bool RevealPrefix, LookRemainder Rest)
+    {
+        internal async ValueTask<LibrarySelectionResult> Resolve(EffectContext context)
+        {
+            var disposition = Rest;
+            var publicPrefix = RevealPrefix;
+            var player = context.Controller;
+            var resolution = context.Resolution;
+            var decisions = resolution.DecisionsOf(player);
+            if (!StillPlaying()) return default;
+            var prefix = player.Zones.Library.CardsView.Take(Count).ToArray();
+            if (prefix.Length == 0) return default;
+            var originals = prefix.ToDictionary<ICard, ICard, ObjectRef?>(card => card, card => (card as Card)?.Ref,
+                ReferenceEqualityComparer.Instance);
+            var reason = context.SourceName is { Length: > 0 } source ? source : "Reveal";
+            using var showing = RevealAndChoose.ShowLibraryCards(player, prefix, reason, publicPrefix);
+            var shown = prefix.Where(IsOriginal).ToArray();
+            if (shown.Length == 0 || !StillPlaying()) return default;
+            var kind = Kind;
+            var eligible = shown.Where(card => CardKindPhrase.Matches(kind, card)).ToArray();
+            var label = CardKindPhrase.Print(Kind);
+            var pickView = resolution.Game?.ForLibraryDistribution(new LibraryDistributionPick(false, []) { ToHandFromTop = true });
+            var picked = decisions is null ? eligible.FirstOrDefault() : publicPrefix
+                ? await decisions.FromRevealedAsync(player, pickView, shown, eligible, optional: true,
+                    $"Put {label} card into your hand", resolution.Ct).ConfigureAwait(false)
+                : await decisions.FromLookedAtAsync(player, pickView, shown, eligible, $"Reveal {label} card", resolution.Ct)
+                    .ConfigureAwait(false);
+            resolution.Ct.ThrowIfCancellationRequested();
+            if (!StillPlaying()) return default;
+            if (picked is not null && (!eligible.Contains(picked, ReferenceEqualityComparer.Instance) || !IsOriginal(picked)))
+                picked = null;
+
+            var selected = picked is null ? null : originals[picked];
+            if (picked is not null && !publicPrefix)
+                LibrarySearch.PublishRevealIfRequested(player, picked, context.SourceName);
+            if (!StillPlaying()) return default;
+
+            var remainder = shown.Where(card => !ReferenceEquals(card, picked) && IsOriginal(card))
+                .Select(card => originals[card]).OfType<ObjectRef>().ToImmutableArray();
+            var moves = new List<ZoneMove>();
+            foreach (var card in shown)
+            {
+                if (!IsOriginal(card)) continue;
+                if (ReferenceEquals(card, picked))
+                    moves.Add(new ZoneMove(card, ZoneType.Hand) { ExpectedObject = originals[card] });
+                else if (disposition == LookRemainder.ToGraveyard)
+                    moves.Add(new ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = originals[card] });
+            }
+
+            IReadOnlyList<CommittedZoneMove> moved = [];
+            if (moves.Count != 0)
+            {
+                if (ZoneServiceRegistry.Get(player) is { } zones)
+                    moved = await zones.MoveCardsReportingAsync(moves, resolution).ConfigureAwait(false);
+                else ZoneService.MoveNonbattlefieldCards(moves);
+            }
+
+            // The printed complement excludes the chosen object, even when its move is replaced (CR 614.6).
+            var rest = shown.Where(card => !ReferenceEquals(card, picked) && IsOriginal(card)).ToArray();
+            if (StillPlaying())
+            {
+                if (disposition == LookRemainder.ChosenBottom)
+                    await LibraryBottom.PutInChosenOrderAsync(resolution, player, rest, showing).ConfigureAwait(false);
+                else if (disposition == LookRemainder.RandomBottom)
+                    LibraryBottom.PutInRandomOrder(player, rest, showing);
+            }
+
+            return new LibrarySelectionResult(selected, picked is not null, [.. moved], remainder);
+
+            bool StillPlaying() => player.IsInGame && (decisions is null || decisions.IsSeated(player));
+            bool IsOriginal(ICard card) => StillLookedAt(showing, card, originals[card]);
+        }
+    }
+
+    internal readonly record struct LibrarySelectionResult(ObjectRef? Chosen, bool RevealedChosen,
+        ImmutableArray<CommittedZoneMove> Moves, ImmutableArray<ObjectRef> Remaining);
+
+    private static bool StillLookedAt(HiddenZoneReveals.Scope showing, ICard card, ObjectRef? original) =>
+        showing.Shows(card) && (card as Card)?.Ref == original;
+
+    private static HiddenZoneReveals.Scope? LookAtLibraryTop(EffectContext context, int count, out ICard[] cards)
+    {
+        var player = context.Controller;
+        cards = player.Zones.Library.CardsView.Take(count).ToArray();
+        return cards.Length == 0 ? null : RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
+    }
 
     /// <summary>Look privately at a fixed number of cards, then fill the mandatory destinations in order with
     /// one distinct card per slot (CR 401.2, 608.2c, 609.3, 701.20e). The placements form one event.</summary>
@@ -104,9 +194,12 @@ public abstract partial record EffectDef
                 bottom.AddRange(order);
             }
 
-            else if (Remainder == LookRemainder.Exile)
+            else if (Remainder is LookRemainder.Exile or LookRemainder.ToGraveyard)
+            {
+                var destination = Remainder == LookRemainder.Exile ? ZoneType.Exile : ZoneType.Graveyard;
                 moves.AddRange(remaining.Where(IsOriginal)
-                    .Select(card => new ZoneMove(card, ZoneType.Exile) { ExpectedObject = originals[card] }));
+                    .Select(card => new ZoneMove(card, destination) { ExpectedObject = originals[card] }));
+            }
 
             if (ZoneServiceRegistry.Get(player) is not { } zones)
             {
@@ -127,7 +220,7 @@ public abstract partial record EffectDef
             }
 
             bool StillPlaying() => player.IsInGame && (decisions is null || decisions.IsSeated(player));
-            bool IsOriginal(ICard card) => looking.Shows(card) && (card as Card)?.Ref == originals[card];
+            bool IsOriginal(ICard card) => StillLookedAt(looking, card, originals[card]);
 
             void ArrangeLibrary()
             {

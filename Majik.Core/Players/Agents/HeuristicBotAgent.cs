@@ -1524,6 +1524,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => Task.FromResult(ctx?.IsQualifiedSearchPick == true
             ? ModeJudge.PickQualifiedSearch(ctx.Self, candidates)
+            : ctx?.LibraryDistribution?.ToHandFromTop == true
+            ? BotPolicies.TopSelection.Pick(ctx.Self, candidates)
             : ctx?.LibraryDistribution?.ToBattlefield == true
             ? HandEntryPolicy.Best(candidates, optional)
             : candidates.Count > 0 ? candidates[0] : null);
@@ -1547,6 +1549,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         string label,
         CancellationToken ct = default)
     {
+        if (ctx?.LibraryDistribution?.ToHandFromTop == true)
+            return Task.FromResult(BotPolicies.TopSelection.Pick(ctx.Self, eligible));
         if (eligible == null || eligible.Count == 0)
             return Task.FromResult<ICard?>(null);
         var pick = eligible

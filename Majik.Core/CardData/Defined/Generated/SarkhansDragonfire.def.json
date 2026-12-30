@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SarkhansDragonfire", "name": "Sarkhan's Dragonfire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Color", "value": "Red"}},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

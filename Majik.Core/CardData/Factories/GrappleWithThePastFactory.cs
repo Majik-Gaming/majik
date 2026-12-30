@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   - it is an <b>Instant resolution</b> (CR 608.3 one-shot), not an
 ///     enters-or-attacks trigger.
 ///
-/// Unlike <see cref="GrislySalvageFactory"/> / <see cref="SatyrWayfinderFactory"/>
+/// Unlike <c>Grisly Salvage</c> / <see cref="SatyrWayfinderFactory"/>
 /// (which <i>reveal</i> from the top of the library and pick before anything
 /// hits the graveyard), Grapple first <b>mills</b> (the three milled cards land
 /// in the graveyard and are themselves eligible to be returned), then picks
