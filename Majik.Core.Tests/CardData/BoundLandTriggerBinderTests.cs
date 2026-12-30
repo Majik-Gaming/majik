@@ -107,19 +107,23 @@ public class BoundLandTriggerBinderTests
     // Witch's Cottage — "enters untapped" recur from graveyard.
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void WitchsCottage_YouMay_ADeclineMovesNothing()
+    [Theory]
+    [InlineData(false, ZoneType.Graveyard)]
+    [InlineData(true, ZoneType.Library)]
+    public async Task WitchsCottage_BindsEntersUntappedRecurTrigger(bool accept, ZoneType expected)
     {
         // CR 603.5 — the printed line is a "you may".
-        var land = MakeLandShell("Witch's Cottage");
-        _game.Place(_alice, land);
+        for (var i = 0; i < 3; i++) _game.Place(_alice, "Swamp");
         var bear = new Creature("Grizzly Bears", "1G", 2, 2);
         _game.Place(_alice, bear, ZoneType.Graveyard);
-        _game.Script(_alice).QueueFromPile((ICard?)null);
+        _game.Script(_alice).QueueTargets([bear]);
+        _game.Script(_alice).QueueYesNo(accept);
+        await _game.EnterAsync(_alice, "Witch's Cottage");
+        await _game.ResolveAsync();
 
-        foreach (var e in BindTriggers(land).Single().Effects) e.Execute();
-
-        bear.Zone.Should().Be(ZoneType.Graveyard);
+        bear.Zone.Should().Be(expected);
+        if (accept)
+            _alice.Zones.Library.GetCards().First().Should().BeSameAs(bear, "the creature returns to the top");
     }
 
     [Fact]
@@ -140,24 +144,6 @@ public class BoundLandTriggerBinderTests
         trig.Resolve();
 
         land.Zone.Should().Be(ZoneType.Battlefield);
-    }
-
-    [Fact]
-    public void WitchsCottage_BindsEntersUntappedRecurTrigger()
-    {
-        var land = MakeLandShell("Witch's Cottage");
-        _game.Place(_alice, land);
-
-        // A creature card in the graveyard to recur.
-        var bear = new Creature("Grizzly Bears", "1G", 2, 2);
-        _game.Place(_alice, bear, ZoneType.Graveyard);
-
-        var trig = BindTriggers(land).Should().ContainSingle().Subject;
-
-        foreach (var e in trig.Effects) e.Execute();
-        _alice.Zones.Library.GetCards().FirstOrDefault().Should().BeSameAs(bear,
-            "the recurred creature is put on top of the library (CR 701.20)");
-        bear.Zone.Should().Be(ZoneType.Library);
     }
 
     // -----------------------------------------------------------------------

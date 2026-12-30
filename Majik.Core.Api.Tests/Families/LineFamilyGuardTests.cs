@@ -172,6 +172,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("This land enters tapped unless you control a Mountain or a Plains.", "Mountain or Plains")]
     [InlineData("This land enters tapped unless you control an Island or a Swamp.", "Island or Swamp")]
+    [InlineData("This land enters tapped unless you control a Mountain.", "a Mountain")]
+    [InlineData("This land enters tapped unless you control a legendary creature.", "a legendary creature")]
     public void TheCheckLandReader_TakesAWholeLine(string line, string parameters) =>
         EntersTappedUnlessLinesInAGameTests.Family.ParametersOf(null, line).Should().Be(parameters);
 
@@ -179,9 +181,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("This land enters tapped.")]
     [InlineData("This land enters tapped unless you control two or fewer other lands.")]
     [InlineData("This land enters tapped unless you control two or more basic lands.")]
-    [InlineData("This land enters tapped unless you control a Mountain.")]
     [InlineData("This land enters tapped unless you control a Mountain or a Mountain.")]
-    [InlineData("This land enters tapped unless you control a legendary creature.")]
     public void TheCheckLandReader_LeavesAnythingElse(string line) =>
         EntersTappedUnlessLinesInAGameTests.Family.ParametersOf(null, line).Should().BeNull();
 

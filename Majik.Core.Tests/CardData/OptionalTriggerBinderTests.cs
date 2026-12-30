@@ -104,14 +104,18 @@ public sealed class OptionalTriggerBinderTests
             .Should().Be("Mortician Beetle: put a +1/+1 counter on this creature?");
     }
 
-    // A prompt the factory declared is kept (Emeria asks its own question).
+    // A prompt already declared on the trigger is kept.
     [Fact]
     public void AFactorysOwnPrompt_IsKept()
     {
-        var (card, _) = Build("Emeria, the Sky Ruin");
-        card.Abilities.OfType<TriggeredAbility>()
-            .Select(t => t.OptionalPrompt?.Question)
-            .Should().NotBeEmpty().And.OnlyContain(q => q != null && !q.StartsWith("Emeria, the Sky Ruin: "));
+        using var game = new TestGame();
+        var card = new Creature("Prompt witness", "", 1, 1);
+        var prompt = new OptionalTriggerPrompt("Would you like another card?", BotIntent.Draw);
+        card.AddAbility(new TriggeredAbility(card, game.Alice, Triggers.OnEnterBattlefieldSelf(card),
+            optionalPrompt: prompt));
+
+        OptionalTriggerBinder.Bind(card, "When this creature enters, you may draw a card.").Should().Be(0);
+        OnlyTrigger(card).OptionalPrompt.Should().Be(prompt);
     }
 
     // A card with two trigger lines is wired by hand: Solemn Simulacrum asks

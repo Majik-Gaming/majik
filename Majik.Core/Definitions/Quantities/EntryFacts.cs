@@ -20,16 +20,17 @@ public abstract partial record QuantityDef
     /// attackers are <see cref="ConditionDef.YouAttackedWithAtLeast"/>.</summary>
     internal sealed record TurnCount(TurnFact Fact, SpellColors OtherColor = SpellColors.None) : QuantityDef
     {
-        internal override int Evaluate(EffectContext context) => Count(context.Controller, context.SourceCard?.Ref);
+        internal override int Evaluate(EffectContext context) =>
+            Count(context.Controller, context.SourceCard?.Ref, context.Resolution.Game?.TurnState);
         internal override bool CanReadForPlayer => true;
         internal override ObjectFilter AtLeastForPlayer(int minimum) => new ObjectFilter.TurnCountAtLeast(this, minimum);
         internal override int For(Player you) => Count(you, null);
         internal override int OnSource(Permanent source, Player you) => Count(you, source.Ref);
 
-        internal int Count(Player you, ObjectRef? source)
+        internal int Count(Player you, ObjectRef? source, TurnState? currentTurn = null)
         {
             if (you.Game is not { } game) return 0;
-            var turn = game.Services.TurnState;
+            var turn = currentTurn ?? game.Services.TurnState;
             return Fact switch
             {
                 TurnFact.CreatureDeaths => turn.CreaturesDiedThisTurn,

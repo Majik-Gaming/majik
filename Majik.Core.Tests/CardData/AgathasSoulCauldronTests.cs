@@ -5288,29 +5288,18 @@ public class AgathasSoulCauldronTests
     }
 
     // -----------------------------------------------------------------------
-    // agatha-oracle-shape-yawgmoth-pay-life-counter-pump-loop — Yawgmoth, Thran
-    // Physician is a bespoke [CardName]-factory creature whose activated ability
-    // ("Pay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one
-    // target creature and draw a card") has a TWO-leg non-tap cost (pay 1 life +
-    // sacrifice another creature) and a "draw a card" rider that previously
-    // captured the original owner. Migrated to read ResolutionContext.Controller
-    // for the draw + marked RebindSafe; the SacrificeAnotherCreatureCost now
-    // implements IRebindableCost so RebindTo re-homes its captured source. The
-    // oracle-rebuild fallback CANNOT reconstruct this multi-leg cost shape, so
-    // the PRIMARY RebindTo path of the REAL ability is the only sound re-home.
+    // Grant Yawgmoth's installed ability with both costs. The sacrifice excludes
+    // the bearer, and the controller of the granted ability draws the card.
     // -----------------------------------------------------------------------
 
     [Fact]
-    public async Task Grant_RebindsBespokeFactoryCreature_Yawgmoth_DrawToBearerController()
+    public async Task Grant_RebindsYawgmothsPrintedAbility_DrawToBearerController()
     {
         var alice = _game.Alice;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
-        // A REAL bespoke [CardName]-factory creature in the graveyard. Its
-        // activated ability is now RebindSafe (reads ResolutionContext.Source /
-        // Controller) and carries the multi-leg pay-life + sacrifice-another cost
-        // the oracle-rebuild fallback cannot reconstruct.
+        // Grant the installed ability, including both parts of its printed cost.
         var yawg = (Creature)_game.Game.CreateCard(alice, "Yawgmoth, Thran Physician");
         var realAbility = yawg.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.Any(c => c is Majik.Core.Costs.SacrificeFilteredCost));
@@ -5347,9 +5336,8 @@ public class AgathasSoulCauldronTests
             "the re-homed sacrifice-another cost excludes the BEARER (its new source)");
 
         // The pay-life leg survives.
-        rehomed.Costs.OfType<Majik.Core.Costs.AdditionalCost>()
-            .Should().Contain(c => c.Description.Contains("1 life"),
-                "the pay-1-life leg survives the rebind");
+        rehomed.Costs.OfType<Majik.Core.Costs.PayLifeCost>().Should().ContainSingle()
+            .Which.Amount.Should().Be(1, "the pay-1-life leg survives the rebind");
 
         // Resolving the re-homed ability draws a card for the BEARER's controller
         // (ResolutionContext.Controller = bearer's controller), never the exiled

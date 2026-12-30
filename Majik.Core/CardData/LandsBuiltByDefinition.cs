@@ -47,7 +47,6 @@ public static class LandsBuiltByDefinition
         "Mirrorpool",
         "Monumental Henge",
         "Murmuring Bosk",
-        "Mystic Sanctuary",
         "Obscura Storefront",
         "Okina, Temple to the Grandfathers",
         "Plaza of Heroes",

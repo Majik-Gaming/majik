@@ -28,7 +28,8 @@ internal static class LandAndTurnFactTriggerCardGame
         {
             var definition = printed.When switch
             {
-                TriggerDef.EntersSelf or TriggerDef.ObjectEnters => CardDefinition.Land(name),
+                TriggerDef.EntersSelf { PrintedReference: "this land" } or TriggerDef.ObjectEnters => CardDefinition.Land(name),
+                TriggerDef.EntersSelf => CardDefinition.Creature(name, "", 2, 2),
                 TriggerDef.SpellCast => CardDefinition.Artifact(name, "").WithSubtypes(CardSubtype.Equipment),
                 _ => CardDefinition.Enchantment(name, ""),
             };
@@ -47,12 +48,24 @@ internal static class LandAndTurnFactTriggerCardGame
             (TriggerDef.EntersSelf { Untapped: true, PrintedReference: "this land" }, _,
                 EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens or EffectDef.ReturnFromGraveyard
                     or EffectDef.PutCounters)
-                => () => UntappedEntry(game, table, enter, basicType(), printed.Effect),
+                => () => UntappedEntry(game, table, enter, basicType(), printed),
             (TriggerDef.ObjectEnters { OrSelf: true },
                 ConditionDef.CountAtLeast { Count: QuantityDef.InView { Expression: Quantity.DistinctOf }, Minimum: var count },
                 EffectDef.CreateCreatureTokens tokens) => () => DistinctLands(game, table, enter, count, tokens),
             (TriggerDef.YourStep { Step: StepStateType.End }, ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn },
                 EffectDef.LoseLife { Amount: QuantityDef.Fixed amount }) => () => EndStep(game, table, put, amount.Value, null),
+            (TriggerDef.YourStep { Step: StepStateType.End },
+                ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn, Minimum: var life },
+                EffectDef.Draw { Count: QuantityDef.Fixed draw }) => () => EndStepDraw(game, table, put, life, draw.Value, false),
+            (TriggerDef.YourStep { Step: StepStateType.End },
+                ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn, Minimum: var life },
+                EffectDef.MayPay { Price: CostDef.Mana, Then: EffectDef.Draw { Count: QuantityDef.Fixed draw } })
+                => () => EndStepDraw(game, table, put, life, draw.Value, true),
+            (TriggerDef.YourStep { Step: StepStateType.End } or TriggerDef.EntersSelf,
+                ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn, Minimum: var life },
+                EffectDef.ReturnFromGraveyard { To: ReturnTo.Hand or ReturnTo.Battlefield } returning)
+                => () => ReturnAfterLifeGain(game, table, printed.When is TriggerDef.EntersSelf ? enter : put,
+                    printed.When is TriggerDef.YourStep, life, returning.To),
             (TriggerDef.YourStep { Step: StepStateType.End }, ConditionDef.Joined { Either: false,
                 Left: ConditionDef.CountAtLeast { Count: QuantityDef.LifeGainedThisTurn },
                 Right: ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.YourLifeLost } } },
@@ -66,12 +79,15 @@ internal static class LandAndTurnFactTriggerCardGame
             _ => null,
         };
 
-    private static async Task UntappedEntry(TestGame game, Table table, Func<Permanent> enter, string subtype, EffectDef effect)
+    private static async Task UntappedEntry(TestGame game, Table table, Func<Permanent> enter, string subtype, TriggeredAbilityDef printed)
     {
         for (var i = 0; i < 3; i++) game.Place(table.You, subtype);
+        var effect = printed.Effect;
         var graveyard = effect is EffectDef.ReturnFromGraveyard;
+        var card = printed.Targets is [var targetSpec]
+            && targetSpec.Description.Contains("instant or sorcery", StringComparison.Ordinal) ? "Shock" : "Grizzly Bears";
         var target = effect is EffectDef.PutCounters || graveyard
-            ? game.Place(table.You, "Grizzly Bears", graveyard ? ZoneType.Graveyard : ZoneType.Battlefield) : null;
+            ? game.Place(table.You, card, graveyard ? ZoneType.Graveyard : ZoneType.Battlefield) : null;
         if (target is not null) game.Script(table.You).QueueTargets([target]);
         if (graveyard) game.Script(table.You).QueueYesNo(true);
         var land = enter();
@@ -107,6 +123,38 @@ internal static class LandAndTurnFactTriggerCardGame
         if (tokens is null)
             Assert.All(others, pair => Assert.Equal(pair.Value - opponentLoss, pair.Key.LifeTotal));
         else CheckTokens(game, table, tokens);
+    }
+
+    private static async Task EndStepDraw(TestGame game, Table table, Func<Permanent> put, int life, int draws, bool pay)
+    {
+        put();
+        game.SetTurn(table.You);
+        table.You.GainLife(life);
+        for (var i = 0; i < draws; i++) game.Place(table.You, "Swamp", ZoneType.Library);
+        if (pay)
+        {
+            game.Place(table.You, "Wastes");
+            game.Place(table.You, "Wastes");
+            game.Script(table.You).QueueYesNo(true);
+        }
+
+        var before = table.You.Zones.Hand.Count;
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(before + draws, table.You.Zones.Hand.Count);
+    }
+
+    private static async Task ReturnAfterLifeGain(TestGame game, Table table, Func<Permanent> getSource, bool atEnd,
+        int life, ReturnTo destination)
+    {
+        game.SetTurn(table.You);
+        table.You.GainLife(Math.Max(life, 2));
+        var creature = game.Place(table.You, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(table.You).QueueTargets([creature]);
+        game.Script(table.You).QueueYesNo(true);
+        getSource();
+        if (atEnd) await game.BeginStepAsync(StepStateType.End);
+        else await game.ResolveAsync();
+        Assert.Equal(destination is ReturnTo.Hand ? ZoneType.Hand : ZoneType.Battlefield, creature.Zone);
     }
 
     private static async Task UpkeepReturn(TestGame game, Table table, Func<Permanent> put, int plains)
@@ -148,7 +196,9 @@ internal static class LandAndTurnFactTriggerCardGame
             card => card.IsToken && printed.Subtypes.All(card.HasSubtype));
         Assert.Equal((printed.Power, printed.Toughness), token.PrintedPowerToughness);
         Assert.Equal(printed.Colors.Order(), token.GetEffectiveColors().Order());
-        Assert.All(printed.Keywords, word => Assert.True(token.HasEffectiveKeyword(word)));
+        Assert.Equal(printed.Keywords.Order(StringComparer.OrdinalIgnoreCase),
+            game.Services.Effects.Compute(token).Keywords.AsEnumerable().Order(StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase);
         Assert.All(game.Players.Where(seat => seat != table.You),
             seat => Assert.DoesNotContain(seat.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true }));
         return token;

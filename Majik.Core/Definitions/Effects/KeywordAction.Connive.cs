@@ -1,6 +1,7 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Primitives;
 
@@ -28,7 +29,7 @@ internal sealed class ConniveKeywordCase : KeywordActionCase<KeywordActionKind.C
     internal override bool DrawsForController(EffectDef.KeywordAction effect) =>
         effect.Subject is Affected.ThisObject or Affected.Target;
     internal override int CardsDrawn(EffectDef.KeywordAction effect, LibraryTakeProbe probe) =>
-        Count(effect, probe.Controller);
+        Count(effect, probe.Controller, probe.Game?.TurnState);
 
     internal override EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session)
     {
@@ -67,17 +68,18 @@ internal sealed class ConniveKeywordCase : KeywordActionCase<KeywordActionKind.C
                 : effect.Amount?.Printed is { } count ? FormattableString.Invariant($" {count}") : "");
     }
 
-    internal override int ActivationValue(EffectDef.KeywordAction effect, Game.GameContext game,
+    internal override int ActivationValue(EffectDef.KeywordAction effect, GameContext game,
         ICard source, Func<Permanent, bool>? givesUp) =>
-        Count(effect, game.Self) is var count and > 0 && game.Self.Zones.Library.Count >= count ? 4 : 0;
+        Count(effect, game.Self, game.TurnState) is var count and > 0 && game.Self.Zones.Library.Count >= count ? 4 : 0;
 
-    internal override int? TargetValue(EffectDef.KeywordAction effect, Game.GameContext game, object candidate) =>
+    internal override int? TargetValue(EffectDef.KeywordAction effect, GameContext game, object candidate) =>
         candidate is Permanent { Controller: { } controller, IsPresentOnBattlefield: true } permanent
-        && controller == game.Self && Count(effect, controller) is var count and > 0 && controller.Zones.Library.Count >= count
+        && controller == game.Self
+        && Count(effect, controller, game.TurnState) is var count and > 0 && controller.Zones.Library.Count >= count
             ? 4 + Players.Agents.BotPolicies.CreatureActionChoices.ArmyValue(permanent) : 0;
 
-    private static int Count(EffectDef.KeywordAction effect, Players.Player player) =>
-        effect.Amount == DeathCount ? DeathCount.For(player) : effect.Amount?.Printed ?? 1;
+    private static int Count(EffectDef.KeywordAction effect, Players.Player player, TurnState? turn) =>
+        effect.Amount == DeathCount ? DeathCount.Count(player, null, turn) : effect.Amount?.Printed ?? 1;
 
     internal override ValueTask Resolve(EffectDef.KeywordAction effect, EffectContext context) =>
         effect.Subject!.NamedObject(context) is (Permanent permanent, { } subject)
