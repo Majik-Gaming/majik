@@ -1,0 +1,5 @@
+card	line	proved by	text
+Walker of the Wastes	hash	c8cd8ced66cc5d22	
+Walker of the Wastes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{C} Creature — Eldrazi 4/4
+Walker of the Wastes	1	family:combat-keyword(trample)	Trample
+Walker of the Wastes	2	family:self-count-bonus(+1/+1 land you control named Wastes)	This creature gets +1/+1 for each land you control named Wastes.

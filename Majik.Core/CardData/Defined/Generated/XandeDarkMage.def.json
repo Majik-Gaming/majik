@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "XandeDarkMage", "name": "Xande, Dark Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

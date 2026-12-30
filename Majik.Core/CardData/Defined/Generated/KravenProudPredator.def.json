@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KravenProudPredator", "name": "Kraven, Proud Predator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Villain"],
+      "supertypes": ["Legendary"], "toughness": 4, "printedPower": "*", "printedToughness": "4"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "GreatestManaValueOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "And", "operands": ["AnyObject", "ControlledByYou"]
+        }}},
+        "toughness": null
+      }
+    ]
+  }]}
+}

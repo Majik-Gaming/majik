@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boneyard Mycodrax	hash	cfe29b367359be98	
+Boneyard Mycodrax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Fungus */*
+Boneyard Mycodrax	1	family:counted-size(each the number of other creature cards in your graveyard)	Boneyard Mycodrax's power and toughness are each equal to the number of other creature cards in your graveyard.
+Boneyard Mycodrax	2	family:scavenge({4}{B})	Scavenge {4}{B}

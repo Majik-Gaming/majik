@@ -10,10 +10,15 @@ internal static class QuantitySource
     public static string? Write(Quantity quantity, DefinitionSourceWriter writer) => quantity switch
     {
         _ when quantity == Quantity.YourLife => "Quantity.YourLife",
+        _ when quantity == Quantity.YourParty => "Quantity.YourParty",
         Quantity.CountOf { Selector: ZoneSelector zone } => Of("Count", zone, writer),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => Of("CardTypesAmong", zone, writer),
         Quantity.ManaValuesOf { Selector: ZoneSelector zone } => Of("ManaValuesAmong", zone, writer),
         Quantity.DistinctOf { Selector: ZoneSelector zone, Measure: Quantity.DistinctMeasure.Name } => Of("DistinctNamesAmong", zone, writer),
+        Quantity.DistinctOf { Selector: ZoneSelector zone, Measure: Quantity.DistinctMeasure.Color } => Of("ColorsAmong", zone, writer),
+        Quantity.GreatestManaValueOf { Selector: ZoneSelector zone } => Of("GreatestManaValue", zone, writer),
+        Quantity.TotalManaValueOf { Selector: ZoneSelector zone } => Of("TotalManaValue", zone, writer),
+        Quantity.AtLeastZero(var inner) when Write(inner, writer) is { } source => $"Quantity.Nonnegative({source})",
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => Of("BasicLandTypesAmong", zone, writer),
         Quantity.Constant number => $"Quantity.Of({DefinitionLiterals.Number(number.Value)})",
         // Added from the left: a sum on the right would be read back as another tree.

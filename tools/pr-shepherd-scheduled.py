@@ -21,7 +21,9 @@ line "# pr-shepherd: say every red run" is said again for each newer red schedul
 reds are findings that differ from run to run (the nightly bot games), so one that is still
 red may hold something new. A workflow with the line "# pr-shepherd: say its runs after CI"
 (the slow-leg report, which GitHub starts after each CI run on main) has those runs
-(event workflow_run) read too: they count as its scheduled ones.
+(event workflow_run) read too: they count as its scheduled ones. Once said, its newest
+log is read again, to name each newly slow job and its recovery, by a call of its own at
+most once an hour, so that the other workflows keep their turns.
 """
 import json
 import re
@@ -34,6 +36,8 @@ ELSEWHERE = '-'
 ELSEWHERE_DUE = 1800
 AFTER_DUE = 1800
 FAILED = ('failure', 'timed_out', 'startup_failure')
+SLOW_REPORT = 'ci-slow-legs.yml'
+SLOW_DUE = 3600
 
 # The gate's own words for an allow-list item it could not read (GateAllowListPolicy), and
 # what any entry it could read and failed on starts with.
@@ -48,7 +52,8 @@ NO_ANSWER = re.compile(r'HTTP (?:429|50[0-4])|API rate limit exceeded|secondary 
 
 def read_state(path):
     state = {'last_call': 0, 'last_list': '', 'dispatch_at': 0, 'fails': 0, 'after': {},
-             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {}}
+             'scheduled': {}, 'green': {}, 'new': {}, 'reported': {},
+             'slow_jobs': [], 'slow_read': 0, 'slow_read_at': 0}
     try:
         with open(path, encoding='utf-8') as f:
             state.update(json.load(f))
@@ -132,6 +137,18 @@ def candidates(state, workflows, folder):
     return found
 
 
+def slow_again(state, folder, now):
+    """The said slow-leg report's newest run, when its log is due to be read: new, and an hour
+    since the last. It may name a newly slow job, or hold none (a recovery)."""
+    if folder == ELSEWHERE or SLOW_REPORT not in state['reported']:
+        return None
+    run = latest(state, SLOW_REPORT)
+    if (not run or run['id'] in (state['slow_read'], state['reported'][SLOW_REPORT]['id'])
+            or 0 <= now - state['slow_read_at'] < SLOW_DUE):
+        return None
+    return run
+
+
 def plan(state_path, now, folder):
     state = read_state(state_path)
     now = int(now)
@@ -142,6 +159,12 @@ def plan(state_path, now, folder):
             write_state(state_path, state)
             print('list after %s' % workflow)
             return
+    again = slow_again(state, folder, now) if SLOW_REPORT in workflows else None
+    if again:   # like the listing after CI, no turn of the other reads
+        state['slow_read_at'] = now
+        write_state(state_path, state)
+        print('logs %d %s' % (again['id'], SLOW_REPORT))
+        return
     due = ELSEWHERE_DUE if folder == ELSEWHERE else DUE
     if not (workflows or folder == ELSEWHERE) or 0 <= now - state['last_call'] < due:
         return
@@ -175,15 +198,16 @@ def runs_of(answer, repo, event):
                          'conclusion': str(run['conclusion']), 'url': run['html_url']}
 
 
-def unreadable(answer):
-    """True when every job that failed did so only because GitHub could not be read.
-    None when the log could not be read."""
+def job_logs(answer):
     try:
         with zipfile.ZipFile(answer) as archive:
             # The root files are the whole log of each job.
-            jobs = [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
-    except Exception:   # whatever is wrong with the archive, the red is still said
-        return None
+            return [archive.read(n).decode('utf-8', 'replace') for n in archive.namelist() if '/' not in n]
+    except Exception:  # A damaged log must not suppress the red event.
+        return []
+
+def unreadable(jobs):
+    """True when every failure was caused by an unreadable GitHub answer."""
     failed = [j.splitlines() for j in jobs if '##[error]' in j]
     if not failed:
         return None
@@ -195,6 +219,36 @@ def unreadable(answer):
         if not NO_ANSWER.search('\n'.join(lines[max(0, end - 10):end + 1])):
             return False
     return True
+
+
+def slow_jobs(logs):
+    """Read a finished report with both tables; an incomplete log cannot clear a job."""
+    timestamp = re.compile(r'^\d{4}-\d\d-\d\dT\S+\s+')
+    row = re.compile(r'\| (.+?) \| (\d+) min \| (\d+)m(\d\d)s \| ([^|]+) \| \[\d+\]\([^)]+\) \|')
+    for log in logs:
+        queue = branches = False
+        found = {}
+        for line in log.splitlines():
+            line = timestamp.sub('', line).strip()
+            if line.startswith('Slowest green run of each leg among the last '):
+                queue = True
+            elif line.startswith('Legs over 70% on ') and queue:
+                branches = True
+            elif line.startswith('Legs over 70% of their limit:') and branches:
+                return found
+            else:
+                match = row.fullmatch(line) if queue else None
+                if not match:
+                    continue
+                name, limit, minutes, seconds, value = match.groups()
+                elapsed = 60 * int(minutes) + int(seconds)
+                if int(limit) == 0 or (not branches and '**over 70%**' not in value):
+                    continue
+                share = 100 * elapsed / (60 * int(limit))
+                # One event per name. Report whichever table saw the longer run.
+                if name not in found or share > found[name][0]:
+                    found[name] = (share, f'{minutes}m{seconds}s of {limit} min ({share:.0f}%)')
+    return None
 
 
 def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
@@ -232,16 +286,37 @@ def apply(state_path, new_path, folder, repo, what, answer, workflow=None):
     for table in ('new', 'reported'):
         state[table] = {w: v for w, v in state[table].items() if w in workflows}
     named = repo + ' ' if folder == ELSEWHERE else ''
-    if what == 'logs' and workflow in candidates(state, workflows, folder):
-        run = state['scheduled'][workflow]
-        only = None if answer == '-' else unreadable(answer)
+    slow_report = folder != ELSEWHERE and workflow == SLOW_REPORT
+    if what == 'logs' and (workflow in candidates(state, workflows, folder)
+                           or slow_report and workflow in state['reported'] and is_red(state, workflow)):
+        run = latest(state, workflow)
+        logs = job_logs(answer) if answer != '-' else []
+        only = unreadable(logs)
         said = state['reported'].get(workflow)
         cause = 'unreadable' if only else 'failed'
-        if not (only and said and said['cause'] == 'unreadable'):   # still unreadable: nothing new to say
+        slow = slow_jobs(logs) if slow_report and not only else None
+        if slow:
+            for name in sorted(slow.keys() - set(state['slow_jobs'])):
+                print('SCHEDULED-RED %s %s (%s over 70%%: %s)' % (workflow, run['url'], name, slow[name][1]))
+        elif not (said and (only and said['cause'] == 'unreadable'
+                            or slow_report and cause == said['cause'])):
             note = {True: ' (GitHub could not be read: re-run it, no item)', None: ' (log not read)', False: ''}[only]
             print('SCHEDULED-RED %s%s %s%s' % (named, workflow, run['url'], note))
+        if slow is not None:
+            state['slow_jobs'] = sorted(slow)
         state['reported'][workflow] = {'id': run['id'], 'cause': cause, 'url': run['url']}
+    if what == 'logs' and slow_report and SLOW_REPORT in state['reported']:
+        run = latest(state, SLOW_REPORT)
+        state['slow_read'], state['slow_read_at'] = run['id'], max(now, state['slow_read_at'])
+        # A preview can succeed even while the report still names slow jobs.
+        # Confirm an empty report before allowing those jobs to wake again.
+        if run['conclusion'] == 'success' and answer != '-' and slow_jobs(job_logs(answer)) == {}:
+            print('SCHEDULED-OK %s %s' % (SLOW_REPORT, run['url']))
+            del state['reported'][SLOW_REPORT]
+            state['slow_jobs'] = []
     for name in sorted(state['reported']):
+        if name == SLOW_REPORT and folder != ELSEWHERE:
+            continue
         run = latest(state, name)
         if run and run['conclusion'] == 'success':
             print('SCHEDULED-OK %s%s %s' % (named, name, run['url']))

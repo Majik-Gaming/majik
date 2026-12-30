@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
@@ -26,7 +29,8 @@ internal readonly record struct CountedManaOutput(string Letter, string Noun)
     {
         if (counted is not { Type: { } type, Amount: QuantityDef.InView { Expression: var expression } amount }
             || ManaRead.BattlefieldCount(amount) is null
-            || CountNoun.Print(expression, plural: false, asItResolves: true) is not { } noun) return null;
+            || (CountNoun.Print(expression, plural: false, asItResolves: true)
+                ?? CountNoun.Print(expression, plural: false)) is not { } noun) return null;
         var letter = "WUBRGC".Select(c => c.ToString()).FirstOrDefault(c => TypeOf(c) == type);
         return letter is null ? null
             : Read(new CountedManaOutput(letter, noun).Print()) is { } output && output.Define() == counted ? output : null;
@@ -35,8 +39,16 @@ internal readonly record struct CountedManaOutput(string Letter, string Noun)
     internal string Print() => "{" + Letter + "}" + Each + Noun;
 
     private QuantityDef? Amount =>
-        CountNoun.Read(Noun, plural: false, asItResolves: true) is { } count && CountNoun.BattlefieldGroup(count) is not null
+        (CountNoun.Read(Noun, plural: false, asItResolves: true) ?? Defenders(Noun)) is { } count
+            && CountNoun.BattlefieldGroup(count) is not null
             ? new QuantityDef.InView(count) : null;
+
+    // CR 702.3a, 605.3b. This mana game counts creatures with defender as the ability resolves.
+    private static Quantity? Defenders(string noun) => CountNoun.Read(noun, plural: false) is Quantity.CountOf
+    {
+        Selector: ZoneSelector { Filter: ObjectFilter.And(ObjectFilter.And(ObjectFilter.HasCardType(CardType.Creature),
+            ObjectFilter.ControlledByYou), ObjectFilter.WithKeyword("defender")) },
+    } count ? count : null;
 
     internal CountedTapManaDef Define() => new(Amount!, TypeOf(Letter));
 

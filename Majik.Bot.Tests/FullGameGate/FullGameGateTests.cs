@@ -65,11 +65,11 @@ public class FullGameGateTests
         FullGameGateRunner.RunAsync(game, MaxTurns, GameTimeout,
             shadow: IsShadowed(game) ? shadow ?? (static () => new LayerShadow()) : null);
 
-    private sealed record Known(string Reason, int Issue);
+    internal sealed record Known(string Reason, int Issue);
 
     // signature → why it is tolerated + the tracking issue.
     // 3544 = engine crashes / contained faults; 3545 = zone desync; 3543 = this gate.
-    private static readonly IReadOnlyDictionary<string, Known> AllowList = new Dictionary<string, Known>
+    internal static readonly IReadOnlyDictionary<string, Known> AllowList = new Dictionary<string, Known>
     {
         // The seven "card stays in the Stack zone" entries (Chalice of the
         // Void, Claws of Gix, Mishra's Bauble, Mox Opal, Tormod's Crypt,

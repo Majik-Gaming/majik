@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marauding Knight	hash	9b18f10d5e1b7c7f	
+Marauding Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Phyrexian Zombie Knight 2/2
+Marauding Knight	1	family:intrinsic-color-protection(white)	Protection from white
+Marauding Knight	2	family:self-count-bonus(+1/+1 Plains your opponents control)	This creature gets +1/+1 for each Plains your opponents control.
