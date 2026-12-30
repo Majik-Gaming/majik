@@ -43,8 +43,9 @@ internal static class SourceInItsGroup
         {
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
             if (!parts.IsGroup && parts.Group is null) return;
-            var defined = (AbilityDef.Static)StaticBonusLinesInAGameTests.Family.Define(line.Reading)!.Value.Single();
-            var filter = ((ZoneSelector)defined.Effect.Affects).Filter;
+            var definition = StaticBonusLinesInAGameTests.Family.Define(line.Reading)!.Value[0];
+            var filter = definition is GroupBonusWithConditionalKeywordsDef conditional
+                ? conditional.Members : ((ZoneSelector)((AbilityDef.Static)definition).Effect.Affects).Filter;
             StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Other).Should().Be(SubjectSaysOther(line.Text),
                 $"{name}: \"{line.Text}\" leaves its source out only when it says \"other\"");
             named.UnionWith(parts.Keywords);
@@ -95,7 +96,8 @@ internal static class SourceInItsGroup
         ObjectFilter.PermanentManaValue mana => mana.Includes(source.GetEffectiveManaValue()),
         ObjectFilter.ColorsCounted colors => colors.Several ? source.GetEffectiveColors().Count > 1 : source.GetEffectiveColors().Count == 1,
         ObjectFilter.EnteredThisTurn => entered,
-        ObjectFilter.IsAttackingNow or ObjectFilter.WithCounters or ObjectFilter.WithAttached => false,
+        ObjectFilter.IsAttackingNow or ObjectFilter.WithCounters or ObjectFilter.WithAttached
+            or ObjectFilter.IsCommander or ObjectFilter.IsModified or ObjectFilter.HasChosenCreatureType => false,
         ObjectFilter.WithKeyword keyword => Prints(put.Row, keyword.Keyword),
         _ => CountedSizeGame.Matches(filter, put, you),
     };

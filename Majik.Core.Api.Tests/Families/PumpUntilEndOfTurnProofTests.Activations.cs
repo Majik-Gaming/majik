@@ -106,6 +106,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         var repeated = PumpUntilEndOfTurnFamily.IsUnrestrictedSelf(partition);
         var ally = game.Place(table.You, "Hill Giant");
         var opponent = game.Place(table.Foe, "Grizzly Bears");
+        var allyBefore = Stats((Permanent)ally);
+        var opponentBefore = Stats((Permanent)opponent);
         var affected = self ? source : (Permanent)ally;
         var (p, t) = Stats(affected);
         var (power, toughness) = PumpUntilEndOfTurnProof.Amounts(reading);
@@ -129,8 +131,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         var uses = repeated ? 2 : 1;
         Stats(affected).Should().Be((p + uses * power, t + uses * toughness));
         if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
-        Stats((Permanent)opponent).Should().Be((2, 2));
-        if (self) Stats((Permanent)ally).Should().Be((3, 3));
+        Stats((Permanent)opponent).Should().Be(opponentBefore);
+        if (self) Stats((Permanent)ally).Should().Be(allyBefore);
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
         // CR 514.2: the fixed self pump also expires on an opponent's turn.
         await game.RunTurnAsync(repeated ? table.Foe : table.Active);

@@ -1005,6 +1005,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // is weighed like any creature (CR 301.7, 613.1d). An animated land is
         // kept apart (it has no mana value the trade math keys off) and goes
         // through the simple tail at the end.
+        eligibleAttackersAll = StaticCombatPolicy.SurvivingAttacks(ctx.Self, eligibleAttackersAll);
         var eligibleAttackers = eligibleAttackersAll
             .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land) && p.IsEffectivelyCreature())
             .ToList();

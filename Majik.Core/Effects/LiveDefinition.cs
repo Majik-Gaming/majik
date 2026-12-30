@@ -145,7 +145,7 @@ internal static partial class LiveDefinition
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.HasChosenColor
-            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
+            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsModified or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
             or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
@@ -275,6 +275,7 @@ internal static partial class LiveDefinition
         ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
+        ObjectFilter.IsModified => obj is Permanent modified && CurrentCharacteristics.IsModified(modified),
         ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
         ObjectFilter.SourceMatches f => SourceMatches(f.Condition, scope),
         ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant

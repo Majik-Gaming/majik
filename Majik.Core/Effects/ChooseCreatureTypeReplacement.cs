@@ -260,6 +260,8 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     public bool RequiresChoice => true;
 
     internal ReplacementBus? SynchronousChoices { get; init; }
+    internal bool RankPublicTypes { get; init; }
+    internal bool HurtsOwnCreatures { get; init; }
     public bool AsksOnEveryPath => SynchronousChoices is not null;
 
     internal void StampCopy(Layers.Timestamp copyEffect) => _copyEffect = copyEffect;
@@ -311,7 +313,9 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     private async ValueTask<ZoneMoveIntent> ChooseAsync(ZoneMoveIntent intent, Player chooser, IDecisions decisions,
         Game.GameContext? view, CancellationToken ct)
     {
-        var ranked = CreatureTypes.Ranked(chooser, _players(), _againstOpponents);
+        var ranked = RankPublicTypes
+            ? StaticTypeChoicePolicy.Ranked(chooser, _players(), _againstOpponents, HurtsOwnCreatures)
+            : CreatureTypes.Ranked(chooser, _players(), _againstOpponents);
         var req = new ChoiceRequest(
             ChoiceKind.PickOne,
             $"{_card.Name}: choose a creature type",

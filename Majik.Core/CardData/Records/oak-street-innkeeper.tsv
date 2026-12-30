@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oak Street Innkeeper	hash	a61d305e73d477b0	
+Oak Street Innkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 1/2
+Oak Street Innkeeper	1	family:static-bonus(group-clause During turns other than yours%2C tapped creatures you control have hexproof.)	During turns other than yours, tapped creatures you control have hexproof.

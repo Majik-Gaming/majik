@@ -30,6 +30,8 @@ internal static class StaticGroupConditionGame
         var undo = await Satisfy(game, source, filter);
         Holds(game, source, filter).Should().BeTrue();
         check("the source meets the printed condition");
+        // The blessing cannot be lost by its player (CR 702.131d). A separate control-change game exercises the loss.
+        if (filter is ObjectFilter.YouHoldTheBlessing) return;
         await undo();
         if (playerFact) Holds(game, source, filter).Should().BeFalse();
         check("the source returns to its previous state");

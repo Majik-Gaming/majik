@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wonder	hash	5ba253d933cea0f8	
+Wonder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Incarnation 2/2
+Wonder	1	family:combat-keyword(flying)	Flying
+Wonder	2	family:graveyard-creature-keyword-grant(island-flying)	As long as this card is in your graveyard and you control an Island, creatures you control have flying.

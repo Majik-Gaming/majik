@@ -1,6 +1,9 @@
 using System.Text.Json;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Definitions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -28,7 +31,45 @@ public sealed class GraveyardCreatureKeywordGrantInAGameTests
     private const string Bears = "Grizzly Bears";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => card.Name == Anger;
+    private static readonly GraveyardCreatureKeywordGrantFamily Family = new();
+
+    public static bool Selects(CardEntity card) => NamedCardFactory.DefinitionOf(card.Name) is not null;
+
+    public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
+    {
+        foreach (var line in lines)
+        {
+            var grant = Assert.IsType<GraveyardCreatureKeywordGrantDef>(Assert.Single(Family.Define(line.Reading)!.Value));
+            await PlayGrant(name, grant.LandType.ToString(), grant.KeywordName);
+        }
+    });
+
+    private static async Task PlayGrant(string name, string land, string keyword)
+    {
+        using var game = Table.New(Variant.Plain, deck: ScenarioKit.Library);
+        var owner = game.Players[^1];
+        var creature = (Permanent)game.Place(owner, Bears);
+        var enemy = (Permanent)game.Place(game.Alice, Bears);
+        var source = (Permanent)game.Enter(owner, name);
+        var basic = game.Enter(owner, land);
+        Assert.True(source.HasEffectiveKeyword(keyword));
+        Assert.False(creature.HasEffectiveKeyword(keyword));
+        game.Services.Effects.Register(ControlEffects.Gain(source, game.Alice));
+        game.Leave(source, ZoneType.Graveyard);
+        Assert.True(creature.HasEffectiveKeyword(keyword));
+        Assert.False(enemy.HasEffectiveKeyword(keyword));
+
+        game.Leave(basic, ZoneType.Exile);
+        Assert.False(creature.HasEffectiveKeyword(keyword));
+        game.Enter(owner, land);
+        Assert.True(creature.HasEffectiveKeyword(keyword));
+        Move(game.Game, source, ZoneType.Exile);
+        Assert.False(creature.HasEffectiveKeyword(keyword));
+        Move(game.Game, source, ZoneType.Graveyard);
+        Assert.True(creature.HasEffectiveKeyword(keyword));
+        if (keyword != "Haste") await GrantedKeywordDoes.Does(game, creature, keyword.ToLowerInvariant(), name, currentTurn: false);
+    }
+
 
     [Theory]
     [InlineData(2)]

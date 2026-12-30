@@ -137,6 +137,8 @@ A static bonus can select a union of battlefield groups with one predicate. A pe
 
 Player conditions use the source's current controller, including the controller of an Aura (CR 109.5, 611.3a). The projected board carries public totals such as hand size and the turn's draw and cast counts. A poison threshold is checked against each opposing player in the game. Apply the changes from the first combat damage step together before evaluating the bonus for regular damage (CR 122.1f, 510.2, 510.4, 800.4a).
 
+Group bonuses can read each recipient's tap state, attachments, counters, or commander designation. A creature is modified by any counter or Equipment controlled by any player, and an Aura counts when its controller also controls the creature (CR 700.9). A commander keeps its designation when control changes, and a copy has its own designation (CR 903.3). A chosen-type bonus uses the choice linked to that instance of the source and reads creature types after layer 4 (CR 400.7, 607.2d, 613.1d). An Incarnation's graveyard ability follows the land types and creatures its owner currently controls (CR 109.5, 113.6b).
+
 ## Phased status and battlefield membership
 
 Ordinary battlefield reads use `CardsView`, `GetCards`, `Count` and `ContainsCard`. These reads and `Game.TryGet` only see permanents present under the rules (CR 702.26b–d). Copying a game, reversing a payment, clearing damage and removing an owner's objects on departure use the internal `RetainedCardsView` (CR 514.2, 702.26k, 734.1, 800.4a). It includes phased-out permanents in their original order. Use `Game.TryGetRetained` when game maintenance follows an identity through phasing, such as preserving a source's linked exile records (CR 607.2a, 702.26d).

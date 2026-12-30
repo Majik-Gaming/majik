@@ -88,6 +88,9 @@ public sealed record AsEntersChoiceDef : FrameDef
     /// <summary>A creature type the card's other line hurts: the bots rank the opponents' types first.</summary>
     public bool AgainstOpponents { get; init; }
 
+    /// <summary>The penalty also applies to the chooser's own creatures.</summary>
+    public bool HurtsOwnCreatures { get; init; }
+
     /// <summary>The permanents a choice of a creature offers; null for another slot.</summary>
     public ObjectFilter? Among { get; }
 
@@ -109,6 +112,8 @@ public sealed record AsEntersChoiceDef : FrameDef
                 services.Players, AgainstOpponents, services.Zones)
             {
                 SynchronousChoices = services.Replacements,
+                RankPublicTypes = true,
+                HurtsOwnCreatures = HurtsOwnCreatures,
             });
             return;
         }

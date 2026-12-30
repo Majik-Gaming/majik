@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Valor", "name": "Valor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Incarnation"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "GraveyardCreatureKeywordGrantDef", "landType": "Plains", "keywordName": "First strike"}
+    ]
+  }]}
+}

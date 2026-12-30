@@ -1,8 +1,8 @@
-using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -11,14 +11,11 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
+internal sealed class SacrificeUnlessEffectGame : TriggeredEffectGame
 {
     private const string Unless = " unless you pay ";
     internal override string Id => "sacrifice-unless";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "sacrifice it unless you pay {1}");
-
-    [GeneratedRegex(@"^(\w+) creatures get \+(\d+)/\+(\d+)\.$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
-    private static partial Regex SharedBonus();
 
     internal override TriggeredWords? Read(string trigger, string effect)
     {
@@ -64,22 +61,23 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
             Assert.Equal(firings == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
     }
 
-    // CR 611.3b: if the sacrificed source had a printed static bonus, it ends as the source leaves.
-    internal override (int Power, int Toughness) UnnamedStatChange(Permanent permanent,
+    // CR 611.3b: the sacrifice removes the source's printed static size bonuses.
+    internal override (int Power, int Toughness) UnnamedStatChange(Permanent permanent, Player you,
         IReadOnlyCollection<Permanent> named, int firings)
     {
-        if (firings == 0 || !permanent.HasType(CardType.Creature)) return default;
+        if (firings == 0 || !permanent.IsEffectivelyCreature()) return default;
         var power = 0;
         var toughness = 0;
         foreach (var source in named)
         {
-            var printed = EmbeddedCardRepository.Shared.GetByName(source.Name)?.OracleText ?? "";
-            foreach (Match bonus in SharedBonus().Matches(printed))
+            if (EmbeddedCardRepository.Shared.GetByName(source.Name) is not { } row) continue;
+            var scope = new LiveScope(source, you, permanent.ActiveEffects);
+            foreach (var line in PrintedLines.Of(row))
             {
-                if (!Enum.TryParse<ManaColor>(bonus.Groups[1].Value, ignoreCase: true, out var color)
-                    || !permanent.GetEffectiveColors().Contains(color)) continue;
-                power -= int.Parse(bonus.Groups[2].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
-                toughness -= int.Parse(bonus.Groups[3].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
+                if (StaticClause.ReadGroupBonus(line.Text) is not { Size: { } change, Condition: null } bonus
+                    || !LiveDefinition.Matches(bonus.Members.Filter, scope, permanent)) continue;
+                power -= change.Power;
+                toughness -= change.Toughness;
             }
         }
         return (power, toughness);

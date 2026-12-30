@@ -75,7 +75,13 @@ internal static partial class StaticClause
         if (!StaticBonusFamily.GroupTerms.Reads(filter, !keywords.IsEmpty)) return null;
 
         ObjectFilter? condition = null;
-        if (guard is { } when && (condition = ReadGroupCondition(when.Words)) is null) return null;
+        if (guard is { } when)
+        {
+            if (when.Placement == Placement.Last && each && RecipientStatus(when.Words) is { } status)
+                filter &= status;
+            else if ((condition = ReadGroupCondition(when.Words)) is null)
+                return null;
+        }
 
         var also = match.Groups["also"].Value;
         var bonus = PrintBonus(size?.ToString(), keywords, plural: !each, additional: match.Groups["additional"].Success);

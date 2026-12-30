@@ -482,7 +482,7 @@ public sealed class CharacteristicManaPaymentTests
         Creature witness;
         if (otherTapped)
         {
-            game.Enter(game.Alice, TheWanderingRescuerFactory.Create(game.Alice, game.Services.Effects));
+            game.Enter(game.Alice, "The Wandering Rescuer");
             witness = (Creature)game.Place(game.Alice, "Llanowar Elves");
         }
         else

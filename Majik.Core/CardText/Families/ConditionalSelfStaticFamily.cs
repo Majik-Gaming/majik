@@ -312,7 +312,8 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         return new AbilityDef.Static(ContinuousEffectDef.Of(affects, [.. layers]));
     }
 
-    internal static ConditionDef? ReadCondition(string words, CardEntity? card) => StaticClause.ReadCondition(words, card);
+    internal static ConditionDef? ReadCondition(string words, CardEntity? card) =>
+        StaticClause.ReadModifiedSource(words, card) ?? StaticClause.ReadCondition(words, card);
 
     private static ObjectFilter? FilterOf(ConditionDef condition)
     {
