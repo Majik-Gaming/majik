@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -38,7 +39,7 @@ public sealed class EscapeKeywordGames
 
     private static async Task Play(string name)
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
