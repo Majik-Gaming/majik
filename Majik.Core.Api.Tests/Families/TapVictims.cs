@@ -53,13 +53,24 @@ internal sealed partial record TapWordsRead(bool Untaps, int Count, bool Other, 
 internal static class TapVictims
 {
     /// <summary>What the words may name, each set of picks queued as the choice of one trigger.</summary>
-    internal static Permanent[] Arrange(TestGame game, Player you, string head, string words, int triggers)
+    internal static Permanent[] Arrange(TestGame game, Player you, string head, string words, int triggers,
+        bool chooseFromLegalTargets = false)
     {
         var read = TapWordsRead.Of(words);
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
         var seat = read.Side.Length == 0 && head.Contains("an opponent controls", StringComparison.Ordinal) ? you : read.SideOf(game, you);
         var victims = read.Put(game, seat, triggers * read.Count);
-        foreach (var chosen in victims.Chunk(read.Count)) game.Script(you).QueueTargets([.. chosen]);
+        foreach (var chosen in victims.Chunk(read.Count))
+        {
+            if (chooseFromLegalTargets)
+            {
+                // A mutation can change the legal side. Let it act and let the board check detect the difference.
+                game.Script(you).QueueTargetChoice(request => chosen.All(request.LegalCandidates.Contains)
+                    ? [.. chosen]
+                    : [.. request.LegalCandidates.Take(request.MinTargets)]);
+            }
+            else game.Script(you).QueueTargets([.. chosen]);
+        }
         return victims;
     }
 }

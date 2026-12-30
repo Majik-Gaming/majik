@@ -20,8 +20,8 @@ internal sealed class TapTargetInstructionGame : TriggerInstructionGame
         "you may tap target creature", "tap two target creatures", "tap up to two target creatures",
     ];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
-        _victims[game] = TapVictims.Arrange(game, you, head, words, Spares);
+    internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words) =>
+        _victims[game] = TapVictims.Arrange(game, you, head, words, Spares, chooseFromLegalTargets: at is SelfBecomesTargetEventGame);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

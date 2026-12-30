@@ -580,6 +580,7 @@ Moonlit Scavengers	1	an opponent	ThreeSeatTriggerConditionTests.MoonlitScavenger
 Moonstone Eulogist	2	an opponent	SacrificeTriggerThreeSeatTests.ADeathOnEitherOpposingSideCreatesBlood	Whenever a creature an opponent controls dies, you create a Blood token.
 Morphic Pool	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Mounted Dreadknight	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
+Mouse Trapper	2	an opponent	MouseTrapperThreeSeatTests.BothOpponentsAreLegalAndOnlyTheChosenCreatureTaps	Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, tap target creature an opponent controls.
 Mysidian Elder	1	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	When this creature enters, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
 Mystic Redaction	2	each opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever you discard a card, each opponent mills two cards.
 Nadier's Nightblade	1	each opponent	ThreeSeatEachOpponentTests.NadiersNightblade_WhenATokenLeaves_EachOpponentLosesOne	Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.
