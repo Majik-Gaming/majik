@@ -1,0 +1,57 @@
+{
+  "version": 1, "classKey": "GristTheHungerTide", "name": "Grist, the Hunger Tide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Planeswalker"], "subtypes": ["Grist"], "supertypes": ["Legendary"],
+      "loyalty": 3
+    },
+    "abilities": [
+      {"$type": "OffBattlefieldCharacteristicsDef", "types": ["Creature"], "subtypes": ["Insect"], "power": 1,
+        "toughness": 1
+      },
+      {"$type": "LoyaltyAbilityDef", "change": 1, "targets": [],
+        "effect": {"$type": "RepeatWhile",
+          "before": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Black", "Green"], "subtypes": ["Insect"], "keywords": []
+          },
+          "action": {"$type": "EffectDef.Mill", "who": "You", "count": 1},
+          "condition": {"cardKind": {"$type": "HasCardSubtype", "subtype": "Insect"}},
+          "onMatch": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "Grist"},
+            "counter": {"name": "Loyalty"},
+            "count": 1
+          }
+        }
+      },
+      {"$type": "LoyaltyAbilityDef", "change": -2, "targets": [],
+        "effect": {"$type": "WhenYouDo",
+          "action": {"$type": "EffectDef.SacrificeOne", "type": "Creature", "optional": true},
+          "condition": "ActionResultCondition",
+          "then": {
+            "when": "Reflexive",
+            "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+            "targets": [{
+              "description": "target creature or planeswalker",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]}}
+            }]
+          }
+        }
+      },
+      {"$type": "LoyaltyAbilityDef", "change": -5, "targets": [],
+        "effect": {"$type": "LoseLife", "who": "EachOpponent",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          }}}
+        }
+      }
+    ]
+  }]}
+}

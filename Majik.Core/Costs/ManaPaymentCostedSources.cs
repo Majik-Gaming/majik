@@ -593,6 +593,20 @@ public sealed partial class ManaPaymentResolver
         // CR 601.2g, 613. Only the permanents an effect can change during this payment need every order.
         var material = materialVaries && !unknownVictims ? openingReads?.Material : null;
         if (material is not null) chosenFromElsewhere.UnionWith(material.Changing);
+        var fixedProduction = !NoGrouping && !OutputBoundOff.Value && filters.Length > 0 && !materialVaries
+            && !unknownVictims && payer.Game is { } fixedGame && !fixedGame.Services.Triggers.HasManaAdded
+            && !fixedGame.Services.Replacements.Has<ManaAddition>()
+            && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(fixedGame.Players)
+            && groups.All(group => group.Abilities.All(ability =>
+                !ManaPaymentState.IsOpaque(ability) && !ManaPaymentState.HasOpaqueRead(ability)
+                && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)));
+        var netDepartures = fixedProduction ? departures ?? PossibleDepartures(groups, sacrificeVictims) : null;
+        if (netDepartures is not null && !PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.None,
+                PaymentReadInputs.All, departures: netDepartures, manaTriggers: true, localManaGrantsMayChange: true))
+            netDepartures = null;
+        if (netDepartures is not null && spend?.SpendsAsAnyColor != true
+            && CannotReachNamedMana(groups, netDepartures, opening, cost))
+            return null;
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
         var preserveCostOrder = false;
         // A trigger may force ordered payment without distinguishing the
@@ -673,6 +687,9 @@ public sealed partial class ManaPaymentResolver
         if (preserveCostOrder)
             plainGroups = plainGroups.Where(group => group.Abilities.All(OnlyTapsAndPaysMana)).ToArray();
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
+        var netCapacity = netDepartures is null ? null : NetManaCapacity.On(ordered, netDepartures, NetGain, countTapChoices: true);
+        var repeatedPipBounds = netDepartures is null || spend?.SpendsAsAnyColor == true ? []
+            : RepeatedPipBounds(ordered, netDepartures, cost);
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
         var exchangeDepartures = !readsBoard && !unknownVictims && tapOrder == TapOrder.Free
             && openingReads?.StableDepartures == true && !manual && !everySource && required < 0;
@@ -734,6 +751,11 @@ public sealed partial class ManaPaymentResolver
         // The per-state capacity check pays for itself on boards with shared
         // resources. Keep the original traversal of distinct sources.
         var remainingCapacity = choiceGroups is null ? null : capacity;
+        var freeTapCapacity = remainingCapacity is null || plainGroups.Length == 0 || netDepartures is null ? null
+            : NetManaCapacity.On(ordered, netDepartures, ability => FreeTap(ability) ? NetGain(ability) : 0);
+        var gainPerSpend = freeTapCapacity is null ? 1
+            : Math.Max(1, ordered.SelectMany(group => group.Abilities).Where(ability => !FreeTap(ability))
+                .Select(NetGain).DefaultIfEmpty().Max());
         Func<bool> withinBudget = CanContinue;
         Func<ICard, object>? ordinaryChoiceKey = NoGrouping ? null : Equivalence;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
@@ -766,9 +788,10 @@ public sealed partial class ManaPaymentResolver
                 if (missing > 0) starts.RemoveAll(steps => steps.Sum(a => ProjectedManaAbility.UnitsOf(a).Count) < missing);
             }
 
-            int? MaximumOrderedNet()
+            long? MaximumOrderedNet()
             {
                 if (usedOnce) return MostNet(ordered.Select(group => group.Abilities).ToArray());
+                if (netCapacity is not null) return netCapacity.Maximum;
                 if ((material?.Departures ?? departures) is not { } leaving) return null;
                 var repeated = ordered.Where(group => group.Repeated || ManaPaymentState.CanUseMoreThanOnce(group.Abilities)).ToArray();
                 if (repeated.Length == 0 || repeated.Any(group => group.Abilities.Any(ability =>
@@ -881,6 +904,9 @@ public sealed partial class ManaPaymentResolver
         static bool FreeTap(IManaAbility step) =>
             step.TapsAsCost && IsFree(step) && ManaPaymentState.ReasonFor(step) == OrderedReason.None;
 
+        static int NetGain(IManaAbility ability) =>
+            ProjectedManaAbility.UnitsOf(ability).Count - (ability.ExtraCost?.Mana?.CheapestTotal ?? 0);
+
         // The steps so far that are more than a tap for mana.
         int Spending()
         {
@@ -897,8 +923,18 @@ public sealed partial class ManaPaymentResolver
             if (best == null) return true;
             if (firstWitness) return false;
             var least = Rank(countsAllUsed ? Math.Max(total, AllUsed()) : total, state);
-            // What is left of the cost says how many more must cost more than a tap.
-            if (bound != null && plainGroups.Length > 0) least.Spending += bound.LeastSpending(state, pending);
+            if (least.Total == bestRank.Total && plainGroups.Length > 0)
+            {
+                // Each gain that the remaining free taps cannot cover has to
+                // come from a step that counts toward the spending rank.
+                var spending = bound?.LeastSpending(state, pending) ?? 0;
+                if (freeTapCapacity is not null)
+                {
+                    var unfunded = Math.Max(0, cost.CheapestTotal - state.Pool.Units.Length - freeTapCapacity.Remaining(state));
+                    spending = Math.Max(spending, (int)((unfunded + gainPerSpend - 1) / gainPerSpend));
+                }
+                least.Spending += spending;
+            }
             return least.CompareTo(bestRank) < 0;
         }
 
@@ -939,6 +975,10 @@ public sealed partial class ManaPaymentResolver
             }
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
             if (bound?.CanReach(state, counts, pending) == false) return;
+            if (netCapacity is not null && state.Pool.Units.Length + netCapacity.Remaining(state) < cost.CheapestTotal)
+                return;
+            foreach (var (type, count, pipBound) in repeatedPipBounds)
+                if (state.Pool.Count(type) + pipBound.Remaining(state) < count) return;
             if (remainingCapacity is not null && (remainingCapacity.LeastActivations(state) is not { } least
                 || !CanImprove(path.Count + Math.Max(1, least), state))) return;
 

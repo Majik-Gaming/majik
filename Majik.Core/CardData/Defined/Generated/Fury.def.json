@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "Fury", "name": "Fury",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Incarnation"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 4},
+        "targets": [{
+          "description": "any number of target creatures and/or planeswalkers", "min": 0, "max": 2147483647
+        }]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Exile a red card from your hand", "mana": "{0}", "life": 0,
+        "parts": [{
+          "action": "ExileFromHand", "count": 1,
+          "filter": {"color": "Red"},
+          "words": "exile a red card from your hand"
+        }],
+        "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

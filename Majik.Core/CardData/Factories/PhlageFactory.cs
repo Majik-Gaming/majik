@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB triggered ability (CR 603.6a / CR 119)</b>: declares a 1..1
 ///   "any target" <see cref="TargetRequest"/>; on resolution deals 3 damage
 ///   to the chosen target (Player / Creature / Planeswalker via
-///   <see cref="SearingBlazeFactory.DealDamageWithPlaneswalker"/> — loyalty
+///   <see cref="Fx.DealDamageAny(object, int)"/> — loyalty
 ///   removal for PWs per CR 306.7) and the controller gains 3 life
 ///   (CR 119.3) as part of the same resolution. Same shape as Lightning
 ///   Helix's resolve, lifted into a triggered ability on a creature ETB.
@@ -126,7 +126,7 @@ public static class PhlageFactory
                 // CR 119 — damage. Routes Player / Creature / Planeswalker
                 // via the shared helper so PW targets see loyalty removal
                 // (CR 306.7).
-                SearingBlazeFactory.DealDamageWithPlaneswalker(target, DamageAmount);
+                Fx.DealDamageAny(target, DamageAmount);
 
                 // CR 119.3 — lifegain after damage in printed order.
                 Fx.GainLife(controller, LifeGainAmount);

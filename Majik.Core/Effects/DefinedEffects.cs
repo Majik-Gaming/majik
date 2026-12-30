@@ -497,7 +497,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     internal static bool FixedGrantCondition(Func<Permanent, bool>? check) =>
         check is null || check.Target is ClassLevelGate;
 
-    internal bool HasOpaqueGrantCondition => SelfGrant is { ChargeThreshold: null }
+    internal bool HasOpaqueGrantCondition => SelfGrant is { CounterFilter: null }
         || !FixedGrantCondition(Grant?.While);
     internal override ZoneType StaticSourceZone { get; }
 

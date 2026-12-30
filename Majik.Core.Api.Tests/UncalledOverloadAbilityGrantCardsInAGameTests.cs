@@ -1,13 +1,21 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -21,8 +29,33 @@ namespace Majik.Core.Api.Tests;
 /// Compleat, the cards whose text gives abilities to other permanents (CR 613.1f),
 /// each printed line proved in a real game with the card as a deck builds it.
 /// </summary>
+[PlaysFamily("level-up")]
+[Trait("NotAGuard", "per-card games; the level-up registry has no exceptions")]
 public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Layout == Layout.Leveler;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        using var game = Table.New(deck: Library);
+        var card = Put(game, game.Alice, name);
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = PrintedLines.Of(printed).Single(line => line.Text.StartsWith("Level up ", StringComparison.Ordinal));
+        var price = line.Text["Level up ".Length..];
+        var ability = Abilities(card).Single(a => a.Label == line.Text);
+        game.AddMana(game.Alice, price);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        await game.ResolveAsync();
+        Counters(card, CounterType.Level).Should().Be(1);
+        game.Alice.ManaPool.Total.Should().Be(0);
+
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Alice, price);
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+    });
+
     private static readonly string[] Library = Enumerable.Repeat("Wastes", 8).ToArray();
 
     private static TestGame NewGame() => new(alice: new(Deck: Library), bob: new(Deck: Library));
@@ -85,12 +118,21 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         }
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Validates("Joraga Treespeaker", 1)]
-    public async Task Joraga_LevelUp_PutsALevelCounter_ForOneGreenAndOne_OnlyAsASorcery()
+    public async Task Joraga_LevelUp_PutsALevelCounter_ForOneGreenAndOne_OnlyAsASorcery(int seats)
     {
-        using var game = NewGame();
-        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        const string name = "Joraga Treespeaker";
+        (NamedCardFactory.DeclaredDefinitionOf(name)?.Layout).Should().Be(Layout.Leveler);
+        var joraga = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        (await game.CastAsync(game.Alice, joraga)).Should().BeTrue();
+        await game.ResolveAsync();
+        Pt(joraga).Should().Be((1, 1));
 
         game.AddMana(game.Alice, "G");
         (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("{1}{G} is one mana short");
@@ -101,20 +143,108 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         game.Services.Stack.GetAll().Should().ContainSingle("level up uses the stack (CR 602.2a)");
         await game.ResolveAsync();
         Counters(joraga, CounterType.Level).Should().Be(1);
+        Pt(joraga).Should().Be((1, 2));
+        Adding(game, joraga, "GG").Should().ContainSingle();
 
+        var response = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        (await game.CastAsync(game.Alice, response, game.Bob)).Should().BeTrue();
+        game.AddMana(game.Alice, "1G");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("the stack must be empty");
+        await game.ResolveAsync();
         game.SetTurn(game.Bob);
         game.AddMana(game.Alice, "1G");
-        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("only as a sorcery (CR 702.87b): not on the opponent's turn");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("only as a sorcery (CR 702.87a): not on the opponent's turn");
         Counters(joraga, CounterType.Level).Should().Be(1);
+
+        game.Services.Effects.Register(ControlEffects.Gain(joraga, game.Bob));
+        game.AddMana(game.Bob, "1G");
+        (await game.ActivateAsync(game.Bob, Abilities(joraga).Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        Counters(joraga, CounterType.Level).Should().Be(2);
     }
 
     [Fact]
+    public async Task Joraga_AWaitingLevelUpDoesNotFollowTheCardThroughExile()
+    {
+        using var game = NewGame();
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        await LevelUp(game, joraga, 1);
+        game.AddMana(game.Alice, "1G");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeTrue();
+
+        var blink = game.Place(game.Alice, "Cloudshift", ZoneType.Hand);
+        game.AddMana(game.Alice, "W");
+        (await game.CastAsync(game.Alice, blink, joraga)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        joraga.IsPresentOnBattlefield.Should().BeTrue();
+        Counters(joraga, CounterType.Level).Should().Be(0, "the source returned as a new permanent (CR 400.7)");
+        Pt(joraga).Should().Be((1, 1));
+        Adding(game, joraga, "GG").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Joraga_AForkResolvesLevelUpIntoItsOwnLevelBand()
+    {
+        using var game = NewGame();
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        var elf = Put(game, game.Alice, "Llanowar Elves");
+        joraga.Counters.Add(CounterType.Level, 4);
+        game.AddMana(game.Alice, "1G");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeTrue();
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(711), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var ownCards = fork.State.PlayerFor(game.Alice).Zones.Battlefield.CardsView.OfType<Permanent>().ToArray();
+        var forked = ownCards.Single(card => card.InstanceId == joraga.InstanceId);
+        using (fork.Game.EnterScope()) forked.Counters.Remove(CounterType.Level, 1);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        await game.ResolveAsync();
+
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, elf, "GG").Should().ContainSingle();
+        using (fork.Game.EnterScope())
+        {
+            Counters(forked, CounterType.Level).Should().Be(4);
+            Pt(forked).Should().Be((1, 2));
+            var forkedElf = ownCards.Single(card => card.InstanceId == elf.InstanceId);
+            EffectiveManaAbilities.For(forkedElf, fork.Game.Services.Effects).Should().ContainSingle()
+                .Which.ManaGenerated.Should().Be(ManaCost.Parse("G"));
+        }
+    }
+
+    [Fact]
+    public async Task Joraga_AReplacementCanCrossABandAndAbilityLossStopsIt()
+    {
+        using var game = NewGame();
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        var elf = Put(game, game.Alice, "Llanowar Elves");
+        await LevelUp(game, joraga, 4);
+        Put(game, game.Alice, "Doubling Season");
+        await LevelUp(game, joraga, 1);
+        Counters(joraga, CounterType.Level).Should().Be(6);
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, elf, "GG").Should().ContainSingle();
+
+        var silencer = Put(game, game.Bob, "Dress Down");
+        Adding(game, elf, "GG").Should().BeEmpty();
+        Pt(joraga).Should().Be((1, 1));
+        game.Services.Zones.MoveCard(silencer, ZoneType.Battlefield, ZoneType.Graveyard);
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, elf, "GG").Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Validates("Joraga Treespeaker", 2)]
     [Validates("Joraga Treespeaker", 3)]
     [Validates("Joraga Treespeaker", 5)]
     [Validates("Joraga Treespeaker", 6)]
-    public async Task Joraga_PowerAndToughness_FollowTheLevelBands()
+    public async Task Joraga_PowerAndToughness_FollowTheLevelBands(int seats)
     {
+        using var table = TestGame.AtLeastSeats(seats);
         using var game = NewGame();
         var joraga = Put(game, game.Alice, "Joraga Treespeaker");
         Pt(joraga).Should().Be((1, 1), "level 0 is the printed 1/1");
@@ -130,10 +260,13 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         Pt(joraga).Should().Be((1, 4), "the bands do not add up (CR 711.2)");
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     [Validates("Joraga Treespeaker", 4)]
-    public async Task Joraga_LevelOneToFour_TapsForTwoGreen_AndNotBeforeTheFirstLevel()
+    public async Task Joraga_LevelOneToFour_TapsForTwoGreen_AndNotBeforeTheFirstLevel(int seats)
     {
+        using var table = TestGame.AtLeastSeats(seats);
         using var game = NewGame();
         var joraga = Put(game, game.Alice, "Joraga Treespeaker");
         (await TapForMana(game, joraga, "GG")).Should().BeFalse("level 0 has no mana ability");
@@ -189,6 +322,35 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         game.Services.Zones.MoveCard(joraga, ZoneType.Battlefield, ZoneType.Graveyard);
         Adding(game, elf, "GG").Should().BeEmpty("the ability is gone as Joraga is (CR 611.3a)");
         Adding(game, enters, "GG").Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Joraga Treespeaker", 7)]
+    public async Task Joraga_GrantsManaToANoncreatureElfOnlyInTheUpperBand(int seats)
+    {
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        var elfDefinition = CardDefinition.Enchantment("Kindred Elf", "{G}")
+            .WithType(CardType.Kindred).WithSubtypes(CardSubtype.Elf).Build();
+        var elf = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(elfDefinition, game.Alice));
+
+        await LevelUp(game, joraga, 4);
+        Adding(game, joraga, "GG").Should().ContainSingle();
+        Adding(game, elf, "GG").Should().BeEmpty();
+
+        await LevelUp(game, joraga, 1);
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, joraga, "GG").Should().ContainSingle();
+        (await TapForMana(game, elf, "GG")).Should().BeTrue("CR 109.2 includes all Elf permanents");
+        elf.IsTapped.Should().BeTrue();
+
+        joraga.Counters.Remove(CounterType.Level, 1);
+        Pt(joraga).Should().Be((1, 2));
+        Adding(game, joraga, "GG").Should().ContainSingle();
+        Adding(game, elf, "GG").Should().BeEmpty();
     }
 
     [Fact]

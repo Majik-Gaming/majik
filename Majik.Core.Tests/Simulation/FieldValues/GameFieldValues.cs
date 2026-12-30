@@ -304,7 +304,15 @@ internal sealed class VentureValue : FieldValue<VentureState>
 
 internal sealed class ObjectStateValue : FieldValue<ObjectState>
 {
-    protected override ObjectState Make(FieldPosition p) => new() { AttackedOnTurn = 3 };
+    protected override ObjectState Make(FieldPosition p) => new()
+    {
+        AttackedOnTurn = 3, Targeted = new TargetingTurn(3, [p.Other.Id]),
+    };
+}
+
+internal sealed class TargetingTurnValue : FieldValue<TargetingTurn>
+{
+    protected override TargetingTurn Make(FieldPosition p) => new(3, [p.Other.Id]);
 }
 
 internal sealed class PermanentStateValue : FieldValue<PermanentState>

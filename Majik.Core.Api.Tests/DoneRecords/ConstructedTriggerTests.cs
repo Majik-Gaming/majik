@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -15,6 +16,7 @@ using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -37,6 +39,18 @@ public sealed class ConstructedTriggerTests
     private const string Plating = "Cranial Plating";
     private const string Merchant = "Reputable Merchant";
     private const string Lunar = "Lunar Convocation";
+
+    [Fact]
+    public void EachLevelBandNeedsItsOwnKeywordMarker() => Visit("Knight of Cliffhaven", (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+        var gate = ObjectFilter.SourceHasCounters(CounterType.Level, 4);
+        var upperFlying = Assert.Single(card.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>(),
+            grant => grant.CounterFilter == gate && grant.Ability is KeywordAbility { Keyword: "Flying" });
+        var withoutUpperFlying = card.AbilitiesOfEveryFace.Where(ability => ability != upperFlying).ToArray();
+        Check(row, card, record, abilities: withoutUpperFlying).Problems.Should().ContainSingle()
+            .Which.Should().Contain("LevelBand 4+").And.Contain("no installed Flying occurrence");
+    });
 
     [Fact]
     public void KickerRequiresItsOwnMarkerAndTheActualPrintedCastCost() => Visit("Verix Bladewing", (row, card, record) =>

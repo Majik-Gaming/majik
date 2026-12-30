@@ -1383,8 +1383,9 @@ internal static partial class TriggeredLineGames
         await game.ResolveAsync();
         before.Should().NotBeNull();
         after.Should().NotBeNull();
-        Compare(game, you, words, before!, after!);
-        draws.Select(draw => draw.Card).Should().Equal(libraryTop);
+        var cannotPay = sourceLeaves && words.SacrificesToPay is { } price && SacrificePriceFixture.IsSelf(price);
+        Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
+        draws.Select(draw => draw.Card).Should().Equal(cannotPay ? [] : libraryTop);
         if (ordinal)
         {
             pending = game.Services.Triggers.PendingCount;
@@ -1567,6 +1568,11 @@ internal static partial class TriggeredLineGames
                 PlayerCountConditionGame.PutAtThreshold(game, you, count);
             return attack;
         });
+        var attacksAgain = !sourceLeaves
+            && words.Trigger == "Whenever ~ attacks for the first time each turn"
+            && words.Own is UntapGroupEffectGame
+            && words.OwnWords?.Contains("additional combat phase", StringComparison.Ordinal) == true;
+        if (attacksAgain) game.Script(you).QueueAttackers(attack);
         Moment? before = null;
         Snap? after = null;
         game.Script(you).QueuePriorityAt(step, _ =>
@@ -1586,6 +1592,8 @@ internal static partial class TriggeredLineGames
         var cannotPay = sourceLeaves && words.SacrificesToPay is { } sacrifice && SacrificePriceFixture.IsSelf(sacrifice);
         if (cannotPay) game.Script(you).YesNoAsked.Should().BeEmpty("the departed source cannot pay (CR 118.3, 400.7)");
         Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
+        if (attacksAgain)
+            game.Services.TurnState.CombatPhasesThisTurn.Should().Be(2, "the second attack does not add a combat (CR 508.3a)");
 
         if (payments is not null && words.TapsToPay is { } price)
         {
@@ -1669,6 +1677,8 @@ internal static partial class TriggeredLineGames
         if (words.Own is ExileGraveyardCardsEffectGame buried)
             buried.Check(game, you, words, moment.Named, moment.Snap.Seats, snap.Seats, firings);
         else if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings, sacrificed); return; }
+        // CR 118.12: a chosen target is still untouched when the required payment cannot be made.
+        if (firings == 0) moment = moment with { Named = [] };
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");

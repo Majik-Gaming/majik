@@ -13,6 +13,13 @@ internal static class SeedFaces
 
     internal static CardDefinition Read(CardEntity row, CardDefinition? authored)
     {
+        // Legacy deck rows can carry only the joined name and type line. CR 709.1:
+        // the same card's complete printing supplies the two separate boxes.
+        if (row.Faces.Count == 0 && row.Name.Contains(" // ", StringComparison.Ordinal)
+            && EmbeddedCardRepository.Shared.GetByName(row.Name) is { Layout: "split", Faces.Count: 2 } split
+            && split.Name == row.Name)
+            row = split;
+
         IReadOnlyList<CardEntityFace> source = row.Faces.Count > 0 ? row.Faces :
             [RowFace(row)];
         if (authored is not null && source.Count != authored.Faces.Count)

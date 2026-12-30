@@ -190,7 +190,7 @@ public sealed class SacrificeAnotherCreatureLivePlayTests
 
         // Grist on Alice's battlefield (a planeswalker), a creature she can
         // sacrifice, and a Bob creature to destroy.
-        var grist = GristFactory.Create(alice);
+        var grist = (Planeswalker)Majik.Core.CardData.NamedCardFactory.Create("Grist, the Hunger Tide", alice);
         StartingPosition.Put(facade, alice, grist, ZoneType.Battlefield);
 
         var fodder = SeedCreature(facade, alice, "Llanowar Elves");

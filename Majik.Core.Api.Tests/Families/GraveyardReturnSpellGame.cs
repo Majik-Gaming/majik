@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Keywords;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -113,10 +114,10 @@ internal static class GraveyardReturnSpellGame
     private static void PayableCosts(TestGame game, CardEntity row, Player caster) =>
         ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
 
-    private static LineReading ReadingOf(string name) =>
-        Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
+    private static FoundLine ReadingOf(string name) =>
+        Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which;
 
-    private static string ManaOf(CardEntity row) => SpellLines.Mana(row.ManaCost?.Replace("{X}", "", StringComparison.Ordinal));
+    private static string ManaOf(FaceCast face) => SpellLines.Mana(face.ManaCost?.Replace("{X}", "", StringComparison.Ordinal));
 
     /// <summary>The cards picked: the first the words name, as many as the words take, at most three.</summary>
     internal static List<Card> Pick(IReadOnlyList<Card> named, string words) => [.. named.Take(Math.Min(3, Most(words)))];
@@ -162,7 +163,9 @@ internal static class GraveyardReturnSpellGame
             return;
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var reading = ReadingOf(name);
+        var line = ReadingOf(name);
+        var reading = line.Reading;
+        var face = FaceCast.Printing(row, PrintedLines.Of(row)[line.Line]);
         var (_, words) = Parts(reading);
         using var game = Table.New(variant, Deck);
         var table = Table.Of(game);
@@ -184,15 +187,16 @@ internal static class GraveyardReturnSpellGame
             // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
             spell = game.Place(owner, name, ZoneType.Exile);
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
-            game.AddMana(you, ManaOf(row));
-            var way = PlayPermissions.Casts(you, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+            game.AddMana(you, ManaOf(face));
+            var way = face.Half is null ? PlayPermissions.Casts(you, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost
+                : CastOptions.Candidates(you, game.Context(you)).Single(option => ReferenceEquals(option.Card, spell) && face.Matches(option)).Alternative;
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
         }
         else
         {
             spell = game.Place(caster, name, ZoneType.Hand);
-            game.AddMana(caster, ManaOf(row));
-            (await game.CastAsync(caster, spell)).Should()
+            game.AddMana(caster, ManaOf(face));
+            (await game.ActAsync(caster, face.Cast(spell))).Should()
                 .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         }
 
@@ -238,7 +242,9 @@ internal static class GraveyardReturnSpellGame
         }
         _ = variant;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var reading = ReadingOf(name);
+        var line = ReadingOf(name);
+        var reading = line.Reading;
+        var face = FaceCast.Printing(row, PrintedLines.Of(row)[line.Line]);
         var (_, words) = Parts(reading);
         using var game = Table.New(Variant.Plain, Deck);
         var (you, foe) = (game.Alice, game.Bob);
@@ -249,20 +255,20 @@ internal static class GraveyardReturnSpellGame
 
         var spell = game.Place(you, name, ZoneType.Hand);
         PayableCosts(game, row, you);
-        game.AddMana(you, ManaOf(row));
+        game.AddMana(you, ManaOf(face));
         FundX(game, you, words);
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
-        (await game.CastAsync(you, spell)).Should().BeTrue();
+        (await game.ActAsync(you, face.Cast(spell))).Should().BeTrue();
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
         await game.ResolveAsync();
         picked.Should().OnlyContain(c => c.Zone == ZoneType.Graveyard, "a countered spell does not resolve (CR 701.6a)");
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         PayableCosts(game, row, you);
-        game.AddMana(you, ManaOf(row));
+        game.AddMana(you, ManaOf(face));
         FundX(game, you, words);
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
-        (await game.CastAsync(you, spell)).Should().BeTrue();
+        (await game.ActAsync(you, face.Cast(spell))).Should().BeTrue();
         await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);
         var moved = picked[0];
         using (game.Game.EnterScope())

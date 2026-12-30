@@ -155,6 +155,7 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         "each creature you control gets +0/+1 until end of turn",
         "you may have creatures you control gain haste until end of turn",
         "Klingons and Warriors you control get +2/+0 and gain trample until end of turn",
+        "Mice you control get +1/+0 until end of turn",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -164,8 +165,14 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
         var klingon = TurnChangeWords.Put(game, you, CardSubtype.Klingon);
         var warrior = TurnChangeWords.Put(game, you, CardSubtype.Warrior);
         var theirs = TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Klingon);
-        _board[game] = words.StartsWith("Klingons", StringComparison.Ordinal)
-            ? ([klingon, warrior], [mine, theirs]) : ([mine, klingon, warrior], [theirs]);
+        _board[game] = words switch
+        {
+            var text when text.StartsWith("Mice ", StringComparison.Ordinal) =>
+                ([TurnChangeWords.Put(game, you, CardSubtype.Mouse)], [mine, klingon, warrior, theirs,
+                    TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Mouse)]),
+            var text when text.StartsWith("Klingons ", StringComparison.Ordinal) => ([klingon, warrior], [mine, theirs]),
+            _ => ([mine, klingon, warrior], [theirs]),
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

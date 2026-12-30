@@ -6,6 +6,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -209,10 +210,13 @@ public sealed class RestrictedTapManaInAGameTests
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
-    [Fact]
+    [Theory, SecondEffectCase]
+    [InlineData(2)]
+    [InlineData(4)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Partition)]
-    public async Task ReplacingTheColorLeavesTheRestrictionOnTheMana()
+    public async Task ReplacingTheColorLeavesTheRestrictionOnTheMana(int seats)
     {
+        using var floor = TestGame.AtLeastSeats(seats);
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
         await ScenarioKit.Cast(game, game.Alice, "False Dawn", "1W");
         await game.ResolveAsync();

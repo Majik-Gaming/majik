@@ -26,6 +26,7 @@ internal static class AbilitySource
             .Append(new Candidate("frame.creature-type-choice", typeof(CreatureTypeChoiceSource), new CreatureTypeChoiceSource()))
             // A Class is read by its sections (CR 717.3), so no line family owns its level bars.
             .Append(new Candidate("frame.class-section", typeof(ClassSectionSource), new ClassSectionSource()))
+            .Append(new Candidate("frame.level-band", typeof(LevelerSections), new LevelerSections()))
             .OrderBy(candidate => candidate.Type.FullName, StringComparer.Ordinal)]);
 
     /// <summary>The families that write abilities.</summary>

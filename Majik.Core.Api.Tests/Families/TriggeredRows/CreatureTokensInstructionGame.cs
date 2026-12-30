@@ -27,6 +27,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create that many 1/1 white Monk creature tokens with prowess"] =
             new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        ["create a 2/2 black Zombie creature token"] =
+            new(1, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, []),
         [TappedBatch] = new(0, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, [], Tapped: true),
         ["for each opponent, you create a 2/1 black Villain creature token with menace"] =
             new(1, "Villain Token", 2, 1, [ManaColor.Black], [CardSubtype.Villain], false, ["Menace"], PerOpponent: true),
@@ -180,6 +182,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                 Assert.Equal(token.Colors.Order(), card.GetEffectiveColors().Order());
                 Assert.Equal(token.Subtypes, card.Subtypes);
                 Assert.Equal(token.Artifact, card.CardTypes.Contains(CardType.Artifact));
+                // The mutation audit both removes and adds flying (CR 111.3, 702.9).
+                Assert.Equal(token.Keywords.Contains("Flying"), card.HasEffectiveKeyword("Flying"));
                 Assert.All(token.Keywords, keyword => Assert.True(Majik.Core.Combat.CombatAbilities.HasKeyword(card, keyword), keyword));
                 if (token.TemporaryHaste)
                 {

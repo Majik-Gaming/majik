@@ -1,0 +1,9 @@
+card	line	proved by	text
+Halimar Wavewatch	hash	f50ea9dbf2175030	
+Halimar Wavewatch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Soldier 0/3
+Halimar Wavewatch	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({2})	Level up {2}
+Halimar Wavewatch	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 1-4
+Halimar Wavewatch	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	0/6
+Halimar Wavewatch	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 5+
+Halimar Wavewatch	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	6/6
+Halimar Wavewatch	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Islandwalk

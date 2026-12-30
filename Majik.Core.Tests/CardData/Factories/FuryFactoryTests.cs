@@ -1,340 +1,171 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
-using Majik.Core.Events;
-using Majik.Core.Game;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
-using Majik.Core.Payments;
-using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// End-to-end tests for Fury (Modern Horizons 2, {3}{R}). Mirrors
-/// <see cref="SolitudeFactoryTests"/>: both cast paths (normal + evoke) plus
-/// shape + dispatch coverage. The ETB trigger deals a FIXED 4 damage (post-
-/// errata oracle) DIVIDED as the controller's agent announces at stack entry
-/// (CR 601.2d / CR 119.4) via the triggered/activated divide-damage seam —
-/// or per the caller-supplied distribute Func (deterministic in tests).
-/// </summary>
 [Trait("Color", "R")]
 public class FuryFactoryTests
 {
-    private readonly EventBus _bus = new();
-    private readonly Majik.Core.Stack.Stack _stack;
-    private readonly SpellCastFlow _flow;
-    private readonly ZoneService _zones;
-    private readonly TriggerManager _triggers;
-    private readonly StackResolver _resolver;
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-
-    public FuryFactoryTests()
-    {
-        _stack = new Majik.Core.Stack.Stack(_bus);
-        _zones = new ZoneService(_bus);
-        _flow = new SpellCastFlow(_stack, _zones, _bus);
-        _triggers = new TriggerManager(_stack, _bus);
-        _resolver = new StackResolver(_bus, _zones);
-    }
-
-    private GameContext Ctx() =>
-        new(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
-
-    private Dictionary<Player, IPlayerAgent> Agents(IPlayerAgent a) =>
-        new() { [_alice] = a };
-
-    // ── Shape + dispatch ──────────────────────────────────────────────────────
-
     [Fact]
-    public void Create_HasCorrectShape()
+    public void FuryHasThePrintedShapeAndTwoTriggers()
     {
-        var fury = FuryFactory.Create(_alice);
-
+        var fury = NamedCardFactory.Create("Fury", new Player("Alice", 20)).Should().BeAssignableTo<Creature>().Which;
         fury.Name.Should().Be("Fury");
         fury.BasePower.Should().Be(3);
         fury.BaseToughness.Should().Be(3);
         fury.HasType(CardType.Creature).Should().BeTrue();
         fury.HasSubtype(CardSubtype.Elemental).Should().BeTrue();
         fury.HasSubtype(CardSubtype.Incarnation).Should().BeTrue();
-
-        var keywords = fury.Abilities.OfType<KeywordAbility>()
-            .Select(k => k.Keyword).ToList();
-        keywords.Should().Contain(new[] { "Double strike", "Evoke" });
-
-        // Two triggered abilities: ETB damage + Evoke sacrifice.
-        fury.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2);
+        fury.Abilities.OfType<KeywordAbility>().Select(keyword => keyword.Keyword)
+            .Should().Contain(new[] { "Double strike", "Evoke" });
+        var triggers = fury.Abilities.OfType<TriggeredAbility>().ToList();
+        triggers.Should().HaveCount(2);
+        var damage = triggers.Single(trigger => trigger.TargetRequests.Count > 0);
+        damage.DamageDivision!.TotalDamage.Should().Be(4);
+        damage.TargetRequests[0].Description.Should().Contain("creatures and/or planeswalkers");
     }
 
-    [Fact]
-    public void Create_DispatchesThroughNamedFactory()
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 3)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task SlotsAreOptionalAndTheDamageKeepsItsAnnouncedPosition(bool fourSeats, int recipients)
     {
-        var c = NamedCardFactory.Create("Fury", _alice);
-        c.Should().BeAssignableTo<Creature>();
-        c.Name.Should().Be("Fury");
-    }
-
-    [Fact]
-    public void DamageTrigger_DeclaresDivisionSpecForFour()
-    {
-        var fury = FuryFactory.Create(_alice);
-        var damageTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count > 0);
-
-        damageTrigger.DamageDivision.Should().NotBeNull(
-            "CR 601.2d — Fury announces a fixed-4 divide-damage at stack entry.");
-        damageTrigger.DamageDivision!.TotalDamage.Should().Be(4);
-        damageTrigger.TargetRequests[0].Description.Should()
-            .Contain("creatures and/or planeswalkers");
-    }
-
-    // ── ETB divide-damage trigger (agent-driven, CR 601.2d) ───────────────────
-
-    [Fact]
-    public async Task CastNormal_AgentAnnouncedSplit_DealtVerbatim()
-    {
-        var grizzly = new Creature("Grizzly Bears", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        grizzly.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(grizzly);
-
-        var bear = new Creature("Runeclaw Bear", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        bear.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bear);
-
-        var fury = FuryFactory.Create(_alice);
-        fury.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(fury);
-
-        var agent = new ScriptedAgent();
-        agent.QueueMana(PaymentAnswer.Proposed);
-        // ETB damage trigger: choose grizzly + bear, then announce 3/1.
-        agent.QueueTriggerOrder(new ITriggeredAbility[]
+        var extra = fourSeats ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra);
+        var targets = new[]
         {
-            fury.Abilities.OfType<TriggeredAbility>().First(t => t.TargetRequests.Count > 0),
-        });
-        agent.QueueTargets(new object[] { grizzly, bear });
-        agent.QueueDamageDivision(3, 1); // 3 to grizzly, 1 to bear
+            (Permanent)game.Place(game.Alice, "Wall of Stone"),
+            (Permanent)game.Place(game.Bob, "Wall of Stone"),
+            (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated"),
+            (Permanent)game.Place(game.Bob, "Colossal Dreadmaw"),
+        };
+        var spare = game.Place(game.Bob, "Grizzly Bears");
+        var loyalty = targets[2].GetEffectiveLoyalty();
+        var agent = game.Script(game.Alice);
+        agent.QueueTargets(targets.Take(recipients).ToArray());
+        if (recipients > 1)
+            agent.QueueDamageDivision([1, .. Enumerable.Repeat(1, recipients - 2), 5 - recipients]);
 
-        await _flow.CastAsync(
-            _alice, fury,
-            SpellDefinition.Vanilla(_ => Array.Empty<IEffect>()),
-            agent, Ctx(), alternativeCost: null);
+        var fury = game.Place(game.Alice, "Fury", ZoneType.Hand);
+        game.AddMana(game.Alice, "CCCR");
+        (await game.CastAsync(game.Alice, fury)).Should().BeFalse("the printed mana cost includes a second red mana");
+        game.AddMana(game.Alice, "R");
+        (await game.CastAsync(game.Alice, fury)).Should().BeTrue();
+        await game.ResolveAsync();
 
-        _resolver.ResolveTop(_stack);
-
+        var request = agent.TargetRequestsSeen.Should().ContainSingle().Which;
+        request.MinTargets.Should().Be(0);
+        request.MaxTargets.Should().Be(4);
+        request.LegalCandidates.Should().Contain(spare).And.Contain(targets[0]).And.Contain(targets[2]);
+        request.LegalCandidates.Should().NotContain(game.Bob);
+        targets[0].MarkedDamage.Should().Be(recipients switch { 0 => 0, 1 => 4, _ => 1 });
+        targets[1].MarkedDamage.Should().Be(recipients switch { 2 => 3, >= 3 => 1, _ => 0 });
+        targets[2].GetEffectiveLoyalty().Should().Be(loyalty - (recipients switch { 3 => 2, 4 => 1, _ => 0 }));
+        targets[3].MarkedDamage.Should().Be(recipients == 4 ? 1 : 0);
         fury.Zone.Should().Be(ZoneType.Battlefield);
-        fury.EvokeWasPaid.Should().BeFalse();
-
-        // Only ETB damage trigger pending (evoke sac dropped by intervening-if).
-        _triggers.PendingCount.Should().Be(1);
-
-        await _triggers.PutPendingTriggersOnStackAsync(_alice, Agents(agent), Ctx());
-        while (!_stack.IsEmpty) _resolver.ResolveTop(_stack);
-
-        grizzly.Damage.Should().Be(3, "agent announced 3 on grizzly (CR 601.2d)");
-        bear.Damage.Should().Be(1, "agent announced 1 on bear");
-        fury.Zone.Should().Be(ZoneType.Battlefield);
+        ((Permanent)fury).EvokeWasPaid.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task CastForEvoke_AgentSplit_DealtAndFurySacrificed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EvokeAndDamageResolveInEitherOrder(bool sacrificeFirst)
     {
-        var fury = FuryFactory.Create(_alice);
-        fury.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(fury);
+        using var game = new TestGame();
+        var fury = game.Place(game.Alice, "Fury", ZoneType.Hand);
+        var pitch = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var first = (Permanent)game.Place(game.Alice, "Wall of Stone");
+        var second = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var agent = game.Script(game.Alice);
+        agent.QueueTriggerOrder(triggers => (sacrificeFirst
+            ? triggers.OrderByDescending(trigger => trigger is TriggeredAbility { TargetRequests.Count: > 0 })
+            : triggers.OrderBy(trigger => trigger is TriggeredAbility { TargetRequests.Count: > 0 })).ToArray());
+        agent.QueueTargets([first, second]);
+        agent.QueueDamageDivision(1, 3);
 
-        var pitch = new Creature("Mountain Lion", "R", 2, 1) { Owner = _alice };
-        pitch.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(pitch);
-
-        var grizzly = new Creature("Grizzly Bears", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        grizzly.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(grizzly);
-
-        var bear = new Creature("Runeclaw Bear", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        bear.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bear);
-
-        var evokeCost = new EvokeAlternativeCost(ManaCost.Zero, ManaColor.Red, pitch);
-
-        var agent = new ScriptedAgent();
-        agent.QueueMana(PaymentAnswer.Proposed);
-        // Order the two ETB triggers (damage + evoke sacrifice); pick the
-        // damage trigger first so its prompt drains first.
-        var damageTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count > 0);
-        var evokeTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count == 0 && t != damageTrigger);
-        agent.QueueTriggerOrder(new ITriggeredAbility[] { damageTrigger, evokeTrigger });
-        agent.QueueTargets(new object[] { grizzly, bear });
-        agent.QueueDamageDivision(2, 2); // 2 to grizzly, 2 to bear
-
-        await _flow.CastAsync(
-            _alice, fury,
-            SpellDefinition.Vanilla(_ => Array.Empty<IEffect>()),
-            agent, Ctx(), alternativeCost: evokeCost);
-
-        _resolver.ResolveTop(_stack);
-
-        fury.Zone.Should().Be(ZoneType.Battlefield);
-        fury.EvokeWasPaid.Should().BeTrue();
+        var cost = CastOptions.Candidates(game.Alice, game.Context()).Single(offer =>
+            offer.Card == fury && offer.Kind == CastOptions.EvokeKind).Alternative;
+        cost.Should().NotBeNull();
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(fury, [], AlternativeCost: cost))).Should().BeTrue();
         pitch.Zone.Should().Be(ZoneType.Exile);
+        var onBattlefieldDuringDamage = new List<bool>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(hit =>
+        {
+            if (hit.SourceCard == fury) onBattlefieldDuringDamage.Add(fury.IsPresentOnBattlefield);
+        });
+        await game.ResolveAsync();
 
-        _triggers.PendingCount.Should().Be(2);
-
-        await _triggers.PutPendingTriggersOnStackAsync(_alice, Agents(agent), Ctx());
-        while (!_stack.IsEmpty) _resolver.ResolveTop(_stack);
-
-        grizzly.Damage.Should().Be(2);
-        bear.Damage.Should().Be(2);
-        // Evoke sacrifice trigger fired → Fury in graveyard.
+        onBattlefieldDuringDamage.Should().Equal(!sacrificeFirst, !sacrificeFirst);
         fury.Zone.Should().Be(ZoneType.Graveyard);
+        first.MarkedDamage.Should().Be(1);
+        second.MarkedDamage.Should().Be(3);
     }
 
     [Fact]
-    public void DefaultEvenSplit_NoAgentDivision_SplitsFourEvenly()
+    public async Task TheDefaultAnnouncementSplitsDamageEvenly()
     {
-        // No division recorded (direct Resolve, no stack-entry prompt) → the
-        // resolve body even-splits 4 over the chosen targets (CR 119.4):
-        // two targets → 2, 2.
-        var fury = FuryFactory.Create(_alice);
-        fury.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(fury);
+        using var game = new TestGame();
+        var first = (Permanent)game.Place(game.Alice, "Wall of Stone");
+        var second = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        game.Script(game.Alice).QueueTargets([first, second]);
+        await game.EnterAsync(game.Alice, "Fury");
+        await game.ResolveAsync();
 
-        var grizzly = new Creature("Grizzly Bears", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        grizzly.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(grizzly);
-
-        var bear = new Creature("Runeclaw Bear", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        bear.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bear);
-
-        var damageTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count > 0);
-        damageTrigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { grizzly, bear },
-        });
-
-        damageTrigger.Resolve();
-
-        grizzly.Damage.Should().Be(2, "CR 119.4 — even split of 4 over two targets");
-        bear.Damage.Should().Be(2);
+        first.MarkedDamage.Should().Be(2);
+        second.MarkedDamage.Should().Be(2);
     }
 
     [Fact]
-    public void Distribute_Override_HonouredOverAgentPrompt()
+    public async Task TheWholeDivisionCanRemoveFourLoyaltyFromOnePlaneswalker()
     {
-        var grizzly = new Creature("Grizzly Bears", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        grizzly.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(grizzly);
+        using var game = new TestGame();
+        var walker = (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated");
+        var loyalty = walker.GetEffectiveLoyalty();
+        game.Script(game.Alice).QueueTargets([walker]);
+        await game.EnterAsync(game.Alice, "Fury");
+        await game.ResolveAsync();
 
-        var bear = new Creature("Runeclaw Bear", "1G", 2, 2)
-            { Owner = _bob, Controller = _bob };
-        bear.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bear);
+        walker.GetEffectiveLoyalty().Should().Be(loyalty - 4);
+        walker.MarkedDamage.Should().Be(0);
+    }
 
-        IReadOnlyDictionary<Permanent, int> Distribute(IReadOnlyList<Permanent> ts, int total)
+    [Fact]
+    public async Task ABackFacePlaneswalkerLosesLoyaltyRatherThanTakingMarkedDamage()
+    {
+        using var game = new TestGame();
+        var ral = (Permanent)game.Place(game.Bob, "Ral, Monsoon Mage");
+        var wall = (Permanent)game.Place(game.Alice, "Wall of Stone");
+        using (game.Game.EnterScope())
         {
-            total.Should().Be(4);
-            return new Dictionary<Permanent, int> { [grizzly] = 3, [bear] = 1 };
+            ral.MdfcState!.Transform();
+            CountersService.Add(ral, CounterType.Loyalty, 2, replacements: null);
         }
+        ral.IsEffectivePlaneswalker().Should().BeTrue();
 
-        var fury = FuryFactory.Create(_alice, Distribute);
-        fury.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(fury);
+        game.Script(game.Alice).QueueTargets([ral, wall]);
+        game.Script(game.Alice).QueueDamageDivision(1, 3);
+        await game.EnterAsync(game.Alice, "Fury");
+        await game.ResolveAsync();
 
-        var damageTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count > 0);
-        damageTrigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { grizzly, bear },
-        });
-
-        damageTrigger.Resolve();
-
-        grizzly.Damage.Should().Be(3);
-        bear.Damage.Should().Be(1);
-    }
-
-    [Fact]
-    public void EtbDamage_DealsToPlaneswalkerViaRemoveLoyalty()
-    {
-        var pw = new Planeswalker("Test Walker", "{2}{B}", startingLoyalty: 5)
-            { Owner = _bob, Controller = _bob };
-        pw.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(pw);
-
-        IReadOnlyDictionary<Permanent, int> Distribute(IReadOnlyList<Permanent> ts, int total) =>
-            new Dictionary<Permanent, int> { [pw] = total };
-
-        var fury = FuryFactory.Create(_alice, Distribute);
-        fury.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(fury);
-
-        var damageTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count > 0);
-        damageTrigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { pw },
-        });
-
-        damageTrigger.Resolve();
-
-        pw.Loyalty.Should().Be(1, "4 loyalty removed (5 - 4), CR 306.7");
-    }
-
-    [Fact]
-    public void EtbDamage_DealsToEffectivePlaneswalkerBackFace_AsLoyaltyRemoval()
-    {
-        // CR 711 / 306.7 — a creature-front transform DFC flipped to its
-        // planeswalker BACK face absorbs Fury's noncombat damage as transient
-        // loyalty removal rather than marked creature damage.
-        var ces = new ContinuousEffectsService();
-        var ral = RalMonsoonMageFactory.Create(_bob);
-        ral.ActiveEffects = ces;
-        ral.SetController(_bob);
-        ral.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(ral);
-        ral.MdfcState!.Transform(); // → Ral, Leyline Prodigy, a planeswalker
-        Majik.Core.Services.CountersService.Add(ral, Majik.Core.Counters.CounterType.Loyalty, 2, replacements: null);
-        ral.IsEffectivePlaneswalker().Should().BeTrue("the back face is an effective planeswalker");
-
-        IReadOnlyDictionary<Permanent, int> Distribute(IReadOnlyList<Permanent> ts, int total) =>
-            new Dictionary<Permanent, int> { [ral] = 1 };
-
-        var fury = FuryFactory.Create(_alice, Distribute);
-        fury.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(fury);
-
-        var damageTrigger = fury.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.TargetRequests.Count > 0);
-        damageTrigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { ral },
-        });
-
-        damageTrigger.Resolve();
-
-        ral.GetEffectiveLoyalty().Should().Be(1, "1 damage removes 1 loyalty from the back-face PW (CR 306.7)");
-        ral.Damage.Should().Be(0, "noncombat damage to an effective PW is loyalty removal, not marked creature damage");
+        ral.GetEffectiveLoyalty().Should().Be(1);
+        ral.MarkedDamage.Should().Be(0);
+        wall.MarkedDamage.Should().Be(3);
     }
 }
