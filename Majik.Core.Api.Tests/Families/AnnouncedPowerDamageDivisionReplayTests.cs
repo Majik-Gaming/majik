@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -20,43 +22,49 @@ public sealed class AnnouncedPowerDamageDivisionReplayTests
     private const string Onslaught = "Monstrous Onslaught";
     private const int Seed = 183;
 
-    [Fact]
-    public async Task PendingAndStackedDivisionsReplayWithTheSameShares()
+    [Theory]
+    [InlineData(Onslaught, 5, 2)]
+    [InlineData("Fury", 4, 2)]
+    [InlineData("Fury", 4, 4)]
+    public async Task PendingAndStackedDivisionsReplayWithTheSameShares(string name, int amount, int seats)
     {
-        static GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [Onslaught], Battlefield: ["Forest", "Forest", "Forest", "Forest", "Forest", "Shivan Dragon"]),
-            new Seat(Battlefield: ["Colossal Dreadmaw", "Wall of Stone", "Grizzly Bears", "Hill Giant", "Llanowar Elves"])).Facade;
+        var triggered = name != Onslaught;
+        GameFacade Position() => LiveTable.CreateWithRepository(EmbeddedCardRepository.Shared,
+            [new Seat(Hand: [name], Battlefield: [.. Enumerable.Repeat(triggered ? "Mountain" : "Forest", 5), "Shivan Dragon"]),
+                new Seat(Battlefield: ["Colossal Dreadmaw", "Wall of Stone", "Grizzly Bears", "Hill Giant", "Llanowar Elves"]),
+                .. (seats == 4 ? new[] { new Seat(), new Seat() } : [])]).Facade;
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         using var live = Position();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
-        var card = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == Onslaught);
+        var card = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == name);
         var prompt = await Next(prompts);
         while (prompt.TargetsView is null)
         {
             Assert.DoesNotContain(nameof(ChooseXCommand), prompt.ExpectedKinds);
-            var action = prompt.PlayerId == live.Alice.Id && prompt.LegalActions?.CastableCardIds.Contains(card.InstanceId) == true
-                ? LiveTable.Cast(card) : SnapshotReplayTests.NextCommand(live, prompt);
+            var action = prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : prompt.PlayerId == live.Alice.Id && prompt.LegalActions?.CastableCardIds.Contains(card.InstanceId) == true
+                    ? LiveTable.Cast(card) : SnapshotReplayTests.NextCommand(live, prompt);
             prompt = await Answer(live, prompts, prompt, action);
         }
 
         Assert.Equal(0, prompt.TargetsView.MinTargets);
-        Assert.Equal(5, prompt.TargetsView.MaxTargets);
+        Assert.Equal(amount, prompt.TargetsView.MaxTargets);
         var allCreatures = live.Seats.SelectMany(seat => seat.Zones.Battlefield.CardsView)
             .OfType<Permanent>().Where(card => card.IsEffectivelyCreature()).Select(card => card.InstanceId).ToArray();
-        Assert.Equal(6, allCreatures.Length);
+        Assert.Equal(triggered ? 7 : 6, allCreatures.Length);
         await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
             live.SubmitAsync(new ChooseTargetsCommand(allCreatures) { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound));
         prompt = await Answer(live, prompts, prompt,
             new ChooseTargetsCommand([Target(live, "Colossal Dreadmaw").InstanceId, Target(live, "Wall of Stone").InstanceId]));
         var pending = Save(live);
-        prompt = await Divide(live, prompts, prompt);
+        prompt = await Divide(live, prompts, prompt, triggered, amount, secondShare: 2);
         var stacked = Save(live);
-        var expected = await Resolve(live, prompts, prompt);
+        var expected = await Resolve(live, prompts, prompt, amount, secondShare: 2);
 
-        foreach (var (snapshot, needsDivision) in new[] { (pending, true), (stacked, false) })
+        foreach (var (snapshot, needsDivision, secondShare) in new[] { (pending, true, 2), (stacked, false, 2), (pending, true, 1) })
         {
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -64,8 +72,14 @@ public sealed class AnnouncedPowerDamageDivisionReplayTests
                 facade => facade.SubscribePrompts(next => replayPrompts.Writer.TryWrite(next))).WaitAsync(HangGuard.Bound);
             var restored = await Next(replayPrompts);
             while (replayPrompts.Reader.TryRead(out var later)) restored = later;
-            if (needsDivision) restored = await Divide(replay, replayPrompts, restored);
-            Assert.Equal(expected, await Resolve(replay, replayPrompts, restored));
+            if (needsDivision) restored = await Divide(replay, replayPrompts, restored, triggered, amount, secondShare);
+            var actual = await Resolve(replay, replayPrompts, restored, amount, secondShare);
+            if (secondShare == 2) Assert.Equal(expected, actual);
+            else
+            {
+                Assert.NotEqual(expected, actual);
+                Assert.Equal(2, Target(live, "Wall of Stone").MarkedDamage);
+            }
         }
     }
 
@@ -106,28 +120,84 @@ public sealed class AnnouncedPowerDamageDivisionReplayTests
         Assert.Equal(1, only.Amount);
     }
 
-    private static async Task<PromptDto> Divide(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt)
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task FuryKeepsOnlyLegalRecipientsWhenASeatConcedesDuringDivision(int departingSeat)
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Fury"], Battlefield: [.. Enumerable.Repeat("Mountain", 5)]),
+            new Seat(Battlefield: ["Colossal Dreadmaw"]), new Seat(Battlefield: ["Wall of Stone"]), new Seat());
+        using var game = table.Facade;
+        var fury = table.In(table.Alice, ZoneType.Hand, "Fury");
+        var first = table.In(table.Bob, ZoneType.Battlefield, "Colossal Dreadmaw");
+        var second = table.In(table.Carol, ZoneType.Battlefield, "Wall of Stone");
+        var hits = new List<DamageDealtEvent>();
+        game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+        Task? departure = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (departure is not null || prompt.DamageDivisionView is null) return false;
+            Assert.Equal(4, prompt.DamageDivisionView.TotalDamage);
+            departure = game.ConcedeAsync(game.Seats[departingSeat].Id);
+            return true;
+        };
+        table.TargetAnswer = prompt => new ChooseTargetsCommand(
+            [.. new[] { first.InstanceId, second.InstanceId }
+                .Where(id => prompt.Candidates?.Any(candidate => candidate.InstanceId == id) == true)]);
+        table.DivisionAnswer = prompt => new ChooseDamageDivisionCommand(
+            [.. prompt.DamageDivisionView!.Targets.Select((target, index) => new DamageDivisionAllocationDto(target.TargetId,
+                index == 0 ? 5 - prompt.DamageDivisionView.Targets.Count : 1))]);
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(fury))).WaitAsync(HangGuard.Bound);
+        await Assert.IsAssignableFrom<Task>(departure).WaitAsync(HangGuard.Bound);
+        Assert.Empty(table.Problems);
+        var allocations = hits.Where(hit => hit.SourceCard == fury).Select(hit => (hit.TargetInstanceId, hit.Amount));
+        (Guid, int)[] expected = departingSeat switch
+        {
+            0 => [],
+            1 => [(second.InstanceId, 4)],
+            _ => [(first.InstanceId, 3), (second.InstanceId, 1)],
+        };
+        Assert.Equal(expected, allocations);
+    }
+
+    private static async Task<PromptDto> Divide(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt,
+        bool triggered, int amount, int secondShare)
     {
         var division = Assert.IsType<DamageDivisionViewDto>(prompt.DamageDivisionView);
-        Assert.Equal(5, division.TotalDamage);
+        Assert.Equal(amount, division.TotalDamage);
         var first = Target(game, "Colossal Dreadmaw");
         var second = Target(game, "Wall of Stone");
         Assert.Equal(new[] { first.InstanceId, second.InstanceId }, division.Targets.Select(target => target.TargetId));
         prompt = await Answer(game, prompts, prompt,
-            new ChooseDamageDivisionCommand([new(second.InstanceId, 2), new(first.InstanceId, 3)]));
-        Assert.Contains(nameof(ChooseManaCommand), prompt.ExpectedKinds);
-        prompt = await Answer(game, prompts, prompt, new ChooseManaCommand([]));
-        Assert.Equal(new[] { 3, 2 }, Assert.IsType<Spell>(game.LiveStack.Top).ChosenDamageDivision!.Select(share => share.Amount));
+            new ChooseDamageDivisionCommand([new(second.InstanceId, secondShare), new(first.InstanceId, amount - secondShare)]));
+        if (!triggered)
+        {
+            Assert.Contains(nameof(ChooseManaCommand), prompt.ExpectedKinds);
+            prompt = await Answer(game, prompts, prompt, new ChooseManaCommand([]));
+        }
+        var shares = triggered ? Assert.IsType<TriggeredAbility>(game.LiveStack.Top).ChosenDamageDivision
+            : Assert.IsType<Spell>(game.LiveStack.Top).ChosenDamageDivision;
+        Assert.Equal([amount - secondShare, secondShare], shares!.Select(share => share.Amount));
         return prompt;
     }
 
-    private static async Task<string> Resolve(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt)
+    private static async Task<(string State, string Events)> Resolve(GameFacade game, Channel<PromptDto> prompts,
+        PromptDto prompt, int amount, int secondShare)
     {
+        var hits = new List<DamageDealtEvent>();
+        game.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
         while (!game.LiveStack.IsEmpty)
             prompt = await Answer(game, prompts, prompt, new PassPriorityCommand());
-        Assert.Equal(3, Target(game, "Colossal Dreadmaw").MarkedDamage);
-        Assert.Equal(2, Target(game, "Wall of Stone").MarkedDamage);
-        return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+        var first = Target(game, "Colossal Dreadmaw");
+        var second = Target(game, "Wall of Stone");
+        Assert.Equal(amount - secondShare, first.MarkedDamage);
+        Assert.Equal(secondShare, second.MarkedDamage);
+        Assert.Equal([(first.InstanceId, amount - secondShare), (second.InstanceId, secondShare)],
+            hits.Select(hit => (hit.TargetCard!.InstanceId, hit.Amount)));
+        return (StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true),
+            string.Join(",", hits.Select(hit => (hit.SourceCard?.InstanceId, hit.TargetCard?.InstanceId, hit.Amount))));
     }
 
     private static Permanent Target(GameFacade game, string name) =>

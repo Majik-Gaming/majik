@@ -36,7 +36,7 @@ public abstract partial record EffectDef
             Second.Collect(context, Second.Amount.Evaluate(context), hits);
             if (hits.Count != 0)
                 await DamageFunnel.DealTogetherAsync(hits, context.Resolution,
-                    validity: new DamageValidity(static _ => true, static () => { })).ConfigureAwait(false);
+                    validity: DamageValidity.ForResolution(context.Resolution)).ConfigureAwait(false);
         }
     }
 }

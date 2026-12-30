@@ -16,7 +16,17 @@ namespace Majik.Core.Effects;
 internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null, ObjectRef? SourceObject = null);
 
 /// <summary>Optional validity of whole instructions that contribute hits to one damage event.</summary>
-internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze);
+internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze)
+{
+    // CR 800.4a. A spell or ability that leaves the stack while a replacement asks cannot deal its batch.
+    internal static DamageValidity ForResolution(ResolutionContext context)
+    {
+        var stack = ResolvingGame.Stack(context, built: null);
+        var resolving = stack?.ResolvingStillOnStack;
+        return new(_ => context.Controller is not { HasLost: true }
+            && (resolving is null || ReferenceEquals(resolving, stack!.ResolvingStillOnStack)), static () => { });
+    }
+}
 
 /// <summary>
 /// #3991 — the one damage funnel (CR 120). Every damage event, combat and

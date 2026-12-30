@@ -193,18 +193,20 @@ public sealed partial class DragonlordAtarkaInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task WaitingAndStackedForksKeepOnlyTheirOwnTargetsAndShares(bool stacked)
+    [InlineData(Atarka, 5, false)]
+    [InlineData(Atarka, 5, true)]
+    [InlineData("Fury", 4, false)]
+    [InlineData("Fury", 4, true)]
+    public async Task WaitingAndStackedForksKeepOnlyTheirOwnTargetsAndShares(string name, int amount, bool stacked)
     {
-        using var live = new TestGame(carol: new());
+        using var live = new TestGame(carol: new(), dave: name == Atarka ? null : new());
         var first = (Permanent)live.Place(live.Bob, Dreadmaw);
         var second = (Permanent)live.Place(live.Carol, Dreadmaw);
-        var atarka = (Permanent)await live.EnterAsync(live.Alice, Atarka);
+        var source = (Permanent)await live.EnterAsync(live.Alice, name);
         if (stacked)
         {
             live.Script(live.Alice).QueueTargets([first, second]);
-            live.Script(live.Alice).QueueDamageDivision(3, 2);
+            live.Script(live.Alice).QueueDamageDivision(amount - 2, 2);
             await StackPending(live);
             live.Leave(first, ZoneType.Exile);
         }
@@ -215,17 +217,17 @@ public sealed partial class DragonlordAtarkaInAGameTests
         var nestedSecond = (Permanent)nested.State.CardMap[second.InstanceId];
         var firing = Assert.IsType<TriggeredAbility>(stacked ? nested.Game.Services.Stack.Top
             : Assert.Single(nested.Game.Services.Triggers.WaitingOrDelayed));
-        Assert.Equal(atarka.Ref, firing.SourceObject);
-        Assert.Same(nested.State.CardMap[atarka.InstanceId], firing.Source);
+        Assert.Equal(source.Ref, firing.SourceObject);
+        Assert.Same(nested.State.CardMap[source.InstanceId], firing.Source);
         if (stacked)
         {
             Assert.Equal([nestedFirst, nestedSecond], firing.ChosenDamageDivision!.Select(x => x.Target).Cast<Permanent>());
-            Assert.Equal([3, 2], firing.ChosenDamageDivision!.Select(x => x.Amount));
+            Assert.Equal([amount - 2, 2], firing.ChosenDamageDivision!.Select(x => x.Amount));
         }
         else nestedAgent.QueueTargets([nestedSecond]);
 
         using (nested.Driver.Open()) await nested.Driver.PriorityRoundAsync();
-        Assert.Equal(stacked ? 2 : 5, nestedSecond.MarkedDamage);
+        Assert.Equal(stacked ? 2 : amount, nestedSecond.MarkedDamage);
         Assert.Equal(0, nestedFirst.MarkedDamage);
         Assert.Equal(0, ((Permanent)parent.State.CardMap[second.InstanceId]).MarkedDamage);
         Assert.Equal(0, second.MarkedDamage);
@@ -233,7 +235,7 @@ public sealed partial class DragonlordAtarkaInAGameTests
         if (!stacked) parentAgent.QueueTargets([parent.State.CardMap[first.InstanceId]]);
         using (parent.Driver.Open()) await parent.Driver.PriorityRoundAsync();
         Assert.Equal(stacked ? 2 : 0, ((Permanent)parent.State.CardMap[second.InstanceId]).MarkedDamage);
-        Assert.Equal(stacked ? 0 : 5, ((Permanent)parent.State.CardMap[first.InstanceId]).MarkedDamage);
+        Assert.Equal(stacked ? 0 : amount, ((Permanent)parent.State.CardMap[first.InstanceId]).MarkedDamage);
     }
 
     [Fact]
