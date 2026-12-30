@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -14,6 +15,10 @@ public abstract partial record EffectDef
     internal sealed record CreateTokenCopies(CopiedObject Of, QuantityDef Count, CopyExceptionsDef? Except = null) : EffectDef
     {
         internal CopyCreator? Creator { get; init; }
+
+        /// <summary>The delayed instruction about exactly the tokens this one created (CR 603.7c), a replacement's
+        /// included. It is read for tokens "you" create only.</summary>
+        internal TokenFate? Fate { get; init; }
 
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
             ? TriggerOffer.NewToken | offer : TriggerOffer.None;
@@ -32,8 +37,16 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) => Count.SourceIn(writer) is { } count
             ? $"new EffectDef.CreateTokenCopies({Of.SourceIn(writer)}, {count}"
                 + $"{(Except is null ? "" : $", {Except.SourceIn(writer)}")})"
-                + (Creator is null ? "" : $" {{ Creator = {Creator.SourceIn(writer)} }}")
+                + Properties(writer)
             : null;
+
+        private string Properties(DefinitionSourceWriter writer)
+        {
+            var properties = new List<string>(2);
+            if (Creator is not null) properties.Add($"Creator = {Creator.SourceIn(writer)}");
+            if (Fate is not null) properties.Add($"Fate = {Fate.Source}");
+            return properties.Count == 0 ? "" : $" {{ {string.Join(", ", properties)} }}";
+        }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
@@ -43,8 +56,12 @@ public abstract partial record EffectDef
             if (count <= 0) return;
             if (Creator is null or { Kind: CopyCreatorKind.You })
             {
-                await TokenFactory.CreateCopiesAsync(original, context.Controller, context.Resolution, count: count,
-                    except: Except?.ToExceptions(), sourceObject: referred).ConfigureAwait(false);
+                var created = await TokenFactory.CreateCopiesAsync(original, context.Controller, context.Resolution,
+                    count: count, except: Except?.ToExceptions(), sourceObject: referred).ConfigureAwait(false);
+                if (Fate is { } fate && created.Count > 0)
+                    fate.Schedule(context.Resolution, context.SourceCard
+                        ?? throw new InvalidOperationException("A delayed token instruction requires its creating source."),
+                        About.Objects(created.Select(static token => new TriggeringObject(token, token.Ref))));
                 return;
             }
 

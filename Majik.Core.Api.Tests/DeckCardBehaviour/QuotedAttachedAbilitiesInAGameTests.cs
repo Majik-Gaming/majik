@@ -8,6 +8,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -25,8 +26,11 @@ public sealed class QuotedAttachedAbilitiesInAGameTests
 {
     private const string Kaldra = "Kaldra Compleat";
 
-    private static TestGame Table(int seats) => new(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null,
-        definitions: new Dictionary<string, CardDefinition> { [Kaldra] = Printed(Kaldra) });
+    private const string Twin = "Splinter Twin";
+
+    private static TestGame Table(int seats, string card = Kaldra) =>
+        new(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null,
+            definitions: new Dictionary<string, CardDefinition> { [card] = Printed(card) });
 
     private static CardDefinition Printed(string name)
     {
@@ -92,7 +96,7 @@ public sealed class QuotedAttachedAbilitiesInAGameTests
         var (_, germ) = await EnterKaldra(game);
         var first = On(game, game.Bob, "Wall of Omens");
         var second = On(game, game.Bob, "Wall of Omens");
-        game.Script(game.Alice).QueueCombatDamage(1, 4, 0);
+        game.Script(game.Alice).QueueCombatDamage(2, 3, 0);
 
         await Attack(game, germ, first, second);
 
@@ -139,5 +143,57 @@ public sealed class QuotedAttachedAbilitiesInAGameTests
 
         bears.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty("the grant ends with its source (CR 611.3a)");
         bears.HasEffectiveKeyword("Indestructible").Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SplinterTwin_TheCreaturesControllerMakesAHasteCopyThatIsExiledAtTheNextEndStep(int seats)
+    {
+        using var game = Table(seats, Twin);
+        var bears = On(game, game.Bob, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, Twin, ZoneType.Hand);
+        game.AddMana(game.Alice, "RRRR");
+        (await game.CastAsync(game.Alice, aura, bears)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var ability = bears.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
+        ability.Label.Should().Be("{T}: Create a token that's a copy of this creature, except it has haste. "
+            + "Exile that token at the beginning of the next end step.");
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeTrue("it is Bob's creature (CR 602.2)");
+        await game.ResolveAsync();
+
+        var token = game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken);
+        token.HasEffectiveKeyword("Haste").Should().BeTrue("except it has haste (CR 707.9a)");
+        token.Abilities.OfType<ActivatedAbility>().Should().BeEmpty("a granted ability is not copiable (CR 707.2)");
+        bears.IsTapped.Should().BeTrue("{T} is the cost");
+
+        await game.BeginStepAsync(StepStateType.End);
+
+        token.Zone.Should().NotBe(ZoneType.Battlefield, "the delayed trigger exiles it (CR 603.7)");
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SplinterTwin_TheAbilityOnTheStackStillCopiesWhenItsSourceOrTheAuraHasLeft(bool creatureLeaves)
+    {
+        using var game = Table(2, Twin);
+        var bears = On(game, game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, Twin, ZoneType.Hand);
+        game.AddMana(game.Alice, "RRRR");
+        (await game.CastAsync(game.Alice, aura, bears)).Should().BeTrue();
+        await game.ResolveAsync();
+        var ability = bears.Abilities.OfType<ActivatedAbility>().Single();
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+
+        game.Leave(creatureLeaves ? bears : aura, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+
+        var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken);
+        token.Name.Should().Be("Grizzly Bears", "the source's last known values are copied (CR 608.2h, 113.7a)");
+        token.HasEffectiveKeyword("Haste").Should().BeTrue();
     }
 }

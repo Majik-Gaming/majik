@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// A static ability that gives a quoted triggered ability to a group of battlefield permanents or to the creature an Aura
-/// or Equipment is attached to (CR 301.5, 303.4, 604.1, 611.3a, 613.1f), as a whole line of a one-faced card:
+/// or Equipment is attached to, or gives that creature the quoted ability that copies it (CR 301.5, 303.4, 604.1, 611.3a, 613.1f), as a whole line of a one-faced card:
 /// "&lt;group&gt; have "&lt;quoted triggered ability&gt;"" or "Enchanted creature has "..."", with a change of power and toughness
 /// and keywords before the quote as printed ("... get +1/+1 and have flying and "..."").
 /// <para>An attached subject is "Enchanted creature" on an Aura or "Equipped creature" on an Equipment that is no creature
@@ -20,7 +20,9 @@ namespace Majik.Core.CardText.Families;
 /// you control"); "All ...", "Each ..." and a list of types are not. The quote is read against a card with the bearer's
 /// types, so "this creature" is the permanent that has the ability and "you" is its controller (CR 109.5, 201.5). The
 /// card's name in the quote is the granter (CR 201.5a): it is marked before the quote is read, and the reading stands only
-/// if the frame uses the granter. Left unread: a quote no family reads whole, a quote that is no triggered ability, two quotes, and a line that does not end in
+/// if the frame uses the granter. An activated quote is read for an attached creature only, and only when it makes a token
+/// copy of that creature with a delayed instruction about the token (CR 602.1, 603.7c, 707.2): no game plays another one
+/// yet. Left unread: a quote no family reads whole, any other quote, two quotes, and a line that does not end in
 /// its quote. The line must print back exactly.</para>
 /// <para>Parameters: the group or attached subject as printed, the change of power and toughness or nothing, the keywords joined by "|" and the
 /// quote, joined by ";": <c>Sliver creatures you control;;;Whenever this creature deals combat damage to a player, ...</c>.</para>
@@ -35,6 +37,9 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
 
     /// <summary>The creature an Aura or Equipment is attached to has a quoted triggered ability.</summary>
     public const string AttachedTrigger = "attached-trigger";
+
+    /// <summary>The creature an Aura or Equipment is attached to has a quoted activated ability.</summary>
+    public const string AttachedActivation = "attached-activation";
 
     private const string Enchanted = "Enchanted creature";
     private const string Equipped = "Equipped creature";
@@ -52,7 +57,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         {
             Form = ProofForm.Scenarios,
             Item = Item,
-            Partitions = [GroupTrigger, AttachedTrigger],
+            Partitions = [GroupTrigger, AttachedTrigger, AttachedActivation],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -65,7 +70,11 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords, string Quote);
 
     public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) is not { } parts
-        ? null : IsAttached(parts.Subject) ? AttachedTrigger : GroupTrigger;
+        ? null : !IsAttached(parts.Subject) ? GroupTrigger : IsTriggerQuote(parts.Quote) ? AttachedTrigger : AttachedActivation;
+
+    // CR 603.1: a triggered ability begins "When", "Whenever" or "At".
+    private static bool IsTriggerQuote(string quote) =>
+        quote.StartsWith("When", StringComparison.Ordinal) || quote.StartsWith("At ", StringComparison.Ordinal);
 
     internal static bool IsAttached(string subject) => subject is Enchanted or Equipped;
 
@@ -163,8 +172,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     private static Seq<AbilityDef>? Defined(LineReading reading, string cardName, CardEntity? card = null) =>
         Frame(reading, card) is { } frame && Write(frame, cardName) is not null ? Seq.Of<AbilityDef>(frame) : null;
 
-    // The static ability of a reading, or null when its quote is not a triggered ability a family reads whole. With the
-    // card, its name in the quote is the granter (CR 201.5a).
+    // The static ability of a reading, or null when its quote is not an ability this family gives that a family reads
+    // whole. With the card, its name in the quote is the granter (CR 201.5a).
     private static AbilityDef.Static? Frame(LineReading reading, CardEntity? card)
     {
         if (Parse(reading.Parameters) is not { } parts) return null;
@@ -179,8 +188,10 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             (affected, bearer) = (group, Bearer(group.Filter));
         }
         var quote = card is null ? parts.Quote : SelfReference.MarkNames(parts.Quote, card, QuotedAbility.GranterMark);
-        if (Granted(quote, QuotedAbility.Read(quote, bearer)) is not { } trigger) return null;
-        List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), trigger];
+        var granted = (AbilityDef?)Granted(quote, QuotedAbility.Read(quote, bearer))
+            ?? (IsAttached(parts.Subject) ? ReadCopyOfBearer(quote, bearer) : null);
+        if (granted is null) return null;
+        List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), granted];
         List<LayerPart> layers = [];
         if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         layers.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities])));
@@ -196,6 +207,14 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             && !(trigger.Effect is EffectDef.CreateCreatureTokens made && !CreatureTokenEffectFamily.IsTriggeredToken(made))
             && trigger.Effect is not EffectDef.MayPay { Form: EffectDef.PaymentForm.Unless, Otherwise: EffectDef.SacrificeSource }
             && QuotedAbility.UsesGranterAsPrinted(marked, trigger) ? trigger : null;
+
+    // CR 602.1, 707.2: "{T}: Create a token that's a copy of this creature, ... Exile that token ...".
+    private static ActivatedAbilityDef? ReadCopyOfBearer(string quote, CardEntity bearer) =>
+        ActivatedFrameFamily.Read(new Phrase(quote, bearer), Grammar.Engine.Start(), TokenCopyPhrase.ReadSelfWithFate)
+            is { } read && CopiesItsBearer(read) && StaticActivatedAbilityGrant.Words(read) == quote ? read : null;
+
+    private static bool CopiesItsBearer(ActivatedAbilityDef activation) =>
+        activation.Effect is EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject, Fate: not null };
 
     // CR 201.5: what the quote calls its bearer. A card of the group's types and creature types; every permanent is also
     // "this permanent".
@@ -221,7 +240,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => Write(ability, cardName);
 
-    // Exactly the effects Frame makes: the attached creature or a battlefield group, a change, then keywords and one trigger.
+    // Exactly the effects Frame makes: the attached creature or a battlefield group, a change, then keywords and one quoted
+    // ability.
     private static AbilitySourceCall? Write(AbilityDef ability, string cardName)
     {
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
@@ -236,8 +256,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             lines.Add($"new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(p.Value)}, {DefinitionLiterals.Number(t.Value)}))");
             rest.RemoveAt(0);
         }
-        if (rest is not [LayerPart.Abilities { Change: AbilityChange.AddAbilities add }] || add.Added.IsDefaultOrEmpty
-            || add.Added[^1] is not TriggeredAbilityDef trigger) return null;
+        if (rest is not [LayerPart.Abilities { Change: AbilityChange.AddAbilities add }] || add.Added.IsDefaultOrEmpty)
+            return null;
 
         var writer = new DefinitionSourceWriter(cardName);
         var added = new List<string>();
@@ -247,14 +267,35 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
                 return null;
             added.Add($"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})");
         }
-        if (TriggeredLineFamily.SourceOf(trigger, writer) is not { } source) return null;
-        added.Add(source);
+        var quoted = add.Added[^1] switch
+        {
+            TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
+            ActivatedAbilityDef activation when effect.Affects.Equals(Selector.AttachedTo)
+                && CopiesItsBearer(activation) => SourceOf(activation, writer),
+            _ => null,
+        };
+        if (quoted is null) return null;
+        added.Add(quoted);
         lines.Add($"new LayerPart.Abilities(AbilityChange.Add({string.Join(",\n            ", added)}))");
 
         return AbilitySourceCall.Needing(
             $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of({selector},\n            "
             + string.Join(",\n            ", lines) + ")))",
             ["Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces]);
+    }
+
+    private static string? SourceOf(ActivatedAbilityDef activation, DefinitionSourceWriter writer)
+    {
+        if (activation is not { Targets.Count: 0, Timing: var timing, CostsLess: null, FlavorWord: null }
+            || activation.Effect.SourceIn(writer) is not { } made
+            || ActivationRestrictionText.Source(timing, writer) is not { } when) return null;
+        var costs = new List<string>(activation.Costs.Count);
+        foreach (var cost in activation.Costs)
+        {
+            if (ActivationCostSource.Write(cost, "", writer.Namespaces) is not { } source) return null;
+            costs.Add(source);
+        }
+        return $"new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), default,\n            {made}, {when})";
     }
 
     private static string? WriteAffected(Selector affected) => affected switch

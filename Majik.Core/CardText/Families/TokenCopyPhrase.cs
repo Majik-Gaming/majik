@@ -28,6 +28,24 @@ internal static class TokenCopyPhrase
     internal static EffectDef.CreateTokenCopies? ReadTriggered(Phrase phrase, IGrammar grammar) =>
         Read(phrase, grammar, references: true);
 
+    /// <summary>"Create a token that's a copy of this creature, ... Exile that token at the beginning of the next end
+    /// step.": a copy of the source with a delayed instruction about the token (CR 603.7c, 707.2).</summary>
+    internal static EffectDef.CreateTokenCopies? ReadSelfWithFate(Phrase phrase, IGrammar grammar)
+    {
+        var words = SliceInfo.Lower(phrase.Text);
+        if (!TokenFateWords.MayHaveFate(words) || TokenFateWords.Read(ref words) is not { } fate || !fate.MatchesNumber(singular: true))
+            return null;
+        return ReadTriggered(phrase with { Text = words }, grammar)
+            is { Of: CopiedObject.ThisObject, Creator: null, Count: QuantityDef.Fixed { Value: 1 } } copy
+            ? copy with { Fate = fate } : null;
+    }
+
+    internal static string? WriteSelfWithFate(EffectDef.CreateTokenCopies copy) =>
+        copy is { Of: CopiedObject.ThisObject, Creator: null, Count: QuantityDef.Fixed { Value: 1 }, Fate: { } fate }
+        && fate.MatchesNumber(singular: true)
+        && Write(copy, static _ => throw new InvalidOperationException("A copy of the source has no target."), exiled: false)
+            is { } words ? $"{words}. {fate.Sentence}" : null;
+
     internal static EffectDef.CreateTokenCopies? Read(string words, IGrammar grammar) =>
         Read(new Phrase(words), grammar);
 
