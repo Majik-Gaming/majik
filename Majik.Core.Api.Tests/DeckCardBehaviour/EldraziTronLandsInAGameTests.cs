@@ -3,7 +3,11 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -35,6 +39,37 @@ public sealed class EldraziTronLandsInAGameTests
     }
 
     // ── Urza's Mine, Urza's Power Plant, Urza's Tower: Tron ─────────────
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 3)]
+    public async Task GeneratedTowerReadsBothLandTypesOnOneWitness(bool urzas, int expected)
+    {
+        var printed = EmbeddedCardRepository.Shared.GetByName("Urza's Tower")!;
+        var result = DefinitionGenerator.Generate(new CardEntity
+        {
+            Name = "Renamed Tower",
+            Layout = "normal",
+            TypeLine = printed.TypeLine,
+            OracleText = printed.OracleText,
+        });
+        result.Card.Should().NotBeNull(string.Join(", ", result.Refusals));
+        var table = LiveTable.Create(new Seat(), new Seat());
+        var tower = (Permanent)DefinitionBuild.Build(result.Card!.Definition, table.Alice);
+        var witness = CardDefinition.Land("Witness")
+            .WithSubtypes(urzas ? [CardSubtype.Urzas, CardSubtype.Mine, CardSubtype.PowerPlant]
+                : [CardSubtype.Mine, CardSubtype.PowerPlant]).Build();
+        table.PlaceBuilt(table.Alice, tower);
+        table.PlaceBuilt(table.Alice, DefinitionBuild.Build(witness, table.Alice));
+
+        var produced = -1;
+        await table.RunAsync(table.InMain(
+            () => new ActivateManaAbilityCommand(tower.InstanceId, "C"),
+            () => { produced = table.Alice.ManaPool.Colorless; return null; }));
+        table.Problems.Should().BeEmpty();
+        tower.IsTapped.Should().BeTrue();
+        produced.Should().Be(expected);
+    }
 
     [Theory]
     [Validates("Urza's Mine", 1)]
