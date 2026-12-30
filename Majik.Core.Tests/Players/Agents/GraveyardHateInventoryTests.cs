@@ -37,7 +37,7 @@ public sealed class GraveyardHateInventoryTests
         ["Relic of Progenitus"] = 2, // one card or every graveyard
         ["Scavenger Grounds"] = 1,
         ["Sentinel Totem"] = 1,
-        ["Sewerdreg"] = 1, // activated from the graveyard
+        ["Sewerdreg"] = 1, // sacrificed from the battlefield
         ["Soul-Guide Lantern"] = 1, // its draw mode is not hate
         ["Steamclaw"] = 2,
         ["Tormod's Crypt"] = 1,

@@ -877,6 +877,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         // Your ordinary creature of other types: offered only when the printed words take it (CR 115.1, 601.2c).
         var human = (Permanent)game.Place(table.You, "Elite Vanguard");
         var humanIsLegal = TargetEvaluator.Candidates(frame.Targets[0], game.Context(table.You), new TargetChooser(table.You)).Contains(human);
+        var bystanderIsLegal = TargetEvaluator.Candidates(frame.Targets[0], game.Context(table.You), new TargetChooser(table.You)).Contains(bystander);
         var firings = game.Record<StackObjectAddedEvent>();
         // Whose it is as it goes on the stack: a source that has since died has no controller to ask (CR 603.3a, 603.10a).
         var controllers = new List<Player?>();
@@ -946,6 +947,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             foreach (var request in game.Script(table.You).TargetRequestsSeen)
             {
                 request.LegalCandidates.Contains(human).Should().Be(humanIsLegal, $"{name} prints {frame.Targets[0]}");
+                request.LegalCandidates.Contains(bystander).Should().Be(bystanderIsLegal, $"{name} prints {frame.Targets[0]}");
                 if (frame.Targets[0].Rules.NotItsSource)
                     request.LegalCandidates.Should().NotContain(entered, $"{name} says \"another\"");
                 request.MaxTargets.Should().Be(frame.Targets[0].Max);
@@ -956,8 +958,9 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         bystander.Counters.Count(put.Counter).Should().Be(0);
         if (variant == Variant.ThreeSeats)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), PutCountersOnTargetProof.Untouched(partition));
-        // CR 514.2: cleanup ends temporary changes, but it does not take these counters off.
-        if (!PutCountersOnTargetProof.Attacks(partition)) await game.BeginStepAsync(StepStateType.Cleanup);
+        // Counters stay: nothing in the turn takes them off. Another ability of the card takes as few targets as it may (CR 115.6).
+        game.Script(table.You).OtherTargets = request => [.. request.LegalCandidates.Take(request.MinTargets)];
+        if (!PutCountersOnTargetProof.Attacks(partition)) await game.RunTurnAsync(table.Active);
         targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == expected);
         bystander.Counters.Count(put.Counter).Should().Be(0);
     }

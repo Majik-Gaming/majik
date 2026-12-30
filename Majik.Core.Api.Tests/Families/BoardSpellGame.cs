@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.CardText;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
@@ -24,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// the engine's reading, and the same board is played by the row's fixture spell (the family's proof) and by each pool card
 /// (CR 608.2c): owned, another player's card, copied, countered and cast again, beside Rest in Peace and at four seats.
 /// </summary>
-internal abstract class BoardSpellGame : SpellRowGame
+internal abstract partial class BoardSpellGame : SpellRowGame
 {
     private protected const string Fixture = "Instruction Fixture";
     internal const int X = 3;
@@ -132,8 +133,14 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
 
+    [GeneratedRegex(@"\bup to (one|two|three) (?:other )?target ")]
+    private static partial Regex UpToTargets();
+
     private static void CheckTargets(ScriptedAgent agent, Board board, string words, Card? payment = null)
     {
+        // CR 115.6, 601.2c: "up to N" may take none and no more than N.
+        if (agent.TargetRequestsSeen is [var only] && UpToTargets().Match(words) is { Success: true } upTo)
+            (only.MinTargets, only.MaxTargets).Should().Be((0, upTo.Groups[1].Value switch { "two" => 2, "three" => 3, _ => 1 }), words);
         if (board.Slots is { } slots)
         {
             agent.TargetRequestsSeen.Should().HaveCount(slots.Count);

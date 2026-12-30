@@ -103,8 +103,15 @@ public sealed partial class OrderedStepsSpellInAGameTests
             {
                 var otherFlyer = OtherFlyers.GetValue(game, _ => throw new InvalidOperationException(words));
                 Assert.Equal((2, 2), (otherFlyer.GetEffectivePower(), otherFlyer.GetEffectiveToughness()));
+                var grounded = mine.Where(c => !CombatAbilities.HasFlying(c)).ToList();
+                grounded.Should().NotBeEmpty();
+                Assert.All(grounded, c => Assert.Equal((c.BasePower, c.BaseToughness), (c.GetEffectivePower(), c.GetEffectiveToughness())));
             }
-            if (keyword is not null) affected.Should().OnlyContain(c => CombatAbilities.HasKeyword(c, keyword), words);
+            if (keyword is not null)
+            {
+                affected.Should().OnlyContain(c => CombatAbilities.HasKeyword(c, keyword), words);
+                CombatAbilities.HasKeyword(others, keyword).Should().BeFalse(words);
+            }
             game.Services.Effects.ExpireEndOfTurn();
             during.Should().Equal(affected.Select(c => (c.Power + power, c.Toughness + toughness)), words);
             (others.Power, others.Toughness).Should().Be(bystander);
@@ -284,6 +291,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             if (team.Groups["flying"].Success)
             {
                 Put(game, game.Alice, "Wind Drake");
+                Put(game, game.Alice, "Hill Giant"); // CR 611.2c: the caster's own creature outside the printed group
                 OtherFlyers.Add(game, Put(game, game.Bob, "Wind Drake"));
             }
             else Put(game, game.Alice, "Hill Giant");

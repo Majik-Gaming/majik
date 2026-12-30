@@ -381,8 +381,12 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     {
         game.AddMana(caster, SpellLines.Mana(card.ManaCost));
         if (kicked)
-            game.AddMana(caster, SpellLines.Mana(
-                Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card)).KickerCost.ToBraceString()));
+        {
+            var price = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card)).KickerCost.ToBraceString();
+            // CR 702.33a: what is paid is what the card prints.
+            if (card.Name != Fixture) Assert.Contains($"Kicker {price}", EmbeddedCardRepository.Shared.GetByName(card.Name)!.OracleText);
+            game.AddMana(caster, SpellLines.Mana(price));
+        }
     }
 
     private static CardDefinition FixtureOf(SpellDef? spell)
