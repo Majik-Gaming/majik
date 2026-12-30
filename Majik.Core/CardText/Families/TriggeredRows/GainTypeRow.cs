@@ -6,7 +6,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Target permanent becomes an artifact in addition to its other types until end of turn", for one declared target
-/// in a spell, an activated ability or a trigger (CR 205.1b, 613.1d, 514.2).</summary>
+/// in an activated ability or a trigger (CR 205.1b, 613.1d, 514.2).</summary>
 internal sealed class GainTypeRow : TriggerInstructionRow
 {
     private const string Becomes = " becomes ";
@@ -19,7 +19,7 @@ internal sealed class GainTypeRow : TriggerInstructionRow
     internal override string Id => "gain-type";
 
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.GainTypeUntilEndOfTurn),
-        InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger, [], Ending);
+        InstructionHost.Activation | InstructionHost.Trigger, [], Ending);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.GainTypeUntilEndOfTurn;
 

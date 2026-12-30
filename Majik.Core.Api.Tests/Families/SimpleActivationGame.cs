@@ -281,6 +281,7 @@ internal sealed partial class SimpleActivationGame
 
     private readonly List<(Player Seat, Permanent Permanent, bool Leaves)> _victims = [];
     private bool _sourceLeaves;
+    private int _protectionsOffered;
     private Card? _held;
     private Card? _commander;
     private IReadOnlyList<Card> _eligible = [];
@@ -575,16 +576,8 @@ internal sealed partial class SimpleActivationGame
         }
     }
 
-    // Use the same targets and costs in every window. A missing answer could
-    // otherwise look like a refusal of an activation with legal targets.
-    private void QueueAnswers()
+    private void QueueChosenCost()
     {
-        if (_fodder.Count > 0)
-            _game.Script(_you).QueueChoice(candidates =>
-            {
-                _offered = [.. candidates];
-                return [_fodder[0]];
-            });
         if (_printed.Chosen is { } counted)
         {
             // Asked once for all of them, or once for each: every answer picks from the chosen ones.
@@ -597,6 +590,24 @@ internal sealed partial class SimpleActivationGame
                     return [.. picks];
                 });
         }
+    }
+
+    // Use the same targets and costs in every window. A missing answer could
+    // otherwise look like a refusal of an activation with legal targets.
+    private void QueueAnswers()
+    {
+        // The costs are asked for in the order they are printed (CR 601.2h).
+        var chosenFirst = _printed.Chosen is not null
+            && _line.IndexOf("Discard a card", StringComparison.Ordinal) is var discard and >= 0
+            && discard < _line.IndexOf("Sacrifice ", StringComparison.Ordinal);
+        if (chosenFirst) QueueChosenCost();
+        if (_fodder.Count > 0)
+            _game.Script(_you).QueueChoice(candidates =>
+            {
+                _offered = [.. candidates];
+                return [_fodder[0]];
+            });
+        if (!chosenFirst) QueueChosenCost();
         QueueFighters();
         if (_instructionTarget is ActivationTurnChangeBoard board)
         {
@@ -728,7 +739,12 @@ internal sealed partial class SimpleActivationGame
         _game.Script(_you).DiscardQueuedAnswers();
         if (_activated) QualifiedLibrarySearchObserver.Queue(_game, _you, _searchWitnesses);
         // CR 608.2d: asked as the ability resolves.
-        if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true }) InstructionGame.QueueColor(_game, _you);
+        if (_activated && _printed.SharedInstruction is { GrantsChosenProtection: true })
+            _game.Script(_you).QueueChoice(options =>
+            {
+                _protectionsOffered = options.Count;
+                return [.. options.Where(option => option.ToString() == "Red")];
+            });
         _sourceZone = _source.Zone;
         if (_taps.Length > 0 && _activated)
         {
@@ -786,6 +802,8 @@ internal sealed partial class SimpleActivationGame
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
+        if (_printed.SharedInstruction is { GrantsChosenProtection: true } granted)
+            _protectionsOffered.Should().Be(granted.ProtectionChoices, _line);
         _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
         // The mana is in the pool already: only {T} and a tap cost tap anything.
         _tapped.Should().BeEquivalentTo(ExpectedTaps());
@@ -981,7 +999,9 @@ internal sealed partial class SimpleActivationGame
                 seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained : 0), $"the life of {seat.Name}");
         else
         {
-            var sourceNoLongerExists = sourceLeft && _printed.SharedInstruction?.LibraryMove is { HasTarget: false };
+            // CR 400.7: an instruction about the source finds nothing once the source has left.
+            var sourceNoLongerExists = sourceLeft && (_printed.SharedInstruction?.LibraryMove is { HasTarget: false }
+                || _printed.SharedInstruction?.AddsABlock == true);
             _observeInstruction(sourceNoLongerExists ? 0 : 1);
         }
         CheckLibraries(_printed.Draws);

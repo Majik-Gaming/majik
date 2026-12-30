@@ -52,6 +52,8 @@ internal sealed partial record InstructionGame(string Words)
     private static partial Regex LandAnimationWords();
 
     internal bool GrantsChosenProtection => ChosenProtectionWords().IsMatch(Words);
+    /// <summary>The five colors, and one more where the words add colorless or artifacts to them (CR 702.16a).</summary>
+    internal int ProtectionChoices => ChosenProtectionWords().Match(Words).Groups["quality"].Value == "the color" ? 5 : 6;
     internal bool AnimatesLand => LandAnimationWords().IsMatch(Words);
     internal bool AddsABlock => Words.Equals("This creature can block an additional creature this turn", StringComparison.OrdinalIgnoreCase);
 
@@ -59,7 +61,7 @@ internal sealed partial record InstructionGame(string Words)
         ChosenProtectionWords().Match(Words) is { Success: true } protection ? protection.Groups["noun"].Value
         // A permanent that is not an artifact yet, so that becoming one is seen.
         : TypeGainWords().Match(Words) is { Success: true } gained
-            ? gained.Groups["noun"].Value is "permanent" ? "creature" : gained.Groups["noun"].Value
+            ? gained.Groups["noun"].Value is "permanent" or "nonland permanent" ? "creature" : gained.Groups["noun"].Value
         : LandAnimationWords().Match(Words) is { Success: true } animation ? animation.Groups["noun"].Value
         : Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
 

@@ -1,7 +1,0 @@
-family	partition	scenario	result	games	exclusions
-spell-instruction	gain-type	Baseline	passed	InstructionRowProofTests.SharedInstruction_Baseline	-
-spell-instruction	gain-type	ControlChange	passed	InstructionRowProofTests.SharedInstruction_ControlChange	-
-spell-instruction	gain-type	LastKnownInformation	passed	InstructionRowProofTests.SharedInstruction_Countered	-
-spell-instruction	gain-type	ThreeSeats	passed	InstructionRowProofTests.SharedInstruction_ThreeSeats	-
-spell-instruction	gain-type	Replacement	passed	InstructionRowProofTests.SharedInstruction_RestInPeace	-
-spell-instruction	gain-type	Copy	passed	InstructionRowProofTests.SharedInstruction_Copy	-

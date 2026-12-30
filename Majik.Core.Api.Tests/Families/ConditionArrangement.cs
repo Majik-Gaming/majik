@@ -155,6 +155,10 @@ internal static class ConditionArrangement
                         isNoncreatureSpell: count.Count.Fact != QuantityDef.TurnFact.SpellsCast,
                         isInstantOrSorcery: count.Count.Fact == QuantityDef.TurnFact.InstantOrSorcerySpellsCast);
                     break;
+                case QuantityDef.TurnFact.OpponentLifeLost:
+                    // CR 119.3: a real loss of life, by an opponent of the player the condition asks about.
+                    game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p)).LoseLife(1);
+                    break;
                 default:
                     throw new NotSupportedException($"No turn arrangement for {count}.");
             }
@@ -163,6 +167,8 @@ internal static class ConditionArrangement
         {
             using var resetScope = game.Game.EnterScope();
             turn.Reset();
+            if (count.Count.Fact == QuantityDef.TurnFact.OpponentLifeLost)
+                foreach (var seated in game.Players) seated.ResetTurnTrackers();
         };
     }
 

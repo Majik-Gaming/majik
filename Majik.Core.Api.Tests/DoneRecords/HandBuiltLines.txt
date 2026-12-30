@@ -2,7 +2,6 @@ Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
 All Is Dust: line 1
 All That Glitters: line 2
-Anurid Swarmsnapper: line 2
 Arena of Glory: line 1
 Arena of Glory: line 3
 Atog: line 1
@@ -79,7 +78,6 @@ Gilded Goose: line 3
 Gilded Goose: line 4
 Gingerbread Cabin: line 1
 Gingerbread Cabin: line 2
-Giver of Runes: line 1
 Glory to the Empire!: line 1
 Glory to the Empire!: line 2
 Glorybringer: line 1
@@ -94,7 +92,6 @@ Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
 Heritage Reclamation: line 1
-Hired Claw: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
 Hulking Raptor: line 2
@@ -122,9 +119,7 @@ Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
 Lightning Rift: line 1
-Liquimetal Coating: line 1
 Living Wish: line 1
-Llanowar Loamspeaker: line 2
 Lotus Cobra: line 1
 Lotus Petal: line 1
 Lunar Convocation: line 1
@@ -142,8 +137,6 @@ Megatog: line 1
 Mind Drill Assailant: line 1
 Mind Drill Assailant: line 2
 Misstep: line 1
-Mother of Runes: line 1
-Mounted Archers: line 2
 Nettlecyst: line 2
 Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1

@@ -78,51 +78,45 @@ public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
     public Task TurnChange_Countered() => Countered(TurnChange);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TurnChange)]
     public Task TurnChange_RestInPeace() => RestInPeace(TurnChange);
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("gain-type"), InlineData("animate-permanent")]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("animate-permanent")]
     [ProvesFamily(F, Scenario.Baseline, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OpponentDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = ChosenProtection)]
-    [ProvesFamily(F, Scenario.Baseline, Partition = "gain-type")]
     [ProvesFamily(F, Scenario.Baseline, Partition = "animate-permanent")]
     public Task SharedInstruction_Baseline(string row) => Baseline(row);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("gain-type"), InlineData("animate-permanent")]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("animate-permanent")]
     [ProvesFamily(F, Scenario.ControlChange, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OpponentDamage)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = ChosenProtection)]
-    [ProvesFamily(F, Scenario.ControlChange, Partition = "gain-type")]
     [ProvesFamily(F, Scenario.ControlChange, Partition = "animate-permanent")]
     public Task SharedInstruction_ControlChange(string row) => Sweep(row, Variant.ControlChange);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("gain-type"), InlineData("animate-permanent")]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("animate-permanent")]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OpponentDamage)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = ChosenProtection)]
-    [ProvesFamily(F, Scenario.ThreeSeats, Partition = "gain-type")]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = "animate-permanent")]
     public Task SharedInstruction_ThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("gain-type"), InlineData("animate-permanent")]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("animate-permanent")]
     [ProvesFamily(F, Scenario.Copy, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.Copy, Partition = OpponentDamage)]
     [ProvesFamily(F, Scenario.Copy, Partition = ChosenProtection)]
-    [ProvesFamily(F, Scenario.Copy, Partition = "gain-type")]
     [ProvesFamily(F, Scenario.Copy, Partition = "animate-permanent")]
     public Task SharedInstruction_Copy(string row) => Sweep(row, Variant.Copy);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("gain-type"), InlineData("animate-permanent")]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("animate-permanent")]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = OpponentDamage)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = ChosenProtection)]
-    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = "gain-type")]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = "animate-permanent")]
     public Task SharedInstruction_Countered(string row) => Countered(row);
 
-    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("gain-type"), InlineData("animate-permanent")]
+    [Theory, InlineData(LifeLoss), InlineData(OpponentDamage), InlineData(ChosenProtection), InlineData("animate-permanent")]
     [ProvesFamily(F, Scenario.Replacement, Partition = LifeLoss)]
     [ProvesFamily(F, Scenario.Replacement, Partition = OpponentDamage)]
     [ProvesFamily(F, Scenario.Replacement, Partition = ChosenProtection)]
-    [ProvesFamily(F, Scenario.Replacement, Partition = "gain-type")]
     [ProvesFamily(F, Scenario.Replacement, Partition = "animate-permanent")]
     public Task SharedInstruction_RestInPeace(string row) => RestInPeace(row);
 
