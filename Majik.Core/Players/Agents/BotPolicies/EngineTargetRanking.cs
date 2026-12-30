@@ -172,16 +172,16 @@ internal static class EngineTargetRanking
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
         var aimed = request is null ? TargetEffect.Unknown : TargetEffect.OfRequest(ctx, self, request);
-        var damage = aimed.Damage;
+        var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
         return candidates.OrderByDescending(c =>
         {
+            if (c is Player player && ContextOpponents.AreOpposed(self, player)
+                && OpponentThreat.TakesTheLastLife(player, aimed.Damage)) return 10_000;
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
                 : TurnChangePolicy.WorthOfATrade(effect, c, self)) is { } trade) return trade;
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
-            if (damage > 0 && c is Player player && ContextOpponents.AreOpposed(self, player)
-                && damage >= player.LifeTotal) return 10_000;
             if (request is not null && OwnSourceSacrificeTargets.Removes(ctx, request, c, aimed))
                 return (aimed.Damage > 0 ? 1000 : 0) + Score(c, self, opponent, false, label, intent);
             if (damage is > 0 && c is Permanent { Controller: { } controller } target

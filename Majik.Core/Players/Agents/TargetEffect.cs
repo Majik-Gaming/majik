@@ -67,7 +67,8 @@ public readonly record struct TargetEffect(
     // Forecast from the announced caster's visible position. Resolution still checks the condition again (CR 608.2c).
     internal static int? ConditionedDamage(GameContext ctx, Player self, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || ctx.Stack.LatestCastBy(self)?.Card is not Card card) return null;
+        if (request.SourceIsSpell == false || request.CopyRetarget is not null
+            || ctx.Stack.LatestCastBy(self)?.Card is not Card card) return null;
         var (effect, slot) = InstructionOf(request.Effect ?? PrintedEffect(card), request, request.RequirementIndex);
         if (effect is not EffectDef.InsteadIf { If.AsksOnlyPlayers: true } choice) return null;
         if (choice is { Usually: EffectDef.DealDamageTogether, Instead: EffectDef.DealDamageTogether })

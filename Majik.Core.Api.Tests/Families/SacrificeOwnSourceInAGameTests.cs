@@ -12,7 +12,9 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -523,6 +525,85 @@ public sealed class SacrificeOwnSourceInAGameTests
         Assert.Same(game.Bob, source.Controller);
         Assert.Equal(ZoneType.Battlefield, source.Zone);
         Assert.Empty(sacrifices);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BotsAccountForSacrificeBeforeCommittingACast(bool client, bool worthwhile)
+    {
+        await Play("Stenchskipper", "3B", worthwhile ? "Raging Goblin" : null);
+        await Play("Reclusive Wight", "3B", worthwhile ? null : "Ornithopter");
+        await Play(worthwhile ? "Murder" : "Opt", worthwhile ? "1BB" : "U",
+            "Illusory Demon", worthwhile ? "Colossal Dreadmaw" : null);
+        await Play(worthwhile ? "Colossal Dreadmaw" : "Grizzly Bears", worthwhile ? "4GG" : "1G", "Endangered Armodon");
+        await Play(worthwhile ? "Grizzly Bears" : "Fixture Dwarf", worthwhile ? "1G" : "R", "Goblins of the Flarg");
+
+        async Task Play(string name, string mana, string? friendly, string? enemy = null)
+        {
+            using var game = new TestGame(alice: new TestSeat(Deck: ScenarioKit.Library));
+            var you = game.Alice;
+            if (friendly is not null) game.Place(you, friendly);
+            if (enemy is not null) game.Place(game.Bob, enemy);
+            var card = name == "Fixture Dwarf"
+                ? game.Place(you, (Card)DefinitionBuild.Build(CardDefinition.Creature(name, "{R}", 1, 1)
+                    .WithSubtype(CardSubtype.Dwarf).Build(), you), ZoneType.Hand)
+                : game.Place(you, name, ZoneType.Hand);
+            game.SetTurn(you);
+            game.AddMana(you, mana);
+            game.SetAgent(you, Bot(you, client, seed: 84));
+            await game.ResolveAsync();
+            Assert.True(worthwhile ? card.Zone != ZoneType.Hand : card.Zone == ZoneType.Hand,
+                $"{name} ended in {card.Zone}");
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsBuildPastCityOfTraitorsToReachSixMana(bool client)
+    {
+        var deck = Enumerable.Repeat("Forest", 24).Concat(Enumerable.Repeat("Colossal Dreadmaw", 8)).ToArray();
+        using var game = new TestGame(alice: new TestSeat(Deck: deck), bob: new TestSeat(Deck: deck));
+        var you = game.Alice;
+        var city = game.Place(you, "City of Traitors");
+        for (var i = 0; i < 2; i++) game.Place(you, "Forest");
+        for (var i = 0; i < 3; i++) game.Place(you, "Forest", ZoneType.Hand);
+        var big = game.Place(you, "Colossal Dreadmaw", ZoneType.Hand);
+        game.SetAgent(you, Bot(you, client, seed: 82));
+        for (var turn = 2; turn <= 7 && big.Zone == ZoneType.Hand; turn++)
+        {
+            await game.RunTurnAsync(you, turn: turn * 2);
+            await game.RunTurnAsync(game.Bob, turn: turn * 2 + 1);
+        }
+        Assert.Equal(ZoneType.Graveyard, city.Zone);
+        Assert.Equal(ZoneType.Battlefield, big.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AResponseToTheBotsSpellStillTargetsAsAnAbility(bool client)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var guardian = game.Place(game.Bob, "Labyrinth Guardian");
+        var pending = SelfBecomesTargetEventGame.Hold(game, you);
+        Assert.True(await game.CastAsync(you, pending, game.Bob));
+        var pinger = game.Place(you, "Prodigal Pyromancer");
+        var bot = Bot(you, client, seed: 90);
+        var ability = Assert.Single(pinger.Abilities.OfType<ActivatedAbility>());
+        var context = game.Context(you);
+        var request = TargetCollection.PreviewActivation(Assert.Single(ability.TargetRequests), context, you, pinger, null, 0);
+        Assert.False(request.SourceIsSpell);
+        Assert.False(OwnSourceSacrificeTargets.Removes(context, request, guardian, TargetEffect.OfRequest(context, you, request)));
+
+        game.SetAgent(you, bot);
+        Assert.True(await game.ActivateAsync(you, ability));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, guardian.Zone);
     }
 
     private static IPlayerAgent Bot(Player player, bool client, int seed) =>

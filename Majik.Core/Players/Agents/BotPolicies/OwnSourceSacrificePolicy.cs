@@ -1,12 +1,17 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents.BotPolicies;
 
@@ -14,32 +19,76 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
 {
     internal override bool Holds(ref CastHoldQuestion cast) =>
-        HoldsPermanent(cast.Game, cast.Card) || OnlyTargetsOwnFragileCreature(cast.Game, cast.Card, cast.Definition);
+        HoldsCast(cast.Game, cast.Card, cast.Definition)
+        || OnlyTargetsOwnFragileCreature(cast.Game, cast.Card, cast.Definition);
 
-    internal static bool HoldsPermanent(GameContext game, ICard card)
+    internal static bool HoldsCast(GameContext game, ICard card, SpellDefinition? definition)
     {
-        if (card is not Permanent permanent) return false;
-        foreach (var ability in card.Abilities)
-        {
-            if (ability is not TriggeredAbility { Definition: { Optional: false, If: null,
-                Effect: var effect, When: var when } }) continue;
-            if (effect is EffectDef.SacrificeSource && when is TriggerDef.ControlState state
-                && state.Condition.Holds(permanent, game.Self)) return true;
-            if (effect is not (EffectDef.SacrificeSource or EffectDef.ReturnSelfToOwnersHand)) continue;
-            if (when is TriggerDef.EachPlayerStep { Step: StepStateType.End }
-                && (game.ActivePlayer != game.Self || !game.CanPrepareForCombat || !CombatAbilities.HasHaste(permanent)))
-                return true;
-        }
+        var you = game.Self;
+        var entrant = IsPermanentSpell(card) ? card as Permanent : null;
+        CharacteristicsView? afterEntry = null;
 
-        foreach (var held in game.Self.Zones.Battlefield.CardsView)
+        if (entrant is not null)
+            foreach (var ability in card.Abilities.OfType<TriggeredAbility>())
+            {
+                if (ability.Definition is not { Optional: false, Effect: var effect, When: var when, If: var condition }
+                    || effect is not (EffectDef.SacrificeSource or EffectDef.ReturnSelfToOwnersHand)) continue;
+                if (when is TriggerDef.ControlState state && HoldsAfterEntry(state.Condition, entrant)) return true;
+                if (condition is not null && !HoldsAfterEntry(condition, entrant)) continue;
+                if (when is TriggerDef.YourStep { Step: StepStateType.Upkeep } && condition is not null
+                    && (game.ActivePlayer != you || !game.CanPrepareForCombat || !CombatAbilities.HasHaste(entrant)))
+                    return true;
+                if (when is TriggerDef.EachPlayerStep { Step: StepStateType.End }
+                    && (game.ActivePlayer != you || !game.CanPrepareForCombat || !CombatAbilities.HasHaste(entrant)))
+                    return true;
+            }
+
+        var lost = 0;
+        foreach (var source in you.Zones.Battlefield.CardsView.OfType<Permanent>())
         {
-            if (held is not Permanent source) continue;
-            foreach (var ability in source.Abilities)
-                if (ability is TriggeredAbility { Definition: { Optional: false, If: null,
-                    Effect: EffectDef.SacrificeSource, When: TriggerDef.SpellCast { Who: TriggerPlayer.You } cast } }
-                    && (cast.Spell is null || Triggers.CastMatches(card, cast.Spell))
-                    && SacrificeChoice.CanSacrifice(game.Self, source, default)
-                    && SacrificeTradePolicy.CostOfGivingUp(source) > SacrificeTradePolicy.CostOfGivingUp(permanent)) return true;
+            if (!source.IsPresentOnBattlefield || !SacrificeChoice.CanSacrifice(you, source, default)) continue;
+            if (source.Abilities.OfType<TriggeredAbility>().Any(ability =>
+                ability.Definition is { Optional: false, If: null, Effect: EffectDef.SacrificeSource, When: var when }
+                && (when is TriggerDef.SpellCast { Who: TriggerPlayer.You } cast
+                        && (cast.Spell is null || Triggers.CastMatches(card, cast.Spell))
+                    || entrant is not null && when is TriggerDef.ControlState state
+                        && !state.Condition.Holds(source, you) && HoldsAfterEntry(state.Condition, source))))
+                lost += Math.Max(0, SacrificeTradePolicy.CostOfGivingUp(source));
+        }
+        if (lost == 0) return false;
+        return entrant is null
+            ? !RemovalPaysForLoss(game, card, definition ?? game.SpellDefinitions?.Invoke(card, you), lost)
+            : lost > SacrificeTradePolicy.CostOfGivingUp(entrant);
+
+        bool HoldsAfterEntry(ConditionDef condition, Permanent source)
+        {
+            if (you.Game is not { } live || entrant is null) return condition.Holds(source, you);
+            afterEntry ??= LegacyBoard.CaptureAfter(live, new ZoneMoveIntent(entrant, entrant.Zone, ZoneType.Battlefield, you)).Compute();
+            var index = afterEntry.Board.IndexOf(source.Ref);
+            return index >= 0 && condition.AsFilter().Matches(
+                new EffectScope(afterEntry, source.Ref, you.Ref), afterEntry.Board.Objects[index], afterEntry[source.Ref]);
+        }
+    }
+
+    private static bool IsPermanentSpell(ICard card) =>
+        !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
+
+    private static bool RemovalPaysForLoss(GameContext game, ICard card, SpellDefinition? definition, int lost)
+    {
+        if (definition is not { TargetRequests: [var request] }) return false;
+        var you = game.Self;
+        var effect = TargetEffect.OfSpell(card, request with { Effect = definition.Effect }, 0, 1);
+        if (effect.Polarity != TargetPolarity.Harmful) return false;
+        foreach (var candidate in TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(you, card, SourceIsSpell: true)))
+        {
+            if (candidate is Player enemy && ContextOpponents.AreOpposed(you, enemy)
+                && OpponentThreat.TakesTheLastLife(enemy, effect.Damage)) return true;
+            if (candidate is Permanent { Controller: { } owner } target && ContextOpponents.AreOpposed(you, owner)
+                && SacrificeTradePolicy.CostOfGivingUp(target) >= lost
+                && (effect.Destroys && !CombatAbilities.HasIndestructible(target)
+                    || effect.Damage > 0 && TargetedDamageActivationPolicy.Fells(target, effect.Damage, deathtouch: false)
+                    || effect.Shrink > 0 && target.IsEffectivelyCreature() && effect.Shrink >= target.GetEffectiveToughness()))
+                return true;
         }
         return false;
     }
@@ -67,11 +116,14 @@ internal sealed class HoldOwnSourceSacrificeCast() : CastHold(96, 96)
             && (spell || !target.SpellOnly))
         && SacrificeChoice.CanSacrifice(source.Controller, source, default);
 
+    internal static bool IsSpellTarget(GameContext game, TargetRequest request) =>
+        request.SourceIsSpell ?? game.Stack.BeingCast.Any(cast => cast.Caster == game.Self);
+
     internal static TargetRequest AvoidOwnFragileTargets(GameContext game, TargetRequest request)
     {
         if (request.CopyRetarget is not null || request.LegalCandidates.Count == 0) return request;
         var self = game.Self;
-        var spell = game.Stack.BeingCast.Any(cast => cast.Caster == self);
+        var spell = IsSpellTarget(game, request);
         bool Safe(object candidate) => candidate is not Permanent p || p.Controller != self || !SacrificeOnTarget(p, spell);
         if (request.LegalCandidates.All(Safe)) return request;
         var safe = request.LegalCandidates.Where(Safe).ToArray();
@@ -95,5 +147,5 @@ internal static class OwnSourceSacrificeTargets
         && (effect.Polarity == TargetPolarity.Harmful
             || effect.Polarity == TargetPolarity.Beneficial
                 && !request.LegalCandidates.Any(target => target is Permanent { Controller: var owner } && owner == game.Self))
-        && HoldOwnSourceSacrificeCast.SacrificeOnTarget(permanent, game.Stack.LatestCastBy(game.Self) is not null);
+        && HoldOwnSourceSacrificeCast.SacrificeOnTarget(permanent, HoldOwnSourceSacrificeCast.IsSpellTarget(game, request));
 }

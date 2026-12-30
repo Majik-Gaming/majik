@@ -52,8 +52,28 @@ public static class LandPlayPreference
             permanent.Abilities.OfType<TriggeredAbility>().Any(ability => ability.Definition is
                 { Optional: false, When: TriggerDef.AnotherLandPlayed, If: null, Effect: EffectDef.SacrificeSource }));
         if (!expiring && replaced is null) return true;
-        return FundsSpellThisTurn(game, land, replaced);
+        return FundsSpellThisTurn(game, land, replaced)
+            || !expiring && replaced is not null && DevelopsMoreMana(player, land, replaced);
     }
+
+    // Compare the mana after untap and after the remaining land drops. A two-mana land can buy a turn,
+    // but keeping it forever prevents a hand with several more land drops from developing (CR 305.2).
+    private static bool DevelopsMoreMana(Player player, ICard land, Permanent replaced)
+    {
+        var current = player.Zones.Battlefield.CardsView.Sum(SustainedMana);
+        var future = current - SustainedMana(replaced) + SustainedMana(land);
+        foreach (var other in player.Zones.Hand.CardsView)
+            if (!ReferenceEquals(land, other) && CurrentCharacteristics.HasType(other, CardType.Land))
+                future += SustainedMana(other);
+
+        return future > current && player.Zones.Hand.CardsView.Any(card =>
+            card is Card spell && !CurrentCharacteristics.HasType(spell, CardType.Land)
+            && spell.ManaCostValue.CheapestTotal > current);
+    }
+
+    private static int SustainedMana(ICard card) => card.Abilities.OfType<IManaAbility>()
+        .Where(ability => ability.TapsAsCost && !ability.HasAdditionalCost && ability.SpendRestriction is null)
+        .Select(ability => ability.ManaGenerated.TotalValue).DefaultIfEmpty().Max();
 
     private static bool FundsSpellThisTurn(GameContext game, ICard land, Permanent? replaced)
     {
