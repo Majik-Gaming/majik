@@ -9,7 +9,7 @@ internal static class GraveyardExileFixtures
 
     internal static (string Good, string? Decoy) Cards(string words) => words switch
     {
-        _ when words.Contains("permanent card with mana value 3 or less", StringComparison.Ordinal) => ("Grizzly Bears", "Hill Giant"),
+        _ when words.Contains("permanent card with mana value 3 or less", StringComparison.Ordinal) => ("Sol Ring", "Hill Giant"),
         _ when words.Contains("land cards", StringComparison.Ordinal) => ("Forest", "Grizzly Bears"),
         _ when words.Contains("historic card", StringComparison.Ordinal) => ("Sol Ring", "Grizzly Bears"),
         _ when words.Contains("artifact card", StringComparison.Ordinal) => ("Sol Ring", "Grizzly Bears"),

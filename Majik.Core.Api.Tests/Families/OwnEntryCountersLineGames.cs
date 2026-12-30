@@ -91,7 +91,8 @@ public sealed class OwnEntryCountersLineGames
     {
         using var game = Table.New(deck: ["Forest"]);
         var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
-        if (frame.Kind == CounterType.PlusOnePlusOne) game.Place(game.Alice, "Hardened Scales");
+        var scales = frame.Kind == CounterType.PlusOnePlusOne && card.HasType(CardType.Creature);
+        if (scales) game.Place(game.Alice, "Hardened Scales");
         var placements = new List<int>();
         int? onArrival = null;
         game.Services.EventBus.Subscribe<CounterAddedEvent>(e =>
@@ -141,7 +142,7 @@ public sealed class OwnEntryCountersLineGames
         await game.ResolveAsync();
 
         var expected = condition == frame.Unless ? 0 : amount;
-        if (expected > 0 && frame.Kind == CounterType.PlusOnePlusOne) expected++;
+        if (expected > 0 && scales) expected++;
         Assert.Equal(expected, onArrival);
         Assert.Equal(expected > 0 ? [expected] : Array.Empty<int>(), placements);
 

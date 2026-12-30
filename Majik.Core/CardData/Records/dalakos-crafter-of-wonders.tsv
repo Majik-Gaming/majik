@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dalakos, Crafter of Wonders	hash	d48142a27e73ff02	
+Dalakos, Crafter of Wonders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Merfolk Artificer 2/4
+Dalakos, Crafter of Wonders	1	family:pay-and-tap-for-mana(;CC;tap;;cast artifact spells or activate abilities of artifacts)	{T}: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.
+Dalakos, Crafter of Wonders	2	family:static-bonus(group-clause Equipped creatures you control have flying and haste.)	Equipped creatures you control have flying and haste.

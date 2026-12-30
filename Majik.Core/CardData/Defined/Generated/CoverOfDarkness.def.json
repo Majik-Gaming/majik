@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CoverOfDarkness", "name": "Cover of Darkness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "CreatureType"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "HasChosenCreatureType"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Fear"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

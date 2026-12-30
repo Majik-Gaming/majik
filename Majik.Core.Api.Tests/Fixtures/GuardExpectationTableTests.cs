@@ -20,6 +20,18 @@ public sealed class GuardExpectationTableTests
     public void MalformedOrDuplicateRowsFail(string text) =>
         Assert.Throws<InvalidOperationException>(() => GuardExpectations.Read(text));
 
+    [Theory]
+    [InlineData("constructed.trigger\tCascade\tfalse", "Cascade | true")]
+    [InlineData("constructed.trigger\tCascade\ttrue\nconstructed.trigger\tcascade\ttrue", "Cascade | true")]
+    [InlineData("constructed.later\tFlashback\tnull", "Flashback | null | #6320")]
+    [InlineData("constructed.activation\tCrew\ttrue\t#6320", "Crew | true")]
+    public void ConstructedGroupsRequireTheirPayloadAndCaseInsensitiveKeys(string text, string example)
+    {
+        var failure = Assert.Throws<InvalidOperationException>(() => GuardExpectations.Read(text));
+        Assert.Contains(GuardExpectations.Path, failure.Message);
+        Assert.Contains(example, failure.Message);
+    }
+
     [Fact]
     public void ATapBoardTestsOneAbility_ChosenByItsPrintedLine()
     {

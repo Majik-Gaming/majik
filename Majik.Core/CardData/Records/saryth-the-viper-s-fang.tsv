@@ -1,0 +1,6 @@
+card	line	proved by	text
+Saryth, the Viper's Fang	hash	b038cb1f4ceef9ee	
+Saryth, the Viper's Fang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Human Warlock 3/4
+Saryth, the Viper's Fang	1	family:static-bonus(group-clause Other tapped creatures you control have deathtouch.)	Other tapped creatures you control have deathtouch.
+Saryth, the Viper's Fang	2	family:static-bonus(group-clause Other untapped creatures you control have hexproof.)	Other untapped creatures you control have hexproof.
+Saryth, the Viper's Fang	3	family:simple-activation(untap-target;{1}%2C {T}: Untap another target creature or land you control.)	{1}, {T}: Untap another target creature or land you control.

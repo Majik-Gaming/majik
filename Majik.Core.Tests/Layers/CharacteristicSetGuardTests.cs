@@ -242,6 +242,7 @@ public sealed class CharacteristicSetGuardTests
         { "blocking the source", new ObjectFilter.BlocksSource(), (int)CharacteristicSet.None },
         { "commander", new ObjectFilter.IsCommander(), (int)CharacteristicSet.None },
         { "enchanted", ObjectFilter.Enchanted, (int)CharacteristicSet.Subtypes },
+        { "modified", ObjectFilter.Modified, (int)(CharacteristicSet.Subtypes | CharacteristicSet.Controller) },
         { "during your turn", ObjectFilter.DuringYourTurn, (int)(CharacteristicSet.None) },
         { "during turns other than yours", new ObjectFilter.InAnotherTurn(), (int)CharacteristicSet.None },
         { "you own", ObjectFilter.OwnedByYou, (int)(CharacteristicSet.None) },
