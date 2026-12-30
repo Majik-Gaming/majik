@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// Walking Ballista and Assaultron Invader are the controls.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("how many counters each route onto the battlefield leaves, with copies and counter doubling")]
 public sealed class EntryCountersOnceInAGameTests
 {
     private static TestGame Seats(int seats) => new(

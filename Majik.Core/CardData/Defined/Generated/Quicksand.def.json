@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Quicksand", "name": "Quicksand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this land"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target attacking creature without flying",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

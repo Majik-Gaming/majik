@@ -38,18 +38,22 @@ public class DeckCardBuilderParityTests
 
     private static readonly EmbeddedCardRepository Repo = new();
 
+    // A targeted instant built from its text. A fixture, so that no card moved to a definition changes the test.
+    private static readonly FixtureCardRepository Instants = new();
+
     /// <summary>Build <paramref name="name"/> exactly the way a real match
     /// does: seed entity → <see cref="DeckCardShellBuilder"/> shell (the
     /// RealDeckLoader materialize step) → <see cref="GameFacade.Create"/>
     /// binder/factory chain → pluck the live card from Alice's library.</summary>
-    private static ICard BuildViaFacadeDeckPath(string name)
+    private static ICard BuildViaFacadeDeckPath(string name, ICardRepository? cards = null)
     {
-        var entity = Repo.GetByName(name);
+        cards ??= Repo;
+        var entity = cards.GetByName(name);
         entity.Should().NotBeNull($"the embedded seed must contain {name}");
         var shell = DeckCardShellBuilder.Build(entity!);
         var facade = GameFacade.Create(
             "Alice", "Bob", new[] { shell }, Array.Empty<ICard>(),
-            cardRepo: Repo, routeThroughNamedFactories: true);
+            cardRepo: cards, routeThroughNamedFactories: true);
         return facade.Alice.Zones.GetZone(ZoneType.Library).GetCards().Single();
     }
 
@@ -57,11 +61,11 @@ public class DeckCardBuilderParityTests
     /// with a scratch service set (what the determinization sampler will do).
     /// <paramref name="withOptionalServices"/> = false exercises the minimal
     /// set (triggers / zones / eventBus all null).</summary>
-    private ICard BuildViaBuilder(string name, Player owner, bool withOptionalServices)
+    private ICard BuildViaBuilder(string name, Player owner, bool withOptionalServices, ICardRepository? cards = null)
     {
         var bus = _game.Services.EventBus;
         return DeckCardBuilder.Build(
-            name, owner, Repo,
+            name, owner, cards ?? Repo,
             replacements: _game.Services.Replacements,
             effects: _game.Services.Effects,
             triggers: withOptionalServices ? _game.Services.Triggers : null,
@@ -123,9 +127,9 @@ public class DeckCardBuilderParityTests
     [Fact]
     public void Build_Instant_CarriesTheCastabilitySurface()
     {
-        var facadeCard = BuildViaFacadeDeckPath("Flusterstorm");
+        var facadeCard = BuildViaFacadeDeckPath(FixtureCardRepository.InstantName, Instants);
         var owner = _game.Alice;
-        var built = BuildViaBuilder("Flusterstorm", owner, withOptionalServices: true);
+        var built = BuildViaBuilder(FixtureCardRepository.InstantName, owner, withOptionalServices: true, Instants);
 
         built.Should().BeOfType<Instant>();
         facadeCard.Should().BeOfType<Instant>();
@@ -134,7 +138,7 @@ public class DeckCardBuilderParityTests
         // spell-definition resolver → ScryfallCardFactory.LookupSpellDefinition).
         // Prove both cards' names resolve to a runnable SpellDefinition — the
         // exact surface the sampler needs sampled instants to keep.
-        var resolver = new ScryfallCardFactory(Repo);
+        var resolver = new ScryfallCardFactory(Instants);
         resolver.LookupSpellDefinition(built.Name, owner, raw => raw)
             .Should().NotBeNull("the builder-built instant must be castable via the cast-time resolver");
         resolver.LookupSpellDefinition(facadeCard.Name, owner, raw => raw)

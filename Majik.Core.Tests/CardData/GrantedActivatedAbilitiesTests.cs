@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Definitions;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -73,7 +74,7 @@ public class GrantedActivatedAbilitiesTests
     public void TwoCreatureCardsExiled_TheBearerHasTheAbilitiesOfBoth_EachMarkedWithItsCard()
     {
         var t = Setup();
-        var ballista = InGraveyard(t.Alice, WalkingBallistaFactory.Create(t.Alice));
+        var ballista = InGraveyard(t.Alice, NamedCardFactory.Create("Walking Ballista", t.Alice));
         var wolfCard = InGraveyard(t.Alice, LotlethTrollFactory.Create(t.Alice));
 
         Exile(t.Cauldron, wolfCard);
@@ -99,7 +100,7 @@ public class GrantedActivatedAbilitiesTests
         // longer "exiled with" the Cauldron; it stays out of the set if it is
         // exiled again by something else.
         var t = Setup();
-        var ballista = InGraveyard(t.Alice, WalkingBallistaFactory.Create(t.Alice));
+        var ballista = InGraveyard(t.Alice, NamedCardFactory.Create("Walking Ballista", t.Alice));
         Exile(t.Cauldron, ballista);
         Granted(t.Bearer).Should().HaveCount(2);
 
@@ -118,13 +119,23 @@ public class GrantedActivatedAbilitiesTests
     {
         // CR 201.5 — a printing whose text names the card ("Remove a +1/+1
         // counter from Walking Ballista") means the object that has the ability.
-        var oldText = "Walking Ballista enters with X +1/+1 counters on it.\n"
-                      + "{4}: Put a +1/+1 counter on Walking Ballista.\n"
-                      + "Remove a +1/+1 counter from Walking Ballista: It deals 1 damage to any target.";
-        var t = Setup(name => name == "Walking Ballista"
+        // A fixture built the way a card read from its text is: a definition prints the current wording.
+        const string name = "Zz Counter Gun";
+        var oldText = $"{name} enters with X +1/+1 counters on it.\n"
+                      + $"{{4}}: Put a +1/+1 counter on {name}.\n"
+                      + $"Remove a +1/+1 counter from {name}: It deals 1 damage to any target.";
+        var t = Setup(lookup => lookup == name
             ? new CardEntity { Name = name, OracleText = oldText }
-            : Repo.GetByName(name));
-        var ballista = InGraveyard(t.Alice, WalkingBallistaFactory.Create(t.Alice));
+            : Repo.GetByName(lookup));
+        var fixture = CardDefinitionFactory.Build(CardDefinitionLoader.FromJson("""
+            { "name": "Zz Counter Gun", "types": ["Creature", "Artifact"], "manaCost": "{X}{X}", "power": 0, "toughness": 0,
+              "abilities": [
+                { "kind": "activated", "costs": [ { "type": "mana", "amount": "4" } ],
+                  "effects": [ { "type": "put_counter", "counter": "+1/+1", "amount": 1, "target": "self" } ] },
+                { "kind": "activated", "costs": [ { "type": "remove_counter", "counter": "+1/+1", "amount": 1, "from": "self" } ],
+                  "effects": [ { "type": "deal_damage", "amount": 1, "target": "any" } ] } ] }
+            """), t.Alice);
+        var ballista = InGraveyard(t.Alice, fixture);
 
         Exile(t.Cauldron, ballista);
 

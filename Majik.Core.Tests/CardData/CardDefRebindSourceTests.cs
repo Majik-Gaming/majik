@@ -173,7 +173,7 @@ public class CardDefRebindSourceTests
         var ballista = (Creature)_game.Game.CreateCard(_alice, "Walking Ballista");
         _game.Place(_alice, ballista, ZoneType.Exile);
         var putCounter = ballista.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.All(c => c is not Majik.Core.Costs.RemovePlusOnePlusOneCounterCost));
+            .Single(a => a.Costs.Any(c => c is Majik.Core.Costs.ManaCostCost));
 
         var bearer = new Creature("Bearer", "1G", 2, 2);
         bearer.SetOwner(_alice);
@@ -194,7 +194,7 @@ public class CardDefRebindSourceTests
         var ballista = (Creature)_game.Game.CreateCard(_alice, "Walking Ballista");
         _game.Place(_alice, ballista);
         var putCounter = ballista.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.All(c => c is not Majik.Core.Costs.RemovePlusOnePlusOneCounterCost));
+            .Single(a => a.Costs.Any(c => c is Majik.Core.Costs.ManaCostCost));
 
         await putCounter.ResolveAsync(agent: null, game: null);
 

@@ -80,7 +80,7 @@ public sealed class AuraSpellsInAGameTests
         var bears = OnBattlefield(t, t.Alice, "Grizzly Bears");
         bears.GetEffectivePower().Should().Be(4);
         bears.GetEffectiveToughness().Should().Be(4);
-        KeywordsOf(bears).Should().Contain("First Strike");
+        KeywordsOf(bears).Should().Contain("First strike");
     }
 
     /// <summary>All That Glitters on Alice's Grizzly Bears with Mind Stone:
