@@ -56,8 +56,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         (DeathTokenBatchEffectGame.ReadBatch(words) is { Graveyard: false } && at is not SelfDeathEventGame
             ? "CR 603.10a, 608.2h: this count is proved for a creature's own death." : null)
         ?? (MakesDamageCountedTokens(words) && at is not (PlayerDiscardsEventGame or LifeGainEventGame)
-            ? words == TappedBatch ? "CR 603.2c, 701.7a: this tapped batch is proved for discards and life gains."
-                : at.NoDamageAmount(head)
+            ? at.NoDamageAmount(head)
             : null)
         ?? (words.Contains(" creature token", StringComparison.Ordinal) && at is WatchedEntryEventGame
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null)
