@@ -29,7 +29,10 @@ internal sealed class PlayerDiscardsEventGame : TriggerEventGame
         Assert.Equal(count, DiscardChoice.Together(cards));
     }
 
-    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
+        Play(game, you, source, head, watch, limited: false);
+
+    internal static async Task Play(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch, bool limited)
     {
         var opponent = game.Players.Last(player => player != you);
         var discarder = head == YouDiscard ? you : opponent;
@@ -46,6 +49,7 @@ internal sealed class PlayerDiscardsEventGame : TriggerEventGame
             if (head != AnyoneDiscards) Discard(game, discarder == you ? opponent : you, 1);
             Discard(game, discarder, BatchSize);
         }
+        if (limited) Discard(game, discarder, 1);
         var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(mark),
             ability => ability.Source == source));
         if (head == AcrossPlayers) Assert.Null(firing.TriggeringPlayer);

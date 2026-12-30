@@ -166,6 +166,21 @@ public sealed class WatchedEventsInAGameTests
         Assert.Same(copy, Assert.Single(countered).CounteredSpell);
     }
 
+    [Fact]
+    public async Task AnOpponentsActivatedAbilityCanTargetSmasherWithoutADiscard()
+    {
+        using var game = Table(2);
+        var smasher = (Permanent)game.Place(game.Alice, "Reality Smasher");
+        var mage = (Permanent)game.Place(game.Bob, "Blinding Mage");
+        mage.ClearSummoningSickness();
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, "W");
+        Assert.True(await game.ActivateAsync(game.Bob, Assert.Single(mage.Abilities.OfType<ActivatedAbility>()), smasher));
+        Assert.Empty(game.Services.Triggers.QueuedSince(0));
+        await game.ResolveAsync();
+        Assert.True(smasher.IsTapped);
+    }
+
     [Theory]
     [InlineData(2, true)]
     [InlineData(4, false)]

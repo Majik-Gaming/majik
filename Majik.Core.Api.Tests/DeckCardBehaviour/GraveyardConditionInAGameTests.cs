@@ -100,22 +100,23 @@ public sealed class GraveyardConditionInAGameTests
 
     private static int Zombies(Player player) => player.Zones.Battlefield.CardsView.Count(c => c.Name == "Zombie Token");
 
-    // CR 603.3b, 603.4. Six firings wait at once. A firing whose own Bridge has been exiled does nothing.
+    // CR 603.3b, 603.4. Both Bridges watch every death. A firing whose own Bridge has been exiled does nothing.
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(2, false)]
-    [InlineData(4, true)]
-    [InlineData(4, false)]
-    public async Task SeveralBridgesAndDeathsTogetherFollowTheChosenOrder(int seats, bool zombiesFirst)
+    [InlineData(2, true, 1)]
+    [InlineData(4, true, 1)]
+    [InlineData(2, true, 2)]
+    [InlineData(2, false, 2)]
+    [InlineData(4, true, 2)]
+    [InlineData(4, false, 2)]
+    public async Task SeveralBridgesAndDeathsTogetherFollowTheChosenOrder(int seats, bool zombiesFirst, int ownDeaths)
     {
         using var game = Table(seats);
         Card[] bridges = [game.Place(game.Alice, Bridge, ZoneType.Graveyard), game.Place(game.Alice, Bridge, ZoneType.Graveyard)];
-        game.Place(game.Alice, "Grizzly Bears");
-        game.Place(game.Alice, "Grizzly Bears");
+        for (var i = 0; i < ownDeaths; i++) game.Place(game.Alice, "Grizzly Bears");
         game.Place(game.Players[^1], "Grizzly Bears");
         game.Script(game.Alice).QueueTriggerOrder(mine =>
         {
-            Assert.Equal(6, mine.Count);
+            Assert.Equal(bridges.Length * (ownDeaths + 1), mine.Count);
             var exiles = mine.Where(t => ReferenceEquals(t.Condition,
                 ((Card)t.Source).Abilities.OfType<TriggeredAbility>().Last().Condition)).ToList();
             Assert.Equal(2, exiles.Count);
@@ -126,7 +127,7 @@ public sealed class GraveyardConditionInAGameTests
         await Cast(game, game.Alice, "Damnation", "2BB");
         await StackTriggers(game);
         await game.ResolveAsync();
-        Assert.Equal(zombiesFirst ? 4 : 0, Zombies(game.Alice));
+        Assert.Equal(zombiesFirst ? bridges.Length * ownDeaths : 0, Zombies(game.Alice));
         Assert.All(bridges, bridge => Assert.Equal(ZoneType.Exile, bridge.Zone));
     }
 

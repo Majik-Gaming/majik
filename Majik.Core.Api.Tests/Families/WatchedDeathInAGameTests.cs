@@ -335,7 +335,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
-        string Head, string Words, bool Tapped);
+        string Head, string Words, bool Tapped, bool Limited);
 
     private static ProductReading? ProductLine(LineReading reading)
     {
@@ -365,13 +365,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         words = words.TrimEnd('.');
         var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
         if (tapped) words = words["if ~ is tapped, ".Length..];
-        return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id), head, words, tapped);
+        return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id),
+            head, words, tapped, frame.OnceEachTurn);
     }
 
     private static async Task PlayProductLine(TestGame game, Player you, Permanent source, ProductReading reading,
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
-        var (on, then, head, words, tapped) = reading;
+        var (on, then, head, words, tapped, limited) = reading;
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
             game.Script(you).QueueYesNo(true);
@@ -394,7 +395,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield);
             if (!ReferenceEquals(source.Controller, you)) source.ChangeController(you);
         }
-        if (enter is null)
+        if (on is PlayerDiscardsEventGame && limited)
+            await PlayerDiscardsEventGame.Play(game, you, source, head, Watch, limited: true);
+        else if (enter is null)
             await on.Cause(game, you, source, head, Watch);
         else
         {
