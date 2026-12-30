@@ -14,4 +14,6 @@ Card snapshots and visible move observations carry `isToken` for tokens (CR 111.
 
 Battlefield card snapshots carry optional `goaderIds` in turn order beginning at the game's starting seat (CR 701.15). The list is public on face-down permanents and can include a departed seat until its goad expires (CR 708.2, 800.4m). The desktop uses the existing attack prompt and its per-defender requirement scores.
 
+Each player snapshot carries public `speed`, from 1 through 4 (CR 702.179). Null represents a seat without speed or a seat that left the game. The same value is available to seated players and spectators.
+
 Each player snapshot can carry `phasedOut` alongside its live `battlefield` (CR 702.26b–d). Entries carry the object ID visible to that recipient, the name it had on the battlefield as it phased out (a copy's is the copied name, CR 707.2), its face-down status, `isToken` when it is a token, and the recorded return seat. `isIndirect` identifies an attachment that returns with its host (CR 702.26g). `rootId` links to the group's root when the view has that identity. A departed return seat follows CR 702.26n. `PermanentPhasedOutEvent` and `PermanentPhasedInEvent` carry `permanentIds` for each transition group, using the same visibility rules as the snapshot (CR 708.5). Clients use these events to display phasing within the battlefield.

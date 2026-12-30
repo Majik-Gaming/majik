@@ -519,7 +519,8 @@ public sealed class BoastAndSpeedInAGameTests
     {
         List<string> battlefield = ["Mountain", "Amonkhet Raceway", "Muraganda Raceway"];
         if (orderWithAnotherTrigger) battlefield.Add("Exquisite Blood");
-        LiveTable Position() => LiveTable.Create(new Seat(Hand: ["Lava Spike"], Battlefield: battlefield.ToArray()), new Seat());
+        LiveTable Position() => LiveTable.Create(new Seat(Hand: ["Lava Spike"], Battlefield: battlefield.ToArray()),
+            new Seat(Battlefield: ["Amonkhet Raceway"]), new Seat(), new Seat());
         var table = Position();
         using var facade = table.Facade;
         var spike = table.In(table.Alice, ZoneType.Hand, "Lava Spike");
@@ -529,7 +530,11 @@ public sealed class BoastAndSpeedInAGameTests
         {
             if (!table.AliceTurn || !table.IsMain) return null;
             if (spike.Zone == ZoneType.Hand) return LiveTable.Cast(spike);
-            if (table.Alice.Speed == 2 && table.StackCount == 0) saved ??= facade.SaveSnapshot();
+            if (table.Alice.Speed == 2 && table.StackCount == 0 && saved is null)
+            {
+                CheckPublicSpeed(facade, 2);
+                saved = facade.SaveSnapshot();
+            }
             return null;
         });
         table.Problems.Should().BeEmpty();
@@ -538,7 +543,16 @@ public sealed class BoastAndSpeedInAGameTests
         using var restored = await GameFacade.FromSnapshot(saved!, () => Position().Facade).WaitAsync(HangGuard.Bound);
         restored.Alice.Speed.Should().Be(2);
         restored.Alice.LastSpeedTriggerTurn.Should().Be(restored.Alice.Game!.TurnNumber);
-        restored.Bob.Speed.Should().Be(0);
+        restored.Bob.Speed.Should().Be(1);
+        CheckPublicSpeed(restored, 2);
+
+        static void CheckPublicSpeed(GameFacade view, int aliceSpeed)
+        {
+            int?[] expected = [aliceSpeed, 1, null, null];
+            view.GetState().Players.Select(seat => seat.Speed).Should().Equal(expected);
+            foreach (var seat in view.Seats)
+                view.GetStateFor(seat.Id)!.Players.Select(player => player.Speed).Should().Equal(expected);
+        }
     }
 
     [Fact]

@@ -105,6 +105,9 @@ public sealed record PlayerDto(
     /// <summary>CR 702.26b–d. Phased-out objects held on this seat's battlefield. Null when empty.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<PhasedPermanentDto>? PhasedOut { get; init; }
+
+    /// <summary>CR 702.179. This seat's public speed, from 1 to 4, or null if it has no speed.</summary>
+    public int? Speed { get; init; }
 }
 
 /// <summary>A phased-out object's identity and return information (CR 702.26a,g,n, 708.5).</summary>
