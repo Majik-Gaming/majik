@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wasp of the Bitter End	hash	831667583258f4bd	
+Wasp of the Bitter End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Insect Horror 2/1
+Wasp of the Bitter End	1	CastSelfSacrificeInAGameTests.Wasp_TargetsACreatureBeforeOfferingPayment, family:combat-keyword(flying)	Flying
+Wasp of the Bitter End	2	CastSelfSacrificeInAGameTests.Wasp_TargetsACreatureBeforeOfferingPayment, family:triggered(watched-event;Whenever you cast a Bolas planeswalker spell^ you may sacrifice ~. If you do^ destroy target creature.)	Whenever you cast a Bolas planeswalker spell, you may sacrifice this creature. If you do, destroy target creature.

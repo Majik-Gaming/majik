@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reverse Damage	hash	3ff773394a6678cb	
+Reverse Damage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Instant
+Reverse Damage	1	family:spell-instruction(chosen-source-shield;the next time a source of your choice would deal damage to you this turn%2C prevent that damage. You gain life equal to the damage prevented this way)	The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.

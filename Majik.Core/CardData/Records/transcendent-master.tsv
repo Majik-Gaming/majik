@@ -1,0 +1,10 @@
+card	line	proved by	text
+Transcendent Master	hash	6af0cf2ed6fcbe4d	
+Transcendent Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Cleric Avatar 3/3
+Transcendent Master	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({1})	Level up {1}
+Transcendent Master	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 6-11
+Transcendent Master	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	6/6
+Transcendent Master	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Lifelink
+Transcendent Master	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 12+
+Transcendent Master	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	9/9
+Transcendent Master	7	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Lifelink, indestructible

@@ -208,6 +208,10 @@ internal sealed class ReaderValueInventory(IReadOnlyList<WholeLineFamily> reader
         var lines = PrintedLines.Of(changed);
         if (line >= lines.Count) return false;
         var printed = lines[line];
+        // CR 711.2. A level symbol keeps its header, size and abilities together, including when a value changes.
+        if (changed.Layout == "leveler" && LevelerSections.HasBand(printed))
+            return DefinitionGenerator.Generate(changed, readers).Card?.Lines
+                .Any(candidate => candidate.Line == line) == true;
         // The reader of the printed value answers most often, so it is asked first.
         foreach (var reader in _readers[family].Concat(readers))
         {

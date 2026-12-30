@@ -1,0 +1,10 @@
+card	line	proved by	text
+Student of Warfare	hash	3f900fdf290f6cca	
+Student of Warfare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Knight 1/1
+Student of Warfare	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({W})	Level up {W}
+Student of Warfare	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 2-6
+Student of Warfare	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	3/3
+Student of Warfare	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	First strike
+Student of Warfare	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 7+
+Student of Warfare	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	4/4
+Student of Warfare	7	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Double strike

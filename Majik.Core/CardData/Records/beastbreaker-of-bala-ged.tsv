@@ -1,0 +1,9 @@
+card	line	proved by	text
+Beastbreaker of Bala Ged	hash	88ccc24cd64cc4c4	
+Beastbreaker of Bala Ged	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warrior 2/2
+Beastbreaker of Bala Ged	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({2}{G})	Level up {2}{G}
+Beastbreaker of Bala Ged	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 1-3
+Beastbreaker of Bala Ged	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	4/4
+Beastbreaker of Bala Ged	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 4+
+Beastbreaker of Bala Ged	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	6/6
+Beastbreaker of Bala Ged	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	Trample

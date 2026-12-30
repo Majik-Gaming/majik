@@ -51,6 +51,14 @@ public sealed class FrameBuildContext
     /// <summary>The card being built, or the permanent that is the copy.</summary>
     public ICard Card => _card;
 
+    // CR 400.7, 707.2: a battlefield copy's off-field values cannot replace the underlying card's values.
+    internal void SetOffBattlefieldCharacteristics(OffBattlefieldCharacteristicsDef characteristics)
+    {
+        if (_host is null)
+            _card.SetOffBattlefieldCharacteristics(characteristics.Types, characteristics.Subtypes,
+                characteristics.Power, characteristics.Toughness);
+    }
+
     internal FrameBuildContext(Card card, int faceOrdinal, ContinuousEffectsService? effects = null)
     {
         _card = card;

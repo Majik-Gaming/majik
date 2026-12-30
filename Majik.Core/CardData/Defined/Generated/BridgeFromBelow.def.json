@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BridgeFromBelow", "name": "Bridge from Below",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "to": "PutIntoGraveyard", "graveyardOf": "You"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        },
+        "functionsIn": "Graveyard",
+        "if": {"$type": "SourceInZone", "zone": "Graveyard"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "PutIntoGraveyard", "graveyardOf": "AnOpponent", "saysWhen": true
+        },
+        "effect": "ExileSourceFromGraveyard", "functionsIn": "Graveyard",
+        "if": {"$type": "SourceInZone", "zone": "Graveyard"}
+      }
+    ]
+  }]}
+}

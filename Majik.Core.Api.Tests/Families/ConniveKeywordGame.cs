@@ -19,7 +19,7 @@ internal sealed partial class ConniveKeywordGame : FixedKeywordGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head)
-        : at is SelfCyclesEventGame && words.StartsWith("this creature ", StringComparison.Ordinal)
+        : at is (SelfCyclesEventGame or OwnerGraveyardDepartureEventGame) && words.StartsWith("this creature ", StringComparison.Ordinal)
             ? at.CannotChangeSource : null;
 
     internal override void Arrange(TestGame game, Player you, int count)

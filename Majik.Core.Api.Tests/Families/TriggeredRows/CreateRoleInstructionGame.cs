@@ -24,7 +24,7 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
     private static readonly string[] NamesACreature =
     [
         "becomes-tapped", "each-step", "enters-or-watched", "entry", "first-attack", "self-attack",
-        "self-attack-with-another-bearer", "self-blocks-creature",
+        "self-attack-with-another-bearer", "self-becomes-target", "self-blocks-creature",
         "self-cast", "self-combat-damage", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
         "your-first-main-phase",
     ];

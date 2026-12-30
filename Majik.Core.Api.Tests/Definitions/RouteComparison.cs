@@ -5,6 +5,8 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Game.Offering;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -105,6 +107,9 @@ internal static partial class RouteComparison
             .Select(ability => ability.When).FirstOrDefault(when => when is TriggerDef.BlocksCreatureSelf or TriggerDef.HitsCreatureSelf);
         var events = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Select(ability => ability.When).ToArray();
+        var castWithSelfPayment = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .FirstOrDefault(ability => ability.When is TriggerDef.SpellCast
+                && ability.Effect is EffectDef.MayPay { Price: CostDef.SacrificeSelf })?.When as TriggerDef.SpellCast;
         var discards = events.Any(trigger => trigger is TriggerDef.PlayerDiscards);
         var opponentGains = events.Any(trigger => trigger is TriggerDef.LifeGain { Who: TriggerPlayer.AnOpponent });
         var attachedGains = after.Faces.SelectMany(face => face.Abilities).OfType<AbilityDef.Static>()
@@ -115,11 +120,11 @@ internal static partial class RouteComparison
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
-            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains);
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
             prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
             needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage, creatureCombat: creatureCombat,
-            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains);
+            discards: discards, opponentGains: opponentGains, attachedGains: attachedGains, castWithSelfPayment: castWithSelfPayment);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -153,7 +158,8 @@ internal static partial class RouteComparison
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
         bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
         bool needsUnpaidCast = false, bool needsCombatDamage = false, TriggerDef? creatureCombat = null,
-        bool discards = false, bool opponentGains = false, bool attachedGains = false)
+        bool discards = false, bool opponentGains = false, bool attachedGains = false,
+        TriggerDef.SpellCast? castWithSelfPayment = null)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -203,6 +209,21 @@ internal static partial class RouteComparison
                 });
             if (spell)
             {
+                if (SplitCards.Named(card) is { Fuse: true } split)
+                {
+                    foreach (var fused in new[] { false, true })
+                    {
+                        var way = fused ? "cast both halves" : "cast the right half";
+                        await Game(way, ZoneType.Hand, async (table, subject) =>
+                        {
+                            var action = new PriorityAction.CastSpell(subject, [],
+                                AlternativeCost: new SplitCardCastCost(split, fused));
+                            var done = await table.Game.ActAsync(table.Game.Alice, action);
+                            if (!done) problems.TryAdd(way, $"{way} did not play{where}");
+                            return done;
+                        });
+                    }
+                }
                 foreach (var (happens, act) in SpellGames)
                     await Game(happens, ZoneType.Hand, act);
                 // CR 702.34a — the ways the game offers to cast it from the graveyard (flashback).
@@ -226,10 +247,32 @@ internal static partial class RouteComparison
                     table.Game.Leave(subject, ZoneType.Graveyard);
                     return Task.FromResult(true);
                 });
+                if (row.Layout == "leveler" && DefinitionGenerator.GenerateReplacing(row).Card is { } leveler)
+                {
+                    var levels = leveler.Definition.Faces[0].Abilities.OfType<LevelBandActivation>()
+                        .SelectMany(symbol => new[] { symbol.Band.MinLevel - 1, symbol.Band.MinLevel,
+                            symbol.Band.MaxLevel == int.MaxValue ? symbol.Band.MinLevel + 1 : symbol.Band.MaxLevel })
+                        .Where(level => level >= 0).Distinct();
+                    foreach (var level in levels)
+                        await Game($"level {level}", ZoneType.Battlefield, (table, subject) =>
+                        {
+                            if (level > 0) ((Permanent)subject).Counters.Add(CounterType.Level, level);
+                            return Task.FromResult(true);
+                        });
+                }
                 await Game("its controller's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Alice));
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (castWithSelfPayment is not null)
+                    await Game("qualifying cast for a self-sacrifice", ZoneType.Battlefield, async (table, _) =>
+                    {
+                        var game = table.Game;
+                        var you = game.Alice;
+                        var (matching, _) = CastSpells.Of($"Whenever {SpellCastTriggerFamily.WordsOf(castWithSelfPayment)}");
+                        await CastSpells.Cast(game, you, CastSpells.Hold(game, you, matching!));
+                        return true;
+                    });
                 if (discards)
                     await Game("its controller discards together", ZoneType.Battlefield, (table, _) =>
                     {
@@ -536,21 +579,32 @@ internal static partial class RouteComparison
     private static string Words(IAbility ability) => ability switch
     {
         IManaAbility mana => $"mana {mana.ManaGenerated}",
+        LoyaltyAbility loyalty => $"loyalty {loyalty.LoyaltyChange}",
         ActivatedAbility activated => string.Join(", ", activated.Costs.Select(c => c.Description)) + ": "
             + string.Join(" ", activated.Effects.Select(e => e.GetType().Name)),
         _ => ability.GetType().Name + " " + ability,
     };
 
     private static List<IAbility> Activatable(Card card) =>
-        [.. card.Abilities.Where(a => a is IActivatedAbility or IManaAbility)];
+        [.. card.Abilities.Where(a => a is IActivatedAbility or IManaAbility or LoyaltyAbility)];
 
     private static async Task<bool> Activate(TestGame game, Player player, Card card, int index) =>
         Activatable(card)[index] switch
         {
             IManaAbility mana => await game.ActAsync(player, new PriorityAction.ActivateManaAbility(card, mana)),
             IActivatedAbility ability => await game.ActivateAsync(player, ability),
+            LoyaltyAbility ability => await ActivateLoyalty(game, player, ability),
             _ => false,
         };
+
+    private static Task<bool> ActivateLoyalty(TestGame game, Player player, LoyaltyAbility ability)
+    {
+        // Exercise each printed price, including ultimates above the starting loyalty.
+        if (ability.Source.IsPresentOnBattlefield && ability.Source.GetEffectiveLoyalty() is { } loyalty
+            && loyalty <= -ability.LoyaltyChange)
+            ability.Source.Counters.Add(CounterType.Loyalty, 1 - ability.LoyaltyChange - loyalty);
+        return game.ActAsync(player, new PriorityAction.ActivateLoyaltyAbility(ability, []));
+    }
 
     private sealed class Table : IDisposable
     {
@@ -672,6 +726,7 @@ internal static partial class RouteComparison
                 {
                     IManaAbility mana => $"mana {mana.ManaGenerated} {mana.CanActivate()}",
                     IActivatedAbility activated => $"ability {activated.IsSorcerySpeed} {activated.CanActivateNow()}",
+                    LoyaltyAbility loyalty => $"loyalty {loyalty.LoyaltyChange}",
                     _ => "",
                 }).Order(StringComparer.Ordinal));
             if (Subject.Zone is ZoneType.Hand or ZoneType.Graveyard)

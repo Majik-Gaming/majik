@@ -117,12 +117,14 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.TargetIs target when Filter(target.What) is { } what =>
                 $"new ConditionDef.TargetIs({DefinitionLiterals.Number(target.Slot)}, {what})",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
+            ConditionDef.LandEnteredUnderYourControl => "new ConditionDef.LandEnteredUnderYourControl()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.CitysBlessing => "new ConditionDef.CitysBlessing()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
+            ConditionDef.SourceInZone inZone => Using("Majik.Core.Zones", $"new ConditionDef.SourceInZone(ZoneType.{inZone.Zone})"),
             ConditionDef.Joined joined when Condition(joined.Left) is { } left && Condition(joined.Right) is { } right =>
                 $"new ConditionDef.Joined({left}, {right}, Either: {(joined.Either ? "true" : "false")}"
                 + (joined.SharedPredicate ? ", SharedPredicate: true)" : ")"),

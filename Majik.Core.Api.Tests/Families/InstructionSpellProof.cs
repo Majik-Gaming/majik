@@ -34,7 +34,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        scene.Facts["printed face"] = node.Rest;
+        scene.Facts["printed face"] = (node.Rest, node.FuseFace);
         var game = Game(node);
         if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
@@ -46,7 +46,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
-        if (!Equals(scene.Facts["printed face"], node.Rest))
+        if (!Equals(scene.Facts["printed face"], (node.Rest, node.FuseFace)))
             throw new NotSupportedException("The reading must identify the face played by this game.");
         scene.Facts["words"] = Words(node);
         scene.Facts["self"] = node.Self;

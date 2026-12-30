@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -29,13 +30,13 @@ public static class DividedDamagePolicy
         var remaining = total;
         foreach (var target in candidates)
         {
-            if (target is Player player && player != self)
+            if (target is Player player && ContextOpponents.AreOpposed(self, player))
             {
                 if (player.LifeTotal <= total) return [player];
                 if (opponent is null || player.LifeTotal < opponent.LifeTotal) opponent = player;
             }
-            else if (target is Permanent permanent && (permanent.Controller ?? permanent.Owner) != self
-                && Finish(permanent) is { } cost)
+            else if (target is Permanent permanent && (permanent.Controller ?? permanent.Owner) is { } controller
+                && ContextOpponents.AreOpposed(self, controller) && Finish(permanent) is { } cost)
             {
                 fallback ??= permanent;
                 if (cost <= remaining)
@@ -82,7 +83,7 @@ public static class DividedDamagePolicy
         return shares;
     }
 
-    private static int? Finish(Permanent permanent)
+    internal static int? Finish(Permanent permanent)
     {
         if (permanent.IsEffectivelyCreature())
             return permanent.HasEffectiveKeyword("Indestructible") ? null

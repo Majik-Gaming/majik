@@ -1,0 +1,4 @@
+card	line	proved by	text
+Circle of Protection: Artifacts	hash	5b30afb0f6195a5f	
+Circle of Protection: Artifacts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Circle of Protection: Artifacts	1	family:chosen-source-shield-activation(;{2}: The next time an artifact source of your choice would deal damage to you this turn%2C prevent that damage.)	{2}: The next time an artifact source of your choice would deal damage to you this turn, prevent that damage.

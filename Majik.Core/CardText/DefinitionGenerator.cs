@@ -95,8 +95,8 @@ public static class DefinitionGenerator
         ArgumentNullException.ThrowIfNull(row);
         using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
-        var split = SplitCards.IsOrdinarySpellPair(row);
-        if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class"))
+        var split = SplitSpellPrinting.CanGenerateSpellPair(row);
+        if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class" or "leveler"))
             return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
@@ -105,11 +105,21 @@ public static class DefinitionGenerator
 
         // Only a family that reads a face alone reads a line of an adventurer card for its definition.
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
-        if (split) families = [.. families.Where(f => f.ReadsOrdinarySplitSpells)];
+        if (split)
+        {
+            var fuse = SplitSpellPrinting.IsFuseSpellPair(row);
+            families = [.. families.Where(f => f.ReadsOrdinarySplitSpells || fuse && f.ReadsFuseSpellPair)];
+        }
         var reasons = new List<string>();
         var lines = new List<(GeneratedLine Line, string? Face)>();
         // A Class is read by its sections, never line by line (CR 717.3).
         if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
+        else if (row.Layout == "leveler")
+        {
+            lines.AddRange(LevelerSections.Lines(row, reasons, (host, line) =>
+                Read(host, line, ReferenceEquals(host, row) ? reasons : [], families, out _))
+                .Select(line => (line, (string?)null)));
+        }
         else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families, out _) is { } read) lines.Add((read, line.Face));
         // CR 722.2 — one symbol for each number, holding every line under it.
@@ -131,7 +141,9 @@ public static class DefinitionGenerator
         // Each face is built from its own characteristics and lines (CR 709.3, 716.2b, 721.2b).
         var faces = adventurer || split
             ? row.Faces.Select(f => (Row: LineText.IndividualFace(f),
-                Lines: lines.Where(l => l.Face == f.Name).Select(l => l.Line).ToList())).ToList()
+                Lines: lines.Where(l => l.Face == f.Name
+                    || split && f == row.Faces[0] && l.Face is null && l.Line.Reading.Family == FuseKeywordFamily.FamilyName)
+                    .Select(l => l.Line).ToList())).ToList()
             : [(Row: row, Lines: lines.Select(l => l.Line).ToList())];
         var built = new List<CardDefinition>();
         foreach (var (faceRow, faceLines) in faces)
@@ -144,6 +156,7 @@ public static class DefinitionGenerator
 
         var definition = adventurer ? CardDefinition.Adventurer(row.Name, built[0], built[1])
             : split ? CardDefinition.Split(row.Name, built[0], built[1])
+            : row.Layout == "leveler" ? CardDefinition.Leveler(built[0])
             : built[0];
         // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
         try
@@ -241,7 +254,7 @@ public static class DefinitionGenerator
             return null;
         }
         var reading = found[0].Reading!;
-        if (found.Count > 1 && (SplitCards.IsOrdinarySpellPair(row) || found.Any(r => r.Reading != reading)))
+        if (found.Count > 1 && (SplitSpellPrinting.CanGenerateSpellPair(row) || found.Any(r => r.Reading != reading)))
         {
             reasons.Add($"{number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;

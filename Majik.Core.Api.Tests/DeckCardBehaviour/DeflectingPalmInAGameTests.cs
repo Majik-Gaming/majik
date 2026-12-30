@@ -60,6 +60,44 @@ public sealed class DeflectingPalmInAGameTests
         seen.Where(e => ReferenceEquals(e.TargetPlayer, t.Alice)).Should().BeEmpty("the Bolt's damage was prevented");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APlayerCanChooseEitherTheOriginalSpellOrItsCopy(bool chooseCopy)
+    {
+        using var game = new TestGame(carol: new TestSeat(), dave: new TestSeat());
+        var you = game.Alice;
+        var originalController = game.Bob;
+        var copyController = game.Carol;
+        var bolt = game.Place(originalController, "Lightning Bolt", ZoneType.Hand);
+        var twincast = game.Place(copyController, "Twincast", ZoneType.Hand);
+        var palm = game.Place(you, "Deflecting Palm", ZoneType.Hand);
+        game.AddMana(originalController, "R");
+        game.AddMana(copyController, "UU");
+        game.AddMana(you, "RW");
+        Assert.True(await game.CastAsync(originalController, bolt, you));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Majik.Core.Spells.Spell>(Assert.Single(stack.GetAll()));
+        Assert.True(await game.CastAsync(copyController, twincast, original));
+        game.Script(copyController).QueueTargets([you]);
+        using (game.Game.EnterScope())
+            await game.Services.Resolver.ResolveTopAsync(stack, game.Script, game.Context());
+        Assert.Equal(2, stack.Count);
+
+        game.Script(you).QueueFromPile(options =>
+        {
+            Assert.Contains(palm, options); // The resolving spell is still on the stack (CR 609.7a).
+            return bolt;
+        });
+        game.Script(you).QueueMode(chooseCopy ? 1 : 0);
+        Assert.True(await game.CastAsync(you, palm));
+        await game.ResolveAsync();
+
+        Assert.Equal(17, you.LifeTotal);
+        Assert.Equal(chooseCopy ? 20 : 17, originalController.LifeTotal);
+        Assert.Equal(chooseCopy ? 17 : 20, copyController.LifeTotal);
+    }
+
     private sealed class Steps
     {
         private readonly List<(Func<PromptDto, bool> When, Func<PromptDto, GameCommand?> Do)> _steps = [];
@@ -122,10 +160,12 @@ public sealed class DeflectingPalmInAGameTests
         var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
         var bobPalm = t.In(t.Bob, ZoneType.Hand, "Deflecting Palm");
         var alice = new Steps()
-            .Then(_ => AliceMain(t), _ => LiveTable.Cast(alicePalm))
-            .Then(_ => AliceMain(t) && bobPalm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bolt));
-        var bob = new Steps().Then(_ => AliceMain(t) && alicePalm.Zone == ZoneType.Graveyard, _ => LiveTable.Cast(bobPalm));
+            .Then(_ => AliceMain(t), _ => LiveTable.Cast(bolt))
+            .Then(_ => t.AliceTurn && bobPalm.Zone == ZoneType.Stack, _ => LiveTable.Cast(alicePalm));
+        var bob = new Steps().Then(_ => t.AliceTurn && bolt.Zone == ZoneType.Stack, _ => LiveTable.Cast(bobPalm));
         t.PreferTargets.Add(t.Bob.Id);
+        t.PreferTargets.Add(bobPalm.InstanceId);
+        t.PreferTargets.Add(bolt.InstanceId);
 
         await t.RunAsync(alice.Run, bob.Run, maxTurns: 2);
 

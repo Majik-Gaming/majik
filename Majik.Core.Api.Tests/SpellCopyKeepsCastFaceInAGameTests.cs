@@ -2,6 +2,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -28,6 +29,7 @@ namespace Majik.Core.Api.Tests;
 /// CR 707.10, 707.2, 608.2h: a copy of a spell cast as one of a card's faces has that face's characteristics
 /// from the start, whatever becomes of the card (CR 716.3b, 709.3, 712.6).
 /// </summary>
+[OwnCardRows("Casts and copies spells across different face layouts after the original leaves the stack.")]
 public sealed class SpellCopyKeepsCastFaceInAGameTests
 {
     private const string Frolic = "Brightcap Badger // Fungus Frolic";

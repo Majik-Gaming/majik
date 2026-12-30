@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "DownDirty", "name": "Down // Dirty",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Down", "manaCost": "{3}{B}", "types": ["Sorcery"]},
+        "abilities": [{"$type": "Keyword", "name": "Fuse"}],
+        "spell": {
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+          "targets": [{"description": "target player"}]
+        }
+      },
+      {
+        "printed": {"name": "Dirty", "manaCost": "{2}{G}", "types": ["Sorcery"]},
+        "spell": {
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+          "targets": [{
+            "description": "target card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+              "zone": "Graveyard"
+            }
+          }]
+        }
+      }
+    ],
+    "layout": "Split"
+  }
+}

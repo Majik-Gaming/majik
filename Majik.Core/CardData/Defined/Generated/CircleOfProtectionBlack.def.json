@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CircleOfProtectionBlack", "name": "Circle of Protection: Black",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}],
+      "effect": {"$type": "PreventNextFromChosenSource", "then": "Nothing",
+        "quality": {"$type": "HasColor", "color": "Black"}
+      }
+    }]
+  }]}
+}

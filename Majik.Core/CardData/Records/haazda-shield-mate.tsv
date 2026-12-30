@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haazda Shield Mate	hash	18caa066b327ae17	
+Haazda Shield Mate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/1
+Haazda Shield Mate	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {W}{W}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {W}{W}.
+Haazda Shield Mate	2	family:chosen-source-shield-activation(;{W}: The next time a source of your choice would deal damage to you this turn%2C prevent that damage.)	{W}: The next time a source of your choice would deal damage to you this turn, prevent that damage.

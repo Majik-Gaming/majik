@@ -44,7 +44,9 @@ internal static class SpellParagraphs
                 ?? families.FirstOrDefault(f => f.CitationNames.Contains(reading.Family));
             // Instructions inside instructions would hide their own steps' paragraphs; one sentence's pump and grant is a
             // plain sequence about one subject.
-            if (family?.TryRender(reading) is not { } words || SpellLineFamily.LeansOnAnother(words)
+            if (family?.TryRender(reading) is not { } words
+                || SpellLineFamily.LeansOnAnother(words)
+                    && !(family is InstructionSpellFamily && InstructionSpellFamily.ReferencesStayInParagraph(spell))
                 || spell.Effect is EffectDef.Instructions
                 // A kicked form beside another paragraph has no composition yet (CR 702.33g).
                 || spell.Kicked is not null

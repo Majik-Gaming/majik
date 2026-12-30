@@ -9,6 +9,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -53,22 +54,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     });
 
-    // "Name: line 2: word" is of "Name: line 2".
-    private static string LineOf(string entry) => entry.Split(": ") is [var name, var line, _, ..] ? $"{name}: {line}" : entry;
-
-    /// <summary>Shrink-only: a line of a factory's card with a phrase read from its text (an "Enchant" line, a
-    /// "you may") and the rest built by the factory, and the real game that plays the rest.</summary>
-    private static readonly Dictionary<string, string> PartlyInCode = new(StringComparer.Ordinal)
-    {
-        ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
-    };
-
-    /// <summary>Shrink-only: a printed activated, triggered or mana line with no ability on the card, and why the card
-    /// still does what it says.</summary>
-    private static readonly Dictionary<string, string> WithoutAnAbility = new(StringComparer.Ordinal)
-    {
-        ["Joraga Treespeaker: no mana ability"] = "its mana lines belong to its levels (CR 711.2a), granted when it has them",
-    };
 
     [GeneratedRegex(@" *\([^()]*\)")]
     private static partial Regex Reminder();
@@ -130,6 +115,10 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
             }
             station.CheckUnmatched(missing);
         }
+        // CR 711.2, 711.6. The face has two static symbols, while their child abilities appear only in play.
+        // GeneratedDefinitionGuardTests compares each symbol with its section and requires a game for each occurrence.
+        if (built.Definition?.Layout == Layout.Leveler)
+            stationLines.UnionWith(PrintedLines.Of(row).Where(LevelerSections.HasBand).Select(line => line.Number));
         var lines = PrintedRules(row, stationLines);
         int activated = 0, triggered = 0, mana = 0;
         foreach (var line in lines)
@@ -400,13 +389,12 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
             },
             _ => { });
         unread.AddRange(found.Order(StringComparer.Ordinal));
-        problems.AddRange(unread.Where(entry => !ReadAnotherWay.ContainsKey(entry) && !PartlyInCode.ContainsKey(LineOf(entry)))
+        problems.AddRange(unread.Where(entry => !ReadAnotherWay.ContainsKey(entry))
             .Select(entry => $"read from the text, and nothing reads this word or part of it: {entry}"));
 
-        problems.AddRange(uncounted.Where(why => !WithoutAnAbility.ContainsKey(why)));
+        problems.AddRange(uncounted);
         // A list only shrinks: an entry nothing needs is removed.
-        var stale = WithoutAnAbility.Keys.Except(uncounted).Concat(ReadAnotherWay.Keys.Except(unread))
-            .Concat(PartlyInCode.Keys.Except(unread.Select(LineOf))).ToList();
+        var stale = ReadAnotherWay.Keys.Except(unread).ToList();
         problems.AddRange(stale.Where(ListedEntry).Select(entry => $"{entry}: listed, and no longer needed"));
         var notByPart = ownGame.SelectMany(card => card.Value
                 .Where(line => handDefined.Contains(card.Key) || (builtInCode.TryGetValue(card.Key, out var inCode) && inCode.Contains(line)))
