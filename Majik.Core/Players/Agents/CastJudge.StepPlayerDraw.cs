@@ -131,7 +131,7 @@ public static partial class CastJudge
     // "Whenever an opponent casts a spell, that player draws seven cards": what one cast gives its caster.
     private static (int Own, int Opposing) CastDraw(TriggeredAbilityDef frame)
     {
-        if (frame is not { When: TriggerDef.SpellCast { Nth: null } watch, If: null } || NamedDraw(frame) is var cards && cards == 0)
+        if (frame is not { When: TriggerDef.SpellCast { Nth: null, ManaValue: null } watch, If: null } || NamedDraw(frame) is var cards && cards == 0)
             return default;
         return (Names(watch.Who, you: true) ? cards : 0, Names(watch.Who, you: false) ? cards : 0);
     }

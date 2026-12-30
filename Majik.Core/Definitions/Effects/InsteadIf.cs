@@ -22,7 +22,7 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Usually.ReadsCastSpellPower || Instead.ReadsCastSpellPower;
 
-        internal override bool CopiesTriggeringCast => Usually.CopiesTriggeringCast || Instead.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Usually.NamesTriggeringCast || Instead.NamesTriggeringCast;
 
         internal override TriggerOffer EventAmountNeeds => Usually.EventAmountNeeds | Instead.EventAmountNeeds;
 

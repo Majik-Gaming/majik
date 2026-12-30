@@ -138,7 +138,7 @@ internal abstract partial record TriggerProgram
 
     internal virtual bool IsReflexive => false;
 
-    internal virtual bool CopiesTriggeringCast => false;
+    internal virtual bool NamesTriggeringCast => false;
 
     internal virtual TriggeredAbilityDef? FiringFrame => null;
 
@@ -187,7 +187,7 @@ internal abstract partial record TriggerProgram
         internal override TriggeredAbilityDef FiringFrame => Frame;
         internal override int Targets => Frame.TargetRequestCount;
         internal override bool HasInterveningIf => Frame.If is not null;
-        internal override bool CopiesTriggeringCast => Frame.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Frame.NamesTriggeringCast;
         internal override OptionalTriggerPrompt? Optional => Prompt;
 
         internal override DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity) =>
@@ -253,7 +253,7 @@ internal abstract partial record TriggerProgram
         private static readonly EffectDef.CopySpell Copy = new(new SpellCopySubject.TriggeringCast(),
             Services.SpellCopyTargetPolicy.MayChooseNew);
 
-        internal override bool CopiesTriggeringCast => true;
+        internal override bool NamesTriggeringCast => true;
 
         protected override ITriggerCondition Waits(Player controller) =>
             Triggers.OnYouCastSpell(controller, EffectDef.CopyNextInstantOrSorcery.CastFilter, atOrdinal: null);
@@ -453,7 +453,7 @@ internal abstract partial record TriggerProgram
 
         internal override bool IsReflexive => Frame.When is Definitions.TriggerDef.Reflexive;
 
-        internal override bool CopiesTriggeringCast => Frame.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Frame.NamesTriggeringCast;
 
         // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
         internal override bool HasInterveningIf => Frame.If is not null;

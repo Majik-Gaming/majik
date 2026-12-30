@@ -108,7 +108,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
         // Rows with their own routing and casts with an ordinal or announced target test use the trigger product.
         if (TriggerProduct.WatchedOnly(frame.When) is not null || frame.When is TriggerDef.SpellCast { Nth: not null }
-            or TriggerDef.SpellCast { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.None }) return false;
+            or TriggerDef.SpellCast { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.None }
+            or TriggerDef.SpellCast { ManaValue: not null }) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {

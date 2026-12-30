@@ -63,12 +63,12 @@ public abstract partial record EffectDef
             }
         }
 
-        internal override bool CopiesTriggeringCast
+        internal override bool NamesTriggeringCast
         {
             get
             {
                 for (var index = 0; index < Modes.Count; index++)
-                    if (Modes[index].Effect.CopiesTriggeringCast) return true;
+                    if (Modes[index].Effect.NamesTriggeringCast) return true;
                 return false;
             }
         }

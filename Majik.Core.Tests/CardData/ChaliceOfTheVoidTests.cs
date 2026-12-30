@@ -24,7 +24,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ChaliceOfTheVoidFactory"/> (Mirrodin, {X}{X}).
+/// Unit tests for Chalice of the Void (Mirrodin, {X}{X}).
 ///
 /// Covers:
 /// - Identity (name, type, mana cost, owner/controller).

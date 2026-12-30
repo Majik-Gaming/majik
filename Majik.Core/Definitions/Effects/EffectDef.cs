@@ -101,8 +101,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
-    /// <summary>Whether this instruction copies the exact spell whose cast caused its firing (CR 608.2h, 707.10).</summary>
-    internal virtual bool CopiesTriggeringCast => false;
+    /// <summary>Whether this instruction names the exact spell whose cast caused its firing, to copy or counter it
+    /// (CR 608.2h, 707.10, 701.6a).</summary>
+    internal virtual bool NamesTriggeringCast => false;
 
     /// <summary>The source form for an instruction whose frame supplies the triggering cast (CR 603.2).</summary>
     internal virtual string? SourceInCastTrigger(DefinitionSourceWriter writer) => null;
