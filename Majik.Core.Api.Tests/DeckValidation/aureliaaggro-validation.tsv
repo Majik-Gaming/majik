@@ -86,8 +86,8 @@ Iron Myr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_An
 Iron Myr	1	family:tap-for-mana(R)	{T}: Add {R}.
 Isamaru, Hound of Konda	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Creature — Dog 2/2
 Kor Firewalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Kor Soldier 2/2
-Kor Firewalker	1	FactorySpellsInAGameTests.KorFirewalker_IsNotOfferedToARedBolt, FactorySpellsInAGameTests.KorFirewalker_ProtectionFromRed_CannotBeEquippedByRedEquipment, FactorySpellsInAGameTests.KorFirewalker_ProtectionFromRed_NotBlockedByRed_NoDamageFromRed	Protection from red
-Kor Firewalker	2	FactorySpellsInAGameTests.KorFirewalker_ARedSpell_AsksTheController_AndGainsOnlyOnYes	Whenever a player casts a red spell, you may gain 1 life.
+Kor Firewalker	1	FactorySpellsInAGameTests.KorFirewalker_IsNotOfferedToARedBolt, FactorySpellsInAGameTests.KorFirewalker_ProtectionFromRed_CannotBeEquippedByRedEquipment, FactorySpellsInAGameTests.KorFirewalker_ProtectionFromRed_NotBlockedByRed_NoDamageFromRed, family:intrinsic-color-protection(red)	Protection from red
+Kor Firewalker	2	FactorySpellsInAGameTests.KorFirewalker_ARedSpell_AsksTheController_AndGainsOnlyOnYes, family:triggered(watched-event;Whenever a player casts a red spell^ you may gain 1 life.)	Whenever a player casts a red spell, you may gain 1 life.
 Lava Spike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery — Arcane
 Lava Spike	1	FactorySpellsInAGameTests.LavaSpike_DealsThreeToAPlaneswalker, FactorySpellsInAGameTests.LavaSpike_DealsThreeToAPlayer_NotACreature, family:targeted-damage(spell;3;player-or-planeswalker)	Lava Spike deals 3 damage to target player or planeswalker.
 Lightning Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant

@@ -212,7 +212,7 @@ Underground Mortuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharac
 Underground Mortuary	1	DeckLandLinesInAGameTests.ASurveilLand_EntersTapped_AndSurveilsOne, ReplacementsInAGameTests.UndergroundMortuary_EntersTapped, family:enters-tapped(this)	This land enters tapped.
 Underground Mortuary	2	DeckLandLinesInAGameTests.ASurveilLand_EntersTapped_AndSurveilsOne, family:surveil(you;1;this enters)	When this land enters, surveil 1.
 Up the Beanstalk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
-Up the Beanstalk	1	PoolWideningCardsInAGameTests.UpTheBeanstalk_CountsTheXOfASpell, PoolWideningCardsInAGameTests.UpTheBeanstalk_DrawsAsItEnters_AndForEachManaValueFiveSpell	When this enchantment enters and whenever you cast a spell with mana value 5 or greater, draw a card.
+Up the Beanstalk	1	PoolWideningCardsInAGameTests.UpTheBeanstalk_CountsTheXOfASpell, PoolWideningCardsInAGameTests.UpTheBeanstalk_DrawsAsItEnters_AndForEachManaValueFiveSpell, family:triggered(watched-event;When ~ enters and whenever you cast a spell with mana value 5 or greater^ draw a card.)	When this enchantment enters and whenever you cast a spell with mana value 5 or greater, draw a card.
 Vampiric Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
 Vampiric Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPicksOnTop, family:ordered-steps-spell(search your library for a card; then shuffle and put that card on top. You lose 2 life)	Search your library for a card, then shuffle and put that card on top. You lose 2 life.
 Verdant Catacombs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
