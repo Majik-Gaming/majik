@@ -1,0 +1,5 @@
+card	line	proved by	text
+Feywild Caretaker	hash	c4e6b8b313f4706e	
+Feywild Caretaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Orc Wizard 3/4
+Feywild Caretaker	1	family:triggered(watched-event;When ~ enters^ you take the initiative.)	When this creature enters, you take the initiative.
+Feywild Caretaker	2	family:triggered(watched-event;At the beginning of your end step^ if you have the initiative^ create a 1/1 blue Faerie Dragon creature token with flying.)	At the beginning of your end step, if you have the initiative, create a 1/1 blue Faerie Dragon creature token with flying.

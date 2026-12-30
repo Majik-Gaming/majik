@@ -10,7 +10,8 @@ public abstract partial record ObjectFilter
     internal bool ReadsOnlyPlayerFacts => this switch
     {
         PlayerCount { Condition.AsksTheEventObject: false } or TurnCountAtLeast { CanProject: true }
-            or NoSpellCastByYouThisTurn or YouHoldTheBlessing or YouHoldTheCrown or YouHavePoison => true,
+            or NoSpellCastByYouThisTurn or YouHoldTheBlessing or YouHoldTheCrown or YouHavePoison
+            or YouCompletedDungeon or YouHoldInitiative => true,
         And(var left, var right) => left.ReadsOnlyPlayerFacts && right.ReadsOnlyPlayerFacts,
         Or(var left, var right) => left.ReadsOnlyPlayerFacts && right.ReadsOnlyPlayerFacts,
         Not(var inner) => inner.ReadsOnlyPlayerFacts,

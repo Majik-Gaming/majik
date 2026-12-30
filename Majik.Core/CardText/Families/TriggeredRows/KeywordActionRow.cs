@@ -18,6 +18,9 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     string ITriggeredPartition.Id => Id;
     internal abstract Type Kind { get; }
     internal abstract InstructionHost Hosts { get; }
+    internal virtual InstructionHost JoinedHosts => 0;
+    internal virtual string? JoinedPrefix => null;
+    internal virtual bool UsesControllerAlone => false;
     internal virtual string? Prefix => null;
     internal virtual string? OptionalQuestion => null;
     internal virtual string? Suffix => null;
@@ -81,17 +84,33 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
     };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.KeywordAction;
-    // CR 608.2c, 701.47a: amass may follow another instruction ("... deals 1 damage to any target. Then amass Orcs 1").
-    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override InstructionHost JoinedHosts { get; } =
+        KeywordActionCase.All.Aggregate((InstructionHost)0, (hosts, action) => hosts | action.JoinedHosts);
+    internal override IReadOnlyList<string> JoinedWords { get; } =
+        [.. KeywordActionCase.All.Where(action => (action.JoinedHosts & InstructionHost.Activation) != 0)
+            .Select(action => action.JoinedPrefix).OfType<string>().Distinct(StringComparer.Ordinal)];
     internal override bool Joins(EffectDef effect) => false;
-    internal override bool MatchesJoined(EffectDef effect) =>
-        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Amass } && MatchesExposed(effect);
+    internal override bool MatchesJoined(EffectDef effect) => MatchesJoined(effect, JoinedHosts);
+    internal override bool MatchesJoined(EffectDef effect, InstructionHost host) =>
+        effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action) is { } row
+        && (row.JoinedHosts & host) != 0 && row.Matches(action);
+
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar, InstructionHost host)
+    {
+        if (grammar is not Grammar.Session session) return null;
+        foreach (var action in KeywordActionCase.All)
+            if ((action.JoinedHosts & host) != 0 && InstructionRows.Starts(phrase.Text, action.JoinedPrefix))
+                return ReadExposed(phrase, session);
+
+        return null;
+    }
+
     internal override bool ReservesLegacyRecords => false;
     internal override bool Matches(EffectDef effect) => false;
     internal override bool MayBeOptional(EffectDef effect) =>
         effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).OptionalQuestion is not null;
     internal override bool UsesControllerAlone(EffectDef effect) =>
-        effect is EffectDef.KeywordAction { Action: KeywordActionKind.Proliferate };
+        effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).UsesControllerAlone;
     internal override bool MatchesExposed(EffectDef effect) =>
         effect is EffectDef.KeywordAction action && KeywordActionCase.Of(action.Action).Matches(action);
 

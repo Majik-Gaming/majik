@@ -240,7 +240,7 @@ public sealed partial class StaticGrantLinesInAGameTests
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
         int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false,
-        int LibraryToGraveyard = 0, int Discarded = 0, bool DamagedCreatureExiled = false);
+        int LibraryToGraveyard = 0, int Discarded = 0, bool DamagedCreatureExiled = false, int Ventures = 0);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
@@ -270,7 +270,8 @@ public sealed partial class StaticGrantLinesInAGameTests
             look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
             DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect),
             LibraryToGraveyard: loots ? 1 : surveilled, Discarded: loots ? 1 : 0,
-            DamagedCreatureExiled: Says(ExileThatCreatureInstructionGame.Instruction));
+            DamagedCreatureExiled: Says(ExileThatCreatureInstructionGame.Instruction),
+            Ventures: Says("venture into the dungeon") ? 1 : 0);
     }
 
     private static Outcome CopyOutcome(string copies, bool haste, bool tapped, bool exiled) =>
@@ -302,6 +303,9 @@ public sealed partial class StaticGrantLinesInAGameTests
     {
         var (you, foe) = (table.You, table.Foe);
         if (!StaticGrantFamily.IsTriggerQuote(quote)) return await Activate(game, table, bearer);
+        var ventures = quote.Contains("venture into the dungeon", StringComparison.Ordinal)
+            ? game.Record<VentureMarkerMovedEvent>() : null;
+        if (ventures is not null) DungeonGameBoard.Arrange(game);
         var candidate = IsPrivateCreatureLook(quote) ? StockPrivateLook(game, you) : null;
         var land = StockOtherBearer(game, you, foe, quote);
         var library = you.Zones.Library.GetCards().ToArray();
@@ -379,13 +383,14 @@ public sealed partial class StaticGrantLinesInAGameTests
         var grown = Net(bearer) - counters;
         var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
         var entered = candidate?.Zone == ZoneType.Battlefield;
+        if (ventures is not null) Assert.All(ventures, move => Assert.Same(you, move.Player));
         return new(drawn, grown, you.LifeTotal - life,
             library.Count(card => card.Zone == ZoneType.Exile), string.Join(',', made),
             other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
             string.Join(',', looks), entered, landEntered,
             game.Services.Effects.HasRestriction(bearer, CombatRestriction.CannotBeBlocked),
             library.Count(card => card.Zone == ZoneType.Graveyard), discards.Count(discard => discard.Player == you),
-            DamagedCreatureExiled: damagedCreature?.Zone == ZoneType.Exile);
+            DamagedCreatureExiled: damagedCreature?.Zone == ZoneType.Exile, Ventures: ventures?.Count ?? 0);
     }
 
     private static Permanent? StockOtherBearer(TestGame game, Player you, Player foe, string quote)

@@ -52,6 +52,7 @@ public readonly record struct TargetEffect(
     /// </summary>
     public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request)
     {
+        if (request.DungeonPolarity != TargetPolarity.Unknown) return new TargetEffect(request.DungeonPolarity);
         if (ConditionedDamage(ctx, self, request) is { } damage)
             return new TargetEffect(TargetPolarity.Harmful, Damage: damage);
         if (OfSlot(request.Effect, request.InstructionSlot ?? request.RequirementIndex) is { } effect)

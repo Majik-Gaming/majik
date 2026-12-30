@@ -83,7 +83,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         var legacy = _trigger ? TriggerProduct.InstructionOf(step) : null;
         if (legacy is not null) return legacy;
         foreach (var row in JoinedRows)
-            if (row.Records(step) && row.MatchesJoined(step)) return row;
+            if (row.Records(step) && row.MatchesJoined(step, _host)) return row;
         return null;
     }
 
@@ -112,7 +112,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal EffectDef? ReadJoined(Phrase words, IGrammar grammar)
     {
         foreach (var row in JoinedRows)
-            if (row.ReadJoined(words, grammar) is { } step) return step;
+            if (row.ReadJoined(words, grammar, _host) is { } step) return step;
         return null;
     }
 

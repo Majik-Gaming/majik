@@ -29,6 +29,8 @@ internal enum GrantMutation
     Draws = 256,
     Blessing = 512,
     Monarch = 1024,
+    Dungeon = 2048,
+    Initiative = 4096,
     All = -1,
 }
 

@@ -235,6 +235,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await TurnProhibitionsInAGameTests.PlayDamageSpell(name, seats, bounce: false);
             return;
         }
+        if (DungeonRulesInAGameTests.HasSpellRider(printed))
+        {
+            foreach (var seats in new[] { 2, 4 }) await DungeonRulesInAGameTests.PlaySpellRider(name, printed, seats);
+            return;
+        }
         if (WishStepsInAGameTests.Plays(Family.LinesOf(name)[0].Text))
         {
             foreach (var seats in new[] { 2, 4 }) await WishStepsInAGameTests.Play(name, seats);
@@ -370,6 +375,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         foreach (var (row, printed, split, rider) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (DungeonRulesInAGameTests.HasSpellRider(printed.Text))
+                {
+                    await DungeonRulesInAGameTests.PlaySpellRider(row.Name, printed.Text, seats);
+                    continue;
+                }
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);

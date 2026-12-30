@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zombie Ogre	hash	83a4018c88d12329	
+Zombie Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Zombie Ogre 3/5
+Zombie Ogre	1	family:triggered(watched-event;At the beginning of your end step^ if a creature died this turn^ venture into the dungeon.)	At the beginning of your end step, if a creature died this turn, venture into the dungeon.

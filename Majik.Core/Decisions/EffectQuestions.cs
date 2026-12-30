@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Dungeons;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -44,22 +46,25 @@ internal static class EffectQuestions
 
     /// <summary>Which dungeon to venture into (CR 701.49a).</summary>
     public static Task<int> DungeonAsync(
-        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<string> dungeons,
+        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<DungeonDefinition> dungeons,
         CancellationToken ct = default) =>
-        VentureAsync(decisions, player, view, "Choose a dungeon to venture into.", dungeons, ct);
+        VentureAsync(decisions, player, view, "Choose a dungeon to venture into.",
+            dungeons.Select(d => new DungeonChoices.Offer($"{d.Name} — {d.Rooms[0].Name}: {d.Rooms[0].Text}", d.Rooms[0])).ToArray(), ct);
 
     /// <summary>Which room to move the venture marker into (CR 309.5a).</summary>
     public static Task<int> RoomAsync(
-        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<string> rooms,
+        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<DungeonRoomDefinition> rooms,
         CancellationToken ct = default) =>
-        VentureAsync(decisions, player, view, "Choose the next room.", rooms, ct);
+        VentureAsync(decisions, player, view, "Choose the next room.",
+            rooms.Select(room => new DungeonChoices.Offer($"{room.Name} — {room.Text}", room)).ToArray(), ct);
 
     private static async Task<int> VentureAsync(
-        IDecisions decisions, Player player, GameContext? view, string question, IReadOnlyList<string> options,
+        IDecisions decisions, Player player, GameContext? view, string question, IReadOnlyList<DungeonChoices.Offer> options,
         CancellationToken ct)
     {
+        var context = new DecisionContext(DecisionReason.Venture, question) { View = view, DungeonOptions = options };
         var chosen = await decisions.Ask(
-            new ChooseOption(player, new DecisionContext(DecisionReason.Venture, question) { View = view }, options),
+            new ChooseOption(player, context, options.Select(option => option.Text).ToArray()),
             ct).ConfigureAwait(false);
         return chosen is { Count: > 0 } ? chosen[0] : 0;
     }

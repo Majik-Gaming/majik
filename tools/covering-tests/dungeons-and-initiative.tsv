@@ -1,0 +1,7 @@
+# Dungeon rules, prompts, and bot decisions.
+Majik.Core/Game/Game.Venture.cs	Majik.Core.Tests	class	Multiplayer.DungeonTests	-	CR 309 and 701.49: marker movement, room triggers and completion
+Majik.Core/Game/Game.Venture.cs	Majik.Core.Tests	class	Multiplayer.UndercityTests	-	CR 701.49d and 727: initiative ventures alongside ordinary dungeons
+Majik.Core/Decisions/EffectQuestions.cs	Majik.Core.Api.Tests	class	DungeonFacadeTests	-	Venture options through the facade and snapshot restore
+Majik.Core/Players/Agents/BotPolicies/DungeonChoices.cs	Majik.Core.Api.Tests	class	Families.DungeonRulesInAGameTests	-	Both bots choose rooms and targets by their effects
+Majik.Core/Players/Agents/BotPolicies/DungeonChoices.cs	Majik.Core.Api.Tests	class	Families.DungeonSeededBotGames	-	Seeded four-seat bot games with dungeon cards
+Majik.Core.Tests/Definitions/Cases/DiesVentureDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	A copied venture trigger uses the source's departure event

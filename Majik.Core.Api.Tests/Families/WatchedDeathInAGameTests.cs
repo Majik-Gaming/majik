@@ -278,6 +278,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (DungeonRulesInAGameTests.IsGraveyardCompletion(TriggeredLineProof.Line(printed)))
+            return DungeonRulesInAGameTests.PlayGraveyardReading(game, frame, sourceLeaves);
         if (ProductLine(printed) is { } product)
         {
             var fixture = product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
@@ -643,6 +645,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (DungeonRulesInAGameTests.IsGraveyardCompletion(line))
+                {
+                    await DungeonRulesInAGameTests.PlayGraveyardReturn(game, at.Owner, card, accepts: true);
+                    continue;
+                }
                 if (IsReturningAura(lines[i].Reading))
                 {
                     var host = (Permanent)game.Place(at.You, "Grizzly Bears");

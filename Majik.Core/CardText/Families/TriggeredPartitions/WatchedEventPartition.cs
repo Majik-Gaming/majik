@@ -52,7 +52,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { RequiredAnchor: null }
         && !KickedEntryTokenFamily.Owns(frame)
-        && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
+        && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.ZoneFor(frame.Effect)
         && (on.FunctionsIn != Zones.ZoneType.Graveyard || frame.When is not TriggerDef.ObjectLeaves
             || frame.If is ConditionDef.SourceInZone { Zone: Zones.ZoneType.Graveyard })
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
@@ -98,7 +98,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             Word = word,
             If = condition,
             Optional = optional,
-            FunctionsIn = on?.FunctionsIn ?? Zones.ZoneType.Battlefield,
+            FunctionsIn = on?.ZoneFor(read) ?? Zones.ZoneType.Battlefield,
         };
         return Matches(frame) || MarkerCounterRow.AcceptsInstantOrSorcery(frame) ? (frame, targets) : null;
     }

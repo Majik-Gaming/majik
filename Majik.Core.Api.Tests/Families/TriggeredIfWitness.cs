@@ -32,6 +32,8 @@ internal static partial class TriggeredIfWitness
 
     private const string Greatest = "you control the artifact with the greatest mana value or tied for the greatest mana value";
     private const string NoTappedLands = "you control no tapped lands";
+    private const string LandEntered = "you had a land enter the battlefield under your control this turn";
+    private const string CreatureDied = "a creature died this turn";
     private const string GainedLife = "you gained life this turn";
     private const string LostLife = "you lost life this turn";
     private const string GainedAndLostLife = "you gained and lost life this turn";
@@ -50,6 +52,7 @@ internal static partial class TriggeredIfWitness
         NoManaSpentConditionGame.IsWording(condition) ||
         condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
+        || condition is HasInitiativeConditionGame.Words or CompletedDungeonConditionGame.Words or LandEntered or CreatureDied
         || condition is GainedLife or LostLife or GainedAndLostLife
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
@@ -160,6 +163,10 @@ internal static partial class TriggeredIfWitness
         else if (condition == "you're the monarch") Crown(game, you);
         else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
         else if (condition == "you have max speed") you.Speed = 4;
+        else if (condition == LandEntered) game.Enter(you, "Forest");
+        else if (condition == CreatureDied) game.Leave(game.Place(you, "Memnite"), ZoneType.Graveyard);
+        else if (condition == HasInitiativeConditionGame.Words) new HasInitiativeConditionGame().Set(game, you, condition, true);
+        else if (condition == CompletedDungeonConditionGame.Words) new CompletedDungeonConditionGame().Set(game, you, condition, true);
         else if (condition == Greatest) Place(game, you, Artifact(you, 16));
         else if (Read(condition) is { } count && count.Things[0] is var first
             && (first.Type != CardType.Creature || first.Legendary || first.Mark is not null || first.ExplicitColorless))
@@ -221,6 +228,27 @@ internal static partial class TriggeredIfWitness
         if (condition == EntrantNamesConditionGame.Text)
         {
             Assert.IsType<ConditionDef.EntrantHasNoNamesake>(frame.If);
+            return;
+        }
+
+        if (condition == LandEntered)
+        {
+            Assert.IsType<ConditionDef.LandEnteredUnderYourControl>(frame.If);
+            return;
+        }
+        if (condition == CreatureDied)
+        {
+            Assert.Equal(new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.CreatureDeaths), 1), frame.If);
+            return;
+        }
+        if (condition == HasInitiativeConditionGame.Words)
+        {
+            Assert.IsType<ConditionDef.HasInitiative>(frame.If);
+            return;
+        }
+        if (condition == CompletedDungeonConditionGame.Words)
+        {
+            Assert.IsType<ConditionDef.CompletedDungeon>(frame.If);
             return;
         }
 

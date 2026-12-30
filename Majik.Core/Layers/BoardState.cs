@@ -138,6 +138,8 @@ public record BoardPlayer(PlayerRef Ref, int Life = 20, int SpellsCastThisTurn =
     int NonlandEntriesThisTurn = 0)
 {
     internal bool IsInGame { get; init; } = true;
+    internal bool CompletedDungeon { get; init; }
+    internal bool HoldsInitiative { get; init; }
     internal virtual int HandSize => 0;
     internal virtual int PoisonCounters => Poisoned ? 1 : 0;
     internal virtual int CardsDrawnThisTurn => 0;
