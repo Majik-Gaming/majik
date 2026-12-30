@@ -35,6 +35,8 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Creature — Bird", "{3}{W}{W}, Sacrifice this creature: Exile all black creatures.", "exile-group", "new EffectDef.Exile(new Affected.Each(")]
     [InlineData("Artifact", "{T}: Destroy all artifacts. They can't be regenerated.", "destroy-group", "CantBeRegenerated = true")]
     [InlineData("Artifact", "{T}: Destroy each nonland permanent with mana value 1 or less.", "destroy-group", "new EffectDef.Destroy(")]
+    [InlineData("Artifact", "{X}, {T}: Destroy all creatures with mana value X or less.", "destroy-group", "new ManaValueBound(")]
+    [InlineData("Artifact", "{T}: Destroy all creatures with mana value equal to the number of charge counters on this artifact.", "destroy-group", "new ManaValueBound(")]
     public void TheFrameOfOneInstructionRoundTrips(string type, string line, string partition, string source)
     {
         var row = Row(type, line);
@@ -158,10 +160,8 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: You may mill a card.")]
     // A group with no words here: a counted bound, another spelling of "you don't control", a qualifier with no reader,
     // a duration, a choice and the sentence about regeneration after "each".
-    [InlineData("{X}, {T}: Destroy all creatures with mana value X or less.")]
-    [InlineData("{T}: Destroy all creatures with mana value X or less.")]
+    [InlineData("{T}: Destroy all creatures with mana value equal to the number of cards in your hand.")]
     [InlineData("{T}: Destroy all creatures your opponents control.")]
-    [InlineData("{T}: Destroy all creatures with mana value equal to the number of charge counters on this artifact.")]
     [InlineData("{T}: Destroy all Auras attached to target creature.")]
     [InlineData("{T}: Destroy all permanents of the color of your choice.")]
     [InlineData("{T}: Destroy all creatures except for Dragons.")]
