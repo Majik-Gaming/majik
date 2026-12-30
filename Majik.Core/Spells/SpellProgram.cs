@@ -20,7 +20,7 @@ namespace Majik.Core.Spells;
 internal readonly record struct SpellProgramOrigin(
     FaceDef? Face = null, string? LookupName = null, string? PrintingId = null,
     ScryfallCardFactory.SpellDefinitionSource Route = ScryfallCardFactory.SpellDefinitionSource.None,
-    bool SharedTemplate = false, SpellProgramForm Form = SpellProgramForm.Printed);
+    bool SharedTemplate = false, SpellProgramForm Form = SpellProgramForm.Printed, FaceDef? RightFace = null);
 
 internal enum SpellProgramForm { Printed, Permanent, Adventure, ModalBack, SplitLeft, SplitRight, Fused }
 

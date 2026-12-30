@@ -30,10 +30,14 @@ public static class CastFaces
 
     // CR 709.3. Both generated halves must exist. The legacy programs can also
     // compose for fuse (702.102a); aftermath needs its own route (702.127a).
-    internal static bool HasSplitCastRoute(SplitCardSpec split) =>
-        !split.Aftermath
-        && (!split.Fuse && NamedCardFactory.DeclaredDefinitionOf(split.Name) is { HasSplitSpellFaces: true }
-            || NamedSpellDefinitions.TryGet(split.Left.Name, out _) && NamedSpellDefinitions.TryGet(split.Right.Name, out _));
+    internal static bool HasSplitCastRoute(SplitCardSpec split, ICard? card = null)
+    {
+        if (split.Aftermath) return false;
+        var definition = (card as Card)?.Definition ?? NamedCardFactory.DeclaredDefinitionOf(split.Name);
+        if (definition is { HasSplitSpellFaces: true })
+            return !split.Fuse || definition.HasFusableSpellFaces;
+        return NamedSpellDefinitions.TryGet(split.Left.Name, out _) && NamedSpellDefinitions.TryGet(split.Right.Name, out _);
+    }
 
     /// <summary>CR 712.6 — the face a modal double-faced card's back-face cast
     /// puts on the stack, or null when the card has no castable back face.</summary>
@@ -60,7 +64,7 @@ public static class CastFaces
         {
             return true;
         }
-        if (split is not null && HasSplitCastRoute(split)
+        if (split is not null && HasSplitCastRoute(split, card)
             && (Judged(concrete, split.Left.Face, meets) || Judged(concrete, split.RightFace, meets)))
         {
             return true;

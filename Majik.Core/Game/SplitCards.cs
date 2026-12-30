@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Game;
@@ -61,10 +62,32 @@ public static class SplitCards
     public static IEnumerable<SplitCardSpec> All =>
         Index.Value.Where(entry => entry.Key == entry.Value.Name).Select(entry => entry.Value);
 
+    internal const string FuseKeyword = "Fuse";
+
     internal static bool IsOrdinarySpellPair(CardEntity row) =>
+        IsSpellPair(row) && !row.ScryfallKeywords.Contains(FuseKeyword);
+
+    // Rule 702.102a. Scryfall repeats the card-wide keyword on both faces.
+    internal static bool IsFuseSpellPair(CardEntity row) =>
+        IsSpellPair(row) && row.ScryfallKeywords.Contains(FuseKeyword)
+        && FuseMarkerCount(row.Faces[0]) == 1 && FuseMarkerCount(row.Faces[1]) == 1;
+
+    internal static bool CanGenerateSpellPair(CardEntity row) =>
+        IsSpellPair(row) && (row.ScryfallKeywords.Contains(FuseKeyword)
+            ? IsFuseSpellPair(row) : FuseMarkerCount(row.Faces[0]) == 0 && FuseMarkerCount(row.Faces[1]) == 0);
+
+    internal static bool IsFuseMarker(string text) => text == FuseKeyword;
+
+    private static int FuseMarkerCount(CardEntityFace face) =>
+        face.OracleText?.Split('\n').Count(line => LineSplitter.WithoutReminderText(line) == FuseKeyword) ?? 0;
+
+    private static bool IsSpellPair(CardEntity row) =>
         row is { Layout: "split", Faces: [var left, var right] }
         && left.TypeLine is "Instant" or "Sorcery" && right.TypeLine is "Instant" or "Sorcery"
-        && !row.ScryfallKeywords.Contains("Fuse") && !row.ScryfallKeywords.Contains("Aftermath");
+        && !string.IsNullOrEmpty(left.ManaCost) && !string.IsNullOrEmpty(right.ManaCost)
+        && !string.IsNullOrWhiteSpace(left.OracleText) && !string.IsNullOrWhiteSpace(right.OracleText)
+        && left.Name != right.Name && row.Name == $"{left.Name} // {right.Name}"
+        && !row.ScryfallKeywords.Contains("Aftermath");
 
     internal static FrozenDictionary<string, SplitCardSpec> BuildIndex(IEnumerable<CardEntity> rows)
     {

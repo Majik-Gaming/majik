@@ -605,7 +605,7 @@ internal static class CastOptions
         // CR 702.102) is cast for its own cost. The half travels with the
         // option, so no prompt asks which half.
         // Rule 702.127a. Reading a pair's faces does not supply its cast route.
-        if (SplitCards.For(card) is { } split && CastFaces.HasSplitCastRoute(split))
+        if (SplitCards.For(card) is { } split && CastFaces.HasSplitCastRoute(split, card))
         {
             yield return new CastOption(SplitLeftId, card, ZoneType.Hand, SplitHalfKind, split.Left.Cost,
                 $"Cast {split.Left.Name}", Alternative: null, Additional: null);

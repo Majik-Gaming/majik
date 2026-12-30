@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
@@ -17,10 +18,20 @@ namespace Majik.Core.CardText;
 public sealed class TargetCreatureGetsFamily()
     : WholeLineFamily("target-creature-gets", "CR 611.2a", "CR 613.4c"), IAbilitySourceWriter, ISpellParagraph
 {
+    internal override bool ReadsFuseSpellPair => true;
+
     private static readonly Regex Shape = new(
         @"^Target creature gets ([+-]\d+)/([+-]\d+) until end of turn\.$", RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(@"^([+-])(\d+)/([+-])(\d+)$", RegexOptions.CultureInvariant);
+
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
+    {
+        if (printed.Face is not { } name) return ReadLine(text, card);
+        return SplitCards.IsFuseSpellPair(card) && card.Faces.SingleOrDefault(face => face.Name == name) is { } half
+            && ReadLine(printed.Text, LineText.IndividualFace(half)) is { } reading
+            ? reading with { Rest = name } : null;
+    }
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && LineText.HasOneFace(card) && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
@@ -32,7 +43,7 @@ public sealed class TargetCreatureGetsFamily()
         Parameters.IsMatch(reading.Parameters) ? $"Target creature gets {reading.Parameters} until end of turn." : null;
 
     public override SpellDef? DefineSpell(LineReading reading) =>
-        reading.Family == Name && reading.Self is null && reading.Rest is null
+        reading.Family == Name && reading.Self is null
         && Parameters.Match(reading.Parameters) is { Success: true } m
         && Change(m.Groups[1].Value, m.Groups[2].Value) is { } power
         && Change(m.Groups[3].Value, m.Groups[4].Value) is { } toughness

@@ -86,7 +86,7 @@ public static class SpellDefinitionResolverFactory
             // CR 709.3. The stand-in identifies the face. Its program binds to the physical card.
             if (SplitCards.TryGetHalf(card, out var whole, out var half)
                 && whole is Card { Definition: { Layout: Layout.Split } halves } pair)
-                return FromDefinition(pair, halves.Faces[half == SplitCardCast.Half.Left ? 0 : 1]);
+                return FromSplitHalf(pair, halves, half);
 
             var name = SplitCards.PrintedName(card);
             // CR 608.3: an explicitly constructed permanent with a vanilla namesake
@@ -106,9 +106,21 @@ public static class SpellDefinitionResolverFactory
 
     private static SpellDefinition? FromDefinition(Card card, FaceDef face)
     {
-        if (card.Definition is { Layout: Layout.Split, HasSplitSpellFaces: false }) return null;
+        if (card.Definition is { Layout: Layout.Split } pair)
+            return FromSplitHalf(card, pair, ReferenceEquals(face, pair.Faces[0])
+                ? SplitCardCast.Half.Left : SplitCardCast.Half.Right);
         return FromFace(card, face) is { } spell
             ? spell with { ProgramOrigin = new(Face: face) }
+            : null;
+    }
+
+    internal static SpellDefinition? FromSplitHalf(Card card, CardDefinition pair, SplitCardCast.Half half)
+    {
+        if (!pair.HasSplitSpellFaces) return null;
+        var face = pair.Faces[(int)half];
+        var form = half == SplitCardCast.Half.Left ? SpellProgramForm.SplitLeft : SpellProgramForm.SplitRight;
+        return FromFace(card, face) is { } spell
+            ? spell with { ProgramOrigin = new(Face: face, LookupName: pair.Name, Form: form) }
             : null;
     }
 
@@ -116,6 +128,12 @@ public static class SpellDefinitionResolverFactory
     internal static SpellDefinition? Rebuild(SpellProgramOrigin origin, ICard card, Player caster,
         GameServices services)
     {
+        // Rules 702.102d and 707.10. Rebind both immutable operands to the copy's card.
+        if (origin is { Form: SpellProgramForm.Fused, Face: { } first, RightFace: { } second })
+            return FromFace(card, first) is { } firstHalf && FromFace(card, second) is { } secondHalf
+                ? SplitCardCast.BuildFusedDefinition(firstHalf, secondHalf, first.Printed.Name, second.Printed.Name)
+                    with { ProgramOrigin = origin }
+                : null;
         if (origin.Face is { } face)
             return FromFace(card, face);
         if (origin.Form == SpellProgramForm.Permanent)

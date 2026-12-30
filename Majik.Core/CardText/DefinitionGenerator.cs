@@ -95,7 +95,7 @@ public static class DefinitionGenerator
         ArgumentNullException.ThrowIfNull(row);
         using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
-        var split = SplitCards.IsOrdinarySpellPair(row);
+        var split = SplitCards.CanGenerateSpellPair(row);
         if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class"))
             return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
@@ -105,7 +105,11 @@ public static class DefinitionGenerator
 
         // Only a family that reads a face alone reads a line of an adventurer card for its definition.
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
-        if (split) families = [.. families.Where(f => f.ReadsOrdinarySplitSpells)];
+        if (split)
+        {
+            var fuse = SplitCards.IsFuseSpellPair(row);
+            families = [.. families.Where(f => f.ReadsOrdinarySplitSpells || fuse && f.ReadsFuseSpellPair)];
+        }
         var reasons = new List<string>();
         var lines = new List<(GeneratedLine Line, string? Face)>();
         // A Class is read by its sections, never line by line (CR 717.3).
@@ -131,7 +135,9 @@ public static class DefinitionGenerator
         // Each face is built from its own characteristics and lines (CR 709.3, 716.2b, 721.2b).
         var faces = adventurer || split
             ? row.Faces.Select(f => (Row: LineText.IndividualFace(f),
-                Lines: lines.Where(l => l.Face == f.Name).Select(l => l.Line).ToList())).ToList()
+                Lines: lines.Where(l => l.Face == f.Name
+                    || split && f == row.Faces[0] && l.Face is null && l.Line.Reading.Family == FuseKeywordFamily.FamilyName)
+                    .Select(l => l.Line).ToList())).ToList()
             : [(Row: row, Lines: lines.Select(l => l.Line).ToList())];
         var built = new List<CardDefinition>();
         foreach (var (faceRow, faceLines) in faces)
@@ -241,7 +247,7 @@ public static class DefinitionGenerator
             return null;
         }
         var reading = found[0].Reading!;
-        if (found.Count > 1 && (SplitCards.IsOrdinarySpellPair(row) || found.Any(r => r.Reading != reading)))
+        if (found.Count > 1 && (SplitCards.CanGenerateSpellPair(row) || found.Any(r => r.Reading != reading)))
         {
             reasons.Add($"{number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;

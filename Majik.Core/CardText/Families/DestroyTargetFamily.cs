@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -16,6 +17,8 @@ namespace Majik.Core.CardText;
 /// </summary>
 public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter, ISpellParagraph
 {
+    internal override bool ReadsFuseSpellPair => true;
+
     public const string SpellPartition = "spell";
     public const string SacrificePartition = "paid-sacrifice";
     private static readonly string[] Types = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"];
@@ -38,22 +41,30 @@ public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter,
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (printed.Face is not null || (text != ActivatedLine && !text.StartsWith("Destroy target ", StringComparison.Ordinal))
-            || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
-        text = LineText.Bare(text);
+        if (printed.Text != ActivatedLine && !printed.Text.StartsWith("Destroy target ", StringComparison.Ordinal))
+            return null;
+        var face = printed.Face;
+        if (face is not null)
+        {
+            if (!SplitCards.IsFuseSpellPair(card) || card.Faces.SingleOrDefault(f => f.Name == face) is not { } half)
+                return null;
+            card = LineText.IndividualFace(half);
+        }
+        if (card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+        text = LineText.Bare(printed.Text);
         if (text == ActivatedLine && LineText.IsA(card, "Creature"))
             return new(Name, PaidSacrifice);
         if (!LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
         var m = Regex.Match(text, @"^Destroy target ([a-z, ]+)\.$", RegexOptions.CultureInvariant);
         if (!m.Success) return null;
         var phrase = m.Groups[1].Value;
-        if (phrase == "permanent") return new(Name, Permanent);
-        if (phrase == "nonland permanent") return new(Name, Nonland);
+        if (phrase == "permanent") return new(Name, Permanent, Rest: face);
+        if (phrase == "nonland permanent") return new(Name, Nonland, Rest: face);
         var parts = phrase.Replace(", or ", ", ", StringComparison.Ordinal).Replace(" or ", ", ", StringComparison.Ordinal).Split(", ");
         if (!Valid(parts) || PhraseOf(parts) != phrase) return null;
         // Preserve existing citations. An explicit list can name every nonland type and still take an artifact land.
         var list = string.Join(" or ", parts);
-        return new(Name, list == Permanent || list == Nonland ? Listed + list : list);
+        return new(Name, list == Permanent || list == Nonland ? Listed + list : list, Rest: face);
     }
 
     private static bool Valid(IReadOnlyList<string> kinds) =>
@@ -80,7 +91,7 @@ public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter,
         : string.Join(", ", kinds.Take(kinds.Count - 1)) + ", or " + kinds[^1];
 
     public override SpellDef? DefineSpell(LineReading reading) =>
-        reading.Family == Name && reading.Self is null && reading.Rest is null
+        reading.Family == Name && reading.Self is null
         && TargetOf(reading.Parameters) is { } target
             ? SpellFor(target)
             : null;

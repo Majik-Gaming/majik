@@ -93,9 +93,12 @@ public static class DefinitionBuild
             ?? throw new NotSupportedException($"{definition.Name}: the {definition.Layout} layout has no handler yet.");
         if (definition.Faces.Count != expectedFaces)
             throw new NotSupportedException($"{definition.Name}: {definition.Layout} needs {expectedFaces} printed faces.");
+        var split = definition.Layout == Layout.Split ? SplitCards.Named(definition.Name) : null;
         if (definition.Layout == Layout.Split && (!definition.HasSplitSpellFaces
-            || SplitCards.Named(definition.Name) is { Fuse: true } or { Aftermath: true }))
-            throw new NotSupportedException($"{definition.Name}: a split definition needs two ordinary spell halves.");
+            || split is { Aftermath: true }
+            || split is { Fuse: true } && !definition.HasFusableSpellFaces
+            || split is not { Fuse: true } && definition.HasFuseKeyword))
+            throw new NotSupportedException($"{definition.Name}: the split definition has unsupported halves or cast ways.");
         if (definition.Layout == Layout.Meld ? definition.Meld?.Includes(definition.Name) != true : definition.Meld is not null)
             throw new NotSupportedException(
                 $"{definition.Name}: a meld card, and no other, names the meld pair it belongs to.");
@@ -124,8 +127,7 @@ public static class DefinitionBuild
             Changeling.Define(card);
 
         if (expectedFaces == 2 || definition.Layout == Layout.Meld) card.PrintedDefinition = definition;
-        if (definition.Layout == Layout.Split && SplitCards.Named(definition.Name) is { } split)
-            card.SetSplitCard(split);
+        if (split is not null) card.SetSplitCard(split);
         // Which face is up. A modal card carries no way to cast or play its back from here (#5485).
         if (definition.Layout == Layout.ModalDfc)
             card.MdfcState = new MdfcState(front.Name, definition.Faces[1].Printed.Name);
@@ -217,6 +219,10 @@ public static class DefinitionBuild
             frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
+                // Rule 702.102a. The split cast route consumes the card-wide keyword.
+                case AbilityDef.Keyword { Name: SplitCards.FuseKeyword, Value: null }
+                    when definition.Layout == Layout.Split:
+                    break;
                 // CR 702.88a. The typed marker is read as the instant or sorcery resolves.
                 case AbilityDef.Keyword { Name: Rebound.Keyword, Value: null }
                     when printed.Types.Contains(CardType.Instant) || printed.Types.Contains(CardType.Sorcery):

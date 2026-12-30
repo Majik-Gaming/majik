@@ -80,6 +80,19 @@ public sealed partial record CardDefinition
     internal bool HasSplitSpellFaces => Layout == Layout.Split && Faces is [var left, var right]
         && IsSpellHalf(left) && IsSpellHalf(right);
 
+    // Rule 702.102a. The first face stores the one card-wide keyword.
+    internal bool HasFuseKeyword => HasSplitSpellFaces
+        && Faces[0].Abilities.Contains(new AbilityDef.Keyword(Game.SplitCards.FuseKeyword));
+
+    // The shared fused target layout has one slot per half. Per-half special costs
+    // and modal announcements need their own composition before they can be enabled.
+    internal bool HasFusableSpellFaces => HasFuseKeyword
+        && Faces[0].Abilities is [AbilityDef.Keyword { Name: Game.SplitCards.FuseKeyword, Value: null }]
+        && Faces[1].Abilities.Count == 0
+        && Faces.All(face => face.Spell is { Targets.Count: <= 1, Kicked: null, Effect: not EffectDef.Modal } spell
+            && EffectDef.DivideDamage.In(spell.Effect) is null
+            && spell.Targets.All(target => target.Rules.DistinctFromRequest is null));
+
     private static bool IsSpellHalf(FaceDef face) =>
         face.Spell is not null && face.Printed.Types is [CardType.Instant or CardType.Sorcery];
 }

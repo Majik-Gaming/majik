@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Game;
 
 namespace Majik.Core.CardText;
 
@@ -9,18 +10,6 @@ namespace Majik.Core.CardText;
 /// </summary>
 public static class PrintedLines
 {
-    /// <summary>The printed lines of cards whose card data has no Oracle text (783 of the 784 multi-faced cards in the seed,
-    /// #3537), one entry per line, from the printed card.</summary>
-    public static readonly IReadOnlyDictionary<string, string[]> PrintedFaces = new Dictionary<string, string[]>(StringComparer.Ordinal)
-    {
-        ["Wear // Tear"] =
-        [
-            "Wear: Destroy target artifact.",
-            "Tear: Destroy target enchantment.",
-            "Fuse",
-        ],
-    };
-
     /// <summary>CR 722.2c: whether the text prints station. A station card has power and toughness only as the creature its
     /// symbol makes it, so none is read from its card data.</summary>
     internal static bool IsStation(string? oracleText) =>
@@ -50,7 +39,7 @@ public static class PrintedLines
         private readonly string _typeLine;
         private readonly string? _oracle;
         private readonly CardEntityFace[] _faces;
-        private readonly string[]? _override;
+        private readonly bool _hasFuseKeyword;
 
         internal IReadOnlyList<PrintedLine> Lines { get; }
 
@@ -62,7 +51,8 @@ public static class PrintedLines
             _typeLine = card.TypeLine;
             _oracle = card.OracleText;
             _faces = [.. card.Faces];
-            _override = PrintedFaces.TryGetValue(_name, out var printed) ? [.. printed] : null;
+            _hasFuseKeyword = card.ScryfallKeywords.Contains(SplitCards.FuseKeyword);
+            var fuse = _hasFuseKeyword && SplitCards.IsFuseSpellPair(card);
 
             var head = string.Join(" ", new[]
             {
@@ -73,12 +63,22 @@ public static class PrintedLines
             }.Where(s => s is not null));
             var lines = new List<PrintedLine> { new(0, head, LineSection.None, [new LinePart(head, LineSection.None)]) };
 
-            if (_override is not null)
-                lines.AddRange(_override.Select((text, i) => Printed(i + 1, text)));
-            else if (string.IsNullOrWhiteSpace(_oracle) && _faces.Length > 0)
+            if ((fuse || string.IsNullOrWhiteSpace(_oracle)) && _faces.Length > 0)
             {
                 foreach (var face in _faces)
-                    lines.AddRange(LineSplitter.Classify(face.OracleText, IsClass(face.TypeLine), face.Name, lines.Count, this));
+                {
+                    foreach (var line in LineSplitter.Classify(face.OracleText, IsClass(face.TypeLine), face.Name, lines.Count, this))
+                    {
+                        if (fuse && SplitCards.IsFuseMarker(line.Text)) continue;
+                        lines.Add(line.Number == lines.Count ? line : line with { Number = lines.Count });
+                    }
+                }
+                if (fuse)
+                {
+                    const string keyword = SplitCards.FuseKeyword;
+                    lines.Add(new PrintedLine(lines.Count, keyword, LineSection.None, [new LinePart(keyword, LineSection.None)])
+                    { Source = this });
+                }
             }
             else
                 lines.AddRange(LineSplitter.Classify(_oracle, IsClass(_typeLine), null, 1, this));
@@ -100,17 +100,9 @@ public static class PrintedLines
             for (var i = 0; i < _faces.Length; i++)
                 if (!ReferenceEquals(_faces[i], card.Faces[i])) return false;
 
-            return _override is null || _override.AsSpan().SequenceEqual(PrintedFaces[_name]);
+            return _hasFuseKeyword == card.ScryfallKeywords.Contains(SplitCards.FuseKeyword);
         }
 
-        // A line that begins with a face's name ("Wear: Destroy target artifact.") is that face's.
-        private PrintedLine Printed(int number, string text)
-        {
-            var face = _faces.FirstOrDefault(f => text.StartsWith(f.Name + ": ", StringComparison.Ordinal))?.Name;
-            var body = face is null ? text : text[(face.Length + 2)..];
-            return new PrintedLine(number, body, LineSection.None, [new LinePart(body, LineSection.None)], face)
-            { Source = this };
-        }
     }
 
     internal static bool IsClass(string? typeLine) => typeLine?.Contains("Class", StringComparison.Ordinal) == true;

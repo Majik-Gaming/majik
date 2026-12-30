@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Players.Agents;
+using Majik.Core.Spells;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Game;
@@ -146,12 +147,20 @@ public static class SplitCardCast
             MinModes: 2,
             MaxModes: 2)
         {
-            ProgramOrigin = left.ProgramOrigin is { Form: Spells.SpellProgramForm.SplitLeft } first
-                && right.ProgramOrigin is { Form: Spells.SpellProgramForm.SplitRight } second
-                && first.PrintingId == second.PrintingId
-                ? second with { Form = Spells.SpellProgramForm.Fused }
-                : null,
+            ProgramOrigin = FusedOrigin(left.ProgramOrigin, right.ProgramOrigin),
         };
+    }
+
+    private static SpellProgramOrigin? FusedOrigin(SpellProgramOrigin? left, SpellProgramOrigin? right)
+    {
+        if (left is not { Form: SpellProgramForm.SplitLeft } first
+            || right is not { Form: SpellProgramForm.SplitRight } second) return null;
+
+        if (first.Face is not null && second.Face is { } rightFace && first.LookupName == second.LookupName)
+            return first with { Form = SpellProgramForm.Fused, RightFace = rightFace };
+        if (first.Face is null && second.Face is null && first.PrintingId == second.PrintingId)
+            return second with { Form = SpellProgramForm.Fused };
+        return null;
     }
 
     /// <summary>

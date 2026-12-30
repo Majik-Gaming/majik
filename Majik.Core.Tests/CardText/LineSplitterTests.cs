@@ -162,7 +162,7 @@ public sealed class LineSplitterTests
     public void ThePrintedLinesOfAFusedCard_AreTheCardsOwn()
     {
         PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName("Wear // Tear")!).Select(l => l.RecordText).Skip(1)
-            .Should().Equal(PrintedLines.PrintedFaces["Wear // Tear"]);
+            .Should().Equal("Wear: Destroy target artifact.", "Tear: Destroy target enchantment.", "Fuse");
     }
 
     [Fact]
