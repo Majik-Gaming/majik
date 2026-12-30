@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests;
 /// allowlist is correct: they are vanilla shells with provably-live off-card
 /// effects).</para>
 /// </summary>
+[WholeCards.OwnCardRows("Which abilities and shell classifications the production GameFacade binder exposes.")]
 public class BoundLandProdPathTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
