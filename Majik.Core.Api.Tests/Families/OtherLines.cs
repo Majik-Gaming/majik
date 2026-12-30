@@ -104,7 +104,9 @@ internal static class OtherLines
             Program: TriggerProgram.FrameProgram
             {
                 Frame: { When: TriggerDef.DiesSelf or TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf or TriggerDef.YourStep
-                    or TriggerDef.EntersOrDiesSelf } or { When: TriggerDef.EntersOrAttacksSelf, Targets.Count: > 0 },
+                    or TriggerDef.EntersOrDiesSelf or TriggerDef.AttacksOrBlocksSelf
+                    or TriggerDef.DamageReceivedSelf or TriggerDef.EachUpkeep }
+                    or { When: TriggerDef.EntersOrAttacksSelf, Targets.Count: > 0 },
             },
         });
 

@@ -7,7 +7,8 @@
            --allow-growth overrides, for a newly banned member.
 --check    compare the baselines with the reports of the last build made with
            -p:BannedApiReport=true. Rows that allow more uses than there are
-           become warnings; rows that allow fewer fail.
+           become warnings; rows that allow fewer fail. Use --require-all after
+           building the whole solution to refuse missing reports.
 --lower    use those reports to remove unused allowances. Requires all projects
            and refuses any rise per symbol and file.
 """
@@ -132,12 +133,12 @@ def write_baselines(found):
                 f.write(f"{symbol}\t{file}\t{n}\n")
 
 
-def check(lower=False):
+def check(lower=False, require_all=False):
     failed = False
     reports = {}
     for project in PROJECTS:
         if not os.path.exists(path_of(project, os.path.join("obj", "banned-api.sarif"))):
-            if lower:
+            if lower or require_all:
                 sys.exit(f"Missing banned-api.sarif for {project}; build the solution with -p:BannedApiReport=true.")
             continue
         allowed, found = baseline(project), reported(project)
@@ -163,8 +164,9 @@ if __name__ == "__main__":
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--lower", action="store_true")
     parser.add_argument("--allow-growth", action="store_true")
+    parser.add_argument("--require-all", action="store_true")
     args = parser.parse_args()
     if args.update:
         update(args.allow_growth)
     else:
-        check(lower=args.lower)
+        check(lower=args.lower, require_all=args.require_all)

@@ -153,6 +153,20 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        var creation = words.IndexOf(" and create ", StringComparison.Ordinal);
+        if (creation >= 0 && words.StartsWith("you gain ", StringComparison.Ordinal)
+            && TriggeredCreatureToken.Read(words[(creation + " and ".Length)..]) is { } token)
+        {
+            var life = new InstructionGame(words[..creation]).Watch(game, you, source, null);
+            var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            var multiplier = TokenAndCounterMultiplier(you);
+            return times =>
+            {
+                life(times);
+                token.Compare(you, DeathTokenBatchEffectGame.Tokens(game).Where(created => !before.Contains(created)),
+                    times * token.Count * multiplier);
+            };
+        }
         if (SeatChange(words) is { } expected)
         {
             var foe = InstructionGame.Opponent(game, you);

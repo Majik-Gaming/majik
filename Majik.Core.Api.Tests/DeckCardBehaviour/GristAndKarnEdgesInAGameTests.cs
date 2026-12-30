@@ -21,6 +21,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// <summary>Grist, the Hunger Tide and Karn, the Great Creator beside copies, replacements, a change of control and a
 /// copied game.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Karn animates artifacts with different mana values, including an X off the stack and a card with no mana cost.")]
 public sealed class GristAndKarnEdgesInAGameTests
 {
     private const string Grist = GristLoyaltyInAGameTests.Grist;

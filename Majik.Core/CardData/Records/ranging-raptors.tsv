@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ranging Raptors	hash	f078ca43793cfa29	
+Ranging Raptors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dinosaur 2/3
+Ranging Raptors	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	Enrage — Whenever this creature is dealt damage, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

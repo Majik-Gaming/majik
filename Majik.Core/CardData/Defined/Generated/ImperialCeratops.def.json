@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ImperialCeratops", "name": "Imperial Ceratops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 2},
+      "word": "Enrage"
+    }]
+  }]}
+}

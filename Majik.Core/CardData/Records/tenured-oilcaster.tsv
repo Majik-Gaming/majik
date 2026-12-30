@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tenured Oilcaster	hash	413fb2e1d3a06abd	
+Tenured Oilcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Wizard 2/4
+Tenured Oilcaster	1	family:combat-keyword(menace)	Menace
+Tenured Oilcaster	2	family:conditional-self-static(last;+3/+0;;an opponent has eight or more cards in their graveyard;)	This creature gets +3/+0 as long as an opponent has eight or more cards in their graveyard.
+Tenured Oilcaster	3	family:triggered(watched-event;Whenever ~ attacks or blocks^ each player mills a card.)	Whenever this creature attacks or blocks, each player mills a card.

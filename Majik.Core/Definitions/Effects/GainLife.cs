@@ -28,6 +28,9 @@ public abstract partial record EffectDef
         internal override double ModeWorth(ModeJudge.View view) => Who is null or Drawers.You
             ? view.GainedLife : view.NamedGain(this);
 
+        internal override double SurvivingSourceDamageReward(Player controller) => Who is null or Drawers.You
+            && Amount is QuantityDef.Fixed gain ? Math.Max(0, controller.PreviewLifeGain(gain.Value)) / 2d : 0;
+
         internal override bool HasInstructionValue => (Who is Drawers.Target or Drawers.Each) && Amount is QuantityDef.Fixed;
 
         internal override int? InstructionTargetValue(GameContext game, object candidate) =>

@@ -179,6 +179,7 @@ Conquering Manticore	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters
 Constricting Sliver	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	Sliver creatures you control have "When this creature enters, you may exile target creature an opponent controls until this creature leaves the battlefield."
 Consulate Crackdown	1	an opponent	SourceBoundExileThreeSeatTests.AGroupCanHoldArtifactsFromBothOpponents	When this enchantment enters, exile all artifacts your opponents control until this enchantment leaves the battlefield.
 Copperhoof Vorrac	1	an opponent	CountedOpponentsThreeSeatTests.EachOpponentAddsOneUntilThatOpponentLeaves	This creature gets +1/+1 for each untapped permanent your opponents control.
+Copper Tablet	1	each player	DamageAndUpkeepThreeSeatTests.EveryUpkeepHitsItsActivePlayerAndLeavesTheOtherSeatsAlone	At the beginning of each player's upkeep, this artifact deals 1 damage to that player.
 Cori Mountain Stalwart	1	each opponent	ThreeSeatJoinedInstructionGames.TheSecondSpellChangesOnlyThePrintedSeats	Flurry — Whenever you cast your second spell each turn, this creature deals 2 damage to each opponent and you gain 2 life.
 Corpse Knight	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever another creature you control enters, each opponent loses 1 life.
 Corroding Dragonstorm	1	each opponent	SequenceStepThreeSeatTests.CorrodingDragonstorm_DrainsBothOpponents	When this enchantment enters, each opponent loses 2 life and you gain 2 life. Surveil 2.
@@ -336,6 +337,7 @@ Flame Rift	1	each player	ThreeSeatEachPlayerTests.ASpell_DamagesEachPlayer	Flame
 Flamecache Gecko	1	an opponent	EntryManaThreeSeatTests.EntryAddsManaOnceTheThirdSeatAloneLostLife	When this creature enters, if an opponent lost life this turn, add {B}{R}.
 Fleshless Gladiator	1	an opponent	ThreeSeatAnOpponentTests.FleshlessGladiator_ReturnsForThePoisonOfTheThirdSeatAlone	Corrupted — {2}{B}: Return this card from your graveyard to the battlefield tapped. You lose 1 life. Activate only if an opponent has three or more poison counters.
 Floodpits Drowner	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
+Flumph	2	target opponent	DamageAndUpkeepThreeSeatTests.FlumphDrawsForItsControllerAndTheChosenThirdSeat	Whenever this creature is dealt damage, you and target opponent each draw a card.
 Fogwalker	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls doesn't untap during its controller's next untap step.
 Font of Mythos	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws two additional cards.
 Food Coma	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield. Create a Food token.
@@ -349,6 +351,7 @@ Fractured Sanity	3	each opponent	FracturedSanityThreeSeatTests.CastingAndCycling
 Freeze in Place	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	Tap target creature an opponent controls and put three stun counters on it. Scry 2.
 Freyalise's Charm	1	an opponent	DrawAndCycleTriggerThreeSeatTests.EachOpponentsSpellOfTheColorDrawsOnce	Whenever an opponent casts a black spell, you may pay {G}{G}. If you do, you draw a card.
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
+Frilled Deathspitter	1	target opponent	DamageAndUpkeepThreeSeatTests.TheSourceDealsItsPrintedDamageToTheChosenThirdSeat	Enrage — Whenever this creature is dealt damage, it deals 2 damage to target opponent or planeswalker.
 Frilled Sparkshooter	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
@@ -445,6 +448,7 @@ Hostile Investigator	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters
 Howler's Heavy	2	an opponent	CyclingTriggerThreeSeatTests.CyclingWeakensAChosenOpponentsCreatureOrVehicleUntilEndOfTurn	When you cycle this card, target creature or Vehicle an opponent controls gets -3/-0 until end of turn.
 Howling Banshee	2	each player	ThreeSeatLifeRecipientTests.EntryChangesEachPlayersLife	When this creature enters, each player loses 3 life.
 Howling Gale	1	each player	FlashbackThreeSeatTests.HowlingGale_DamagesEachOfTheThree	Howling Gale deals 1 damage to each creature with flying and each player.
+Howling Golem	1	each player	DamageAndUpkeepThreeSeatTests.HowlingGolemDrawsForAllThreePlayers	Whenever this creature attacks or blocks, each player draws a card.
 Howling Mine	1	each player	ThreeSeatEachPlayerTests.HowlingMine_AtEachPlayersDrawStep_ThatPlayerDrawsAnAdditionalCard	At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.
 Howling Moon	2	an opponent	OrdinalCastThreeSeatTests.EachOpponentHasTheirOwnOrdinal	Whenever an opponent casts their second spell each turn, create a 2/2 green Wolf creature token.
 Howltooth Hollow	4	each player	PlayExiledCardConditionTests.Howltooth_TheThirdSeatMustAlsoHaveAnEmptyHand	{B}, {T}: You may play the exiled card without paying its mana cost if each player has no cards in hand.
@@ -622,6 +626,7 @@ Nebelgast Herald	3	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSe
 Nebelgast Intruder	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, up to one target creature an opponent controls gets -2/-0 until end of turn.
 Necrogen Mists	1	each player	ThreeSeatPlayerDiscardTests.UpkeepDiscardsFromTheNamedSeats	At the beginning of each player's upkeep, that player discards a card.
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
+Needletooth Raptor	1	an opponent	DamageAndUpkeepThreeSeatTests.DamageToTheSourceAllowsChoosingACreatureOfEitherOpponent	Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.
 Neheb, the Worthy	4	each player	ThreeSeatPlayerDiscardTests.NehebsCombatHitMakesAllThreeSeatsDiscard	Whenever Neheb deals combat damage to a player, each player discards a card.
 Nekusar, the Mindrazer	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Nekusar, the Mindrazer	2	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoDrewTakesDamage	Whenever an opponent draws a card, Nekusar deals 1 damage to that player.
@@ -881,6 +886,7 @@ Stronghold Rats	2	each player	MorbidPumpAndDiscardThreeSeatTests.HittingTheThird
 Subjugator Angel	2	an opponent	TapGroupThreeSeatTests.EntryTapsTheCreaturesOfBothOpponents	When this creature enters, tap all creatures your opponents control.
 Suffocating Fumes	1	an opponent	-	Creatures your opponents control get -1/-1 until end of turn.
 Sulfuric Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPlayerIsDealtDamage	At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.
+Sun-Crowned Hunters	1	target opponent	DamageAndUpkeepThreeSeatTests.TheSourceDealsItsPrintedDamageToTheChosenThirdSeat	Enrage — Whenever this creature is dealt damage, it deals 3 damage to target opponent or planeswalker.
 Suncleanser	1	target opponent	ThreeSeatTargetOpponentTests.Suncleanser_TheTargetedOpponentLosesAllCounters	When this creature enters, choose one — • Remove all counters from target creature. It can't have counters put on it for as long as this creature remains on the battlefield. • Target opponent loses all counters. That player can't get counters for as long as this creature remains on the battlefield.
 Sunscorch Regent	2	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a spell, put a +1/+1 counter on this creature and you gain 1 life.
 Sunshot Militia	1	each opponent	ThreeSeatEachOpponentTests.TappingPermanentsPaysForTheInstructionAgainstBothOpponents	Tap two untapped artifacts and/or creatures you control: This creature deals 1 damage to each opponent. Activate only as a sorcery.
@@ -906,6 +912,8 @@ Tempest Caller	1	target opponent	TapGroupThreeSeatTests.CanChooseEitherOpponentA
 Temple Bell	1	each player	DrawAndCycleTriggerThreeSeatTests.TheBellDrawsForAllThree	{T}: Each player draws a card.
 Temporal Cascade	1	each player	PaidSpellsThreeSeatTests.AllThreePlayersShuffleBeforeDrawingSeven	Choose one — • Each player shuffles their hand and graveyard into their library. • Each player draws seven cards.
 Tenderize	1	an opponent	ObjectAmountThreeSeatTests.CreatureYouControlHitsTheChosenOpponentsCreature	Target creature you control deals damage equal to its power to target creature an opponent controls.
+Tenured Oilcaster	2	an opponent	DamageAndUpkeepThreeSeatTests.TheThirdSeatsGraveyardCountsAndTheAttackMillsEachPlayer	This creature gets +3/+0 as long as an opponent has eight or more cards in their graveyard.
+Tenured Oilcaster	3	each player	DamageAndUpkeepThreeSeatTests.TheThirdSeatsGraveyardCountsAndTheAttackMillsEachPlayer	Whenever this creature attacks or blocks, each player mills a card.
 Terisian Mindbreaker	1	defending player	-	Whenever this creature attacks, defending player mills half their library, rounded up.
 Territorial Hammerskull	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature attacks, tap target creature an opponent controls.
 Territorial Hellkite	2	an opponent	LastCombatTests.HellkiteAtThreeSeatsAttacksTheOpponentItDidNotAttackLastCombat	At the beginning of combat on your turn, choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this way, tap this creature.
@@ -949,6 +957,7 @@ Tourach, Dread Cantor	4	target opponent	ThreeSeatTargetOpponentTests.Tourach_Kic
 Trade the Helm	1	an opponent	-	Exchange control of target artifact or creature you control and target artifact or creature an opponent controls.
 Training Center	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Tranquilize	1	an opponent	PermanentRiderThreeSeatTests.TheChosenOpponentPermanentIsTheOnlyOneTappedAndStunned	Tap target creature an opponent controls and put three stun counters on it.
+Trapjaw Tyrant	1	an opponent	DamageAndUpkeepThreeSeatTests.DamageToTheSourceAllowsChoosingACreatureOfEitherOpponent	Enrage — Whenever this creature is dealt damage, exile target creature an opponent controls until this creature leaves the battlefield.
 Trapped in the Screen	2	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target artifact, creature, or enchantment an opponent controls until this enchantment leaves the battlefield.
 Triangle of War	1	an opponent	TargetedFightThreeSeatTests.TheSacrificedArtifactStillMakesTheChosenCreaturesFight	{2}, Sacrifice this artifact: Target creature you control fights target creature an opponent controls.
 Tribute to Hunger	1	target opponent	ThreeSeatTargetOpponentTests.TributeToHunger_TheTargetedOpponentSacrifices_AndYouGainItsToughness	Target opponent sacrifices a creature of their choice. You gain life equal to that creature's toughness.
