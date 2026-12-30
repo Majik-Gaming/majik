@@ -166,6 +166,12 @@ public sealed class ResolutionPaymentRoutingGuardTests
     public void TheInventory_FindsTheKnownCards_AndTheyAreRouted(string name)
     {
         ImplementedWithPaymentWording().Should().Contain(name);
+        if (GeneratedCardInventory.Contains(name))
+        {
+            DeclaresPrintedPayment(Repo.GetByName(name)!, NamedCardFactory.RequireDefinition(name))
+                .Should().BeTrue($"{name} declares its payment");
+            return;
+        }
         FactorySources().TryGetValue(name, out var code).Should().BeTrue();
         Routed.IsMatch(code!).Should().BeTrue($"{name} pays through ResolutionPayment");
     }

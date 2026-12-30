@@ -13,7 +13,7 @@ namespace Majik.Core.Players.Agents;
 /// enumeration.
 ///
 /// An Escape-bearing card is identified by the lookup delegate
-/// (data-driven, same shape as <see cref="PitchAltCostProbe"/> /
+/// (data-driven, same shape as <see cref="DiscardedThisTurnAltCostProbe"/> /
 /// <see cref="EnergyAltCostProbe"/>) — callers wire the named-card
 /// factories' descriptors, or eventually an oracle-text parser. For
 /// each graveyard-resident card the lookup returns a descriptor for,

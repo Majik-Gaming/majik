@@ -25,8 +25,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   * Card shape + dispatch.
 ///   * Pitch cast on opponent's turn — exiles a green card, no life loss.
 ///   * Destroys up to two artifacts and/or enchantments (a mix counts).
-///   * PitchAltCostProbe surfaces a Green / 0-life candidate from
-///     <see cref="PitchAltCostProbe.DefaultLookup"/>.
 /// </summary>
 [Trait("Color", "G")]
 public class ForceOfVigorFactoryTests
@@ -79,7 +77,7 @@ public class ForceOfVigorFactoryTests
         bobEnchantment.SetZone(ZoneType.Battlefield);
         _bob.Zones.Battlefield.AddCard(bobEnchantment);
 
-        var pitchCost = new PitchAlternativeCost(ManaColor.Green, pitchFuel, lifeCost: 0);
+        var pitchCost = PrintedPrice("Force of Vigor", pitchFuel);
         var agent = new ScriptedAgent();
         agent.QueueTargets(new object[] { bobArtifact, bobEnchantment });
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -124,7 +122,7 @@ public class ForceOfVigorFactoryTests
         bystander.SetZone(ZoneType.Battlefield);
         _bob.Zones.Battlefield.AddCard(bystander);
 
-        var pitchCost = new PitchAlternativeCost(ManaColor.Green, pitchFuel, lifeCost: 0);
+        var pitchCost = PrintedPrice("Force of Vigor", pitchFuel);
         var agent = new ScriptedAgent();
         agent.QueueTargets(new object[] { bobArtifact });
         agent.QueueMana(PaymentAnswer.Proposed);
@@ -143,25 +141,13 @@ public class ForceOfVigorFactoryTests
             because: "only the chosen target is destroyed");
     }
 
-    [Fact]
-    public void PitchAltCostProbe_DefaultLookup_RecognisesForceOfVigor_GreenZeroLife()
+
+    // The price the card prints, given to the hand-built card in hand as a game's card builder gives it.
+    private static PrintedAlternativeCost PrintedPrice(string name, ICard pitched)
     {
-        var fov = ForceOfVigorFactory.Create(_alice);
-        fov.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(fov);
-
-        var greenFuel = new Instant("Veil of Summer", "{G}") { Owner = _alice };
-        greenFuel.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(greenFuel);
-
-        var probe = new PitchAltCostProbe(PitchAltCostProbe.DefaultLookup);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _bob, 1, StepStateType.PreCombatMain, _stack);
-
-        var candidates = probe.CandidatesFor(fov, _alice, ctx).ToList();
-        candidates.Should().HaveCount(1);
-        var pitch = candidates[0].Should().BeOfType<PitchAlternativeCost>().Subject;
-        pitch.RequiredColor.Should().Be(ManaColor.Green);
-        pitch.LifeCost.Should().Be(0);
-        pitch.ExiledCard.Should().BeSameAs(greenFuel);
+        var spell = (Card)((Player)pitched.Owner!).Zones.Hand.GetCards().Single(card => card.Name == name);
+        spell.SetPrintedAlternativeCost(PrintedAlternativeCostParser.TryParse(
+            EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!));
+        return new(spell.PrintedAlternativeCost!, pitched);
     }
 }

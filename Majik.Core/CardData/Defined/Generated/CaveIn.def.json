@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CaveIn", "name": "Cave-In",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Exile a red card from your hand", "mana": "{0}", "life": 0,
+      "parts": [{
+        "action": "ExileFromHand", "count": 1,
+        "filter": {"color": "Red"},
+        "words": "exile a red card from your hand"
+      }]
+    }}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

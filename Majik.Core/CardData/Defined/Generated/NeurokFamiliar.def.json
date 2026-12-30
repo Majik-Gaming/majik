@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NeurokFamiliar", "name": "Neurok Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "RevealTopAndPlace", "who": "You",
+          "what": {"$type": "Type", "value": "Artifact"},
+          "matched": "Hand", "otherwise": "Graveyard"
+        }
+      }
+    ]
+  }]}
+}

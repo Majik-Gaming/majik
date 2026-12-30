@@ -251,11 +251,11 @@ internal sealed record SpellProgram(
                 or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost
                 or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost or MayhemAlternativeCost
                 or SpectacleAlternativeCost or FlashAlternativeCost or DiscardedThisTurnAlternativeCost
-                or PrintedAlternativeCost or PitchAlternativeCost or PitchAndDiscardAlternativeCost
+                or PrintedAlternativeCost
                 or ExileColoredCardAlternativeCost or ExileTwoColoredCardsAlternativeCost
-                or ExileGreenMVXAlternativeCost or BounceLandPitchAlternativeCost
+                or ExileGreenMVXAlternativeCost
                 or EnergyAlternativeCost or SacrificeRatherThanPayAlternativeCost
-                or PayLifeEqualToManaValueAlternativeCost or PayLifeIfControlSwampAlternativeCost
+                or PayLifeEqualToManaValueAlternativeCost
                 or PayManaIfThirteenCreaturesAlternativeCost
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
             _ => null,

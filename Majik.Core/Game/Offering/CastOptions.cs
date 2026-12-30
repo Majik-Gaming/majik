@@ -678,32 +678,25 @@ internal static class CastOptions
                 $"Suspend {card.Name} for {Braces(suspend.AlternativeManaCost)} ({counters})", suspend, Additional: null);
         }
 
-        // CR 118.9 — pitch: exile a card of the named colour from hand (and
-        // maybe pay life) rather than pay the mana cost. One option per card
-        // that could be exiled, so the label names it.
-        var pitched = PitchAltCostProbe.DefaultLookup(card);
-        if (pitched is { } pitch)
-        {
-            foreach (var other in self.Zones.Hand.GetCards())
-            {
-                if (ReferenceEquals(other, card)) continue;
-                if (!CardColors.GetColors(other).Contains(pitch.RequiredColor)) continue;
-                var life = pitch.LifeCost > 0 ? $" and pay {pitch.LifeCost} life" : "";
-                yield return new CastOption(PitchIdPrefix + other.InstanceId, card, ZoneType.Hand, PitchKind,
-                    ManaCost.Zero, $"Exile {other.Name} from your hand{life} rather than pay {card.Name}'s mana cost",
-                    new PitchAlternativeCost(pitch.RequiredColor, other, pitch.LifeCost, pitch.OnlyIfNotYourTurn), Additional: null);
-            }
-        }
-
         // CR 118.9 / 601.2b — the card's printed "You may [cost] rather than
-        // pay this spell's mana cost", read from its text: one option, and the
-        // cast asks what the cost takes (the cards exiled or discarded, the
-        // permanents returned or sacrificed). The Force cycle keeps its
-        // per-card pitch options above.
-        if (pitched is null && PrintedCastCosts.Alternative(card) is { } alternative)
+        // pay this spell's mana cost": one option, and the cast asks what the
+        // cost takes (the cards exiled or discarded, the permanents returned or
+        // sacrificed). A Force names its card in the offer: one option per card
+        // that could be exiled.
+        if (PrintedCastCosts.Alternative(card) is not { } alternative) yield break;
+        if (alternative.Spec.NamedPart is not { } named)
         {
             yield return new CastOption(AlternativeId, card, ZoneType.Hand, AlternativeKind, alternative.AlternativeManaCost,
                 $"Cast {card.Name}: {LowerFirst(alternative.Description)}", alternative, Additional: null);
+            yield break;
+        }
+        var lifePaid = alternative.Spec.Life > 0 ? $" and pay {alternative.Spec.Life} life" : "";
+        foreach (var other in self.Zones.Hand.GetCards())
+        {
+            if (ReferenceEquals(other, card) || !named.Filter.Matches(other)) continue;
+            yield return new CastOption(PitchIdPrefix + other.InstanceId, card, ZoneType.Hand, PitchKind,
+                alternative.AlternativeManaCost, $"Exile {other.Name} from your hand{lifePaid} rather than pay {card.Name}'s mana cost",
+                new PrintedAlternativeCost(alternative.Spec, other), Additional: null);
         }
     }
 

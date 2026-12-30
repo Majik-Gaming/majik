@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riverwise Augur	hash	44fdfa7ef5e845b0	
+Riverwise Augur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 2/2
+Riverwise Augur	1	family:triggered(watched-event;When ~ enters^ draw three cards^ then put two cards from your hand on top of your library in any order.)	When this creature enters, draw three cards, then put two cards from your hand on top of your library in any order.
