@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sonic Seizure	hash	db8676bcb1721fbd	
+Sonic Seizure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Sonic Seizure	1	family:printed-sacrifice-cost(discard a card at random)	As an additional cost to cast this spell, discard a card at random.
+Sonic Seizure	2	family:damage-to-any-target(3)	Sonic Seizure deals 3 damage to any target.

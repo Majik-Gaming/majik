@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ArbaazMir", "name": "Arbaaz Mir",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Assassin"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          "AnyObject", "IsHistoricObject",
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "another": true, "orSelf": true, "printedReference": "Arbaaz Mir"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "Arbaaz Mir"
+        }},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

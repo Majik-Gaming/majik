@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "AscendantDustspeaker", "name": "Ascendant Dustspeaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Orc", "Cleric"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "another target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

@@ -31,7 +31,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily("infect")]
-public sealed class InfectLinesInAGameTests
+public sealed partial class InfectLinesInAGameTests
 {
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
         new InfectLinesInAGameTests().EveryInfectLine_DealsItsDamageAsPoisonCountersAndAsMinusCounters(name));
@@ -127,6 +127,10 @@ public sealed class InfectLinesInAGameTests
             }
             (game.Alice.PoisonCounters, game.Bob.PoisonCounters).Should().Be((0, before));
         }
+
+        if (ProliferatePrice().Match(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText ?? "") is { Success: true } price)
+            foreach (var client in new[] { false, true })
+                await ProliferatesItsOwnInfectDamage(name, price.Groups["mana"].Value, client);
     }
 
     private static void PrepareCombat(TestGame game, Permanent fighter)

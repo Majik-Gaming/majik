@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savage Gorger	hash	0b0522ad5b98ca7a	
+Savage Gorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Vampire 1/1
+Savage Gorger	1	family:combat-keyword(flying)	Flying
+Savage Gorger	2	family:triggered(watched-event;At the beginning of your end step^ if an opponent lost life this turn^ put a +1/+1 counter on ~.)	At the beginning of your end step, if an opponent lost life this turn, put a +1/+1 counter on this creature.

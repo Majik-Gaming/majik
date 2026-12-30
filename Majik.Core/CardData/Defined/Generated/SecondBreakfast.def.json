@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SecondBreakfast", "name": "Second Breakfast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

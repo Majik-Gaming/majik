@@ -101,7 +101,7 @@ Eyeblight Assassin	no-effect
 Fae Flight	no-effect
 Fairgrounds Warden	duration
 Faith Unbroken	duration
-Famished Foragers	unmeasured
+Famished Foragers	no-effect
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
 Felidar Guardian	no-effect
@@ -112,7 +112,7 @@ Finch Formation	no-effect
 Fire-Rim Form	no-effect
 Firefist Adept	no-effect
 Flame-Kin Zealot	no-effect
-Flamecache Gecko	unmeasured
+Flamecache Gecko	no-effect
 Flensing Raptor	unmeasured
 Fogwalker	no-effect
 Food Coma	duration
@@ -152,7 +152,6 @@ Herald of the Fair	no-effect
 Heron's Grace Champion	no-effect
 Hieromancer's Cage	duration
 High-Speed Hoverbike	no-effect
-Hostile Investigator	differs
 Hyrax Tower Scout	no-effect
 Imperial Aerosaur	no-effect
 Inspiring Captain	no-effect
@@ -330,7 +329,7 @@ Vexing Drone	no-effect
 Viashino Bladescout	no-effect
 Viashino Firstblade	no-effect
 Village Bell-Ringer	no-effect
-Voldaren Ambusher	unmeasured
+Voldaren Ambusher	no-effect
 Voldaren Duelist	no-effect
 Volley Veteran	no-effect
 Voltaic Brawler	no-effect

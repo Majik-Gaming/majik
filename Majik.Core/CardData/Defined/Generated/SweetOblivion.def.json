@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SweetOblivion", "name": "Sweet Oblivion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "EscapeDef", "cost": "{3}{U}", "others": 4}],
+    "spell": {
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

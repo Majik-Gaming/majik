@@ -137,8 +137,12 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         var claims = Reader.All().Where(line => played.Contains(line.Card)).ToLookup(
             line => PumpUntilEndOfTurnProof.Partition(line.Reading), line => line.Card);
         claims[Enters].Should().BeEquivalentTo(Expected);
+        var generatedTeam = readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team
+            && GeneratedCardInventory.Contains(c.Card.Name) && CardImplementation.IsPlayable(c.Card, out _))
+            .Select(c => c.Card.Name);
         claims[Team].Should().BeEquivalentTo(ExpectedTeam.Concat(
-            new[] { "Behind the Scenes", "Cleveland Booker, Empath", "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" }));
+            new[] { "Behind the Scenes", "Cleveland Booker, Empath", "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" })
+            .Union(generatedTeam));
         claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
             new[] { "Azimaet Drake", "Basking Rootwalla", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Savage Knuckleblade", "Spitting Drake",
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));

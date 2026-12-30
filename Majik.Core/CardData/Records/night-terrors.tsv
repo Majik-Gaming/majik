@@ -1,0 +1,4 @@
+card	line	proved by	text
+Night Terrors	hash	6924be524bd77a73	
+Night Terrors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Night Terrors	1	family:spell-instruction(revealed-hand;target player reveals their hand. You choose a nonland card from it. Exile that card)	Target player reveals their hand. You choose a nonland card from it. Exile that card.
