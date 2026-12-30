@@ -53,6 +53,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.HasCardType t => $"ObjectFilter.Is(CardType.{t.Type})",
             ObjectFilter.HasCardSubtype t => $"ObjectFilter.Is(CardSubtype.{t.Subtype})",
             ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
+            ObjectFilter.HasChosenCreatureType => "ObjectFilter.OfChosenCreatureType",
+            ObjectFilter.HasChosenColor => "ObjectFilter.OfChosenColor",
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
             ObjectFilter.GraveyardArrival g => Using("Majik.Core.Zones", $"new ObjectFilter.GraveyardArrival(ZoneType.{g.Origin})"),
             ObjectFilter.CardManaValue m => $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(m.AtMost)})",

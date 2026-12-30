@@ -1,14 +1,13 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Players.Agents;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -31,8 +30,9 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class UtopiaSprawlTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private const string Sprawl = "Utopia Sprawl";
+
+    private static Enchantment Build() => (Enchantment)NamedCardFactory.Create(Sprawl, new Player("Alice", 20));
 
     // -----------------------------------------------------------------------
     // Card identity
@@ -41,154 +41,93 @@ public class UtopiaSprawlTests
     [Fact]
     public void UtopiaSprawl_Identity_EnchantmentAuraAtG()
     {
-        var sprawl = UtopiaSprawlFactory.Create(_alice);
+        var alice = new Player("Alice", 20);
+        var sprawl = (Enchantment)NamedCardFactory.Create(Sprawl, alice);
 
         sprawl.Name.Should().Be("Utopia Sprawl");
         sprawl.HasType(CardType.Enchantment).Should().BeTrue();
         sprawl.HasSubtype(CardSubtype.Aura).Should().BeTrue();
         sprawl.IsAura.Should().BeTrue();
         sprawl.ManaCost.Should().Be("{G}");
-        sprawl.Owner.Should().BeSameAs(_alice);
-        sprawl.Controller.Should().BeSameAs(_alice);
+        sprawl.Owner.Should().BeSameAs(alice);
+        sprawl.Controller.Should().BeSameAs(alice);
     }
 
-    [Fact]
-    public void UtopiaSprawl_NamedCardFactory_DispatchesShape()
-    {
-        var card = NamedCardFactory.Create("Utopia Sprawl", _alice);
-
-        card.Should().BeOfType<Enchantment>();
-        card.Name.Should().Be("Utopia Sprawl");
-        card.ManaCost.Should().Be("{G}");
-        card.HasType(CardType.Enchantment).Should().BeTrue();
-        card.HasSubtype(CardSubtype.Aura).Should().BeTrue();
-    }
-
-    [Fact]
-    public void UtopiaSprawl_WithChosenColor_HasOneManaTrigger()
-    {
-        var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Blue, triggers: null);
-
-        sprawl.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
-    }
-
-    /// <summary>
-    /// Single-arg dispatch — the routed production entry point — attaches the
-    /// triggered mana ability (defaulting to Green) so the routed build, which
-    /// runs no triggered-ability binder, still produces a card whose bonus is
-    /// present. Mirrors the shape posture of every other routed-trigger factory.
-    /// </summary>
     [Fact]
     public void UtopiaSprawl_SingleArgDispatch_AttachesManaTrigger()
     {
-        var sprawl = UtopiaSprawlFactory.Create(_alice);
-
-        sprawl.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
+        Build().Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
     }
 
     // -----------------------------------------------------------------------
     // Mana-doubling trigger
     // -----------------------------------------------------------------------
 
-    /// <summary>
-    /// Enchant a Forest, choose blue. Tapping the enchanted Forest for {G}
-    /// puts {G} in the pool (the land's own ability) and the trigger adds the
-    /// chosen {U} — net pool after resolving the trigger: {G}{U}.
-    /// </summary>
-    [Fact]
-    public void EnchantedForestTappedForMana_AddsChosenColor()
+    // Alice casts the Aura on the Forest and names a colour as it enters (CR 303.4, 614.12).
+    private static async Task<Permanent> CastOn(TestGame game, Permanent forest, ManaColor color)
     {
-        var (bus, stack, triggers, activator) = BuildEngine();
+        game.SetTurn(game.Alice);
+        var sprawl = game.Place(game.Alice, Sprawl, ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        game.Script(game.Alice).QueueChoice(_ => [color]);
+        (await game.CastAsync(game.Alice, sprawl, forest)).Should().BeTrue();
+        await game.ResolveAsync();
+        var permanent = (Permanent)sprawl;
+        permanent.AttachedTo.Should().BeSameAs(forest);
+        return permanent;
+    }
 
-        var forest = (Land)NamedCardFactory.Create("Forest", _alice);
-        forest.SetController(_alice);
-        forest.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(forest);
-
-        var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Blue, triggers);
-        sprawl.AttachTo(forest);
-        sprawl.SetZone(ZoneType.Battlefield);
-        ColorChoice.Of(sprawl)!.Choose(ManaColor.Blue);
-        _alice.Zones.Battlefield.AddCard(sprawl);
-
-        var manaAbility = forest.Abilities.OfType<IManaAbility>().Single();
-
-        // Tap the enchanted Forest. The land's {G} hits the pool immediately;
-        // the Utopia Sprawl trigger is a triggered mana ability not yet
-        // resolved (CR 605.3 — the land's ability doesn't use the stack).
-        activator.ActivateManaAbility(manaAbility, _alice);
-
-        _alice.ManaPool.Green.Should().Be(1, "the Forest's own {G}");
-        triggers.PendingCount.Should().Be(0);
-        stack.IsEmpty.Should().BeTrue();
-
-        _alice.ManaPool.Blue.Should().Be(1, "Utopia Sprawl adds the chosen color");
-        _alice.ManaPool.Green.Should().Be(1, "the Forest's {G} is untouched");
+    private static async Task Tap(TestGame game, Player player, Permanent land)
+    {
+        var ability = land.Abilities.OfType<ManaAbility>().Single();
+        (await game.ActAsync(player, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
     }
 
     /// <summary>
-    /// The bonus mana goes to the player who tapped the Forest (its
-    /// controller), even if Utopia Sprawl belongs to someone else — oracle
-    /// reads "its controller". Here Bob controls the enchanted Forest while
-    /// Alice owns the Aura.
+    /// Enchant a Forest, choose blue. Tapping it for {G} puts {G} in the pool and the trigger adds the chosen {U}
+    /// at once, without the stack (CR 605.4a).
     /// </summary>
     [Fact]
-    public void BonusManaGoesToForestController_NotAuraOwner()
+    public async Task EnchantedForestTappedForMana_AddsChosenColor()
     {
-        var (bus, stack, triggers, activator) = BuildEngine();
+        using var game = new TestGame();
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        await CastOn(game, forest, ManaColor.Blue);
 
-        var forest = (Land)NamedCardFactory.Create("Forest", _bob);
-        forest.SetController(_bob);
-        forest.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(forest);
+        await Tap(game, game.Alice, forest);
 
-        var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Red, triggers);
-        sprawl.AttachTo(forest);
-        sprawl.SetZone(ZoneType.Battlefield);
-        ColorChoice.Of(sprawl)!.Choose(ManaColor.Red);
-        _alice.Zones.Battlefield.AddCard(sprawl);
-
-        var manaAbility = forest.Abilities.OfType<IManaAbility>().Single();
-
-        activator.ActivateManaAbility(manaAbility, _bob);
-
-        triggers.PendingCount.Should().Be(0);
-        stack.IsEmpty.Should().BeTrue();
-
-        _bob.ManaPool.Red.Should().Be(1, "the Forest's controller gets the bonus");
-        _alice.ManaPool.Red.Should().Be(0, "the Aura's owner does not");
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        game.Alice.ManaPool.Green.Should().Be(1, "the Forest's own {G}");
+        game.Alice.ManaPool.Blue.Should().Be(1, "Utopia Sprawl adds the chosen color");
     }
 
-    /// <summary>
-    /// Tapping a Forest that is NOT enchanted by this Utopia Sprawl does not
-    /// trigger the bonus — the condition gates on the Aura's AttachedTo slot.
-    /// </summary>
+    /// <summary>"Its controller adds": the Forest is Bob's, the Aura Alice's.</summary>
     [Fact]
-    public void UnenchantedForestTapped_DoesNotTrigger()
+    public async Task BonusManaGoesToForestController_NotAuraOwner()
     {
-        var (bus, stack, triggers, activator) = BuildEngine();
+        using var game = new TestGame();
+        var forest = (Permanent)game.Place(game.Bob, "Forest");
+        await CastOn(game, forest, ManaColor.Red);
+        game.SetTurn(game.Bob);
 
-        var enchanted = (Land)NamedCardFactory.Create("Forest", _alice);
-        enchanted.SetController(_alice);
-        enchanted.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(enchanted);
+        await Tap(game, game.Bob, forest);
 
-        var other = (Land)NamedCardFactory.Create("Forest", _alice);
-        other.SetController(_alice);
-        other.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(other);
+        game.Bob.ManaPool.Red.Should().Be(1, "the Forest's controller gets the bonus");
+        game.Alice.ManaPool.Red.Should().Be(0, "the Aura's controller does not");
+    }
 
-        var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Blue, triggers);
-        sprawl.AttachTo(enchanted);
-        sprawl.SetZone(ZoneType.Battlefield);
-        ColorChoice.Of(sprawl)!.Choose(ManaColor.Blue);
-        _alice.Zones.Battlefield.AddCard(sprawl);
+    [Fact]
+    public async Task UnenchantedForestTapped_DoesNotTrigger()
+    {
+        using var game = new TestGame();
+        var enchanted = (Permanent)game.Place(game.Alice, "Forest");
+        var other = (Permanent)game.Place(game.Alice, "Forest");
+        await CastOn(game, enchanted, ManaColor.Blue);
 
-        var otherMana = other.Abilities.OfType<IManaAbility>().Single();
-        activator.ActivateManaAbility(otherMana, _alice);
+        await Tap(game, game.Alice, other);
 
-        triggers.PendingCount.Should().Be(0, "only the enchanted Forest matters");
-        _alice.ManaPool.Blue.Should().Be(0);
+        game.Alice.ManaPool.Green.Should().Be(1);
+        game.Alice.ManaPool.Blue.Should().Be(0, "only the enchanted Forest matters");
     }
 
     // -----------------------------------------------------------------------
@@ -196,38 +135,15 @@ public class UtopiaSprawlTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void BuildSpellDefinition_OnlyOffersForests()
+    public async Task CastingIt_OnlyOffersForests()
     {
-        var forest = (Land)NamedCardFactory.Create("Forest", _alice);
-        forest.SetController(_alice);
-        forest.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(forest);
+        using var game = new TestGame();
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Mountain");
 
-        var mountain = (Land)NamedCardFactory.Create("Mountain", _alice);
-        mountain.SetController(_alice);
-        mountain.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(mountain);
+        await CastOn(game, forest, ManaColor.Blue);
 
-        var sprawl = UtopiaSprawlFactory.Create(_alice);
-
-        var def = UtopiaSprawlFactory.BuildSpellDefinition(
-            sprawl, _alice.Zones.Battlefield.GetCards().OfType<Permanent>());
-
-        var candidates = def.TargetRequests.Single().LegalCandidates;
-        candidates.Should().ContainSingle("only Forests are legal targets")
+        game.Script(game.Alice).TargetRequestsSeen[^1].LegalCandidates.Should().ContainSingle("only Forests are legal targets")
             .Which.Should().BeSameAs(forest);
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    private static (EventBus bus, Majik.Core.Stack.Stack stack, TriggerManager triggers, ManaAbilityActivator activator) BuildEngine()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var activator = new ManaAbilityActivator(bus, triggers);
-        return (bus, stack, triggers, activator);
     }
 }

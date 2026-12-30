@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using Majik.TestSupport;
 using Majik.Core.Payments;
@@ -240,7 +241,7 @@ public class SpendRestrictionProvenanceGateTests
     {
         // Choose "Goblin"; pay a Goblin creature's cost from Cavern's any-color
         // mana → it pays (restriction satisfied) AND is marked uncounterable.
-        var cavern = CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Goblin);
+        var cavern = EntryChoices.Cavern(_alice, CardSubtype.Goblin);
         _game.Place(_alice, cavern);
         var resolver = new ManaPaymentResolver();
 
@@ -262,7 +263,7 @@ public class SpendRestrictionProvenanceGateTests
     public void Cavern_NoChosenType_CannotPayForOrMarkACreatureSpell()
     {
         // Without an entry choice, no spell matches the chosen type.
-        var cavern = CavernOfSoulsFactory.Create(_alice);
+        var cavern = EntryChoices.Cavern(_alice);
         _game.Place(_alice, cavern);
         var resolver = new ManaPaymentResolver();
 
@@ -283,7 +284,7 @@ public class SpendRestrictionProvenanceGateTests
         // The {T}: Add {C} ability is UNRESTRICTED and carries no uncounterable
         // rider (printed oracle: the rider is on the any-color ability only).
         // The {C} pays a generic pip on a creature spell but never marks it.
-        var cavern = CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Goblin);
+        var cavern = EntryChoices.Cavern(_alice, CardSubtype.Goblin);
         _game.Place(_alice, cavern);
         var resolver = new ManaPaymentResolver();
 

@@ -53,7 +53,7 @@ public sealed class SpendLimitReadersAgreeTests
                 || PrintedSpendRestriction.Parse($"{Head}{wording}.", source) is not { } printed) continue;
             compared++;
             if (printed.Uncounterable != read.Uncounterable) differences.Add($"{wording}: can't be countered");
-            var limit = SpendRestriction.For(read.Only);
+            var limit = SpendRestriction.For(read.Only, source);
             differences.AddRange(spends.Where(spend => spend.Item2.Permits(limit) != spend.Item2.Permits(printed.Restriction))
                 .Select(spend => $"{wording}: {spend.Item1}"));
         }

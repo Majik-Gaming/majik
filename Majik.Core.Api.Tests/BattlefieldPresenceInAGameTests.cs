@@ -163,7 +163,7 @@ public sealed class BattlefieldPresenceInAGameTests
         var sun = (Permanent)game.Place(game.Alice, "Caged Sun");
         ColorChoice.Of(sun)!.Choose(ManaColor.Green);
         var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
-        var anthem = Assert.Single(game.Services.Effects.RegisteredEffects.OfType<ControllerCreatureAnthemEffect>());
+        var anthem = Assert.Single(game.Services.Effects.RegisteredEffects, effect => ReferenceEquals(effect.Source, sun));
         Assert.Equal(3, bear.Power);
 
         sun.SetPhasedStatus(new(game.Alice.Id));

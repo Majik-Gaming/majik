@@ -113,7 +113,7 @@ internal static class DeclarationReach
         // About the object itself, about its source's counters or attachment, or about players and other zones.
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.WithKeyword or ObjectFilter.HasName
-            or ObjectFilter.HasChosenCreatureType or ObjectFilter.IsHistoricObject or ObjectFilter.PermanentManaValue
+            or ObjectFilter.HasChosenCreatureType or ObjectFilter.HasChosenColor or ObjectFilter.IsHistoricObject or ObjectFilter.PermanentManaValue
             or ObjectFilter.CardManaValue or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ExactPt
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.OwnedByTheController
             or ObjectFilter.NotTheSource or ObjectFilter.IsAToken or ObjectFilter.IsMonstrous or ObjectFilter.IsCommander

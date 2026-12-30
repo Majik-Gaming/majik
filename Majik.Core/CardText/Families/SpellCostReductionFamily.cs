@@ -18,7 +18,7 @@ namespace Majik.Core.CardText.Families;
 /// words are read and printed by <see cref="CostModifierFamily"/>, the one parser of these words, so the family adds the
 /// line, the proof and the generator form and not a second grammar. The frame is the <see cref="CostModifierDef"/> the
 /// shared calculation (<c>CostReduction.GetEffectiveCost</c>) already runs. A line that reduces the cost of every player's
-/// spells, a face-down creature spell specifically, a count of what was cast, a chosen type or a duration is not this
+/// spells, a face-down creature spell specifically, a count of what was cast or a duration is not this
 /// family's (Majik-Gaming/majik#6547, later steps and own items).
 /// </remarks>
 public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWriter
@@ -48,7 +48,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
         Partitions =
         [
             TypePartition, SubtypePartition, ColorPartition, CombinedPartition, NegatedPartition, EitherPartition, EachSpellPartition,
-            PowerPartition,
+            PowerPartition, ChosenTypePartition,
         ],
         Exclusions =
         [
@@ -65,6 +65,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     private static string PartitionOf(CostModifierDef frame, CostSpellFilter filter) => frame.EachSpell ? EachSpellPartition : filter switch
     {
         CostSpellFilter.Type => TypePartition,
+        CostSpellFilter.ChosenType => ChosenTypePartition,
         CostSpellFilter.CreaturePower => PowerPartition,
         CostSpellFilter.Subtype => SubtypePartition,
         CostSpellFilter.Color => ColorPartition,
@@ -74,8 +75,15 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
         _ => throw new NotSupportedException($"No partition for {filter}."),
     };
 
+    // "Spells you cast of the chosen type cost {N} less to cast.": the card type chosen as it entered (CR 607.2d).
+    private const string OfChosenType = "of the chosen type";
+    public const string ChosenTypePartition = "chosen-type";
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
+        if (CostModifierFamily.ReadChosenType(text) is { } chosen)
+            return card is not null && AsEntersChoiceFamily.ChoosesOnce(card, AsEntersChoiceFamily.CardTypeWords)
+                ? new LineReading(Name, $"{chosen.Generic.ToString(CultureInfo.InvariantCulture)};{OfChosenType}") : null;
         if (CostModifierFamily.ReadSpellsYouCast(text, out var repeatsNoun) is not { Filter: { } filter } frame) return null;
         // The render is the independent check: a line the frame does not print back word for word is not this family's.
         if (CostModifierFamily.RenderSpellsYouCast(frame, repeatsNoun) != text) return null;
@@ -83,8 +91,10 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
         return new LineReading(Name, $"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{words}");
     }
 
-    protected override string? PrintLine(LineReading reading) => FrameOf(reading.Parameters, out var repeatsNoun) is { } frame
-        ? CostModifierFamily.RenderSpellsYouCast(frame, repeatsNoun) : null;
+    protected override string? PrintLine(LineReading reading) => FrameOf(reading.Parameters, out var repeatsNoun) is not { } frame ? null
+        : frame.Filter is CostSpellFilter.ChosenType
+            ? $"Spells you cast of the chosen type cost {{{frame.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast."
+            : CostModifierFamily.RenderSpellsYouCast(frame, repeatsNoun);
 
     /// <summary>The one <see cref="CostModifierDef"/> of the line: a permanent of the controller that reduces, whatever is cast.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
@@ -97,6 +107,9 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     {
         repeatsNoun = false;
         if (parameters.Split(';') is not [var amountText, var words]) return null;
+        if (words == OfChosenType)
+            return int.TryParse(amountText, NumberStyles.None, CultureInfo.InvariantCulture, out var less) && less > 0
+                && amountText == less.ToString(CultureInfo.InvariantCulture) ? Frame(less, new CostSpellFilter.ChosenType(), eachSpell: false) : null;
         var each = words.StartsWith(Each, StringComparison.Ordinal);
         if (each) words = words[Each.Length..];
         if (!int.TryParse(amountText, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) || amount < 1
@@ -115,7 +128,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         // The whole of the frame: a frame with a source paragraph, a pip, an amount or a keyword is not this line, and a filter
-        // the line has no words for (a chosen type, a supertype) is none of this family's.
+        // the line has no words for (such as a supertype) is none of this family's.
         if (ability is not CostModifierDef { Filter: { } filter } frame) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         if (SourceOf(filter, namespaces) is not { } written
@@ -127,7 +140,9 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             [.. namespaces]);
     }
 
+    // The chosen type has a sentence of its own, which the other filters' words do not print.
     internal static bool UsesEstablishedForm(CostModifierDef frame, CostSpellFilter filter) =>
+        filter is CostSpellFilter.ChosenType ? frame.Generic > 0 && frame == Frame(frame.Generic, filter, eachSpell: false) :
         frame == Frame(frame.Generic, filter, frame.EachSpell)
         && FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}", out _) == frame;
 
@@ -149,6 +164,8 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             case CostSpellFilter.Supertype supertype:
                 namespaces.Add("Majik.Core.Cards.Types");
                 return $"new CostSpellFilter.Supertype(CardSupertype.{supertype.Value})";
+            case CostSpellFilter.ChosenType:
+                return "new CostSpellFilter.ChosenType()";
             case CostSpellFilter.Multicolored:
                 return "new CostSpellFilter.Multicolored()";
             case CostSpellFilter.Monocolored:

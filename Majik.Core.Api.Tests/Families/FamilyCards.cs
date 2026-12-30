@@ -27,6 +27,11 @@ public static class FamilyCards
     /// <summary>The cards the families read.</summary>
     public static IReadOnlyList<CardEntity> Rows() => Split.Value.Read;
 
+    /// <summary>Whether a factory someone wrote by hand builds this card. A generated definition is not one: a family's
+    /// game of a form the factories do not share asks this.</summary>
+    public static bool HandWritten(string name) =>
+        EmbeddedCardRepository.HasFactory(name) && !GeneratedCardInventory.Contains(name);
+
     /// <summary>The pool cards built from text alone that another rule refuses
     /// (a card that does not build by name, a vanilla shell with rules text, a
     /// printed way to cast that is never offered, text the engine does not run),

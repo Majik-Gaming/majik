@@ -11,24 +11,15 @@ Bound in Gold: line 2
 Bridge from Below: line 1
 Bridge from Below: line 2
 Cackling Witch: line 1
-Caged Sun: line 1
-Caged Sun: line 2
-Caged Sun: line 3
-Cavern of Souls: line 1
-Cavern of Souls: line 3
 Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
-Cloud Key: line 1
-Cloud Key: line 2
 Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
 Cursed Totem: line 1
 Cynical Loner: line 2
-Dauntless Bodyguard: line 1
-Dauntless Bodyguard: line 2
 Defense Grid: line 1
 Demilich: line 1
 Demilich: line 2
@@ -87,14 +78,10 @@ Magmatic Channeler: line 2
 Magus of the Moon: line 1
 Mana Vapors: line 1
 Marauding Mako: line 1
-Market Festival: line 2
 Megatog: line 1
 Misstep: line 1
-Overabundance: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
-Plague Engineer: line 2
-Plague Engineer: line 3
 Rancor: line 3
 Reality Smasher: line 2
 Relentless Hunter: line 1
@@ -120,8 +107,6 @@ Titania, Proud Pummeler: line 3
 Urza's Mine: line 1
 Urza's Power Plant: line 1
 Urza's Tower: line 1
-Utopia Sprawl: line 2
-Utopia Sprawl: line 3
 Viscid Lemures: line 1
 Vivien's Stampede: line 1
 Vivien's Stampede: line 2

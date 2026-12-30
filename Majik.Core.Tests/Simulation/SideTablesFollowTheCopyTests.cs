@@ -100,11 +100,11 @@ public sealed class SideTablesFollowTheCopyTests(ITestOutputHelper output)
         var copy = GameStateCloner.Clone([game.Alice, game.Bob]);
         var copyEngineer = (Creature)copy.Players[0].Zones.Battlefield.GetCards().Single();
 
-        PlagueEngineerFactory.GetChosenType(copyEngineer).Should().Be(CardSubtype.Goblin, "the copy's Plague Engineer names the type the live one named");
+        CreatureTypes.ChosenSubtypeFor(copyEngineer).Should().Be(CardSubtype.Goblin, "the copy's Plague Engineer names the type the live one named");
         CreatureTypes.ChosenFor(copyEngineer).Should().Be("Goblin");
 
         new CreatureTypeChoice(copyEngineer).Choose("Elf");
-        PlagueEngineerFactory.GetChosenType(engineer).Should().Be(CardSubtype.Goblin, "a choice made in the copy stays in the copy");
+        CreatureTypes.ChosenSubtypeFor(engineer).Should().Be(CardSubtype.Goblin, "a choice made in the copy stays in the copy");
         CreatureTypes.ChosenFor(engineer).Should().Be("Goblin");
         CreatureTypes.ChosenFor(copyEngineer).Should().Be("Elf");
     }

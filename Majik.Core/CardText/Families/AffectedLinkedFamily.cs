@@ -32,9 +32,9 @@ public sealed class AffectedLinkedFamily : INodeFamily<Affected.Linked>
             : throw new InvalidOperationException("Expected a linked creature choice.");
 
     // CR 614.12: the earlier line makes a choice as this object enters. It has no target.
+    internal static readonly AsEntersChoiceDef Setter = new(ChoiceSlot.Creature,
+        ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.Other, "Choose another creature you control.");
+
     internal static AsEntersChoiceDef? ReadSetter(string text, CardEntity card) =>
-        SelfReference.Normalise(text, card) == "As ~ enters, choose another creature you control."
-            ? new(ChoiceSlot.Creature, ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.Other,
-                "Choose another creature you control.")
-            : null;
+        SelfReference.Normalise(text, card) == "As ~ enters, choose another creature you control." ? Setter : null;
 }

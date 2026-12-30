@@ -218,6 +218,27 @@ public sealed partial class PumpActivationProofTests
         Has(thopter, "Flying").Should().BeFalse();
     }
 
+    // CR 607.2d, 608.2h: the source left as the cost was paid. The creature that object chose is the one changed, even
+    // after the card is back as a new object that chose another (CR 400.7).
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Chosen)]
+    public async Task ChosenCreatureIsChangedThoughItsSourceWasSacrificed()
+    {
+        using var game = FourSeats();
+        var bear = Put(game, game.Alice, "Grizzly Bears");
+        var giant = Put(game, game.Alice, "Hill Giant");
+        game.Script(game.Alice).QueueChoice(_ => [bear]);
+        var guard = (Permanent)await game.EnterAsync(game.Alice, "Dauntless Bodyguard");
+        await Use(game, game.Alice, guard, "");
+        guard.Zone.Should().Be(ZoneType.Graveyard);
+        game.Script(game.Alice).QueueChoice(_ => [giant]);
+        await game.EnterAsync(game.Alice, guard);
+        await game.ResolveAsync();
+        Has(bear, "Indestructible").Should().BeTrue();
+        Has(giant, "Indestructible").Should().BeFalse();
+        Has(guard, "Indestructible").Should().BeFalse();
+    }
+
     // CR 608.2b, 400.7: a target that left and returned is illegal.
     [Fact]
     public async Task TargetThatReturnedAsANewObjectIsNotChanged()

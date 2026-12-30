@@ -110,8 +110,8 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
         if (_replacements is not null)
             foreach (var registered in _replacements)
             {
-                if (registered is ChooseColorReplacement choice) choice.StampCopy(since);
                 var replacement = registered is Definitions.FaceReplacement<ZoneMoveIntent> face ? face.Inner : registered;
+                if (replacement is ChooseColorReplacement choice) choice.StampCopy(since);
                 if (replacement is Definitions.AsEntersChoiceReplacement linked) linked.StampCopy(since);
                 if (replacement is ChooseCreatureTypeReplacement type) type.StampCopy(since);
             }

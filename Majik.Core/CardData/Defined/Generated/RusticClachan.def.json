@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "RusticClachan", "name": "Rustic Clachan",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Kithkin"]},
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Reinforce", "value": 1}, "parameter": "1—{1}{W}"}
+    ]
+  }]}
+}

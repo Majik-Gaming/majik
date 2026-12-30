@@ -12,7 +12,7 @@ using Artifact = Majik.Core.Cards.Artifact;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// <see cref="CloudKeyFactory"/>: Cloud Key, {3} artifact. "As this artifact enters, choose artifact,
+/// Cloud Key, {3} artifact. "As this artifact enters, choose artifact,
 /// creature, enchantment, instant, or sorcery. Spells you cast of the chosen type cost {1} less to cast."
 /// The priced matrix through the facade, control changes and copies is in Majik.Core.Api.Tests.
 /// </summary>
@@ -28,7 +28,7 @@ public class CloudKeyFactoryTests
         key.ManaCost.Should().Be("{3}");
         key.HasType(CardType.Artifact).Should().BeTrue();
         key.Owner.Should().BeSameAs(alice);
-        CloudKeyFactory.GetChosenType(key).Should().BeNull("the type is chosen as it enters (CR 614.12)");
+        key.ChoicesMade?.CardType.Should().BeNull("the type is chosen as it enters (CR 614.12)");
     }
 
     // CR 614.12, 607.2d — the five printed types and no other are offered, and the answer is this object's.
@@ -47,9 +47,9 @@ public class CloudKeyFactoryTests
 
         offered.Should().Equal(CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant,
             CardType.Sorcery);
-        CloudKeyFactory.GetChosenType(key).Should().Be(CardType.Instant);
+        key.ChoicesMade?.CardType.Should().Be(CardType.Instant);
         game.Leave(key, ZoneType.Graveyard);
-        CloudKeyFactory.GetChosenType(key).Should().BeNull("a card in a graveyard is a new object (CR 400.7)");
+        key.ChoicesMade?.CardType.Should().BeNull("a card in a graveyard is a new object (CR 400.7)");
     }
 
     // CR 601.2f, 118.7a — two Keys naming different types each discount only their own, and {1} floors at {0}.

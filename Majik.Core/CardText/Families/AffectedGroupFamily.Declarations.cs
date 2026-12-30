@@ -10,6 +10,9 @@ public sealed partial class AffectedGroupFamily
         .Select(ObjectFilter.Is).Aggregate((left, right) => left | right);
     private static readonly Regex LiveManaValue = new(@"^with mana value (?<count>[0-9]+) or (?<bound>less|greater)$",
         RegexOptions.CultureInvariant);
+    internal const string OfTheChosenType = "of the chosen type";
+    internal const string OfTheChosenColor = "of the chosen color";
+
     private static readonly Regex ManyCounters = new(@"^(?<count>[a-z]+) or more (?<name>.+) counters$",
         RegexOptions.CultureInvariant);
 
@@ -134,6 +137,10 @@ public sealed partial class AffectedGroupFamily
         if (LiveManaValue.Match(tail) is { Success: true } mana && Number(mana.Groups["count"].Value) is { } value)
             return mana.Groups["bound"].Value == "less"
                 ? ObjectFilter.PermanentManaValueAtMost(value) : ObjectFilter.PermanentManaValueAtLeast(value);
+
+        // CR 607.2d: what the source chose as it entered. Its card has the line that chooses it (StaticBonusFamily).
+        if (tail == OfTheChosenType) return ObjectFilter.OfChosenCreatureType;
+        if (tail == OfTheChosenColor) return ObjectFilter.OfChosenColor;
 
         const string with = "with ";
         var counterTail = each ? " counter on it" : " counters on them";

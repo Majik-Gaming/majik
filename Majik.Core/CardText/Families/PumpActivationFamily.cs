@@ -10,7 +10,8 @@ namespace Majik.Core.CardText.Families;
 /// one of the changes of <see cref="TurnChangeRows"/> (CR 602.2b, 611.2c, 613.1f, 613.4c, 514.2).</summary>
 /// <remarks>
 /// The family reads a whole unconditional paragraph of a one-face permanent through <see cref="ActivatedFrameFamily"/>. The
-/// affected object is the card itself, one target permanent, or a group that is fixed once as the ability resolves. The costs
+/// affected object is the card itself, one target permanent, the creature chosen as the card entered (CR 607.2d), or a group
+/// that is fixed once as the ability resolves. The costs
 /// are fixed mana, {T}, sacrificing the source or one other permanent, discarding one card, paying life and removing counters
 /// from the source. The activation may be restricted to once each turn, to sorcery timing or to its controller's turn. A
 /// condition, boast, max speed and any cost that taps other permanents are refused. X is read only where the price has {X}
@@ -25,6 +26,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
     internal const string Self = "self";
     internal const string Target = "target";
     internal const string Group = "group";
+    internal const string Chosen = "chosen";
     private const string Duration = " " + UntilEndOfTurnFamily.Words + ".";
 
     public PumpActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 608.2b", "CR 611.2c",
@@ -32,12 +34,13 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352460973",
         Form = ProofForm.Scenarios,
-        Partitions = [Self, Target, Group],
+        Partitions = [Self, Target, Group, Chosen],
         Exclusions =
         [
             new(Scenario.Replacement, "CR 611.1, 614.1: a power or keyword change is a continuous effect, not an event.", Self),
             new(Scenario.Replacement, "CR 611.1, 614.1: a power or keyword change is a continuous effect, not an event.", Target),
             new(Scenario.Replacement, "CR 611.1, 614.1: a power or keyword change is a continuous effect, not an event.", Group),
+            new(Scenario.Replacement, "CR 611.1, 614.1: a power or keyword change is a continuous effect, not an event.", Chosen),
         ],
     };
 
@@ -160,7 +163,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         // An X change is aimed at its target, with the source's share beside it or not.
         if (TakesTheAnnouncedX(frame)) return Target;
         var who = TurnChangeRows.Of(frame.Effect)!.Who;
-        return who is Affected.ThisObject ? Self : who is Affected.Target ? Target : Group;
+        return who is Affected.ThisObject ? Self : who is Affected.Target ? Target : who is Affected.Linked ? Chosen : Group;
     }
 
     // The spelling of the card's own name in the line, when it uses one: a fixture card needs it to read the line back.
@@ -177,7 +180,10 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         if (split < 0) return null;
         var line = reading.Parameters[(split + 1)..];
         if (!Candidate(line)) return null;
-        var card = new CardEntity { Name = reading.Self ?? "Fixture", TypeLine = "Artifact Enchantment Land Creature — Aura", OracleText = line };
+        // CR 607.2d: "the chosen creature" is read only on a card that chooses one.
+        var text = line.Contains("he chosen creature", StringComparison.Ordinal)
+            ? $"As this creature enters, choose another creature you control.\n{line}" : line;
+        var card = new CardEntity { Name = reading.Self ?? "Fixture", TypeLine = "Artifact Enchantment Land Creature — Aura", OracleText = text };
         return Parse(card, line) is { } frame && Accepts(frame) && NameIn(frame) == reading.Self
             && PartitionOfFrame(frame) == reading.Parameters[..split] && Render(frame) == line ? frame : null;
     }

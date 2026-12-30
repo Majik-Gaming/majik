@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Overabundance", "name": "Overabundance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TappedForManaDef", "wording": "APlayerTaps",
+      "what": {"$type": "HasCardType", "type": "Land"},
+      "forColorless": false, "adds": null, "additional": false, "damage": 1
+    }]
+  }]}
+}

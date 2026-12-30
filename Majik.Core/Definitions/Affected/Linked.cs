@@ -11,6 +11,9 @@ public abstract partial record Affected
 
         internal override bool OnlyWhileACreature => false;
 
+        internal override string? SourceIn(CardText.DefinitionSourceWriter writer) =>
+            Link is LinkDef.Chosen chosen ? $"new Affected.Linked(new LinkDef.Chosen(ChoiceSlot.{chosen.Slot}))" : null;
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             Link.Read(context) is Permanent { IsPresentOnBattlefield: true } chosen ? [chosen] : [];
     }

@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Tests.CardData;
 using Xunit;
 using Majik.TestSupport;
 
@@ -33,7 +34,7 @@ public class RiderManaPaymentTests
     private static Creature Eldrazi(string cost) =>
         new("Test Eldrazi", manaCost: cost, power: 2, toughness: 2, subtypes: [CardSubtype.Eldrazi]);
 
-    private Land Cavern() => OnBattlefield(CavernOfSoulsFactory.Create(_alice, _ => CardSubtype.Eldrazi));
+    private Land Cavern() => OnBattlefield(EntryChoices.Cavern(_alice, CardSubtype.Eldrazi));
 
     private bool AutoSelect(ManaCost cost, ICard spell, out SourceChoice payment) =>
         new ManaPaymentResolver().TryAutoSelectSources(_alice, cost, out payment, exclude: null,

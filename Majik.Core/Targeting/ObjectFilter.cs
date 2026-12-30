@@ -211,6 +211,9 @@ public abstract partial record ObjectFilter
     /// <summary>The creature type linked to the source's own choice (CR 607.5a).</summary>
     public static ObjectFilter OfChosenCreatureType { get; } = new HasChosenCreatureType();
 
+    /// <summary>The color linked to the source's own choice (CR 607.2d, 607.5a).</summary>
+    public static ObjectFilter OfChosenColor { get; } = new HasChosenColor();
+
     /// <summary>The suspected designation (CR 701.60).</summary>
     public static ObjectFilter Suspected { get; } = new IsSuspected();
 
@@ -406,6 +409,14 @@ public abstract partial record ObjectFilter
             scope.View.Board.IndexOf(scope.Source) is var index and >= 0
             && scope.View.Board.Objects[index].ChosenCreatureType is { } type && now.Subtypes.Contains(type);
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;
+    }
+
+    internal sealed record HasChosenColor : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.IndexOf(scope.Source) is var index and >= 0
+            && scope.View.Board.Objects[index].ChosenColor is { } color && now.Colors.Contains(color);
+        internal override CharacteristicSet Reads => CharacteristicSet.Colors;
     }
 
     internal sealed record IsSuspected : ObjectFilter

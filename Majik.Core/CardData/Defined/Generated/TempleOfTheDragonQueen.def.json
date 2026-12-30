@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TempleOfTheDragonQueen", "name": "Temple of the Dragon Queen",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Dragon"],
+        "orElse": {"$type": "PermanentsControlled", "whose": "You", "count": 1,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Dragon"}
+        }
+      },
+      {"$type": "AsEntersChoiceDef", "slot": "Color"},
+      {"$type": "TapManaDef", "outputs": [], "chosenColor": true}
+    ]
+  }]}
+}

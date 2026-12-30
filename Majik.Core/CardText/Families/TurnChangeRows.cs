@@ -43,7 +43,8 @@ internal static class TurnChangeRows
 
         var who = pump?.Who ?? grant!.Who;
         if (who is not (Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent or Affected.AttachedHost
-            or Affected.Target { Slot: 0, JoinedSource: null })) return null;
+            or Affected.Target { Slot: 0, JoinedSource: null }
+            or Affected.Linked { Link: LinkDef.Chosen { Slot: ChoiceSlot.Creature } })) return null;
         ImmutableArray<string> keywords = [.. grant?.Keywords.Select(k => k.Name) ?? []];
         return bound is null ? new TurnChange(who, power, toughness, keywords)
             : new CountedTurnChange(who, power, toughness, keywords, bound.Amount);

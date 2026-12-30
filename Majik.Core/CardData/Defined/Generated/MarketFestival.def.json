@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MarketFestival", "name": "Market Festival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TappedForManaDef", "wording": "IsTapped",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "forColorless": false, "adds": null, "additional": true, "attached": true,
+        "mana": "TwoInAnyCombination"
+      }
+    ]
+  }]}
+}

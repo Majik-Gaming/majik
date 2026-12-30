@@ -198,9 +198,11 @@ public sealed class StaticBonusLinesInAGameTests
         world.Expect(false, "the source has yet to enter");
 
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var source = CreatureAuraEnchantGame.HasOrdinaryDefinition(card)
-            ? CreatureAuraEnchantGame.PlaceSource(game, table, name)
-            : table.Arrive(name);
+        var source = StaticBonusGroupWorld.Choices(lines.Select(line => Group(line))).Count > 0
+            ? EnterChoosing(game, table, name, variant)
+            : CreatureAuraEnchantGame.HasOrdinaryDefinition(card)
+                ? CreatureAuraEnchantGame.PlaceSource(game, table, name)
+                : table.Arrive(name);
         source.Controller.Should().BeSameAs(table.You);
         world.Source = source;
         foreach (var guard in world.Conditions)
@@ -217,6 +219,23 @@ public sealed class StaticBonusLinesInAGameTests
             return;
         foreach (var seat in table.Bystanders)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), game.Players.ToList().IndexOf(seat));
+    }
+
+    private static ObjectFilter Group(FoundLine line)
+    {
+        var parts = StaticBonusFamily.Parse(line.Parameters)!;
+        return (parts.Group ?? (ZoneSelector)((AbilityDef.Static)((IEnumerable<AbilityDef>)Family.Define(
+            new LineReading(Family.Name, line.Parameters))!).Single()).Effect.Affects).Filter;
+    }
+
+    // CR 614.12 — the source chooses as it enters, on a real move. Its owner chooses; a copy of it chooses anew.
+    private static Permanent EnterChoosing(TestGame game, Table table, string name, Variant variant)
+    {
+        StaticBonusGroupWorld.Choose(game, table.Owner);
+        var entered = (Permanent)game.Enter(table.Owner, name);
+        if (variant != Variant.Copy && ReferenceEquals(table.Owner, table.You)) return entered;
+        if (variant == Variant.Copy) StaticBonusGroupWorld.Choose(game, table.You);
+        return table.TakeNow(entered);
     }
 
     private static void PlayGroupPt(TestGame game, Table table, string name, StaticBonusFamily.Parts parts,

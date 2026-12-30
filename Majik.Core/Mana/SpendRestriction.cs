@@ -87,7 +87,17 @@ public class SpendRestriction : IEquatable<SpendRestriction>
 
     internal static SpendRestriction ForChosenType(string description, ICard source,
         Func<ISpell, CardSubtype?, bool> spell, Func<ManaSpendContext, CardSubtype?, bool>? ability) =>
-        new ChosenTypeRestriction(description, new ChosenTypeRule(spell, ability), source, type: null);
+        ForChosenType(description, source, new ChosenTypeRule(spell, ability));
+
+    private static SpendRestriction ForChosenType(string description, ICard source, ChosenTypeRule rule) =>
+        new ChosenTypeRestriction(description, rule, source, type: null);
+
+    // One rule for every source built from data, so mana of one chosen type from two of them is equal.
+    private static readonly ChosenTypeRule CreatureSpellOfChosenType = new(
+        static (spell, choice) => choice is { } type
+            && CurrentCharacteristics.HasType(spell.Card, CardType.Creature)
+            && CurrentCharacteristics.HasSubtype(spell.Card, type),
+        Ability: null);
 
     internal static SpendRestriction? ForAbilityOutput(IManaAbility ability)
     {
@@ -113,8 +123,13 @@ public class SpendRestriction : IEquatable<SpendRestriction>
         return new ChosenTypeRestriction(Description, chosen.Rule, source: null, type);
     }
 
-    internal static SpendRestriction For(SpendOnlyDef only)
+    /// <param name="source">The permanent whose mana it is: a type chosen as it entered is read from it (CR 607.2d).</param>
+    internal static SpendRestriction For(SpendOnlyDef only, Cards.ICard? producer = null)
     {
+        // CR 106.6, 400.7: the type is bound to the mana when it is produced.
+        if (only.Spells is CostSpellFilter.CreatureOfChosenType)
+            return ForChosenType("creature spell of the chosen type",
+                producer ?? throw new ArgumentNullException(nameof(producer)), CreatureSpellOfChosenType);
         if (only is { AbilitiesOf: null, AnyAbility: false, Words: null }) return ForCreatureSpell(only.Spells);
         Func<ManaSpendContext, bool>? abilities = null;
         if (only.AnyAbility) abilities = static _ => true;

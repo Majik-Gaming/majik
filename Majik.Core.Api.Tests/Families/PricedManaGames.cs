@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -131,6 +132,8 @@ internal static partial class PricedManaGames
         new Dictionary<string, (string, string, string?, string?)>(StringComparer.Ordinal)
         {
             ["cast a creature spell"] = ("Grizzly Bears", "Mind Stone", null, null),
+            // The source names Goblin (CR 205.3m); a Bear is a creature of another type.
+            ["cast a creature spell of the chosen type"] = ("Goblin Piker", "Grizzly Bears", null, null),
             ["cast creature spells"] = ("Grizzly Bears", "Mind Stone", null, null),
             ["cast a legendary spell"] = ("Thalia, Guardian of Thraben", "Grizzly Bears", null, null),
             ["cast legendary spells"] = ("Jhoira, Weatherlight Captain", "Mind Stone", null, null),
@@ -179,6 +182,7 @@ internal static partial class PricedManaGames
 
         // A spell the words do not name takes none of it, and is cast once unrestricted mana stands in (CR 106.6).
         var (refusedGame, refusedYou, refusedSource) = Set(name, cost, variant);
+        Name(refusedSource, limit);
         using (refusedGame)
         {
             await refusedGame.ActAsync(refusedYou,
@@ -195,6 +199,7 @@ internal static partial class PricedManaGames
 
         var (game, you, source) = Set(name, cost, variant);
         using var _ = game;
+        Name(source, limit);
         await game.ActAsync(you, new PriorityAction.ActivateManaAbility(source, Ability(source, cost, option, limited: true)));
         game.SetTurn(you);
         var spell = game.Place(you, probe.Spell, ZoneType.Hand);
@@ -215,6 +220,13 @@ internal static partial class PricedManaGames
         if (probe.Source is not { } allowed) return;
         await SpendsOnAnAbility(name, cost, option, allowed, taken: true, variant);
         if (probe.OtherSource is { } refused) await SpendsOnAnAbility(name, cost, option, refused, taken: false, variant);
+    }
+
+    // The type the source chose as it entered; the entry itself is the as-enters family's game.
+    private static void Name(Permanent source, string limit)
+    {
+        if (limit.EndsWith("of the chosen type", StringComparison.Ordinal))
+            Majik.Core.Effects.CreatureTypes.Write(source, CardSubtype.Goblin);
     }
 
     private static async Task SpendsOnAnAbility(string name, Cost cost, string option, string other, bool taken, Variant variant)

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Cloud Key	hash	1df7c96466c38f39	
 Cloud Key	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
-Cloud Key	1	ChosenTypeCostModifiersInAGameTests.CloudKey_CastAndAnswered_DiscountsOnlyTheChosenType	As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.
-Cloud Key	2	ChosenTypeCostModifiersInAGameTests.CloudKey_CastAndAnswered_DiscountsOnlyTheChosenType	Spells you cast of the chosen type cost {1} less to cast.
+Cloud Key	1	ChosenTypeCostModifiersInAGameTests.CloudKey_CastAndAnswered_DiscountsOnlyTheChosenType, family:as-enters-choice(a card type;this artifact)	As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.
+Cloud Key	2	ChosenTypeCostModifiersInAGameTests.CloudKey_CastAndAnswered_DiscountsOnlyTheChosenType, family:spell-cost-reduction(1;of the chosen type)	Spells you cast of the chosen type cost {1} less to cast.

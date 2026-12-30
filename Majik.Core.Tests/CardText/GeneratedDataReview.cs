@@ -130,7 +130,11 @@ internal static class GeneratedDataReview
         (DrawReplacementDef, nameof(DrawReplacementDef.May)) => text == DrawReplacementDef.RevealOrDrawQuestion,
         (LifeGainReplacementDef, nameof(LifeGainReplacementDef.AbilityWord)) =>
             PrintedLines.Of(row).Any(line => line.RecordText.StartsWith(text + " — ", StringComparison.Ordinal)),
-        (AsEntersChoiceDef, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt,
+        // A creature or a card type is asked for in the line's own words (CR 614.12).
+        (AsEntersChoiceDef choice, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt
+            || text == AsEntersChoiceDef.OfColor().Prompt
+            || choice.Slot is ChoiceSlot.Creature or ChoiceSlot.CardType && text.Length > 1
+                && row.OracleText?.Contains(", " + char.ToLowerInvariant(text[0]) + text[1..], StringComparison.Ordinal) == true,
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
             ActivatedFrameFamily.IsAbilityWord(text) || HasPrintedLabel(row, text),
         (EffectDef.Exile, nameof(EffectDef.Exile.UntilSourceLeaves)) =>

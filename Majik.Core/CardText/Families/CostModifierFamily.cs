@@ -45,7 +45,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
                 "Choose artifact, creature, enchantment, instant, or sorcery.")
             : null;
 
-    private static CostModifierDef? ReadChosenType(string line)
+    internal static CostModifierDef? ReadChosenType(string line)
     {
         var match = OfChosenType().Match(line);
         return match.Success && int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)

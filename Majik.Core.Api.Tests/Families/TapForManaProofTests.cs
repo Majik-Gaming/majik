@@ -33,6 +33,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     private const string AnyOne = TapForManaFamily.AnyOneColorMana;
     private const string Counted = TapForManaFamily.CountedColorMana;
     private const string Restricted = TapForManaFamily.CreatureSpellMana;
+    private const string Chosen = TapForManaFamily.ChosenColorMana;
 
     public static TheoryData<LineReading> Readings()
     {
@@ -49,6 +50,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = AnyOne)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Counted)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Restricted)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Chosen)]
     public Task Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach(LineReading reading) =>
         ProofRunner.For(new TapForManaProof()).Baseline(reading);
 
@@ -59,6 +61,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         foreach (var reading in proof.PoolReadings)
         {
             var expected = reading.Parameters == "any color" ? Any
+                : reading.Parameters == Chosen ? Chosen
                 : reading.Parameters.StartsWith("any color;", StringComparison.Ordinal) ? Restricted
                 : reading.Parameters.StartsWith("the number of ", StringComparison.Ordinal)
                     || reading.Parameters == CommanderCountedTapManaInAGameTests.CountWords ? Counted
@@ -69,9 +72,9 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         }
 
         var byPartition = proof.PoolReadings.GroupBy(proof.PartitionOf).ToDictionary(g => g.Key, g => g.Count());
-        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any, AnyOne, Counted, Restricted]);
+        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any, AnyOne, Counted, Restricted, Chosen]);
         output.WriteLine($"{proof.PoolReadings.Count()} readings: " + string.Join(", ", byPartition.Select(p => $"{p.Key} {p.Value}")));
-        proof.PoolReadings.Where(r => proof.PartitionOf(r) != Counted)
+        proof.PoolReadings.Where(r => proof.PartitionOf(r) is not (Counted or Chosen))
             .Should().OnlyContain(r => TapForManaFamily.OptionsOf(r.Parameters).Count > 0);
         // Any colour is one reading: the five colours, a choice of one for each activation.
         byPartition[Any].Should().Be(1);
@@ -117,12 +120,14 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(AnyOne)]
     [InlineData(Counted)]
     [InlineData(Restricted)]
+    [InlineData(Chosen)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = AnyOne)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Counted)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Restricted)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Chosen)]
     public Task ControlChange_TheControllerAndNotTheOwnerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ControlChange, TapForManaLinesInAGameTests.Plays, output);
 
@@ -134,12 +139,14 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(AnyOne)]
     [InlineData(Counted)]
     [InlineData(Restricted)]
+    [InlineData(Chosen)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = AnyOne)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Counted)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Restricted)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Chosen)]
     public Task ThreeSeats_OnlyTheThirdSeatGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ThreeSeats, TapForManaLinesInAGameTests.Plays, output);
 
@@ -151,12 +158,14 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(AnyOne)]
     [InlineData(Counted)]
     [InlineData(Restricted)]
+    [InlineData(Chosen)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = AnyOne)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Counted)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Restricted)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Chosen)]
     public Task Copy_ATokenCopysControllerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.Copy, TapForManaLinesInAGameTests.Plays, output);
 
@@ -219,6 +228,29 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
 
         game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("WWW")), $"all three {option} are made white (CR 614.1a)");
         permanent.IsTapped.Should().BeTrue();
+    }
+
+    /// <summary>CR 614.1a, 607.2d — False Dawn makes the mana of the chosen color white.</summary>
+    [Theory]
+    [InlineData(ManaColor.Black)]
+    [InlineData(ManaColor.Green)]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Chosen)]
+    public async Task Replacement_TheColourChosenAsItEnteredIsReplaced(ManaColor chosen)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        game.Script(game.Alice).QueueChoice(_ => [chosen]);
+        var land = (Permanent)await game.EnterAsync(game.Alice, "Temple of the Dragon Queen");
+        game.Script(game.Alice).DiscardQueuedAnswers();
+        land.Untap();
+        var dawn = game.Place(game.Alice, "False Dawn", ZoneType.Hand);
+        game.AddMana(game.Alice, "1W");
+        (await game.CastAsync(game.Alice, dawn)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var ability = land.Abilities.OfType<ManaAbility>().Single();
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("W")), $"{chosen} is made white (CR 614.1a)");
     }
 
     private static async Task FalseDawnChangesTheMana(string land, string option)

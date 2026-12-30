@@ -100,10 +100,18 @@ internal static class ConstructedEntryReplacements
         return (problems, compared);
     }
 
-    // By value: the two types, in the printed order, and no exception beside them.
-    private static bool MatchesReveal(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect) =>
-        effect is RevealCardFromHandReplacement { FromDefinition: true, OrElse: null } live
-        && live.AnyOf.SequenceEqual(reading.Parameters.Split(" or ").Select(Enum.Parse<CardSubtype>));
+    // By value: the types in the printed order, and "or you control one" exactly when the line prints it.
+    private static bool MatchesReveal(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect)
+    {
+        const string orControl = " or control";
+        var control = reading.Parameters.EndsWith(orControl, StringComparison.Ordinal);
+        var types = (control ? reading.Parameters[..^orControl.Length] : reading.Parameters)
+            .Split(" or ").Select(Enum.Parse<CardSubtype>).ToArray();
+        return effect is RevealCardFromHandReplacement { FromDefinition: true } live
+            && live.AnyOf.SequenceEqual(types)
+            && Equals(live.OrElse,
+                control ? new PermanentsControlled(CountedControl.You, 1, ObjectFilter.Is(types[0])) : null);
+    }
 
     private static bool MatchesPayment(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect) =>
         effect is PayLifeOrEntersTappedReplacement live && live.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DauntlessBodyguard", "name": "Dauntless Bodyguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "Creature", "prompt": "Choose another creature you control.",
+        "among": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou", "NotTheSource"
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Linked", "link": {"$type": "Chosen", "slot": "Creature"}},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

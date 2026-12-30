@@ -40,6 +40,8 @@ public class CopiedDefinitionCardsGuardTests
         if (AuraEnchant.CanEnchant(aura, creature)) return creature;
         var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
         if (AuraEnchant.CanEnchant(aura, artifact)) return artifact;
+        var land = (Permanent)game.Place(game.Alice, "Forest");
+        if (AuraEnchant.CanEnchant(aura, land)) return land;
         var graveyardCreature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
         Assert.True(AuraEnchant.CanEnchant(aura, graveyardCreature), aura.Name);
         return graveyardCreature;

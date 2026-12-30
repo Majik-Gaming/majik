@@ -27,7 +27,7 @@ public sealed class FaceRegistrationLifecycleTests
         using var scope = game.Game.EnterScope();
         var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var vanilla = CardDefinition.Creature("Other face", "{1}", 2, 2).Build().Faces[0];
-        var guard = DauntlessBodyguardFactory.Definition.Faces[0];
+        var guard = NamedCardFactory.DeclaredDefinitionOf("Dauntless Bodyguard")!.Faces[0];
         var def = new CardDefinition("Front // Back", Layout.Transform, ordinal == 0 ? Seq.Of(guard, vanilla) : Seq.Of(vanilla, guard));
         var source = (Permanent)DefinitionBuild.Build(def, game.Alice);
         var frames = new FrameBuildContext(source, new CardBuildContext(game.Alice, null, game.Services), ordinal);
@@ -56,7 +56,7 @@ public sealed class FaceRegistrationLifecycleTests
         var spell = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         var land = game.Place(game.Alice, "Forest", ZoneType.Graveyard);
         game.SetTurn(game.Alice);
-        if (ordinal == 0) game.Script(game.Alice).QueueTargets([bear]);
+        if (ordinal == 0) game.Script(game.Alice).QueueChoice(_ => [bear]);
         game.Enter(game.Alice, source);
         source.ChoicesMade?.Creature.Should().Be(ordinal == 0 ? bear.Ref : null);
         await Check(false);
@@ -68,7 +68,7 @@ public sealed class FaceRegistrationLifecycleTests
         var before = source.Ref;
         game.Services.Zones.MoveCardTo(source, ZoneType.Exile);
         standing.Should().Be(0);
-        if (ordinal == 0) game.Script(game.Alice).QueueTargets([bear]);
+        if (ordinal == 0) game.Script(game.Alice).QueueChoice(_ => [bear]);
         game.Services.Zones.MoveCardTo(source, ZoneType.Battlefield);
         source.Ref.Should().NotBe(before);
         source.MdfcState!.IsBackFace.Should().BeFalse();

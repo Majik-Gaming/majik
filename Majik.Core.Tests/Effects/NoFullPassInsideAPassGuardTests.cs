@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Tests.Layers;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -85,7 +86,7 @@ public sealed class NoFullPassInsideAPassGuardTests
         using var game = new TestGame();
         if (opponentsTurn) game.SetTurn(game.Bob);
         var first = game.Place(game.Alice, new Creature("First", "1G", 2, 2, supertypes: [CardSupertype.Legendary]));
-        var second = game.Place(game.Bob, new Creature("Second", "1G", 3, 3));
+        var second = game.Place(game.Bob, new Creature("Second", "1R", 3, 3));
         var third = game.Place(game.Alice, new Creature("Third", "1G", 1, 1));
         game.Place(game.Alice, new Land("Snow Land", [CardSupertype.Snow]));
         var effects = game.Services.Effects;
@@ -96,6 +97,7 @@ public sealed class NoFullPassInsideAPassGuardTests
             permanents.Add(game.Place(game.Alice, new Enchantment("Saga", "{2}", subtypes: [CardSubtype.Saga])));
             effects.Register(TypeEffects.AddType(second, CardType.Artifact));
         }
+        third.ChoicesToWrite.Color = ManaColor.Green;
         effects.Register(effect(third));
         foreach (var permanent in permanents)
         {
