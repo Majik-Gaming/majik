@@ -10,6 +10,7 @@ using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -138,6 +139,56 @@ public sealed partial class QuotedManaInAGameTests
 
         IManaAbility DoubleBlue(Permanent land) =>
             Assert.Single(Payment.AbilitiesOf(land, game.Services.Effects), ability => ability.ManaGenerated.Blue == 2);
+    }
+
+    // CR 601.2g, 605.3a: a Spawn that was given a tap ability is tapped for one mana, then sacrificed for another.
+    [Fact]
+    public async Task ASpawnCanBeTappedAndThenSacrificedInOnePayment()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Cryptolith Rite");
+        var spawn = TokenFactory.CreateEldraziSpawn(game.Alice, game.Services.Zones);
+        spawn.ClearSummoningSickness();
+        var abilities = Payment.AbilitiesOf(spawn, game.Services.Effects);
+        var tap = Payment.UseOf(abilities.Single(a => a.ManaGenerated.Blue == 1), game.Services.Effects);
+        var sacrifice = Payment.UseOf(abilities.Single(a => !a.TapsAsCost), game.Services.Effects);
+        Assert.Equal(ManaAffordability.Impossible, TestPayments.Request(game.Alice, "{2}{U}").Affordability);
+        var request = TestPayments.Request(game.Alice, "{1}{U}");
+        Assert.NotNull(request.Check(PaymentAnswer.Of(request.PlanWith([sacrifice, tap]))));
+        var plan = request.PlanWith([tap, sacrifice]);
+        Assert.Null(request.Check(PaymentAnswer.Of(plan)));
+        var paid = await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context());
+        Assert.True(paid.Paid, paid.Failure);
+        Assert.False(spawn.IsPresentOnBattlefield);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+    }
+
+    // A board of sources with two uses each is judged from what they make together, not by trying every order.
+    [Theory]
+    [InlineData("A Realm Reborn", 1)]
+    [InlineData("Cryptolith Rite", 1)]
+    [InlineData("Citanul Hierophants", 1)]
+    [InlineData("A Realm Reborn", 8)]
+    [InlineData("Path of Annihilation", 8)]
+    public void TheMostSpawnsCanPayIsFoundAtOnce(string giver, int spawns)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, giver);
+        foreach (var name in new[] { "Plains", "Island", "Mountain", "Swamp", "Forest", "Manalith", "Sol Ring" })
+            game.Place(game.Alice, name);
+        TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        for (var made = 0; made < spawns; made++)
+            TokenFactory.CreateEldraziSpawn(game.Alice, game.Services.Zones).ClearSummoningSickness();
+        // Seven lands and artifacts make eight, the Treasure one, each Spawn two, and Citanul Hierophants taps itself.
+        var most = 9 + 2 * spawns + (giver == "Citanul Hierophants" ? 1 : 0);
+        ManaPaymentResolver.ResetSearchStates();
+        Assert.Equal(ManaAffordability.Payable, TestPayments.Request(game.Alice, $"{{{most - 5}}}{{W}}{{U}}{{B}}{{R}}{{G}}").Affordability);
+        Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 1, 200);
+        ManaPaymentResolver.ResetSearchStates();
+        var over = TestPayments.Request(game.Alice, $"{{{most - 4}}}{{W}}{{U}}{{B}}{{R}}{{G}}");
+        Assert.Equal(ManaAffordability.Impossible, over.Affordability);
+        Assert.Null(over.Proposal);
+        Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 0, 50);
     }
 
     [Fact]

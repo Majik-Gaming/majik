@@ -134,6 +134,17 @@ internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string 
             ? new(token with { PrintedName = name, Legendary = legendary >= 0 }, quote, poison) : null;
     }
 
+    /// <summary>The one mana ability in the token's quote. Another one, which taps the token, is there only while a
+    /// permanent of the same player gives creatures such an ability (CR 613.1f).</summary>
+    internal static ManaAbility OwnMana(Player you, Permanent token)
+    {
+        var abilities = token.Abilities.OfType<ManaAbility>().ToArray();
+        if (abilities.Any(ability => ability.TapsAsCost))
+            Assert.Contains(you.Zones.Battlefield.CardsView.OfType<Permanent>(),
+                card => card.Definition?.Faces[0].Abilities.Any(ability => ability is StaticTapManaGrant) == true);
+        return Assert.Single(abilities, ability => !ability.TapsAsCost);
+    }
+
     internal void Check(Player you, Permanent[] made, int count)
     {
         Token.Compare(you, made, count);
@@ -142,7 +153,7 @@ internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string 
             Assert.Equal(Toxic, CombatAbilities.GetToxic(card));
             if (Quote.StartsWith("Sacrifice ", StringComparison.Ordinal))
             {
-                var mana = Assert.Single(card.Abilities.OfType<ManaAbility>(), ability => !ability.TapsAsCost);
+                var mana = OwnMana(you, card);
                 Assert.True(mana.CostSacrificesOnlyItsSource);
                 Assert.EndsWith($"Add {mana.ManaGenerated.ToBraceString()}.", Quote);
             }
