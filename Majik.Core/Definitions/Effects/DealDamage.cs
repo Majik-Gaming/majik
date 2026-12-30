@@ -134,7 +134,9 @@ public abstract partial record EffectDef
         internal override string? SelfWords => PrintedSource ?? Recipient?.SelfWords ?? (Amount as QuantityDef.SourcePower)?.PrintedReference;
 
         // The enclosing frame writes the targets. Standalone fixed damage families keep their own canonical writer.
-        internal override string? SourceIn(DefinitionSourceWriter writer)
+        internal override string? SourceIn(DefinitionSourceWriter writer) => SourceIn(writer, allowSeveralTargets: false);
+
+        internal string? SourceIn(DefinitionSourceWriter writer, bool allowSeveralTargets)
         {
             if (TrampleExcessToController) return null;
             if (Dealer is not null)
@@ -151,7 +153,8 @@ public abstract partial record EffectDef
             }
 
             if (Amount.SourceIn(writer) is not { } amount) return null;
-            if (Recipient is Affected.Target { JoinedSource: not null } or Affected.Target { Distributive: true }
+            if (Recipient is Affected.Target { JoinedSource: not null }
+                || !allowSeveralTargets && Recipient is Affected.Target { Distributive: true }
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.ChosenPlayer
                     or Affected.TriggeringPermanentController
                     or Affected.AttackedByIt or Affected.Target)) return null;
@@ -201,10 +204,23 @@ public abstract partial record EffectDef
         internal async ValueTask Resolve(EffectContext context, int amount, bool trackDepartures = false)
         {
             if (amount <= 0) return;
+            var damage = new List<DamageToDeal>();
+            Collect(context, amount, damage);
+            if (damage.Count == 0) return;
+            // CR 616.1, 800.4a. If a seat leaves during the order question, release its reservations
+            // and keep the other recipients in this simultaneous event.
+            var validity = trackDepartures || Amount is QuantityDef.TriggeringCombatDamage
+                && Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
+                ? new DamageValidity(static _ => true, static () => { })
+                : null;
+            await DamageFunnel.DealTogetherAsync(damage, context.Resolution, validity: validity).ConfigureAwait(false);
+        }
+
+        internal void Collect(EffectContext context, int amount, List<DamageToDeal> damage)
+        {
+            if (amount <= 0) return;
             var dealer = Dealer?.NamedObject(context) ?? default;
             if (Dealer is not null && dealer.Card is null) return;
-            // CR 120.4 — every recipient is dealt its damage at once, in one call.
-            var damage = new List<DamageToDeal>();
             if (Recipient is not null)
             {
                 foreach (var recipient in Recipient.Resolve(context))
@@ -246,14 +262,6 @@ public abstract partial record EffectDef
                     damage.Add(new(player, amount, dealer.Card, dealer.Object));
                 }
             }
-            if (damage.Count == 0) return;
-            // CR 616.1, 800.4a. If a seat leaves during the order question, release its reservations
-            // and keep the other recipients in this simultaneous event.
-            var validity = trackDepartures || Amount is QuantityDef.TriggeringCombatDamage
-                && Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
-                ? new DamageValidity(static _ => true, static () => { })
-                : null;
-            await DamageFunnel.DealTogetherAsync(damage, context.Resolution, validity: validity).ConfigureAwait(false);
         }
     }
 }

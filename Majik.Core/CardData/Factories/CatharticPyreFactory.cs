@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   306.7) like <see cref="BitterTriumphFactory"/>; on resolution
 ///   <see cref="Fx.DealDamageAny(object, int)"/> routes creature damage
 ///   (CR 120.1a) and planeswalker loyalty removal (CR 306.7) — same posture as
-///   <see cref="SearingBlazeFactory"/>'s planeswalker-aware damage. CR 608.2b
+///   Searing Blaze's planeswalker-aware damage. CR 608.2b
 ///   resolution-time re-check: target must still be a creature or planeswalker
 ///   on the battlefield.
 /// - <b>Mode 1 — "discard up to two cards, then draw that many cards"</b>:

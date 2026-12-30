@@ -73,6 +73,7 @@ public sealed class ReflexiveTriggerInventoryTests
             || face.Abilities.Any(ability => ability switch
             {
                 ActivatedAbilityDef activated => DefinitionReflexiveFrames.In(activated.Effect).Any(),
+                LoyaltyAbilityDef loyalty => DefinitionReflexiveFrames.In(loyalty.Effect).Any(),
                 // CR 701.43d, 607.2h: its linked ability is made with ReflexiveTrigger as the cost is paid.
                 ExertAsItAttacksDef => true,
                 TriggeredAbilityDef trigger => trigger.Effect is EffectDef.PayAnyColoredManaForReflexiveDamage
@@ -95,6 +96,21 @@ public sealed class ReflexiveTriggerInventoryTests
 
         DeclaresReflexiveEffect(Decode(generated.Definition)).Should().BeTrue();
         DeclaresReflexiveEffect(Decode(wrong)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ADecodedLoyaltyAbilityNeedsTheReflexiveTrigger()
+    {
+        var generated = DefinitionGenerator.Generate(Repo.GetByName("Grist, the Hunger Tide")!).Card!;
+        var withoutTrigger = CardDefinition.Planeswalker(generated.Card, "{1}{B}{G}", 3)
+            .WithAbility(new LoyaltyAbilityDef(-2, default, new EffectDef.SacrificeOne(
+                Majik.Core.Cards.Types.CardType.Creature, Optional: true)))
+            .Build();
+        CardDefinition Decode(CardDefinition definition) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, definition), generated.ClassName, definition.Name);
+
+        DeclaresReflexiveEffect(Decode(generated.Definition)).Should().BeTrue();
+        DeclaresReflexiveEffect(Decode(withoutTrigger)).Should().BeFalse();
     }
 
     /// <summary>Comments (line, block and XML doc) and string literals, removed

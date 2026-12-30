@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreamcatcher	hash	a1d5854b7f1992e7	
+Dreamcatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Spirit 1/1
+Dreamcatcher	1	CastSelfSacrificeInAGameTests.Dreamcatcher_PaysOnceForEitherSpellType, family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may sacrifice ~. If you do^ draw a card.)	Whenever you cast a Spirit or Arcane spell, you may sacrifice this creature. If you do, draw a card.

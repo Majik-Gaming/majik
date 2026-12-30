@@ -99,9 +99,10 @@ internal sealed class KeywordActionRow : TriggerInstructionRow
         effect is EffectDef.KeywordAction action && (KeywordActionCase.Of(action.Action).Hosts & host) != 0
         && (host != InstructionHost.Spell || action.Subject is null or Affected.Target);
 
-    // CR 702.29a: the cycled card was in hand. It has no last known battlefield controller for a keyword action.
+    // CR 108.4, 702.29a: a source in hand or the graveyard was not a permanent this event can instruct.
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        trigger is not TriggerDef.SelfCycles || effect is not EffectDef.KeywordAction { Subject: Affected.ThisObject };
+        effect is not EffectDef.KeywordAction { Subject: Affected.ThisObject }
+        || trigger is not TriggerDef.SelfCycles && TriggerProduct.EventOf(trigger)?.FunctionsIn != ZoneType.Graveyard;
 
     internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.KeywordAction action
         ? KeywordActionCase.Of(action.Action).Needs(action) : TriggerOffer.None;

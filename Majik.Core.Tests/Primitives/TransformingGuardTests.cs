@@ -51,12 +51,21 @@ public sealed class TransformingGuardTests
     [InlineData(nameof(DirectAbility))]
     [InlineData(nameof(EntryThroughHelper))]
     [InlineData(nameof(EntryThroughTwoHelpers))]
+    [InlineData(nameof(ReadThenRegisterEntry))]
     [InlineData(nameof(CapturedAbility))]
     [InlineData(nameof(AbilityMethodReference))]
     [InlineData(nameof(DirectTrigger))]
     [InlineData(nameof(DirectOffspringCost))]
     public void GuardFollowsUnscopedRegistrations(string mutation) =>
         RegistrationBypass(GetType().GetMethod(mutation, Declared)!).Should().NotBeNull();
+
+    [Fact]
+    public void TheGuardAllowsReadingRegisteredReplacements()
+    {
+        RegistrationBypass(GetType().GetMethod(nameof(ReadEntries), Declared)!).Should().BeNull();
+        RegistrationBypass(GetType().GetMethod(nameof(ReadThenRegisterEntry), Declared)!)!.Name
+            .Should().Be(nameof(ReplacementBus.Register));
+    }
 
     private static void DirectAbility(FrameBuildContext context, IAbility ability) =>
         context.Card.AddAbility(ability);
@@ -81,6 +90,14 @@ public sealed class TransformingGuardTests
 
     private static void RegisterEntry(ReplacementBus bus, IReplacementEffect<ZoneMoveIntent> effect) =>
         bus.Register(effect);
+
+    private static void ReadEntries(ReplacementBus bus) => _ = bus.Registered<ZoneMoveIntent>();
+
+    private static void ReadThenRegisterEntry(ReplacementBus bus, IReplacementEffect<ZoneMoveIntent> effect)
+    {
+        ReadEntries(bus);
+        RegisterEntry(bus, effect);
+    }
 
     private static MethodBase? RegistrationBypass(MethodBase root)
     {
@@ -131,6 +148,7 @@ public sealed class TransformingGuardTests
         || target.DeclaringType == typeof(CardBuildContext) && !target.IsSpecialName
         || target.DeclaringType == typeof(TriggerManager) && target.Name == nameof(TriggerManager.RegisterTriggeredAbility)
         || target.DeclaringType == typeof(ReplacementBus) && target.Name.StartsWith("Register", StringComparison.Ordinal)
+            && target.Name != nameof(ReplacementBus.Registered)
         || target.DeclaringType == typeof(ContinuousEffectsService) && target.Name == nameof(ContinuousEffectsService.Register)
         || target.DeclaringType == typeof(ZonePlayPermissions) && target.Name is "Add" or "WhileOnBattlefield";
 

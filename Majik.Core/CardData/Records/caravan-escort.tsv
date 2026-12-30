@@ -1,0 +1,9 @@
+card	line	proved by	text
+Caravan Escort	hash	7d2eeab924e1a31d	
+Caravan Escort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Knight 1/1
+Caravan Escort	1	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters, family:level-up({2})	Level up {2}
+Caravan Escort	2	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 1-4
+Caravan Escort	3	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	2/2
+Caravan Escort	4	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	LEVEL 5+
+Caravan Escort	5	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	5/5
+Caravan Escort	6	LevelerKeywordBandsInAGameTests.PrintedLevelerCastsLevelsAndChangesWithItsCounters	First strike

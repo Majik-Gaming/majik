@@ -201,10 +201,11 @@ public sealed class AbilitySourceTests
         writers.Select(w => w.Type.FullName).Should().BeInAscendingOrder(StringComparer.Ordinal, "the registry's order");
         writers.Should().OnlyContain(w => w.Type.Assembly == typeof(DefinitionSource).Assembly
                 && (w.Writer is WholeLineFamily || w.Type == typeof(FaceDownCastSource) || w.Type == typeof(CreatureTypeChoiceSource)
-                    || w.Type == typeof(ClassSectionSource)),
+                    || w.Type == typeof(ClassSectionSource) || w.Type == typeof(LevelerSections)),
             "a fixture of a test assembly never enters the engine's writers");
         writers.Where(w => w.Writer is not WholeLineFamily).Select(w => w.Type)
-            .Should().BeEquivalentTo(new[] { typeof(ClassSectionSource), typeof(FaceDownCastSource), typeof(CreatureTypeChoiceSource) });
+            .Should().BeEquivalentTo(new[]
+                { typeof(ClassSectionSource), typeof(LevelerSections), typeof(FaceDownCastSource), typeof(CreatureTypeChoiceSource) });
         AbilitySource.Writers.Should().BeSameAs(writers);
     }
 

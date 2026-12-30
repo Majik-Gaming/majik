@@ -17,5 +17,7 @@ internal sealed class AnimatePermanentCase : RecordCase<EffectDef.AnimatePermane
         new EffectDef.AnimatePermanent(new Affected.Target(0), 3, 3, default, Seq.Of(ManaColor.Green), Seq.Of("Haste")),
         new EffectDef.AnimatePermanent(new Affected.Target(0), 3, 3, Seq.Of(CardSubtype.Elemental), default, Seq.Of("Haste")),
         new EffectDef.AnimatePermanent(new Affected.Target(0), 3, 3, Seq.Of(CardSubtype.Elemental), Seq.Of(ManaColor.Green), default),
+        Make() with { SizeFromManaValue = true },
+        Make() with { UntilYourNextTurn = true },
     ];
 }

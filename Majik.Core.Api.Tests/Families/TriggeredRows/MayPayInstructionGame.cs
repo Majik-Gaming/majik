@@ -17,6 +17,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     private const int Payers = 24;
     private const string TapPrice = "you may tap an untapped artifact you control";
     private const string SacrificePrice = "you may sacrifice another creature or artifact";
+    private const string SelfPrice = "you may sacrifice this creature";
     private const string IfYouDo = ". If you do, ";
 
     internal override string Id => "may-pay";
@@ -24,7 +25,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         var instruction = Paid(words);
-        if (IsSacrifice(words) && at is WatchedDepartureEventGame or SacrificeEventGame)
+        if (IsSacrifice(words) && at is WatchedDepartureEventGame or OwnerGraveyardDepartureEventGame or SacrificeEventGame)
             return "CR 603.2, 603.10a: paying for this trigger may cause another watched sacrifice or departure.";
         return Inner(instruction).Excludes(at, head, instruction);
     }
@@ -36,8 +37,15 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         "you may pay {2}. If you do, destroy target artifact",
         TapPrice + ". If you do, you gain 3 life",
         SacrificePrice + ". If you do, draw a card",
+        SelfPrice + ". If you do, draw a card",
+        SelfPrice + ". If you do, " + SearchInstructionGame.ColorlessCreature,
         ExileCreatedTokensEffectGame.PaidAttack,
     ];
+
+    // CR 118.3, 701.21a: these product games offer the source of the cast or combat trigger as the payment.
+    internal override IEnumerable<string> HeadsFor(TriggerEventGame at, string words) =>
+        IsSelf(words) && at is not (YourCastEventGame or SelfCombatDamageEventGame)
+            ? [] : base.HeadsFor(at, words);
 
     private readonly PerGame<(Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = new();
 
@@ -47,6 +55,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         var instruction = Inner(Paid(words));
         var payers = words.StartsWith(TapPrice, StringComparison.Ordinal)
             ? Enumerable.Range(0, Payers).Select(i => TapNouns.Fodder(game, you, "artifact", i))
+            : IsSelf(words) ? new[] { source }
             : IsSacrifice(words) ? SacrificePriceFixture.Fund(game, you, "another creature or artifact", Payers)
             : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you, "Forest"));
         _scenes[game] = ([.. payers], instruction);
@@ -62,12 +71,14 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
             ? [.. scene.Payers, source]
             : scene.Payers;
         var tapped = payers.Count(p => p.IsTapped);
-        var sacrifices = IsSacrifice(words);
+        var self = IsSelf(words);
+        var sacrifices = self || IsSacrifice(words);
         var price = taps || sacrifices ? 1
             : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
+            if (self) times = Math.Min(1, times);
             if (sacrifices) Assert.Equal(times, payers.Count(p => !p.IsPresentOnBattlefield));
             else Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
             inner(times);
@@ -78,11 +89,14 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
 
     private static bool IsSacrifice(string words) => words.StartsWith(SacrificePrice, StringComparison.Ordinal);
 
+    private static bool IsSelf(string words) => words.StartsWith(SelfPrice, StringComparison.Ordinal);
+
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 
     private static TriggerInstructionGame Inner(string words) =>
         words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
         : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
+        : words.StartsWith("search", StringComparison.Ordinal) ? new SearchInstructionGame()
         : words.StartsWith("create", StringComparison.Ordinal) ? new CreatureTokensInstructionGame()
         : new GainLifeInstructionGame();
 }

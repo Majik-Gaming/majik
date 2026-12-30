@@ -182,6 +182,9 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         // Asked only for a card with a rules line: the claims walk the whole pool.
         var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
+        var sectionGames = new Lazy<HashSet<(string, int)>>(() => DeckValidation.DeckValidation.Attributed()
+            .Where(entry => DoneRecords.DoneRecords.IsARealGameTest(entry.Claim.Test, out _))
+            .Select(entry => entry.Item1).ToHashSet());
         var problems = new List<string>();
         var folder = GeneratedDefinitionTestFiles.Folder;
         var entries = GeneratedCardInventory.Entries.OrderBy(entry => entry.Name, StringComparer.Ordinal);
@@ -200,8 +203,12 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
                 continue;
             }
             var committed = entry.Declaration;
+            var scoped = row.Layout == "leveler"
+                ? PrintedLines.Of(row).Where(LevelerSections.HasBand).Select(line => line.Number).ToHashSet()
+                : null;
             problems.AddRange(Problems(row, committed, File.ReadAllBytes(path),
-                line => claims.Value.Contains(((name, line.Line), line.Citation))));
+                line => scoped?.Contains(line.Line) == true ? sectionGames.Value.Contains((name, line.Line))
+                    : claims.Value.Contains(((name, line.Line), line.Citation))));
         }
 
         problems.Take(40).Should().BeEmpty();

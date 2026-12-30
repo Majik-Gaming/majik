@@ -60,7 +60,7 @@ public static class GrantedActivatedAbilities
         {
             var entity = oracleLookup(card.Name);
             var oracleText = entity?.OracleText;
-            if (oracleText is not null) oracleText = OracleManaBinder.StripLevelBands(oracleText);
+            if (oracleText is not null) oracleText = CardText.LevelerSections.OutsideBands(oracleText);
             // CR 702.178a — the printed paragraph is a static grant, not an activation
             // that the text fallback may rebuild. Only the live ability list holds its child.
             if (oracleText?.Contains(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal) == true)

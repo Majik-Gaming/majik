@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CaravanEscort", "name": "Caravan Escort",
+  "definition": {
+    "faces": [{
+      "printed": {
+        "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 1
+      },
+      "abilities": [
+        {"$type": "ActivatedAbilityDef",
+          "costs": [{"$type": "Mana", "cost": "{2}"}],
+          "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "Level"}, "count": 1},
+          "timing": {"window": "Sorcery", "limit": "None"}
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 1, "maxLevel": 4, "power": 2, "toughness": 2},
+          "abilities": []
+        },
+        {"$type": "LevelBandActivation",
+          "band": {"minLevel": 5, "maxLevel": 2147483647, "power": 5, "toughness": 5},
+          "abilities": [{"$type": "Keyword", "name": "First strike"}]
+        }
+      ]
+    }],
+    "layout": "Leveler"
+  }
+}

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	replace-your-colored-mana	Baseline	passed	ReplaceYourColoredManaSpellProofTests.ChangesOnlyColoredManaAndItsSpending	-
+spell-instruction	replace-your-colored-mana	ControlChange	passed	ReplaceYourColoredManaSpellProofTests.ThePermissionBelongsToTheCaster	-
+spell-instruction	replace-your-colored-mana	LastKnownInformation	passed	ReplaceYourColoredManaSpellProofTests.ACounteredDawnCanBeCastAgain	-
+spell-instruction	replace-your-colored-mana	ThreeSeats	passed	ReplaceYourColoredManaSpellProofTests.TheOtherSeatsKeepTheirColors	-
+spell-instruction	replace-your-colored-mana	Replacement	passed	ReplaceYourColoredManaSpellProofTests.TheReplacementWorksWhenItsSpellIsExiled	-
+spell-instruction	replace-your-colored-mana	Copy	passed	ReplaceYourColoredManaSpellProofTests.ACopyMakesItsOwnReplacement	-

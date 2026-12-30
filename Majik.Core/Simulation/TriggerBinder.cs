@@ -270,7 +270,7 @@ internal struct TriggerBinder(
         IStackObject? targeting = null;
         if (firing.TargetingEntry is { } target)
         {
-            if (original.Program is not TriggerProgram.WardProgram) return false;
+            if (original.Program is not { NamesTargetingEntry: true }) return false;
             var present = false;
             targeting = entries?.Find(target, out present);
             if (targeting is null && present) return false;

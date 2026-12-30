@@ -52,4 +52,15 @@ public abstract partial record EffectDef
     /// must make (CR 121.2, 701.17a), read as <see cref="Resolve"/> reads its counts (CR 608.2h). An offer the player may
     /// decline is 0 here: it is judged when it is asked. Replacements are not applied.</summary>
     public virtual int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) => 0;
+
+    /// <summary>Whether resolving this would make <paramref name="player"/> draw from an empty library, or mill the last of
+    /// it, so that the next draw loses the game (CR 704.5b). A mill takes at most what is there (CR 701.17b), so it never
+    /// counts more than the library; one of a library that is already empty changes nothing.</summary>
+    internal bool EmptiesLibrary(LibraryTakeProbe probe, Player player)
+    {
+        var left = player.Zones.Library.Count;
+        var taken = CardsTakenFromLibrary(probe, player);
+        return taken > left
+            || taken == left && taken > CardsTakenFromLibrary(probe with { DrawsOnly = true }, player);
+    }
 }

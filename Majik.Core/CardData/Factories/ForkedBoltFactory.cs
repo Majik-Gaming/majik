@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   supplied:
 ///     * one legal target → 2 damage to that target;
 ///     * two legal targets → 1 damage to each.
-///   Mirrors <see cref="FuryFactory"/>'s caller-supplied-distribute
+///   Mirrors Fury's caller-supplied-distribute
 ///   posture pending agent-driven division prompts.
 /// - <b>Illegal targets at resolution</b> — filtered out per CR 608.2b.
 ///   The spell still resolves with whatever legal subset remains; if
@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Real divide-damage prompt</b>: CR 601.2d announces the damage
 ///   division at cast time. The engine has no agent-driven division
 ///   prompt yet — the <c>distribute</c> Func is the stand-in until
-///   that ships (same posture as <see cref="FuryFactory"/>).
+///   that ships (same posture as Fury).
 /// </summary>
 [CardName("Forked Bolt")]
 public static class ForkedBoltFactory

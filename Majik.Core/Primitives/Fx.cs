@@ -50,10 +50,7 @@ namespace Majik.Core.Primitives;
 public static class Fx
 {
     // ------------------------------------------------------------------
-    // Damage (CR 119 / 120) — re-exports OracleSpellBinder.DealDamage
-    // and SearingBlazeFactory.DealDamageWithPlaneswalker so callers no
-    // longer have to know about the Searing Blaze hop for the
-    // planeswalker case.
+    // Damage (CR 120).
     // ------------------------------------------------------------------
 
     /// <summary>
@@ -156,7 +153,7 @@ public static class Fx
         // CR 120.4 — the shares are dealt at once. A 0 share is an illegal-at-resolution slot or nothing allotted.
         var damage = new List<DamageToDeal>(targets.Count);
         for (var i = 0; i < targets.Count; i++) damage.Add(new(targets[i], perPosition[i], source));
-        await DamageFunnel.DealTogetherAsync(damage, rc).ConfigureAwait(false);
+        await DamageFunnel.DealTogetherAsync(damage, rc, validity: DamageValidity.ForResolution(rc)).ConfigureAwait(false);
     }
 
     /// <summary>

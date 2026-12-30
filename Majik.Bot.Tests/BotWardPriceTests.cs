@@ -82,6 +82,107 @@ public sealed class BotWardPriceTests
         (await Casts(game, client, murder)).Should().BeTrue("three for Murder and two for the ward");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotHoldsRemovalUntilItCanDiscardAndPaysWithItsSpareLand(bool client)
+    {
+        using var game = Table(swamps: 3, seats: 4);
+        var smasher = game.Place(game.Players[^1], "Reality Smasher");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeFalse();
+
+        game.Services.LandDrops.RecordLandPlayed(game.Alice);
+        var spare = game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeTrue();
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        smasher.Zone.Should().Be(ZoneType.Graveyard);
+        spare.Zone.Should().Be(ZoneType.Graveyard);
+        creature.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // CR 601.2h: the card that pays for the spell can't be discarded again for the watched trigger.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotDoesNotCountTheCardItsSpellCosts(bool client)
+    {
+        using var game = Table(swamps: 0);
+        Lands(game, "Mountain", 1);
+        game.Place(game.Bob, "Reality Smasher");
+        var axe = game.Place(game.Alice, "Lightning Axe", ZoneType.Hand);
+        game.Services.LandDrops.RecordLandPlayed(game.Alice);
+        game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        (await Casts(game, client, axe)).Should().BeFalse("its only other card pays for the spell");
+
+        game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        (await Casts(game, client, axe)).Should().BeTrue("one card for the spell and one for the trigger");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotKeepsTheCardForADiscardThatIsWaiting(bool client)
+    {
+        using var game = Table(swamps: 6);
+        game.Services.LandDrops.RecordLandPlayed(game.Alice);
+        var smasher = game.Place(game.Bob, "Reality Smasher");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        var next = game.Place(game.Alice, "Cast Down", ZoneType.Hand);
+        game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, murder, smasher)).Should().BeTrue();
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Bob,
+            game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+        game.Services.Stack.Count.Should().Be(2);
+        game.Leave(smasher, ZoneType.Exile);
+        game.Place(game.Bob, "Reality Smasher");
+        (await Casts(game, client, next)).Should().BeFalse("the first trigger takes the spare card");
+
+        game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        (await Casts(game, client, next)).Should().BeTrue("one card for each trigger");
+    }
+
+    // The printed trigger watches spells only, so an ability needs no card.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATriggeredAbilityNeedsNoCardToDiscard(bool client)
+    {
+        using var game = Table(swamps: 0);
+        Lands(game, "Island", 3);
+        var smasher = game.Place(game.Bob, "Reality Smasher");
+        var bears = game.Place(game.Bob, "Grizzly Bears");
+        var jellyfish = game.Place(game.Alice, "Man-o'-War", ZoneType.Hand);
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, jellyfish)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        smasher.Zone.Should().Be(ZoneType.Hand);
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotMakesTheZombieBeforeExilingItsGraveyardSource(bool client)
+    {
+        using var game = Table(swamps: 4, seats: 4);
+        var bridge = game.Place(game.Alice, "Bridge from Below", ZoneType.Graveyard);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Players[^1], "Grizzly Bears");
+        var wrath = game.Place(game.Alice, "Damnation", ZoneType.Hand);
+        (await game.CastAsync(game.Alice, wrath)).Should().BeTrue();
+        Seat(game, client);
+        await game.ResolveAsync();
+
+        bridge.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.Zones.Battlefield.CardsView.Should().ContainSingle(card => card.Name == "Zombie Token");
+    }
+
     // CR 605.3a: the ward is paid with any source the bot would activate, also one that auto-pay leaves to the player.
     [Theory]
     [InlineData(false, "Lotus Petal")]

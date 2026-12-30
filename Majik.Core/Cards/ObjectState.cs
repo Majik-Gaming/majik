@@ -53,13 +53,16 @@ internal sealed class ObjectState
     /// attacker.</summary>
     public int? AttackedOnTurn;
 
+    /// <summary>The last turn this object became a target and the players whose effects targeted it (CR 115.7, 400.7).</summary>
+    public TargetingTurn? Targeted;
+
     /// <summary>CR 400.7k — the exiled object a madness ability put here as this one.</summary>
     public ObjectRef? ReachedByMadnessFrom;
 
     /// <summary>CR 400.7 — it was not cast, and nothing was chosen, revealed,
     /// permitted, used or done with it (<see cref="PermanentState.IsUnmarked"/>).</summary>
     public bool IsUnmarked => Cast is null && Spell is null && Reveals is null && Permissions is null && Exile is null
-        && Choices is null && TurnUses is null && AttackedOnTurn is null
+        && Choices is null && TurnUses is null && AttackedOnTurn is null && Targeted is null
         && ReachedByMadnessFrom is null && Permanent?.IsUnmarked != false;
 
     /// <summary>How often <paramref name="key"/> was done on turn
@@ -184,9 +187,12 @@ internal sealed class ObjectState
         Choices = Choices?.Copy(),
         TurnUses = TurnUses is null ? null : new(TurnUses),
         AttackedOnTurn = AttackedOnTurn,
+        Targeted = Targeted,
         ReachedByMadnessFrom = ReachedByMadnessFrom,
     };
 }
+
+internal sealed record TargetingTurn(int Turn, ImmutableHashSet<Guid> Actors);
 
 /// <summary>CR 400.7d — how the spell was cast. Each member is documented on the
 /// <see cref="Card"/> property of the same name.</summary>

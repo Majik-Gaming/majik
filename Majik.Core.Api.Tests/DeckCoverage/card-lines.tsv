@@ -279,7 +279,7 @@ Kaito, Bane of Nightmares	5	Loyalty	present	loyalty ability	−2: Tap target cre
 Kappa Cannoneer	1	Keyword:Improvise	present	keyword enforced by total cost payment	Improvise
 Kappa Cannoneer	2	Keyword:Ward	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Ward {4}
 Kappa Cannoneer	3	Triggered	present	triggered ability	Whenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn.
-Karn, the Great Creator	1	Static	cannot tell	no object of its shape; left over: 2 event handlers	Activated abilities of artifacts your opponents control can't be activated.
+Karn, the Great Creator	1	Static	cannot tell	no object of its shape; left over: 1 other, 2 event handlers	Activated abilities of artifacts your opponents control can't be activated.
 Karn, the Great Creator	2	Loyalty	present	loyalty ability	+1: Until your next turn, up to one target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.
 Karn, the Great Creator	3	Loyalty	present	loyalty ability	−2: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand.
 Kataki, War's Wage	1	Static	present	static ability or continuous effect	All artifacts have "At the beginning of your upkeep, sacrifice this artifact unless you pay {1}."

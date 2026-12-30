@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rune of Protection: Black	hash	b64ec154cacb055d	
+Rune of Protection: Black	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Rune of Protection: Black	1	family:chosen-source-shield-activation(;{W}: The next time a black source of your choice would deal damage to you this turn%2C prevent that damage.)	{W}: The next time a black source of your choice would deal damage to you this turn, prevent that damage.
+Rune of Protection: Black	2	family:cycling({2})	Cycling {2}

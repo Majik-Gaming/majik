@@ -108,6 +108,16 @@ public partial class Card : ICard
 
     internal void NoteAttackedOnTurn(int turn) => CurrentObject.AttackedOnTurn = turn;
 
+    internal TargetingTurn? TargetsOnTurn(int turn) =>
+        _object?.Targeted is { } targeting && targeting.Turn == turn ? targeting : null;
+
+    internal void NoteTargetedOnTurn(int turn, Guid actor)
+    {
+        var targeting = TargetsOnTurn(turn);
+        if (targeting is null) CurrentObject.Targeted = new(turn, [actor]);
+        else if (!targeting.Actors.Contains(actor)) CurrentObject.Targeted = targeting with { Actors = targeting.Actors.Add(actor) };
+    }
+
     /// <summary>CR 122.1 — this card is in exile with a void counter on it
     /// (Dauthi Voidwalker).</summary>
     internal bool HasVoidCounter => _object?.Exile?.VoidCounter ?? false;
@@ -3429,7 +3439,7 @@ public partial class Card : ICard
     /// CR 604.3 — declare the characteristics this card gains ONLY while it is
     /// not on the battlefield (a zone-conditional characteristic-defining
     /// ability). Used by named-card factories such as
-    /// <see cref="Majik.Core.CardData.Factories.GristFactory"/> ("As long as
+    /// Grist, the Hunger Tide ("As long as
     /// Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to
     /// its other types"). The granted types/subtypes are reported by
     /// <see cref="HasType"/> / <see cref="HasSubtype"/> in every zone except the

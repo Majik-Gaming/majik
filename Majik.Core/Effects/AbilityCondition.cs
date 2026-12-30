@@ -3,12 +3,13 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Effects;
 
 /// <summary>
 /// CR 611.3a — what must be true for an object to have the abilities printed under a condition: max speed
-/// (CR 702.178) or N or more charge counters (a station symbol, CR 722.2). The one shape of such a condition; each
+/// (CR 702.178), a station symbol (CR 722.2) or a level symbol (CR 711.2). Each
 /// ability under it is a <see cref="ConditionalSelfGrant"/>.
 /// </summary>
 /// <param name="Holds">Asked of the permanent that prints the condition.</param>
@@ -44,6 +45,7 @@ internal sealed record AbilityCondition(
             IsUnderOwnSymbol = true,
             StartsAt = StartsAt,
             ChargeThreshold = ChargeThreshold,
+            CounterFilter = CounterFilter,
         };
     }
 
@@ -61,9 +63,19 @@ internal sealed record AbilityCondition(
         Printed: frame => new StationSymbolDef(counters, Seq.Of<Layers.AbilityDef>(frame)))
     {
         ChargeThreshold = counters,
+        CounterFilter = ObjectFilter.SourceHasCounters(CounterType.Charge, counters),
+    };
+
+    // CR 711.2. The same inclusive range is read during the layer pass and during mana payment.
+    internal static AbilityCondition LevelCounters(LevelBandActivation symbol) => new(
+        symbol.Holds, GrantMutation.Counters, Keyword: null, Name: symbol.Label, Prefix: "",
+        StartsAt: Layer.Abilities, Printed: frame => symbol with { Abilities = Seq.Of<AbilityDef>(frame) })
+    {
+        CounterFilter = symbol.InBand,
     };
 
     private int? ChargeThreshold { get; init; }
+    private ObjectFilter? CounterFilter { get; init; }
 
     private sealed record ChargeGate(int Count)
     {

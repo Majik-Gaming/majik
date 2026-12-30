@@ -1,0 +1,2 @@
+Majik.Core/Game/SplitCardCast.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.FusedSplitSpellsInAGameTests	-	Fuse offers, independent target slots, payment, forks and replay
+Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Simulation.ComposedSpellForkTests	-	Composed spell effects bind to the correct game and copy
