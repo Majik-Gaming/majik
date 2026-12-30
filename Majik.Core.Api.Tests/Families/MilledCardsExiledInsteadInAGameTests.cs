@@ -1,7 +1,9 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -66,6 +68,47 @@ public sealed class MilledCardsExiledInsteadInAGameTests
         offered!.Select(c => c.Name).Should().Equal("Forest");
     }
 
+    // CR 406.3a: a card exiled face down has no characteristics, so it is no land card to take.
+    [Theory]
+    [InlineData(Insight)]
+    [InlineData("Patient Naturalist")]
+    public async Task ACardExiledFaceDownIsNotFound(string name)
+    {
+        var game = new TestGame(alice: new(Deck: ["Forest", "Lightning Bolt", "Lightning Bolt", "Lightning Bolt"]));
+        var forest = (Card)game.Alice.Zones.Library.CardsView[0];
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card == forest && move.ToZone == ZoneType.Graveyard,
+            (move, _) => move with { ToZone = ZoneType.Exile }));
+        game.Services.EventBus.Subscribe((CardMovedEvent move) =>
+        {
+            if (move.Card == forest && move.ToZone == ZoneType.Exile) forest.MarkExiledFaceDown([]);
+        });
+
+        await game.EnterAsync(game.Alice, name);
+        await game.ResolveAsync();
+
+        forest.IsExiledFaceDown.Should().BeTrue();
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+    }
+
+    // CR 701.17c: "if an Insect card was milled this way" is true of one exiled instead, so the process repeats.
+    [Fact]
+    public async Task Grist_CountsAnInsectCardThatWasExiledInstead()
+    {
+        var game = new TestGame(alice: new(Deck: ["Nantuko Husk", "Forest", "Island"]));
+        game.Place(game.Bob, "Rest in Peace");
+        var grist = (Planeswalker)game.Place(game.Alice, "Grist, the Hunger Tide");
+        game.SetTurn(game.Alice, turn: 2);
+        var plus = grist.Abilities.OfType<LoyaltyAbility>().Single(ability => ability.LoyaltyChange == 1);
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(plus, []))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        grist.Loyalty.Should().Be(3 + 1 + 1);
+        Names(game.Alice.Zones.Battlefield).Count(name => name == "Insect Token").Should().Be(2);
+        Names(game.Alice.Zones.Library).Should().Equal("Island");
+    }
+
     [Theory]
     [InlineData("Rest in Peace", false)]
     [InlineData("Leyline of the Void", true)]
@@ -78,6 +121,6 @@ public sealed class MilledCardsExiledInsteadInAGameTests
         await game.ResolveAsync();
 
         Names(game.Alice.Zones.Hand).Should().Equal("Forest");
-        game.Alice.Zones.Battlefield.GetCards().Select(c => c.Name).Should().NotContain("Treasure");
+        game.Alice.Zones.Battlefield.GetCards().Select(c => c.Name).Should().NotContain("Treasure Token");
     }
 }

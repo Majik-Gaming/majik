@@ -1,4 +1,7 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Diagnostics;
@@ -79,10 +82,12 @@ public sealed class OrderedLibraryPicksInAGameTests
     public async Task BrainstormOnAShortLibraryPutsBackWhatThereIsAndItsCasterLoses(int seats)
     {
         using var game = New(seats);
-        Library(game, game.Alice, "Forest");
+        var cards = Library(game, game.Alice, "Forest");
+        var moves = game.Record<CardMovedEvent>();
 
         await Cast(game, game.Alice, "Brainstorm", "U");
 
+        Assert.Equal(cards, moves.Where(move => move is { FromZone: ZoneType.Hand, ToZone: ZoneType.Library }).Select(move => move.Card));
         Assert.True(game.Alice.HasLost);
         Assert.All(game.Players.Skip(1), player => Assert.False(player.HasLost));
     }
@@ -100,6 +105,26 @@ public sealed class OrderedLibraryPicksInAGameTests
 
         Assert.Single(game.Alice.Zones.Hand.CardsView);
         Assert.Equal(3, game.Alice.Zones.Library.CardsView.Count);
+    }
+
+    // CR 401.4: the question tells the player which of the cards ends on top.
+    [Theory]
+    [InlineData("Brainstorm", new[] { "Island" }, "Choose cards to put on top of your library, the first on top")]
+    [InlineData("Conch Horn", new[] { "Island", "Island", "Island" }, "Choose a card to put on top of your library")]
+    public async Task ThePlayerIsToldWhichCardEndsOnTop(string name, string[] lands, string words)
+    {
+        var t = LiveTable.Create(name == "Brainstorm"
+            ? new Seat(Hand: [name], Battlefield: lands)
+            : new Seat(Battlefield: [name, .. lands]), new Seat());
+
+        var card = t.In(t.Alice, name == "Brainstorm" ? ZoneType.Hand : ZoneType.Battlefield, name);
+
+        await t.RunAsync(t.InMain(() => name == "Brainstorm" ? LiveTable.Cast(card)
+            : new ActivateAbilityCommand(card.InstanceId, card.Abilities.OfType<IActivatedAbility>().Single().Id)), maxTurns: 1);
+
+        Assert.Empty(t.Problems);
+        var prompt = Assert.Single(t.Prompts, asked => asked.ChoiceView?.Kind == nameof(ChoiceKind.OrderedPickN));
+        Assert.Equal(words, prompt.Label);
     }
 
     // ── Goblin Guide ────────────────────────────────────────────────────
@@ -176,6 +201,34 @@ public sealed class OrderedLibraryPicksInAGameTests
         Assert.Equal(ZoneType.Hand, cards[0].Zone);
     }
 
+    // CR 508.5, 508.5a: each Guide has its own defending player, and one whose planeswalker has left the battlefield keeps
+    // the player who controlled it.
+    [Fact]
+    public async Task TwoGoblinGuidesAttackingTwoPlayersEachRevealTheirOwnDefendersCard()
+    {
+        using var game = New(4);
+        var walker = (Permanent)game.Enter(game.Players[2], "Liliana of the Veil");
+        var libraries = game.Players.Select(player => Library(game, player, "Forest", "Island", "Swamp")).ToArray();
+        var guides = new[] { (Permanent)game.Enter(game.Alice, Guide), (Permanent)game.Enter(game.Alice, Guide) };
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(guides[0], game.Bob), new AttackerDeclaration(guides[1], walker)]));
+        var attacks = 0;
+        game.Services.EventBus.Subscribe((CreatureAttacksEvent _) =>
+        {
+            if (++attacks == 2) game.Leave(walker, ZoneType.Exile);
+        });
+        var reveals = game.Record<CardRevealedEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Exile, walker.Zone);
+        Assert.Equal(new HashSet<ICard> { libraries[1][0], libraries[2][0] }, reveals.Select(reveal => reveal.Card).ToHashSet());
+        Assert.Equal(2, reveals.Count);
+        Assert.Equal([libraries[1][0]], game.Bob.Zones.Hand.CardsView);
+        Assert.Equal([libraries[2][0]], game.Players[2].Zones.Hand.CardsView);
+        Assert.Empty(game.Players[3].Zones.Hand.CardsView);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -205,6 +258,7 @@ public sealed class OrderedLibraryPicksInAGameTests
     [InlineData(2, "Forest", true, ZoneType.Battlefield)]
     [InlineData(2, "Grizzly Bears", true, ZoneType.Battlefield)]
     [InlineData(4, "Grizzly Bears", true, ZoneType.Battlefield)]
+    [InlineData(2, Reshaper, true, ZoneType.Battlefield)]
     [InlineData(4, "Grizzly Bears", false, ZoneType.Hand)]
     [InlineData(2, "Hill Giant", true, ZoneType.Hand)]
     [InlineData(2, "Lightning Bolt", true, ZoneType.Hand)]
@@ -226,6 +280,44 @@ public sealed class OrderedLibraryPicksInAGameTests
         Assert.Equal(to, cards[0].Zone);
         if (to == ZoneType.Battlefield) Assert.Same(game.Alice, ((Permanent)cards[0]).Controller);
         Assert.Equal([cards[1]], game.Alice.Zones.Library.CardsView);
+    }
+
+    // CR 303.4f, 303.4g, 608.2d: a card that can't be put onto the battlefield was not put there, so it goes to the hand.
+    [Theory]
+    [InlineData("Pacifism", null, false, ZoneType.Hand)]
+    [InlineData("Pacifism", "Grizzly Bears", false, ZoneType.Battlefield)]
+    [InlineData("Grizzly Bears", null, true, ZoneType.Hand)]
+    [InlineData("Forest", null, true, ZoneType.Battlefield)]
+    public async Task ACardMatterReshaperCannotPutOntoTheBattlefieldGoesToTheHand(
+        string top, string? host, bool cage, ZoneType to)
+    {
+        using var game = New(2);
+        if (host is not null) game.Place(game.Bob, host);
+        if (cage) game.Place(game.Bob, "Grafdigger's Cage");
+        var reshaper = (Permanent)game.Place(game.Alice, Reshaper);
+        var cards = Library(game, game.Alice, top, "Island");
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await Die(game, reshaper);
+
+        Assert.Equal(to, cards[0].Zone);
+        Assert.Equal([cards[1]], game.Alice.Zones.Library.CardsView);
+    }
+
+    // CR 202.3e: X is 0 in a library, so the card qualifies whatever it would cost to cast.
+    [Fact]
+    public async Task MatterReshaperCountsXAsNothing()
+    {
+        using var game = New(2);
+        var reshaper = (Permanent)game.Place(game.Alice, Reshaper);
+        var cards = Library(game, game.Alice, "Walking Ballista", "Island");
+        var moves = game.Record<CardMovedEvent>();
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await Die(game, reshaper);
+
+        Assert.Contains(moves, move => move.Card == cards[0] && move.ToZone == ZoneType.Battlefield);
+        Assert.Equal(ZoneType.Graveyard, cards[0].Zone);
     }
 
     // CR 603.3a, 110.2a: a stolen Reshaper is its controller's ability, and the card comes from their library.
@@ -472,12 +564,37 @@ public sealed class OrderedLibraryPicksInAGameTests
         Assert.Equal(20, game.Bob.LifeTotal);
     }
 
+    // CR 603.2c, 603.3a: each Insight gains for the one move, whether an ability takes the card or a delve cost does
+    // (CR 702.66a), and an artifact creature is one card.
+    [Fact]
+    public async Task EachDredgersInsightGainsForTheCardItTookAndForADelveCost()
+    {
+        using var game = New(4);
+        game.Place(game.Alice, Insight);
+        var cards = Library(game, game.Alice, "Memnite", "Howling Mine", "Grizzly Bears", "Forest", "Island", "Swamp", "Plains");
+        game.Script(game.Alice).QueueFromRevealed(cards[0]);
+
+        game.Enter(game.Alice, Insight);
+        await game.ResolveAsync();
+        Assert.Equal(22, game.Alice.LifeTotal);
+
+        var cruise = game.Place(game.Alice, "Treasure Cruise", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "4U");
+        game.Script(game.Alice).QueueChoice(graveyard => [.. graveyard.Take(3)]);
+        Assert.True(await game.CastAsync(game.Alice, cruise));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, game.Alice.Zones.Exile.CardsView.Count);
+        Assert.Equal(24, game.Alice.LifeTotal);
+    }
+
     private static async Task Exile(TestGame game, params ICard[] cards)
     {
         using var scope = game.Game.EnterScope();
         await game.Services.Zones.MoveCardsToAsync(
             [.. cards.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Exile))],
-            Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, null, chosenTargets: null));
+            ResolutionContext.For(game.Alice, null, null, chosenTargets: null));
     }
 
     [Theory]

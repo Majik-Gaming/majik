@@ -21,10 +21,10 @@ public abstract partial record EffectDef
         : EffectDef
     {
         /// <summary>"You may put that card onto the battlefield": the controller's choice as this resolves (CR 603.5,
-        /// 608.2d). A card not put there goes the other way.</summary>
+        /// 608.2d). A card not put there goes the other way, also one that can't enter (CR 303.4g).</summary>
         public bool MayPut { get; init; }
 
-        /// <summary>"With mana value 3 or less": X counts 0 in a library (CR 202.3b).</summary>
+        /// <summary>"With mana value 3 or less": X counts 0 in a library (CR 202.3e).</summary>
         public int? MaximumManaValue { get; init; }
 
         internal override BotIntent Intent => Who is Drawers.You ? BotIntent.CardAdvantage : BotIntent.None;
@@ -68,12 +68,20 @@ public abstract partial record EffectDef
             // CR 400.7, 800.4a: only the object revealed, and nothing for a player who has left.
             var to = matches ? Matched : Otherwise;
             if (to is not { } zone || player.HasLost || !showing.Shows(top)) return;
+            await PutAsync(rc, player, top, zone, you).ConfigureAwait(false);
+            // An Aura with nothing to enchant, or a card that can't enter, is still on top: it was not put there.
+            if (matches && MayPut && Otherwise is { } other && !player.HasLost && showing.Shows(top))
+                await PutAsync(rc, player, top, other, you).ConfigureAwait(false);
+        }
+
+        private static async ValueTask PutAsync(ResolutionContext rc, Player player, ICard card, ZoneType zone, Player you)
+        {
             if (ZoneServiceRegistry.Get(player) is { } zones)
-                await zones.MoveCardAsync(top, ZoneType.Library, zone, rc,
+                await zones.MoveCardAsync(card, ZoneType.Library, zone, rc,
                     // CR 110.2a: it enters under the player who put it there.
                     zone == ZoneType.Battlefield ? you : null).ConfigureAwait(false);
             else
-                ZoneService.MoveNonbattlefieldCards([top], zone);
+                ZoneService.MoveNonbattlefieldCards([card], zone);
         }
     }
 }
