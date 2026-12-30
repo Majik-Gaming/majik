@@ -43,7 +43,10 @@ public sealed class ColorChoice
     public static ColorChoice? Of(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card is Card { DefaultChosenColor: { } fallback } declared ? new ColorChoice(declared, fallback) : null;
+        // CR 607.5a. A fresh handle on a token belongs to its current copy of the abilities.
+        return card is Card { DefaultChosenColor: { } fallback } declared
+            ? new ColorChoice(declared, fallback) { _copyEffect = Effects.CopyGifts.CurrentStamp(declared) }
+            : null;
     }
 
     /// <summary>The five colours a "choose a color" decision may pick — only
