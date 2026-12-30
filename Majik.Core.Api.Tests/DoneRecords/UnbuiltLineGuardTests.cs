@@ -91,7 +91,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     {
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
         ["Kor Firewalker: line 2"] = "FactorySpellsInAGameTests.KorFirewalker_ARedSpell_AsksTheController_AndGainsOnlyOnYes",
-        ["Spellseeker: line 1"] = "PoolWideningCardsInAGameTests.Spellseeker_FindsAnInstantOrSorceryOfManaValueTwoOrLess",
     };
 
     /// <summary>Shrink-only: a printed activated, triggered or mana line with no ability on the card, and why the card

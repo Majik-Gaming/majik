@@ -288,7 +288,8 @@ public class StackResolver
         }
 
         // CR 701.24 — the spell shuffled into its owner's library: then shuffle it.
-        if (shuffleIn && destinationZone == ZoneType.Library && card.Owner is { } owner)
+        // CR 701.24c: the library is shuffled even where a replacement sent the card elsewhere.
+        if (shuffleIn && destinationZone != ZoneType.Battlefield && card.Owner is { } owner)
         {
             Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(owner, "shuffled into its owner's library on resolution");
         }

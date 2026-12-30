@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Spellseeker", "name": "Spellseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]},
+        "to": "IntoYourHand",
+        "manaValue": {"value": 2, "atLeast": false}
+      },
+      "optional": true
+    }]
+  }]}
+}

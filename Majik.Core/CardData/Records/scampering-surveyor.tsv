@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scampering Surveyor	hash	e92ea33d9116c01e	
+Scampering Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Gnome 3/2
+Scampering Surveyor	1	family:triggered(watched-event;When ~ enters^ search your library for a basic land card or Cave card^ put it onto the battlefield tapped^ then shuffle.)	When this creature enters, search your library for a basic land card or Cave card, put it onto the battlefield tapped, then shuffle.

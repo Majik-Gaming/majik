@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OldGrowthDryads", "name": "Old-Growth Dryads",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Dryad"], "power": 3, "toughness": 3},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped", "may": true, "searchers": "EachOpponent"
+      }
+    }]
+  }]}
+}

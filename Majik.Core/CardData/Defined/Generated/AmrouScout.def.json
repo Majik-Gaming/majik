@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "AmrouScout", "name": "Amrou Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Rebel", "Scout"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Rebel"},
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Battle"},
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Enchantment"},
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}
+        ]},
+        "to": "OntoTheBattlefield",
+        "manaValue": {"value": 3, "atLeast": false}
+      }
+    }]
+  }]}
+}

@@ -455,7 +455,6 @@ Quirion Beastcaller	TriggerManager	Factory:owner/name/args	-	-
 Raffine, Scheming Seer	TriggerManager	Factory:owner/name/args	-	-
 Ragavan, Nimble Pilferer	TriggerManager	Factory:owner/name/args	BorosEnergy | DomainZoo	-
 Ragavan, Nimble Pilferer	ZoneService	Factory:owner/name/args	BorosEnergy | DomainZoo	-
-Ranger of Eos	TriggerManager	Factory:owner/name/args	-	-
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
@@ -547,7 +546,6 @@ Spark Elemental	TriggerManager	Factory:effects	-	-
 Spark Elemental	ZoneService	Factory:effects	-	-
 Spell Queller	Stack	Factory:owner/name/args	-	-
 Spell Queller	TriggerManager	Factory:owner/name/args	-	-
-Spellseeker	TriggerManager	Factory:owner/name/args	-	-
 Spellstutter Sprite	Stack	Factory:owner/name/args	AzoriusBlink	-
 Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Sphere of the Suns	TriggerManager	Factory:owner/name/args	-	-
@@ -664,7 +662,6 @@ Tourach, Dread Cantor	ReplacementBus	Factory:owner/name/args	-	-
 Tourach, Dread Cantor	TriggerManager	Factory:owner/name/args	-	-
 Trespasser's Curse	TriggerManager	Factory:owner/name/args	-	-
 Tribute Mage	TriggerManager	Factory:owner/name/args	-	-
-Trinket Mage	TriggerManager	Factory:owner/name/args	-	-
 Triskelion	ReplacementBus	Factory:owner/name/args	-	-
 Twin-Silk Spider	TriggerManager	Factory:owner/name/args	-	-
 Twin-Silk Spider	ZoneService	Factory:owner/name/args	-	-
@@ -695,7 +692,6 @@ Vengevine	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vengevine	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vesperlark	TriggerManager	Factory:owner/name/args	-	-
 Vesperlark	ZoneService	Factory:owner/name/args	-	-
-Veteran Explorer	TriggerManager	Factory:owner/name/args	-	-
 Vexing Bauble	Stack	Factory:effects	-	-
 Vexing Bauble	TriggerManager	Factory:effects	-	-
 Vexing Devil	TriggerManager	Factory:effects	-	-
