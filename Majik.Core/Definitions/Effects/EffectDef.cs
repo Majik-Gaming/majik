@@ -191,6 +191,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// target artifact"; null for an instruction no trigger offers.</summary>
     internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
+    /// <summary>The printed instruction when it uses "that many" of this firing's own event (CR 608.2h), shown beside the
+    /// event while the ability waits; null for every other instruction.</summary>
+    internal virtual string? EventAmountWords => null;
+
     /// <summary>The same power, toughness or keyword change about <paramref name="who"/>: only the changes of
     /// <c>TurnChangeRows</c> have it.</summary>
     internal virtual EffectDef ChangeAbout(Affected who) =>

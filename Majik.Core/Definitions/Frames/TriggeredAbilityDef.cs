@@ -896,6 +896,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 Who: Affected.ThisObject, Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,
             } pump && pump.Duration == DurationDef.UntilEndOfTurn)
             description += $", it gets {power.Value:+#;-#;+0}/{toughness.Value:+#;-#;+0} until end of turn";
+        // CR 113.3c, 608.2h: "that many" of the event is said beside it, so both players see what waits.
+        if (effect.EventAmountWords is { } counted) description += $", {counted}";
 
         var condition = When.Bind(card, builtFor);
         if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);

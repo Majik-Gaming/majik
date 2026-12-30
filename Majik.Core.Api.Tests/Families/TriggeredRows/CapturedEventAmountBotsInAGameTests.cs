@@ -52,6 +52,25 @@ public sealed class CapturedEventAmountBotsInAGameTests(ITestOutputHelper output
         Assert.Equal(0d, TriggerOrderPolicy.ScoreTrigger(many));
     }
 
+    /// <summary>Counters on a creature an opponent has taken help them, and three tapped 2/2 Zombies are worth more than
+    /// three counters.</summary>
+    [Fact]
+    public void ATakenCreatureAndTappedTokensHaveTheirOwnWorth()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var mako = (Permanent)game.Place(game.Alice, "Marauding Mako");
+        game.Place(game.Alice, "Cryptcaller Chariot");
+        PlayerDiscardsEventGame.Discard(game, game.Alice, 3);
+        var firings = game.Services.Triggers.QueuedSince(0).OfType<TriggeredAbility>().ToArray();
+        var counters = Assert.Single(firings, firing => firing.Source == mako);
+        var tokens = Assert.Single(firings, firing => firing.Source != mako);
+
+        Assert.Equal(3d, TriggerOrderPolicy.ScoreTrigger(counters));
+        Assert.Equal(9d, TriggerOrderPolicy.ScoreTrigger(tokens));
+        using (game.Game.EnterScope()) game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.Gain(mako, game.Bob));
+        Assert.Equal(-3d, TriggerOrderPolicy.ScoreTrigger(counters));
+    }
+
     [Fact]
     public async Task FiveCardsAreCastInASeededFourSeatBotGame()
     {

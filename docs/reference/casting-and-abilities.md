@@ -936,13 +936,6 @@ with the printed characteristics, abilities and tapped state. Token replacements
 (CR 111.2–4, 111.10, 614.16). Both kinds of batch use an awaited replacement order. A departure withdraws
 the offer and the order is rebuilt for a surviving creator (CR 616.1, 800.4a).
 
-### Discard and life gain amounts
-
-"Put that many counters" and "create that many creature tokens" can use the count from one discard batch or the
-actual life gained from one source (CR 119.9, 603.2c, 608.2h, 614.6, 701.7, 701.9). The trigger frame checks the
-amount's kind and each firing keeps its own number. Counter placement uses the source's original object, while
-token creation uses the firing's controller and the printed tapped state.
-
 ### Life gain and an optional return after an equipped hit
 
 The Equipment's controller gains life and may return the announced creature card after a positive combat hit to a player

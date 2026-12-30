@@ -76,6 +76,9 @@ public abstract partial record EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
+        internal override string? EventAmountWords => Count is QuantityDef.TriggeringEventAmount
+            ? new SourceCountersRow().Render(this, Grammar.Engine.Start()) : null;
+
         internal override string? SelfWords => Who.SelfWords;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

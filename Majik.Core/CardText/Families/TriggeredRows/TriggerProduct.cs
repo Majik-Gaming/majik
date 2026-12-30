@@ -11,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 /// event hands. It is asked of the printed shape, not of the row: one row may hold shapes that hand over different
 /// things.</summary>
 [Flags]
-internal enum TriggerOffer
+internal enum TriggerOffer : long
 {
     None = 0,
 
@@ -88,10 +88,10 @@ internal enum TriggerOffer
     SpellManaValueAmount = Amount | 65536,
 
     /// <summary>The cards actually discarded together by the player named by the event (CR 603.2c, 701.9a).</summary>
-    DiscardAmount = Amount | (1 << 26),
+    DiscardAmount = Amount | (1L << 32),
 
     /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
-    LifeGainAmount = Amount | (1 << 28),
+    LifeGainAmount = Amount | (1L << 33),
 
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
