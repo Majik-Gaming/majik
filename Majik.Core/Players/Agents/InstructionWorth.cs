@@ -4,6 +4,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
@@ -47,6 +48,8 @@ public static class InstructionWorth
         Func<Permanent, bool>? givesUp = null)
     {
         if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
+        if (source is Permanent permanent && SourceActionActivation.Value(ability, frame.Effect, game, permanent, givesUp) is { } own)
+            return (own, null);
         if (frame.Effect is EffectDef.Instructions sequence)
         {
             if (!SequenceWorth.Supports(sequence, out var createsPredefinedTokens)) return null;
@@ -77,7 +80,8 @@ public static class InstructionWorth
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
-            || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+            || (!effect.HasInstructionValue && !SourceActionActivation.ReturnsForLife(effect, ability))
+            || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
         if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;
         // Mana spent on a bound change before the bot's own main phase is missing for the spells of the turn.

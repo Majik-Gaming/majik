@@ -44,7 +44,6 @@ triggered/attack-subtype-tokens-then-damage	number	1/1, three	partition
 triggered/attacking-subtype-double-strike	creature type	Dragon	partition
 triggered/becomes-target-damage	creature type	Dragon	partition
 triggered/becomes-target-damage	number	3	partition
-triggered/dragon-entry-return	creature type	Dragon	partition
 triggered/each-upkeep-saproling	color	green	partition
 triggered/each-upkeep-saproling	creature type	Saproling	partition
 triggered/each-upkeep-saproling	number	1/1	partition

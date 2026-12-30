@@ -161,13 +161,13 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
-    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad, bool trackGroupTap,
+    private static string Snapshot(LiveTable t, ICard self, bool trackCombatChange, bool trackGoad, bool trackGroupTap,
         bool tapsOwnLands, bool trackHexproof)
     {
-        static string KickedChanges(Permanent permanent)
+        static string CombatChanges(Permanent permanent)
         {
             // Land taps also pay for Boomerang. Record the nonland taps and
-            // combat changes from the kicked triggers before leaving main.
+            // combat changes from the entry triggers before leaving main.
             var tapped = permanent.HasType(CardType.Land) ? "" : $":{permanent.IsTapped}";
             if (!permanent.HasType(CardType.Creature)) return tapped;
             var abilities = string.Join(",", permanent.ActiveEffects!.EffectiveKeywords(permanent).Order(StringComparer.Ordinal));
@@ -178,7 +178,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         {
             var counters = string.Concat(permanent.Counters.All.Where(pair => pair.Value > 0)
                 .Select(pair => $"[{pair.Key}{pair.Value}]"));
-            var changes = kicked ? KickedChanges(permanent) : "";
+            var changes = trackCombatChange ? CombatChanges(permanent) : "";
             var goad = trackGoad ? $":goad={Game.Game.GoadersOf(permanent)}" : "";
             // Ignore Alice's mana payments, except when the effect taps all her lands in both games.
             var tap = trackGroupTap && (tapsOwnLands || permanent.Controller == t.Bob || !permanent.HasType(CardType.Land))
@@ -217,6 +217,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         var oracle = SelfAsTilde(name, row.OracleText ?? "");
         // CR 603.2, 603.6a. Measure the entry before a separate trigger reacts to its draw or discard.
         var triggers = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.OfType<TriggeredAbilityDef>().ToArray() ?? [];
+        var pumpsAndGrants = triggers.Any(frame => frame is
+        {
+            When: TriggerDef.EntersSelf,
+            Effect: EffectDef.Sequence
+            {
+                Steps: [EffectDef.ModifyPt { Who: Affected.Each }, EffectDef.GrantKeywords { Who: Affected.Each }],
+            },
+        });
         var separateMill = triggers.Any(frame => frame is { When: TriggerDef.PlayerDraws, Effect: EffectDef.Mill });
         var separateDiscard = triggers.Any(frame => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.PlayersDiscard })
             && triggers.Any(frame => frame.When is TriggerDef.PlayerDiscards);
@@ -332,7 +340,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         void TakeAfter()
         {
-            after = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+            after = Snapshot(t, card, kicked || pumpsAndGrants, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
             newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
         }
         if (hasSeparateTrigger)
@@ -379,7 +387,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
-                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
+                before = Snapshot(t, card, kicked || pumpsAndGrants, trackGoad, trackGroupTap || tapsHost, tapsOwnLands, trackHexproof);
                 exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },

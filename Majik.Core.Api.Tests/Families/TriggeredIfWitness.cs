@@ -35,6 +35,9 @@ internal static partial class TriggeredIfWitness
     private const string GainedLife = "you gained life this turn";
     private const string LostLife = "you lost life this turn";
     private const string GainedAndLostLife = "you gained and lost life this turn";
+    private const string OlderSource = "~ didn't enter the battlefield this turn";
+    private const string NoGrowthCounter = "~ doesn't have a +1/+1 counter on it";
+    private const string NoChargeCounters = "~ has no charge counters on it";
 
     /// <summary>"N or more" of a thing; <see cref="Things"/> lists each thing the words allow ("artifact or
     /// enchantment").</summary>
@@ -50,7 +53,7 @@ internal static partial class TriggeredIfWitness
         NoManaSpentConditionGame.IsWording(condition) ||
         condition is Kicked or EntrantNamesConditionGame.Text or JoinedConditionGame.Desert or OpponentLostLifeConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest or NoTappedLands
-        || condition is GainedLife or LostLife or GainedAndLostLife
+        || condition is GainedLife or LostLife or GainedAndLostLife or OlderSource or NoGrowthCounter or NoChargeCounters
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null
@@ -102,6 +105,7 @@ internal static partial class TriggeredIfWitness
             "creature with a counter on it" => new(CardType.Creature, [], Mark: CounterType.Charge),
             "creature with a +1/+1 counter on it" => new(CardType.Creature, [], Mark: CounterType.PlusOnePlusOne),
             "lands" => new(CardType.Land, []),
+            "permanents" => new(CardType.Artifact, []),
             "token" or "tokens" => new(CardType.Artifact, [], Token: true),
             "green permanent" => new(CardType.Enchantment, [], Green: true),
             "black permanent" => new(CardType.Enchantment, [], Black: true),
@@ -161,6 +165,7 @@ internal static partial class TriggeredIfWitness
         else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
         else if (condition == "you have max speed") you.Speed = 4;
         else if (condition == Greatest) Place(game, you, Artifact(you, 16));
+        else if (condition == OlderSource) game.Services.TurnState.ClearEntryHistory();
         else if (Read(condition) is { } count && count.Things[0] is var first
             && (first.Type != CardType.Creature || first.Legendary || first.Mark is not null || first.ExplicitColorless))
             for (var i = 0; i < count.Needed; i++) Place(game, you, Fixture(you, count.Things[0], i));
@@ -170,6 +175,20 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (condition == OlderSource)
+        {
+            var history = Assert.IsType<ConditionDef.SourceEnteredThisTurn>(frame.If);
+            Assert.True(history.Negated);
+            Assert.True(history.SpellsOutBattlefield);
+            return;
+        }
+        if (condition is NoGrowthCounter or NoChargeCounters)
+        {
+            var counters = Assert.IsType<ConditionDef.SelfHasFewerCounters>(frame.If);
+            Assert.Equal(1, counters.Below);
+            Assert.Equal(condition == NoChargeCounters ? CounterType.Charge : CounterType.PlusOnePlusOne, counters.Kind);
+            return;
+        }
         if (NoManaSpentConditionGame.IsWording(condition))
         {
             Assert.Equal(new ConditionDef.NoManaSpentOnTriggeringSpell(condition.EndsWith("that spell", StringComparison.Ordinal)), frame.If);
@@ -261,7 +280,7 @@ internal static partial class TriggeredIfWitness
             }
             else
             {
-                var counted = !count!.Another && Is(source, thing) ? 1 : 0;
+                var counted = !count!.Another && (Is(source, thing) || condition.EndsWith(" more permanents", StringComparison.Ordinal)) ? 1 : 0;
                 for (var i = counted; i < count.Needed - (met ? 0 : 1); i++) Place(game, you, Fixture(you, thing, i));
                 // CR 111.6, 122.1. The wrong token status or counter kind misses an otherwise exact match.
                 if (!met && thing.Nontoken) Place(game, you, Fixture(you, thing with { Token = true }, 200));

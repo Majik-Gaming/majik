@@ -30,9 +30,10 @@ internal static partial class TriggeredLineGames
     /// <summary>The entry a trigger names, or null for a trigger on anything else (and on the source's own entry alone).</summary>
     internal static Entry? EntryOf(string trigger)
     {
-        const string Whenever = "Whenever ";
-        if (!trigger.StartsWith(Whenever, StringComparison.Ordinal)) return null;
-        var rest = trigger[Whenever.Length..];
+        var prefix = trigger.StartsWith("Whenever ", StringComparison.Ordinal) ? "Whenever "
+            : trigger.StartsWith("When ", StringComparison.Ordinal) ? "When " : null;
+        if (prefix is null) return null;
+        var rest = trigger[prefix.Length..];
         var orSelf = rest.StartsWith("~ or ", StringComparison.Ordinal);
         if (orSelf) rest = rest["~ or ".Length..];
 
@@ -46,7 +47,7 @@ internal static partial class TriggeredLineGames
             rest = rest[article.Length..];
             break;
         }
-        if (rest == trigger[Whenever.Length..] || orSelf && !another) return null;
+        if (rest == trigger[prefix.Length..] || orSelf && !another) return null;
 
         var controller = "any";
         foreach (var (suffix, who) in new[] { (" enters under your control", "you"), (" enter under your control", "you"),
@@ -295,8 +296,18 @@ internal static partial class TriggeredLineGames
         }
 
         var bearer = source!;
-        foreach (var candidate in Candidates(entry, needsUniqueTokenName: words.If == EntrantNamesConditionGame.Text))
+        var candidates = Candidates(entry, needsUniqueTokenName: words.If == EntrantNamesConditionGame.Text);
+        var returnsSource = words.Returns && IsSource(words.Subject);
+        // Test near misses before the first matching entry consumes a token copy (CR 704.5d).
+        foreach (var candidate in returnsSource ? candidates.OrderBy(candidate => candidate.Fires) : candidates)
         {
+            if (returnsSource && bearer.Zone == ZoneType.Hand)
+            {
+                if (bearer.IsToken) return;
+                // Each matching entry gets to see the source, even when the last one returned it (CR 400.3).
+                using (game.Game.EnterScope())
+                    game.Services.Zones.MoveCard(bearer, ZoneType.Hand, ZoneType.Battlefield, you);
+            }
             var script = words.Optional ? game.Script(you) : null;
             var asked = script?.YesNoAsked.Count ?? 0;
             var player = candidate.Yours ? you : foe;
@@ -330,7 +341,7 @@ internal static partial class TriggeredLineGames
             await game.ResolveAsync();
             if (script is not null) script.YesNoAsked.Count.Should().Be(asked + offers);
             Compare(game, you, words, moment, Capture(game, words), firings);
-            if (sourceLeaves) return;
+            if (sourceLeaves || returnsSource && bearer.IsToken && !bearer.IsPresentOnBattlefield) return;
         }
     }
 }

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Shatterskull Charger	hash	de31faba95e8a0dd	
+Shatterskull Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Giant Warrior 4/3
+Shatterskull Charger	1	family:kicker-keyword({2})	Kicker {2}
+Shatterskull Charger	2	family:combat-keyword(trample;haste)	Trample, haste
+Shatterskull Charger	3	family:kicked-entry-counters(1)	If this creature was kicked, it enters with a +1/+1 counter on it.
+Shatterskull Charger	4	family:triggered(watched-event;At the beginning of your end step^ if ~ doesn't have a +1/+1 counter on it^ return it to its owner's hand.)	At the beginning of your end step, if this creature doesn't have a +1/+1 counter on it, return it to its owner's hand.

@@ -285,7 +285,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + OtherPlayerCycles
         + @"|Whenever you cycle (?:a|another) card"
         + @"|When(?:ever)? [^,]+ becomes tapped"
-        + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
+        + @"|When(?:ever)? (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever one or more goaded creatures attack"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever an opponent attacks with creatures"

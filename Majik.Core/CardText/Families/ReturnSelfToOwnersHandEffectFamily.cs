@@ -19,7 +19,8 @@ public sealed class ReturnSelfToOwnersHandEffectFamily : INodeFamily<EffectDef.R
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
             || text.Length <= Prefix.Length + Suffix.Length) return null;
         var self = text[Prefix.Length..^Suffix.Length];
-        return SelfReference.IsWholeReference(self, phrase.Card) ? new(self) : null;
+        return (self == "it" && phrase.Referent == Referent.Source) || SelfReference.IsWholeReference(self, phrase.Card)
+            ? new(self) : null;
     }
 
     public string Render(EffectDef.ReturnSelfToOwnersHand node, IRenderer renderer) => Prefix + node.PrintedReference + Suffix;

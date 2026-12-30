@@ -27,13 +27,12 @@ public sealed partial class DragonstormEntryInAGameTests
     private const string Roiling = "Roiling Dragonstorm";
     private const string Dragon = "Universal Automaton";
     private const string Search = EntryBasicLandSearchPartition.Name;
-    private const string Return = DragonEntryReturnPartition.Name;
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
 
     [Theory]
-    [InlineData("When a Dragon enters, you may draw a card.", false)]
-    [InlineData("When another nontoken creature you control enters, you may draw a card.", false)]
-    [InlineData("When a creature you control with power 4 or greater enters, you may draw a card.", false)]
+    [InlineData("When a Dragon enters, you may draw a card.", true)]
+    [InlineData("When another nontoken creature you control enters, you may draw a card.", true)]
+    [InlineData("When a creature you control with power 4 or greater enters, you may draw a card.", true)]
     [InlineData("Whenever a Dragon enters, you may draw a card.", true)]
     public async Task OnlyProvedOptionalEntryWordingReachesTheProofGame(string text, bool supported)
     {
@@ -47,20 +46,18 @@ public sealed partial class DragonstormEntryInAGameTests
         Assert.Equal(supported, reading is not null);
     }
 
-    [Theory]
-    [InlineData(Search)]
-    [InlineData(Return)]
-    public async Task EachPartitionRejectsItsChangedWords(string partition)
+    [Fact]
+    public async Task TheSearchPartitionRejectsItsChangedWords()
     {
         var proof = new TriggeredLineProof();
         var family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
-        var reading = Assert.Single(family.LinesOf(Encroaching), line => proof.PartitionOf(line.Reading) == partition).Reading;
+        var reading = Assert.Single(family.LinesOf(Encroaching), line => proof.PartitionOf(line.Reading) == Search).Reading;
         var runner = ProofRunner.For(proof);
         var mutants = runner.Mutations(reading).Cast<LineReading>().ToArray();
         mutants.Should().OnlyHaveUniqueItems().And.NotContain(reading);
         var changed = mutants.Where(mutant => mutant.Family == reading.Family && mutant.Self == reading.Self
-            && mutant.Rest == reading.Rest && proof.PartitionOf(mutant) == partition).ToArray();
-        changed.Should().HaveCount(partition == Search ? 6 : 7);
+            && mutant.Rest == reading.Rest && proof.PartitionOf(mutant) == Search).ToArray();
+        changed.Should().HaveCount(6);
         foreach (var mutant in changed)
             (await runner.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
     }
@@ -99,9 +96,7 @@ public sealed partial class DragonstormEntryInAGameTests
 
     [Fact]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = Search)]
-    [ProvesFamily(Family, Scenario.ControlChange, Partition = Return)]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Search)]
-    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Return)]
     public async Task AThirdSeatControllerSearchesTheirLibraryAndReturnsTheSourceToItsOwner()
     {
         using var game = new TestGame(carol: new());
@@ -183,7 +178,6 @@ public sealed partial class DragonstormEntryInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Return)]
     public async Task TheOldReturnCannotMoveTheBlinkResult()
     {
         using var game = new TestGame();
@@ -206,7 +200,6 @@ public sealed partial class DragonstormEntryInAGameTests
 
     [Fact]
     [ProvesFamily(Family, Scenario.Replacement, Partition = Search)]
-    [ProvesFamily(Family, Scenario.Replacement, Partition = Return)]
     public async Task EachInstructionAwaitsTheReplacementOfItsOwnMove()
     {
         using var game = new TestGame();

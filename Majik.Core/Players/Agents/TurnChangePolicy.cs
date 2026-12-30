@@ -10,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
 using Majik.Core.Layers;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -44,7 +45,7 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (ChangesTheTurn(frame.Effect) || PumpsForX(frame)
+        && (ChangesTheTurn(frame.Effect) && !SourceActionActivation.JudgesChange(frame.Effect) || PumpsForX(frame)
             || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
             || frame.Effect is EffectDef.GainChosenProtection);
 

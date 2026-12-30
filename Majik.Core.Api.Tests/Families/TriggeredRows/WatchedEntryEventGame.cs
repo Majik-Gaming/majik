@@ -20,8 +20,8 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
             : "CR 104.4b, 603.6a: a new creature token could be another watched entry.";
 
     internal override IReadOnlyList<string> Heads => [
-        "Whenever another creature you control enters", "Whenever a creature an opponent controls enters",
-        "Whenever another nontoken creature you control enters",
+        "Whenever another creature you control enters", "When another creature you control enters",
+        "Whenever a creature an opponent controls enters", "Whenever another nontoken creature you control enters",
         SelfOrAnother,
     ];
 

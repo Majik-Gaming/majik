@@ -531,7 +531,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private static TriggeredLineProof Proof() => new();
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        DragonstormEntryInAGameTests.PlaysLine(card, line) && WatchedDeathInAGameTests.PlaysLine(card, line)
+        WatchedDeathInAGameTests.PlaysLine(card, line)
         && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line)
         && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line)
         && MillTriggeredEffectGame.PlaysLine(card, line) && GainLifeInstructionGame.PlaysLine(card, line)

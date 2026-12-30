@@ -7,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// The one reader of "tap ..." and "untap ..." on chosen targets (CR 115.1, 701.26). The object is a target phrase of a
-/// closed list that the games play. Untapping may also name the source by its printed name or kind (CR 201.5).
+/// closed list that the games play. The source may also be named by its printed name or kind (CR 201.5).
 /// </summary>
 internal static partial class TapWords
 {
@@ -36,10 +36,14 @@ internal static partial class TapWords
         return RemovalPhrase.Read(phrase, text[verb.Length..], grammar);
     }
 
-    internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar) =>
-        phrase.Text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)
-            ? grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = phrase.Text[verb.Length..] })
-            : null;
+    internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar)
+    {
+        if (!phrase.Text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) return null;
+        var subject = phrase.Text[verb.Length..];
+        return subject == "it" && phrase.Referent == Referent.Source
+            ? new Affected.ThisObject(subject)
+            : grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = subject });
+    }
 
     internal static string Write(Affected who, string verb, IRenderer renderer) => verb + RemovalPhrase.Write(who, renderer).Text;
 }

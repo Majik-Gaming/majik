@@ -479,13 +479,15 @@ public sealed class SimpleActivationTimingTests
     }
 
     /// <summary>A game saved with the ability on the stack replays to the same position and resolves it.</summary>
-    [Fact]
-    public async Task ASavedGameReplaysTheAbilityOnTheStack()
+    [Theory]
+    [InlineData(Market, 21)]
+    [InlineData("Cavern Harpy", 19)]
+    public async Task ASavedGameReplaysTheAbilityOnTheStack(string name, int life)
     {
         const int seed = 4627;
-        static LiveTable Position()
+        LiveTable Position()
         {
-            var table = LiveTable.Create(new Seat(Battlefield: [Market, "Grizzly Bears"]), new Seat());
+            var table = LiveTable.Create(new Seat(Battlefield: [name, "Grizzly Bears"]), new Seat());
             table.KeepOpeningHands = true;
             return table;
         }
@@ -493,7 +495,7 @@ public sealed class SimpleActivationTimingTests
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var table = Position();
         using var live = table.Facade;
-        var market = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Market);
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
         GameSnapshot? saved = null;
         string? fingerprint = null;
         table.Observe = prompt =>
@@ -503,7 +505,7 @@ public sealed class SimpleActivationTimingTests
             saved = live.SaveSnapshot();
             fingerprint = StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount);
         };
-        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(market.InstanceId, Ability(market).Id)));
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, Ability(source).Id)));
         table.Problems.Should().BeEmpty();
         saved.Should().NotBeNull();
 
@@ -522,7 +524,9 @@ public sealed class SimpleActivationTimingTests
             current = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
         }
 
-        restored.Alice.LifeTotal.Should().Be(21);
+        restored.Alice.LifeTotal.Should().Be(life);
+        if (name == "Cavern Harpy")
+            restored.Alice.Zones.Hand.CardsView.Should().ContainSingle(card => card.Name == name);
     }
 
     [Fact(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=337494299 "

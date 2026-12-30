@@ -301,9 +301,13 @@ public sealed partial class CharacteristicsInAGameTests
 
         CardSnapshotDto? asEntered = null;
         CastBoard boardOnEntry = default;
+        var returnedAtOwnEndStep = false;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
-            if (!ReferenceEquals(move.Card, card) || move.ToZone != ZoneType.Battlefield) return;
+            if (!ReferenceEquals(move.Card, card)) return;
+            if (move is { FromZone: ZoneType.Battlefield, ToZone: ZoneType.Hand }
+                && t.AliceTurn && t.Facade.CurrentPhase == StepStateType.End) returnedAtOwnEndStep = true;
+            if (move.ToZone != ZoneType.Battlefield) return;
             asEntered = Snapshot(t, card);
             boardOnEntry = Board(t);
         });
@@ -332,9 +336,11 @@ public sealed partial class CharacteristicsInAGameTests
         onStack.Should().NotBeNull($"{printed.Name} was on the stack");
         Matches(onStack!, printed, stackX: x, where: "on the stack");
 
-        // CR 603.3d, 608.2d: with only lands beside it, a return of its own takes the card itself back.
-        if (printed.IsPermanent && card.Zone == ZoneType.Hand && ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared
-            .GetByName(printed.Name)!.OracleText ?? ""))
+        // CR 603.3d, 608.2d, 513.2: check the characteristics when the permanent entered if its own trigger returned it.
+        var hasEndStepReturn = face?.Abilities.Any(ability => ability is TriggeredAbilityDef
+            { When: TriggerDef.YourStep { Step: StepStateType.End }, Effect: EffectDef.ReturnSelfToOwnersHand }) == true;
+        if (printed.IsPermanent && card.Zone == ZoneType.Hand && (hasEndStepReturn && returnedAtOwnEndStep
+            || ReturnsItselfOnEntry().IsMatch(EmbeddedCardRepository.Shared.GetByName(printed.Name)!.OracleText ?? "")))
         {
             asEntered.Should().NotBeNull($"{printed.Name} entered before it was returned");
             Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed, asEntered!.Tapped, boardOnEntry));
