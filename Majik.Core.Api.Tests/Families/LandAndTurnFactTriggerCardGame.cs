@@ -192,6 +192,9 @@ internal static class LandAndTurnFactTriggerCardGame
     {
         var source = put();
         game.SetTurn(table.You);
+        var script = game.Script(table.You);
+        // A changed cast condition can offer the attachment on the first spell, too.
+        script.QueueYesNo(true);
         var first = game.Place(table.You, "Memnite", ZoneType.Hand);
         Assert.True(await game.CastAsync(table.You, first));
         await game.ResolveAsync();
@@ -205,8 +208,8 @@ internal static class LandAndTurnFactTriggerCardGame
         if (sourceLeaves) game.Leave(source, ZoneType.Exile);
         else
         {
-            game.Script(table.You).QueueYesNo(true);
-            if (doubled) game.Script(table.You).QueueFromBattlefield(options => chosen = options[1]);
+            script.QueueYesNo(true);
+            if (doubled) script.QueueFromBattlefield(options => chosen = options[1]);
         }
         await game.ResolveAsync();
 
