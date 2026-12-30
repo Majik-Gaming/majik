@@ -8,24 +8,25 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class YouControlConditionGame : TriggerConditionGame
 {
     private const string Source = "Fixture Source";
+    internal const string NoUntappedLands = "you control no untapped lands";
+    internal const string ExactlyOneCreature = "you control exactly one creature";
 
     internal override string Id => "you-control";
 
     internal override IReadOnlyList<string> Texts =>
         ["you control an artifact", "you control another artifact", "you control three or more artifacts",
-            "you control another creature", "you control no other creatures", "you control no untapped lands",
-            "you control exactly one creature"];
+            "you control another creature", "you control no other creatures", NoUntappedLands, ExactlyOneCreature];
 
     internal override void Set(TestGame game, Player you, string text, bool met)
     {
-        if (text == "you control no untapped lands")
+        if (text == NoUntappedLands)
         {
             Remove(game, you, card => card.Name == "Fixture Land");
             var land = Put(game, you, Core.Definitions.CardDefinition.Land("Fixture Land").Build());
             if (met) land.Tap();
             return;
         }
-        if (text == "you control exactly one creature")
+        if (text == ExactlyOneCreature)
         {
             const string enabler = "Fixture Control Creature";
             Remove(game, you, card => card.Name == enabler);
