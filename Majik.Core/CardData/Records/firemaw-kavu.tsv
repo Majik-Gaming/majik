@@ -1,0 +1,6 @@
+card	line	proved by	text
+Firemaw Kavu	hash	a48a0214a0f6e6b1	
+Firemaw Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Kavu 4/2
+Firemaw Kavu	1	family:echo({5}{R})	Echo {5}{R}
+Firemaw Kavu	2	family:triggered(watched-event;When ~ enters^ it deals 2 damage to target creature.)	When this creature enters, it deals 2 damage to target creature.
+Firemaw Kavu	3	family:triggered(watched-event;When ~ leaves the battlefield^ it deals 4 damage to target creature.)	When this creature leaves the battlefield, it deals 4 damage to target creature.

@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 /// Duress / Coercion / Pilfer / Despise family: "Target opponent reveals their
 /// hand. You choose [filter] card from it. That player discards that card."
 ///
-/// Distinct from <see cref="ThoughtseizePatternTemplate"/> which requires the
+/// Distinct from the Thoughtseize reader which requires the
 /// trailing "You lose N life" clause and the "Target player" wording. This one
 /// matches the broader Duress shape: "Target opponent", any card-type filter,
 /// no mandatory life loss.

@@ -36,6 +36,7 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     public const string Search = "search";
 
     private const string Its = "Its controller ";
+    private const string ThatPlayer = "That player ";
     private const string Power = "gains life equal to its power";
     private const string MaySearch = "may search their library for ";
     private const string Searches = "search your library for ";
@@ -66,7 +67,9 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     [GeneratedRegex(@"^(?<self>.+?) deals (?<amount>\d+) damage to that (?<noun>artifact|creature|enchantment|land|permanent|planeswalker)'s controller$")]
     private static partial Regex SpellDeals();
 
-    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) => ReadJoined(words, grammar);
+
+    internal static EffectDef.ThenForTargetController? ReadJoined(Phrase words, IGrammar grammar)
     {
         var text = words.Text;
         // The last sentence is the second instruction: "It can't be regenerated" stays with the removal.
@@ -89,6 +92,9 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
                 ? (new EffectDef.DealDamage(new Affected.ChosenPlayer(), QuantityDef.Of(amount))
                     { PrintedSource = damage.Groups["self"].Value }, NounOf(damage))
                 : null;
+        if (sentence.StartsWith(ThatPlayer + MaySearch, StringComparison.Ordinal))
+            return LandSearchEffectFamily.ReadLibrary(Searches + sentence[(ThatPlayer.Length + MaySearch.Length)..])
+                is { } matchedSearch ? (matchedSearch with { May = true }, TargetNoun.ThatPlayer) : null;
         if (PlayerDoes().Match(sentence) is not { Success: true } does) return null;
         var noun = NounOf(does);
         var what = does.Groups["does"].Value;
@@ -143,13 +149,21 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
         {
             var session = Grammar.Engine.Start();
             session.UseTargets([.. spell.Targets]);
-            return Second(then, self) is { } second ? $"{session.Render(NodeKind.Effect, then.First)}. {second}" : null;
+            return RenderJoined(then, self, session);
         }
         catch (InvalidOperationException) { return null; }
     }
 
+    internal static string? RenderJoined(EffectDef.ThenForTargetController then, string self, IRenderer renderer) =>
+        Second(then, self) is { } second ? $"{renderer.Render(NodeKind.Effect, then.First)}. {second}" : null;
+
     private static string? Second(EffectDef.ThenForTargetController then, string self)
     {
+        if (then.Noun == TargetNoun.ThatPlayer)
+            return then.Rider is EffectDef.SearchForLands { May: true } searchRider
+                && LandSearchEffectFamily.Print(searchRider) is { } searchWords
+                && searchWords.StartsWith(Searches, StringComparison.Ordinal)
+                ? ThatPlayer + MaySearch + searchWords[Searches.Length..] : null;
         var noun = then.Noun == TargetNoun.Its ? null : then.Noun.ToString().ToLowerInvariant();
         if (then.Rider is EffectDef.DealDamage { Amount: QuantityDef.Fixed amount } damage)
             return noun is null ? null

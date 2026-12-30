@@ -1,0 +1,4 @@
+card	line	proved by	text
+Savior of the Small	hash	ba5b1ec0c1c875a6	
+Savior of the Small	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kor Survivor 3/4
+Savior of the Small	1	family:triggered(watched-event;Survival — At the beginning of your second main phase^ if ~ is tapped^ return target creature card with mana value 3 or less from your graveyard to your hand.)	Survival — At the beginning of your second main phase, if this creature is tapped, return target creature card with mana value 3 or less from your graveyard to your hand.

@@ -40,12 +40,18 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var bounded = words.Contains("mana value 3 or less", StringComparison.Ordinal);
-        var cheap = Enumerable.Range(0, Spares).Select(_ => Artifact(game, you, "")).ToArray();
-        var dear = Artifact(game, you, "{4}");
+        var wantsCreature = words.Contains("target creature card", StringComparison.Ordinal);
+        var cheap = Enumerable.Range(0, Spares).Select(_ => Candidate(you, "", wantsCreature)).ToArray();
+        var dear = Candidate(you, "{4}", wantsCreature);
         var foe = game.Players.First(seat => seat != you);
-        Card[] others = [Artifact(game, foe, ""), GraveyardCreature(game, you), .. bounded ? [dear] : Array.Empty<Card>()];
+        Card[] others = [Candidate(foe, "", wantsCreature), Candidate(you, "", !wantsCreature),
+            .. bounded ? [dear] : Array.Empty<Card>()];
         var scene = new Scene(bounded ? cheap : [.. cheap, dear], others, []);
         _scenes[game] = scene;
+
+        Card Candidate(Player owner, string cost, bool creature) => (Card)game.Place(owner,
+            DefinitionBuild.Build((creature ? CardDefinition.Creature("Fixture Creature Card", cost, 1, 4)
+                : CardDefinition.Artifact("Fixture Trinket", cost)).Build(), owner), ZoneType.Graveyard);
 
         var picks = words.Contains(" up to two ", StringComparison.Ordinal) ? 2 : 1;
         game.Script(you).OtherTargets = request =>
@@ -88,9 +94,4 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
         };
     }
 
-    private static Card Artifact(TestGame game, Player owner, string cost) => (Card)game.Place(owner,
-        (Card)DefinitionBuild.Build(CardDefinition.Artifact("Fixture Trinket", cost).Build(), owner), ZoneType.Graveyard);
-
-    private static Card GraveyardCreature(TestGame game, Player owner) =>
-        TriggerEventGame.Creature(game, owner, ZoneType.Graveyard);
 }

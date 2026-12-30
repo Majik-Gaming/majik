@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TheStoneBrain", "name": "The Stone Brain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}"},
+        "TapSelf",
+        {"$type": "ExileSelf", "printedReference": "The Stone Brain"}
+      ],
+      "effect": {"$type": "ChooseNameThenExile", "slot": 0, "atMost": 4,
+        "then": {"$type": "PlayersDraw",
+          "who": {"$type": "Target", "slot": 0},
+          "count": "ExiledFromHandThisWay"
+        }
+      },
+      "targets": [{"description": "target opponent"}],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

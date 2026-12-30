@@ -1,0 +1,5 @@
+card	line	proved by	text
+City Pigeon	hash	8a1557d25e81f0e2	
+City Pigeon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Bird 1/1
+City Pigeon	1	family:combat-keyword(flying)	Flying
+City Pigeon	2	family:triggered(watched-event;When ~ leaves the battlefield^ create a Food token.)	When this creature leaves the battlefield, create a Food token.

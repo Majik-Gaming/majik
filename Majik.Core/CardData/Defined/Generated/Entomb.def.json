@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Entomb", "name": "Entomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands", "finds": "AnyObject", "to": "IntoYourGraveyard",
+      "saysCard": true
+    }}
+  }]}
+}

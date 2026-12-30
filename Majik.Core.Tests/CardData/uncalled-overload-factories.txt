@@ -664,7 +664,6 @@ ThirdPathIconoclastFactory
 ThopterFoundryFactory
 ThoughtKnotSeerFactory
 ThrabenInspectorFactory
-ThragtuskFactory
 ThundertrapTrainerFactory
 TidebinderMageFactory
 TidehollowScullerFactory

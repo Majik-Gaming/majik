@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	named-exile-search	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	named-exile-search	ControlChange	passed	SimpleActivationProofTests.ExileChoicesUnderAnotherController	-
+simple-activation	named-exile-search	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	named-exile-search	ThreeSeats	passed	SimpleActivationProofTests.ExileChoicesAtThreeSeats	-
+simple-activation	named-exile-search	Replacement	passed	NamedExileSearchInAGameTests.TheStoneBrain_ChoosesAtMostFourAndOnlyDrawsForHandCardsThatReachedExile	-
+simple-activation	named-exile-search	Copy	passed	SimpleActivationProofTests.ExileChoicesAsTokenCopies	-

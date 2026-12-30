@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
@@ -10,7 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>"[this source] deals N damage to [a chosen target, you, that player, defending player]" (CR 120.1, 603.3d,
 /// 608.2b). Each wording says what one trigger damages, and the players and creatures it does not damage are read too.
 /// The source's own lines are written out beside each wording and read by nothing of the engine.</summary>
-internal sealed class DamageInstructionGame : TriggerInstructionGame
+internal sealed partial class DamageInstructionGame : TriggerInstructionGame
 {
     private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
 
@@ -73,10 +75,22 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys, EachOtherOpponent];
 
+    [GeneratedRegex(@"\bdeals (\d+) damage to (target creature|any target)$")]
+    private static partial Regex FixedTargetDamage();
+
+    private static (int Amount, Hit On) Read(string words)
+    {
+        if (Wordings.TryGetValue(words, out var example)) return example;
+        var printed = FixedTargetDamage().Match(words);
+        Assert.True(printed.Success, words);
+        return (int.Parse(printed.Groups[1].Value, CultureInfo.InvariantCulture),
+            printed.Groups[2].Value == "target creature" ? Hit.OpposingCreature : Hit.LastOpponent);
+    }
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == EachOtherOpponent) return;
-        var (_, on) = Wordings[words];
+        var (_, on) = Read(words);
         if (words.Contains("Mountains you control", StringComparison.Ordinal))
         {
             game.Place(you, "Mountain");
@@ -98,7 +112,7 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (words == EachOtherOpponent) return WatchHit(game, you, source);
-        var (amount, on) = Wordings[words];
+        var (amount, on) = Read(words);
         var foe = game.Players.Last(seat => seat != you);
         var victims = _victims[game];
         var lives = game.Players.Select(seat => (seat, seat.LifeTotal)).ToArray();

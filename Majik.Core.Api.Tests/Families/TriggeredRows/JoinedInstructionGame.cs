@@ -108,11 +108,14 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
+    private static JoinedInstructionObservation? SeatChange(string words) =>
+        JoinedInstructionObservation.Read(words) is { SeatChangesOnly: true } printed
+        && (SeatChanges.Contains(words) || printed.TargetsPlayer) ? printed : null;
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (SeatChanges.Contains(words))
+        if (SeatChange(words) is { } seatChanges)
         {
-            var seatChanges = JoinedInstructionObservation.Read(words)!;
             if (seatChanges.TargetsPlayer)
                 for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([InstructionGame.Opponent(game, you)]);
             return;
@@ -150,9 +153,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        if (SeatChanges.Contains(words))
+        if (SeatChange(words) is { } expected)
         {
-            var expected = JoinedInstructionObservation.Read(words)!;
             var foe = InstructionGame.Opponent(game, you);
             var seats = Snapshot.Of(game);
             return times =>

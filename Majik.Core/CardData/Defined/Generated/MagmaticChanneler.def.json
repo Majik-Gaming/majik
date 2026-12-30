@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "MagmaticChanneler", "name": "Magmatic Channeler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4, "andOr": true
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ExileTopForPlay", "count": 2, "chooseOne": true}
+      }
+    ]
+  }]}
+}

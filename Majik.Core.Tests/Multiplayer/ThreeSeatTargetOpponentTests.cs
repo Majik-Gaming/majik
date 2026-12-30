@@ -472,7 +472,28 @@ public class ThreeSeatTargetOpponentTests
     [ThreeSeatCase("Coercion", 1, Target, "2B", "Island")]
     [ThreeSeatCase("Despise", 1, Target, "B", "Grizzly Bears")]
     [ThreeSeatCase("Duress", 1, Target, "B", "Lightning Bolt")]
+    [ThreeSeatCase("Harsh Scrutiny", 1, Target, "B", "Grizzly Bears")]
+    [ThreeSeatCase("Ostracize", 1, Target, "B", "Grizzly Bears")]
+    [ThreeSeatCase("Pilfer", 1, Target, "1B", "Lightning Bolt")]
+    [ThreeSeatCase("Thought Erasure", 1, Target, "UB", "Lightning Bolt")]
     public async Task ADiscardSpell_TakesACardFromTheTargetedOpponentsHand(string spell, string mana, string held)
+    {
+        var bobs = _game.Place(Bob, held, ZoneType.Hand);
+        var carols = _game.Place(Carol, held, ZoneType.Hand);
+        if (spell is "Harsh Scrutiny" or "Thought Erasure") GiveLibrary(Alice, 1);
+
+        await CastAsync(spell, mana, Carol);
+
+        BothOpponentsWereOffered();
+        carols.Zone.Should().Be(ZoneType.Graveyard);
+        bobs.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [ThreeSeatCase("Appetite for Brains", 1, Target, "B", "Hill Giant")]
+    [ThreeSeatCase("Castigate", 1, Target, "WB", "Grizzly Bears")]
+    [ThreeSeatCase("Intimidation Tactics", 1, Target, "B", "Grizzly Bears")]
+    public async Task ARevealSpell_ExilesACardFromTheTargetedOpponentsHand(string spell, string mana, string held)
     {
         var bobs = _game.Place(Bob, held, ZoneType.Hand);
         var carols = _game.Place(Carol, held, ZoneType.Hand);
@@ -480,7 +501,7 @@ public class ThreeSeatTargetOpponentTests
         await CastAsync(spell, mana, Carol);
 
         BothOpponentsWereOffered();
-        carols.Zone.Should().Be(ZoneType.Graveyard);
+        carols.Zone.Should().Be(ZoneType.Exile);
         bobs.Zone.Should().Be(ZoneType.Hand);
     }
 

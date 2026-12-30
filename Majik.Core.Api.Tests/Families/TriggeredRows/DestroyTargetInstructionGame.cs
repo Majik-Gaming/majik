@@ -38,8 +38,9 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         var owner = words.Contains("opponent controls", StringComparison.Ordinal)
             || !head.Contains("an opponent controls", StringComparison.Ordinal)
             ? game.Players.First(seat => seat != you) : you;
-        var victims = Enumerable.Range(0, Spares * picks).Select(_ => words.Contains("creature", StringComparison.Ordinal)
-            ? TriggerEventGame.Creature(game, owner) : Trinket(game, owner)).ToArray();
+        var victims = Enumerable.Range(0, Spares * picks).Select(_ => words.Contains("target white creature", StringComparison.Ordinal)
+            ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Creature("Fixture White Creature", "{W}", 1, 4).Build(), owner))
+            : words.Contains("creature", StringComparison.Ordinal) ? TriggerEventGame.Creature(game, owner) : Trinket(game, owner)).ToArray();
         foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
         return victims;
     }

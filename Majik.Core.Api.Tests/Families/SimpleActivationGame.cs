@@ -249,7 +249,8 @@ internal sealed partial record PrintedActivation(
         };
         if (draws + life + scry + surveil + mill == 0 && shared is null && exiling is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
-            && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut)
+            && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut
+            && !SimpleActivationGame.ReadsTopExileChoice(effect) && !SimpleActivationGame.ReadsNamedSearch(effect))
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -489,6 +490,7 @@ internal sealed partial class SimpleActivationGame
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         }
+        ArrangeSearchOrPlay();
         if (_printed.Exiling is { } exiling) _instructionTarget = exiling.Arrange(_game, _you);
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
@@ -888,6 +890,11 @@ internal sealed partial class SimpleActivationGame
             _source.Ref.Should().NotBe(_sourceBeforePayment, "the sacrificed object is gone, even if another incarnation returns (CR 400.7)");
         else if (!_sourceLeaves && _source.IsPresentOnBattlefield && _printed.SharedInstruction?.UntapsSource != true)
             _source.IsTapped.Should().Be(_printed.TapsSource);
+        if (_checkSearchOrPlay is { } check)
+        {
+            check();
+            return;
+        }
         CheckGroup(redirected);
         if (_printed.Noun is not null)
         {
@@ -1077,6 +1084,11 @@ internal sealed partial class SimpleActivationGame
             var sourceNoLongerExists = sourceLeft && (_printed.SharedInstruction?.LibraryMove is { HasTarget: false }
                 || _printed.SharedInstruction?.AddsABlock == true);
             _observeInstruction(sourceNoLongerExists ? 0 : 1);
+        }
+        if (_checkSearchOrPlay is { } check)
+        {
+            check();
+            return;
         }
         CheckLibraries(_printed.Draws);
         // A source moved by the test itself is not the words' doing.

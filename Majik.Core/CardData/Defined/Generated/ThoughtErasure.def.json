@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThoughtErasure", "name": "Thought Erasure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+          "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "to": "Discard"
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

@@ -157,6 +157,12 @@ internal static class GraveyardTargetPhrase
         return printed == phrase ? spec with { Description = phrase } : null;
     }
 
+    internal static ObjectFilter? ReadHandNoun(string noun) => noun == "nonland" ? !ObjectFilter.Is(CardType.Land)
+        : ReadNoun(noun, allowSubtypeExclusion: false) ?? ReadLibraryNoun(noun);
+
+    internal static string? PrintHandNoun(ObjectFilter filter) => filter is ObjectFilter.Not(ObjectFilter.HasCardType(CardType.Land))
+        ? "nonland" : PrintNoun(filter) ?? PrintLibraryNoun(filter);
+
     private static ObjectFilter? ReadLibraryNoun(string noun)
     {
         if (noun == "noncreature, nonland") return !ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Is(CardType.Land);

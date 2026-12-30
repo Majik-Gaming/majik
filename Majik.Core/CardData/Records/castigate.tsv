@@ -1,0 +1,4 @@
+card	line	proved by	text
+Castigate	hash	7d6b6d1b0d51999c	
+Castigate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Sorcery
+Castigate	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it and exile that card)	Target opponent reveals their hand. You choose a nonland card from it and exile that card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Redaction	hash	94421e7111e2d9f3	
+Mystic Redaction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Mystic Redaction	1	family:triggered(watched-event;At the beginning of your upkeep^ scry 1.)	At the beginning of your upkeep, scry 1.
+Mystic Redaction	2	family:triggered(watched-event;Whenever you discard a card^ each opponent mills two cards.)	Whenever you discard a card, each opponent mills two cards.

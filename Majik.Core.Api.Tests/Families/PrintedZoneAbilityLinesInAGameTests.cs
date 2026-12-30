@@ -79,7 +79,7 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     /// tapped", or one a test of the card proves.</summary>
     public static bool Plays(CardEntity row, PrintedLine line)
     {
-        if (GeneratedGraveyardReturn(row, line)) return true;
+        if (GeneratedGraveyardReturn(row, line) || ChannelSearch(row, line)) return true;
         var combat = FamilyRegistry.LineFamily("combat-keyword");
         var tapped = FamilyRegistry.LineFamily("enters-tapped");
         foreach (var other in PrintedLines.Of(row).Where(l => l.Number > 0))
@@ -95,7 +95,14 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         return true;
     }
 
+    private static bool ChannelSearch(CardEntity row, PrintedLine line) =>
+        line.Text.StartsWith("Channel — ", StringComparison.Ordinal)
+        && line.Text.Contains(". That player may search their library", StringComparison.Ordinal)
+        && Family.Read(row, line) is { } reading
+        && Family.Define(reading) is [ActivatedAbilityDef { Effect: EffectDef.ThenForTargetController }];
+
     private static readonly Lazy<IReadOnlyList<Line>> Found = new(() => Family.All()
+        .Where(l => !l.Text.Contains(". That player may search their library", StringComparison.Ordinal))
         .Select(l =>
         {
             var bare = Reminder.Replace(l.Text, "").Trim();
@@ -135,11 +142,18 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         foreach (var line in Found.Value.Where(l => l.Card == name))
             await Play(row, line.Ability, $"{name}: {line.Text}");
+        if (PrintedLines.Of(row).Any(line => ChannelSearch(row, line)))
+            await GeneratedDefinitions.ZonePermissionsAndSearchesInAGameTests.PlayChannelSearch(name, seats: 2);
     }
 
     internal static async Task PlayLineAtSeats(CardEntity row, PrintedLine line, int seats)
     {
         using var seating = TestGame.AtLeastSeats(seats);
+        if (ChannelSearch(row, line))
+        {
+            await GeneratedDefinitions.ZonePermissionsAndSearchesInAGameTests.PlayChannelSearch(row.Name, seats);
+            return;
+        }
         var bare = LineText.Bare(line.Text);
         var reading = Reading.Of(bare) ?? throw new InvalidOperationException($"No zone ability game for {row.Name}: {bare}");
         await Play(row, reading, $"{row.Name}: {bare}");

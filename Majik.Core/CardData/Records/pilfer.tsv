@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pilfer	hash	80ea2ec076e5671d	
+Pilfer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Pilfer	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.

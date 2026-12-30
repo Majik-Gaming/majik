@@ -38,6 +38,13 @@ public class CardDefVocabularyParityTests
         SnapshotSummary.Build(card)["abilities"]!.ToJsonString(SnapshotSummary.Options);
 
     private const string CounterGun = "counter-gun-fixture";
+    private const string DiscardSource = "discard-source-fixture";
+
+    private const string DiscardSourceJson = """
+        { "name": "Zz Discard Source", "types": ["Land"], "abilities": [
+            { "kind": "activated", "costs": [ { "type": "mana", "amount": "1G" }, { "type": "discard_self" } ],
+              "effects": [ { "type": "destroy_target", "targetFilter": "artifact_enchantment_nonbasic_land" } ] } ] }
+        """;
 
     // {4}: a +1/+1 counter; remove one: 1 damage. A fixture, so no shipped card has to stay on this route.
     private const string CounterGunJson = """
@@ -51,9 +58,12 @@ public class CardDefVocabularyParityTests
 
     private static ICard BuildJson(string slug)
     {
-        var def = slug == CounterGun
-            ? CardDefinitionLoader.FromJson(CounterGunJson)
-            : CardDefinitionLoader.FromEmbeddedResource(slug);
+        var def = slug switch
+        {
+            CounterGun => CardDefinitionLoader.FromJson(CounterGunJson),
+            DiscardSource => CardDefinitionLoader.FromJson(DiscardSourceJson),
+            _ => CardDefinitionLoader.FromEmbeddedResource(slug),
+        };
         return CardDefinitionFactory.Build(def, Alice);
     }
 
@@ -70,8 +80,8 @@ public class CardDefVocabularyParityTests
     //   Effect closure, so the shape digest is unchanged.
     [InlineData(CounterGun,
         "act:ManaCostCost=>Effect", "act:RemovePlusOnePlusOneCounterCost=>Effect")]
-    // Boseiju: {1}{G}, Discard self => destroy target (real, Slice F).
-    [InlineData("boseiju",
+    // A mana payment and discarding the source to destroy a target.
+    [InlineData(DiscardSource,
         "act:DiscardSelfCost+ManaCostCost=>Effect")]
     // Voltaic Key: {1},{T} => untap target (real, Slice F).
     [InlineData("voltaic-key",

@@ -112,8 +112,16 @@ public sealed partial class ZoneAbilityFamily() : WholeLineFamily("zone-ability"
             if (!bare.StartsWith("Forecast — ", StringComparison.Ordinal) || riders.Length > 0) return null;
             riders = ["during your upkeep", "once each turn"];
         }
-        if (riders.Any(r => !Clause.IsMatch(r)) || !ZoneAbilityEffects.Reads(effect)) return null;
-        return new ZoneAbilityLine(zone, cost, effect, riders, m.Groups["label"].Value);
+        var label = m.Groups["label"].Value;
+        if (riders.Any(r => !Clause.IsMatch(r))) return null;
+        if (label == Channel && effect.Contains(". That player may search ", StringComparison.Ordinal))
+        {
+            var words = effect;
+            if (!ActivatedFrameFamily.ReadReduction(ref words, out _)
+                || ChannelSearchEffect(words, Grammar.Engine.Start()) is null) return null;
+        }
+        else if (!ZoneAbilityEffects.Reads(effect)) return null;
+        return new ZoneAbilityLine(zone, cost, effect, riders, label);
     }
 
     private const char Separator = '\t';

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Castigate", "name": "Castigate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+        "quality": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "to": "Exile"
+      },
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

@@ -1,0 +1,2 @@
+# Put a chosen card from your library into your graveyard.
+Entomb

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpellgorgerBarbarian", "name": "Spellgorger Barbarian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Nightmare", "Barbarian"],
+      "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": "You", "count": 1, "atRandom": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

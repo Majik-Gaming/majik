@@ -1,4 +1,4 @@
 card	line	proved by	text
 Duress	hash	884594ff95096b02	
-Duress	0	-	{B} Sorcery
-Duress	1	-	Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.
+Duress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Duress	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a noncreature%2C nonland card from it. That player discards that card)	Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.

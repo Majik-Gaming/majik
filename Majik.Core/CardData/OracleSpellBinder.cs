@@ -180,8 +180,6 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Bespoke.StaticDischargeTemplate(),
             new SpellTemplates.Templates.Bespoke.PumpThenReturnTemplate(),
             new SpellTemplates.Templates.Bespoke.NextSpellCopyTemplate(),
-            new SpellTemplates.Templates.Bespoke.ThoughtseizePatternTemplate(),
-            new SpellTemplates.Templates.Bespoke.InquisitionOfKozilekPatternTemplate(),
             new SpellTemplates.Templates.Bespoke.RevealHandMayChooseTemplate(),
             new SpellTemplates.Templates.Bespoke.RevealHandTopBottomChosenTemplate(),
             new SpellTemplates.Templates.Bespoke.RevealHandThenDiscardTemplate(),

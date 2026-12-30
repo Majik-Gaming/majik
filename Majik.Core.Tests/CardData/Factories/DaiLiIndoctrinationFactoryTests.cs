@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///       card from it. That player discards that card.
 ///     • Earthbend 2."
 /// Mode 0 cribs the reveal → caster-picks → discard pattern of
-/// <see cref="DespiseFactory"/> (nonland-permanent filter); mode 1 routes
+/// Despise (nonland-permanent filter); mode 1 routes
 /// through <see cref="Majik.Core.Keywords.EarthbendAction"/> (CR 701.59).
 /// </summary>
 [Trait("Color", "B")]

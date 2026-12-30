@@ -194,7 +194,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         if (Optional && decisions != null)
         {
             var tapped = EntersTapped ? " tapped" : string.Empty;
-            var put = IntoHand
+            var put = Destination == FoundLandsGo.IntoYourGraveyard ? "put it into your graveyard" : IntoHand
                 ? $"put {(Count == 1 ? "it" : "them")} into your hand"
                 : $"put {(Count == 1 ? "it" : "them")} onto the battlefield{tapped}";
             var sought = Count == 1
@@ -202,7 +202,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                 : $"up to {Number(Count)} {Cards(Description)}";
             var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
                     decisions, searcher, ctx.Game, $"Search your library for {sought} and {put}?",
-                    IntoHand ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
+                    IntoHand || Destination == FoundLandsGo.IntoYourGraveyard ? BotIntent.Tutor : BotIntent.Ramp, sourceName, ctx.Ct)
                 .ConfigureAwait(false);
             if (!yes) return null;
         }
@@ -241,7 +241,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
                     revealReason: null, shown, searchesLibrary, mayDecline,
                     qualified: JudgesDestination || Zones != SearchZones.Library
                         || Destination == FoundLandsGo.TappedBattlefieldThenHand,
-                    toBattlefield: JudgesDestination && !IntoHand)
+                    toBattlefield: JudgesDestination && !IntoHand && Destination != FoundLandsGo.IntoYourGraveyard)
                 .ConfigureAwait(false);
             if (searcher.HasLost) return null;
             if (pick is null) break;
@@ -276,6 +276,12 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         // The awaited entry: a shock land's "you may pay 2 life" asks the searcher.
         var zones = ZoneServiceRegistry.Get(searcher);
+        if (Destination == FoundLandsGo.IntoYourGraveyard)
+        {
+            var moves = found.Select(card => new ZoneMove(card, ZoneType.Graveyard)).ToArray();
+            await ZoneService.MoveCardsOfAsync(searcher, moves, searchCtx).ConfigureAwait(false);
+            return;
+        }
         if (Destination == FoundLandsGo.TappedBattlefieldThenHand)
         {
             await ZoneService.PutOntoBattlefieldAsync(found[0], searcher, searchCtx, zones, tapped: true)
