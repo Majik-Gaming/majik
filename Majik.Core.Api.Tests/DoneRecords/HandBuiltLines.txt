@@ -44,6 +44,7 @@ Demilich: line 2
 Demilich: line 3
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
+Devourer of Destiny: line 2
 Drakuseth, Maw of Flames: line 2
 Drana, Kalastria Bloodchief: line 2
 Dreadwing: line 1

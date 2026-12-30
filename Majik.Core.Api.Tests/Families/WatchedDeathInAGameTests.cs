@@ -396,11 +396,6 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                             sourceLeaves: false, doubled: false, copyTrigger: at.Variant == Variant.Copy);
                         continue;
                     }
-                    if (ownCast.Effect is EffectDef.Exile)
-                    {
-                        await SelfCastEventGame.PlayExile(game, at, card, line[SelfCastHead.Length..]);
-                        continue;
-                    }
                     var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
                     await SelfCastEventGame.PlayCard(game, at, card, search);
                     continue;

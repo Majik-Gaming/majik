@@ -28,9 +28,8 @@ internal sealed class SelfCastEventGame : TriggerEventGame
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
             || then is JoinedInstructionGame joined && joined.UsesOnlyController(words)
-            || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast
-            || then is ExileTargetInstructionGame ? null
-            : "CR 601.2i, 707.10: this row proves a search, the top-card reveal, a targeted exile, and copying the spell with its original targets.";
+            || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
+            : "CR 601.2i, 707.10: this row proves a search, the top-card reveal, and copying the spell with its original targets.";
 
     internal override void Prepare(CardDefinitionBuilder fixture) => fixture.WithKeyword("Flash");
 
@@ -82,26 +81,6 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         game.SetTurn(table.You);
         var card = game.Place(table.Owner, name, ZoneType.Hand);
         return Play(game, table.You, card, sourceLeaves: false, copyTrigger: table.Variant == Variant.Copy, search);
-    }
-
-    /// <summary>A card's own "exile ... target ... permanent" line: the targets leave, a permanent the words leave out
-    /// stays, and the spell still resolves (CR 601.2i, 603.3d).</summary>
-    internal static async Task PlayExile(TestGame game, Table table, string name, string words)
-    {
-        game.SetTurn(table.You);
-        var card = game.Place(table.Owner, name, ZoneType.Hand);
-        var picks = words.Contains(" two ", StringComparison.Ordinal) ? 2 : 1;
-        var victims = Enumerable.Range(0, picks).Select(_ => (ICard)game.Place(table.Foe, "Grizzly Bears")).ToArray();
-        var colorless = game.Place(table.Foe, "Ornithopter");
-        game.Script(table.You).QueueTargets([.. victims]);
-
-        await Cast(game, table.You, card);
-        if (table.Variant == Variant.Copy) await CopyTrigger(game, table.You);
-        await game.ResolveAsync();
-
-        Assert.All(victims, victim => Assert.Equal(ZoneType.Exile, victim.Zone));
-        Assert.Equal(ZoneType.Battlefield, colorless.Zone);
-        Assert.Equal(ZoneType.Battlefield, card.Zone);
     }
 
     private static async Task Play(TestGame game, Player you, Card source, bool sourceLeaves, bool copyTrigger, string? search)

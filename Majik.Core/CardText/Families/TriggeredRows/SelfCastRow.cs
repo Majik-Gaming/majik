@@ -12,8 +12,7 @@ internal sealed class SelfCastRow : WatchedTriggerEventRow<TriggerDef.SelfCast>
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken;
     internal override bool AcceptsInstruction(EffectDef effect) =>
         effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.Keep }
-            or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
-            or EffectDef.Exile { Who: Affected.Target, UntilSourceLeaves: null };
+            or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
 
     internal override IEnumerable<TriggerDef> Examples => [new TriggerDef.SelfCast()];
 
