@@ -1,4 +1,4 @@
 card	line	proved by	text
 Serra's Sanctum	hash	3ec1bcf1ea9f313f	
 Serra's Sanctum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
-Serra's Sanctum	1	family:tap-for-mana({W} for each enchantment you control)	{T}: Add {W} for each enchantment you control.
+Serra's Sanctum	1	family:pay-and-tap-for-mana(;{W} for each enchantment you control;tap;)	{T}: Add {W} for each enchantment you control.

@@ -3,4 +3,4 @@ Obsidian Obelisk	hash	7bea236ec9485fd9
 Obsidian Obelisk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
 Obsidian Obelisk	1	family:enters-tapped(this)	This artifact enters tapped.
 Obsidian Obelisk	2	family:tap-for-mana(C)	{T}: Add {C}.
-Obsidian Obelisk	3	family:tap-for-mana(any color;cast a multicolored spell)	{T}: Add one mana of any color. Spend this mana only to cast a multicolored spell.
+Obsidian Obelisk	3	family:pay-and-tap-for-mana(;any color;tap;;cast a multicolored spell)	{T}: Add one mana of any color. Spend this mana only to cast a multicolored spell.

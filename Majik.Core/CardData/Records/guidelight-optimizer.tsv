@@ -1,4 +1,4 @@
 card	line	proved by	text
 Guidelight Optimizer	hash	e587472bea7be41a	
 Guidelight Optimizer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Robot 2/1
-Guidelight Optimizer	1	family:tap-for-mana(U;cast an artifact spell or activate an ability)	{T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability.
+Guidelight Optimizer	1	family:pay-and-tap-for-mana(;U;tap;;cast an artifact spell or activate an ability)	{T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability.

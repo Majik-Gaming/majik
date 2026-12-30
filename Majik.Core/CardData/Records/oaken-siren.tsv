@@ -2,4 +2,4 @@ card	line	proved by	text
 Oaken Siren	hash	333077476074e89a	
 Oaken Siren	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Siren Pirate 1/2
 Oaken Siren	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
-Oaken Siren	2	family:tap-for-mana(U;cast an artifact spell or activate an ability of an artifact source)	{T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.
+Oaken Siren	2	family:pay-and-tap-for-mana(;U;tap;;cast an artifact spell or activate an ability of an artifact source)	{T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.

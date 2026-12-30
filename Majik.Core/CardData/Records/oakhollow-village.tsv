@@ -1,6 +1,0 @@
-card	line	proved by	text
-Oakhollow Village	hash	88ab53cd77acecf0	
-Oakhollow Village	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
-Oakhollow Village	1	family:tap-for-mana(C)	{T}: Add {C}.
-Oakhollow Village	2	family:tap-for-mana(G;cast a creature spell)	{T}: Add {G}. Spend this mana only to cast a creature spell.
-Oakhollow Village	3	family:put-counters-activation({G}%2C {T};1;each Frog%2C Rabbit%2C Raccoon%2C or Squirrel you control that entered the battlefield this turn)	{G}, {T}: Put a +1/+1 counter on each Frog, Rabbit, Raccoon, or Squirrel you control that entered the battlefield this turn.

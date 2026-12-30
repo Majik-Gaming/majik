@@ -1,4 +1,0 @@
-card	line	proved by	text
-Rogue Refiner	hash	f594475ba8333ee0	
-Rogue Refiner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Human Rogue 3/2
-Rogue Refiner	1	family:triggered(watched-event;When ~ enters^ draw a card and you get {E}{E} .)	When this creature enters, draw a card and you get {E}{E} .

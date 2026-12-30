@@ -13,5 +13,6 @@ internal sealed class GainEnergyRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.GainEnergy { Amount: > 0 };
 
-    internal override bool Joins(EffectDef effect) => true;
+    // Only as the whole instruction: the games do not play it beside another one.
+    internal override bool Joins(EffectDef effect) => false;
 }

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ServantOfTheConduit", "name": "Servant of the Conduit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainEnergy", "amount": 2}
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "materialCost": {"$type": "Energy", "amount": 1}
+      }
+    ]
+  }]}
+}

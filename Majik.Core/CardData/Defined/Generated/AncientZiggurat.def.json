@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AncientZiggurat", "name": "Ancient Ziggurat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "spendOnly": {"spells": {"$type": "Type", "value": "Creature"}, "words": "cast a creature spell"}
+    }]
+  }]}
+}

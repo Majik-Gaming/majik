@@ -30,8 +30,6 @@ public static class LandsBuiltByDefinition
     {
         "Blast Zone",
         "Blinkmoth Well",
-        "Cabal Coffers",
-        "Cabal Stronghold",
         "Castle Embereth",
         "Cephalid Coliseum",
         "Cori Mountain Monastery",

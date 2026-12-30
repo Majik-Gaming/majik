@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -53,7 +54,7 @@ public sealed class PainManaLinesInAGameTests
         var amount = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
         foreach (var colour in choices)
         {
-            using var game = new TestGame();
+            using var game = Table.New();
             var card = (Permanent)game.Place(game.Alice, name);
             var mana = ManaCost.Parse(colour);
             var ability = card.Abilities.OfType<ManaAbility>().Where(a => a.ManaGenerated == mana)
@@ -80,7 +81,7 @@ public sealed class PainManaLinesInAGameTests
         }
 
         // The card's other mana, if it prints any, deals no damage.
-        using (var game = new TestGame())
+        using (var game = Table.New())
         {
             var card = (Permanent)game.Place(game.Alice, name);
             var printed = choices.Select(ManaCost.Parse).ToList();

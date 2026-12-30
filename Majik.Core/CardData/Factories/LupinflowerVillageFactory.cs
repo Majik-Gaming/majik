@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## References
 ///
-/// - <see cref="AncientZigguratFactory"/> — the creature-spell-only
+/// - Ancient Ziggurat — the creature-spell-only
 ///   <see cref="SpendRestriction"/> mana modelling cribbed for the {W} pip.
 /// - <see cref="SilundiVisionFactory"/> — the look-at-top-six / may-reveal /
 ///   bottom-rest-randomly dig body cribbed for the sac ability.

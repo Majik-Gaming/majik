@@ -42,7 +42,7 @@ Deduce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndC
 Deduce	1	PredefinedTokenCardsInAGameTests.Deduce_DrawsACard_AndInvestigates, family:ordered-steps-spell(draw a card. Investigate)	Draw a card. Investigate.
 Delighted Halfling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Halfling Citizen 1/2
 Delighted Halfling	1	YawgmothRemainingLinesInAGameTests.DelightedHalfling_TapForC_AddsOneColourlessMana_AnySpellMayBePaidWithIt, family:tap-for-mana(C)	{T}: Add {C}.
-Delighted Halfling	2	YawgmothRemainingLinesInAGameTests.DelightedHalfling_ALegendarySpellPaidWithItsMana_CantBeCountered, family:tap-for-mana(any color;cast a legendary spell%2C and that spell can't be countered)	{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.
+Delighted Halfling	2	YawgmothRemainingLinesInAGameTests.DelightedHalfling_ALegendarySpellPaidWithItsMana_CantBeCountered, family:pay-and-tap-for-mana(;any color;tap;;cast a legendary spell%2C and that spell can't be countered)	{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.
 Dimir Signet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
 Dimir Signet	1	family:pay-and-tap-for-mana(1;UB)	{1}, {T}: Add {U}{B}.
 Dismember	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/P}{B/P} Instant
@@ -53,7 +53,7 @@ Dredger's Insight	2	YawgmothRemainingLinesInAGameTests.DredgersInsight_Enters_Mi
 Dryad Arbor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land Creature — Forest Dryad 1/1
 Eldrazi Temple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Eldrazi Temple	1	EldraziTronLandsInAGameTests.EldraziTemple_TapsForOneColorless_ThatPaysAnySpell, family:tap-for-mana(C)	{T}: Add {C}.
-Eldrazi Temple	2	EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_DoNotPayANonEldraziSpell_AndANamedTempleIsRefused, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAColorlessEldraziSpell, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAnActivatedAbilityOfAColorlessEldrazi, family:tap-for-mana(CC;cast colorless Eldrazi spells or activate abilities of colorless Eldrazi)	{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
+Eldrazi Temple	2	EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_DoNotPayANonEldraziSpell_AndANamedTempleIsRefused, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAColorlessEldraziSpell, EldraziTronLandsInAGameTests.EldraziTemple_TwoColorless_PayAnActivatedAbilityOfAColorlessEldrazi, family:pay-and-tap-for-mana(;CC;tap;;cast colorless Eldrazi spells or activate abilities of colorless Eldrazi)	{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
 Elvish Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Druid 1/1
 Elvish Mystic	1	family:tap-for-mana(G)	{T}: Add {G}.
 Endurance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Elemental Incarnation 3/4

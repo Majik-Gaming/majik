@@ -151,6 +151,57 @@ public sealed class OlderManaLandsInAGameTests
         game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("CC")));
     }
 
+    // CR 205.3i, 205.4: Watery Grave is a Swamp and no basic land; an opponent's Swamp is counted by neither.
+    [Theory]
+    [InlineData("Cabal Coffers", "CC", "BB")]
+    [InlineData("Cabal Stronghold", "CCC", "B")]
+    public async Task CabalLands_CountTheSwampsTheyName(string name, string price, string made)
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, name);
+        game.Place(game.Alice, "Swamp");
+        game.Place(game.Alice, "Watery Grave");
+        game.Place(game.Bob, "Swamp");
+        game.AddMana(game.Alice, price);
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(
+            land, land.Abilities.OfType<ManaAbility>().Single(a => a.HasCountedTapOutput)))).Should().BeTrue();
+
+        game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse(made)));
+    }
+
+    // CR 119.4, 120.3a: damage is no payment of life, so it may take the last life.
+    [Fact]
+    public async Task ElvesOfDeepShadow_MayBeTappedAtOneLife()
+    {
+        using var game = new TestGame();
+        var elves = (Permanent)game.Place(game.Alice, "Elves of Deep Shadow");
+        elves.ClearSummoningSickness();
+        game.Alice.LoseLife(19);
+
+        await Tap(game, elves, "B");
+
+        (elves.IsTapped, game.Alice.LifeTotal).Should().Be((true, 0));
+    }
+
+    // A payment takes the free mana first, then energy, then life (CR 601.2g leaves the choice to the player).
+    [Theory]
+    [InlineData("Island", "Island", 1)]
+    [InlineData("Mana Confluence", "Aether Hub", 0)]
+    public async Task APayment_SpendsFreeManaBeforeEnergy_AndEnergyBeforeLife(string other, string tapped, int energyLeft)
+    {
+        using var game = new TestGame();
+        var hub = (Permanent)game.Place(game.Alice, "Aether Hub");
+        game.Alice.GainEnergy(1);
+        var second = (Permanent)game.Place(game.Alice, other);
+        var opt = game.Place(game.Alice, "Opt", ZoneType.Hand);
+
+        (await game.CastAsync(game.Alice, opt)).Should().BeTrue();
+
+        new[] { hub, second }.Where(land => land.IsTapped).Select(land => land.Name).Should().Equal(tapped);
+        (game.Alice.EnergyCounters, game.Alice.LifeTotal).Should().Be((energyLeft, 20));
+    }
+
     private static Task<bool> Tap(TestGame game, Permanent source, string output) =>
         game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, source.EffectiveAbilities
             .OfType<ManaAbility>().Single(a => a.ManaGenerated == ManaCost.Parse(output))));

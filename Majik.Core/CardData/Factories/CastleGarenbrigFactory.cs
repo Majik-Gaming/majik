@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><b>Pay-mana-as-part-of-a-mana-ability</b> — the {2}{G}{G},{T}
 ///   ability is a mana ability (CR 605.1a: produces mana, no target,
 ///   doesn't use the stack) whose activation cost includes the {2}{G}{G}.
-///   Same shape as <see cref="CabalCoffersFactory"/> ("{2},{T}: Add {B}
+///   Same shape as Cabal Coffers ("{2},{T}: Add {B}
 ///   for each Swamp").</item>
 /// </list>
 ///

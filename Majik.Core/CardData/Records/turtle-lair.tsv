@@ -2,5 +2,5 @@ card	line	proved by	text
 Turtle Lair	hash	c78d966c17cfe872	
 Turtle Lair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Turtle Lair	1	family:tap-for-mana(C)	{T}: Add {C}.
-Turtle Lair	2	family:tap-for-mana(any color;cast a Ninja or Turtle spell)	{T}: Add one mana of any color. Spend this mana only to cast a Ninja or Turtle spell.
+Turtle Lair	2	family:pay-and-tap-for-mana(;any color;tap;;cast a Ninja or Turtle spell)	{T}: Add one mana of any color. Spend this mana only to cast a Ninja or Turtle spell.
 Turtle Lair	3	family:combat-restriction-this-turn(activated;{3}+ {T};target Ninja or Turtle;can't be blocked)	{3}, {T}: Target Ninja or Turtle can't be blocked this turn.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Priest of Titania	hash	97ba4f4d2989fac8	
 Priest of Titania	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 1/1
-Priest of Titania	1	family:tap-for-mana({G} for each Elf on the battlefield)	{T}: Add {G} for each Elf on the battlefield.
+Priest of Titania	1	family:pay-and-tap-for-mana(;{G} for each Elf on the battlefield;tap;)	{T}: Add {G} for each Elf on the battlefield.

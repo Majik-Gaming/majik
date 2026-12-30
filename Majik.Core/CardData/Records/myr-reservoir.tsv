@@ -1,5 +1,5 @@
 card	line	proved by	text
 Myr Reservoir	hash	b0e55c2000327e60	
 Myr Reservoir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
-Myr Reservoir	1	family:tap-for-mana(CC;cast Myr spells or activate abilities of Myr)	{T}: Add {C}{C}. Spend this mana only to cast Myr spells or activate abilities of Myr.
+Myr Reservoir	1	family:pay-and-tap-for-mana(;CC;tap;;cast Myr spells or activate abilities of Myr)	{T}: Add {C}{C}. Spend this mana only to cast Myr spells or activate abilities of Myr.
 Myr Reservoir	2	family:simple-activation(graveyard-return;{3}%2C {T}: Return target Myr card from your graveyard to your hand.)	{3}, {T}: Return target Myr card from your graveyard to your hand.

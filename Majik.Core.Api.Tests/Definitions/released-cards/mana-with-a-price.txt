@@ -2,22 +2,28 @@
 Abundant Countryside
 Ally Encampment
 Ancient Tomb
+Ancient Ziggurat
 Bag End Banquet
 Base Camp
 Beastcaller Savant
+Cabal Coffers
 Cabal Pit
+Cabal Stronghold
 Cargo Ship
 Centaur Garden
 Circle of Dreams Druid
 Cloudpost
 Cormela, Glamour Thief
 Decoction Module
+Elves of Deep Shadow
+Fiery Islet
 Five Hundred Year Diary
 Fogwell's Gym
 Fíli and Kíli, Joyous
 Gaea's Cradle
 Grand Coliseum
 Guidelight Optimizer
+Horizon Canopy
 Humble Naturalist
 Hydro-Channeler
 Intrepid Stablemaster
@@ -25,21 +31,23 @@ Isolinear Processor
 Ixalli's Lorekeeper
 Jasmine Dragon Tea Shop
 La Forge, Perceptive Engineer
+Mana Confluence
 Myr Reservoir
 Nomad Stadium
+Nurturing Peatland
 Oaken Siren
-Oakhollow Village
 Obsidian Obelisk
 Pelargir Survivor
 Phyrexian Lens
+Pillar of the Paruns
 Priest of Titania
 Purple Dragon Punks
 Rockface Village
 Rofellos, Llanowar Emissary
-Rogue Refiner
 Sage of Shaila's Claim
 Sage of the Unknowable
 Serra's Sanctum
+Silent Clearing
 Sliver Hive
 Somberwald Sage
 Tarnished Citadel
@@ -48,4 +56,5 @@ Tournament Grounds
 Turtle Lair
 Vedalken Engineer
 Vodalian Arcanist
+Waterlogged Grove
 White Lotus Hideout

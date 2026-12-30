@@ -1,4 +1,4 @@
 card	line	proved by	text
 Vedalken Engineer	hash	1a3ee2c716eaf642	
 Vedalken Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Vedalken Artificer 1/1
-Vedalken Engineer	1	family:tap-for-mana(2 of any one color;cast artifact spells or activate abilities of artifacts)	{T}: Add two mana of any one color. Spend this mana only to cast artifact spells or activate abilities of artifacts.
+Vedalken Engineer	1	family:pay-and-tap-for-mana(;2 of any one color;tap;;cast artifact spells or activate abilities of artifacts)	{T}: Add two mana of any one color. Spend this mana only to cast artifact spells or activate abilities of artifacts.

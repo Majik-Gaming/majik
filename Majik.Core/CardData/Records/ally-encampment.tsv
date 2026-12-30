@@ -2,5 +2,5 @@ card	line	proved by	text
 Ally Encampment	hash	ace22553a41125d5	
 Ally Encampment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Ally Encampment	1	family:tap-for-mana(C)	{T}: Add {C}.
-Ally Encampment	2	family:tap-for-mana(any color;cast an Ally spell)	{T}: Add one mana of any color. Spend this mana only to cast an Ally spell.
+Ally Encampment	2	family:pay-and-tap-for-mana(;any color;tap;;cast an Ally spell)	{T}: Add one mana of any color. Spend this mana only to cast an Ally spell.
 Ally Encampment	3	family:simple-activation(return-target;{1}%2C {T}%2C Sacrifice this land: Return target Ally you control to its owner's hand.)	{1}, {T}, Sacrifice this land: Return target Ally you control to its owner's hand.

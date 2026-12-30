@@ -1,4 +1,4 @@
 card	line	proved by	text
 Ixalli's Lorekeeper	hash	d975d9d7af291d03	
 Ixalli's Lorekeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Druid 1/1
-Ixalli's Lorekeeper	1	family:tap-for-mana(any color;cast a Dinosaur spell or activate an ability of a Dinosaur source)	{T}: Add one mana of any color. Spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source.
+Ixalli's Lorekeeper	1	family:pay-and-tap-for-mana(;any color;tap;;cast a Dinosaur spell or activate an ability of a Dinosaur source)	{T}: Add one mana of any color. Spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Rofellos, Llanowar Emissary	hash	5dcc70cced489cc7	
 Rofellos, Llanowar Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Legendary Creature — Elf Druid 2/1
-Rofellos, Llanowar Emissary	1	family:tap-for-mana({G} for each Forest you control)	{T}: Add {G} for each Forest you control.
+Rofellos, Llanowar Emissary	1	family:pay-and-tap-for-mana(;{G} for each Forest you control;tap;)	{T}: Add {G} for each Forest you control.

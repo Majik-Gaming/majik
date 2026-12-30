@@ -1,4 +1,4 @@
 card	line	proved by	text
 Circle of Dreams Druid	hash	f58b527863c7c29d	
 Circle of Dreams Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G} Creature — Elf Druid 2/1
-Circle of Dreams Druid	1	family:tap-for-mana({G} for each creature you control)	{T}: Add {G} for each creature you control.
+Circle of Dreams Druid	1	family:pay-and-tap-for-mana(;{G} for each creature you control;tap;)	{T}: Add {G} for each creature you control.

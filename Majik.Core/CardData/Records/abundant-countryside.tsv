@@ -2,5 +2,5 @@ card	line	proved by	text
 Abundant Countryside	hash	c7f1ba51f4991a90	
 Abundant Countryside	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Abundant Countryside	1	family:tap-for-mana(C)	{T}: Add {C}.
-Abundant Countryside	2	family:tap-for-mana(any color;cast a creature spell)	{T}: Add one mana of any color. Spend this mana only to cast a creature spell.
+Abundant Countryside	2	family:pay-and-tap-for-mana(;any color;tap;;cast a creature spell)	{T}: Add one mana of any color. Spend this mana only to cast a creature spell.
 Abundant Countryside	3	family:simple-activation(creature-token;{6}%2C {T}: Create a 1/1 colorless Shapeshifter creature token with changeling.)	{6}, {T}: Create a 1/1 colorless Shapeshifter creature token with changeling.

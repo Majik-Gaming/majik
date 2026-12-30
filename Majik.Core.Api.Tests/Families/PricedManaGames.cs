@@ -146,7 +146,7 @@ internal static partial class PricedManaGames
             ["cast a Ninja or Turtle spell"] = (Changeling, "Grizzly Bears", null, null),
             ["cast Dwarf, Equipment, and Saga spells"] = (Changeling, "Grizzly Bears", null, null),
             ["cast Mount or Vehicle spells"] = ("Smuggler's Copter", "Mind Stone", null, null),
-            ["cast a Lesson or Shrine spell"] = ("Sanctum of Tranquil Light", "Mind Stone", null, null),
+            ["cast a Lesson or Shrine spell"] = ("Introduction to Prophecy", "Mind Stone", null, null),
             ["cast an artifact spell or activate an ability"] = ("Darksteel Ingot", "Centaur Courser", Changeling, null),
             ["cast an artifact spell or to activate an ability"] = ("Darksteel Ingot", "Centaur Courser", Changeling, null),
             ["cast a colorless spell or to activate an ability"] = ("Mind Stone", "Grizzly Bears", Changeling, null),
@@ -286,7 +286,7 @@ internal static partial class PricedManaGames
             for (var i = 0; i < theirs; i++) game.Place(foe, filler!);
             // Beside it a land may print "{T}: Add {C}." (Cabal Stronghold).
             var ability = source.EffectiveAbilities.OfType<ManaAbility>()
-                .Where(a => a.TapsAsCost && (a.ExtraCost?.Mana?.TotalValue ?? 0) == cost.Mana.Length && a.HasCountedTapOutput)
+                .Where(a => a.TapsAsCost && (a.ExtraCost?.Mana?.TotalValue ?? 0) == cost.Mana.Length && (a.HasCountedTapOutput || a.IsDynamic))
                 .Should().ContainSingle($"{name} prints one counted mana ability").Subject;
 
             var activated = await game.ActAsync(you, new PriorityAction.ActivateManaAbility(source, ability));

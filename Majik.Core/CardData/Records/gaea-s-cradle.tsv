@@ -1,4 +1,4 @@
 card	line	proved by	text
 Gaea's Cradle	hash	4a0e74307331d354	
 Gaea's Cradle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
-Gaea's Cradle	1	family:tap-for-mana({G} for each creature you control)	{T}: Add {G} for each creature you control.
+Gaea's Cradle	1	family:pay-and-tap-for-mana(;{G} for each creature you control;tap;)	{T}: Add {G} for each creature you control.
