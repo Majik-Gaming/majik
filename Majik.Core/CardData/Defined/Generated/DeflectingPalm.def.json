@@ -2,8 +2,6 @@
   "version": 1, "classKey": "DeflectingPalm", "name": "Deflecting Palm",
   "definition": {"faces": [{
     "printed": {"manaCost": "{R}{W}", "types": ["Instant"]},
-    "spell": {"effect": {"$type": "PreventNextFromChosenSource", "then": "ReturnDamage",
-      "printedReference": "Deflecting Palm"
-    }}
+    "spell": {"effect": {"$type": "PreventNextFromChosenSource", "then": "ReturnDamage"}}
   }]}
 }

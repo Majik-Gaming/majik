@@ -74,7 +74,7 @@ public sealed class DeflectingPalmBotTests : IDisposable
         _game.Place(alice, "Plains");
         _game.Place(alice, "Wastes");
         var dawn = _game.Place(alice, "False Dawn", ZoneType.Hand);
-        _game.Place(alice, "Island", ZoneType.Library);
+        for (var i = 0; i < 6; i++) _game.Place(alice, "Island", ZoneType.Library);
         var drawn = _game.Record<CardDrawnEvent>();
         _game.SetAgent(alice, Agent(alice, client));
 

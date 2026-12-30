@@ -60,7 +60,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
 
     /// <summary>The words by which the paragraph names its own card (CR 201.5), or null: the ones its effect keeps. A family
     /// whose effect keeps none reads them from <paramref name="words"/>.</summary>
-    private protected virtual string? SelfIn(SpellDef spell, string words) => spell.Effect.SelfWords;
+    private protected virtual string? SelfIn(SpellDef spell, string words) => spell.Effect.SelfWordsIn(words);
 
     private protected virtual string Parameters(string partition, SpellDef spell, string words) => $"{partition};{words}";
 

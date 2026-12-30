@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
@@ -14,17 +15,17 @@ public abstract partial record EffectDef
 {
     /// <summary>Choose a source as this resolves (CR 609.7a). Prevent its next damage to you this turn and apply
     /// the printed consequence to the amount actually prevented (CR 615.5, 615.8, 616.1).</summary>
-    public sealed record PreventNextFromChosenSource(
-        PreventedThen Then, ObjectFilter? Quality = null, string? PrintedReference = null) : EffectDef
+    public sealed record PreventNextFromChosenSource(PreventedThen Then, ObjectFilter? Quality = null) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Protection;
-        internal override string? SelfWords => PrintedReference;
+
+        internal override string? SelfWordsIn(string words) =>
+            Then == PreventedThen.ReturnDamage ? ChosenSourceShieldWords.NamedReference(words) : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             var quality = Quality is null ? "null" : writer.Filter(Quality);
-            var reference = PrintedReference is null ? "" : $", {writer.Self(PrintedReference)}";
-            return quality is null ? null : $"new EffectDef.PreventNextFromChosenSource(PreventedThen.{Then}, {quality}{reference})";
+            return quality is null ? null : $"new EffectDef.PreventNextFromChosenSource(PreventedThen.{Then}, {quality})";
         }
 
         internal override async ValueTask Resolve(EffectContext context)

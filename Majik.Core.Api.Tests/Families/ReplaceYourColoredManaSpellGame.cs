@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -33,11 +34,16 @@ internal sealed class ReplaceYourColoredManaSpellGame : BoardSpellGame
         var other = game.Players.FirstOrDefault(seat => !casters.Contains(seat));
         var unmodified = other is null ? null : Put(game, other, "Forest");
         var color = words.Contains("that much blue mana", StringComparison.Ordinal) ? 1 : 0;
+        var spendsAsAny = words.Contains("you may spend", StringComparison.Ordinal);
+        var replacedWith = color == 0 ? ManaColor.White : ManaColor.Blue;
         var observation = new List<string>();
         return new(() => string.Join("|", observation),
-            string.Join("|", lands.Select(_ => $"{(color == 0 ? 1 : 0)},{color},0,1,{words.Contains("you may spend", StringComparison.Ordinal)}")
+            string.Join("|", lands.Select(_ => $"{(color == 0 ? 1 : 0)},{color},0,1,{spendsAsAny}")
                 .Concat(unmodified is null ? [] : ["1"])))
         {
+            CheckAtResolution = () => casters.All(caster => game.Services.Replacements.Registered<ManaAddition>()
+                .OfType<ReplaceColoredMana>().Any(effect => effect.Controller == caster
+                    && effect.Color == replacedWith && effect.SpendAsAny == spendsAsAny)),
             Then = async () =>
             {
                 foreach (var (caster, forest, wastes) in lands)

@@ -15,7 +15,7 @@ internal sealed class ChosenSourceAndManaSecondEffects : ISecondEffectGames
             "Deflecting Palm", "family:spell-instruction(chosen-source-shield;the next time a source of your choice would deal "
             + "damage to you this turn%2C prevent that damage. If damage is prevented this way%2C Deflecting Palm deals that much "
             + "damage to that source's controller)", "spell.Effect",
-            new EffectDef.PreventNextFromChosenSource(PreventedThen.ReturnDamage, PrintedReference: "Deflecting Palm"),
+            new EffectDef.PreventNextFromChosenSource(PreventedThen.ReturnDamage),
             typeof(ChosenSourceAfterBlinkInAGameTests), nameof(ChosenSourceAfterBlinkInAGameTests.TheShieldKeepsTheOldObject),
             [2], ["Hill Giant", "Flicker of Fate"]),
         new(new("spell-instruction", "mana output", "spending restriction", ReadTime.Pay),

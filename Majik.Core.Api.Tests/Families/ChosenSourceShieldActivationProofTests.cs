@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -41,16 +42,18 @@ public sealed class ChosenSourceShieldActivationProofTests
         var lifePaid = words.Contains("Pay 2 life:", StringComparison.Ordinal) ? 2 : 0;
         var gains = words.Contains("You gain life", StringComparison.Ordinal);
         var filters = !words.Contains("a source of your choice would", StringComparison.Ordinal);
-        var attacker = DamageSource(words);
+        var twoColors = words.Contains("black or red source", StringComparison.Ordinal);
+        var linkedColor = words.Contains("the chosen color", StringComparison.Ordinal);
 
         foreach (var seats in new[] { 2, 4 })
         {
             using var floor = TestGame.AtLeastSeats(seats);
             using var game = new TestGame();
+            Table.Count();
             var owner = game.Alice;
             var caster = game.Bob;
             var source = (Permanent)game.Place(owner, name, ZoneType.Hand);
-            game.Script(owner).QueueChoice(_ => [ManaColor.Red]);
+            game.Script(owner).QueueChoice(_ => [seats == 2 ? ManaColor.Red : ManaColor.Blue]);
             game.AddMana(owner, source.ManaCost);
             Assert.True(await game.CastAsync(owner, source));
             await game.ResolveAsync();
@@ -58,7 +61,11 @@ public sealed class ChosenSourceShieldActivationProofTests
             source.ClearSummoningSickness();
             game.SetTurn(caster);
 
+            var attacker = DamageSource(words);
+            if (seats == 4 && twoColors) attacker = "Blood Artist";
+            if (seats == 4 && linkedColor) attacker = "Merfolk Looter";
             var damage = game.Place(owner, attacker);
+            var either = twoColors ? game.Place(owner, seats == 2 ? "Blood Artist" : "Mogg Fanatic") : null;
             var other = game.Place(owner, attacker == "Grizzly Bears" ? "Mogg Fanatic" : "Grizzly Bears");
             var ability = source.Abilities.OfType<IActivatedAbility>()
                 .Single(a => ActivationZone.WorksFrom(a, ZoneType.Battlefield));
@@ -76,6 +83,7 @@ public sealed class ChosenSourceShieldActivationProofTests
             game.Script(caster).QueueFromPile(options =>
             {
                 Assert.Contains(damage, options);
+                if (either is not null) Assert.Contains(either, options);
                 if (filters) Assert.DoesNotContain(other, options);
                 return damage;
             });

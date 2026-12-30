@@ -233,6 +233,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
 
+    /// <summary>Self-reference in the printed spell line when the rules record does not need to store it (CR 201.5).</summary>
+    internal virtual string? SelfWordsIn(string words) => SelfWords;
+
     /// <summary>Whether a real game of this effect as a Saga chapter proves <c>line.chapter</c> (CR 715.2).</summary>
     internal virtual bool HasChapterGame => false;
 

@@ -32,14 +32,16 @@ internal static class ChosenSourceShieldWords
         var rider = text[(end + Close.Length)..];
         if (rider.Length == 0) return new(PreventedThen.Nothing, quality);
         if (rider == Gain) return new(PreventedThen.GainLife, quality);
-        if (rider.StartsWith(Return, StringComparison.Ordinal) && rider.EndsWith(Damage, StringComparison.Ordinal)
-            && rider.Length > Return.Length + Damage.Length && phrase.Card is { } card)
-        {
-            var named = rider[Return.Length..^Damage.Length];
-            if (SelfReference.IsWholeReference(named, card)) return new(PreventedThen.ReturnDamage, quality,
-                named.Equals(card.Name, StringComparison.OrdinalIgnoreCase) ? card.Name : named);
-        }
+        if (NamedReference(text) is { } named && SelfReference.IsWholeReference(named, phrase.Card))
+            return new(PreventedThen.ReturnDamage, quality);
         return null;
+    }
+
+    internal static string? NamedReference(string text)
+    {
+        var at = text.IndexOf(Return, StringComparison.Ordinal);
+        return at >= 0 && text.EndsWith(Damage, StringComparison.Ordinal) && text.Length > at + Return.Length + Damage.Length
+            ? text[(at + Return.Length)..^Damage.Length] : null;
     }
 
     private static ObjectFilter? ReadChoice(ReadOnlySpan<char> noun)
@@ -62,7 +64,7 @@ internal static class ChosenSourceShieldWords
         Enum.TryParse(words, ignoreCase: true, out ManaColor color) && color is >= ManaColor.White and <= ManaColor.Green
             ? color : null;
 
-    internal static string? Render(EffectDef.PreventNextFromChosenSource effect)
+    internal static string? Render(EffectDef.PreventNextFromChosenSource effect, string? self = null)
     {
         var noun = effect.Quality switch
         {
@@ -80,7 +82,7 @@ internal static class ChosenSourceShieldWords
         {
             PreventedThen.Nothing => lead,
             PreventedThen.GainLife => lead + Gain,
-            PreventedThen.ReturnDamage when effect.PrintedReference is { } name => lead + Return + name + Damage,
+            PreventedThen.ReturnDamage when self is not null => lead + Return + self + Damage,
             _ => null,
         };
     }

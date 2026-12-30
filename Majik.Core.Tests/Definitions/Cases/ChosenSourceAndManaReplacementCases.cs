@@ -7,7 +7,7 @@ namespace Majik.Core.Tests.Definitions.Cases;
 internal sealed class PreventNextFromChosenSourceCase : RecordCase<EffectDef.PreventNextFromChosenSource>
 {
     protected override EffectDef.PreventNextFromChosenSource Make() =>
-        new(PreventedThen.ReturnDamage, PrintedReference: "Fixture");
+        new(PreventedThen.ReturnDamage);
 
     internal override IEnumerable<object> Different() =>
     [

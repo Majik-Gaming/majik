@@ -95,6 +95,18 @@ public class DeflectingPalmReentryTests : IDisposable
         (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 20, 17));
     }
 
+    [Fact]
+    public void ADirectShieldCallbackReceivesOnlyTheAmountItPrevented()
+    {
+        var callback = new List<int>();
+        Bus.Register(new PreventNextDamageFromChosenSourceShield(Alice, (amount, _) => callback.Add(amount)));
+
+        Bus.Apply(new DamageIntent(Bob, 4, TargetPlayer: Carol))!.Amount.Should().Be(4);
+        Bus.Apply(new DamageIntent(Bob, 3, TargetPlayer: Alice)).Should().BeNull();
+        Bus.Apply(new DamageIntent(Bob, 2, TargetPlayer: Alice))!.Amount.Should().Be(2);
+        callback.Should().Equal(3);
+    }
+
     // CR 615.5, 614.5. Two shields: the second prevents the first one's rider damage, then deals its own.
     [Fact]
     public async Task TwoPalms_EachPreventsOnce_TheSecondPreventsTheFirstOnesRider()
