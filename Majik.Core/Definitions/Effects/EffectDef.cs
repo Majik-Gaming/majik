@@ -112,6 +112,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// that holds a number or another instruction says what that part needs (<c>EventAmountNeedsGuardTests</c>).</summary>
     internal virtual TriggerOffer EventAmountNeeds => Removes?.ManaValue?.Value.EventAmountOffer ?? TriggerOffer.None;
 
+    /// <summary>The printed instruction when it uses "that many" of this firing's own event (CR 608.2h), shown beside the
+    /// event while the ability waits; null for every other instruction.</summary>
+    internal virtual string? EventAmountWords => null;
+
     /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
     /// opponents; null for any other instruction.</summary>
     internal virtual QuantityDef? PlayerAmount => null;
@@ -190,10 +194,6 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What "you may" before this instruction asks as a trigger resolves (CR 603.5), a verb phrase such as "destroy
     /// target artifact"; null for an instruction no trigger offers.</summary>
     internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
-
-    /// <summary>The printed instruction when it uses "that many" of this firing's own event (CR 608.2h), shown beside the
-    /// event while the ability waits; null for every other instruction.</summary>
-    internal virtual string? EventAmountWords => null;
 
     /// <summary>The same power, toughness or keyword change about <paramref name="who"/>: only the changes of
     /// <c>TurnChangeRows</c> have it.</summary>
