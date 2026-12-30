@@ -251,6 +251,11 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return $"{CountText(node)}target {noun}{binding}";
     }
 
+    private static readonly ObjectFilter OneOrMoreColors = ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
+        | ObjectFilter.Is(ManaColor.Black) | ObjectFilter.Is(ManaColor.Red) | ObjectFilter.Is(ManaColor.Green);
+
+    internal static readonly ObjectFilter Colorless = !OneOrMoreColors;
+
     // In the noun, "or" joins
     // alternatives in the same slot ("red or green creature", "attacking or blocking creature").
     private static readonly (string Text, ObjectFilter Filter)[] Suffixes =
@@ -260,6 +265,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" without flying", !ObjectFilter.HasKeyword("flying")),
         (" with flying", ObjectFilter.HasKeyword("flying")),
         (" with toxic", ObjectFilter.HasKeyword("toxic")),
+        (" that's one or more colors", OneOrMoreColors),
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
         (" " + EntryHistoryPhrase.ShortRelativeClause, EntryHistoryPhrase.Short),
         (" " + EntryHistoryPhrase.LongRelativeClause, EntryHistoryPhrase.Long),
@@ -270,9 +276,6 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         // CR 108.3. The owner, whoever controls it.
         (" you own", ObjectFilter.OwnedByYou),
     ];
-
-    internal static readonly ObjectFilter Colorless = !(ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
-        | ObjectFilter.Is(ManaColor.Black) | ObjectFilter.Is(ManaColor.Red) | ObjectFilter.Is(ManaColor.Green));
 
     private static ObjectFilter? ReadFilter(string text)
     {
