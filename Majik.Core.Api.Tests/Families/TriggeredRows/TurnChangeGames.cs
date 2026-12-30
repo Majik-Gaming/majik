@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -195,11 +196,27 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        CountedBoostWords.Of(words)?.Arrange(game);
+        var counted = CountedBoostWords.Of(words);
+        counted?.Arrange(game);
         var mine = TurnChangeWords.Put(game, you);
         var klingon = TurnChangeWords.Put(game, you, CardSubtype.Klingon);
         var warrior = TurnChangeWords.Put(game, you, CardSubtype.Warrior);
         var theirs = TurnChangeWords.Put(game, Opponents(game, you)[0], CardSubtype.Klingon);
+        var subtype = words.StartsWith("other Humans ", StringComparison.Ordinal) ? CardSubtype.Human
+            : counted is { CreatureSubtype: { } countedSubtype } && words.StartsWith($"other {counted.Noun} get ", StringComparison.Ordinal)
+                ? countedSubtype : (CardSubtype?)null;
+        if (subtype is { } sharing)
+        {
+            // The source must share the type, so removing "other" changes the board in a mutation game.
+            game.Services.Effects.Register(TypeEffects.AddSubtype(source, sharing));
+            TurnChangeWords.Put(game, you, sharing);
+            TurnChangeWords.Put(game, Opponents(game, you)[0], sharing);
+            var creatures = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.Creatures())
+                .Where(creature => creature != source).ToArray();
+            var match = creatures.Where(creature => creature.Controller == you && creature.HasSubtype(sharing)).ToArray();
+            _board[game] = (match, creatures.Except(match).ToArray());
+            return;
+        }
         _board[game] = words switch
         {
             var text when text.StartsWith("Mice ", StringComparison.Ordinal) =>

@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -18,19 +19,24 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             : null;
 
     internal override IReadOnlyList<string> Words =>
-        ["each player draws a card", "each player draws two cards", "each opponent draws a card", "target opponent draws a card"];
+        ["each player draws a card", "each player draws two cards", "each opponent draws a card",
+            "target opponent draws a card", Paired];
+
+    private const string Paired = "you and target opponent each draw a card";
+
+    private static bool HasTarget(string words) => words.StartsWith("target ", StringComparison.Ordinal) || words == Paired;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         _heads[game] = head;
-        if (!words.StartsWith("target ", StringComparison.Ordinal)) return;
+        if (!HasTarget(words)) return;
         for (var i = 0; i < 8; i++) game.Script(you).QueueTargets([Opponents(game, you)[0]]);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var before = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
-        var target = words.StartsWith("target ", StringComparison.Ordinal) ? Opponents(game, you)[0] : null;
+        var target = HasTarget(words) ? Opponents(game, you)[0] : null;
         var cards = Number(words);
         var everyone = words.StartsWith("each player", StringComparison.Ordinal);
         // Two cards to each other opponent are their second card of the turn: each of those is a trigger of its own.
@@ -39,9 +45,22 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
             ? game.Players.Count - 2 : 0;
         return times =>
         {
+            if (words == Paired && times > 0)
+            {
+                var requests = game.Script(you).TargetRequestsSeen
+                    .Where(request => request.Effect is EffectDef.PlayersDraw { Who: Drawers.YouAnd }).ToArray();
+                Assert.NotEmpty(requests);
+                Assert.All(requests, request =>
+                {
+                    Assert.Contains(target, request.LegalCandidates);
+                    Assert.All(request.LegalCandidates, candidate => Assert.IsType<Player>(candidate));
+                    Assert.DoesNotContain(you, request.LegalCandidates);
+                });
+            }
             foreach (var (seat, hand) in before)
             {
-                var expected = hand + (everyone || (target is null ? seat != you : seat == target) ? times * (1 + more) * cards : 0);
+                var draws = everyone || (target is null ? seat != you : seat == target || words == Paired && seat == you);
+                var expected = hand + (draws ? times * (1 + more) * cards : 0);
                 var actual = seat.Zones.Hand.GetCards().Count();
                 if (expected != actual) Assert.Fail($"{source.Name}, {words}: expected {expected} cards in {seat.Name}'s hand, found {actual}.");
             }

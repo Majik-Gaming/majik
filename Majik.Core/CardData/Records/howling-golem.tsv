@@ -1,0 +1,4 @@
+card	line	proved by	text
+Howling Golem	hash	b1bb307d0d670f19	
+Howling Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 2/3
+Howling Golem	1	family:triggered(watched-event;Whenever ~ attacks or blocks^ each player draws a card.)	Whenever this creature attacks or blocks, each player draws a card.

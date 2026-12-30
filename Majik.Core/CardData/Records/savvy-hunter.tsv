@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savvy Hunter	hash	db084bf1c4c6548c	
+Savvy Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Human Warrior 3/3
+Savvy Hunter	1	family:triggered(watched-event;Whenever ~ attacks or blocks^ create a Food token.)	Whenever this creature attacks or blocks, create a Food token.
+Savvy Hunter	2	family:simple-activation(draw;Sacrifice two Foods: Draw a card.)	Sacrifice two Foods: Draw a card.

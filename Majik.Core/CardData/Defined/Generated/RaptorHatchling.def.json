@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RaptorHatchling", "name": "Raptor Hatchling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DamageReceivedSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+        "subtypes": ["Dinosaur"], "keywords": ["Trample"]
+      },
+      "word": "Enrage"
+    }]
+  }]}
+}
