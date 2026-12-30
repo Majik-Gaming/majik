@@ -178,8 +178,10 @@ internal sealed partial class TargetChange
                 continue;
             if (!controllers.TryGetValue(by, out var named))
             {
-                named = final.Where((_, j) => _positions[j].Slot == by).OfType<object>()
-                    .Select(TargetCollection.ControllerNamedBy).OfType<Player>().ToHashSet();
+                named = Enumerable.Range(0, prefix).Where(j => _positions[j].Slot == by)
+                    .Select(j => proposal[j] is { } replacement ? TargetCollection.ControllerNamedBy(replacement)
+                        : TargetEvaluator.LinkedController(_positions[j].Target))
+                    .OfType<Player>().ToHashSet();
                 controllers.Add(by, named);
             }
             if (candidate is Permanent permanent && named.Contains(permanent.Controller ?? permanent.Owner!))
@@ -189,8 +191,7 @@ internal sealed partial class TargetChange
             // A kept target can already be illegal. Only a newly broken
             // relation prevents choosing the proposed replacements (CR 115.7d).
             if (candidate is Permanent kept && by >= 0 && by < _original.Slots.Count
-                && _original.Slots[by].Any(target => target.Current is { } prior
-                    && ReferenceEquals(TargetCollection.ControllerNamedBy(prior), kept.Controller ?? kept.Owner))
+                && _original.Slots[by].Any(target => TargetEvaluator.ControlsLinkedTarget(target, kept))
                 && Admits(_positions[i].Slot, kept))
                 return false;
         }

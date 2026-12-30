@@ -17,6 +17,13 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => First.EventAmountNeeds | Second.EventAmountNeeds;
         public override bool TakesLife() => First.TakesLife() || Second.TakesLife();
 
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) => 0;
+
+        // A player can be hit once: the other slot either excludes the first pick (CR 115.3)
+        // or only takes creatures. The probe knows the player, so forecast the larger possible hit.
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Math.Min(First.LifeChange(probe, player), Second.LifeChange(probe, player));
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             First.SourceIn(writer, allowSeveralTargets: true) is { } first
                 && Second.SourceIn(writer, allowSeveralTargets: true) is { } second

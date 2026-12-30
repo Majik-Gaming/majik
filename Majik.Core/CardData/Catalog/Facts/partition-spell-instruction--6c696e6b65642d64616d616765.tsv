@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	linked-damage	Baseline	passed	LinkedDamageSpellProofTests.Baseline	-
+spell-instruction	linked-damage	ControlChange	passed	LinkedDamageSpellProofTests.AnotherSeatCastsTheOwnersCard	-
+spell-instruction	linked-damage	LastKnownInformation	passed	LinkedDamageSpellProofTests.CounteredAndCastAgain	-
+spell-instruction	linked-damage	ThreeSeats	passed	LinkedDamageSpellProofTests.FourSeats	-
+spell-instruction	linked-damage	Replacement	passed	LinkedDamageSpellProofTests.ResolvesWithAReplacementInPlay	-
+spell-instruction	linked-damage	Copy	passed	LinkedDamageSpellProofTests.TheCopyChecksItsOwnLandfall	-

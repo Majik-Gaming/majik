@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Spell = Majik.Core.Spells.Spell;
@@ -36,6 +37,35 @@ public class TargetChangeOfferTests
         agent.TargetRequestsSeen[1].LegalCandidates.Should().Equal(carolTarget);
         ((Spell)stack.Top!).ChosenTargets.Should().Equal(game.Carol, carolTarget);
         original.ChosenTargets.Should().Equal(game.Bob, bobTarget);
+    }
+
+    [Fact]
+    public async Task ACopyKeepingAnAbsentPlaneswalkerCanRetargetACreatureOfItsLastController()
+    {
+        using var game = new TestGame(carol: new());
+        var walker = (Permanent)await game.EnterAsync(game.Alice, "Karn Liberated");
+        var originalCreature = game.Place(game.Bob, "Grizzly Bears");
+        var replacement = game.Place(game.Bob, "Centaur Courser");
+        game.Place(game.Carol, "Hill Giant");
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(ControlEffects.Gain(walker, game.Bob));
+
+        var blaze = game.Place(game.Alice, "Searing Blaze", ZoneType.Hand);
+        game.AddMana(game.Alice, "RR");
+        (await game.CastAsync(game.Alice, blaze, walker, originalCreature)).Should().BeTrue();
+        var stack = game.Services.Stack;
+        var original = (Spell)stack.Top!;
+        game.Leave(walker, ZoneType.Exile);
+
+        var agent = game.Script(game.Alice);
+        agent.TargetRequestsSeen.Clear();
+        agent.QueueTargets([]);
+        agent.QueueTargets([replacement]);
+        await SpellCopier.PushCopyOfTopSpellAsync(stack, original, AgentDecisions.Of(agent), game.Context());
+
+        agent.TargetRequestsSeen[1].LegalCandidates.Should().BeEquivalentTo(new[] { originalCreature, replacement });
+        ((Spell)stack.Top!).ChosenTargets.Should().Equal(walker, replacement);
+        original.ChosenTargets.Should().Equal(walker, originalCreature);
     }
 
     [Fact]

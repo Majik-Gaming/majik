@@ -421,18 +421,19 @@ public static class TargetEvaluator
         return (changed ? legal : chosen, !anyChosen || anyLegal);
     }
 
-    // CR 608.2b,h. The reference is to the named object even if it becomes illegal. A blink
-    // cannot replace the named planeswalker's last controller with its new incarnation's.
-    internal static bool ControlsLinkedTarget(HeldTarget first, object linked)
+    internal static bool ControlsLinkedTarget(HeldTarget first, object linked) =>
+        linked is Permanent permanent && TargetCollection.ControllerNamedBy(permanent) is { } controller
+        && ReferenceEquals(controller, LinkedController(first));
+
+    // CR 608.2b,h, 707.10c. Keeping a target keeps its identity. A blink cannot
+    // replace the named planeswalker's last controller with its new incarnation's.
+    internal static Player? LinkedController(HeldTarget first)
     {
-        if (linked is not Permanent permanent || TargetCollection.ControllerNamedBy(permanent) is not { } controller)
-            return false;
-        if (first.Current is { } now) return ReferenceEquals(controller, TargetCollection.ControllerNamedBy(now));
-        if (first.Object is not { } named || first.Chosen is not Card card) return false;
+        if (first.Current is { } now) return TargetCollection.ControllerNamedBy(now);
+        if (first.Object is not { } named || first.Chosen is not Card card) return null;
         // CR 702.26b,g: phasing leaves the identity and its controller intact.
-        var last = (card.Owner ?? card.Controller)?.Game?.TryGetRetained(named) is { } phased
+        return (card.Owner ?? card.Controller)?.Game?.TryGetRetained(named) is { } phased
             ? TargetCollection.ControllerNamedBy(phased) : card.Memory?.Of(named)?.Controller;
-        return ReferenceEquals(controller, last);
     }
 
     private static bool MatchesBattlefield(ZoneSelector battlefield, Permanent permanent, TargetChooser chooser) =>
