@@ -144,8 +144,8 @@ internal static class LandAndTurnFactTriggerCardGame
 
     private static Permanent CheckTokens(TestGame game, Table table, EffectDef.CreateCreatureTokens printed)
     {
-        var token = Assert.Single(table.You.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(card => card.IsToken && printed.Subtypes.All(card.HasSubtype)));
+        var token = Assert.Single(table.You.Zones.Battlefield.GetCards().OfType<Permanent>(),
+            card => card.IsToken && printed.Subtypes.All(card.HasSubtype));
         Assert.Equal((printed.Power, printed.Toughness), token.PrintedPowerToughness);
         Assert.Equal(printed.Colors.Order(), token.GetEffectiveColors().Order());
         Assert.All(printed.Keywords, word => Assert.True(token.HasEffectiveKeyword(word)));
