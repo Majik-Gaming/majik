@@ -309,9 +309,11 @@ internal sealed class ChoiceSlots
 
     /// <summary>A card type (CR 205.2a): Cloud Key.</summary>
     public CardType? CardType;
+    public Layers.Timestamp CardTypeCopyEffect;
 
     /// <summary>Another creature: Dauntless Bodyguard.</summary>
     public ObjectRef? Creature;
+    public Layers.Timestamp CreatureCopyEffect;
 
     /// <summary>A player: Trespasser's Curse.</summary>
     public Player? Player;

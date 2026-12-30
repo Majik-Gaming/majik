@@ -1,0 +1,4 @@
+Majik.Core/Definitions/Quantities/TriggeringEventAmount.cs	Majik.Core.Api.Tests	class	Families.CapturedEventAmountInAGameTests	-	Discard and life gains keep each firing's quantity
+Majik.Core/Definitions/Frames/TriggerDef.PlayerDiscards.cs	Majik.Core.Api.Tests	class	DiscardTriggersInAGameTests	-	The batch also sees cycling costs and replaced moves
+Majik.Core/CardText/Families/TriggeredRows/PlayerDiscardsRow.cs	Majik.Core.Api.Tests	class	Families.CapturedEventAmountInAGameTests	-	Read and play the scoped discard heads
+Majik.Core/Players/Agents/AmountForecast.cs	Majik.Core.Api.Tests	class	Families.CapturedEventAmountBotsInAGameTests	-	Both bots use the public receipt as they order the firings

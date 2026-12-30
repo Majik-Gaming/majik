@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// subtype) is loaded from <c>Majik.Core/CardData/Cards/lumbering-worldwagon.json</c>
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built
 /// through <see cref="CardDefinitionFactory"/> — the same JSON-driven Vehicle
-/// shape as <see cref="CryptcallerChariotFactory"/> / Cultivator's Caravan.
+/// shape as Cryptcaller Chariot / Cultivator's Caravan.
 /// The CDA P/T + the enter/attack tutor are layered on in code (the JSON
 /// ability schema expresses neither a CDA nor a "search → battlefield tapped"
 /// effect).

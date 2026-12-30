@@ -1,4 +1,5 @@
 using Majik.Core.Definitions.Metadata;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -19,17 +20,40 @@ public sealed record FaceDef : IDefinitionData
         EntryStatics = EntryStaticAbilities.Of(abilities);
 
         var setters = abilities.OfType<FrameDef>().Select(frame => frame.Sets).OfType<ChoiceSlot>().ToList();
-        var readers = abilities.OfType<FrameDef>().SelectMany(frame => frame.Reads)
-            .Concat(spell?.Effect.Links ?? []);
-        foreach (var reader in readers)
+        foreach (var reader in ReadSlots(abilities, spell))
         {
-            var found = setters.Count(slot => slot == reader.ReadsSlot);
+            var found = setters.Count(slot => slot == reader);
             if (found != 1)
                 throw new ArgumentException(
-                    $"{printed.Name}: a link reads the {reader.ReadsSlot} choice, which {found} abilities of the face set (CR 607.2d needs one).",
+                    $"{printed.Name}: a link reads the {reader} choice, which {found} abilities of the face set (CR 607.2d needs one).",
                     nameof(abilities));
         }
     }
+
+    // CR 607.2d. A static group's filter also reads the choice, even though it isn't a frame.
+    internal static IEnumerable<ChoiceSlot> ReadSlots(IEnumerable<Layers.AbilityDef> abilities, SpellDef? spell)
+    {
+        foreach (var ability in abilities)
+        {
+            if (ability is FrameDef frame)
+                foreach (var link in frame.Reads) yield return link.ReadsSlot;
+            if (ability is Layers.AbilityDef.Static { Effect.Affects: ZoneSelector group })
+                foreach (var slot in GroupChoices(group.Filter)) yield return slot;
+        }
+        if (spell is not null)
+            foreach (var link in spell.Effect.Links) yield return link.ReadsSlot;
+    }
+
+    private static IEnumerable<ChoiceSlot> GroupChoices(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasChosenColor => [ChoiceSlot.Color],
+        ObjectFilter.HasChosenCreatureType => [ChoiceSlot.CreatureType],
+        ObjectFilter.And(var a, var b) => GroupChoices(a).Concat(GroupChoices(b)),
+        ObjectFilter.Or(var a, var b) => GroupChoices(a).Concat(GroupChoices(b)),
+        ObjectFilter.Not(var a) => GroupChoices(a),
+        ObjectFilter.SourceMatches(var a) => GroupChoices(a),
+        _ => [],
+    };
 
     public PrintedFace Printed { get; }
 

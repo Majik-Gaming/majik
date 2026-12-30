@@ -100,6 +100,14 @@ public static class CreatureTypes
     public static string? ChosenFor(ICard card) =>
         card is Card { Zone: ZoneType.Battlefield } permanent ? permanent.ChoicesMade?.CreatureType : null;
 
+    // CR 607.5a. Keep the original choice visible, but do not give it to an ability acquired later.
+    internal static CardSubtype? CurrentSubtypeFor(ICard card) =>
+        card is Card { IsPresentOnBattlefield: true } permanent ? WrittenOn(permanent) : null;
+
+    internal static string? LinkedName(Card card) =>
+        card.ChoicesMade is { CreatureType: { } name } choice && choice.CreatureTypeCopyEffect == CopyGifts.CurrentStamp(card)
+            ? name : null;
+
     /// <summary>#4160 — <see cref="ChosenFor"/> as a <see cref="CardSubtype"/>,
     /// or null (none chosen, or a type with no enum value, #4128).</summary>
     public static CardSubtype? ChosenSubtypeFor(ICard card) =>
@@ -133,7 +141,7 @@ public static class CreatureTypes
     /// <summary>The type written on the object <paramref name="card"/> is,
     /// entering or on the battlefield, as a <see cref="CardSubtype"/>.</summary>
     internal static CardSubtype? WrittenOn(Card card) =>
-        card.ChoicesMade?.CreatureType is { } name ? ToSubtype(name) : null;
+        LinkedName(card) is { } name ? ToSubtype(name) : null;
 
     /// <summary>CR 614.12 — write <paramref name="chosen"/> on that object.</summary>
     internal static void Write(Card card, CardSubtype chosen) => card.ChoicesToWrite.CreatureType = chosen.ToString();

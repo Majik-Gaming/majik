@@ -12,7 +12,6 @@ Channel: line 1
 Char-Rumbler: line 2
 Chief Engineer: line 1
 Conjurer's Bauble: line 1
-Cryptcaller Chariot: line 2
 Cursed Totem: line 1
 Defense Grid: line 1
 Depthshaker Titan: line 1
@@ -52,14 +51,12 @@ Kabuto Moth: line 2
 Karn, the Great Creator: line 1
 Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
-Kavu Predator: line 2
 Krosan Archer: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
 Magus of the Moon: line 1
 Mana Vapors: line 1
-Marauding Mako: line 1
 Megatog: line 1
 Misstep: line 1
 Pithing Needle: line 1

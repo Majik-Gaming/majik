@@ -33,6 +33,11 @@ internal sealed record StaticActivatedAbilityGrant(
         });
     }
 
+    // The attached grant has a game for a single copy of its bearer and a delayed instruction (CR 603.7c, 707.2).
+    internal static bool CopiesItsBearer(ActivatedAbilityDef activation) =>
+        activation is { Targets.Count: 0, Effect: EffectDef.CreateTokenCopies
+            { Of: CopiedObject.ThisObject, Creator: null, Count: QuantityDef.Fixed { Value: 1 }, Fate: not null } };
+
     /// <summary>The printed words of a quoted activated ability. A copy of the bearer with a delayed instruction about the
     /// token has words no standalone line is read by.</summary>
     internal static string Words(ActivatedAbilityDef activation) =>
