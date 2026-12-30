@@ -63,10 +63,14 @@ public static class SplitCards
 
     internal const string FuseKeyword = "Fuse";
 
-    // Rule 709.1. An authored spell pair already contains the two complete faces.
-    internal static SplitCardSpec FromDefinition(Definitions.CardDefinition definition) =>
-        new(definition.Name, Half(definition.Faces[0].Printed), Half(definition.Faces[1].Printed),
-            definition.HasFuseKeyword);
+    // Rule 709.1. An authored spell pair already contains the two complete faces. A pool card that
+    // reads the same shares its index entry.
+    internal static SplitCardSpec FromDefinition(Definitions.CardDefinition definition)
+    {
+        var read = new SplitCardSpec(definition.Name, Half(definition.Faces[0].Printed),
+            Half(definition.Faces[1].Printed), definition.HasFuseKeyword);
+        return Named(definition.Name) is { } shared && shared == read ? shared : read;
+    }
 
     private static SplitHalfSpec Half(Definitions.PrintedFace face) =>
         new(face.Name, face.ManaCost, face.Types[0] == Cards.Types.CardType.Sorcery);
