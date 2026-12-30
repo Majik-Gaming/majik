@@ -1,5 +1,5 @@
 card	line	proved by	text
 Cabal Ritual	hash	0501c728907e255b	
-Cabal Ritual	0	-	{1}{B} Instant
-Cabal Ritual	1	-	Add {B}{B}{B}.
-Cabal Ritual	2	-	Threshold — Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard.
+Cabal Ritual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Cabal Ritual	1	family:spell-instruction(add-mana;add {B}{B}{B})	Add {B}{B}{B}.
+Cabal Ritual	2	family:spell-instruction(conditioned;Add {B}{B}{B} ^ Threshold — Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard)	Threshold — Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard.

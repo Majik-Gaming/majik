@@ -1,0 +1,4 @@
+card	line	proved by	text
+Su-Chi	hash	363b954514b2c548	
+Su-Chi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 4/4
+Su-Chi	1	family:triggered(watched-event;When ~ dies^ add {C}{C}{C}{C}.)	When this creature dies, add {C}{C}{C}{C}.

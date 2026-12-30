@@ -1,0 +1,5 @@
+card	line	proved by	text
+Famished Foragers	hash	98ab11ccbf5cea34	
+Famished Foragers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Vampire 4/3
+Famished Foragers	1	family:triggered(watched-event;When ~ enters^ if an opponent lost life this turn^ add {R}{R}{R}.)	When this creature enters, if an opponent lost life this turn, add {R}{R}{R}.
+Famished Foragers	2	family:simple-activation(draw;{2}{R}%2C Discard a card: Draw a card.)	{2}{R}, Discard a card: Draw a card.
