@@ -16,6 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(PricedGraveyardCastFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class PricedGraveyardCastInAGameTests
 {
     private const string Name = "Demilich";
