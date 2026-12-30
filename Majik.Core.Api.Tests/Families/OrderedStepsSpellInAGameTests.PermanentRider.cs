@@ -1,11 +1,14 @@
 using System.Globalization;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Zones;
 using Xunit;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -25,26 +28,65 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     internal static async Task PlayPermanentRider(string name, PermanentRiderObservation printed, int seats, int? scry = null)
     {
-        await PlayPermanentRider(name, printed, seats, scry, leaves: false);
-        if (scry is not null) await PlayPermanentRider(name, printed, seats, scry, leaves: true);
+        await PlayPermanentRider(name, printed, seats, scry, RiderScene.Normal);
+        if (scry is not null || printed.TargetsCreature)
+            await PlayPermanentRider(name, printed, seats, scry, RiderScene.Leaves);
+        if (!printed.TargetsCreature || scry is not null) return;
+        await PlayPermanentRider(name, printed, seats, scry, RiderScene.Reentered);
+        await PlayPermanentRider(name, printed, seats, scry, RiderScene.Redirected);
+        await PlayPermanentRider(name, printed, seats, scry, RiderScene.Copied);
+        if (printed.Tapped == false) await PlayPermanentRider(name, printed, seats, scry, RiderScene.Untapped);
+        if (printed.Counter is { } counter && CounterRules.Keyword(counter) is not null)
+            await PlayPermanentRider(name, printed, seats, scry, RiderScene.LosesAbilities);
+        if (printed.OwnCreature) await PlayPermanentRider(name, printed, seats, scry, RiderScene.ControlChanges);
     }
 
-    private static async Task PlayPermanentRider(string name, PermanentRiderObservation printed, int seats, int? scry, bool leaves)
+    private enum RiderScene { Normal, Leaves, Reentered, Redirected, Copied, Untapped, LosesAbilities, ControlChanges }
+
+    private static async Task PlayPermanentRider(string name, PermanentRiderObservation printed, int seats, int? scry, RiderScene scene)
     {
         using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var target = (Permanent)game.Place(printed.Opposing ? game.Players[^1] : game.Alice, "Hill Giant");
+        var foe = game.Players[^1];
+        var first = (Permanent)game.Place(printed.Opposing ? foe : game.Alice,
+            scene == RiderScene.LosesAbilities ? "Storm Crow" : "Hill Giant");
         var bystander = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var opposing = printed.TargetsCreature ? (Permanent)game.Place(foe, "Hill Giant") : null;
+        var target = scene switch
+        {
+            RiderScene.Redirected => (Permanent)game.Place(printed.OwnCreature ? game.Alice : foe, "Spellskite"),
+            RiderScene.Copied => printed.OwnCreature ? bystander : opposing!,
+            _ => first,
+        };
         var originalSize = (target.GetEffectivePower(), target.GetEffectiveToughness());
         var keyword = printed.Counter is { } counter ? CounterRules.Keyword(counter) : null;
-        printed.Prepare(target);
+        if (scene != RiderScene.Untapped) printed.Prepare(target);
+        if (target != first) printed.Prepare(first);
+        // CR 613.7: a keyword counter placed after the loss of abilities still grants its ability.
+        if (scene == RiderScene.LosesAbilities)
+        {
+            Assert.True(target.HasEffectiveKeyword("Flying"));
+            game.Services.Effects.Register(AbilityEffects.LoseAll(target));
+            Assert.False(target.HasEffectiveKeyword("Flying"));
+        }
+        var unchanged = new PermanentRiderObservation("~", null, 0, 0, [], printed.Counter, 0);
+        var watchOthers = new[] { first, bystander, opposing }.OfType<Permanent>()
+            .Where(permanent => permanent != target)
+            .Select(permanent => (Check: unchanged.Watch(permanent), Permanent: permanent, WasTapped: permanent.IsTapped)).ToArray();
         var watch = printed.Watch(target);
-        var other = new PermanentRiderObservation("~", false, 0, 0, [], null, 0).Watch(bystander);
-        var card = await ScenarioKit.Cast(game, game.Alice, name, FaceCast.PoolMana(row.ManaCost), target);
+        var card = await ScenarioKit.Cast(game, game.Alice, name, FaceCast.PoolMana(row.ManaCost), first);
         var request = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
         Assert.Equal(1, request.MaxTargets);
-        Assert.Contains(target, request.LegalCandidates);
+        Assert.Contains(first, request.LegalCandidates);
         if (printed.Opposing) Assert.DoesNotContain(bystander, request.LegalCandidates);
+        if (opposing is not null) Assert.Equal(!printed.OwnCreature, request.LegalCandidates.Contains(opposing));
+        if (scene == RiderScene.Redirected)
+        {
+            var onStack = Assert.IsType<Spell>(game.Services.Stack.Top);
+            var redirector = target.Controller!;
+            game.AddMana(redirector, "U");
+            Assert.True(await game.ActivateAsync(redirector, Assert.Single(target.Abilities.OfType<IActivatedAbility>()), onStack));
+        }
 
         // CR 608.2b–c: the scry sees the permanent after the first two steps,
         // and the spell does none of them if its only target has left.
@@ -58,16 +100,48 @@ public sealed partial class OrderedStepsSpellInAGameTests
             {
                 if (look is { From: ZoneType.Library, Reason: "Scry" }) atScry ??= State();
             });
-        if (leaves) ScenarioKit.Leave(game, target, ZoneType.Exile);
-        await game.ResolveAsync();
+        if (scene is RiderScene.Leaves or RiderScene.Reentered)
+            ScenarioKit.Leave(game, target, ZoneType.Exile);
+        if (scene == RiderScene.Reentered)
+        {
+            // CR 400.7: returning before resolution does not make the old target legal again.
+            game.MoveOntoBattlefield(game.Alice, target);
+            printed.Prepare(target);
+        }
+        if (scene == RiderScene.ControlChanges) game.Services.Effects.Register(ControlEffects.Gain(target, foe));
+        if (scene == RiderScene.Copied)
+        {
+            // CR 707.10c: the original keeps its illegal target. Every step of the copy can still reach its new one.
+            ScenarioKit.Leave(game, first, ZoneType.Exile);
+            game.Script(game.Alice).QueueYesNo(true);
+            await ScenarioKit.CopyAndResolve(game, game.Alice, [target]);
+        }
+        else await game.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, card.Zone);
-        other();
+        foreach (var (check, permanent, wasTapped) in watchOthers)
+        {
+            if (scene == RiderScene.Copied && permanent == first)
+            {
+                if (printed.Counter is { } kind) Assert.Equal(0, first.Counters.Count(kind));
+                continue;
+            }
+            check();
+            Assert.Equal(wasTapped, permanent.IsTapped);
+            Assert.All(printed.Keywords, granted => Assert.False(permanent.HasEffectiveKeyword(granted)));
+        }
 
-        if (leaves)
+        if (scene is RiderScene.Leaves or RiderScene.Reentered or RiderScene.ControlChanges)
         {
             Assert.Null(atScry);
             Assert.Empty(scries);
             if (printed.Counter is { } kind) Assert.Equal(0, target.Counters.Count(kind));
+            if (scene != RiderScene.Leaves)
+            {
+                Assert.Same(scene == RiderScene.ControlChanges ? foe : game.Alice, target.Controller);
+                Assert.Equal(originalSize, (target.GetEffectivePower(), target.GetEffectiveToughness()));
+                Assert.All(printed.Keywords, granted => Assert.False(target.HasEffectiveKeyword(granted)));
+                if (printed.Tapped is { } tap) Assert.Equal(!tap, target.IsTapped);
+            }
             return;
         }
 
