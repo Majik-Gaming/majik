@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RamunapRuins", "name": "Ramunap Ruins",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}"], "materialCost": {"$type": "Life", "amount": 1}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{R}{R}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Desert"},
+            "count": 1, "noun": "a Desert"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "this land"}
+      }
+    ]
+  }]}
+}

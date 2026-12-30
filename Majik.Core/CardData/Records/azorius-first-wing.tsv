@@ -1,0 +1,4 @@
+card	line	proved by	text
+Azorius First-Wing	hash	9eb57cee8d00f853	
+Azorius First-Wing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Griffin 2/2
+Azorius First-Wing	1	family:intrinsic-color-protection(flying;enchantments)	Flying, protection from enchantments

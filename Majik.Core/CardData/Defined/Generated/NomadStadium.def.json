@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "NomadStadium", "name": "Nomad Stadium",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}"], "damageToController": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 4},
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "GraveyardCount",
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 7
+          }
+        },
+        "flavorWord": "Threshold"
+      }
+    ]
+  }]}
+}

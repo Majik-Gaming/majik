@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "EldraziTemple", "name": "Eldrazi Temple",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Both",
+            "left": {"$type": "Color", "value": "Colorless"},
+            "right": {"$type": "Subtype", "value": "Eldrazi"}
+          },
+          "abilitiesOf": {"$type": "Both",
+            "left": {"$type": "Color", "value": "Colorless"},
+            "right": {"$type": "Subtype", "value": "Eldrazi"}
+          },
+          "words": "cast colorless Eldrazi spells or activate abilities of colorless Eldrazi"
+        }
+      }
+    ]
+  }]}
+}

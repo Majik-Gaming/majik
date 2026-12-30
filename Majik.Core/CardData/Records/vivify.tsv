@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vivify	hash	5f8f9c5717e2b08f	
+Vivify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Vivify	1	family:spell-instruction(animate-permanent;target land becomes a 3/3 creature until end of turn. It's still a land)	Target land becomes a 3/3 creature until end of turn. It's still a land.
+Vivify	2	family:draw-cards(1)	Draw a card.

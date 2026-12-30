@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ShorelineRaider", "name": "Shoreline Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "Kavu"}]
+  }]}
+}

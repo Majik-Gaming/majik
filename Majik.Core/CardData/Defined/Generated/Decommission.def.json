@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "Decommission", "name": "Decommission",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "CountAtLeast",
+              "count": {"$type": "TurnCount", "fact": "Departures"},
+              "minimum": 1
+            },
+            "then": {"$type": "GainLife", "amount": 3}
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

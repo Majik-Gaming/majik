@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Solarion", "name": "Solarion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Sunburst"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DoubleCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"}
+        }
+      }
+    ]
+  }]}
+}

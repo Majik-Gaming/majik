@@ -12,6 +12,7 @@ using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using static Majik.Core.Tests.CardText.GeneratedBuilderLiterals;
 
 namespace Majik.Core.Tests.CardText;
@@ -82,6 +83,12 @@ internal static class GeneratedDataReview
     private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) => (owner, member) switch
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
+        // CR 118.9 — a printed alternative price and its parts keep the words the offer shows.
+        // A part after "and" shares its verb ("discard an Island card and another card").
+        (PrintedAlternativeCostSpec or AlternativeCostPart, "Words") =>
+            row.OracleText?.Contains(owner is AlternativeCostPart ? text[(text.IndexOf(' ') + 1)..] : text,
+                StringComparison.OrdinalIgnoreCase) == true,
+        (ManaCost, "BraceText") => IsManaCost(text),
         (CardDefinition, nameof(CardDefinition.DefinitionKey)) => text == "definition:" + row.Name,
         (PrintedFace, nameof(PrintedFace.Name)) => text == row.Name || row.Faces.Any(face => face.Name == text),
         (PrintedFace, nameof(PrintedFace.ManaCost)) => text.Length == 0 || IsManaCost(text),
@@ -98,14 +105,14 @@ internal static class GeneratedDataReview
             PrintedLines.Of(row).Any(line => ZoneKeywords.ReadKeywords(row, line.Text)?.Contains(zone.AsPrinted()) == true),
         (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
-            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
+            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf or EffectDef.AnimatePermanent, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
             or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword))
             or (RuleEffects.AttachmentBonus, nameof(RuleEffects.AttachmentBonus.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
-        (ProtectionGrantDef, "Text") => ProtectionGrantDef.Read(text) is not null,
+        (ProtectionGrantDef or ProtectionDef, "Text") => ProtectionGrantDef.Read(text) is not null,
         (CostDef.Sacrifice, "Noun") => IsSacrificeNoun(text),
         (CostDef.TapPermanents, "Noun") => PermanentNoun.Parse(text) is not null,
         (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
@@ -130,6 +137,8 @@ internal static class GeneratedDataReview
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
             IsPrintedVoteWord(row, text),
+        (SpendOnlyDef, nameof(SpendOnlyDef.Words)) => PrintedLines.Of(row).Any(line =>
+            SpendLimitPhrase.Split(line.Text, out _, out var words) && SpendLimitPhrase.Read(words)?.Only.Words == text),
         (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
         (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
             text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope, token),
@@ -142,7 +151,7 @@ internal static class GeneratedDataReview
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CombatDamagedPlayerSelector or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
             or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
-            or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope, token),
+            or (DurationDef.Conditional, "SourceWords") or (Affected.Each, nameof(Affected.Each.SourceReference)) => Source(row, text, scope, token),
         _ => false,
     };
 

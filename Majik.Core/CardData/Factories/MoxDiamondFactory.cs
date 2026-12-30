@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{T}: Add one mana of any color</b> — modelled as five
 ///   <see cref="ManaAbility"/> instances (one per WUBRG), each gated on
 ///   <c>!IsTapped</c>. Same shape as <see cref="MoxAmberFactory"/> /
-///   <see cref="MoxOpalFactory"/> / <see cref="DelightedHalflingFactory"/>
+///   <see cref="MoxOpalFactory"/> / Delighted Halfling
 ///   / City of Brass — the engine has no "pick a colour at activation"
 ///   modal mana-ability primitive yet; the bot's source-picker selects
 ///   the right colour at payment time.

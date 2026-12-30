@@ -157,7 +157,7 @@ internal static class XCastRule
         XSweep.Choose(ctx, self, group,
             () => Majik.Core.Players.Agents.LifeLossRule.CapX(ctx, self, ability,
                 ctx.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, ctx, LegalActionEnumerator.LayersOf(ctx)) ?? 0),
-            _ => true, GivenUp(ability, source));
+            _ => true, GivenUp(ability, source), of: source);
 
     // A cost that sacrifices the source takes it from its controller whether or not the group does.
     private static Permanent? GivenUp(ActivatedAbility ability, Permanent source) =>

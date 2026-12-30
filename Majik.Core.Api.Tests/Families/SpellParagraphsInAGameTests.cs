@@ -605,15 +605,17 @@ public sealed partial class SpellParagraphsInAGameTests
             var shielded = board.Chosen is [Permanent chosen] && instruction.StartsWith("Regenerate", StringComparison.Ordinal)
                 ? chosen : null;
             var played = false;
+            // CR 608.2b: these words name the caster's own, which the controller of a copy does not control.
+            var onlyTheCasters = targetsOwnBlocker || instruction.Contains(" you control", StringComparison.Ordinal)
+                && (ReturnsWhatItExiles(instruction) || instruction.Contains(" gains protection from ", StringComparison.Ordinal));
             return new([.. board.Chosen], board.Named,
                 () => board.CheckAtResolution?.Invoke()
                     ?? (!played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected),
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
-                TargetsAreTheCasters: targetsOwnBlocker
-                    || ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
+                TargetsAreTheCasters: onlyTheCasters,
                 // A countered entry has left the stack: the other of a copy and its original has no legal target.
-                TargetsStay: !targetsOwnBlocker && !instruction.StartsWith("Return", StringComparison.Ordinal)
+                TargetsStay: !onlyTheCasters && !instruction.StartsWith("Return", StringComparison.Ordinal)
                     && !ReturnsWhatItExiles(instruction)
                     && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {

@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Sacrifice a Desert" cost is performed inside the effect closure
 ///   (sacrificing this land — itself a Desert — the only Desert the closure
 ///   has a handle to; same resolve-time sacrifice posture as
-///   <see cref="BarbarianRingFactory"/> / Cephalid Coliseum, where the generic
+///   Barbarian Ring / Cephalid Coliseum, where the generic
 ///   <see cref="AdditionalCost.Sacrifice"/> stub is bypassed). On resolution
 ///   it snapshots the controller's creatures and pumps each +1/+1 until EOT.
 ///
@@ -190,7 +190,7 @@ public static class ShefetDunesFactory
     /// Move <paramref name="land"/> from the battlefield to its owner's
     /// graveyard (the "Sacrifice a Desert" cost — CR 701.16). Idempotent —
     /// no-op if already off the battlefield. Mirrors the closure used by
-    /// <see cref="BarbarianRingFactory"/> / Cephalid Coliseum.
+    /// Barbarian Ring / Cephalid Coliseum.
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent land, Player owner, ResolutionContext rc)
     {

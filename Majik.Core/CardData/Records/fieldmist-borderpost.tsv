@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fieldmist Borderpost	hash	73da58ca0c45245a	
+Fieldmist Borderpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Artifact
+Fieldmist Borderpost	1	family:alternative-cast-price(You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.)	You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.
+Fieldmist Borderpost	2	family:enters-tapped(this)	This artifact enters tapped.
+Fieldmist Borderpost	3	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.

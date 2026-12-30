@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guildscorn Ward	hash	3ff8fc9b630c725a	
+Guildscorn Ward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Guildscorn Ward	1	family:enchant-creature(creature)	Enchant creature
+Guildscorn Ward	2	family:static-bonus(enchanted protection from multicolored)	Enchanted creature has protection from multicolored.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zarda, the Power Princess	hash	7b26766c82df1eda	
+Zarda, the Power Princess	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Warrior Hero 2/4
+Zarda, the Power Princess	1	family:combat-keyword(flying)	Flying
+Zarda, the Power Princess	2	family:static-bonus(of other_Heroes_you_control exalted)	Other Heroes you control have exalted.

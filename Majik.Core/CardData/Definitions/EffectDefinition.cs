@@ -44,7 +44,6 @@ namespace Majik.Core.CardData.Definitions;
 [JsonDerivedType(typeof(LoseLifeTargetEffectDef), "lose_life_target")]
 [JsonDerivedType(typeof(LoseLifeEachOpponentEffectDef), "lose_life_each_opponent")]
 [JsonDerivedType(typeof(DealDamageEachOpponentEffectDef), "deal_damage_each_opponent")]
-[JsonDerivedType(typeof(MillThenPickFirstMatchingToHandEffectDef), "mill_then_pick_first_matching_to_hand")]
 [JsonDerivedType(typeof(LookTopNOneToHandRestToGraveyardEffectDef), "look_top_n_one_to_hand_rest_to_graveyard")]
 [JsonDerivedType(typeof(ConniveSelfEffectDef), "connive_self")]
 [JsonDerivedType(typeof(ConniveTargetEffectDef), "connive_target")]
@@ -1124,25 +1123,6 @@ public sealed class DealDamageEachOpponentEffectDef : EffectDefinition
 }
 
 /// <summary>
-/// "Mill N cards. You may put a card with one of the given types from
-/// among the milled cards into your hand." (CR 608.2d — the pick is a
-/// genuine player choice.) Mills <see cref="Amount"/>, then prompts the
-/// controller's agent (via the reveal-and-choose prompt) to put one of
-/// the matching milled cards into hand, or decline. With no agent
-/// (bot self-play / agentless harness) it falls back to the deterministic
-/// default of auto-picking the first matching milled card. Matches the
-/// Dredger's Insight ETB effect.
-///
-/// <see cref="MatchingTypes"/> are parsed as
-/// <see cref="Majik.Core.Cards.Types.CardType"/>; OR-matched.
-/// </summary>
-public sealed class MillThenPickFirstMatchingToHandEffectDef : EffectDefinition
-{
-    public int Amount { get; set; } = 1;
-    public List<string> MatchingTypes { get; set; } = new();
-}
-
-/// <summary>
 /// "Look at the top N cards of your library. Put one of them into your hand
 /// and the other(s) into your graveyard." (CR 120.6 reveal / CR 608.2d player
 /// choice). The declarative serialization of the Nagging Thoughts / Sight
@@ -1153,9 +1133,7 @@ public sealed class MillThenPickFirstMatchingToHandEffectDef : EffectDefinition
 /// already routes through, lifted to a JSON-expressible verb.
 ///
 /// <para>
-/// Unlike <see cref="MillThenPickFirstMatchingToHandEffectDef"/> (which MILLS
-/// the cards to the graveyard first and then rescues a matching one) this verb
-/// LOOKS — the cards never touch the graveyard until the controller has chosen
+/// This verb LOOKS — the cards never touch the graveyard until the controller has chosen
 /// — and the pick is MANDATORY (the printed text says "Put one of them into
 /// your hand", not "you may"). At resolution it peeks the top
 /// <see cref="Amount"/> cards, PROMPTS the controller's agent to choose exactly

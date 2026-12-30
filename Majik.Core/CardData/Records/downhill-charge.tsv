@@ -1,0 +1,5 @@
+card	line	proved by	text
+Downhill Charge	hash	adb2279b1f0e5ca5	
+Downhill Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Downhill Charge	1	family:alternative-cast-price(You may sacrifice a Mountain rather than pay this spell's mana cost.)	You may sacrifice a Mountain rather than pay this spell's mana cost.
+Downhill Charge	2	family:spell-instruction(turn-change;target creature gets +X/+0 until end of turn%2C where X is the number of Mountains you control)	Target creature gets +X/+0 until end of turn, where X is the number of Mountains you control.

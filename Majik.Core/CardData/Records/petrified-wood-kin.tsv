@@ -1,0 +1,6 @@
+card	line	proved by	text
+Petrified Wood-Kin	hash	48fffd6e293916a2	
+Petrified Wood-Kin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Elemental Warrior 3/3
+Petrified Wood-Kin	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Petrified Wood-Kin	2	family:bloodthirst(X)	Bloodthirst X
+Petrified Wood-Kin	3	family:intrinsic-color-protection(instants)	Protection from instants

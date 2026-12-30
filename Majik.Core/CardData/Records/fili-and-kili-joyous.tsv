@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fíli and Kíli, Joyous	hash	1f5e196abd5d45d8	
+Fíli and Kíli, Joyous	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Dwarf Bard 3/3
+Fíli and Kíli, Joyous	1	family:combat-keyword(haste)	Haste
+Fíli and Kíli, Joyous	2	family:pay-and-tap-for-mana(;RR;tap;;cast Dwarf%2C Equipment%2C and Saga spells)	{T}: Add {R}{R}. Spend this mana only to cast Dwarf, Equipment, and Saga spells.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Base Camp	hash	129c447e9d1ee6c8	
+Base Camp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Base Camp	1	family:enters-tapped(this)	This land enters tapped.
+Base Camp	2	family:tap-for-mana(C)	{T}: Add {C}.
+Base Camp	3	family:pay-and-tap-for-mana(;any color;tap;;cast a Cleric%2C Rogue%2C Warrior%2C or Wizard spell or to activate an ability of a Cleric%2C Rogue%2C Warrior%2C or Wizard)	{T}: Add one mana of any color. Spend this mana only to cast a Cleric, Rogue, Warrior, or Wizard spell or to activate an ability of a Cleric, Rogue, Warrior, or Wizard.

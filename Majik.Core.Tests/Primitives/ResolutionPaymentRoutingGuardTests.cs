@@ -101,10 +101,13 @@ public sealed class ResolutionPaymentRoutingGuardTests
     private static IEnumerable<PrintedManaWardDef> PrintedManaWards(CardEntity row) =>
         KeywordBinder.PrintedKeywords(row).Select(PrintedManaWardDef.Read).OfType<PrintedManaWardDef>();
 
+    // A ward a definition gives to another permanent is granted with its trigger (GrantedAbility.Ward, CR 702.21a).
     private static bool DeclaresResolutionPayment(CardDefinition definition) =>
         StoredDefinitionRecords.OfType<EffectDef>(definition).Any(effect => effect is
             EffectDef.MayPay or EffectDef.OptionalDiscardDraw or EffectDef.PayToReturnSelfFromGraveyard
-            or EffectDef.PayForAdditionalCombat or EffectDef.PayAnyColoredManaForReflexiveDamage);
+            or EffectDef.PayForAdditionalCombat or EffectDef.PayAnyColoredManaForReflexiveDamage)
+        || StoredDefinitionRecords.OfType<AbilityDef>(definition).Any(ability => ability is
+            AbilityDef.Keyword { Name: "Ward", Value: > 0 });
 
     [Fact]
     public void ADecodedActivatedCostIsNotAResolutionPayment()
@@ -163,6 +166,12 @@ public sealed class ResolutionPaymentRoutingGuardTests
     public void TheInventory_FindsTheKnownCards_AndTheyAreRouted(string name)
     {
         ImplementedWithPaymentWording().Should().Contain(name);
+        if (GeneratedCardInventory.Contains(name))
+        {
+            DeclaresPrintedPayment(Repo.GetByName(name)!, NamedCardFactory.RequireDefinition(name))
+                .Should().BeTrue($"{name} declares its payment");
+            return;
+        }
         FactorySources().TryGetValue(name, out var code).Should().BeTrue();
         Routed.IsMatch(code!).Should().BeTrue($"{name} pays through ResolutionPayment");
     }

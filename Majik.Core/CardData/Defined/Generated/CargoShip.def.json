@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CargoShip", "name": "Cargo Ship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TapManaDef", "outputs": ["{C}"],
+        "spendOnly": {
+          "spells": {"$type": "Type", "value": "Artifact"},
+          "abilitiesOf": {"$type": "Type", "value": "Artifact"},
+          "anySource": true, "words": "cast an artifact spell or activate an ability of an artifact source"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

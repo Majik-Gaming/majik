@@ -8,7 +8,6 @@ AbradedBluffsFactory
 AbueloAncestralEchoFactory
 AdelineResplendentCatharFactory
 AetherChannelerFactory
-AetherHubFactory
 AetherVialFactory
 AftermathAnalystFactory
 AgadeemTheUndercryptFactory
@@ -117,7 +116,6 @@ CindervinesFactory
 CivicWayfinderFactory
 CliffhavenVampireFactory
 CoalitionRelicFactory
-CoilingOracleFactory
 ColdsteelHeartFactory
 ConcealedCourtyardFactory
 ConclaveTribunalFactory
@@ -229,7 +227,6 @@ GemstoneMineFactory
 GenesisChamberFactory
 GeralfsMessengerFactory
 GibberingDescentFactory
-GildedGooseFactory
 GlaringFleshrakerFactory
 GlassCasketFactory
 GlasspoolShoreFactory
@@ -241,7 +238,6 @@ GlintHornBuccaneerFactory
 GlintNestCraneFactory
 GlintSleeveSiphonerFactory
 GlissaSunslayerFactory
-GoblinGuideFactory
 GoblinLackeyFactory
 GoblinMatronFactory
 GoblinPiledriverFactory
@@ -379,7 +375,6 @@ MarwynTheNurturerFactory
 MaskOfMemoryFactory
 MassacreWurmFactory
 MasterOfWavesFactory
-MatterReshaperFactory
 MaulOfTheSkyclavesFactory
 MausoleumWandererFactory
 MayhemDevilFactory
@@ -531,7 +526,6 @@ SanctumOfUginFactory
 SandstormSalvagerFactory
 SanguineBondFactory
 SanguineEvangelistFactory
-SatyrWayfinderFactory
 ScourgeOfTheSkyclavesFactory
 ScrapworkMuttFactory
 ScreamingNemesisFactory

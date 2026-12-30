@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// only when its other open parts are fixed too.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("the refused part of another card, and which costed mana abilities it would have to grant")]
 public sealed class CauldronOpenPartsInAGameTests
 {
     private const string Cauldron = "Agatha's Soul Cauldron";

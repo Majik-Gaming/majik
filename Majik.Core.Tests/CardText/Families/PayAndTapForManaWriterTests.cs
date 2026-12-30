@@ -63,6 +63,37 @@ public sealed class PayAndTapForManaWriterTests
         Family.Define(new LineReading("pay-and-tap-for-mana", "1;UB", Rest: "Activate only once each turn.")).Should().BeNull();
     }
 
+    // CR 106.6, 107.14, 119.4, 608.2h: a price in life or energy, a limit on the mana, and a count of the board.
+    [Theory]
+    [InlineData("{T}, Pay 1 life: Add one mana of any color.", "MaterialCost: new CostDef.Life(1)")]
+    [InlineData("{T}, Pay {E}{E}: Add {G}.", "MaterialCost: new CostDef.Energy(2)")]
+    [InlineData("{T}: Add {C}{C}{C}. Spend this mana only to cast artifact spells.", "SpendOnly: new SpendOnlyDef(")]
+    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast a legendary spell, and that spell can't be countered.",
+        "Rider: new ManaRiderDef.SpellCantBeCountered()")]
+    [InlineData("{T}: Add {G} for each Elf on the battlefield.", "Counted: ")]
+    [InlineData("{2}, {T}: Add {B} for each Swamp you control.", "Counted: ")]
+    public void APricedLimitedOrCountedLine_IsWrittenBack(string line, string written)
+    {
+        var card = Card(line);
+
+        Family.Define(Family.Read((CardEntity?)null, line)!)!.Value.Should().Equal(card.Definition.Faces[0].Abilities);
+        DefinitionSource.Write(card).Should().Contain(written).And.NotContain("Add {");
+    }
+
+    // The nearest wordings the families leave unread; the first two belong to tap-for-mana.
+    [Theory]
+    [InlineData("{T}: Add {G}.")]
+    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast a Goblin creature spell.")]
+    [InlineData("{T}, Pay X life: Add {G}.")]
+    [InlineData("{T}, Pay {E}: Add {C}. Draw a card.")]
+    [InlineData("{T}: Add {C}. Spend this mana only to cast noncreature spells.")]
+    [InlineData("{T}: Add {C}. Spend this mana only to activate abilities.")]
+    [InlineData("{T}: Add {C}. Spend this mana only to cast spells from your graveyard.")]
+    [InlineData("{T}: Add {G} for each creature card in your graveyard.")]
+    [InlineData("{T}: Add {G} for each creature you control. Spend this mana only to cast creature spells.")]
+    public void TheNearestOtherWording_IsNotThisFamilys(string text) =>
+        Family.Read((CardEntity?)null, text).Should().BeNull();
+
     // Extra instructions and unsupported prices stay outside the fixed mana frame.
     [Theory]
     [InlineData("{X}, {T}: Add one mana of any color.")]

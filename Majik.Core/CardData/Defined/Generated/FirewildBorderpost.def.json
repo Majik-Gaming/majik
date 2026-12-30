@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FirewildBorderpost", "name": "Firewild Borderpost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{G}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Pay {1} and return a basic land you control to its owner's hand", "mana": "{1}", "life": 0,
+        "parts": [{
+          "action": "ReturnToHand", "count": 1,
+          "filter": {"type": "Land", "basic": true},
+          "words": "return a basic land you control to its owner's hand"
+        }]
+      }},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}
+    ]
+  }]}
+}

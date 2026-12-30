@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///    creature an opponent controls. Activate only as a sorcery."
 ///
 /// Ifnir Deadlands is the black member of the Amonkhet "pay-life Desert"
-/// cycle — the structural twin of <see cref="RamunapRuinsFactory"/> (the red
+/// cycle — the structural twin of Ramunap Ruins (the red
 /// member). The base shape (name, Land, Desert subtype, {T}: Add {C} mana
 /// ability) is materialised from the embedded JSON definition
 /// (<c>ifnir-deadlands.json</c>) via
@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <list type="number">
 ///     <item>Sacrifices a Desert — this land itself qualifies (CR 305 — it has
 ///       the Desert subtype). Performed inside the effect closure, the same
-///       posture as <see cref="RamunapRuinsFactory"/> / Barbarian Ring (the
+///       posture as Ramunap Ruins / Barbarian Ring (the
 ///       generic <see cref="AdditionalCost.Sacrifice"/> payment is a no-op
 ///       stub; v1 sacrifices self rather than letting the controller choose
 ///       an arbitrary other Desert).</item>

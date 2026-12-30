@@ -235,6 +235,11 @@ public abstract partial record ObjectFilter
     /// source's last known one once it has left (CR 608.2h). A nameless object shares none.</summary>
     public static ObjectFilter SharesNameWithSource { get; } = new SharesTheSourcesName();
 
+    /// <summary>"Whose controller was dealt combat damage by this creature this turn": the turn's record of damage from the
+    /// object the effect is of (CR 120.3, 510.2), read through <see cref="Majik.Core.Effects.LiveDefinition.DealtCombatDamageBySource"/>.
+    /// A source that left still counts, one that came back is a new object (CR 400.7, 608.2h).</summary>
+    public static ObjectFilter ControllerDealtCombatDamageBySource { get; } = new ControllerDealtCombatDamage();
+
     /// <summary>"Equipped", "enchanted": something that matches <paramref name="attachment"/> is attached to the object
     /// (CR 301.5, 303.4).</summary>
     public static ObjectFilter HasAttached(ObjectFilter attachment) => new WithAttached(attachment);
@@ -929,6 +934,8 @@ public abstract partial record ObjectFilter
     internal sealed record ALibraryIsAtMost(int AtMost) : LiveOnly;
 
     internal sealed record AnOpponentWasDealtAtLeast(int AtLeast) : LiveOnly;
+
+    internal sealed record ControllerDealtCombatDamage : LiveOnly;
 
     internal sealed record AnyOpponentWith(ObjectFilter Condition) : LiveOnly;
 

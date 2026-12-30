@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PetrifiedWoodKin", "name": "Petrified Wood-Kin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Elemental", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Bloodthirst"},
+      {"$type": "ProtectionDef", "text": "instants"}
+    ]
+  }]}
+}

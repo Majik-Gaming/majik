@@ -15,13 +15,12 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>
 /// Prod-path reproduction for the Dredger's Insight mill-then-pick fidelity
-/// bug (the <c>mill_then_pick_first_matching_to_hand</c> effect type).
+/// bug.
 ///
 /// Dredger's Insight reads "mill four cards. You MAY put an artifact,
 /// creature, or land card from among the milled cards into your hand."
 /// (CR 608.2d — a player choice). The card is built through the real
-/// production factory path (<see cref="NamedCardFactory.Create"/> →
-/// <c>DredgersInsightFactory</c> → <c>CardDefRuntime.BuildMillThenPickEffect</c>)
+/// production path (<see cref="NamedCardFactory.Create"/>)
 /// and its ETB effect resolved with the live-match <see cref="RemoteAgent"/>.
 ///
 /// The bug: the engine milled four cards then SILENTLY auto-picked the first
@@ -40,7 +39,7 @@ public class MillThenPickInteractiveProdPathTests
         (Enchantment)NamedCardFactory.Create("Dredger's Insight", owner);
 
     private static TriggeredAbility EtbTrigger(Enchantment enchant) =>
-        enchant.Abilities.OfType<TriggeredAbility>().First();
+        enchant.Abilities.OfType<TriggeredAbility>().Single(trigger => trigger.Condition is not IBatchedTriggerCondition);
 
     [Fact]
     public async Task DredgersInsight_EtbResolve_PromptsAgentWithRevealChoice_PickGoesToHand()

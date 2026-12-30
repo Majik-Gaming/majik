@@ -66,11 +66,6 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
         return new(definition, _ => [new ProtectionAbility(quality, text)]);
     }
 
-    // CR 702.16g, 613.1f. The layer holds two independent definitions. They have the same
-    // source, timestamp and recipient, so one reconciliation installs both ability objects.
-    internal static GrantedAbility Protection(Definitions.ProtectionGrantDef first, Definitions.ProtectionGrantDef second) =>
-        new(first, _ => [new ProtectionAbility(first.Quality, first.Text), new ProtectionAbility(second.Quality, second.Text)]);
-
     /// <summary>An activated ability, a mana ability included (CR 602, 605).</summary>
     public static GrantedAbility Activated(string text, Func<Permanent, IAbility> build) =>
         new(new AbilityDef.Activated(text), bearer => [build(bearer)]);

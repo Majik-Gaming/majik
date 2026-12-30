@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>"Look at the top card; land → you may put onto battlefield, else →
 ///   hand" (CR 701.16a "look at" / CR 305.1)</b>: the reveal-then-branch body
-///   is structurally identical to <see cref="CoilingOracleFactory"/>'s ETB
+///   is structurally identical to Coiling Oracle's ETB
 ///   effect, with two differences keyed to the printed text:
 ///   1. <b>"Look at" (not "reveal")</b> — the card is examined privately by the
 ///      controller; no public <c>CardRevealedEvent</c> is published (CR 701.16a
@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"Look at" privacy + raw-zone path</b>: the land moves Library →
 ///   Battlefield with raw-zone manipulation (no ZoneService routing), so
 ///   ETB-replacement effects (CR 614) on the placed land aren't observed —
-///   same gap as <see cref="CoilingOracleFactory"/> v1.
+///   same gap as Coiling Oracle v1.
 /// - <b>Bot land-into-play value</b>: the "may" auto-accepts via the
 ///   CheatIntoPlay intent heuristic; the heuristic bot does not yet weigh
 ///   declining (e.g. to keep a land in hand) — consistent with the rest of the

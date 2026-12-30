@@ -41,6 +41,7 @@ public sealed partial class LivingWeaponInAGameTests
         {
             ["Bonehoard"] = (["Grizzly Bears", "Hill Giant"], ZoneType.Graveyard, 2, 2),
             ["Cranial Ram"] = (["Sol Ring"], ZoneType.Battlefield, 2, 1),   // itself and the Ring, and +1 toughness
+            ["Nettlecyst"] = (["Sol Ring"], ZoneType.Battlefield, 2, 2),    // itself and the Ring
         };
 
     // Tangleweave Armor's Germ lives by its commander's mana value, so its own class seats that game.
@@ -57,6 +58,8 @@ public sealed partial class LivingWeaponInAGameTests
     [InlineData("Bonehoard", 4)]
     [InlineData("Cranial Ram", 2)]
     [InlineData("Cranial Ram", 4)]
+    [InlineData("Nettlecyst", 2)]
+    [InlineData("Nettlecyst", 4)]
     public static async Task ACountedLivingWeaponIsOnItsGerm(string name, int seats)
     {
         using var game = Table.New(atLeast: seats);

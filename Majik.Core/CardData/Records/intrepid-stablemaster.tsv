@@ -1,0 +1,6 @@
+card	line	proved by	text
+Intrepid Stablemaster	hash	958b833d3644db5f	
+Intrepid Stablemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Scout 2/2
+Intrepid Stablemaster	1	family:combat-keyword(reach)	Reach
+Intrepid Stablemaster	2	family:tap-for-mana(G)	{T}: Add {G}.
+Intrepid Stablemaster	3	family:pay-and-tap-for-mana(;2 of any one color;tap;;cast Mount or Vehicle spells)	{T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.

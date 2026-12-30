@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// Reuses analogue shapes already in the engine:
 /// - <b>Aura cast-time targeting</b> ("Enchant creature") via
 ///   <see cref="AuraSpellDefinitionBuilder"/> — same as
-///   <see cref="SentinelsEyesFactory"/> / <see cref="CripplingBlightFactory"/>.
+///   <see cref="SentinelsEyesFactory"/> / CripplingBlight.
 /// - <b>Colour-conditional static +1/+1 (+ lifelink) boost</b> via
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedColorBoost"/> — the colour-gated
 ///   sibling of <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/>. The gate reads the

@@ -266,6 +266,8 @@ public sealed class EntersTriggerLookBackInventoryTests
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
         if (returnsColoredCreature) board = [.. board, "Stinkweed Imp"];
+        // CR 205.4a: only basic lands stand on these boards, and this entry asks for a nonbasic one.
+        if (oracle.Contains("destroy target nonbasic land", StringComparison.Ordinal)) oppositeBoard = [.. oppositeBoard, "Karakas"];
         // CR 118.3: leave the same payable group available after the source departs.
         if (oracle.Contains("sacrifice any number of creatures with total power 12 or greater", StringComparison.Ordinal))
             board = [.. board, "Ghalta, Primal Hunger"];

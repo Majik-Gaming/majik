@@ -100,7 +100,6 @@ Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
-Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
 Conduit of Ruin	TriggerManager	Factory:owner/name/args	-	-
 Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
@@ -209,8 +208,6 @@ Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
 Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
-Gilded Goose	TriggerManager	Factory:owner/name/args	-	-
-Gilded Goose	ZoneService	Factory:owner/name/args	-	-
 Glaring Fleshraker	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	ZoneService	Factory:owner/name/args	-	-
 Glen Elendra Archmage	Stack	Factory:effects	-	-
@@ -220,8 +217,6 @@ Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Nest Crane	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
-Goblin Guide	TriggerManager	Factory:owner/name/args	Burn	-
-Goblin Guide	ZoneService	Factory:owner/name/args	Burn	-
 Goblin Lackey	TriggerManager	Factory:owner/name/args	-	-
 Goblin Lackey	ZoneService	Factory:owner/name/args	-	-
 Goblin Matron	TriggerManager	Factory:owner/name/args	-	-
@@ -355,8 +350,6 @@ Massacre Wurm	TriggerManager	Factory:owner/name/args	-	-
 Master of Waves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Master of Waves	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Matter Reshaper	TriggerManager	Factory:owner/name/args	EldraziTron	-
-Matter Reshaper	ZoneService	Factory:owner/name/args	EldraziTron	-
 Maul of the Skyclaves	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Mausoleum Wanderer	Stack	Factory:effects	-	-
@@ -509,7 +502,6 @@ Sandstorm Salvager	ReplacementBus	Factory:owner/name/args	-	-
 Sandstorm Salvager	TriggerManager	Factory:owner/name/args	-	-
 Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
 Sanguine Bond	TriggerManager	Factory:owner/name/args	-	-
-Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-

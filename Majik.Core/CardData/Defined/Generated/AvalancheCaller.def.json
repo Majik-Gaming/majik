@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AvalancheCaller", "name": "Avalanche Caller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "supertypes": ["Snow"],
+      "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "AnimatePermanent",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 4, "toughness": 4, "subtypes": ["Elemental"], "colors": [], "keywords": ["Hexproof", "Haste"]
+      },
+      "targets": [{
+        "description": "target snow land you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Snow"},
+          {"$type": "HasCardType", "type": "Land"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

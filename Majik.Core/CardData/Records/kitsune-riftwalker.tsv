@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kitsune Riftwalker	hash	24ee35f739e1fe7b	
+Kitsune Riftwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Fox Wizard 2/1
+Kitsune Riftwalker	1	family:intrinsic-color-protection(Spirits;Arcane)	Protection from Spirits and from Arcane

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BalduvianConjurer", "name": "Balduvian Conjurer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "AnimatePermanent",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 2, "subtypes": [], "colors": [], "keywords": []
+      },
+      "targets": [{
+        "description": "target snow land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Snow"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }]
+  }]}
+}

@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// together:
 ///
 /// 1. An X-keyed all-battlefield sweep across nonland permanents
-///    (same scan shape as <see cref="EngineeredExplosivesFactory"/>'s
+///    (same scan shape as Engineered Explosives's
 ///    "destroy each nonland permanent with mv = charge count" line, but
 ///    keyed on the cast-time X instead of a counter count).
 /// 2. A printed energy alternative cost (CR 118.9 + CR 106.13) — "Pay
@@ -112,7 +112,7 @@ public static class WrathOfTheSkiesFactory
     /// Build the printed energy alternative cost — 4 energy
     /// (<see cref="EnergyAltCostAmount"/>). Mirrors
     /// <see cref="ChordOfCallingFactory.BuildAlternativeCost"/> /
-    /// <see cref="ForceOfWillFactory"/>'s alt-cost factory shape.
+    /// Force of Will's alternative-cost shape.
     /// </summary>
     public static EnergyAlternativeCost BuildAlternativeCost() =>
         new(EnergyAltCostAmount);
@@ -129,7 +129,7 @@ public static class WrathOfTheSkiesFactory
     /// <param name="caster">Spell controller — used only as a default
     /// owner when a discovered victim has no <see cref="Card.Owner"/> set
     /// (shape-only tests with untyped controllers). Mirrors
-    /// <see cref="PerniciousDeedFactory"/>'s <c>victimOwner ?? p</c>
+    /// Pernicious Deed's <c>victimOwner ?? p</c>
     /// fallback.</param>
     /// <param name="allPlayers">All players whose battlefields should be
     /// swept. Typically <c>Game.Players</c>.</param>

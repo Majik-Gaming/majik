@@ -20,7 +20,7 @@ namespace Majik.Core.Costs;
 ///     spell being cast (CR 601.2b — the spell itself isn't a legal pitch
 ///     candidate, and "two cards" means two physically different cards).
 ///
-/// Differences vs. <see cref="PitchAlternativeCost"/>:
+/// Differences vs. a Force's pitch:
 ///   * No "if it's not your turn" timing restriction (Coldsnap-cycle pitch
 ///     spells are legal any time, unlike the Force cycle).
 ///   * No life rider — the exile of two cards IS the entire cost.

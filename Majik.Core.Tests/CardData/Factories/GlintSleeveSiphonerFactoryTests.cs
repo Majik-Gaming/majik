@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Card identity (name, {1}{B} via JSON shape, Creature type, Human +
 ///   Rogue subtypes, 2/1 P/T, owner/controller).
 /// - Menace keyword marker (CR 702.111).
-/// - Ability shape: three TriggeredAbilities (enters energy, attacks energy,
+/// - Ability shape: two TriggeredAbilities (enters-or-attacks energy,
 ///   upkeep draw), no ActivatedAbilities, no TargetRequests.
 /// - Enters predicate: fires on self entering battlefield; not on a
 ///   non-battlefield zone move. Resolution grants one energy.
@@ -114,12 +114,12 @@ public class GlintSleeveSiphonerFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GlintSleeveSiphoner_HasThreeTriggeredAbilities()
+    public void GlintSleeveSiphoner_HasTwoTriggeredAbilities()
     {
         var c = GlintSleeveSiphonerFactory.Create(_alice);
 
-        c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(3,
-            "enters-energy, attacks-energy, and the pay-{E}{E} upkeep draw triggers");
+        c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
+            "the enters-or-attacks energy trigger and the pay-{E}{E} upkeep draw trigger");
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class GlintSleeveSiphonerFactoryTests
     public void GlintSleeveSiphoner_OwnEtb_FiresAndGrantsOneEnergy()
     {
         var c = GlintSleeveSiphonerFactory.Create(_alice);
-        var etb = EntersTrigger(c);
+        var etb = EnergyTrigger(c);
 
         var evt = new CardMovedEvent(c, ZoneType.Hand, ZoneType.Battlefield);
         etb.Condition.Matches(evt, etb).Should().BeTrue(
@@ -166,7 +166,7 @@ public class GlintSleeveSiphonerFactoryTests
     public void GlintSleeveSiphoner_NonBattlefieldZoneMove_EtbDoesNotFire()
     {
         var c = GlintSleeveSiphonerFactory.Create(_alice);
-        var etb = EntersTrigger(c);
+        var etb = EnergyTrigger(c);
 
         var evt = new CardMovedEvent(c, ZoneType.Battlefield, ZoneType.Graveyard);
         etb.Condition.Matches(evt, etb).Should().BeFalse(
@@ -177,7 +177,7 @@ public class GlintSleeveSiphonerFactoryTests
     public void GlintSleeveSiphoner_AttackTrigger_FiresForSelf_NotForAnother()
     {
         var c = GlintSleeveSiphonerFactory.Create(_alice);
-        var atk = AttacksTrigger(c);
+        var atk = EnergyTrigger(c);
 
         var selfEvt = new CreatureAttacksEvent(c, _bob);
         atk.Condition.Matches(selfEvt, atk).Should().BeTrue(
@@ -195,7 +195,7 @@ public class GlintSleeveSiphonerFactoryTests
     public void GlintSleeveSiphoner_AttackResolution_GrantsOneEnergy()
     {
         var c = GlintSleeveSiphonerFactory.Create(_alice);
-        var atk = AttacksTrigger(c);
+        var atk = EnergyTrigger(c);
 
         _alice.EnergyCounters.Should().Be(0);
         foreach (var effect in atk.Effects) effect.Execute();
@@ -323,7 +323,7 @@ public class GlintSleeveSiphonerFactoryTests
 
         card.Should().BeOfType<Creature>("Glint-Sleeve Siphoner is a Creature");
         card.Name.Should().Be("Glint-Sleeve Siphoner");
-        card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(3,
+        card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
             "the dispatcher attaches the enters/attacks energy + upkeep draw triggers");
     }
 
@@ -331,13 +331,10 @@ public class GlintSleeveSiphonerFactoryTests
     // Helpers
     // -----------------------------------------------------------------------
 
-    private static TriggeredAbility EntersTrigger(Creature c) =>
+    // "Enters or attacks" is one ability (CR 603.2).
+    private static TriggeredAbility EnergyTrigger(Creature c) =>
         c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CardMovedEvent>);
-
-    private static TriggeredAbility AttacksTrigger(Creature c) =>
-        c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
+            .Single(t => t.Condition is not EventTriggerCondition<StepStartedEvent>);
 
     private static TriggeredAbility UpkeepTrigger(Creature c) =>
         c.Abilities.OfType<TriggeredAbility>()

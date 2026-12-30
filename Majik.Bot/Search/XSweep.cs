@@ -29,10 +29,11 @@ internal static class XSweep
     /// <param name="largest">The largest X it can pay, asked only when some X would be worth it.</param>
     /// <param name="source">A permanent the activation gives up as a cost, or null.</param>
     /// <param name="paysLife">Whether X is also life the bot pays.</param>
+    /// <param name="of">The permanent whose ability it is, which the group may ask about.</param>
     public static int? Choose(GameContext ctx, Player self, XGroup group, Func<int> largest,
-        Func<int, bool> allowed, Permanent? source = null, bool paysLife = false)
+        Func<int, bool> allowed, Permanent? source = null, bool paysLife = false, Permanent? of = null)
     {
-        var board = new Board(ctx, self, group, source, paysLife);
+        var board = new Board(ctx, self, group, source, paysLife, of);
         // Past the last X that takes one more thing, a larger X changes nothing.
         var last = board.LastThatMatters;
         var any = false;
@@ -49,7 +50,7 @@ internal static class XSweep
 
     /// <summary>What announcing <paramref name="x"/> gains; null when it loses the bot the game.</summary>
     public static double? Worth(GameContext ctx, Player self, XGroup group, int x, bool paysLife = false) =>
-        new Board(ctx, self, group, null, paysLife).Worth(x);
+        new Board(ctx, self, group, null, paysLife, null).Worth(x);
 
     /// <summary>The group as it stands: from which X each permanent is taken, and what losing it is worth.</summary>
     private sealed class Board
@@ -62,9 +63,12 @@ internal static class XSweep
         private readonly bool _safeNow;
         private readonly bool _hitsOpponents;
         private readonly double _source;
+        // "Mana value X" takes a permanent at one X only; "X or less" at every larger one too.
+        private readonly bool _exactly;
 
-        public Board(GameContext ctx, Player self, XGroup group, Permanent? source, bool paysLife)
+        public Board(GameContext ctx, Player self, XGroup group, Permanent? source, bool paysLife, Permanent? of)
         {
+            _exactly = group.Takes == XGroupTakes.DestroyByExactManaValue;
             _ownLife = self.LifeTotal;
             _costsLife = paysLife || group.Players is DamagedPlayers.Each or DamagedPlayers.You;
             _hitsOpponents = group.Players is DamagedPlayers.Each or DamagedPlayers.Opponents;
@@ -76,7 +80,7 @@ internal static class XSweep
                 foreach (var card in player.Zones.Battlefield.GetCards())
                 {
                     if (card is not Permanent permanent) continue;
-                    var gone = group.Each.Includes(permanent, self) ? From(group.Takes, permanent) : null;
+                    var gone = group.Each.Includes(permanent, self, of) ? From(group.Takes, permanent) : null;
                     if (_costsLife && permanent.IsEffectivelyCreature()) attackers.Add((gone, permanent.CombatDamagePower()));
                     if (gone is not { } from) continue;
                     // The source goes as a cost, taken or not: counted once.
@@ -104,7 +108,7 @@ internal static class XSweep
         {
             var worth = -_source;
             foreach (var (from, value) in _taken)
-                if (x >= from) worth += value;
+                if (Takes(x, from)) worth += value;
             var left = _ownLife - (_costsLife ? x : 0);
             if (left <= 0) return null;
             var killed = 0;
@@ -117,7 +121,7 @@ internal static class XSweep
                     continue;
                 }
                 foreach (var (from, power) in attackers)
-                    if (from is not { } gone || x < gone) facing += power;
+                    if (from is not { } gone || !Takes(x, gone)) facing += power;
             }
             // Every opponent dead is the game: nothing on the board adds to it.
             if (killed == _opponents.Count) return killed * Kill;
@@ -125,11 +129,13 @@ internal static class XSweep
             return worth + killed * Kill;
         }
 
+        private bool Takes(int x, int from) => _exactly ? x == from : x >= from;
+
         // The smallest X that takes the permanent; null when none does.
         private static int? From(XGroupTakes takes, Permanent permanent) => takes switch
         {
-            XGroupTakes.DestroyByManaValue when !CombatAbilities.HasIndestructible(permanent) =>
-                permanent.GetEffectiveManaValue(),
+            XGroupTakes.DestroyByManaValue or XGroupTakes.DestroyByExactManaValue
+                when !CombatAbilities.HasIndestructible(permanent) => permanent.GetEffectiveManaValue(),
             XGroupTakes.ReturnByManaValue => permanent.GetEffectiveManaValue(),
             // CR 120.8 — X = 0 deals no damage.
             XGroupTakes.Damage when permanent.IsEffectivelyCreature() => CombatAbilities.HasIndestructible(permanent)

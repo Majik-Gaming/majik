@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ManaConfluence", "name": "Mana Confluence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "materialCost": {"$type": "Life", "amount": 1}
+    }]
+  }]}
+}

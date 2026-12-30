@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TelJiladChosen", "name": "Tel-Jilad Chosen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}

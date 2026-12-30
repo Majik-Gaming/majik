@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "HiredClaw", "name": "Hired Claw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Lizard", "Mercenary"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "with": {"$type": "HasCardSubtype", "subtype": "Lizard"}},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "timing": {
+          "window": "AnyTime", "limit": "OnceEachTurn",
+          "if": {"$type": "CountAtLeast",
+            "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+            "minimum": 1
+          },
+          "conditionFirst": true
+        }
+      }
+    ]
+  }]}
+}

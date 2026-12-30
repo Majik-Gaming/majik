@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonstalker	hash	c394fe0729c393a9	
+Dragonstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Soldier 3/3
+Dragonstalker	1	family:intrinsic-color-protection(flying;Dragons)	Flying, protection from Dragons

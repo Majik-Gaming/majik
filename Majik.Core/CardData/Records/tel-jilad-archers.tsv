@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tel-Jilad Archers	hash	f18c60129f97c086	
+Tel-Jilad Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elf Archer 2/4
+Tel-Jilad Archers	1	family:combat-keyword(reach)	Reach
+Tel-Jilad Archers	2	family:intrinsic-color-protection(artifacts)	Protection from artifacts

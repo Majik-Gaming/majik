@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Miner	hash	78024fa7686734a6	
+Dwarven Miner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dwarf 1/2
+Dwarven Miner	1	family:targeted-removal-activation(destroy;{2}{R}%2C {T}: Destroy target nonbasic land.)	{2}{R}, {T}: Destroy target nonbasic land.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "IpnuRivulet", "name": "Ipnu Rivulet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}"], "materialCost": {"$type": "Life", "amount": 1}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{U}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Desert"},
+            "count": 1, "noun": "a Desert"
+          }
+        ],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}
