@@ -2,7 +2,6 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.NodePilot;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -30,7 +29,6 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("NotAGuard", "Plays the named split spells through their cast, copy, fork and replay routes.")]
 [PlaysFamily(FuseKeywordFamily.FamilyName)]
-[OwnCardRows("Independent prices and results for each way of casting the released fused pairs.")]
 public sealed partial class FusedSplitSpellsInAGameTests(ITestOutputHelper? output = null)
 {
     internal const string Wear = "Wear // Tear";
