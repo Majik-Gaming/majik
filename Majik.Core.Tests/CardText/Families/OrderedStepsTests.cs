@@ -250,19 +250,19 @@ public sealed class OrderedStepsTests
     [InlineData("Destroy target creature. If you do, draw a card.")]
     [InlineData("Destroy target creature. Its controller loses 2 life.")]
     [InlineData("Destroy target creature, then return it to its owner's hand.")]
-    [InlineData("Destroy target creature. Destroy target artifact.")]
+    [InlineData("Destroy target creature. Destroy target artifact if it entered this turn.")]
     [InlineData("Destroy target creature. Proliferate twice.")]
     [InlineData("Destroy target creature. It can't be regenerated. You gain 3 life.")]
     [InlineData("Destroy target creature. You gain life equal to its toughness.")]
     [InlineData("Exile target creature. If it was a Zombie, draw a card.")]
     [InlineData("You may destroy target creature. If you do, you lose 3 life.")]
     [InlineData("Fixture deals X damage to any target and you gain X life.")]
-    [InlineData("Target player loses 2 life. Destroy target creature.")]
+    [InlineData("Target player loses 2 life. Destroy target creature that player controls.")]
     // No card prints these beside another step, so no game plays the joining.
-    [InlineData("Target creature can't block this turn. Draw a card.")]
+    [InlineData("Target creature can't block this turn. Seek a card.")]
     [InlineData("Untap target creature. Draw a card.")]
     // Two targets; a step on what an earlier one did.
-    [InlineData("Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.")]
+    [InlineData("Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn. Untap that creature.")]
     public void AStepThatLeansOnAnother_OrIsNoFamilysAlone_IsUnread(string text)
     {
         var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", OracleText = text };

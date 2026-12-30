@@ -1,3 +1,7 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
+using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -23,10 +27,168 @@ public sealed class JoinedTargetsInAGameTests
     [InlineData("Target creature gets +1/+1 until end of turn. Another target creature gets -1/-1 until end of turn. Untap that creature.")]
     [InlineData("Return target creature card from your graveyard to your hand. You gain 2 life. Draw a card. Scry 1.")]
     [InlineData("Return target creature card from your graveyard to your hand. If you do, draw a card.")]
+    [InlineData("Another target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.")]
     public void UnprovedContinuationsStayRefused(string line)
     {
         var row = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", ManaCost = "{2}{B}{G}", OracleText = line };
         Assert.Null(DefinitionGenerator.Generate(row).Card);
+    }
+
+    [Fact]
+    public void ATargetMeasuredAmountCannotBeReboundAsAnIndependentStep()
+    {
+        QuantityDef[] amounts = [new QuantityDef.TargetPower(1), new QuantityDef.TargetPermanentManaValue(1),
+            new QuantityDef.TargetSpellManaValue(1), new QuantityDef.TargetHandSize(1),
+            new QuantityDef.Scaled(new QuantityDef.TargetPower(1), 2)];
+        foreach (var amount in amounts)
+        {
+            var steps = new EffectDef.Instructions(Seq.Of<EffectDef>(
+                new EffectDef.Destroy(new Affected.Target(0)), new EffectDef.DealDamage(new Affected.Target(1), amount)))
+                { Joins = Seq.Of(EffectDef.StepJoin.Sentence) };
+            Assert.False(JoinedTargets.Independent(steps, [TargetSpec.Creature(), TargetSpec.Creature()]));
+        }
+    }
+
+    [Theory]
+    [InlineData("spell")]
+    [InlineData("activation")]
+    [InlineData("trigger")]
+    public async Task TheFirstRequestLeavesTheOnlyLegalSecondTargetAvailable(string host)
+    {
+        using var game = Table.New();
+        var you = game.Alice;
+        var needed = game.Place(you, "Craw Wurm");
+        var other = game.Place(game.Bob, "Grizzly Bears");
+        var first = TargetSpec.Creature();
+        var second = TargetSpec.CreatureYouControl() with { Rules = first.Rules with { DistinctFromRequest = 0 } };
+        var targets = Seq.Of(first, second);
+        var effect = new EffectDef.DealDamage(new Affected.Target(1), QuantityDef.Of(2), new Affected.Target(0));
+        var definition = host switch
+        {
+            "spell" => CardDefinition.Sorcery("Target fixture", "{G}").WithSpell(new SpellDef(targets, effect)),
+            "activation" => CardDefinition.Artifact("Target fixture", "{1}").WithAbility(
+                new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{G}")), targets, effect, TimingDef.AnyTime)),
+            _ => CardDefinition.Artifact("Target fixture", "{1}").WithAbility(
+                new TriggeredAbilityDef(new TriggerDef.EntersSelf(), effect, targets)),
+        };
+        var fixture = DefinitionBuild.Build(definition.Build(), you);
+        game.Script(you).QueueTargets([other]);
+        game.Script(you).QueueTargets([needed]);
+        game.AddMana(you, "G");
+        if (host == "spell")
+        {
+            game.Place(you, fixture, ZoneType.Hand);
+            Assert.True(await game.CastAsync(you, fixture));
+        }
+        else if (host == "activation")
+        {
+            game.Place(you, fixture);
+            Assert.True(await game.ActivateAsync(you, Assert.Single(fixture.Abilities.OfType<ActivatedAbility>())));
+        }
+        else await game.EnterAsync(you, Assert.IsAssignableFrom<Card>(fixture));
+        await game.ResolveAsync();
+
+        Assert.Collection(game.Script(you).TargetRequestsSeen,
+            request => Assert.Same(other, Assert.Single(request.LegalCandidates)),
+            request => Assert.Same(needed, Assert.Single(request.LegalCandidates)));
+    }
+
+    [Theory]
+    [InlineData(EffectDef.StepJoin.And, EffectDef.StepSubject.Shared, true)]
+    [InlineData(EffectDef.StepJoin.And, EffectDef.StepSubject.ExplicitGroup, false)]
+    [InlineData(EffectDef.StepJoin.Sentence, EffectDef.StepSubject.Usual, false)]
+    public async Task OnlyARepeatedGroupSubjectIsEvaluatedAgain(EffectDef.StepJoin join, EffectDef.StepSubject subject, bool keepsCreature)
+    {
+        using var game = Table.New();
+        var you = game.Alice;
+        var bear = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Grizzly Bears"));
+        var group = new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2)));
+        var effects = new EffectDef.Instructions(Seq.Of<EffectDef>(
+            new EffectDef.ModifyPt(group, QuantityDef.Of(1), QuantityDef.Of(1), DurationDef.UntilEndOfTurn),
+            new EffectDef.GrantKeywords(group, Seq.Of(new AbilityDef.Keyword("Trample")), DurationDef.UntilEndOfTurn)))
+        {
+            Joins = Seq.Of(join),
+            Subjects = subject != EffectDef.StepSubject.Usual ? Seq.Of(EffectDef.StepSubject.Usual, subject) : default,
+        };
+        var spell = game.Place(you, DefinitionBuild.Build(CardDefinition.Sorcery("Group fixture", "{G}")
+            .WithSpell(new SpellDef(default, effects)).Build(), you), ZoneType.Hand);
+        game.AddMana(you, "G");
+        Assert.True(await game.CastAsync(you, spell));
+        await game.ResolveAsync();
+        Assert.Equal(3, bear.GetEffectivePower());
+        Assert.Equal(keepsCreature, bear.HasEffectiveKeyword("Trample"));
+    }
+
+    [Theory]
+    [InlineData("Destroy target creature. Destroy target artifact.", false)]
+    [InlineData("Target creature can't block this turn. Draw a card.", false)]
+    [InlineData("Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.", true)]
+    [InlineData("Target player loses 2 life. Destroy target creature.", false)]
+    public async Task NewlyReadSpellStepsHaveTheirOwnEffects(string line, bool pumps)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        var you = game.Alice;
+        var creature = Assert.IsAssignableFrom<Permanent>(game.Place(game.Bob, "Hill Giant"));
+        var artifact = game.Place(game.Bob, "Mind Stone");
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", Layout = "normal", ManaCost = "{B}", OracleText = line };
+        var family = new OrderedStepsSpellFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(row, line));
+        var parsed = Assert.IsType<SpellDef>(family.DefineSpell(reading));
+        var card = game.Place(you, DefinitionBuild.Build(CardDefinition.Sorcery("Fixture", "{B}")
+            .WithSpell(parsed).Build(), you), ZoneType.Hand);
+        game.AddMana(you, "B");
+        var before = you.Zones.Hand.Count;
+        if (line.StartsWith("Destroy", StringComparison.Ordinal))
+            Assert.True(await game.CastAsync(you, card, creature, artifact));
+        else if (line.StartsWith("Target player", StringComparison.Ordinal))
+            Assert.True(await game.CastAsync(you, card, game.Bob, creature));
+        else if (pumps)
+            Assert.True(await game.CastAsync(you, card, game.Place(you, "Hill Giant"), creature));
+        else Assert.True(await game.CastAsync(you, card, creature));
+        await game.ResolveAsync();
+
+        if (line.StartsWith("Destroy", StringComparison.Ordinal)) Assert.Equal(ZoneType.Graveyard, artifact.Zone);
+        if (line.Contains("Destroy target creature", StringComparison.Ordinal)) Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        if (line.StartsWith("Target player", StringComparison.Ordinal)) Assert.Equal(18, game.Bob.LifeTotal);
+        if (pumps) Assert.Equal(1, creature.GetEffectivePower());
+        if (line.Contains("can't block", StringComparison.Ordinal))
+        {
+            Assert.True(game.Services.Effects.HasRestriction(creature, Majik.Core.Effects.CombatRestriction.CannotBlock));
+            Assert.Equal(before, you.Zones.Hand.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NewlyReadActivationsDrawAndPumpTheirPrintedSubject(bool targets)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        var you = game.Alice;
+        var text = targets ? "{T}: Draw a card, then target creature gets +1/+1 until end of turn."
+            : "{T}: Attacking Spirits get +1/+0 until end of turn, then draw a card.";
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Artifact", OracleText = text };
+        var printed = Assert.Single(PrintedLines.Of(card), line => line.Number == 1);
+        var built = DefinitionGenerator.ReadPermanentLine(card, printed);
+        Assert.NotNull(built);
+        var frame = Assert.Single(built.Abilities.OfType<ActivatedAbilityDef>());
+        var source = game.Place(you, DefinitionBuild.Build(CardDefinition.Artifact("Fixture", "{2}").WithAbility(frame).Build(), you));
+        var spirit = CardDefinition.Creature("Spirit witness", "{1}", 2, 2).WithSubtype(CardSubtype.Spirit).Build();
+        var attacker = Assert.IsAssignableFrom<Permanent>(game.Place(you, DefinitionBuild.Build(spirit, you)));
+        var bystander = Assert.IsAssignableFrom<Permanent>(game.Place(you, DefinitionBuild.Build(spirit, you)));
+        if (!targets)
+        {
+            game.SetTurn(you, StepStateType.DeclareBlockers);
+            game.Game.BeginCombat(you).DeclareAttackers([new(attacker, game.Bob)]);
+        }
+        var draws = game.Record<CardDrawnEvent>();
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        Assert.True(await game.ActivateAsync(you, ability, targets ? [attacker] : Array.Empty<object>()));
+        await game.ResolveAsync();
+        Assert.Single(draws, draw => draw.Player == you);
+        Assert.Equal(3, attacker.GetEffectivePower());
+        Assert.Equal(targets ? 3 : 2, attacker.GetEffectiveToughness());
+        Assert.Equal(2, bystander.GetEffectivePower());
     }
 
     [Theory]

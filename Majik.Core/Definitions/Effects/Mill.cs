@@ -16,7 +16,7 @@ public abstract partial record EffectDef
     /// what remains in a short library (CR 609.3, 701.17b). Loss comes only after a failed draw (CR 704.5b).</summary>
     public sealed record Mill(Drawers Who, QuantityDef Count, bool ExplicitYou = false) : ResultAction
     {
-        internal override EffectDef? AtJoinedTarget(int slot) => AboutTargetPlayer(slot);
+        internal override EffectDef? AtJoinedTarget(int slot) => Count.ReadsTargetSlot ? null : AboutTargetPlayer(slot);
 
         internal override int? TargetPlayerSlot => Who is Drawers.Target target ? target.Slot : null;
 

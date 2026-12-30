@@ -287,6 +287,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         // What a row of the product holds has its games. The exclusions below are of what no row holds.
         if (WatchedEventPartition.Matches(mandatory)) return (mandatory, targets);
+        if (read is EffectDef.Instructions && TriggerProduct.InstructionOf(read) is JoinedRow joined
+            && !joined.AcceptsEvent(trigger, read, condition)) return null;
         // Putting a creature from a private look onto the battlefield is paired with the attack event only.
         if (read is EffectDef.LookForSubtypeCreatureToBattlefield) return null;
         // A return from the graveyard is played after the events of the product only.

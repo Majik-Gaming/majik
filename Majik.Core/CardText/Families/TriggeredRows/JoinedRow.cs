@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -29,7 +30,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 && joined.Steps.Count is 2 or 3
                 && joined.Steps.All(step => OrderedSteps.ChangedPermanent(step) is Affected.ThisObject or Affected.Target
                     || MayJoinIndependently(step))
-            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard { MayReturn: true }
+            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard
                 && MayJoinIndependently(step, legacyOnly: joined.Steps.Count > 3)));
 
     // CR 608.2b–d: one target declaration for the ability and a separate choice for its second step.
@@ -41,10 +42,32 @@ internal sealed class JoinedRow : TriggerInstructionRow
                 Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } }],
     };
 
-    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        !IsLifeThenOptionalReturn(effect)
-        || trigger is TriggerDef.AttachedCreatureHitsAPlayer
-            { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
+    {
+        var joined = (EffectDef.Instructions)effect;
+        if (IsLifeThenOptionalReturn(effect))
+            return trigger is TriggerDef.AttachedCreatureHitsAPlayer
+                { Attachment: Attachment.Equipped, Damage: DealtDamage.Combat, Damaged: TriggerPlayer.APlayer } && condition is null;
+        if (OrderedSteps.HasPermanentRider(joined))
+            return joined.Steps.All(step => step is not EffectDef.Conditional);
+        // The separate target requests are played on their own entry event.
+        if (joined.Steps.Any(step => JoinedTargets.Slot(step) is > 0))
+            return trigger is TriggerDef.EntersSelf && condition is null;
+        if (joined.Steps.Any(step => step is EffectDef.ModifyPt { Who: Affected.ThisObject }))
+            return trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreature: true }
+                && condition is null && joined.Steps is [EffectDef.ModifyPt, EffectDef.LibraryLook { Operation: LibraryOperation.Scry }];
+        if (joined.Steps.Any(step => step is EffectDef.GrantKeywords { Who: Affected.ThisObject { PrintedReference: not "it" } }))
+            return trigger is TriggerDef.ObjectEnters { IsLandfall: true } && condition is null
+                && joined.Steps is [EffectDef.GrantKeywords, EffectDef.GainLife];
+        if (joined.Steps.Any(step => TurnChangeRows.Of(step) is { Who: Affected.Each }))
+            return IsDrawThenGroupPump(joined) || trigger is TriggerDef.EntersSelf && condition is null
+                && joined.Steps is [EffectDef.CreateCreatureTokens, var group]
+                && TurnChangeRows.Of(group) is { Who: Affected.Each };
+        if (joined.Steps.Any(step => step is EffectDef.ReturnToOwnersHand { Who: Affected.Target }))
+            return trigger is TriggerDef.EntersSelf && condition is null
+                && joined.Steps is [EffectDef.ReturnToOwnersHand, EffectDef.LibraryLook { Operation: LibraryOperation.Scry }];
+        return true;
+    }
 
     // CR 608.2c: count the same marker after placing it. Other joins keep their independent steps.
     internal static bool IsCounterThenTokens(EffectDef effect) => effect is EffectDef.Instructions

@@ -17,10 +17,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Arranges and observes the printed subjects of the joined board instructions (CR 608.2b–c, 611.2c).</summary>
 internal sealed partial class JoinedBoardLine
 {
-    [GeneratedRegex(@"\. (?:Then )?|, then |, and | and (?=(?:target |put |you |.+? deals ))", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?:\. (?:Then )?|, then |, and (?=(?:target|put|you|draw|discard|scry|gain|destroy|exile|tap|untap|return|create)\b)| and (?=(?:target |put |you |.+? deals )))"
+        + @"(?=(?:[^""]*""[^""]*"")*[^""]*$)", RegexOptions.CultureInvariant)]
     private static partial Regex Joints();
 
-    [GeneratedRegex(@"^(?<who>.+?) get[s]? (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and gains? (?<keyword>[a-z]+))? until end of turn$|^(?<who>.+?) gains? (?<keyword>[a-z]+) until end of turn$")]
+    [GeneratedRegex(@"^(?<who>.+?) get[s]? (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and gains? (?<keyword>[a-z ,]+?))? until end of turn$|^(?<who>.+?) gains? (?<keyword>[a-z ,]+?) until end of turn$")]
     private static partial Regex Strength();
 
     [GeneratedRegex(@"^(?<verb>destroy|exile|tap|untap|counter) (?<who>.+)$|^(?<who>.+?) (?<verb>can't block) this turn$|^return (?<who>.+?) to (?<destination>the battlefield(?: tapped)?|your hand|its owner's hand|their owners' hands)$")]
@@ -29,7 +30,7 @@ internal sealed partial class JoinedBoardLine
     [GeneratedRegex(@"^put (?<count>a|two) (?<counter>[+-]1/[+-]1) counters? on (?<who>.+)$|^.+ deals (?<count>\d+) damage to (?<who>.+)$")]
     private static partial Regex Mark();
 
-    [GeneratedRegex(@"^(?<who>target player) draws (?<count>\w+) cards?$|^(?:you )?(?<verb>draw|discard|scry|gain) (?<count>\w+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
+    [GeneratedRegex(@"^(?<who>target player) draws (?<count>one|two|three|four|\d+) cards?$|^(?:you )?(?<verb>draw|discard|scry|gain) (?<count>a|one|two|three|four|\d+)(?: cards?| life)?$|^(?<who>each opponent) loses (?<count>\d+) life$")]
     private static partial Regex SeatVerb();
 
     [GeneratedRegex(@"^(?:up to (?<count>one|two|three) )?(?:another |other )?target(?: |$)|^any target$")]
@@ -39,7 +40,7 @@ internal sealed partial class JoinedBoardLine
     private static partial Regex Group();
 
     private sealed record Part(string Verb, string Who = "", int Count = 0, int Power = 0, int Toughness = 0,
-        string Detail = "", TokenWords? Tokens = null)
+        string Detail = "", TokenWords? Tokens = null, QuotedTokenEvidence? Quoted = null)
     {
         public bool Aims => Target().IsMatch(Who);
         public bool AGroup => Group().IsMatch(Who);
@@ -59,6 +60,7 @@ internal sealed partial class JoinedBoardLine
         var parts = Joints().Split(words.TrimEnd('.')).Select(ReadPart).ToArray();
         if (parts.Length is < 2 or > 3 || parts.Any(part => part is null)) return null;
         var known = parts.OfType<Part>().ToArray();
+        if (known.Any(part => part.Quoted is not null) && !known.Any(part => part.Graveyard)) return null;
         return known.Count(part => part.Aims) == 2
             || known.Any(part => part.Graveyard || part.AGroup)
             || known.Any(part => part is { Verb: "tap" or "bounce" or "exile" or "change" or "return-self" })
@@ -67,8 +69,18 @@ internal sealed partial class JoinedBoardLine
     }
 
     internal static JoinedBoardLine? ReadSpell(string printed, string name) => Read(printed, name) is { } line
-        && (line._parts.Count(part => part.Aims) > 1 || line._parts.Any(part => part.Graveyard || part.AGroup
-            || part is { Verb: "bounce", Picks: > 1 })) ? line : null;
+        && (line._parts.Any(part => part.Graveyard)
+            || line._parts.All(part => part.Verb != "discard")
+                && (line._parts.Count(part => part.Aims) > 1
+                    || line._parts.Any(part => part.AGroup || part is { Verb: "bounce", Picks: > 1 }))) ? line : null;
+
+    internal bool PlaysTrigger => _parts.Count(part => part.Aims) == 2
+        || _parts is [{ Verb: "change", Source: true }, { Verb: "scry" or "gain" }]
+        or [{ Verb: "bounce" }, { Verb: "scry" }]
+        or [{ Verb: "create" }, { Verb: "change", AGroup: true }];
+
+    internal bool AimsAtAnArtifact => _parts.Any(part => part.Aims
+        && part.Who.Contains("target artifact you control", StringComparison.Ordinal));
 
     private static Part? ReadPart(string printed)
     {
@@ -93,6 +105,8 @@ internal sealed partial class JoinedBoardLine
             return new(seat.Groups["verb"].Success ? Word(seat, "verb")
                 : Word(seat, "who") == "each opponent" ? "lose" : "draw", Word(seat, "who"), Number(Word(seat, "count")));
         if (words == "investigate") return new("create", Count: 1, Detail: "Clue Token");
+        if (QuotedTokenEvidence.Read(words) is { } quoted)
+            return new("create", Count: quoted.Token.Count, Quoted: quoted);
         if (TokenWords.Of(char.ToUpperInvariant(printed[0]) + printed[1..]) is { } tokens)
             return new("create", Count: tokens.Count, Tokens: tokens);
         return words == "create a food token" || printed.EndsWith(" Food token", StringComparison.Ordinal)
@@ -110,7 +124,7 @@ internal sealed partial class JoinedBoardLine
 
     private static int Number(string text) => text switch
     {
-        "" => 0, "a" or "one" => 1, "two" => 2, "three" => 3,
+        "" => 0, "a" or "one" => 1, "two" => 2, "three" => 3, "four" => 4,
         _ => int.Parse(text, CultureInfo.InvariantCulture),
     };
 
@@ -120,7 +134,7 @@ internal sealed partial class JoinedBoardLine
 
     internal sealed record Scene(Action Queue, Action Check);
 
-    internal async Task<Scene> Arrange(TestGame game, Player you, Func<ICard?> source)
+    internal async Task<Scene> Arrange(TestGame game, Player you, Func<ICard?> source, bool doubled = false)
     {
         var foe = game.Players.Last(seat => seat != you);
         var board = new Dictionary<Part, Permanent[]>(ReferenceEqualityComparer.Instance);
@@ -151,8 +165,16 @@ internal sealed partial class JoinedBoardLine
                 var side = step.Graveyard || step.Who.Contains(" you control", StringComparison.Ordinal) ? you : foe;
                 if (step.Graveyard)
                 {
-                    var name = step.Who.Contains("land cards", StringComparison.Ordinal)
-                        && !step.Who.Contains("nonland", StringComparison.Ordinal) ? "Forest" : "Hill Giant";
+                    var name = step.Who switch
+                    {
+                        var words when words.Contains("target instant", StringComparison.Ordinal) => "Lightning Bolt",
+                        var words when words.Contains("target sorcery", StringComparison.Ordinal) => "Divination",
+                        var words when words.Contains("target multicolored", StringComparison.Ordinal) => "Bloodbraid Elf",
+                        var words when words.Contains("target artifact", StringComparison.Ordinal)
+                            || words.Contains("target noncreature permanent", StringComparison.Ordinal) => "Ornithopter",
+                        var words when words.Contains("target land card", StringComparison.Ordinal) => "Forest",
+                        _ => "Hill Giant",
+                    };
                     return game.Place(side, name, ZoneType.Graveyard);
                 }
                 if (step.Who.Contains("target land", StringComparison.Ordinal)) return game.Place(side, "Forest");
@@ -194,7 +216,12 @@ internal sealed partial class JoinedBoardLine
 
         void Queue()
         {
-            foreach (var picks in aimed.Values) game.Script(you).QueueTargets(picks);
+            foreach (var picks in aimed.Values)
+                game.Script(you).QueueTargetChoice(request =>
+                {
+                    var legal = picks.Where(request.LegalCandidates.Contains).Take(request.MaxTargets).ToArray();
+                    return legal.Length >= request.MinTargets ? legal : request.LegalCandidates.Take(request.MinTargets).ToArray();
+                });
             if (discard is not null) game.Script(you).QueueFromHand(discard);
         }
 
@@ -206,6 +233,10 @@ internal sealed partial class JoinedBoardLine
                 Assert.Equal(part.Picks, request.MaxTargets);
                 Assert.Equal(!part.Who.StartsWith("up to ", StringComparison.Ordinal) ? part.Picks : 0, request.MinTargets);
                 Assert.All(picks, pick => Assert.Contains(pick, request.LegalCandidates));
+                if (part.Who.Contains("target artifact you control", StringComparison.Ordinal)
+                    && source() is Permanent { IsPresentOnBattlefield: true } artifact && artifact.HasType(CardType.Artifact))
+                    Assert.Equal(!part.Who.Contains("other target", StringComparison.Ordinal),
+                        request.LegalCandidates.Contains(artifact));
             }
 
             foreach (var part in _parts)
@@ -229,7 +260,8 @@ internal sealed partial class JoinedBoardLine
                             var changes = _parts.Where(change => change.Verb == "change" && Subjects(change).Contains(subject)).ToArray();
                             Assert.Equal(((Creature)subject).BasePower + changes.Sum(change => change.Power), subject.GetEffectivePower());
                             Assert.Equal(((Creature)subject).BaseToughness + changes.Sum(change => change.Toughness), subject.GetEffectiveToughness());
-                            if (part.Detail.Length > 0) Assert.True(subject.HasEffectiveKeyword(part.Detail), part.Detail);
+                            foreach (var keyword in part.Detail.Split([", and ", ", ", " and "], StringSplitOptions.RemoveEmptyEntries))
+                                Assert.True(subject.HasEffectiveKeyword(keyword), keyword);
                         }
                         break;
                     case "return":
@@ -262,9 +294,9 @@ internal sealed partial class JoinedBoardLine
                         Assert.All(subjects, subject => Assert.Equal(part.Verb == "tap", subject.IsTapped));
                         break;
                     case "mark":
-                        Assert.All(subjects, subject => Assert.Contains(counters, add => add.Target == subject
-                            && add.CounterType == (part.Detail == "+1/+1" ? CounterType.PlusOnePlusOne : CounterType.MinusOneMinusOne)
-                            && add.Amount == part.Count));
+                        var kind = part.Detail == "+1/+1" ? CounterType.PlusOnePlusOne : CounterType.MinusOneMinusOne;
+                        Assert.All(subjects, subject => Assert.Equal(part.Count * (doubled && subject.Controller == you ? 2 : 1),
+                            counters.Where(add => add.Target == subject && add.CounterType == kind).Sum(add => add.Amount)));
                         break;
                     case "damage":
                         Assert.All(picks, pick => Assert.Contains(damage, hit => hit.Amount == part.Count
@@ -287,9 +319,15 @@ internal sealed partial class JoinedBoardLine
                     case "create":
                         var created = moves.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }
                             && move.Card.Owner == you && move.Card != source()).Select(move => (Permanent)move.Card).ToArray();
-                        Assert.Equal(part.Count, created.Length);
+                        var expected = part.Count * (doubled ? 2 : 1);
+                        if (part.Quoted is { } quote)
+                        {
+                            quote.Check(you, created, expected);
+                            break;
+                        }
+                        Assert.Equal(expected, created.Length);
                         foreach (var token in created)
-                            if (part.Tokens is { } tokenWords) tokenWords.Check(token, part.Verb);
+                            if (part.Tokens is { } tokenWords) tokenWords.Check(token, part.Verb, entersTapped: doubled);
                             else Assert.Equal(part.Detail, token.Name);
                         break;
                     default:

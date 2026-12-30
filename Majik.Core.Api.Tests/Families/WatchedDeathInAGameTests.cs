@@ -281,10 +281,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (JoinedBoardTrigger.Read(TriggeredLineProof.Line(printed)) is { } joined)
         {
             var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8);
+            if (joined.AimsAtAnArtifact) fixture.WithType(CardType.Artifact);
             if (frame is not null) fixture.WithAbility(frame);
             var source = DefinitionBuild.Build(fixture.Build(), game.Alice);
             return joined.Play(game, game.Alice, () => (Permanent)game.Place(game.Alice, source),
-                () => (Permanent)game.Enter(game.Alice, source), sourceLeaves);
+                () => (Permanent)game.Enter(game.Alice, source), sourceLeaves, doubled);
         }
         if (ProductLine(printed) is { } product)
         {

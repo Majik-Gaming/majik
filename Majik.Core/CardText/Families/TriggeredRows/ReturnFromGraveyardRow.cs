@@ -20,7 +20,7 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null } or Affected.DepartedSource };
 
-    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Trigger | InstructionHost.Activation;
+    internal override InstructionHost JoinedHosts => InstructionHost.Spell | InstructionHost.Activation;
     internal override IReadOnlyList<string> JoinedWords { get; } = ["return "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
         { Who: Affected.Target { JoinedSource: null }, To: ReturnTo.Hand or ReturnTo.Battlefield,

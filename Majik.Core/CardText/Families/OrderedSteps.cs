@@ -153,9 +153,20 @@ internal static partial class OrderedSteps
             // A pronoun does not declare a target. The target on the whole line must still be singular (CR 608.2c).
             if (IsPermanentRider(read.Subject) && earlier.Permanent is not null
                 && !IsOnePermanent(grammar.Targets, read.Subject)) return null;
-            if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
+            var subject = read.Subject;
+            if (from > 0)
+            {
+                var join = JoinOf(cuts[from - 1].Value);
+                between.Add(join);
+                // The same group printed again is gathered afresh, even when joined with "and" (CR 611.2c).
+                if (join is EffectDef.StepJoin.And or EffectDef.StepJoin.Comma or EffectDef.StepJoin.CommaAnd or EffectDef.StepJoin.CommaThen
+                    && subject == EffectDef.StepSubject.Usual
+                    && TurnChangeRows.Of(read.Step)?.Who is Affected.Each group
+                    && TurnChangeRows.Of(steps[^1])?.Who == group)
+                    subject = EffectDef.StepSubject.ExplicitGroup;
+            }
             steps.Add(read.Step);
-            subjects.Add(read.Subject);
+            subjects.Add(subject);
             earlier = earlier.After(read.Step, readsPermanents);
             named = Antecedent(read.Step, named);
         }
@@ -298,7 +309,7 @@ internal static partial class OrderedSteps
                 EffectDef.StepSubject.It or EffectDef.StepSubject.ThatCreature when step.ChangedTargetSlot is { } slot =>
                     PronounWords(subject) + " " + WithoutTarget(words, renderer, slot),
                 EffectDef.StepSubject.It when ChangedPermanent(step) is Affected.ThisObject => words,
-                EffectDef.StepSubject.Usual => words,
+                EffectDef.StepSubject.Usual or EffectDef.StepSubject.ExplicitGroup => words,
                 _ => throw new InvalidOperationException("This instruction carries no subject."),
             };
             if (i > 0)

@@ -39,10 +39,10 @@ internal sealed partial record TokenWords(string? Name, int Count, int Power, in
     }
 
     // The printed size is read from the printed values: a card's own static line may give the token a bonus.
-    internal void Check(Permanent token, string line)
+    internal void Check(Permanent token, string line, bool entersTapped = false)
     {
         token.IsToken.Should().BeTrue(line);
-        token.IsTapped.Should().BeFalse(line);
+        token.IsTapped.Should().Be(entersTapped, line);
         token.Name.Should().Be(Name ?? string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token", line);
         token.Supertypes.Contains(CardSupertype.Legendary).Should().Be(Name is not null, line);
         ((Creature)token).BasePower.Should().Be(Power, line);

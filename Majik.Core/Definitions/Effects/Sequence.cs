@@ -240,7 +240,9 @@ public abstract partial record EffectDef
                     continue;
                 }
                 // A separately stated subject is evaluated for this instruction (CR 608.2c, 611.2c).
-                if (joined is not null) who = null;
+                if (joined is not null && index > 0
+                    && (joined.Joins[index - 1] is StepJoin.Sentence or StepJoin.SentenceThen or StepJoin.Paragraph
+                        || joined.Subjects.Count != 0 && joined.Subjects[index] == StepSubject.ExplicitGroup)) who = null;
                 // "Creatures you control with power 2 or less get +1/+1 and gain trample": what one subject names is fixed once for
                 // every change made to it (CR 611.2c), so the 3/3 the first change made of a 2/2 gains trample too.
                 if (step is IChangesAGroup change)
@@ -271,9 +273,8 @@ public abstract partial record EffectDef
     }
 
     /// <summary>A line of two or more instructions read one at a time, "you draw two cards and lose 2 life" (CR 608.2c):
-    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words but
-    /// <see cref="StepJoin.Paragraph"/>, after which a subject is named afresh, so they are not fields of the sequence a
-    /// family's mutation audit changes.</summary>
+    /// a <see cref="Sequence"/> that records the joins and subjects of the steps for printing and for identifying
+    /// newly stated groups during resolution.</summary>
     public sealed record Instructions : Sequence
     {
         public Instructions(Seq<EffectDef> steps)
@@ -288,8 +289,8 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             HasInstructionValue ? SequenceWorth.Of(this, game, null, candidate) : null;
 
-        /// <summary>The printed words between the steps, one fewer than the steps. Resolution reads only whether one
-        /// ends a paragraph.</summary>
+        /// <summary>The printed words between steps, one fewer than the steps. A new sentence or paragraph
+        /// starts a new group during resolution.</summary>
         [DefinitionDerived("Each join is carried by the step after it.")]
         public required Seq<StepJoin> Joins
         {
@@ -300,7 +301,7 @@ public abstract partial record EffectDef
         }
 
         /// <summary>How each step prints its subject, one per step, or none when each prints as its own family prints
-        /// it. Printed words only.</summary>
+        /// it. A repeated group subject is evaluated again during resolution.</summary>
         [DefinitionDerived("Each step carries its subject; all-usual reconstructs the empty subjects sequence.")]
         public Seq<StepSubject> Subjects
         {
@@ -366,6 +367,7 @@ public abstract partial record EffectDef
         Shared,
         It,
         ThatCreature,
+        ExplicitGroup,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

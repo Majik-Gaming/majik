@@ -47,7 +47,7 @@ internal static class JoinedTargets
     }
 
     private static bool IsDistinctPair(TargetSpec first, TargetSpec other) =>
-        first is { Min: 1, Max: 1, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } }
+        first is { Min: 1, Max: 1, Rules.NotItsSource: false, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } }
         && other is { Max: 1, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield },
             Rules: { ControlledByRequest: null, DistinctFromRequest: null } };
 
@@ -59,7 +59,7 @@ internal static class JoinedTargets
             return false;
         var declared = 0;
         foreach (var step in joined.Steps)
-            if (Slot(step) is int slot && slot != declared++) return false;
+            if (Slot(step) is int slot && (slot != declared++ || slot > 0 && At(step, slot) is null)) return false;
         return declared == targets.Count;
     }
 }

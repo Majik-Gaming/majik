@@ -414,6 +414,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 using var game = NewGame(seats);
                 var line = printed.Text;
+                if (JoinedBoardLine.ReadSpell(line, row.Name) is { } board)
+                {
+                    var parsed = Assert.IsType<SpellDef>(Family.DefineSpell(Family.Read(row, printed)!));
+                    var fixture = game.Place(game.Alice, DefinitionBuild.Build(
+                        CardDefinition.Instant("Board fixture", "{0}").WithSpell(parsed).Build(), game.Alice), ZoneType.Hand);
+                    var scene = await board.Arrange(game, game.Alice, () => fixture);
+                    scene.Queue();
+                    Assert.True(await game.CastAsync(game.Alice, fixture), line);
+                    await game.ResolveAsync();
+                    scene.Check();
+                    continue;
+                }
                 var untap = LiveHoldBoard(game, line);
                 var card = IsPaidCounter(line) ? PaidCounterFixture(game, row, printed)
                     : OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));

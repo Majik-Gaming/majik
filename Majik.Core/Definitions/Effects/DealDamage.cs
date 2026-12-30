@@ -31,7 +31,7 @@ public abstract partial record EffectDef
     {
         internal override int? JoinedTargetSlot => Dealer is null && Recipient is Affected.Target target ? target.Slot : null;
 
-        internal override EffectDef? AtJoinedTarget(int slot) => Dealer is null && Recipient is Affected.Target target
+        internal override EffectDef? AtJoinedTarget(int slot) => !Amount.ReadsTargetSlot && Dealer is null && Recipient is Affected.Target target
             ? new DealDamage(target with { Slot = slot }, Amount)
             {
                 Players = Players, PrintedSource = PrintedSource, TrampleExcessToController = TrampleExcessToController,
