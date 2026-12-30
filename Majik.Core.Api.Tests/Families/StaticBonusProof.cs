@@ -33,6 +33,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string World = "world";
     private const string Played = "played";
     private const string AttachmentFailure = "attachment result";
+    private const string InitialAttachment = "initial attachment";
     private const string ControlReading = "control reading";
     private const string ControlFailure = "control failure";
 
@@ -136,6 +137,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         scene.Facts[Bearer] = card;
         if (parts.AttachmentPrinted is not null)
         {
+            scene.Facts[InitialAttachment] = Snapshot.Of(game);
             scene.Facts[AttachmentFailure] = await Xunit.Record.ExceptionAsync(() =>
                 StaticBearerGame.Verify(game, card, creature, [parts], isolated: true));
             return;
@@ -168,6 +170,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             played.Should().Be(node, "the built attachment must represent the exact printed reading");
             scene.Facts.GetValueOrDefault(AttachmentFailure).Should().BeNull("every attached arm must play: {0}",
                 scene.Facts.GetValueOrDefault(AttachmentFailure));
+            ScenarioKit.Unchanged(before, (Snapshot)scene.Facts[InitialAttachment]!, 1);
             return;
         }
         if (parts.Subject == StaticBonusFamily.TurnHexproof)

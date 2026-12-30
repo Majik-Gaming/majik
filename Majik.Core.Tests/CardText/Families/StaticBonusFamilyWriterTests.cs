@@ -85,7 +85,7 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Equipped creature has melee.")]                                     // a triggered keyword
     [InlineData("Equipped creature has protection from each color.")]                // several qualities at once
     [InlineData("Equipped creature gets +1/+1 and can't block.")]                    // no Equipment frame for it
-    [InlineData("Equipped creature gets +1/+1 as long as you control a Goblin.")]
+    [InlineData("Equipped creature gets +1/+1 as long as you control a Goblin, then untaps.")]
     [InlineData("Equipped creature gets +1/+1 and has \"{T}: Add {G}.\"")]          // a quoted ability
     [InlineData("Equipped creature gets +1/+1 for each artifact you control.")]
     [InlineData("Equipped creature gets +1/+1 and has flying and trample, and haste.")] // not the printed list form
@@ -375,6 +375,19 @@ public sealed class StaticBonusFamilyWriterTests
         var reading = Read(line)!;
         Family.TryRender(reading).Should().Be(line.Replace('−', '-'));
         Family.Uncite(Family.Cite(reading), Row("Fixture Blade", EquipmentType, text: line)).Should().Be(reading);
+    }
+
+    [Fact]
+    public void AControlledGoblinCanGiveTheBearerItsPrintedBonus()
+    {
+        const string line = "Equipped creature gets +1/+1 as long as you control a Goblin.";
+        var reading = Read(line)!;
+        reading.Should().NotBeNull();
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), Row("Fixture Blade", EquipmentType, text: line)).Should().Be(reading);
+        var ability = Family.Define(reading)!.Value.Single();
+        _writer.TryWriteAbility(ability, "Fixture Blade")!.Value.Call.Should()
+            .Contain("Selector.AttachedToMatching").And.Contain("CardSubtype.Goblin").And.Contain("PtFormula.Of(1, 1)");
     }
 
     // ── The writer ───────────────────────────────────────────────────────

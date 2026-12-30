@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
@@ -37,6 +39,31 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
 
     internal bool CanShrink => effects.Any(effect => effect.Parts.Any(part => part is LayerPart.PtModify
         { Delta.Toughness: Quantity.Constant { Value: < 0 } }));
+
+    internal bool ScoresEntireAura => source.Definition!.Faces[0].Abilities.All(ability => ability switch
+    {
+        EnchantCreatureFamily.EnchantCreatureDef => true,
+        StaticAttachedBonuses arms => arms.Bonuses.All(Scored),
+        AbilityDef.Static bonus => Scored(bonus),
+        _ => false,
+    });
+
+    private static bool Scored(AbilityDef.Static bonus) => bonus.Effect.Affects is AttachedToSelector
+        && bonus.Effect.Parts.All(part => part is LayerPart.PtModify
+            { Delta: { Power: Quantity.Constant, Toughness: Quantity.Constant } }
+            || part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
+                && grant.Added.All(ability => ability is AbilityDef.Keyword));
+
+    internal static bool WorthEquipping(GameContext game, EquipActivatedAbility equip)
+    {
+        if (Of(equip.Source as Permanent, game.Self) is not { } policy) return true;
+        if (game.Stack.GetAll().Any(action => action is ActivatedAbility pending && pending.ActivatedFromId == equip.Id))
+            return false;
+        var spec = equip.TargetCreature.Spec;
+        var chooser = new TargetChooser(game.Self, equip.Source);
+        return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser,
+            candidate => policy.Score(candidate) > 0);
+    }
 
     internal double Score(object candidate)
     {

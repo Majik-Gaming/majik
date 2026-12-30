@@ -20,7 +20,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class StaticBearerInAGameTests
+public sealed partial class StaticBearerInAGameTests
 {
     [Theory]
     [InlineData(2)]

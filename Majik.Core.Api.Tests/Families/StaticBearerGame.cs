@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -104,12 +105,17 @@ internal static class StaticBearerGame
             var expected = StaticBonusFamily.AttachmentBonus(arm).Effect;
             var index = registered.FindIndex(effect => effect.Def.Equals(expected));
             index.Should().BeGreaterThanOrEqualTo(0, "the printed arm must be built on the attachment");
-            tested.Add(registered[index]);
+            var actual = registered[index];
+            actual.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
+            actual.Def.Parts.Should().Equal(expected.Parts, "the printed parts apply in their printed order");
+            tested.Add(actual);
             registered.RemoveAt(index);
         }
         if (isolated)
         {
-            source.Abilities.OfType<Definitions.FrameBuildContext.StaticAbility>().Should().ContainSingle();
+            var abilities = source.Abilities.Select(ability => ability is KeywordAbility keyword ? keyword.Keyword : ability.GetType().Name);
+            string[] printed = lines[0].Equipment ? ["StaticAbility"] : ["Enchant creature", "StaticAbility"];
+            abilities.Should().Equal(printed, "the source has only the printed static ability and any enchant ability");
             registered.Should().BeEmpty("an isolated line gives exactly the printed effects");
         }
         foreach (var line in lines.Where(line => !line.AttachmentFollowing.IsDefaultOrEmpty))

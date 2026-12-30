@@ -256,6 +256,8 @@ public sealed class CharacteristicSetGuardTests
         { "named", ObjectFilter.Named("Source"), (int)CharacteristicSet.Name },
         { "has the source's name", ObjectFilter.SharesNameWithSource, (int)CharacteristicSet.Name },
         { "has something attached", ObjectFilter.HasAttached(Creatures), (int)CharacteristicSet.Types },
+        { "attached to a creature", new ObjectFilter.AttachedToMatching(Creatures), (int)CharacteristicSet.Types },
+        { "its controller has at least 20 life", new ObjectFilter.ReadAsController(LifeAtLeast20), (int)CharacteristicSet.Controller },
         { "exact power and toughness", new ObjectFilter.ExactPt(2, 2), (int)(CharacteristicSet.Types | PowerAndToughness) },
         { "power at least", ObjectFilter.PowerAtLeast(3), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power at most", ObjectFilter.PowerAtMost(2), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
@@ -279,6 +281,9 @@ public sealed class CharacteristicSetGuardTests
         { "your devotion is below", ObjectFilter.YourDevotionBelow(1, ManaColor.White), (int)(CharacteristicSet.ManaCost | CharacteristicSet.Controller) },
     };
 
+    private static ObjectFilter LifeAtLeast20 => new ConditionDef.PlayerCount(ConditionDef.CountSubject.You,
+        ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtLeast, 20).AsFilter();
+
     [Theory]
     [MemberData(nameof(Filters))]
     public void AFilterReadsWhatItSays_AndNothingElse(string name, ObjectFilter filter, int set)
@@ -294,7 +299,7 @@ public sealed class CharacteristicSetGuardTests
             : filter == ObjectFilter.PermanentCard ? Read(Select, probeType: CardType.Artifact)
             : filter is ObjectFilter.GraveyardQuantity ? Read(Select, probeInGraveyard: true)
             : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached or ObjectFilter.IsModified,
-                probeIsExiled: filter is ObjectFilter.ExiledWithIt);
+                probeIsExiled: filter is ObjectFilter.ExiledWithIt, bobLife: filter is ObjectFilter.ReadAsController ? 19 : 20);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
@@ -433,7 +438,8 @@ public sealed class CharacteristicSetGuardTests
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
         bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false,
         int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null, bool probeIsExiled = false,
-        CardType probeType = CardType.Creature, bool probeInGraveyard = false, bool secondGraveyardCard = false)
+        CardType probeType = CardType.Creature, bool probeInGraveyard = false, bool secondGraveyardCard = false,
+        int bobLife = 20)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
@@ -447,6 +453,7 @@ public sealed class CharacteristicSetGuardTests
         b.Change(source, obj => obj with { ChosenCreatureType = CardSubtype.Elf, ChosenColor = ManaColor.Red });
         if (probeIsExiled) b.Change(source, obj => obj with { ExiledWithIt = [probe] });
         b.SetLife(b.Alice, 20);
+        b.SetLife(b.Bob, bobLife);
         var board = b.State;
         var at = board.IndexOf(probe);
         var printed = board.Objects.Select(o => o.Printed).ToArray();

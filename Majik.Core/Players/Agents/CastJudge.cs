@@ -448,7 +448,8 @@ public static partial class CastJudge
             return !BotPolicies.LibraryMoveWorth.WorthTargeting(move, libraryTarget.Spec, card, game, pool);
         var self = game.Self;
         var slots = requests.Count;
-        var attachment = slots > 0 && StaticBearerPolicy.Of(card, self) is { CanShrink: true } conditional ? conditional : null;
+        var attachment = slots > 0 && StaticBearerPolicy.Of(card, self) is { } conditional
+            && (conditional.CanShrink || conditional.ScoresEntireAura) ? conditional : null;
         for (var slot = 0; slot < slots; slot++)
         {
             var request = requests[slot];
