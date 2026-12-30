@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mantle of Tides	hash	9ca050d7852a205c	
+Mantle of Tides	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Artifact — Equipment
+Mantle of Tides	1	family:equipped-creature-gets(+1/+2)	Equipped creature gets +1/+2.
+Mantle of Tides	2	family:triggered(watched-event;Whenever you draw your second card each turn^ attach ~ to target creature you control.)	Whenever you draw your second card each turn, attach this Equipment to target creature you control.
+Mantle of Tides	3	family:equip({3})	Equip {3}

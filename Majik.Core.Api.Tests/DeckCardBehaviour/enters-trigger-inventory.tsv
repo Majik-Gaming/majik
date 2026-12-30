@@ -25,6 +25,7 @@ Atraxi Warden	no-effect
 Bala Ged Scorpion	unmeasured
 Banisher Priest	duration
 Banishing Light	duration
+Baseball Bat	source-attachment
 Battleflight Eagle	no-effect
 Baxter, Fly in the Ointment	no-effect
 Beza, the Bounding Spring	no-effect
@@ -38,6 +39,7 @@ Boggart Harbinger	no-effect
 Bone Pit Brute	no-effect
 Borrowed Time	duration
 Brain Maggot	duration
+Bramble Armor	source-attachment
 Breaching Hippocamp	no-effect
 Brightglass Gearhulk	no-effect
 Bringer of the Last Gift	no-effect
@@ -58,6 +60,7 @@ Chillbringer	no-effect
 Chrome Prowler	no-effect
 Citizen's Arrest	duration
 Civic Stalwart	no-effect
+Cliffhaven Kitesail	source-attachment
 Cloud of Faeries	no-effect
 Cogwork Wrestler	no-effect
 Conclave Phalanx	differs
@@ -85,7 +88,9 @@ Dire Fleet Poisoner	unmeasured
 Dominator Drone	unmeasured
 Dragonhawk, Fate's Tempest	lost
 Drogskol Shieldmate	no-effect
+Dueling Rapier	source-attachment
 Dusk Rose Reliquary	duration
+Dwarven Mattock	source-attachment
 Dwarven Priest	differs
 Dwynen's Elite	no-effect
 Eagles of the North	no-effect
@@ -101,6 +106,7 @@ Eyeblight Assassin	no-effect
 Fae Flight	no-effect
 Fairgrounds Warden	duration
 Faith Unbroken	duration
+Falcon's Wing Harness	source-attachment
 Famished Foragers	no-effect
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
@@ -155,6 +161,7 @@ Hieromancer's Cage	duration
 High-Speed Hoverbike	no-effect
 Hyrax Tower Scout	no-effect
 Imperial Aerosaur	no-effect
+Infinity Formula	source-attachment
 Inspiring Captain	no-effect
 Intrepid Provisioner	unmeasured
 Intrepid Rabbit	no-effect
@@ -194,17 +201,23 @@ Lotusguard Disciple	no-effect
 Loxodon Sergeant	no-effect
 Lys Alana Informant	no-effect
 Makeshift Binding	duration
+Malamet Scythe	source-attachment
 Malamet War Scribe	no-effect
 Malfunction	no-effect
 Malfunctioning Holodeck	duration
 Martyr's Soul	unmeasured
 Massacre Wurm	differs
+Maul of the Skyclaves	source-attachment
+Mechanical Glider	source-attachment
+Meltstrider's Gear	source-attachment
 Memory Trap	duration
 Merfolk Trickster	no-effect
 Midvast Protector	no-effect
 Military Discipline	no-effect
 Minotaur Skullcleaver	no-effect
+Mirran Banesplitter	source-attachment
 Misleading Signpost	unmeasured
+Mithril Coat	source-attachment
 Moonshaker Cavalry	no-effect
 Muck Drubb	unmeasured
 Munitions Expert	no-effect
@@ -217,12 +230,14 @@ Northern Air Temple	lost
 Nylea's Huntmaster	no-effect
 Opportunistic Dragon	lost
 Ossuary Rats	no-effect
+Paladin's Shield	source-attachment
 Palinchron	no-effect
 Patagia Tiger	unmeasured
 Patron of the Valiant	no-effect
 Peregrine Drake	no-effect
 Pestermite	no-effect
 Phyrexian Driver	no-effect
+Pirate's Cutlass	source-attachment
 Plague Belcher	differs
 Portable Hole	duration
 Portal Mage	unmeasured
@@ -240,11 +255,13 @@ Rank and File	no-effect
 Regal Force	differs
 Renet, Temporal Apprentice	no-effect
 Restoration Angel	no-effect
+Rosethorn Halberd	source-attachment
 Rubblebelt Boar	no-effect
 Rumbleweed	no-effect
 Rustspore Ram	unmeasured
 Sage of Shaila's Claim	no-effect
 Sally Pride, Lioness Leader	differs
+Scavenged Blade	source-attachment
 Scorch Rider	no-effect
 Scourge Devil	no-effect
 Scourge of the Undercity	no-effect
@@ -256,9 +273,11 @@ Servant of the Conduit	no-effect
 Setessan Starbreaker	unmeasured
 Shaman of the Pack	lost
 Sheltered by Ghosts	duration
+Shining Armor	source-attachment
 Shuttle Crew	unmeasured
 Silkwrap	duration
 Silver Drake	unmeasured
+Skyclave Pick-Axe	source-attachment
 Slayer of the Wicked	unmeasured
 Snapcaster Mage	no-effect
 So Shiny	unmeasured
@@ -322,12 +341,14 @@ Twisted Spider-Clone	no-effect
 U.S.S. Excelsior, Cutting Edge	unmeasured
 Unassuming Sage	lost
 Unstoppable Ogre	no-effect
+Utility Knife	source-attachment
 Vault Guardsman	duration
 Vedalken Aethermage	unmeasured
 Vengeful Ancestor	no-effect
 Vexing Drone	no-effect
 Viashino Bladescout	no-effect
 Viashino Firstblade	no-effect
+Vibranium Strike Gauntlets	source-attachment
 Village Bell-Ringer	no-effect
 Voldaren Ambusher	no-effect
 Voldaren Duelist	no-effect

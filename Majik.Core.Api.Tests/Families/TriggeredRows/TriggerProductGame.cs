@@ -193,7 +193,8 @@ internal static class TriggerProductGame
         .ReadAbilitySyntax<TriggeredAbilityDef>(words.EndsWith('"') ? $"{head}, {words}" : $"{head}, {words}.",
             TriggeredLineFamily.Host(Self(head)), out _);
 
-    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal) ? "this Aura" : "this creature";
+    private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal) ? "this Aura"
+        : head.Contains("this Equipment", StringComparison.Ordinal) ? "this Equipment" : "this creature";
 
     /// <summary>As <see cref="Allowed(TriggeredAbilityDef)"/>, by the words without "you may" where they read so: the grammar
     /// reads no optional line of a pair the product refuses, and an optional pair of one it allows must still read.</summary>
@@ -219,7 +220,7 @@ internal static class TriggerProductGame
                 : Self(head) == "this Aura" || head.StartsWith("Whenever enchanted creature deals ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                : on is AttachedAttackEventGame or AttachedCombatDamageEventGame or AttachedDamageEventGame
+                : Self(head) == "this Equipment" || on is AttachedAttackEventGame or AttachedCombatDamageEventGame or AttachedDamageEventGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));

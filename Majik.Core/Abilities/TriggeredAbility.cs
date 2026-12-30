@@ -1575,6 +1575,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)
             return Players.Agents.LifeGainRiderPolicy.Offer(gain, new Definitions.EffectContext(context, gainSource), offered);
+        if (frame.Effect is Definitions.EffectDef.AttachSource attach)
+        {
+            if (attach.Move(new Definitions.EffectContext(context, Source as ICard)) is not { } move) return null;
+            return offered with
+            {
+                Question = $"Attach {CardNames.Current(move.Source).Display} to {CardNames.Current(move.Bearer).Display}?",
+                Intent = Players.Agents.AttachmentWorth.Move(context.Game, controller, move.Source, move.Bearer) > 0
+                    ? offered.Intent : BotIntent.BenefitsOpponent,
+            };
+        }
         if (frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.

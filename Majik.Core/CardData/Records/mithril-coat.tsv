@@ -1,0 +1,8 @@
+card	line	proved by	text
+Mithril Coat	hash	40ded7cff5b31b6c	
+Mithril Coat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact — Equipment
+Mithril Coat	1	family:flash(this)	Flash
+Mithril Coat	2	family:indestructible(this)	Indestructible
+Mithril Coat	3	family:triggered(watched-event;When ~ enters^ attach it to target legendary creature you control.)	When Mithril Coat enters, attach it to target legendary creature you control.
+Mithril Coat	4	family:static-bonus(equipped indestructible)	Equipped creature has indestructible.
+Mithril Coat	5	family:equip({3})	Equip {3}

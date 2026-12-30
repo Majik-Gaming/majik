@@ -226,8 +226,7 @@ public sealed class EquipActivatedAbility : ActivatedAbility
                 break;
             }
         }
-        if (bearer is null) return;
-        source.AttachTo(bearer);
+        if (bearer is null || !AttachmentMove.Try(context, source, bearer)) return;
         onAttached?.Invoke(source, bearer);
     }
 

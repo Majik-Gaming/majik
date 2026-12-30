@@ -121,6 +121,7 @@ public record TargetRequest(
 
     internal bool IsEquipTarget { get; init; }
     internal Permanent? AttackRewardingEquipment { get; init; }
+    internal Permanent? AttachmentSource { get; init; }
 
     /// <summary>The source is not a candidate although the phrase does not say
     /// "another" ("up to one other target creature",

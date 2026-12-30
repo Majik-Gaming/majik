@@ -1,6 +1,6 @@
 card	line	proved by	text
 Maul of the Skyclaves	hash	6a97d85783e31f19	
-Maul of the Skyclaves	0	-	{2}{W} Artifact — Equipment
-Maul of the Skyclaves	1	-	When this Equipment enters, attach it to target creature you control.
-Maul of the Skyclaves	2	-	Equipped creature gets +2/+2 and has flying and first strike.
-Maul of the Skyclaves	3	-	Equip {2}{W}{W}
+Maul of the Skyclaves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact — Equipment
+Maul of the Skyclaves	1	family:triggered(watched-event;When ~ enters^ attach it to target creature you control.)	When this Equipment enters, attach it to target creature you control.
+Maul of the Skyclaves	2	family:static-bonus(equipped +2/+2 flying|first strike)	Equipped creature gets +2/+2 and has flying and first strike.
+Maul of the Skyclaves	3	family:equip({2}{W}{W})	Equip {2}{W}{W}

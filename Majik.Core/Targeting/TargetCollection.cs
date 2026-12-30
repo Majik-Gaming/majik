@@ -631,6 +631,8 @@ public static class TargetCollection
                 SourceObject = who.SourceObject,
                 SourceIsSpell = who.SourceIsSpell,
             };
+        if (prompt.Effect is Definitions.EffectDef.AttachSource && who.Source is Permanent attachment)
+            prompt = prompt with { AttachmentSource = attachment };
         return labelSource is null ? prompt : prompt.WithSourceLabel(labelSource);
     }
 

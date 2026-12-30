@@ -1,0 +1,345 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed class AttachSourceInAGameTests
+{
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [SecondEffectCase]
+    public async Task StolenBatAttachesToTheCreatureItsTriggerChose(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = WithGeneratedCard("Baseball Bat");
+        game.Place(game.Alice, "Glorious Anthem");
+        var decoy = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var chosen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var owner = seats == 2 ? game.Alice : game.Carol;
+        var bat = (Permanent)game.Place(owner, "Baseball Bat", ZoneType.Hand);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(bat, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+        game.Script(game.Alice).QueueTargets([chosen]);
+        Assert.True(await StackWaiting(game));
+
+        bat.ChangeController(game.Bob);
+        await game.ResolveAsync();
+
+        Assert.Same(chosen, bat.AttachedTo);
+        Assert.Contains(bat, chosen.Attachments);
+        Assert.Empty(decoy.Attachments);
+        Assert.Same(owner, bat.Owner);
+        Assert.Same(game.Bob, bat.Controller);
+        Assert.Equal(4, chosen.GetEffectivePower());
+        Assert.Equal(3, decoy.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task LegendaryEntryOffersYesOrNoAndMovesOnlyToThatEntrant(int seats, bool accept)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = WithGeneratedCard("Hero's Blade");
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Alice, "Hero's Blade");
+        blade.AttachTo(old);
+        var was = blade.Timestamp;
+        game.Script(game.Alice).OtherTargets = _ => throw new InvalidOperationException("The entrant was never targeted.");
+        game.Script(game.Alice).QueueYesNo(accept);
+        var entrant = (Permanent)await game.EnterAsync(game.Alice, "Isamaru, Hound of Konda");
+        await game.ResolveAsync();
+
+        Assert.Same(accept ? entrant : old, blade.AttachedTo);
+        Assert.Equal(accept, blade.Timestamp != was);
+        Assert.Equal(accept ? 5 : 2, entrant.GetEffectivePower());
+        Assert.Equal(accept ? 2 : 5, old.GetEffectivePower());
+    }
+
+    [Fact]
+    public async Task UntargetedMoveMayReachAnOpponentsHexproofWarrior()
+    {
+        using var game = WithGeneratedCard("Obsidian Battle-Axe");
+        var axe = (Permanent)game.Place(game.Alice, "Obsidian Battle-Axe");
+        var foe = (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Hexproof Warrior", "", 2, 2)
+            .WithSubtype(CardSubtype.Warrior).WithKeyword("Hexproof").Build(), game.Bob);
+        game.Script(game.Alice).QueueYesNo(true);
+        await game.EnterAsync(game.Bob, foe);
+        await game.ResolveAsync();
+
+        Assert.Same(foe, axe.AttachedTo);
+        Assert.Same(game.Alice, axe.Controller);
+        Assert.Same(game.Bob, foe.Controller);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EquipChoosesOnceEvenIfTheEquipmentIsStolen(bool stealTarget)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var chosen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var equipment = (Permanent)game.Place(game.Alice, "Bonesplitter");
+        equipment.AttachTo(old);
+        game.AddMana(game.Alice, "{1}");
+        var equip = Assert.Single(equipment.Abilities.OfType<EquipActivatedAbility>());
+        Assert.True(await game.ActivateAsync(game.Alice, equip, chosen));
+        equipment.ChangeController(game.Bob);
+        if (stealTarget) chosen.ChangeController(game.Bob);
+        var stamp = equipment.Timestamp;
+        await game.ResolveAsync();
+
+        Assert.Same(stealTarget ? old : chosen, equipment.AttachedTo);
+        Assert.Equal(stealTarget, equipment.Timestamp == stamp);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task IllegalMoveKeepsTheOldBearer(bool blinkSource)
+    {
+        using var game = WithGeneratedCard("Baseball Bat");
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var chosen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var bat = (Permanent)await game.EnterAsync(game.Alice, "Baseball Bat");
+        bat.AttachTo(old);
+        game.Script(game.Alice).QueueTargets([chosen]);
+        Assert.True(await StackWaiting(game));
+
+        if (blinkSource)
+        {
+            game.Leave(bat, ZoneType.Exile);
+            await game.EnterAsync(game.Alice, bat);
+            // The new Bat has its own trigger; remove that firing so the old one is tested on its own.
+            game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(0));
+        }
+        else
+            chosen.AddAbility(new ProtectionAbility("artifacts"));
+        var stamp = bat.Timestamp;
+        await game.ResolveAsync();
+
+        Assert.Same(blinkSource ? null : old, bat.AttachedTo);
+        Assert.Equal(stamp, bat.Timestamp);
+        Assert.Empty(chosen.Attachments);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task ConvertedEquipmentCastsAttachesAndMovesItsBonus(int seats, bool maul)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var first = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var name = maul ? "Maul of the Skyclaves" : "Sai of the Shinobi";
+        var equipment = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, maul ? "{2}{W}" : "{1}");
+        if (maul) game.Script(game.Alice).QueueTargets([first]);
+        Assert.True(await game.CastAsync(game.Alice, equipment));
+        await game.ResolveAsync();
+        if (!maul)
+        {
+            Assert.Null(equipment.AttachedTo);
+            game.Script(game.Alice).QueueYesNo(true);
+            first = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+            await game.ResolveAsync();
+        }
+        var next = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Assert.Same(first, equipment.AttachedTo);
+        Assert.Equal(maul ? 4 : 3, first.GetEffectivePower());
+        Assert.Equal(maul, CombatAbilities.HasFlying(first));
+        Assert.Equal(maul, CombatAbilities.HasFirstStrike(first));
+
+        var equip = Assert.Single(equipment.Abilities.OfType<EquipActivatedAbility>());
+        game.AddMana(game.Alice, maul ? "{2}{W}{W}" : "{2}");
+        Assert.True(await game.ActivateAsync(game.Alice, equip, next));
+        await game.ResolveAsync();
+
+        Assert.Same(next, equipment.AttachedTo);
+        Assert.Equal(2, first.GetEffectivePower());
+        Assert.False(CombatAbilities.HasFlying(first));
+        Assert.False(CombatAbilities.HasFirstStrike(first));
+        Assert.Equal(maul ? 4 : 3, next.GetEffectivePower());
+        Assert.Equal(maul, CombatAbilities.HasFlying(next));
+        Assert.Equal(maul, CombatAbilities.HasFirstStrike(next));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task WingsMoveOnlyWhenTheOfferIsPaid(bool canPay, bool accept)
+    {
+        using var game = WithGeneratedCard("Brilliant Wings");
+        game.SetTurn(game.Alice);
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var wings = (Permanent)game.Place(game.Alice, "Brilliant Wings", ZoneType.Hand);
+        game.AddMana(game.Alice, "{1}{W}");
+        Assert.True(await game.CastAsync(game.Alice, wings, old));
+        await game.ResolveAsync();
+        Assert.Same(old, wings.AttachedTo);
+
+        if (canPay) game.AddMana(game.Alice, "{1}");
+        if (canPay) game.Script(game.Alice).QueueYesNo(accept);
+        var entrant = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        await game.ResolveAsync();
+
+        var moved = canPay && accept;
+        Assert.Same(moved ? entrant : old, wings.AttachedTo);
+        Assert.Equal(moved, CombatAbilities.HasFlying(entrant));
+        Assert.Equal(!moved, CombatAbilities.HasFlying(old));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CelebrationMayChooseNothingOrItsCurrentBearer(bool chooseCurrent)
+    {
+        using var game = WithGeneratedCard("Bespoke Battlegarb");
+        game.SetTurn(game.Alice);
+        var wearer = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        var garb = (Permanent)await game.EnterAsync(game.Alice, "Bespoke Battlegarb");
+        garb.AttachTo(wearer);
+        var was = garb.Timestamp;
+        var offers = 0;
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            offers++;
+            Assert.Equal((0, 1), (request.MinTargets, request.MaxTargets));
+            return chooseCurrent ? [wearer] : [];
+        };
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        Assert.Equal(1, offers);
+        Assert.Same(wearer, garb.AttachedTo);
+        Assert.Equal(was, garb.Timestamp);
+    }
+
+    [Fact]
+    public async Task TheEntrantSurvivesTheForkAndCanBeDeclinedThere()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = WithGeneratedCard("Hero's Blade");
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Alice, "Hero's Blade");
+        blade.AttachTo(old);
+        var entrant = (Permanent)await game.EnterAsync(game.Alice, "Isamaru, Hound of Konda");
+        Assert.True(await StackWaiting(game));
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(70), _ =>
+        {
+            var script = new ScriptedAgent { PlainAnswers = true };
+            script.QueueYesNo(false);
+            return script;
+        }, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        Assert.True(fork.State.IsComplete);
+        var copy = (Permanent)fork.State.CardMap[blade.InstanceId];
+        var copiedEntrant = (Permanent)fork.State.CardMap[entrant.InstanceId];
+        var firing = Assert.IsType<TriggeredAbility>(fork.Game.Services.Stack.Top);
+        Assert.Same(copiedEntrant, firing.TriggeringObject?.Card);
+        Assert.Empty(firing.ChosenTargets);
+
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        Assert.Same(fork.State.CardMap[old.InstanceId], copy.AttachedTo);
+        game.Script(game.Alice).QueueYesNo(true);
+        await game.ResolveAsync();
+        Assert.Same(entrant, blade.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(100, true)]
+    public async Task ACreatureBatchSuppliesOneExactEntrantPerFiring(int count, bool reverse)
+    {
+        using var game = WithGeneratedCard("Ronin Warclub");
+        var club = (Permanent)game.Place(game.Alice, "Ronin Warclub");
+        var entrants = Enumerable.Range(0, count)
+            .Select(_ => game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand)).ToArray();
+        using (game.Game.EnterScope())
+        {
+            var context = ResolutionContext.For(game.Alice, null, null, chosenTargets: null);
+            await game.Services.Zones.MoveCardsToAsync(entrants.Select(card => new ZoneMove(card, ZoneType.Battlefield)).ToArray(),
+                context);
+        }
+
+        var firings = game.Services.Triggers.QueuedSince(0).OfType<TriggeredAbility>().ToArray();
+        Assert.Equal(entrants, firings.Select(firing => firing.TriggeringObject?.Card));
+        Assert.All(firings, firing => Assert.Empty(firing.TargetRequests));
+        game.Script(game.Alice).QueueTriggerOrder(waiting => reverse ? waiting.Reverse().ToArray() : waiting);
+        await game.ResolveAsync();
+        // The first firing put on the stack resolves last (CR 603.3b, 608.1).
+        Assert.Same(reverse ? entrants.LastOrDefault() : entrants.FirstOrDefault(), club.AttachedTo);
+    }
+
+    [Fact]
+    public async Task AnUnequippableDwarfIsStillALegalTarget()
+    {
+        using var game = WithGeneratedCard("Dwarven Mattock");
+        var old = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var dwarf = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Artifact("Kindred Relic", "")
+            .WithType(CardType.Kindred).WithSubtype(CardSubtype.Dwarf).Build(), game.Alice));
+        var mattock = (Permanent)await game.EnterAsync(game.Alice, "Dwarven Mattock");
+        mattock.AttachTo(old);
+        game.Script(game.Alice).OtherTargets = offer =>
+        {
+            Assert.Contains(dwarf, offer.LegalCandidates);
+            return [dwarf];
+        };
+        Assert.True(await StackWaiting(game));
+        var stamp = mattock.Timestamp;
+        await game.ResolveAsync();
+
+        Assert.Equal(stamp, mattock.Timestamp);
+        Assert.Same(old, mattock.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData("When Fixture Bat enters, attach it to target creature you control.", true)]
+    [InlineData("When Fixture Bat enters, attach it to target creature you control and draw a card.", false)]
+    [InlineData("When Fixture Bat enters, attach this Equipment to that creature.", false)]
+    [InlineData("Whenever one or more creatures enter, you may attach this Equipment to it.", false)]
+    public void ReaderUsesOnlyTheSourceAndBearerTheWordsName(string text, bool reads)
+    {
+        var card = new CardEntity
+        {
+            Name = "Fixture Bat", Layout = "normal", TypeLine = "Artifact — Equipment", ManaCost = "{2}", OracleText = text,
+        };
+        var result = DefinitionGenerator.Generate(card);
+        Assert.True(reads == (result.Card is not null), string.Join("; ", result.Refusals));
+    }
+
+    private static TestGame WithGeneratedCard(string name)
+    {
+        var result = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!);
+        var card = Assert.IsType<GeneratedCard>(result.Card);
+        return new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = card.Definition });
+    }
+
+    private static Task<bool> StackWaiting(TestGame game) => game.Services.Triggers.PutPendingTriggersOnStackAsync(
+        game.Alice, game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)),
+        game.Context());
+}
