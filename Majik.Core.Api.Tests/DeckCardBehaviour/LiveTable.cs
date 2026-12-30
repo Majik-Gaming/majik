@@ -386,14 +386,15 @@ public sealed class LiveTable
     }
 
     /// <summary>The card named <paramref name="name"/> in the zone; a split card
-    /// is found by its combined name ("Wear // Tear", CR 709.4a) or by the half
-    /// it is built as ("Wear").</summary>
+    /// is found by its combined name ("Wear // Tear", CR 709.4a) or by its left
+    /// half's name ("Wear").</summary>
     public ICard In(Player p, ZoneType zone, string name) =>
         p.Zones.GetZone(zone).GetCards().First(c => IsNamed(c, name));
 
     private static bool IsNamed(ICard c, string name) =>
         c.Name == CardNameAliases.Resolve(name) || Majik.Core.Game.SplitCards.PrintedName(c) == CardNameAliases.Resolve(name)
-        || (c as Card)?.PrintedDefinition?.Name == CardNameAliases.Resolve(name);
+        || (c as Card)?.PrintedDefinition?.Name == CardNameAliases.Resolve(name)
+        || Majik.Core.Game.SplitCards.For(c)?.Left.Name == CardNameAliases.Resolve(name);
 
     public bool IsMain => Facade.CurrentPhase is StepStateType.PreCombatMain or StepStateType.PostCombatMain;
     public bool AliceTurn => Facade.ActivePlayerId == Alice.Id;
