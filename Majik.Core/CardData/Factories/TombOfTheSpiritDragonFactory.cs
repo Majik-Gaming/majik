@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// CR 605.1a) are declared in
 /// <c>Majik.Core/CardData/Cards/tomb-of-the-spirit-dragon.json</c> and
 /// materialised via <see cref="CardDefinitionFactory"/> — the same shape-only
-/// posture as <see cref="CabalStrongholdFactory"/>. The second ability needs
+/// posture as Cabal Stronghold. The second ability needs
 /// a runtime "colorless creature" count and gains <em>life</em> (not mana),
 /// so it is wired as a regular <see cref="ActivatedAbility"/> in this factory
 /// (the Claws-of-Gix posture: <see cref="ManaCostCost"/> + tap-self cost + a

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BlightsoilDruid", "name": "Blightsoil Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"], "materialCost": {"$type": "Life", "amount": 1}}]
+  }]}
+}

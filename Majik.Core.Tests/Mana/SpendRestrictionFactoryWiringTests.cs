@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards.Types;
 using Majik.Core.Mana;
@@ -90,7 +91,7 @@ public class SpendRestrictionFactoryWiringTests
     [Fact]
     public void EldraziTemple_CCAbility_StampsEldraziRestriction()
     {
-        var land = EldraziTempleFactory.Create(_alice);
+        var land = NamedCardFactory.Create("Eldrazi Temple", _alice);
 
         var manaAbilities = land.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(2);
@@ -108,20 +109,23 @@ public class SpendRestrictionFactoryWiringTests
     [Fact]
     public void EldraziTemple_CCRestriction_PermitsEldraziSpell()
     {
-        var land = EldraziTempleFactory.Create(_alice);
+        var land = NamedCardFactory.Create("Eldrazi Temple", _alice);
         var doubleC = land.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Generic == 2);
 
-        var endlessOne = MakeCreature("Endless One", subtypes: new[] { CardSubtype.Eldrazi });
+        var endlessOne = MakeCreature("Endless One", subtypes: new[] { CardSubtype.Eldrazi }, manaCost: "3");
+        var green = MakeCreature("Nest Invader", subtypes: new[] { CardSubtype.Eldrazi });
 
         doubleC.SpendRestriction!.SatisfiedBy(MakeSpell(endlessOne))
-            .Should().BeTrue("Endless One is an Eldrazi — qualifies");
+            .Should().BeTrue("Endless One is a colorless Eldrazi");
+        doubleC.SpendRestriction!.SatisfiedBy(MakeSpell(green))
+            .Should().BeFalse("the card names colorless Eldrazi spells (CR 105.2c)");
     }
 
     [Fact]
     public void EldraziTemple_CCRestriction_RejectsKarnLiberated()
     {
-        var land = EldraziTempleFactory.Create(_alice);
+        var land = NamedCardFactory.Create("Eldrazi Temple", _alice);
         var doubleC = land.Abilities.OfType<ManaAbility>()
             .Single(a => a.ManaGenerated.Generic == 2);
 
@@ -141,6 +145,6 @@ public class SpendRestrictionFactoryWiringTests
 
     private Majik.Core.Spells.Spell MakeSpell(ICard card) => new(card, _alice);
 
-    private static Creature MakeCreature(string name, IEnumerable<CardSubtype>? subtypes = null)
-        => new(name, manaCost: "1G", power: 2, toughness: 2, supertypes: null, subtypes: subtypes);
+    private static Creature MakeCreature(string name, IEnumerable<CardSubtype>? subtypes = null, string manaCost = "1G")
+        => new(name, manaCost: manaCost, power: 2, toughness: 2, supertypes: null, subtypes: subtypes);
 }

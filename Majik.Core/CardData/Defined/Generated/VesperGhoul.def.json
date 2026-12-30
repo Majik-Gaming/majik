@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "VesperGhoul", "name": "Vesper Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "materialCost": {"$type": "Life", "amount": 1}
+    }]
+  }]}
+}

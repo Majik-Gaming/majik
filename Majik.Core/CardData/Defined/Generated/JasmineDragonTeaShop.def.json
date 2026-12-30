@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "JasmineDragonTeaShop", "name": "Jasmine Dragon Tea Shop",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {
+          "spells": {"$type": "Subtype", "value": "Ally"},
+          "abilitiesOf": {"$type": "Subtype", "value": "Ally"},
+          "anySource": true, "words": "cast an Ally spell or activate an ability of an Ally source"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Ally"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}
