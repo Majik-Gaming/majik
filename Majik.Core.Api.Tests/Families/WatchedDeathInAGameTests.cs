@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.Families.TriggeredEffects;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
@@ -194,6 +195,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     private static async Task PlayEntryOrAttackWithReplacements(TestGame game, LineReading reading)
     {
+        if (TriggeredLineProof.Line(reading).EndsWith(GraveyardReturnTriggerInAGameTests.AuraReturn, StringComparison.Ordinal))
+        {
+            await PlayReturningAuraFixture(game, TriggeredLineFamily.Frame(reading), replace: true);
+            return;
+        }
         await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
         await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
         await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
@@ -203,7 +209,19 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
     private static bool IsDeparture(LineReading reading) =>
-        TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves;
+        TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves { To: not DepartureEvent.ReturnsToHand };
+
+    private static Task PlayReturningAuraFixture(TestGame game, TriggeredAbilityDef? frame,
+        bool replace = false, bool changeObject = false)
+    {
+        var you = game.Alice;
+        var host = (Permanent)game.Place(you, "Grizzly Bears");
+        var aura = CardDefinition.Enchantment("Fixture Returning Aura", "{G}").WithSubtype(CardSubtype.Aura)
+            .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
+        if (frame is not null) aura.WithAbility(frame);
+        var source = (Permanent)game.Place(you, DefinitionBuild.Build(aura.Build(), you));
+        return GraveyardReturnTriggerInAGameTests.PlayAura(game, you, host, source, replace, changeObject);
+    }
 
     // The source is on the battlefield first. It enters as the first of the entries when the words count its own entry, and
     // when they say "another", so that a source the noun names is seen to be left out (CR 603.6a).
@@ -213,6 +231,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
+        if (line.EndsWith(GraveyardReturnTriggerInAGameTests.AuraReturn, StringComparison.Ordinal))
+            return PlayReturningAuraFixture(game, frame, changeObject: sourceLeaves);
+        if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))
+        {
+            var fixture = CardDefinition.Creature("Fixture Return Watcher", "{2}{U}", 2, 3);
+            if (frame is not null) fixture.WithAbility(frame);
+            var watcher = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice));
+            return GraveyardReturnTriggerInAGameTests.PlayReturnDraw(game, game.Alice, watcher,
+                limited: line.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal), sourceLeaves);
+        }
         if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.SelfCast } ownCast)
         {
             if (line.StartsWith(SelfCastHead, StringComparison.Ordinal)
@@ -384,6 +412,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (line.EndsWith(GraveyardReturnTriggerInAGameTests.AuraReturn, StringComparison.Ordinal))
+                {
+                    var host = (Permanent)game.Place(at.You, "Grizzly Bears");
+                    await GraveyardReturnTriggerInAGameTests.PlayAura(game, at.You, host, at.Put(card));
+                    continue;
+                }
+                if (line.Contains(GraveyardReturnTriggerInAGameTests.BatchedReturn, StringComparison.Ordinal))
+                {
+                    await GraveyardReturnTriggerInAGameTests.PlayReturnDraw(game, at.You, at.Put(card),
+                        limited: line.EndsWith(GraveyardReturnTriggerInAGameTests.Once, StringComparison.Ordinal), sourceLeaves: false);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading) is { When: TriggerDef.SelfCast } ownCast)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
@@ -511,6 +551,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("creature token", "nontoken creature", StringComparison.Ordinal),
                 Regex.Replace(line, @"(power|toughness) (\d+)", m => $"{m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 2}"),
                 line.Replace("nonbasic ", "", StringComparison.Ordinal),
+                line.Replace("noncreature permanents are returned to hand", "nonland permanents are returned to hand", StringComparison.Ordinal),
+                line.Replace(GraveyardReturnTriggerInAGameTests.Once, "", StringComparison.Ordinal),
                 Regex.Replace(line, @"each opponent loses (\d+) life", "~ deals $1 damage to each opponent"),
                 Regex.Replace(line, @"~ deals (\d+) damage to each opponent", "each opponent loses $1 life"),
                 Regex.Replace(line, @"each opponent loses (\d+) life", "you lose $1 life"),

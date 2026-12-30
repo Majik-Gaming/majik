@@ -121,7 +121,8 @@ internal static class GraveyardTargetPhrase
             if (value == VariableBound)
             {
                 live = definedX;
-                announced = live is null && context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true;
+                announced = live is null && (context.ActivatedBounds
+                    || context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true);
                 if (live is null && !announced) return null;
             }
             else if (value.StartsWith(InlineComparison, StringComparison.Ordinal))

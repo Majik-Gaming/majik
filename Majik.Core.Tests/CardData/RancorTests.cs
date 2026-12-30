@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="RancorFactory"/>.
+/// Rancor identity, name lookup and departure trigger boundaries.
 ///
 /// Card: Rancor — Enchantment — Aura {G} (Urza's Legacy).
 ///   "Enchant creature"
@@ -22,7 +21,6 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// Covers:
 ///   - Identity / dispatch (Enchantment — Aura, {G}).
-///   - "Enchant creature" cast-time target predicate filters non-creatures.
 ///   - Dies trigger gates on Battlefield → Graveyard for this card only.
 /// </summary>
 public class RancorTests
@@ -36,7 +34,7 @@ public class RancorTests
     [Fact]
     public void Rancor_Identity()
     {
-        var c = RancorFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Rancor", _alice);
 
         c.Name.Should().Be("Rancor");
         c.ManaCost.Should().Be("{G}");
@@ -55,38 +53,13 @@ public class RancorTests
     }
 
     // -----------------------------------------------------------------------
-    // "Enchant creature" target predicate
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void BuildSpellDefinition_FiltersToCreatures()
-    {
-        var rancor = RancorFactory.Create(_alice);
-
-        var bear = NewCreatureOnBattlefield("Bear");
-        var land = new Land("Forest");
-        var pacifism = new Enchantment("Pacifism", "{1}{W}",
-            supertypes: null, subtypes: new[] { CardSubtype.Aura });
-
-        var battlefield = new Permanent[] { bear, land, pacifism };
-        var def = RancorFactory.BuildSpellDefinition(rancor, battlefield);
-
-        def.TargetRequests.Should().HaveCount(1);
-        var candidates = def.TargetRequests[0].LegalCandidates.Cast<Permanent>().ToList();
-
-        candidates.Should().Contain(bear);
-        candidates.Should().NotContain(land);
-        candidates.Should().NotContain(pacifism);
-    }
-
-    // -----------------------------------------------------------------------
     // Dies trigger — Battlefield → Graveyard for THIS card only
     // -----------------------------------------------------------------------
 
     [Fact]
     public void Rancor_DiesTrigger_GatesOnSelfFromBattlefieldToGraveyard()
     {
-        var rancor = RancorFactory.Create(_alice);
+        var rancor = (Enchantment)NamedCardFactory.Create("Rancor", _alice);
         var other = new Enchantment("Pacifism", "{1}{W}",
             supertypes: null, subtypes: new[] { CardSubtype.Aura }) { Owner = _alice };
 
@@ -109,16 +82,6 @@ public class RancorTests
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
-
-    private Creature NewCreatureOnBattlefield(string name)
-    {
-        var c = new Creature(name, "{1}{G}", 2, 2);
-        c.SetOwner(_alice);
-        c.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(c);
-        c.SetZone(ZoneType.Battlefield);
-        return c;
-    }
 
     private static void PlaceOnBattlefield(Enchantment aura, Player owner)
     {

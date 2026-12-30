@@ -33,6 +33,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     private static partial Regex VariableX();
 
     private const string Comma = ", ";
+    private const string OnceEachTurn = " This ability triggers only once each turn.";
 
     private const string FamilyId = "frame.triggered";
 
@@ -47,6 +48,12 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     public TriggeredAbilityDef? Read(Phrase phrase, IGrammar grammar)
     {
+        var limited = phrase.Text.EndsWith(OnceEachTurn, StringComparison.Ordinal);
+        if (limited)
+        {
+            if (!phrase.Text.Contains(" are returned to hand, ", StringComparison.Ordinal)) return null;
+            phrase = phrase with { Text = phrase.Text[..^OnceEachTurn.Length] };
+        }
         if (GroupedOpponentModalPartition.Read(phrase) is { } modal) return modal;
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         // CR 301, 302, 113.3: an instant or sorcery has no ability that triggers from the battlefield.
@@ -97,8 +104,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         }
 
         if (found is not { } result) return null;
+        // The batch return games prove the per-turn rider. Other heads keep their own proof routes.
+        if (limited && result.Node.When is not TriggerDef.ObjectLeaves { To: DepartureEvent.ReturnsToHand }) return null;
         foreach (var target in result.Targets) grammar.DeclareTarget(target);
-        return result.Node;
+        return limited ? result.Node with { OnceEachTurn = true } : result.Node;
     }
 
     /// <summary>The word before a dash is a keyword that says when the ability works or is used, not an ability word or a
@@ -356,6 +365,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var intervening = node.If is null ? "" : IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, node.If)) + Comma;
         var optional = node.Optional ? MayWords : "";
         var stop = effect.EndsWith('"') ? "" : ".";
-        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{intervening}{optional}{effect}{stop}";
+        var limit = node.OnceEachTurn ? OnceEachTurn : "";
+        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{intervening}{optional}{effect}{stop}{limit}";
     }
 }

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -79,6 +80,14 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
     private static async Task PlayCard(string name, Variant variant)
     {
         var line = Family.LinesOf(name).Should().ContainSingle().Subject;
+        var shape = Family.PartitionOf(line.Reading);
+        if (shape is "bottom-then-draw" or "announced-return" or "opponent-picks")
+        {
+            using var game = Table.New(variant);
+            var table = Table.Of(game);
+            await GraveyardReturnActivationProof.PlaySharedReturn(game, table.You, table.Put(name), shape);
+            return;
+        }
         foreach (var choice in new[] { Dragon, Ugin, Changeling })
         {
             using var game = Table.New(variant);
@@ -164,6 +173,67 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
         (source.IsTapped, other.IsTapped).Should().Be((false, false));
         source.Zone.Should().Be(ZoneType.Battlefield);
         game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EmptyMillStillReturnsAnEarlierNonlandIfThereIsOne(bool hasNonland)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Alice;
+        var source = game.Place(you, "Tasigur, the Golden Fang");
+        var land = game.Place(you, "Forest", ZoneType.Graveyard);
+        var older = hasNonland ? game.Place(you, "Opt", ZoneType.Graveyard) : null;
+        var asked = false;
+        game.Script(you).QueueChoice(options =>
+        {
+            asked = true;
+            Assert.Contains(game.Dave, options);
+            return [game.Dave];
+        });
+        game.AddMana(you, "{2}{G}{U}");
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.Equal(hasNonland, asked);
+        Assert.Empty(you.Zones.Library.GetCards());
+        Assert.Equal(ZoneType.Graveyard, land.Zone);
+        if (older is null) Assert.Empty(you.Zones.Hand.GetCards());
+        else Assert.Same(older, Assert.Single(you.Zones.Hand.GetCards()));
+    }
+
+    [Fact]
+    public async Task ASeededFourSeatGamePlaysWithBothBotsAndFiveGraveyardReturns()
+    {
+        var supply = new TestSeat(Deck: ScenarioKit.Library);
+        const int seed = 352461493;
+        using var game = new TestGame(supply, supply, supply, seed: seed, dave: supply, playersGame: true);
+        for (var seat = 0; seat < game.Players.Count; seat++)
+        {
+            var player = game.Players[seat];
+            game.SetAgent(player, seat % 2 == 0 ? new HeuristicBotAgent()
+                : new BotPlayerAgent(player, new BotConfig("Midrange")));
+            game.Place(player, "Grizzly Bears");
+            game.Place(player, "Plains");
+            game.Place(player, "Forest");
+            game.Place(player, "Island");
+            game.Place(player, "Island");
+            game.Place(player, "Mind Stone", ZoneType.Graveyard);
+        }
+        game.Place(game.Alice, "Tameshi, Reality Architect");
+        game.Place(game.Alice, "Conjurer's Bauble");
+        game.Place(game.Bob, "Tasigur, the Golden Fang");
+        game.Place(game.Carol, "Rancor", ZoneType.Hand);
+        game.Place(game.Dave, "Launch", ZoneType.Hand);
+        var changes = game.Record<Majik.Core.Events.CardMovedEvent>();
+
+        await game.PlayFromStartAsync(turns: 16).WaitAsync(HangGuard.Bound);
+
+        Assert.Contains(changes, move => move.FromZone == ZoneType.Graveyard
+            && move.ToZone is ZoneType.Hand or ZoneType.Library or ZoneType.Battlefield);
+        Assert.True(game.Services.Stack.IsEmpty);
     }
 
     [Theory]

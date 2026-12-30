@@ -176,7 +176,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
         && DamageDivision == program.FiringFrame?.DamageDivision
         && (DamageDivision is not null || _chosenDamageDivision is null)
-        && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
+        && OptionalPrompt == program.Optional && (OnceEachTurnLine is not null) == (program.FiringFrame?.OnceEachTurn == true)
+        && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
         && TargetRequests.Count == program.Targets && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets || HasTypedMode)
         && ActiveWhen is null && _targetRequestsFor is null

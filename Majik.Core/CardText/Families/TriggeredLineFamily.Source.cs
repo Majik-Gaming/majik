@@ -117,6 +117,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
         if (frame.Optional) slots.Add("Optional = true");
         if (frame.EachModeOncePerTurn) slots.Add("EachModeOncePerTurn = true");
+        if (frame.OnceEachTurn) slots.Add("OnceEachTurn = true");
         if (frame.FunctionsIn != ZoneType.Battlefield)
             slots.Add(writer.Using("Majik.Core.Zones", $"FunctionsIn = ZoneType.{frame.FunctionsIn}"));
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";

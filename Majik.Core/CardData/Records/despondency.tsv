@@ -1,0 +1,6 @@
+card	line	proved by	text
+Despondency	hash	8908c358efcc7238	
+Despondency	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Despondency	1	family:enchant-creature(creature)	Enchant creature
+Despondency	2	family:static-bonus(enchanted -2/-0)	Enchanted creature gets -2/-0.
+Despondency	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

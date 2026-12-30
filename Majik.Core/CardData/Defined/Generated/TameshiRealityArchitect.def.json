@@ -1,0 +1,49 @@
+{
+  "version": 1, "classKey": "TameshiRealityArchitect", "name": "Tameshi, Reality Architect",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Moonfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}}
+          ]},
+          "to": "ReturnsToHand", "oneOrMore": true
+        },
+        "effect": {"$type": "Draw", "count": 1},
+        "onceEachTurn": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{X}{W}"},
+          {"$type": "ReturnPermanents", "count": 1, "noun": "a land"}
+        ],
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target artifact or enchantment card with mana value X or less from your graveyard",
+          "filter": {"$type": "AnnouncedXSelector",
+            "basis": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Enchantment"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            },
+            "comparison": {"measure": "ManaValue", "atLeast": false, "strict": false}
+          }
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

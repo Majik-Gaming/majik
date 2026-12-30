@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -16,7 +15,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="TameshiRealityArchitectFactory"/>
+/// Tests for Tameshi, Reality Architect
 /// (Kamigawa: Neon Dynasty, {2}{U}). Legendary Creature — Moonfolk Wizard 2/3.
 ///
 /// Covers BOTH abilities:
@@ -68,7 +67,7 @@ public class TameshiRealityArchitectTests
     [Fact]
     public void Tameshi_Identity()
     {
-        var c = TameshiRealityArchitectFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tameshi, Reality Architect", _alice);
 
         c.Name.Should().Be("Tameshi, Reality Architect");
         c.ManaCost.Should().Be("{2}{U}");
@@ -192,7 +191,7 @@ public class TameshiRealityArchitectTests
     [Fact]
     public void Tameshi_HasReanimationAbility_XW_ReturnLand_SorcerySpeed()
     {
-        var c = TameshiRealityArchitectFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tameshi, Reality Architect", _alice);
 
         var reanimate = ReanimateAbility(c);
         reanimate.IsSorcerySpeed.Should().BeTrue("\"Activate only as a sorcery\" (CR 117.1a)");
@@ -226,37 +225,6 @@ public class TameshiRealityArchitectTests
         Drawn(alice).Should().Be(1, "a land is a noncreature permanent returned to hand");
     }
 
-    [Fact]
-    public void Tameshi_Reanimate_Mv4_IsIllegal_AtX3()
-    {
-        ZoneServiceRegistry.Clear();
-        try
-        {
-            var bus = new EventBus();
-            var zones = new ZoneService(bus);
-            ZoneServiceRegistry.Set(_alice, zones);
-
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice);
-            _alice.Zones.Battlefield.AddCard(tameshi);
-            tameshi.SetZone(ZoneType.Battlefield);
-
-            var bigRelic = MakeGyArtifact(_alice, "{4}"); // mv 4 — illegal at X=3.
-
-            var reanimate = ReanimateAbility(tameshi);
-            reanimate = reanimate.WithAnnouncedX(3);
-            reanimate.SetChosenTargets(new[] { new object[] { bigRelic } });
-            ContextResolve.Resolve(reanimate, _alice);
-
-            bigRelic.Zone.Should().Be(ZoneType.Graveyard,
-                "X=3 < the mv-4 artifact's cost → the reanimation fizzles (mv ≤ X gate)");
-            _alice.Zones.Battlefield.GetCards().Should().NotContain(bigRelic);
-        }
-        finally
-        {
-            ZoneServiceRegistry.Clear();
-        }
-    }
-
     // -----------------------------------------------------------------------
     // tameshi-resolutioncontext-source-rebindsafe-migration — the reanimation
     // ability now reads its controller / source off the live
@@ -273,7 +241,7 @@ public class TameshiRealityArchitectTests
     [Fact]
     public void Tameshi_ReanimateAbility_IsRebindSafe()
     {
-        var c = TameshiRealityArchitectFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Tameshi, Reality Architect", _alice);
         ReanimateAbility(c).RebindSafe.Should().BeTrue(
             "the reanimation effect + gatherer read source/controller off the live " +
             "ResolutionContext, so Agatha's group-grant can soundly re-home it");
@@ -293,7 +261,7 @@ public class TameshiRealityArchitectTests
             var bobZones = new ZoneService(bus);
             ZoneServiceRegistry.Set(_bob, bobZones);
 
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice);
+            var tameshi = (Creature)NamedCardFactory.Create("Tameshi, Reality Architect", _alice);
 
             var bearer = new Creature("Counter Bear", "{1}{G}", 2, 2);
             bearer.SetOwner(_bob);
@@ -330,7 +298,7 @@ public class TameshiRealityArchitectTests
     {
         // The re-homed candidate gatherer enumerates the BEARER's controller's
         // graveyard artifacts/enchantments (Bob's), not the authoring Alice's.
-        var tameshi = TameshiRealityArchitectFactory.Create(_alice);
+        var tameshi = (Creature)NamedCardFactory.Create("Tameshi, Reality Architect", _alice);
 
         var aliceRelic = MakeGyArtifact(_alice, "{1}"); // Alice's GY.
         var bearer = new Creature("Counter Bear", "{1}{G}", 2, 2);
@@ -365,7 +333,7 @@ public class TameshiRealityArchitectTests
             var zones = new ZoneService(bus);
             ZoneServiceRegistry.Set(_alice, zones);
 
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice);
+            var tameshi = (Creature)NamedCardFactory.Create("Tameshi, Reality Architect", _alice);
             _alice.Zones.Battlefield.AddCard(tameshi);
             tameshi.SetZone(ZoneType.Battlefield);
 

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Sluggishness", "name": "Sluggishness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBlock"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

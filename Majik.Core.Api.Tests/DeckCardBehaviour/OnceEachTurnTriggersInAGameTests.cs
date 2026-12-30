@@ -425,6 +425,37 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Drawn(alice).Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PaidLandStaysInHandWhenTheTargetLeaves_AndDrawUsesWhatTheLandWas(bool animated)
+    {
+        using var game = new TestGame(alice: Seat(), bob: Seat(), carol: Seat(), dave: Seat());
+        var alice = game.Alice;
+        var tameshi = Put(game, alice, Tameshi);
+        var land = Put(game, alice, "Mutavault");
+        var artifact = game.Place(alice, "Mind Stone", ZoneType.Graveyard);
+        game.SetTurn(alice);
+        if (animated)
+        {
+            game.AddMana(alice, "1");
+            (await game.ActivateAsync(alice, land.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+            await game.ResolveAsync();
+            land.HasType(CardType.Creature).Should().BeTrue();
+        }
+
+        game.AddMana(alice, "2W");
+        game.Script(alice).QueueX(2);
+        (await game.ActivateAsync(alice, Reanimation(tameshi), artifact)).Should().BeTrue();
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCard(artifact, ZoneType.Graveyard, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        land.Zone.Should().Be(ZoneType.Hand);
+        artifact.Zone.Should().Be(ZoneType.Exile);
+        Drawn(alice).Should().Be(animated ? 0 : 1);
+    }
+
     // Regression guard: held before #5770.
     [Fact]
     public async Task AReturnedAura_AsksForSomethingToEnchant()

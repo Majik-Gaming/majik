@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
@@ -740,6 +741,9 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// (CR 400.7, 603.3c, 700.2b).</summary>
     public bool EachModeOncePerTurn { get; init; }
 
+    /// <summary>Count at most one firing of this ability of this object on each turn (CR 400.7, 603.2).</summary>
+    public bool OnceEachTurn { get; init; }
+
     internal int TargetRequestCount => Effect is EffectDef.Modal modal
         ? modal.Modes.Sum(mode => mode.Targets.Count) : Targets.Count;
 
@@ -921,6 +925,9 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             IsReflexive = When is TriggerDef.Reflexive,
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
+            OnceEachTurnLine = OnceEachTurn
+                ? Grammar.Engine.Start().Render(NodeKind.Ability, this with { OnceEachTurn = false })
+                : null,
             // CR 702.1. The keyword supplied the ability.
             KeywordName = carriedProgram?.Keyword ?? effect.TriggerKeyword,
         };

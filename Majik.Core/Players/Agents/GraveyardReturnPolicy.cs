@@ -101,6 +101,16 @@ public static class GraveyardReturnPolicy
                 && (self.Game is not { } game || EntryReturnPolicy.WorthEntry(card, self, game.Players)))
             ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(card) : 0;
 
+    /// <summary>The value of the legal target for the side that will actually receive it (CR 400.3, 110.2a).</summary>
+    public static int TargetValue(EffectDef.ReturnFromGraveyard effect, object candidate, Player self)
+    {
+        if (candidate is not ICard { Owner: { } owner } card) return 0;
+        var recipient = effect.To is ReturnTo.Battlefield { UnderOwnersControl: false } ? self : owner;
+        if (effect.To is ReturnTo.Battlefield && Services.ZoneService.EntryIsProhibited(card, recipient)) return 0;
+        var value = Value(effect, card, recipient);
+        return self.Game?.AreOpponents(self.Id, recipient.Id) == true ? -value : value;
+    }
+
     /// <summary>Both bots hold a simple group return with no useful result for their side.</summary>
     public static bool HoldsSpell(SpellDefinition spell, ICard source, GameContext game)
     {
@@ -114,7 +124,9 @@ public static class GraveyardReturnPolicy
     private static int TargetGain(ActivatedAbility activation, EffectDef.ReturnFromGraveyard returns, GameContext game)
     {
         var request = ActivationTargetPreview.Single(activation, game, game.Self.Game?.Services.Effects)!;
-        return request.LegalCandidates.Select(c => Value(returns, c, game.Self)).OrderDescending()
+        if (request.MaxTargets == 1)
+            return request.LegalCandidates.Select(c => TargetValue(returns, c, game.Self)).DefaultIfEmpty().Max();
+        return request.LegalCandidates.Select(c => TargetValue(returns, c, game.Self)).OrderDescending()
             .Take(request.MaxTargets).Sum();
     }
 
@@ -125,11 +137,7 @@ public static class GraveyardReturnPolicy
         var gain = 0;
         foreach (var candidate in returns.Who.Resolve(context))
         {
-            if (candidate is not Card card) continue;
-            var recipient = returns.To is ReturnTo.Battlefield { UnderOwnersControl: false } ? self : card.Owner!;
-            if (returns.To is ReturnTo.Battlefield && Services.ZoneService.EntryIsProhibited(card, recipient)) continue;
-            var value = Value(returns, card, recipient);
-            gain += self.Game?.AreOpponents(self.Id, recipient.Id) == true ? -value : value;
+            gain += TargetValue(returns, candidate, self);
         }
         return gain;
     }

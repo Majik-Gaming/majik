@@ -57,13 +57,16 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
     {
         var another = subject.StartsWith(ObjectLeavesWords.Other, StringComparison.Ordinal);
         if (another) subject = subject[ObjectLeavesWords.Other.Length..];
-        return PermanentPhrase.Read(subject, phrase.Card, plural: true, departure: true) is { } read
+        // The return-to-hand form uses the same noun grammar. Its games cover type exclusion at departure.
+        return PermanentPhrase.Read(subject, phrase.Card, plural: true, departure: to != DepartureEvent.ReturnsToHand) is { } read
+            && (to != DepartureEvent.ReturnsToHand || ObjectLeavesWords.IsReturnNoun(read.What))
             ? new TriggerDef.ObjectLeaves(read.Whose, read.What, to, another, OneOrMore: true)
             : null;
     }
 
     private static TriggerDef.ObjectLeaves? ReadOne(string subject, DepartureEvent to, Phrase phrase)
     {
+        if (to == DepartureEvent.ReturnsToHand) return null;
         string? self = null;
         if (subject.IndexOf(OrAnother, StringComparison.Ordinal) is var join and > 0)
         {
@@ -91,6 +94,9 @@ internal static class ObjectLeavesWords
     private const string EnchantedCreature = "enchanted creature";
     private const string EquippedCreature = "equipped creature";
 
+    internal static bool IsReturnNoun(ObjectFilter what) =>
+        what is ObjectFilter.And(ObjectFilter.AnyObject, ObjectFilter.Not(ObjectFilter.HasCardType));
+
     internal static string Verb(DepartureEvent to, bool plural, TriggerPlayer? graveyardOf = null) => to switch
     {
         DepartureEvent.Dies => plural ? " die" : " dies",
@@ -100,6 +106,7 @@ internal static class ObjectLeavesWords
             TriggerPlayer.AnOpponent => "an opponent's",
             _ => "a",
         }) + " graveyard from the battlefield",
+        DepartureEvent.ReturnsToHand => plural ? " are returned to hand" : " is returned to hand",
         _ => plural ? " leave the battlefield" : " leaves the battlefield",
     };
 
@@ -114,6 +121,9 @@ internal static class ObjectLeavesWords
     /// null when the record is not words a line can say.</summary>
     internal static string? Of(TriggerDef.ObjectLeaves trigger)
     {
+        if (trigger.To == DepartureEvent.ReturnsToHand
+            && (trigger is not { OneOrMore: true, Host: null, GraveyardOf: null } || !IsReturnNoun(trigger.What)))
+            return null;
         var verb = Verb(trigger.To, trigger.OneOrMore, trigger.GraveyardOf);
         if (trigger.Host is { } host)
             return trigger is { Whose: TriggerPlayer.APlayer, Another: false, OrSelf: false, OneOrMore: false,
@@ -123,7 +133,7 @@ internal static class ObjectLeavesWords
         if (trigger.SaysWhen) return null;
         var noun = PermanentPhrase.Print(
             new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another && !trigger.OneOrMore), trigger.OneOrMore,
-            departure: true, either: true);
+            departure: trigger.To != DepartureEvent.ReturnsToHand, either: true);
         if (noun is null) return null;
         if (trigger.OneOrMore)
             return trigger.OrSelf || trigger.PrintedReference is not null ? null

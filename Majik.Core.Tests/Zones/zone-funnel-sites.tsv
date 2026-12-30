@@ -31,7 +31,6 @@ hand-add	CardData/Factories/ScryingSheetsFactory.cs	1
 hand-add	CardData/Factories/SeaGateOracleFactory.cs	2
 hand-add	CardData/Factories/SpellseekerFactory.cs	1
 hand-add	CardData/Factories/SqueeGoblinNabobFactory.cs	1
-hand-add	CardData/Factories/TasigurTheGoldenFangFactory.cs	1
 hand-add	CardData/Factories/TezzeretsTouchFactory.cs	1
 hand-add	CardData/Factories/TheUnderworldCookbookFactory.cs	1
 hand-add	CardData/Factories/TidehollowScullerFactory.cs	1

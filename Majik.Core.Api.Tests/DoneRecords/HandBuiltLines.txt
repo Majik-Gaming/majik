@@ -24,7 +24,6 @@ Char-Rumbler: line 2
 Chief Engineer: line 1
 Cloud Key: line 1
 Cloud Key: line 2
-Conjurer's Bauble: line 1
 Containment Construct: line 1
 Cori-Steel Cutter: line 2
 Cryptcaller Chariot: line 2
@@ -109,7 +108,6 @@ Pithing Needle: line 2
 Plague Engineer: line 2
 Plague Engineer: line 3
 Pyroblast: line 1
-Rancor: line 3
 Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
@@ -125,9 +123,6 @@ Spymaster's Vault: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Tameshi, Reality Architect: line 1
-Tameshi, Reality Architect: line 2
-Tasigur, the Golden Fang: line 2
 Tezzeret's Touch: line 2
 Tezzeret's Touch: line 3
 The Mycosynth Gardens: line 3

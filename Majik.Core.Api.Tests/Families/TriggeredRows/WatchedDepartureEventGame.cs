@@ -1,23 +1,52 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class WatchedDepartureEventGame : TriggerEventGame
 {
+    private const string ReturnHead = "Whenever one or more noncreature permanents are returned to hand";
     internal override string Id => "departure";
 
     internal override IReadOnlyList<string> Heads => [
         "Whenever another creature you control dies", "Whenever another creature you control leaves the battlefield",
         "Whenever a creature an opponent controls dies",
+        ReturnHead,
     ];
 
     // Two die, one is exiled, and a creature of the other side dies: "dies" counts two, "leaves the battlefield" three
     // of the two it is shown here (CR 700.4, 603.6c).
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
+        if (head == ReturnHead)
+        {
+            var otherSeat = game.Players.First(seat => seat != you);
+            var first = game.Place(you, "Plains");
+            var second = game.Place(you, "Island");
+            var third = game.Place(you, "Forest");
+            var wrongType = Creature(game, otherSeat);
+            var wrongZone = (Permanent)game.Place(otherSeat, "Mountain");
+            var pending = game.Services.Triggers.PendingCount;
+            game.Leave(wrongType, ZoneType.Hand);
+            game.Leave(wrongZone, ZoneType.Exile);
+            Assert.DoesNotContain(game.Services.Triggers.QueuedSince(pending), firing => firing.Source == source);
+            using (game.Game.EnterScope())
+            {
+                var resolution = ResolutionContext.For(you, null, null, chosenTargets: null);
+                await game.Services.Zones.MoveCardsToAsync([new ZoneMove(first, ZoneType.Hand), new ZoneMove(second, ZoneType.Hand)], resolution);
+                await game.Services.Zones.MoveCardsToAsync([new ZoneMove(third, ZoneType.Hand)], resolution);
+            }
+            Assert.Equal(2, game.Services.Triggers.QueuedSince(pending).Count(firing => firing.Source == source));
+            var returned = watch();
+            await game.ResolveAsync();
+            returned(2);
+            return;
+        }
         var happened = watch();
         var actor = Actor(game, you, head);
         var other = actor == you ? game.Players.First(seat => seat != you) : you;

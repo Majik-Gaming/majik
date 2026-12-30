@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aspect of Mongoose	hash	8e4de8634fb3ff57	
+Aspect of Mongoose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Aspect of Mongoose	1	family:enchant-creature(creature)	Enchant creature
+Aspect of Mongoose	2	family:static-bonus(enchanted shroud)	Enchanted creature has shroud.
+Aspect of Mongoose	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.
