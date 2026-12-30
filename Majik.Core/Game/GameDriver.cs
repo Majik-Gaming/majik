@@ -409,6 +409,9 @@ public sealed class GameDriver
         if (_players.Count > 2 && _players.Count(p => !p.HasLost) <= 1)
             return ResultAfter(0, _players.SingleOrDefault(p => !p.HasLost), null);
 
+        // CR 103.6b. Starting a full game also resets a driver previously opened for a position.
+        if (_game is not null) _game.TurnNumber = 0;
+
         // CR 103.1 — shuffle libraries.
         foreach (var p in _players)
         {
@@ -480,6 +483,8 @@ public sealed class GameDriver
         using var actions = new OpeningHandActions(_agents, _zoneService, _triggerManager, _eventBus!, ContextFor);
         foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
         {
+            if (seat.HasLost) continue;
+            if (Game.NextInTurnOrder(_players, seat) is null) break;
             var snapshot = seat.Zones.Hand.GetCards().ToList();
             await _eventBus!.PublishAsync(new Majik.Core.Events.OpeningHandCheckEvent(seat, snapshot));
             await actions.TakeAsync(seat, snapshot, ct);

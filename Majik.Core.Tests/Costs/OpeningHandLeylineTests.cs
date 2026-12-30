@@ -37,14 +37,13 @@ public class OpeningHandLeylineTests
     {
         foreach (var card in (ICard[])[
             LeylineOfTheVoidFactory.Create(_alice), NamedCardFactory.Create("Leyline of Sanctity", _alice),
-            LeylineOfAnguishFactory.Create(_alice), LeylineOfLightningFactory.Create(_alice),
+            LeylineOfLightningFactory.Create(_alice),
             LeylineOfCombustionFactory.Create(_alice)])
             card.Abilities.OfType<OpeningHandAbility>().Should().ContainSingle().Which.Action.Effect.Should().BeNull();
     }
 
     [Theory]
     [InlineData("Leyline of Sanctity", "{2}{W}{W}")]
-    [InlineData("Leyline of Anguish", "{2}{B}{B}")]
     [InlineData("Leyline of Lightning", "{2}{R}{R}")]
     [InlineData("Leyline of Combustion", "{2}{R}{R}")]
     public void Leyline_HasIdentity(string name, string cost)
@@ -54,6 +53,14 @@ public class OpeningHandLeylineTests
         card.ManaCost.Should().Be(cost);
         card.HasType(CardType.Enchantment).Should().BeTrue();
         card.Owner.Should().BeSameAs(_alice);
+    }
+
+    [Fact]
+    public void AnUnprintedLeylineHasNoOpeningAction()
+    {
+        // CR 103.6a. A former test fixture had a production factory despite having no printed card.
+        var card = NamedCardFactory.Create("Leyline of Anguish", _alice);
+        Assert.Empty(card.Abilities.OfType<OpeningHandAbility>());
     }
 
     // ---- GameDriver-level integration ----
@@ -102,6 +109,7 @@ public class OpeningHandLeylineTests
         {
             var leyline = LeylineOfTheVoidFactory.Create(_alice);
             _game.Place(_alice, leyline, ZoneType.Library);
+            leyline.SetWasCast(true); // Detect a stale cast flag surviving the opening placement.
         }
         Seed(_bob, 30);
 

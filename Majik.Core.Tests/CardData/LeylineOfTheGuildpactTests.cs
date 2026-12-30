@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.CardData;
 
 /// <summary>
 /// End-to-end tests for Leyline of the Guildpact — Enchantment
-/// {G/W}{G/U}{B/G}{R/G}. Three clauses (CR 702.95 opening-hand alt-cost,
+/// {G/W}{G/U}{B/G}{R/G}. Three clauses (CR 103.6a opening-hand action,
 /// CR 305.7 / 613.1d "lands are every basic land type", CR 105.2c / 613.1e
 /// "each nonland permanent you control is all colors").
 /// </summary>
@@ -62,7 +62,7 @@ public class LeylineOfTheGuildpactTests
         leyline.Name.Should().Be("Leyline of the Guildpact");
     }
 
-    // ---- Clause (a): opening-hand Leyline alt-cost ----
+    // ---- Clause (a): opening-hand action ----
 
     [Fact]
     public void Leyline_CarriesOpeningHandLeylineAction() =>
