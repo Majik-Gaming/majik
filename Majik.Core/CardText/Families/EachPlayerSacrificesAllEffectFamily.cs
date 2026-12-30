@@ -21,6 +21,7 @@ public sealed class EachPlayerSacrificesAllEffectFamily : INodeFamily<EffectDef.
         ("enchantments", ObjectFilter.Is(CardType.Enchantment)),
         ("lands", ObjectFilter.Is(CardType.Land)),
         ("planeswalkers", ObjectFilter.Is(CardType.Planeswalker)),
+        ("battles", ObjectFilter.Is(CardType.Battle)),
     ];
 
     private static readonly ObjectFilter OneOrMoreColors = !TargetPhraseFamily.Colorless;
