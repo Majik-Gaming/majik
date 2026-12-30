@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -15,6 +16,28 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class ModalTriggeredInAGameTests
 {
     private const string Kavu = "Territorial Kavu";
+
+    // Every card of the family is one of these three, played by the games of its own modes.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async card =>
+    {
+        switch (card)
+        {
+            case Atsushi:
+                await PlayExileMode(seats: 2, strict: false);
+                await new ModalTriggeredInAGameTests().TheChosenTreasureModeSurvivesNestedForksAndCreatesExactlyThree();
+                break;
+            case Gargaroth:
+                for (var mode = 0; mode < 3; mode++) await PlayCombatMode(mode, blocks: false);
+                break;
+            case Kavu:
+                await PlayAttackMode(card, seats: 2, mode: 0);
+                await PlayAttackMode(card, seats: 2, mode: 1);
+                break;
+            default:
+                Assert.Fail($"No game plays the modes of {card}.");
+                break;
+        }
+    });
 
     [Fact]
     public void TheAttackParagraphReadsAndWritesBothModes()
@@ -37,7 +60,9 @@ public sealed partial class ModalTriggeredInAGameTests
     [InlineData(Kavu, 2, 1)]
     [InlineData(Kavu, 4, 0)]
     [InlineData(Kavu, 4, 1)]
-    public async Task TheChosenAttackModeIsTheOneThatHappens(string card, int seats, int mode)
+    public Task TheChosenAttackModeIsTheOneThatHappens(string card, int seats, int mode) => PlayAttackMode(card, seats, mode);
+
+    private static async Task PlayAttackMode(string card, int seats, int mode)
     {
         var seat = new TestSeat(Deck: ["Mountain", "Forest", "Island"]);
         var extra = seats == 4 ? seat : null;
