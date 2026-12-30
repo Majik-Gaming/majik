@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KavuPredator", "name": "Kavu Predator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LifeGain", "who": "AnOpponent"},
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": {"$type": "TriggeringEventAmount", "kind": "LifeGain"}
+        }
+      }
+    ]
+  }]}
+}

@@ -142,7 +142,8 @@ public sealed partial class ManaPaymentResolver
             }
             if (projected is null) continue;
             if (projected.Bundle.DamageSources is { Count: > 0 } sources)
-                foreach (var source in sources) key.Append('d').Append(source.Ref.CardId.ToString("N"));
+                foreach (var (source, amount) in sources)
+                    key.Append('d').Append(source.Ref.CardId.ToString("N")).Append(':').Append(amount).Append(';');
             foreach (var choice in projected.Bundle.Choices)
             {
                 if (choice.Source != own) return null;

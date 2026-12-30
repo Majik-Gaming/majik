@@ -1,7 +1,5 @@
-using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -14,14 +12,9 @@ public abstract partial record EffectDef
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.ReturnDepartedSourceToHand()";
 
-        internal override ValueTask Resolve(EffectContext context)
-        {
-            var rc = context.Resolution;
-            if (context.DepartedSourceInGraveyard() is not { Owner: { } owner } card)
-                return ValueTask.CompletedTask;
+        private static readonly ReturnFromGraveyard ReturnSource =
+            new(new Affected.DepartedSource(), new ReturnTo.Hand());
 
-            var zones = ResolvingGame.Zones(rc, null) ?? owner.Game?.Services.Zones;
-            return zones?.MoveCardAsync(card, ZoneType.Graveyard, ZoneType.Hand, rc) ?? ValueTask.CompletedTask;
-        }
+        internal override ValueTask Resolve(EffectContext context) => ReturnSource.Resolve(context);
     }
 }

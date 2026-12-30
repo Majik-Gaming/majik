@@ -65,14 +65,8 @@ internal sealed class DepartureCases(
                 firings += contribution;
             }
 
-            if (declaration.Origin is not null || claimedBy is not null) continue;
-            if (DepartureText.IsUnconditionalSelfLeave(face, line))
-            {
-                // CR 603.6c, 603.10a: an unconditional self-leave fires once for every destination.
-                (origins ??= []).Add(nameof(DepartureText.IsUnconditionalSelfLeave));
-                firings += new DepartureFirings(1, 1, 1);
-            }
-            else if (selfDeparture is null && DepartureText.IsSelfDeparture(face, line)) selfDeparture = line;
+            if (declaration.Origin is null && claimedBy is null && selfDeparture is null && DepartureText.IsSelfDeparture(face, line))
+                selfDeparture = line;
         }
 
         if (declaration.Origin is { } by)

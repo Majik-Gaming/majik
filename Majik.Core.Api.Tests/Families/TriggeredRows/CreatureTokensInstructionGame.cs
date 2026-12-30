@@ -16,8 +16,10 @@ namespace Majik.Core.Api.Tests.Families;
 /// and keywords written out beside its wording, and "you" alone gets one.</summary>
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
+    private const string TappedBatch = "create that many tapped 2/2 black Zombie creature tokens";
+
     private sealed record Token(int Count, string Name, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
-        bool Artifact, string[] Keywords, bool TemporaryHaste = false, bool PerOpponent = false);
+        bool Artifact, string[] Keywords, bool TemporaryHaste = false, bool PerOpponent = false, bool Tapped = false);
 
     private static readonly Dictionary<string, Token> Wordings = new(StringComparer.Ordinal)
     {
@@ -25,6 +27,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create that many 1/1 white Monk creature tokens with prowess"] =
             new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        [TappedBatch] = new(0, "Zombie Token", 2, 2, [ManaColor.Black], [CardSubtype.Zombie], false, [], Tapped: true),
         ["for each opponent, you create a 2/1 black Villain creature token with menace"] =
             new(1, "Villain Token", 2, 1, [ManaColor.Black], [CardSubtype.Villain], false, ["Menace"], PerOpponent: true),
         ["create a 1/1 colorless Soldier artifact creature token"] =
@@ -46,7 +49,10 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         (DeathTokenBatchEffectGame.ReadBatch(words) is { Graveyard: false } && at is not SelfDeathEventGame
             ? "CR 603.10a, 608.2h: this count is proved for a creature's own death." : null)
-        ?? (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null)
+        ?? (MakesDamageCountedTokens(words) && at is not (PlayerDiscardsEventGame or LifeGainEventGame)
+            ? words == TappedBatch ? "CR 603.2c, 701.7a: this tapped batch is proved for discards and life gains."
+                : at.NoCombatDamageAmount(head)
+            : null)
         ?? (words.Contains(" creature token", StringComparison.Ordinal) && at is WatchedEntryEventGame
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null)
         ?? (words == ExileCreatedTokensEffectGame.VariableWords && at is not YourCastEventGame
@@ -65,7 +71,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (words == DeathTokenBatchInAGameTests.SpiritWords
-            && head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell")
+            && (head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell"
+                || WatchedDepartureEventGame.WatchesReturnsToHand(head)))
             TriggerEventGame.Creature(game, you, ZoneType.Graveyard);
         if (words != DeathTokenBatchInAGameTests.SquidWords) return;
         using var scope = game.Game.EnterScope();
@@ -75,7 +82,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
         string head, string words)
     {
-        if (at is not WatchedDepartureEventGame || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
+        if (at is not WatchedDepartureEventGame || WatchedDepartureEventGame.WatchesReturnsToHand(head)
+            || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
             return Watch(game, you, source, words);
 
         var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
@@ -99,12 +107,13 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        var multiplier = TokenAndCounterMultiplier(you);
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
         if (QuotedTokenEvidence.Read(words) is { } quoted)
         {
             var beforeQuoted = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
             return times => quoted.Check(you, DeathTokenBatchEffectGame.Tokens(game)
-                .Where(token => !beforeQuoted.Contains(token)).ToArray(), times * quoted.Token.Count);
+                .Where(token => !beforeQuoted.Contains(token)).ToArray(), times * quoted.Token.Count * multiplier);
         }
         if (DeathTokenBatchEffectGame.ReadBatch(words) is { } death)
         {
@@ -124,7 +133,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             {
                 var beforeFixed = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
                 return times => fixedToken.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
-                    .Where(token => !beforeFixed.Contains(token)), times * fixedToken.Count);
+                    .Where(token => !beforeFixed.Contains(token)), times * fixedToken.Count * multiplier);
             }
             var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;
             var payments = usesPayment
@@ -156,12 +165,12 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
-        var expected = token.Count == 0 ? HitDamage(game, source)
+        var expected = token.Count == 0 ? SavedCount(game, source)
             : token.PerOpponent ? token.Count * (game.Players.Count - 1) : token.Count;
         return times =>
         {
             var made = Tokens().Where(card => !before.Contains(card)).ToArray();
-            Assert.Equal(token.Count == 0 ? expected : times * expected, made.Length);
+            Assert.Equal((token.Count == 0 ? expected : times * expected) * multiplier, made.Length);
             Assert.All(made, card =>
             {
                 Assert.Same(you, card.Controller);
@@ -177,9 +186,19 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                     Assert.True(Majik.Core.Combat.CombatAbilities.HasHaste(card));
                     Assert.DoesNotContain("Haste", card.TokenDefinition?.Keywords ?? []);
                 }
-                Assert.False(card.IsTapped);
+                Assert.Equal(token.Tapped, card.IsTapped);
             });
         };
+    }
+
+    private static int SavedCount(TestGame game, Permanent source)
+    {
+        var captured = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>()
+            .Where(firing => firing.Source == source && firing.Definition?.When is
+                (Majik.Core.Definitions.TriggerDef.PlayerDiscards or Majik.Core.Definitions.TriggerDef.LifeGain))
+            .Sum(firing => firing.Definition!.When is Majik.Core.Definitions.TriggerDef.PlayerDiscards
+                ? PlayerDiscardsEventGame.BatchSize : LifeGainEventGame.GainSize);
+        return captured > 0 ? captured : HitDamage(game, source);
     }
 
     private static Action<int> WatchAttacking(TestGame game, Player you, TriggeredCreatureToken token)

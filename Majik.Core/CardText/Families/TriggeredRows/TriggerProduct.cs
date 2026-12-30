@@ -11,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 /// event hands. It is asked of the printed shape, not of the row: one row may hold shapes that hand over different
 /// things.</summary>
 [Flags]
-internal enum TriggerOffer
+internal enum TriggerOffer : long
 {
     None = 0,
 
@@ -90,6 +90,12 @@ internal enum TriggerOffer
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
 
+    /// <summary>The cards actually discarded together by the player named by the event (CR 603.2c, 701.9a).</summary>
+    DiscardAmount = Amount | (1L << 32),
+
+    /// <summary>The life actually gained from this source, after replacements (CR 119.9, 614.6).</summary>
+    LifeGainAmount = Amount | (1L << 33),
+
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
     /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
@@ -113,7 +119,7 @@ internal enum TriggerOffer
     CastSpellTypes = 2097152,
 
     /// <summary>The card object created by a discard (CR 400.7, 701.9a).</summary>
-    DiscardedCard = 1 << 28,
+    DiscardedCard = 1 << 29,
 }
 
 internal enum TriggerAmountKind : byte
@@ -121,6 +127,8 @@ internal enum TriggerAmountKind : byte
     None,
     CombatDamage,
     CastTargetCount,
+    Discard,
+    LifeGain,
 }
 
 /// <summary>
@@ -150,6 +158,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// <summary>The instruction makes this event again for the same ability, so the pair would repeat until it runs out of
     /// what it uses (CR 104.4b). No game plays it, and no line of it is claimed.</summary>
     internal virtual bool Repeats(TriggerDef trigger, EffectDef effect) => false;
+
+    internal virtual bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
+        Repeats(trigger, effect);
 
     /// <summary>The event is a permanent leaving the battlefield, so it is matched as the game stood before the move
     /// (CR 603.10a). An intervening "if" would then count what is leaving; no line with one is claimed.</summary>
@@ -392,6 +403,8 @@ internal static class TriggerProduct
     {
         _ when (offers & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount => TriggerAmountKind.CombatDamage,
         _ when (offers & TriggerOffer.CastTargetCountAmount) == TriggerOffer.CastTargetCountAmount => TriggerAmountKind.CastTargetCount,
+        _ when (offers & TriggerOffer.DiscardAmount) == TriggerOffer.DiscardAmount => TriggerAmountKind.Discard,
+        _ when (offers & TriggerOffer.LifeGainAmount) == TriggerOffer.LifeGainAmount => TriggerAmountKind.LifeGain,
         _ => TriggerAmountKind.None,
     };
 
@@ -426,7 +439,7 @@ internal static class TriggerProduct
         targets ??= [];
         var controllerOnly = then.UsesControllerAlone(effect);
         if ((!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
-            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
+            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect, targets)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {

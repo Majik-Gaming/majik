@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ConjurersBauble", "name": "Conjurer's Bauble",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "LibraryBottom"
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "up to one target card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        },
+        "min": 0
+      }]
+    }]
+  }]}
+}

@@ -23,9 +23,13 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class LifeGainEventGame : TriggerEventGame
 {
     internal const string Head = "Whenever you gain life";
+    internal const string OpponentHead = "Whenever an opponent gains life";
+    internal const int GainSize = 5;
 
     internal override string Id => "life-gain";
-    internal override IReadOnlyList<string> Heads => [Head];
+    internal override IReadOnlyList<string> Heads => [Head, OpponentHead];
+
+    internal override bool NamesPlayer(string head) => head == OpponentHead;
 
     [GeneratedRegex(@"\bgain\b[^.]*\blife\b", RegexOptions.CultureInvariant)]
     private static partial Regex GainInstruction();
@@ -35,16 +39,18 @@ internal sealed partial class LifeGainEventGame : TriggerEventGame
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        var opponent = game.Players.First(player => player != you);
+        var opponent = InstructionGame.Opponent(game, you);
         game.SetTurn(opponent);
         var pending = game.Services.Triggers.PendingCount;
-        Gain(game, opponent, 4);
-        Gain(game, you, 0);
-        using (game.Game.EnterScope()) Fx.LoseLife(you, 1);
-        Gain(game, you, 5);
+        var recipient = head == Head ? you : opponent;
+        Gain(game, recipient == you ? opponent : you, 4);
+        Gain(game, recipient, 0);
+        using (game.Game.EnterScope()) Fx.LoseLife(recipient, 1);
+        Gain(game, recipient, GainSize);
         var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(pending), ability => ability.Source == source));
         Assert.Same(you, firing.Controller);
-        Assert.Equal(5, firing.TriggeringAmount);
+        Assert.Equal(GainSize, firing.TriggeringAmount);
+        if (head == OpponentHead) Assert.Same(opponent, firing.TriggeringPlayer);
 
         var happened = watch();
         await game.ResolveAsync();
@@ -91,7 +97,6 @@ public sealed class LifeGainTriggerRulesTests
     [InlineData("Whenever you gain life for the first time each turn")]
     [InlineData("Whenever you gain life during your turn")]
     [InlineData("Whenever a player gains life")]
-    [InlineData("Whenever an opponent gains life")]
     public void OtherHeadsAreRefused(string head) => Assert.Null(TriggerProductGame.TryFrame(head, Counters));
 
     [Theory]

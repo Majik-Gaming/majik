@@ -109,7 +109,7 @@ public static class TriggerOrderPolicy
     /// </summary>
     public static double ScoreTrigger(ITriggeredAbility trig)
     {
-        if (Majik.Core.Players.Agents.TokenTriggerValue.Of(trig) is { } tokens) return tokens;
+        if (Majik.Core.Players.Agents.AmountForecast.ForTriggerOrdering(trig) is { } worth) return worth;
         double s = 0.0;
 
         // Effects describe what the trigger actually does on resolution.

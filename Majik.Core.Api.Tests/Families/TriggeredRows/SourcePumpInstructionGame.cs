@@ -29,7 +29,13 @@ internal sealed partial class SourcePumpInstructionGame : TriggerInstructionGame
         var extraPower = int.Parse(boost.Groups[1].Value, CultureInfo.InvariantCulture);
         var extraToughness = int.Parse(boost.Groups[2].Value, CultureInfo.InvariantCulture);
         var (power, toughness) = (source.GetEffectivePower(), source.GetEffectiveToughness());
-        return times => Assert.Equal((power + extraPower * times, toughness + extraToughness * times),
-            (source.GetEffectivePower(), source.GetEffectiveToughness()));
+        // CR 400.7: if the source left while the firing waited, it is no longer the permanent to change.
+        var stays = source.IsPresentOnBattlefield;
+        return times =>
+        {
+            var pumps = stays ? times : 0;
+            Assert.Equal((power + extraPower * pumps, toughness + extraToughness * pumps),
+                (source.GetEffectivePower(), source.GetEffectiveToughness()));
+        };
     }
 }

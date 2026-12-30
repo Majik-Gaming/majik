@@ -2705,7 +2705,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
         // Registration may call back synchronously. A late cancellation must
         // neither clear the next prompt nor cancel an answer already accepted.
-        clearOnCancellation |= attempt != 0;
+        // A synchronous entry choice can be outside a retryable attempt. Once its wait is
+        // cancelled the seat must accept a fresh question, even in a two-player game.
+        clearOnCancellation |= attempt != 0 || acceptedKinds.Contains(typeof(ChoiceCommand));
         var registration = ct.Register(() =>
         {
             lock (_player.Game?.InputGate ?? _closeLock)

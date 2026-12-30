@@ -72,6 +72,9 @@ public abstract partial record EffectDef
             (Count.EventAmountOffer | (BodySize?.EventAmountOffer ?? TriggerOffer.None)) is var offer
                 && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
+        internal override string? EventAmountWords => Count is QuantityDef.TriggeringEventAmount
+            ? new CreatureTokenEffectFamily().Render(this, Grammar.Engine.Start()) : null;
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
                 ? view.TokenCount(Count) : 1;

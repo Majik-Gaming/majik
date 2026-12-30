@@ -1245,7 +1245,8 @@ public sealed partial class ContinuousEffectsService
             .Where(e => e.GrantsAbilitiesBeforeItsLayer)
             .Select(e => (Layer: (int)Layer.Abilities, Effect: e))
             .Concat(applicable.Select(e => (Layer: (int)e.Layer, Effect: e)));
-        if (_orderedTypeEffects > 0 || typeLayer is not null)
+        // CR 613.6. A local attachment can continue in layer 5 or 7b without an ordered type pass.
+        if (applicable.Exists(static e => ContinuesInColor(e) || e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }))
             steps = steps.Concat(ColorContinuations(applicable))
                 .Concat(applicable.Where(e => e is DefinedStaticEffect { HasLaterBasePowerAndToughness: true })
                 .Select(e => (Layer: (int)Layer.PT_SetBase, Effect: e)));
@@ -2784,7 +2785,7 @@ public sealed partial class ContinuousEffectsService
         var typeLayer = TypeLayerAt(perm);
         var applicable = CharacteristicEffectsOn(perm, typeLayer, Layer.Color);
 
-        var byLayer = typeLayer is null
+        var byLayer = !applicable.Exists(ContinuesInColor)
             ? applicable.GroupBy(e => (int)e.Layer).OrderBy(g => g.Key)
             : applicable.Select(e => (Layer: (int)e.Layer, Effect: e)).Concat(ColorContinuations(applicable))
                 .GroupBy(step => step.Layer, step => step.Effect).OrderBy(g => g.Key);
@@ -2806,8 +2807,10 @@ public sealed partial class ContinuousEffectsService
     }
 
     // CR 613.6: a transformation reads its recipients in layer 4 and sets color in layer 5.
+    private static bool ContinuesInColor(ContinuousEffect effect) => effect is DefinedStaticEffect { HasLaterColor: true };
+
     private static IEnumerable<(int Layer, ContinuousEffect Effect)> ColorContinuations(IEnumerable<ContinuousEffect> effects) =>
-        effects.Where(e => e is DefinedStaticEffect { HasLaterColor: true }).Select(e => ((int)Layer.Color, e));
+        effects.Where(ContinuesInColor).Select(e => ((int)Layer.Color, e));
 
     /// <summary>
     /// CR 613.1a-d / 613.8 — the card types of <paramref name="perm"/> after the

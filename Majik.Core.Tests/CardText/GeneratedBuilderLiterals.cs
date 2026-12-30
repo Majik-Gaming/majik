@@ -99,7 +99,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);
 
     private static readonly Call[] WithKeyword = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.WithKeyword), "keyword", Rule.Marker);
-    private static readonly Call[] PrintedPrice = Methods(typeof(PrintedAlternativeCostParser), nameof(PrintedAlternativeCostParser.TryParse), "oracleText", Rule.PrintedPrice);
+    private static readonly Call[] PrintedPrice = Methods(typeof(AlternativeCastPriceFamily),
+        nameof(AlternativeCastPriceFamily.ReadPrice), "words", Rule.PrintedPrice);
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
@@ -268,7 +269,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         {
             nameof(CardDefinitionBuilder.WithKeyword) when IsCardBuilder(member.Expression) => Bind(WithKeyword, list, argument),
             nameof(EffectDef.Grant) when NamesType(member.Expression, typeof(EffectDef)) => Bind(Grant, list, argument),
-            nameof(PrintedAlternativeCostParser.TryParse) when NamesType(member.Expression, typeof(PrintedAlternativeCostParser)) =>
+            nameof(AlternativeCastPriceFamily.ReadPrice) when NamesType(member.Expression, typeof(AlternativeCastPriceFamily)) =>
                 Bind(PrintedPrice, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),
             nameof(CostDef.TapPermanents.ChosenX) when NamesType(member.Expression, typeof(CostDef.TapPermanents)) => Bind(TapChosenX, list, argument),

@@ -25,10 +25,11 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
             QuantityDef.CountedPlayer.TurnPlayer => TriggerOffer.TurnPlayer,
             _ => TriggerOffer.Player,
         })
+        : effect is EffectDef.PutCountedCounters counted ? Changes(counted.Who) | counted.EventAmountNeeds
         : Changes((effect as EffectDef.PutCounters)?.Who);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
-        or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer };
+        or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount };
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put
             && put.Counter == CounterType.PlusOnePlusOne
@@ -36,7 +37,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         || effect is EffectDef.PutCountedCounters
         {
             Who: Affected.ThisObject { PrintedReference: { Length: > 0 } },
-            Count: QuantityDef.ControlledByNamedPlayer,
+            Count: QuantityDef.ControlledByNamedPlayer or QuantityDef.TriggeringEventAmount,
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
@@ -46,11 +47,13 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
     private const string Put = "put ";
     private const string On = " on ";
     private const string ForEach = " for each ";
+    private const string ThatMany = "that many ";
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var text = phrase.Text;
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
+        if (text.AsSpan(Put.Length).StartsWith(ThatMany, StringComparison.Ordinal)) return ReadEventAmount(phrase, session);
         var each = text.IndexOf(ForEach, StringComparison.Ordinal);
         if (each < 0) return null;
         var on = text.IndexOf(On, StringComparison.Ordinal);
@@ -62,8 +65,23 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         return new EffectDef.PutCountedCounters(self, counter.Counter, count);
     }
 
+    private static EffectDef? ReadEventAmount(Phrase phrase, Grammar.Session session)
+    {
+        if (!QuantityDef.TriggeringEventAmount.CanRead(phrase.EventAmount)) return null;
+        var counterAt = Put.Length + ThatMany.Length;
+        var on = phrase.Text.IndexOf(On, counterAt, StringComparison.Ordinal);
+        if (on < 0 || PutCountersEffectFamily.ReadCounter("two " + phrase.Text[counterAt..on], onSource: true)
+            is not { Counter: var counter } || EffectPhrases.Subject(session, phrase, phrase.Text[(on + On.Length)..])
+            is not Affected.ThisObject { PrintedReference: not (null or "it") } source)
+            return null;
+        return new EffectDef.PutCountedCounters(source, counter, new QuantityDef.TriggeringEventAmount(phrase.EventAmount));
+    }
+
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        effect is EffectDef.PutCountedCounters
+        effect is EffectDef.PutCountedCounters { Who: Affected.ThisObject source, Count: QuantityDef.TriggeringEventAmount } batch
+            && PutCountersEffectFamily.PrintCounter(batch.Counter, 2, onSource: true) is { } plural
+        ? $"{Put}{ThatMany}{plural["two ".Length..]}{On}{renderer.Render(NodeKind.Filter, source)}"
+        : effect is EffectDef.PutCountedCounters
         { Who: Affected.ThisObject self, Count: QuantityDef.ControlledByNamedPlayer count } put
         && PutCountersEffectFamily.PrintCounter(put.Counter, 1, onSource: true) is { } counters
         && count.CountedNoun(plural: false) is { } noun

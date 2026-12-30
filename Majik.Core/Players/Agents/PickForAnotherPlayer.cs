@@ -99,6 +99,14 @@ public static class PickForAnotherPlayer
     {
         answer = Array.Empty<object>();
         if (request.ForAnother is not { } forAnother) return false;
+        if (request.Min <= 1)
+        {
+            var options = request.Candidates.OfType<ICard>();
+            var chosen = forAnother.PickedHelpThem ? options.MinBy(Worth) : options.MaxBy(Worth);
+            if (chosen is null) return false;
+            answer = [chosen];
+            return true;
+        }
         var cards = request.Candidates.OfType<ICard>().ToList();
         if (cards.Count == 0) return false;
         var ordered = forAnother.PickedHelpThem

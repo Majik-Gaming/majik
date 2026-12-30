@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -16,13 +18,17 @@ public abstract partial record EffectDef
         /// <summary>Whether the controller may decline this step after the ability's targets were checked (CR 608.2d).</summary>
         public bool MayReturn { get; init; }
 
+        /// <summary>The controller chooses an opponent to pick one of the eligible cards (CR 102.3, 113.3, 608.2d).</summary>
+        public bool OpponentChoosesOne { get; init; }
+
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         internal override Cards.BotIntent Intent =>
             To is ReturnTo.Hand ? Cards.BotIntent.Draw : Cards.BotIntent.Buff;
 
         /// <summary>With no card to name the spell does nothing: the bot keeps it.</summary>
-        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: false);
+        public override RecipientChange? DescribeRecipientChange() =>
+            OpponentChoosesOne ? null : new(Who, Helps: true, Temporary: false);
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
         {
@@ -49,7 +55,7 @@ public abstract partial record EffectDef
             };
             if (To is ReturnTo.Battlefield { UnderOwnersControl: true })
                 to += " { UnderOwnersControl = true }";
-            var choice = MayReturn ? " { MayReturn = true }" : "";
+            var choice = OpponentChoosesOne ? " { OpponentChoosesOne = true }" : MayReturn ? " { MayReturn = true }" : "";
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
 
@@ -70,7 +76,26 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var picks = Who.Resolve(context);
-            return MayReturn ? OfferReturn(context, picks) : Return(context, picks, To);
+            return OpponentChoosesOne ? ReturnOpponentChoice(context, picks)
+                : MayReturn ? OfferReturn(context, picks) : Return(context, picks, To);
+        }
+
+        private async ValueTask ReturnOpponentChoice(EffectContext context, IReadOnlyList<object> picks)
+        {
+            var you = context.Controller;
+            if (you.HasLost || picks.Count == 0) return;
+            var rc = context.Resolution;
+            var held = HeldChoiceCards.Capture(picks.Cast<ICard>().ToArray());
+            var opponent = await ContextOpponents.ChooseAsync(rc, you,
+                $"{context.SourceName}: choose an opponent to pick the card", forOwnCards: true).ConfigureAwait(false);
+            if (opponent is null || you.HasLost) return;
+
+            var live = held.StillHere();
+            var chosen = await PickForAnotherPlayer.PickAsync(rc, opponent, you, live, 1, pickedHelpThem: true,
+                $"{context.SourceName}: choose a nonland card in {you.Name}'s graveyard for them to return to their hand")
+                .ConfigureAwait(false);
+            if (!you.HasLost && chosen is [var card] && held.StillHere().Contains(card))
+                await Return(context, chosen, To).ConfigureAwait(false);
         }
 
         private async ValueTask OfferReturn(EffectContext context, IReadOnlyList<object> picks)
@@ -107,6 +132,7 @@ public abstract partial record EffectDef
 
         if (moves is null) return ValueTask.CompletedTask;
         var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones
+            ?? moves[0].Card.Owner?.Game?.Services.Zones
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
         return moves.Count > 1 && place is not null
             ? zones.MoveInLibraryOrderAsync(moves, context.Resolution)

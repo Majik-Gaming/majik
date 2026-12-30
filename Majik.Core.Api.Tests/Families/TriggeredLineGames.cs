@@ -270,7 +270,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|blocks a creature|deals combat damage to (?:a player|an opponent|a creature))"
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
-        + @"|" + LifeGainEventGame.Head
+        + @"|" + LifeGainEventGame.Head + @"|" + LifeGainEventGame.OpponentHead
+        + @"|" + PlayerDiscardsEventGame.YouDiscard + @"|" + PlayerDiscardsEventGame.OpponentDiscards
+        + @"|" + PlayerDiscardsEventGame.AnyoneDiscards
         + @"|" + GraveyardDepartureEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+| with mana value [^,]+)?"
@@ -933,7 +935,7 @@ internal static partial class TriggeredLineGames
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
     private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, bool Lifelink, Permanent? Original = null,
-        Player? CopyCreator = null, int BoostAmount = 1)
+        Player? CopyCreator = null, int BoostAmount = 1, Permanent? ReturningFromGraveyard = null)
     {
         public Dictionary<Permanent, State> States => Snap.States;
     }
@@ -974,7 +976,12 @@ internal static partial class TriggeredLineGames
         if (!words.ChangesAPlayer && (stillPresent || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
         words.Own?.Prepare(game, words, named);
-        return new(snap, named, lifelink, BoostAmount: words.Boost?.Count(game, you, permanentSource) ?? 1);
+        // CR 400.7e: a self-death trigger can return the card its source became in the graveyard.
+        var returning = words.Returns && IsSource(words.Subject)
+            && (words.Trigger is "When ~ dies" or "When ~ is put into a graveyard from the battlefield")
+            && permanentSource is { Zone: ZoneType.Graveyard, IsToken: false } ? permanentSource : null;
+        return new(snap, named, lifelink, BoostAmount: words.Boost?.Count(game, you, permanentSource) ?? 1,
+            ReturningFromGraveyard: returning);
     }
 
     /// <summary>
@@ -1149,7 +1156,13 @@ internal static partial class TriggeredLineGames
                 await Cycled(game, you, you, words, bearer, board, sourceLeaves);
                 return;
             case LifeGainEventGame.Head:
-                await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
+            case LifeGainEventGame.OpponentHead:
+                await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game,
+                    words.Trigger == LifeGainEventGame.Head ? you : foe, LifeGainEventGame.GainSize), sourceLeaves);
+                return;
+            case PlayerDiscardsEventGame.YouDiscard or PlayerDiscardsEventGame.OpponentDiscards or PlayerDiscardsEventGame.AnyoneDiscards:
+                await Happens(game, you, words, bearer, board, () => PlayerDiscardsEventGame.Discard(game,
+                    words.Trigger == PlayerDiscardsEventGame.YouDiscard ? you : foe, PlayerDiscardsEventGame.BatchSize), sourceLeaves);
                 return;
             case GraveyardDepartureEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LeaveGraveyard(game, you), sourceLeaves);
@@ -1663,9 +1676,14 @@ internal static partial class TriggeredLineGames
         // Damage to a permanent that left before the ability resolved is not dealt.
         if (struck is Permanent gone && !moment.States.ContainsKey(gone)) struck = null;
         var linked = struck is not null && moment.Lifelink ? words.Dealt!.Value.Amount * firings : 0;
-        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings, struck, linked,
-            // CR 111.7: a token returned to a hand ceases to exist.
-            words.Returns ? [.. moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!)] : []);
+        // CR 111.7: a token returned to a hand ceases to exist.
+        var returnedTo = words.Returns ? moment.Named.Where(p => !p.IsToken).Select(p => p.Owner!).ToList() : [];
+        if (firings > 0 && moment.ReturningFromGraveyard is { Owner: { } owner } card)
+        {
+            owner.Zones.Hand.GetCards().Should().Contain(card, "the departed source returns to its owner's hand");
+            returnedTo.Add(owner);
+        }
+        CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings, struck, linked, returnedTo);
         Looked(game).Skip(moment.Snap.Looked).Should().Equal(Enumerable.Repeat(words.Looks, firings).SelectMany(looks => looks).Select(look => (you, look)),
             $"scries and surveils after '{words.Trigger}'");
         var seat = game.Players.ToList().IndexOf(you);

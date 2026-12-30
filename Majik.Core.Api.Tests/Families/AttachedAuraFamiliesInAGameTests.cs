@@ -59,6 +59,24 @@ public sealed class AttachedAnimationInAGameTests
         Assert.Same(theirs, aura.AttachedTo);
     }
 
+    // CR 613.6, 613.8. Neither effect reads a characteristic to find its host. The later size wins,
+    // and the first one applies again when the later Aura leaves, without a pass over the battlefield.
+    [Fact]
+    public void AnAttachmentNeedsNoOrderedTypePassToKeepItsHostInBothLayers()
+    {
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Mind Stone");
+        var other = (Permanent)game.Place(game.Bob, "Mind Stone");
+        AttachedAuraGames.AttachedTo(game, "Ensoul Artifact", host);
+        var later = AttachedAuraGames.AttachedTo(game, "Mightstone's Animation", host);
+        Assert.Equal((4, 4), (host.GetEffectivePower(), host.GetEffectiveToughness()));
+        Assert.False(CurrentCharacteristics.HasType(other, CardType.Creature));
+
+        game.Leave(later, ZoneType.Graveyard);
+        Assert.Equal((5, 5), (host.GetEffectivePower(), host.GetEffectiveToughness()));
+        Assert.Equal(0, game.Services.Effects.TypePasses);
+    }
+
     [Theory]
     [MemberData(nameof(Cards))]
     public void TheEnchantedArtifactIsACreatureOfThatSizeUntilTheAuraLeaves(string card)

@@ -755,13 +755,13 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return (marked is null ? null : ProjectedManaAbility.UnitsOf(marked), after);
     }
 
-    private ManaPaymentState AfterTriggeredDamage(IReadOnlyList<Card> sources)
+    private ManaPaymentState AfterTriggeredDamage(IReadOnlyList<ManaTriggerDamage> sources)
     {
         var state = this;
-        foreach (var source in sources)
+        foreach (var (source, amount) in sources)
         {
             if (state.Unavailable.Contains(source)) continue;
-            var hit = DamageFunnel.IntentFor(Payer, 1, source, combat: false)!;
+            var hit = DamageFunnel.IntentFor(Payer, amount, source, combat: false)!;
             state = state.AfterHit(hit);
         }
         return state;

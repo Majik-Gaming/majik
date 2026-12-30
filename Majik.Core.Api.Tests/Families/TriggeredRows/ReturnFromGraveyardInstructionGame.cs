@@ -15,6 +15,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
 {
     // More than any event game triggers, times the two of "up to two".
     private const int Spares = 8;
+    private const string ReturnIt = "return it to its owner's hand";
 
     private readonly PerGame<Scene> _scenes = new();
 
@@ -35,10 +36,16 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
         "put target artifact card from your graveyard on top of your library",
         "you may put target artifact card from your graveyard on the bottom of your library",
         "you may put up to one target artifact card from your graveyard on top of your library",
+        ReturnIt,
     ];
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        words == ReturnIt && at is not SelfDeathEventGame
+            ? "CR 400.7e: only the source's death names the graveyard object that its own card became." : null;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == ReturnIt) return;
         var bounded = words.Contains("mana value 3 or less", StringComparison.Ordinal);
         var wantsCreature = words.Contains("target creature card", StringComparison.Ordinal);
         var cheap = Enumerable.Range(0, Spares).Select(_ => Candidate(you, "", wantsCreature)).ToArray();
@@ -68,6 +75,7 @@ internal sealed class ReturnFromGraveyardInstructionGame : TriggerInstructionGam
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == ReturnIt) return _ => Assert.Contains(source, source.Owner!.Zones.Hand.GetCards());
         var scene = _scenes[game];
         var stays = source.Zone;
         var per = words.Contains(" up to two ", StringComparison.Ordinal) ? 2 : 1;

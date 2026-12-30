@@ -12,7 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Predicts the events of the printed instructions without inspecting their engine definitions.</summary>
 internal sealed partial class JoinedInstructionObservation
 {
-    [GeneratedRegex(@", then |\. Then |\. |, and | and (?=(?:you |each opponent |target |draw |create |put |gain |lose |discard |scry |surveil |investigate\b))")]
+    [GeneratedRegex(@", then |\. Then |\. |, and | and (?=(?:you |each opponent |target |draw |create |put |gain |lose |discard |scry |surveil |it deals |investigate\b))")]
     private static partial Regex Joints();
 
     [GeneratedRegex(@"^(?:(you|each opponent|target player|target opponent) )?(draws?|discards?|gains?|loses?|scry|surveil) (a|two|three|four|five|[0-9]+)(?: cards?| life)?$")]
@@ -44,6 +44,8 @@ internal sealed partial class JoinedInstructionObservation
     internal bool ReducesLife => _parts.Any(part => part.Kind is "lose" or "damage");
     internal bool ControllerOnly => _parts.All(part => part.Who is "" or "you"
         && part.Kind is "draw" or "discard" or "lose" or "scry" or "surveil");
+    internal bool AddsSourceCountersThenDamagesOpponents => _parts is
+        [{ Kind: "counter", Who: "~" or "this creature" }, { Kind: "damage", Who: "each opponent" }];
     internal bool SeatChangesOnly => _parts.All(part => part.Kind is "draw" or "gain" or "lose" or "damage" or "scry" or "surveil");
     internal bool SeatChangesWithPredefinedTokens => _parts.All(part => part.Kind is "gain" or "lose" or "damage"
         || part is { Kind: "token", Token: null });
@@ -126,7 +128,8 @@ internal sealed partial class JoinedInstructionObservation
         return () => check(1);
     }
 
-    internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target, int tokenMultiplier = 1)
+    internal Action<int> WatchFirings(TestGame game, Player you, Permanent source, object? target,
+        int tokenMultiplier = 1, int counterMultiplier = 1)
     {
         var trace = new List<Trace>();
         var tokens = new List<Permanent>();
@@ -194,7 +197,7 @@ internal sealed partial class JoinedInstructionObservation
                 case "counter":
                     var recipient = part.Who.Contains("target ", StringComparison.Ordinal) ? target as Permanent : source;
                     if (recipient is { IsPresentOnBattlefield: true })
-                        expected.Add(new("counter", recipient, part.Count, part.Detail));
+                        expected.Add(new("counter", recipient, part.Count * counterMultiplier, part.Detail));
                     break;
                 case "bury":
                     break;
