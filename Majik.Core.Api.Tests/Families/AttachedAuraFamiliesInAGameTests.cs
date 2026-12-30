@@ -23,6 +23,36 @@ public sealed class AttachedAnimationInAGameTests
 
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<AttachedAnimationFamily>().Cards();
 
+    // CR 303.4a, 702.5a, 608.3: cast from hand, it can target an artifact of either player and nothing else, and enters
+    // attached.
+    [Theory]
+    [InlineData("Ensoul Artifact", 2)]
+    [InlineData("Ensoul Artifact", 4)]
+    [InlineData("Mightstone's Animation", 2)]
+    [InlineData("Zoetic Glyph", 2)]
+    [Validates("Ensoul Artifact", 1)]
+    [Validates("Mightstone's Animation", 1)]
+    [Validates("Zoetic Glyph", 1)]
+    public async Task TheAuraCastsOnAnArtifactAndEntersAttached(string card, int seats)
+    {
+        using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
+        game.SetTurn(game.Alice);
+        var mine = (Permanent)game.Place(game.Alice, "Prophetic Prism");
+        var theirs = (Permanent)game.Place(game.Bob, "Mind Stone");
+        game.Place(game.Bob, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, card, ZoneType.Hand);
+        game.AddMana(game.Alice, "WWUUBBRRGG");
+
+        var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, theirs));
+        await game.ResolveAsync();
+
+        Assert.Equal(2, offered.Count);
+        Assert.Contains(mine, offered);
+        Assert.Contains(theirs, offered);
+        Assert.Same(theirs, aura.AttachedTo);
+        Assert.True(CurrentCharacteristics.HasType(theirs, CardType.Creature));
+    }
+
     [Theory]
     [MemberData(nameof(Cards))]
     public void TheEnchantedArtifactIsACreatureOfThatSizeUntilTheAuraLeaves(string card)
