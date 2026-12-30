@@ -1,12 +1,17 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Random;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Stack;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -113,6 +118,85 @@ public sealed class WatchedEventsInAGameTests
         Assert.All(livesAtEachHit, lives => Assert.All(lives, life => Assert.Equal(16, life)));
         Assert.All(game.Players.Where(player => player != game.Alice),
             opponent => Assert.Equal(negative ? 20 : 16, opponent.LifeTotal));
+    }
+
+    [Fact]
+    public async Task TargetingHeartfireWithNoAbilitiesUsesTheFirstEvent()
+    {
+        using var game = Table(2);
+        var source = (Permanent)game.Place(game.Alice, "Heartfire Hero");
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        var dressDown = game.Enter(game.Bob, "Dress Down");
+        Assert.Empty(source.EffectiveAbilities.OfType<TriggeredAbility>());
+        await TargetWithOwnSpell(game, source);
+
+        game.Leave(dressDown, ZoneType.Graveyard);
+        Assert.NotEmpty(source.EffectiveAbilities.OfType<TriggeredAbility>());
+        await TargetWithOwnSpell(game, source);
+        Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
+
+        game.SetTurn(game.Alice, turn: 2);
+        await TargetWithOwnSpell(game, source);
+        Assert.Equal(1, source.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Fact]
+    public async Task ACreatureThatBecomesHeartfireRemembersItsEarlierTargeting()
+    {
+        using var game = Table(2);
+        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        await TargetWithOwnSpell(game, source);
+
+        var hero = (Permanent)game.Place(game.Alice, "Heartfire Hero");
+        using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, source, hero);
+        Assert.NotEmpty(source.EffectiveAbilities.OfType<TriggeredAbility>());
+        await TargetWithOwnSpell(game, source);
+        Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
+
+        await TargetWithOwnSpell(game, hero);
+        Assert.Equal(1, hero.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Fact]
+    public async Task AForkRemembersWhoTargetedTheCreature()
+    {
+        using var game = Table(2);
+        var source = (Permanent)game.Place(game.Alice, "Heartfire Hero");
+        await TargetWithOwnSpell(game, source);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            liveStack: game.Services.Stack, liveTurnState: game.Services.TurnState, cardRepo: EmbeddedCardRepository.Shared);
+        using var scope = fork.Driver.Open();
+        var copied = (Permanent)fork.State.CopyOf(source);
+        var next = OntoTheStack.CaptureTargets(fork.State.Players[0], null, [[copied]]);
+        Assert.NotNull(next);
+        Assert.False(next.FirstOfTurn(copied, byTargetingController: true));
+        var opposing = OntoTheStack.CaptureTargets(fork.State.Players[1], null, [[copied]]);
+        Assert.NotNull(opposing);
+        Assert.True(opposing.FirstOfTurn(copied, byTargetingController: true));
+        Assert.False(opposing.FirstOfTurn(copied, byTargetingController: false));
+    }
+
+    [Fact]
+    public async Task ACancelledAnnouncementDoesNotSpendTheFirstTarget()
+    {
+        using var game = Table(2);
+        var hero = (Permanent)game.Place(game.Alice, "Heartfire Hero");
+        var growth = game.Place(game.Alice, "Giant Growth", ZoneType.Hand);
+        game.Place(game.Alice, "Forest");
+        game.Script(game.Alice).QueueMana(PaymentAnswer.Cancelled);
+
+        await Assert.ThrowsAsync<CastCancelledException>(() => game.CastAsync(game.Alice, growth, hero));
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        await TargetWithOwnSpell(game, hero);
+        Assert.Equal(1, hero.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    private static async Task TargetWithOwnSpell(TestGame game, Permanent source)
+    {
+        Assert.True(await game.CastAsync(game.Alice, SelfBecomesTargetEventGame.Hold(game, game.Alice), source),
+            string.Join(", ", game.Script(game.Alice).ActionsReversed));
+        await game.ResolveAsync();
     }
 
     [Theory]

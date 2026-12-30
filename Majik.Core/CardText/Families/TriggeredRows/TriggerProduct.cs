@@ -154,8 +154,13 @@ internal abstract class TriggerEventRow : ITriggeredPartition
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
+    internal virtual bool RoutesThroughWatchedProduct => false;
+
+    internal virtual string? SourceIn(TriggerDef trigger, DefinitionSourceWriter writer) => null;
+
     /// <summary>Whether this event's row has proved the instruction.</summary>
     internal virtual bool AcceptsInstruction(EffectDef effect) => true;
+    internal virtual bool AcceptsCondition(ConditionDef? condition) => true;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
@@ -445,7 +450,7 @@ internal static class TriggerProduct
     {
         targets ??= [];
         var controllerOnly = then.UsesControllerAlone(effect);
-        if ((!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
+        if (!on.AcceptsCondition(condition) || (!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect, targets)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))

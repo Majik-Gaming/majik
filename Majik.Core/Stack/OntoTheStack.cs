@@ -233,11 +233,11 @@ internal static class OntoTheStack
     /// that reverses discards this private occurrence (CR 734.1).</summary>
     internal static TargetsChosenEvent? CaptureTargets(Player controller, ICard? spell, IReadOnlyList<IReadOnlyList<object>> targets)
     {
-        if (targets.Count == 0 || controller.Game?.Services.Triggers is not { HasTargetingListeners: true } triggers)
-            return null;
+        if (targets.Count == 0) return null;
 
         var chosen = Announcement(controller, spell, targets.SelectMany(slot => slot));
-        if (chosen is not null) triggers.CaptureTargeting(chosen);
+        if (chosen is not null && controller.Game?.Services.Triggers is { HasTargetingListeners: true } triggers)
+            triggers.CaptureTargeting(chosen);
         return chosen;
     }
 

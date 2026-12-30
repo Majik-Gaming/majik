@@ -12,6 +12,9 @@ internal sealed class OwnerGraveyardDepartureRow : TriggerEventRow
     internal override bool LooksBack => true;
     internal override bool ReservesRecords => true;
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.ObjectLeaves { GraveyardOf: not null };
+    // CR 113.6b, 603.4: the condition supplies the words that let the source function in this zone.
+    internal override bool AcceptsCondition(ConditionDef? condition) =>
+        condition is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard };
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourceGraveyard | TriggerOffer.Once | TriggerOffer.NewToken;
 }

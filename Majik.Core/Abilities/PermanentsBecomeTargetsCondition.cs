@@ -12,7 +12,7 @@ namespace Majik.Core.Abilities;
 
 /// <summary>CR 115.7, 603.2c. Each distinct matching permanent is one occurrence within the targeting event.</summary>
 internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player builtFor, bool self,
-    TriggerPlayer who, bool spellOnly) : ITriggerCondition
+    TriggerPlayer who, bool spellOnly, bool firstEachTurn = false) : ITriggerCondition
 {
     public Type EventType => typeof(TargetsChosenEvent);
 
@@ -30,6 +30,8 @@ internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player
             || who == TriggerPlayer.AnOpponent && !ContextOpponents.AreOpposed(you, actor)) return 0;
 
         var bearer = (Permanent)ability.Source!;
+        if (firstEachTurn)
+            return chosen.FirstOfTurn(bearer, byTargetingController: who == TriggerPlayer.You) ? 1 : 0;
         var targets = chosen.Targets;
         if (self)
         {

@@ -13,8 +13,7 @@
           "who": {"$type": "ThisObject", "printedReference": "it"},
           "counter": {"name": "+1/+1"},
           "count": 1
-        },
-        "onceEachTurn": true
+        }
       },
       {"$type": "Static", "effect": {
         "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters",

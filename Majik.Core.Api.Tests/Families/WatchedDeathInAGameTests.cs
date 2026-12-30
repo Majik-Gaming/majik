@@ -200,7 +200,22 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             await PlayReturningAuraFixture(game, TriggeredLineFamily.Frame(reading), replace: true);
             return;
         }
-        await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+        if (ProductLine(reading) is { Event: OwnerGraveyardDepartureEventGame } graveyard)
+        {
+            var you = game.Alice;
+            await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
+            var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8)
+                .WithAbility(TriggeredLineFamily.Frame(reading)!);
+            game.Place(you, DefinitionBuild.Build(fixture.Build(), you), ZoneType.Graveyard);
+            var owner = graveyard.Head == OwnerGraveyardDepartureEventGame.Yours ? you : game.Bob;
+            var victim = TriggerEventGame.Creature(game, owner);
+            game.Leave(victim, ZoneType.Graveyard);
+            Assert.Equal(ZoneType.Exile, victim.Zone);
+            Assert.Equal(0, game.Services.Triggers.PendingCount);
+            return;
+        }
+        if (ProductLine(reading) is not { Event: SelfLeavesEventGame })
+            await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
         await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
         try
         {
@@ -380,7 +395,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         Action<int> Watch()
         {
             var losesGraveyardCondition = sourceLeaves && on.SourceStartsIn == ZoneType.Graveyard;
-            if (losesGraveyardCondition || sourceLeaves && !tapped && source.IsPresentOnBattlefield)
+            if (losesGraveyardCondition)
+                game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
+            else if (sourceLeaves && !tapped && source.IsPresentOnBattlefield)
                 game.Leave(source, ZoneType.Exile);
             var check = then.WatchFor(on, game, you, source, head, words);
             return losesGraveyardCondition ? _ => check(0) : check;

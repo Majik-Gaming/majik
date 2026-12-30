@@ -16,7 +16,7 @@
           }}},
           "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
         },
-        "onceEachTurn": true, "word": "Valiant"
+        "word": "Valiant"
       }
     ]
   }]}

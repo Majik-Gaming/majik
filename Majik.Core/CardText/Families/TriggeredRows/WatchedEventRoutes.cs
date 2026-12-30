@@ -21,7 +21,7 @@ internal abstract class WatchedTriggerEventRow : TriggerEventRow
     // A constructor parameter that holds the printed words naming the host, such as "enchanted land".
     internal virtual string? HostReferenceParameter => null;
 
-    internal abstract string? SourceIn(TriggerDef trigger, DefinitionSourceWriter writer);
+    internal abstract override string? SourceIn(TriggerDef trigger, DefinitionSourceWriter writer);
 }
 
 internal abstract class WatchedTriggerEventRow<TTrigger> : WatchedTriggerEventRow where TTrigger : TriggerDef

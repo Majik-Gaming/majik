@@ -1564,6 +1564,11 @@ internal static partial class TriggeredLineGames
                 PlayerCountConditionGame.PutAtThreshold(game, you, count);
             return attack;
         });
+        var attacksAgain = !sourceLeaves
+            && words.Trigger == "Whenever ~ attacks for the first time each turn"
+            && words.Own is UntapGroupEffectGame
+            && words.OwnWords?.Contains("additional combat phase", StringComparison.Ordinal) == true;
+        if (attacksAgain) game.Script(you).QueueAttackers(attack);
         Moment? before = null;
         Snap? after = null;
         game.Script(you).QueuePriorityAt(step, _ =>
@@ -1583,6 +1588,8 @@ internal static partial class TriggeredLineGames
         var cannotPay = sourceLeaves && words.SacrificesToPay is { } sacrifice && SacrificePriceFixture.IsSelf(sacrifice);
         if (cannotPay) game.Script(you).YesNoAsked.Should().BeEmpty("the departed source cannot pay (CR 118.3, 400.7)");
         Compare(game, you, words, before!, after!, cannotPay ? 0 : 1);
+        if (attacksAgain)
+            game.Services.TurnState.CombatPhasesThisTurn.Should().Be(2, "the second attack does not add a combat (CR 508.3a)");
 
         if (payments is not null && words.TapsToPay is { } price)
         {

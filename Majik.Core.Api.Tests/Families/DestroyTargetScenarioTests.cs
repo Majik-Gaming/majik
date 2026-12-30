@@ -73,8 +73,9 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
     public void AProvedDestroyLineStillRequiresProofOfItsOtherParagraphs(int seats)
     {
         var pool = EmbeddedCardRepository.Shared;
-        CardPlayability.RefusedIn(["Wilt", "Violent Impact", "Cathar Commando", "Ancient Grudge"], pool, seats).Should().BeEmpty();
-        string[] incomplete = ["Krosan Grip", "Nettle Guard"];
+        CardPlayability.RefusedIn(["Wilt", "Violent Impact", "Cathar Commando", "Ancient Grudge", "Nettle Guard"], pool, seats)
+            .Should().BeEmpty();
+        string[] incomplete = ["Krosan Grip"];
         CardPlayability.RefusedIn(incomplete, pool, seats).Select(refusal => refusal.Name).Should().BeEquivalentTo(incomplete);
     }
 

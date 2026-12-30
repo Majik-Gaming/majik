@@ -627,7 +627,7 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            new PermanentsBecomeTargetsCondition(What, builtFor, PrintedReference is not null, Who, SpellOnly);
+            new PermanentsBecomeTargetsCondition(What, builtFor, PrintedReference is not null, Who, SpellOnly, FirstEachTurn);
     }
 
     // CR 102.1, 603.2. A step of every player's turn names the player whose turn it is, for any instruction to read.

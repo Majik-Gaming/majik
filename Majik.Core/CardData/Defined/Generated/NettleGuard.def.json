@@ -14,7 +14,7 @@
           "who": {"$type": "ThisObject", "printedReference": "it"},
           "power": 0, "toughness": 2, "duration": "UntilEndOfTurnDuration"
         },
-        "onceEachTurn": true, "word": "Valiant"
+        "word": "Valiant"
       },
       {"$type": "ActivatedAbilityDef",
         "costs": [
