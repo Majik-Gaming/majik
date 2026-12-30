@@ -7,21 +7,30 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record CostDef
 {
-    /// <summary>CR 118.8, 701.12a: exile cards of the stated type from the caster's graveyard.</summary>
-    public sealed record ExileGraveyardCards(int Count, CardType? Type = null) : CostDef
+    /// <summary>CR 118.8, 701.13a: exile cards of the stated type from the caster's graveyard.</summary>
+    public sealed record ExileGraveyardCards(int Count, CardType? Type = null, CardType? OrType = null) : CostDef
     {
-        internal string Noun => $"{CastCostRows.CountWord(Count)} "
-            + (Type is { } type ? $"{type.ToString().ToLowerInvariant()} " : "")
-            + (Count == 1 ? "card" : "cards");
+        internal string Noun => (Type, OrType) switch
+        {
+            (CardType.Instant, CardType.Sorcery) => Count == 1 ? "an instant or sorcery card"
+                : $"{CastCostRows.CountWord(Count)} instant and/or sorcery cards",
+            _ => $"{CastCostRows.CountWord(Count)} "
+                + (Type is { } type ? $"{type.ToString().ToLowerInvariant()} " : "")
+                + (Count == 1 ? "card" : "cards"),
+        };
 
         internal override string? RequiredCastWords() =>
-            Count is >= 1 and <= 10 && Type is null or CardType.Creature ? $"exile {Noun} from your graveyard" : null;
+            Count is >= 1 and <= 10 &&
+                (OrType is null && Type is null or CardType.Creature
+                    || (Type, OrType) == (CardType.Instant, CardType.Sorcery))
+                ? $"exile {Noun} from your graveyard" : null;
 
         internal override ICost Bind(CostContext context) =>
             throw new NotSupportedException("This is a cast cost.");
 
         internal override IAdditionalCost AsAdditionalCost() =>
-            Type is { } type ? new ExileGraveyardCardsAdditionalCost(Count, Noun, card => CurrentCharacteristics.HasType(card, type))
+            Type is { } type ? new ExileGraveyardCardsAdditionalCost(Count, Noun, card =>
+                CurrentCharacteristics.HasType(card, type) || OrType is { } other && CurrentCharacteristics.HasType(card, other))
                 : new ExileCardsFromGraveyardAdditionalCost(Count);
     }
 }

@@ -67,11 +67,13 @@ internal static class CastCosts
             required.Add(new PayLifeAdditionalCost(life.LifeCost));
 
         // CR 118.8 — the card's own "cast from your graveyard by …".
-        if (terms is { PaysPrintedCost: true }
-            && card is Card { PrintedGraveyardCastCost: { } clause }
-            && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
+        if (terms is { PaysPrintedCost: true })
         {
-            required.AddRange(printedCosts);
+            if (Definitions.CastWayDef.GraveyardOf(card) is { } way)
+                required.AddRange(way.Costs.Select(cost => cost.AsAdditionalCost()));
+            else if (card is Card { PrintedGraveyardCastCost: { } clause }
+                && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
+                required.AddRange(printedCosts);
         }
 
         // CR 118.8, 702.81a — what the permission itself adds to the cast.
@@ -218,10 +220,9 @@ internal static class CastCosts
             // The keyword was checked before proposal, while the card could still have it.
             FaceDownCastCost => true,
             // CR 702.74a
-            EvokeAlternativeCost evoke => PrintedCastCosts.Evokes(card, caster).Any(own =>
-                own.AlternativeManaCost.Equals(evoke.AlternativeManaCost)
-                && own.PitchColor == evoke.PitchColor
-                && ReferenceEquals(own.ExiledCard, evoke.ExiledCard)),
+            EvokeAlternativeCost evoke => concrete.PrintedEvoke is { } own
+                && own.ManaCost.Equals(evoke.AlternativeManaCost) && own.PitchColor == evoke.PitchColor
+                && evoke.ConditionsHold(card, caster),
             // CR 702.118a — and "an opponent lost life" read of real opponents.
             SpectacleAlternativeCost spectacle => spectacle.AlternativeManaCost.Equals(PrintedCastCosts.SpectacleCost(card))
                 && spectacle.Opponents.All(o => ContextOpponents.AreOpposed(caster, o) && game.AllPlayers.Contains(o)),

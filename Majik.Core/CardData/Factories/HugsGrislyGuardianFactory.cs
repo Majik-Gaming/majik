@@ -75,7 +75,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Empty / shallow library mid-exile</b>: the ETB stops exiling when the
 ///   library runs out (CR 701.20 imposes no "tried to draw from empty library"
 ///   flag for an exile move) — it simply stamps fewer grants, mirroring
-///   <see cref="LightUpTheStageFactory"/>.
+///   Light Up the Stage.
 /// </summary>
 [CardName("Hugs, Grisly Guardian")]
 public static class HugsGrislyGuardianFactory

@@ -1183,13 +1183,9 @@ public static class OracleTriggeredAbilityBinder
         // With no chosen player ("up to one"), nothing moves.
         if (EtbGraveyardToLibraryBottom.IsMatch(effectText))
         {
-            yield return new Effect("graveyard to library bottom", ctx =>
-            {
-                if (ChosenObject(ctx) is not Player target) return ValueTask.CompletedTask;
-
-                LibraryShuffle.PutGraveyardOnBottomInRandomOrder(target);
-                return ValueTask.CompletedTask;
-            });
+            yield return new Effect("graveyard to library bottom", ctx => ChosenObject(ctx) is Player target
+                ? LibraryShuffle.PutGraveyardOnBottomInRandomOrderAsync(target, ctx)
+                : ValueTask.CompletedTask);
         }
 
         // "exile target player's graveyard" — Bojuka Bog (CR 406.6).

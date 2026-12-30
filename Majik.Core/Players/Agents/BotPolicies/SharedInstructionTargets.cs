@@ -21,6 +21,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
                 or EffectDef.Mill { Who: Drawers.Target }
                 or EffectDef.GainLife { Who: Drawers.Target }
                 or EffectDef.RestrictCombat { HasInstructionValue: true } or EffectDef.PutIntoLibrary
+                or EffectDef.GraveyardToLibraryBottom
                 or EffectDef.CreateRole
                 or EffectDef.Instructions { HasInstructionValue: true }))
             return null;

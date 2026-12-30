@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 701.20) and stamp a runtime exile-cast grant
 ///   (<see cref="Card.GrantRuntimeExileCast"/>) so the controller may play
 ///   it until end of turn (CR 118.9) — the same impulse-draw primitive as
-///   <see cref="EmberheartChallengerFactory"/> / <see cref="LightUpTheStageFactory"/>,
+///   <see cref="EmberheartChallengerFactory"/> / Light Up the Stage,
 ///   with an "until end of turn" duration (a single Cleanup, CR 514.2). The leave is matched on the battlefield (CR 603.10a).
 /// - <b>{2}{R}, Sacrifice this artifact: create a 2/2 white Samurai token
 ///   with vigilance. Activate only as a sorcery.</b> — one

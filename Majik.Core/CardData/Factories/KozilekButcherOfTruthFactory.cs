@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 701.20): every graveyard card is moved to the library, then
 ///   <see cref="LibraryShuffle.ShuffleLibrary"/> shuffles + emits the
 ///   <see cref="LibraryShuffledEvent"/> (same shared shuffle hook the tutor
-///   family uses; mirrors <see cref="EnduranceFactory"/>'s graveyard-to-
+///   family uses; mirrors Endurance's graveyard-to-
 ///   library move). Note Kozilek targets its OWNER's graveyard (no chosen
 ///   target), so there is no <see cref="TargetRequest"/>.
 ///

@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the controller may play it until end of turn (CR 118.9) — the same
 ///   impulse-draw primitive as
 ///   <see cref="EmberheartChallengerFactory"/> /
-///   <see cref="LightUpTheStageFactory"/>, with the "until end of turn"
+///   Light Up the Stage, with the "until end of turn"
 ///   duration being a single Cleanup (CR 514.2).
 ///
 /// ## Deferred (v1 gaps)

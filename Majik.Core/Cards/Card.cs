@@ -1412,6 +1412,10 @@ public partial class Card : ICard
     /// <summary>A definition card's printed escape, which its definition records (CR 702.138a).</summary>
     internal void SetPrintedEscape(Majik.Core.CardData.EscapeDescriptor escape) => PrintedEscape = escape;
 
+    internal void SetPrintedSpectacleCost(ValueObjects.ManaCost cost) => PrintedSpectacleCost = cost;
+
+    internal void SetPrintedEvoke(Majik.Core.CardData.EvokeDescriptor price) => PrintedEvoke = price;
+
     public void SetPrintedCastCosts(
         ValueObjects.ManaCost? kicker, Majik.Core.CardData.EvokeDescriptor? evoke, ValueObjects.ManaCost? spectacle = null,
         Majik.Core.CardData.EscapeDescriptor? escape = null)

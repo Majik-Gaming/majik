@@ -196,14 +196,16 @@ public class ExilePlayPermissionTests
 
     // ── no bus = persists (test path) ───────────────────────────────────────
 
-    [Fact]
-    public void GrantUntil_NoBus_PersistsUntilManuallyCleared()
+    [Theory]
+    [InlineData(ExilePlayExpiry.EndOfTurn)]
+    [InlineData(ExilePlayExpiry.EndOfYourNextTurn)]
+    public void GrantUntil_NoBus_PersistsUntilManuallyCleared(ExilePlayExpiry expiry)
     {
         using var scope = EventBusRegistry.PushScope(); // no game: no live bus
         var card = NewExiled(_alice);
 
         var revoke = ExilePlayPermission.GrantUntil(
-            card, _alice, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, eventBus: null);
+            card, _alice, PermittedCastPrice.ItsManaCost, expiry, eventBus: null);
 
         card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice,
             "without a bus the grant lingers until the returned revoke runs");

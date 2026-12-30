@@ -183,40 +183,10 @@ public class SpectacleAlternativeCostTests
     }
 
     [Fact]
-    public void Binder_TryBind_OpponentLostLife_YieldsAltCost()
+    public void ACardWithoutSpectacleHasNoSpectaclePriceEvenAfterLifeLoss()
     {
-        var alice = _game.Alice;
-        var bob = _game.Bob;
-        bob.LoseLife(1);
-
-        var alt = SpectacleBinder.TryBind(SkewerOracle, alice, new[] { alice, bob });
-
-        alt.Should().NotBeNull();
-        alt!.AlternativeManaCost.Should().Be(ManaCost.Parse("R"));
-    }
-
-    [Fact]
-    public void Binder_TryBind_NoOpponentLifeLoss_ReturnsNull()
-    {
-        var alice = _game.Alice;
-        var bob = _game.Bob;
-
-        var alt = SpectacleBinder.TryBind(SkewerOracle, alice, new[] { alice, bob });
-
-        alt.Should().BeNull();
-    }
-
-    [Fact]
-    public void Binder_TryBind_NoSpectacleText_ReturnsNull()
-    {
-        var alice = _game.Alice;
-        var bob = _game.Bob;
-        bob.LoseLife(3); // would satisfy condition if text matched
-
-        var alt = SpectacleBinder.TryBind(
-            "Lightning Bolt deals 3 damage to any target.",
-            alice, new[] { alice, bob });
-
-        alt.Should().BeNull();
+        _game.Bob.LoseLife(3);
+        var bolt = _game.Place(_game.Alice, "Lightning Bolt", ZoneType.Hand);
+        PrintedCastCosts.Spectacle(bolt, _game.Alice, _game.Players).Should().BeNull();
     }
 }

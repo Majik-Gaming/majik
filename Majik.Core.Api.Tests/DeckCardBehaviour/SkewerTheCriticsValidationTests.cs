@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players.Agents;
+using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -20,6 +23,12 @@ public sealed class SkewerTheCriticsValidationTests
     {
         var t = LiveTable.Create(new Seat(Hand: ["Skewer the Critics"], Battlefield: ["Mountain", "Mountain", "Mountain"]), new Seat());
         var skewer = t.In(t.Alice, ZoneType.Hand, "Skewer the Critics");
+        skewer.Name.Should().Be("Skewer the Critics");
+        skewer.HasType(CardType.Sorcery).Should().BeTrue();
+        skewer.ManaCost.Should().Be("{2}{R}");
+        skewer.Should().BeOfType<Sorcery>().Which.ManaCostValue.TotalValue.Should().Be(3);
+        skewer.Owner.Should().BeSameAs(t.Alice);
+        skewer.Controller.Should().BeSameAs(t.Alice);
         t.PreferTargets.Add(t.Bob.Id);
         var offeredOutsideHerMain = false;
 
@@ -35,6 +44,32 @@ public sealed class SkewerTheCriticsValidationTests
         t.Bob.LifeTotal.Should().Be(17, "it deals 3 damage to any target");
         t.Alice.Zones.Battlefield.GetCards().OfType<Land>().Should().OnlyContain(l => l.IsTapped, "{2}{R} takes all three Mountains");
         skewer.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task TheCreatureTargetTakesExactlyThreeDamage()
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Skewer the Critics", ZoneType.Hand);
+        var creature = (Creature)game.Place(game.Bob, "Giant Spider");
+        var land = game.Place(game.Bob, "Forest");
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2R");
+        game.Script(game.Alice).OtherTargets = request =>
+        {
+            Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
+            Assert.Equal("any target", request.Description);
+            Assert.DoesNotContain(land, request.LegalCandidates);
+            Assert.Contains(creature, request.LegalCandidates);
+            Assert.Contains(game.Bob, request.LegalCandidates);
+            return [creature];
+        };
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, []))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+        creature.Damage.Should().Be(3);
     }
 
     [Fact]

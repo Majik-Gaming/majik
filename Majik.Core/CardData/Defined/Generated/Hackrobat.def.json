@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Hackrobat", "name": "Hackrobat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "", "mana": "{B}{R}", "life": 0, "parts": [], "keyword": "Spectacle"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

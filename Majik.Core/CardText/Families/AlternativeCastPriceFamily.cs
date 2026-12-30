@@ -5,8 +5,7 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"[If condition, ]you may [cost] rather than pay this spell's mana cost." (CR 118.9): the line of
-/// <see cref="PrintedAlternativeCostParser"/>, whose words are the only ones read.</summary>
+/// <summary>Whole printed alternative prices (CR 118.9), including spectacle (CR 702.118a) and pitch evoke (CR 702.74a).</summary>
 public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "alternative-cast-price";
@@ -14,13 +13,13 @@ public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySource
     public AlternativeCastPriceFamily() : base(FamilyName, "CR 118.9", "CR 601.2b", "CR 601.2h") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348738901" };
 
-    protected override IReadOnlyList<string> RequiredWords { get; } = [" " + PrintedAlternativeCostParser.Phrase];
-
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null) return null;
+        if (card is null || !(text.StartsWith("Spectacle {", StringComparison.Ordinal)
+            || text.StartsWith("Evoke—Exile a ", StringComparison.Ordinal)
+            || text.Contains(PrintedAlternativeCostParser.Phrase, StringComparison.Ordinal))) return null;
         var words = LineText.Bare(text);
-        return PrintedAlternativeCostParser.TryParse(words) is { } price && price.Print() == words
+        return ReadPrice(words) is { } price && price.Print() == words
             ? new LineReading(Name, words.Replace(',', '^')) : null;
     }
 
@@ -31,14 +30,17 @@ public sealed class AlternativeCastPriceFamily : WholeLineFamily, IAbilitySource
 
     private PrintedAlternativeCostSpec? PriceOf(LineReading reading) =>
         reading.Family == Name && reading.Self is null && reading.Rest is null
-            ? PrintedAlternativeCostParser.TryParse(reading.Parameters.Replace('^', ','))
+            ? ReadPrice(reading.Parameters.Replace('^', ','))
             : null;
+
+    public static PrintedAlternativeCostSpec? ReadPrice(string words) =>
+        PrintedAlternativeCostParser.TryParseKeyword(words) ?? PrintedAlternativeCostParser.TryParse(words);
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is AlternativeCastPriceDef { Price: var price }
             // Every part of the price comes back from the printed line.
             ? AbilitySourceCall.Needing(
-                $"WithAbility(new AlternativeCastPriceDef(PrintedAlternativeCostParser.TryParse({DefinitionLiterals.Literal(price.Print())})!))",
-                "Majik.Core.Costs")
+                $"WithAbility(new AlternativeCastPriceDef(AlternativeCastPriceFamily.ReadPrice({DefinitionLiterals.Literal(price.Print())})!))",
+                "Majik.Core.CardText.Families")
             : null;
 }

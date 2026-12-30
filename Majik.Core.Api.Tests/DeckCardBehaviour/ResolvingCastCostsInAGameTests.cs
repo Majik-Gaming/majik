@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
@@ -44,6 +45,21 @@ public sealed class ResolvingCastCostsInAGameTests
     }
 
     [Fact]
+    [SecondEffectCase]
+    public async Task Demilich_PaysTheCopiesKickerAndDealsFourDamage()
+    {
+        var t = Attacking("Burst Lightning", Lands("Mountain", 5));
+        t.ModeAnswer = 1;
+
+        await t.RunAsync(_ => null);
+
+        t.Problems.Should().BeEmpty();
+        Ways(t).Should().HaveCount(2).And.Contain(way => way.Contains("kicked"));
+        t.Bob.LifeTotal.Should().Be(12, "the kicked copy and Demilich's combat damage each deal four");
+        Tapped(t, "Mountain").Should().Be(5, "the copy costs {R} with a {4} kicker");
+    }
+
+    [Fact]
     [Validates(Demilich, 2)]
     public async Task Demilich_AKickerThatCannotBePaid_IsNotAsked()
     {
@@ -75,6 +91,7 @@ public sealed class ResolvingCastCostsInAGameTests
 
     [Fact]
     [Validates(Demilich, 2)]
+    [SecondEffectCase]
     public async Task Demilich_ASplitCardCopyIsCastAsEitherHalf()
     {
         var t = Attacking("Wear // Tear", Lands("Plains", 1), bob: ["Glorious Anthem"]);

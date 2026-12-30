@@ -2,9 +2,9 @@ using Majik.Core.Costs;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>CR 118.9. A face's printed "You may [cost] rather than pay this spell's mana cost": its condition, the life
-/// it pays and the parts that take objects, in printed order. It replaces the mana cost once, whatever else is paid beside
-/// it (CR 118.9a, 118.9d).</summary>
+/// <summary>CR 118.9. A face's printed alternative cost, including spectacle and pitch evoke. It carries the price
+/// and its parts in printed order. The keyword specifies when the price is allowed or the trigger paying it enables
+/// (CR 702.118a, 702.74a).</summary>
 internal sealed record AlternativeCastPriceDef(PrintedAlternativeCostSpec Price) : FrameDef
 {
     internal override void Materialize(FrameBuildContext context) => context.PrintedAlternativeCost(Price);

@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -66,15 +67,7 @@ public static partial class BotDecisionCodec
     {
         PriorityAction.PassAction => new PassPayload(),
 
-        PriorityAction.CastSpell cs => new CastSpellPayload(
-            cs.Card.InstanceId,
-            EncodeRefs(cs.Targets),
-            cs.HoldPriority,
-            cs.OffspringOfferId is not null || cs.PermissionOfferId is not null || cs.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cs.AlternativeCost),
-            cs.OffspringOfferId is null && cs.PermissionOfferId is null ? EncodeAdditionalCosts(cs.AdditionalCosts) : null,
-            FaceSelectionOf(cs),
-            (cs.AlternativeCost as FaceDownCastCost)?.OptionId,
-            cs.LibraryHaste) { OffspringOfferId = cs.OffspringOfferId, PermissionOfferId = cs.PermissionOfferId },
+        PriorityAction.CastSpell cs => EncodeCast(cs),
 
         PriorityAction.UnlockDoor door => new UnlockDoorPayload(door.Room.InstanceId, door.DoorOrdinal),
 
@@ -95,6 +88,29 @@ public static partial class BotDecisionCodec
         _ => throw new UnsupportedBotDecisionException(
             $"No codec for priority action '{action.GetType().Name}'."),
     };
+
+    private static CastSpellPayload EncodeCast(PriorityAction.CastSpell cast)
+    {
+        // The older bot can propose a keyword price directly. Rebind it from the same
+        // public offer as a choice produced by the client bot.
+        var offerId = cast.PermissionOfferId ?? (cast.AlternativeCost switch
+        {
+            SpectacleAlternativeCost => CastOptions.SpectacleId,
+            EvokeAlternativeCost { ExiledCard: { } pitch } => CastOptions.EvokeIdPrefix + pitch.InstanceId,
+            EvokeAlternativeCost => CastOptions.EvokeId,
+            _ => null,
+        });
+        var offeredPrice = cast.OffspringOfferId is not null || offerId is not null;
+        return new CastSpellPayload(
+            cast.Card.InstanceId,
+            EncodeRefs(cast.Targets),
+            cast.HoldPriority,
+            offeredPrice || cast.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cast.AlternativeCost),
+            offeredPrice ? null : EncodeAdditionalCosts(cast.AdditionalCosts),
+            FaceSelectionOf(cast),
+            (cast.AlternativeCost as FaceDownCastCost)?.OptionId,
+            cast.LibraryHaste) { OffspringOfferId = cast.OffspringOfferId, PermissionOfferId = offerId };
+    }
 
     public static BotDecisionPayload EncodeMulligan(MulliganDecision decision)
         => new MulliganPayload(decision == MulliganDecision.Keep);

@@ -77,7 +77,7 @@ public sealed class AlternativeCastPriceInAGameTests
                 game.Place(you, color == ManaColor.Blue ? "Lightning Bolt" : "Opt", ZoneType.Hand);
         }
         if (price.ControlsSubtype is { } theirs) game.Place(game.Bob, theirs.ToString());
-        if (price.Parts.Count > 0 || price.ControlsSubtype is not null) Assert.Empty(Offers(game, card));
+        if (price.Parts.Count > 0 || price.ControlsSubtype is not null) Assert.Empty(Offers(game, card, price.Keyword));
 
         if (price.ControlsSubtype is { } yours) game.Place(you, yours.ToString());
         var paid = new List<(Card Card, ZoneType To)>();
@@ -99,9 +99,23 @@ public sealed class AlternativeCastPriceInAGameTests
             game.SetTurn(turn);
         }
 
-        var offers = Offers(game, card);
-        var way = named is null ? Assert.Single(offers) : Assert.Single(offers, o => o.Label.Contains(named.Name, StringComparison.Ordinal)
-            && ((PrintedAlternativeCost)o.Alternative!).NamedCard == named);
+        if (price.Keyword == AlternativePriceKeyword.Spectacle)
+        {
+            game.AddMana(you, price.Mana.ToBraceString());
+            Assert.Empty(Offers(game, card, price.Keyword));
+            you.LoseLife(1);
+            Assert.Empty(Offers(game, card, price.Keyword));
+            game.Players[^1].LoseLife(1);
+        }
+
+        var offers = Offers(game, card, price.Keyword);
+        var way = named is null ? Assert.Single(offers) : Assert.Single(offers, o => o.Alternative switch
+        {
+            PrintedAlternativeCost printed => ReferenceEquals(printed.NamedCard, named),
+            EvokeAlternativeCost evoke => ReferenceEquals(evoke.ExiledCard, named),
+            _ => false,
+        });
+        if (price.Keyword is not null) Assert.Equal(price.Mana, way.ManaCost);
         if (named is not null)
         {
             Assert.Equal(2, offers.Length);
@@ -136,12 +150,17 @@ public sealed class AlternativeCastPriceInAGameTests
         return new TestGame(seat, seat, extra, dave: extra, playersGame: playersGame);
     }
 
-    private static CastOption[] Offers(TestGame game, Card card)
+    private static CastOption[] Offers(TestGame game, Card card, AlternativePriceKeyword? keyword = null)
     {
         var context = game.Context();
         var dryRun = new OfferDryRun(context, game.Services.Effects);
         return [.. CastOptions.Candidates(game.Alice, context)
-            .Where(way => ReferenceEquals(way.Card, card) && way.Alternative is PrintedAlternativeCost)
+            .Where(way => ReferenceEquals(way.Card, card) && (keyword switch
+            {
+                AlternativePriceKeyword.Spectacle => way.Kind == CastOptions.SpectacleKind,
+                AlternativePriceKeyword.Evoke => way.Kind == CastOptions.EvokeKind,
+                _ => way.Alternative is PrintedAlternativeCost,
+            }))
             .Select(dryRun.Offer).OfType<CastOption>()];
     }
 
@@ -176,6 +195,13 @@ public sealed class AlternativeCastPriceInAGameTests
     /// <summary>The game above asks the definition what to pay. This is what the cards say, written by hand: the mana and
     /// life, what must be controlled, then each part.</summary>
     [Theory]
+    [InlineData("Blade Juggler", "2B mana, 0 life")]
+    [InlineData("Dead Revels", "1B mana, 0 life")]
+    [InlineData("Endurance", "0 mana, 0 life; ExileFromHand 1 Green")]
+    [InlineData("Hackrobat", "BR mana, 0 life")]
+    [InlineData("Light Up the Stage", "R mana, 0 life")]
+    [InlineData("Skewer the Critics", "R mana, 0 life")]
+    [InlineData("Spikewheel Acrobat", "2R mana, 0 life")]
     [InlineData("Cave-In", "0 mana, 0 life; ExileFromHand 1 Red")]
     [InlineData("Dark Triumph", "0 mana, 0 life, with Swamp; Sacrifice 1 Creature")]
     [InlineData("Daze", "0 mana, 0 life; ReturnToHand 1 Island")]

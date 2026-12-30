@@ -99,7 +99,7 @@ public sealed partial class OwnSpellCostInAGameTests
     };
 
     private static readonly string[] Special =
-        ["Assassin's Ink", "Avatar of Fury", "Avatar of Will", "Discontinuity", "Hollow One", "Huskburster Swarm", "Khalni Hydra", "Oakhame Adversary", "Prehistoric Turtlesaurus", "Stormwing Entity"];
+        ["Assassin's Ink", "Avatar of Fury", "Avatar of Will", "Demilich", "Discontinuity", "Hollow One", "Huskburster Swarm", "Khalni Hydra", "Oakhame Adversary", "Prehistoric Turtlesaurus", "Stormwing Entity"];
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         Boards.ContainsKey(card.Name) || History.ContainsKey(card.Name) || Attacks.ContainsKey(card.Name) || Special.Contains(card.Name)
@@ -158,6 +158,11 @@ public sealed partial class OwnSpellCostInAGameTests
         if (name == "Hollow One")
         {
             await new DiscardHistoryCostModifiersInAGameTests(new NoOutput()).ACycledCardCountsOnce_AndADiscardOnTop();
+            return;
+        }
+        if (name == "Demilich")
+        {
+            await new TurnHistoryCostModifiersInAGameTests(new NoOutput()).Demilich_TakesBlueOff_ForItsCastersInstantsAndSorceriesThisTurn();
             return;
         }
         if (name == "Stormwing Entity")

@@ -29,10 +29,6 @@ using Majik.Core.Payments;
 /// </summary>
 public class SkewerSpectacleCastTests
 {
-    private const string SkewerOracle =
-        "Spectacle {R} (You may cast this spell for its spectacle cost rather than " +
-        "its mana cost if an opponent lost life this turn.)\n" +
-        "Skewer the Critics deals 3 damage to any target.";
 
     /// <summary>Records every cost the engine asked the agent to fund.
     /// Delegates everything else to a wrapped <see cref="ScriptedAgent"/>.
@@ -91,12 +87,13 @@ public class SkewerSpectacleCastTests
         bob.LifeTotal.Should().Be(18);
         bob.LifeLostThisTurn.Should().Be(2);
 
-        var skewer = game.Place(alice, new Sorcery("Skewer the Critics", "2R"), ZoneType.Hand);
+        var skewer = game.Place(alice, "Skewer the Critics", ZoneType.Hand);
 
-        // Binder offers the alt-cost iff some opponent lost life this turn.
-        var alt = SpectacleBinder.TryBind(SkewerOracle, alice, new[] { alice, bob });
+        // The cost is offered when some opponent lost life this turn.
+        var alt = PrintedCastCosts.Spectacle(skewer, alice, game.Players);
         alt.Should().NotBeNull("opponent took 2 damage this turn — spectacle eligible");
         alt!.AlternativeManaCost.Should().Be(ManaCost.Parse("R"));
+        alt.CanCastFor(skewer, alice).Should().BeTrue();
 
         var stack = game.Services.Stack;
         var flow = new SpellCastFlow(stack, game.Services.Zones, game.Services.EventBus);
@@ -131,12 +128,11 @@ public class SkewerSpectacleCastTests
         var bob = game.Bob;
         bob.LifeLostThisTurn.Should().Be(0);
 
-        var skewer = game.Place(alice, new Sorcery("Skewer the Critics", "2R"), ZoneType.Hand);
+        var skewer = game.Place(alice, "Skewer the Critics", ZoneType.Hand);
 
-        // Binder declines — no opponent lost life. Caller falls back to
-        // the printed cost.
-        var alt = SpectacleBinder.TryBind(SkewerOracle, alice, new[] { alice, bob });
-        alt.Should().BeNull("no opponent has lost life this turn — spectacle ineligible");
+        // With no life loss, the spell is cast for its printed cost.
+        var alt = PrintedCastCosts.Spectacle(skewer, alice, game.Players);
+        alt!.CanCastFor(skewer, alice).Should().BeFalse("no opponent has lost life this turn");
 
         var stack = game.Services.Stack;
         var flow = new SpellCastFlow(stack, game.Services.Zones, game.Services.EventBus);
@@ -173,9 +169,9 @@ public class SkewerSpectacleCastTests
         bob.ResetTurnTrackers();
         bob.LifeLostThisTurn.Should().Be(0);
 
-        var skewer = game.Place(alice, new Sorcery("Skewer the Critics", "2R"), ZoneType.Hand);
+        var skewer = game.Place(alice, "Skewer the Critics", ZoneType.Hand);
 
-        var alt = SpectacleBinder.TryBind(SkewerOracle, alice, new[] { alice, bob });
-        alt.Should().BeNull("life-loss tracker was reset at turn start");
+        var alt = PrintedCastCosts.Spectacle(skewer, alice, game.Players);
+        alt!.CanCastFor(skewer, alice).Should().BeFalse("life-loss tracker was reset at turn start");
     }
 }

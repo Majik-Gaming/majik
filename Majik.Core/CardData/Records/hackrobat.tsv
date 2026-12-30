@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hackrobat	hash	eb9f4b6c483766e7	
+Hackrobat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Human Rogue 2/3
+Hackrobat	1	family:alternative-cast-price(Spectacle {B}{R})	Spectacle {B}{R}
+Hackrobat	2	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.
+Hackrobat	3	family:self-pt-trade({R};+2;-2)	{R}: This creature gets +2/-2 until end of turn.

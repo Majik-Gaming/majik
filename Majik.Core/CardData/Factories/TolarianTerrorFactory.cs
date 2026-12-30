@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - 4 in graveyard → pays {2}{U}{U}
 ///     - 6 in graveyard → pays {U}{U}
 ///     - 10 in graveyard → still pays {U}{U} (floor at the two blue pips)
-///   Mirrors <see cref="DemilichFactory"/>'s graveyard-count reducer.
+///   Mirrors Demilich's graveyard-count reducer.
 /// - <b>Ward {2} (CR 702.21)</b>: wired as a
 ///   <see cref="KeywordAbility"/> marker plus a <see cref="WardEffect"/>
 ///   builder (<see cref="BuildWardEffect"/>) bound to the live card. The marker keeps the

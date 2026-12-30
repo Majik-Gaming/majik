@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "Endurance", "name": "Endurance",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental", "Incarnation"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GraveyardToLibraryBottom", "targetSlot": 0},
+        "targets": [{"description": "up to one target player", "min": 0}]
+      },
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Exile a green card from your hand", "mana": "{0}", "life": 0,
+        "parts": [{
+          "action": "ExileFromHand", "count": 1,
+          "filter": {"color": "Green"},
+          "words": "exile a green card from your hand"
+        }],
+        "keyword": "Evoke"
+      }}
+    ]
+  }]}
+}

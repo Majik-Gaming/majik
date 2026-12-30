@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -9,11 +10,26 @@ internal sealed class AlternativeCastPriceDefCase : FrameCase<AlternativeCastPri
     protected override AlternativeCastPriceDef Make() => new(PrintedAlternativeCostParser.TryParse(
         "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.")!);
 
-    protected override Shown<BuiltAbility> Built(AlternativeCastPriceDef frame) =>
-        Shown<BuiltAbility>.Nothing("CR 118.9: another way to cast the card, no ability of the built card.");
+    protected override Shown<BuiltAbility> Built(AlternativeCastPriceDef frame) => frame.Price.Keyword switch
+    {
+        AlternativePriceKeyword.Spectacle => Shown<BuiltAbility>.Of(
+            BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter),
+                ("Spectacle", frame.Price.Mana.ToBraceString()))),
+        AlternativePriceKeyword.Evoke => Shown<BuiltAbility>.Of(
+            BuiltAbility.Of<KeywordAbility>(marker => marker.Keyword, "Evoke"),
+            BuiltAbility.Of<TriggeredAbility>(trigger => trigger.KeywordName, "Evoke")),
+        _ => Shown<BuiltAbility>.Nothing("CR 118.9: another way to cast the card, no ability of the built card."),
+    };
+
+    private static readonly CopyReading EvokeTriggers = new("its own evoke sacrifice triggers",
+        (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
+            .Where(trigger => trigger.KeywordName == "Evoke" && ReferenceEquals(trigger.Source, copy))
+            .Select(trigger => (object?)trigger.KeywordName));
 
     protected override Shown<CopySighting> OnACopy(AlternativeCastPriceDef frame) =>
-        Shown<CopySighting>.Nothing("CR 707.10: a copy of a spell is not cast, so no cost of its is chosen.");
+        frame.Price.Keyword == AlternativePriceKeyword.Evoke
+            ? Shown<CopySighting>.Of(new CopySighting(EvokeTriggers, "Evoke"))
+            : Shown<CopySighting>.Nothing("CR 707.10: a spell copy is not cast and its price is not chosen.");
 }
 
 internal sealed class PrintedAlternativeCostSpecCase : RecordCase<PrintedAlternativeCostSpec>

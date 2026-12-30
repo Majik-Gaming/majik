@@ -13,15 +13,16 @@ public static class ShuffleTargetPolicy
     private const int ShortLibrary = 10;
 
     /// <summary>What the shuffle gains <paramref name="self"/> when <paramref name="player"/> does it.</summary>
-    private static int Gain(Player self, Player player, EffectDef.ShuffleRedraw shuffle)
+    private static int Gain(Player self, Player player, EffectDef.ShuffleRedraw shuffle) =>
+        // The redraw is a gift to whoever makes it.
+        shuffle.Count != 0 ? (ContextOpponents.AreOpposed(self, player) ? -1 : 1) : RefillGain(self, player, shuffle.From);
+
+    internal static int RefillGain(Player self, Player player, ShuffleSources from)
     {
         var opposed = ContextOpponents.AreOpposed(self, player);
-        // The redraw is a gift to whoever makes it.
-        if (shuffle.Count != 0) return opposed ? -1 : 1;
-
-        var lost = shuffle.From == ShuffleSources.Graveyard ? 0 : player.Zones.Hand.Count;
+        var lost = from == ShuffleSources.Graveyard ? 0 : player.Zones.Hand.Count;
         var refill = lost;
-        if (shuffle.From != ShuffleSources.Hand)
+        if (from != ShuffleSources.Hand)
         {
             var yard = player.Zones.Graveyard.CardsView;
             refill += yard.Count;

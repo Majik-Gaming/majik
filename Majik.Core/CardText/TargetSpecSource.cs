@@ -26,6 +26,7 @@ internal static class TargetSpecSource
         if (spec.Min == 0 && spec.Max > 0 && spec == (TargetSpec.AnyTarget() with { Min = 0, Max = spec.Max }))
             return $"TargetSpec.AnyTarget() with {{ Min = 0, Max = {DefinitionLiterals.Number(spec.Max)} }}";
         if (spec == TargetSpec.Player()) return "TargetSpec.Player()";
+        if (spec == TargetSpec.UpToOnePlayer()) return "TargetSpec.UpToOnePlayer()";
         if (spec.Filter is CombatDamagedPlayerSelector damaged)
             return spec == CombatDamagedPlayerSelector.Target(damaged.PrintedReference)
                 ? $"CombatDamagedPlayerSelector.Target({filters?.Self(damaged.PrintedReference) ?? DefinitionLiterals.Literal(damaged.PrintedReference)})" : null;
