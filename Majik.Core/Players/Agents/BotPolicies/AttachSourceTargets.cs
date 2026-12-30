@@ -16,7 +16,7 @@ internal sealed class AttachSourceTargets() : TargetChoice(61, client: 62, strat
         ref object? aim, IEnumerable<object>? ranked)
     {
         if (request is not AttachmentTargetRequest { Source: var source }) return null;
-        var (best, gain) = AttachmentWorth.Best(game, self, source, request.LegalCandidates);
+        var (best, gain) = AttachmentWorth.Best(self, source, request.LegalCandidates);
         if (request.MinTargets == 0 && gain <= 0) return [];
         return best is null ? null : [best];
     }

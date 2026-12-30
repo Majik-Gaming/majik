@@ -1581,7 +1581,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return offered with
             {
                 Question = $"Attach {CardNames.Current(move.Source).Display} to {CardNames.Current(move.Bearer).Display}?",
-                Intent = Players.Agents.AttachmentWorth.Move(context.Game, controller, move.Source, move.Bearer) > 0
+                Intent = Players.Agents.AttachmentWorth.Move(controller, move.Source, move.Bearer) > 0
                     ? offered.Intent : BotIntent.BenefitsOpponent,
             };
         }

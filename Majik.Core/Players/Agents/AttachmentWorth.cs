@@ -3,31 +3,36 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
-using Majik.Core.Game;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Values moving an attachment from its current bearer using only the public combat state.</summary>
 internal static class AttachmentWorth
 {
-    internal static int Move(GameContext? game, Player you, Permanent source, Permanent bearer)
+    internal static int Move(Player you, Permanent source, Permanent bearer)
     {
         if (!AttachmentMove.CanAttach(source, bearer)) return int.MinValue;
         if (source.AttachedTo == bearer) return 0;
-        var polarity = CurrentCharacteristics.HasSubtype(source, CardSubtype.Aura)
-            && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful ? -1 : 1;
-        return polarity * (Host(game, you, bearer) - Host(game, you, source.AttachedTo));
+        var harmful = HarmsBearer(source);
+        return Gain(Host(you, bearer, harmful), CurrentHost(you, source, harmful), harmful);
     }
 
-    internal static (Permanent? Bearer, int Gain) Best(GameContext game, Player you, Permanent source,
+    internal static (Permanent? Bearer, int Gain) Best(Player you, Permanent source,
         IReadOnlyList<object> candidates)
     {
         Permanent? best = null;
         var gain = int.MinValue;
+        var harmful = HarmsBearer(source);
+        var current = source.AttachedTo;
+        int? oldScore = null;
         foreach (var candidate in candidates)
         {
-            if (candidate is not Permanent bearer) continue;
-            var score = Move(game, you, source, bearer);
+            if (candidate is not Permanent bearer || !AttachmentMove.CanAttach(source, bearer)) continue;
+            var score = bearer == current ? 0
+                : Gain(Host(you, bearer, harmful), oldScore ??= CurrentHost(you, source, harmful), harmful);
             if (score <= gain) continue;
             (best, gain) = (bearer, score);
         }
@@ -36,18 +41,53 @@ internal static class AttachmentWorth
 
     internal static int? AtResolution(EffectDef effect, EffectContext context, Player you) =>
         effect is not EffectDef.AttachSource attach ? null
-        : attach.Move(context) is { } move ? Move(context.Resolution.Game, you, move.Source, move.Bearer)
+        : attach.Move(context) is { } move ? Move(you, move.Source, move.Bearer)
         : int.MinValue;
 
-    private static int Host(GameContext? game, Player you, Permanent? bearer)
+    private static bool HarmsBearer(Permanent source) => CurrentCharacteristics.HasSubtype(source, CardSubtype.Aura)
+        && TargetEffect.PermanentAuraPolarity(source) == TargetPolarity.Harmful;
+
+    private static int Gain(int next, int current, bool harmful) => harmful ? current - next : next - current;
+
+    private static int CurrentHost(Player you, Permanent source, bool harmful) => source.AttachedTo is { } bearer
+        ? Host(you, bearer, harmful, DetachedSize(source, bearer)) : 0;
+
+    // CR 613.4, 700.9. Read a public projection with only this attachment's link removed. The projected
+    // size is never cached as live; counters, copy values and the other continuous effects still apply.
+    private static ObjectCharacteristics? DetachedSize(Permanent source, Permanent bearer)
     {
-        if (bearer is null) return 0;
-        // Use base size so the attachment's own boost does not mask a better bearer.
-        var size = bearer.PrintedPowerToughness is { } body
-            ? Math.Clamp(body.Power, 0, 8) + Math.Clamp(body.Toughness, 0, 8) : 0;
-        var readiness = game?.Combat?.IsAttacking(bearer) == true ? 8
-            : bearer.IsTapped ? 0
-            : game?.ActivePlayer == you && BlockLegality.CanAttack(bearer, out _) ? 4 : 2;
-        return (bearer.Controller == you ? 1 : -1) * (4 + size + readiness);
+        if (source.Controller?.Game is not { } game) return null;
+        var capture = LegacyBoard.CaptureForCombat(game);
+        var board = capture.Board;
+        if (board.Find(source.Ref) is not { } row) return null;
+        var detached = new BoardState(board.Objects.SetItem(board.IndexOf(source.Ref), row with { AttachedTo = null }), board.Players)
+        {
+            ActivePlayer = board.ActivePlayer,
+            CreatureTypes = board.CreatureTypes,
+            TeamsByPlayer = board.TeamsByPlayer,
+            HiddenZoneCounts = board.HiddenZoneCounts,
+        };
+        if (!LayerEngine.Compute(detached, capture.Effects).TryGet(bearer.Ref, out var size)) return null;
+        if (capture.OpaqueParts == 0) return size;
+        // Legacy parts can read live values even in a projection. Apply only the projected difference to the live size.
+        if (!capture.Compute().TryGet(bearer.Ref, out var worn)) return null;
+        return size with
+        {
+            Power = bearer.GetEffectivePower() + size.Power - worn.Power,
+            Toughness = bearer.GetEffectiveToughness() + size.Toughness - worn.Toughness,
+        };
+    }
+
+    private static int Host(Player you, Permanent bearer, bool harmful, ObjectCharacteristics? withoutAttachment = null)
+    {
+        var power = withoutAttachment?.Power ?? bearer.GetEffectivePower();
+        var toughness = withoutAttachment?.Toughness ?? bearer.GetEffectiveToughness();
+        var size = Math.Clamp(power, 0, 8) + Math.Clamp(toughness, 0, 8);
+        // A lasting restriction matters to a combat bonus. A tap or summoning sickness does not change the
+        // long-term bearer. For a harmful Aura, its own combat restriction must not devalue its victim.
+        var role = harmful ? 4 : BlockLegality.CanAttackAfterUntap(bearer, bearer.ActiveEffects, withHaste: true) ? 24
+            : !CombatAbilities.HasCantBlock(bearer) && bearer.ActiveEffects?.HasRestriction(bearer, CombatRestriction.CannotBlock) != true
+                ? 4 : 0;
+        return (bearer.Controller == you ? 1 : -1) * (role == 0 ? 0 : role + size);
     }
 }

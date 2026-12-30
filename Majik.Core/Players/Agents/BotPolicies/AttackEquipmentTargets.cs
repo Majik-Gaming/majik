@@ -8,5 +8,5 @@ internal sealed class AttackEquipmentTargets() : TargetChoice(60, client: 61, st
         ref object? aim, IEnumerable<object>? ranked)
         => AttackRewardPolicy.HostForEquip(game, request) is { } attacker
             && (request is not AttachmentTargetRequest { Source: var source }
-                || AttachmentWorth.Move(game, self, source, attacker) > 0) ? [attacker] : null;
+                || AttachmentWorth.Move(self, source, attacker) > 0) ? [attacker] : null;
 }
