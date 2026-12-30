@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "c74cf85da4b97c24e577e3ca5b2639d655b6bb29",
-    "measured": "2026-12-30T05:56Z",
+    "revision": "1a5bcee9b1452224a224f9ee59b7c7a563116594",
+    "measured": "2026-12-30T06:04Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -30,8 +30,8 @@
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
+      {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":37,"deckProblems":0},"fourSeats":{"refusedCards":37,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":37,"deckProblems":0},"fourSeats":{"refusedCards":37,"deckProblems":0}},
-      {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":38,"deckProblems":0},"fourSeats":{"refusedCards":38,"deckProblems":0}},
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":38,"deckProblems":0},"fourSeats":{"refusedCards":38,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":40,"deckProblems":0},"fourSeats":{"refusedCards":40,"deckProblems":0}},
@@ -61,6 +61,6 @@
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"},
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
-  "missingCards": 1134,
-  "beingChecked": {"revision":"c74cf85da4b97c24e577e3ca5b2639d655b6bb29","measured":"2026-12-30T05:56Z","count":108,"names":["Aegis of the Gods","Ahn-Crop Crasher","Amrou Scout","Angry Rabble","Blightspeaker","Bog Glider","Brinelin, the Moon Kraken","Bygone Bishop","Cateran Brute","Cateran Enforcer","Cateran Kidnappers","Cateran Overlord","Cateran Persuader","Cateran Slaver","Champion of Rhonas","Chancellor of the Forge","Chord of Calling","Coax from the Blind Eternities","Cruel Bargain","Daring Saboteur","Defiant Falcon","Devoted Crop-Mate","District Guide","Drannith Healer","Drannith Stinger","Dryad Militant","Emrakul's Influence","Enraged Flamecaster","Etherium Spinner","Fleeting Aven","Flourishing Fox","Freyalise's Charm","Gatecreeper Vine","Glittering Wish","Golden Wish","Infernal Contract","Injector Crocodile","Insight","Invigorating Boon","Ivory Mask","Jeskai Elder","Jungle Wayfinder","Kulrath Mystic","Kurgadon","Lamplighter of Selhoff","Leyline of Abundance","Leyline of Lifeforce","Leyline of Vitality","Leyline of the Meek","Lurking Lizards","Marauding Dreadship","Mindless Conscription","Murder of Crows","Niv-Mizzet, Parun","Old-Growth Dryads","Paradox Engine","Prickly Marmoset","Pyrostatic Pillar","Ramosian Captain","Ramosian Commander","Ramosian Lieutenant","Ramosian Sergeant","Ramosian Sky Marshal","Ranger of Eos","Rathi Assassin","Rathi Fiend","Rathi Intimidator","Reshape","Restless Cottage","Riddlesmith","Rogue's Gloves","Rook Turret","Sage of the Falls","Salvage Drone","Samurai of the Pale Curtain","Scampering Surveyor","Screamer-Killer","Shefet Monitor","Shoal Kraken","Skybeast Tracker","Skyswimmer Koi","Snare Tactician","Solarium Sentry","Solve the Equation","Spider Manifestation","Spirit of the Hearth","Splashy Spellcaster","Stadium Tidalmage","Stoic Champion","Stormkeld Prowler","Tanufel Rimespeaker","Temple Bell","Thunderous Snapper","Tiller of Flesh","Transplant Theorist","Trinket Mage","True Believer","Unassuming Sage","Unstoppable Plan","Vexing Bauble","Village Bell-Ringer","Wargate","Warped Researcher","Wilderness Reclamation","Windrider Wizard","Wreck Remover","Zur the Enchanter","Zuri, Warrior of Wakanda"],"currentDeckCount":0}
+  "missingCards": 1133,
+  "beingChecked": {"revision":"1a5bcee9b1452224a224f9ee59b7c7a563116594","measured":"2026-12-30T06:04Z","count":73,"names":["Aegis of the Gods","Amrou Scout","Angry Rabble","Blightspeaker","Bog Glider","Brinelin, the Moon Kraken","Bygone Bishop","Cateran Brute","Cateran Enforcer","Cateran Kidnappers","Cateran Overlord","Cateran Persuader","Cateran Slaver","Chancellor of the Forge","Chord of Calling","Coax from the Blind Eternities","Cruel Bargain","Defiant Falcon","District Guide","Dryad Militant","Emrakul's Influence","Enraged Flamecaster","Etherium Spinner","Gatecreeper Vine","Glittering Wish","Golden Wish","Infernal Contract","Injector Crocodile","Ivory Mask","Jungle Wayfinder","Kulrath Mystic","Kurgadon","Leyline of Abundance","Leyline of Lifeforce","Leyline of Vitality","Leyline of the Meek","Lurking Lizards","Marauding Dreadship","Old-Growth Dryads","Pyrostatic Pillar","Ramosian Captain","Ramosian Commander","Ramosian Lieutenant","Ramosian Sergeant","Ramosian Sky Marshal","Ranger of Eos","Rathi Assassin","Rathi Fiend","Rathi Intimidator","Reshape","Restless Cottage","Samurai of the Pale Curtain","Scampering Surveyor","Screamer-Killer","Shefet Monitor","Skybeast Tracker","Solarium Sentry","Solve the Equation","Spider Manifestation","Spirit of the Hearth","Splashy Spellcaster","Stormkeld Prowler","Tanufel Rimespeaker","Thunderous Snapper","Tiller of Flesh","Trinket Mage","True Believer","Unassuming Sage","Vexing Bauble","Wargate","Wreck Remover","Zur the Enchanter","Zuri, Warrior of Wakanda"],"currentDeckCount":0}
 }
