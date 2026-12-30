@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "LeylineOfSanctity", "name": "Leyline of Sanctity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"]},
+    "abilities": ["OpeningHandActionDef", {"$type": "PlayerKeywordDef", "given": "Hexproof"}]
+  }]}
+}

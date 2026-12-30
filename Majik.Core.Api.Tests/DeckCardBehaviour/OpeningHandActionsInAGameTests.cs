@@ -208,8 +208,8 @@ public sealed class OpeningHandActionsInAGameTests
         if (keep) t.Alice.Zones.Library.GetCards().First().InstanceId.Should().Be(looked[2]);
     }
 
+    // No claim: the card is hand-written and stays refused until its instruction is read.
     [Fact]
-    [Validates("Chancellor of the Tangle", 1)]
     public async Task ChancellorOfTheTangle_AddsItsManaAtTheRevealersFirstMainPhaseOnly()
     {
         var t = LiveTable.Create(new Seat(), new Seat(Hand: ["Chancellor of the Tangle"]));

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "LeylineOfAbundance", "name": "Leyline of Abundance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      "OpeningHandActionDef",
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "forColorless": false, "adds": "{G}", "additional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}{G}{G}"}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

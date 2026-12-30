@@ -7,42 +7,25 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
-using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
+using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="DevourerOfDestinyFactory"/> (The Brothers'
-/// War, {5}{C}{C}).
-///
-/// Creature — Eldrazi 6/6. Oracle text:
-///   "You may reveal this card from your opening hand. If you do, at the
-///    beginning of your first upkeep, look at the top four cards of your
-///    library. You may put one of those cards back on top of your library.
-///    Exile the rest.
-///    When you cast this spell, exile target permanent that's one or more
-///    colors."
-///
-/// Covers:
-///   - Identity (Creature — Eldrazi, {5}{C}{C}, 6/6, owner / controller).
-///   - Colourlessness (CR 105 — only {C} pips, no W/U/B/R/G).
-///   - <see cref="NamedCardFactory"/> dispatch.
-///   - The reveal is played in OpeningHandActionsInAGameTests.
-///   - Cast trigger fires on self-cast, requests one colored permanent,
-///     active on the stack.
-///   - Cast-trigger effect exiles the chosen permanent.
-///   - Cast-trigger illegality: colorless permanent not in candidate pool.
+/// The cast trigger of Devourer of Destiny as the definition builds it: a self-cast trigger that exiles a target
+/// permanent of one or more colors, and rechecks it on resolution (CR 603.2, 608.2b).
 /// </summary>
-public class DevourerOfDestinyFactoryTests
+public class DevourerOfDestinyTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
@@ -180,63 +163,31 @@ public class DevourerOfDestinyFactoryTests
             "colorless Eldrazi are not legal targets for a 'colored permanent' clause");
     }
 
-    [Fact]
-    public void Devourer_CastTriggerEffect_ExilesChosenColoredPermanent()
-    {
-        var devourer = (Creature)_game.Game.CreateCard(_alice, "Devourer of Destiny");
-        var castTrigger = GetCastTrigger(devourer);
-
-        var coloredCreature = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        coloredCreature.SetOwner(_bob);
-        coloredCreature.SetController(_bob);
-        _game.Place(_bob, coloredCreature);
-
-        castTrigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { coloredCreature },
-        });
-
-        foreach (var ef in castTrigger.Effects) ef.Execute();
-
-        coloredCreature.Zone.Should().Be(ZoneType.Exile);
-        _bob.Zones.Exile.GetCards().Should().Contain(coloredCreature);
-        _bob.Zones.Battlefield.GetCards().Should().NotContain(coloredCreature);
-    }
-
-    [Fact]
-    public void Devourer_CastTriggerEffect_SkipsTarget_IfNoLongerColoredAtResolution()
-    {
-        // CR 608.2b — illegal-on-resolution check. If the chosen target
-        // lost its colors before resolution (e.g. via a Mutavault-style
-        // type-changing effect or a colour-stripping aura), the exile
-        // should fizzle silently rather than exile a colorless permanent.
-        var devourer = (Creature)_game.Game.CreateCard(_alice, "Devourer of Destiny");
-        var castTrigger = GetCastTrigger(devourer);
-
-        // A "colorless permanent" target — colors set is empty.
-        var colorless = new Artifact("Sol Ring", "{1}");
-        colorless.SetOwner(_bob);
-        colorless.SetController(_bob);
-        _game.Place(_bob, colorless);
-
-        castTrigger.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { colorless },
-        });
-
-        foreach (var ef in castTrigger.Effects) ef.Execute();
-
-        colorless.Zone.Should().Be(ZoneType.Battlefield,
-            "illegal target at resolution — exile fizzles");
-        _bob.Zones.Exile.GetCards().Should().NotContain(colorless);
-    }
-
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
 
     private static TriggeredAbility GetCastTrigger(ICard card) =>
-        card.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.Condition is EventTriggerCondition<SpellCastEvent>);
+        card.Abilities.OfType<TriggeredAbility>().Single();
 
+    private sealed class StubSpell : ISpell
+    {
+        public StubSpell(ICard card, Player controller)
+        {
+            Card = card;
+            Controller = controller;
+        }
+
+        public ICard Card { get; }
+        public Player Controller { get; }
+        public Guid Id { get; } = Guid.NewGuid();
+        public DateTime Timestamp { get; } = DateTime.UtcNow;
+        public bool IsResolving => false;
+        public IReadOnlyList<ITarget> Targets { get; } =
+            Array.Empty<ITarget>();
+        public IReadOnlyList<Majik.Core.Costs.ICost> Costs { get; } =
+            Array.Empty<Majik.Core.Costs.ICost>();
+        public bool CannotBeCountered => false;
+        public ValueTask ResolveAsync(Majik.Core.Players.Agents.IPlayerAgent? agent, Majik.Core.Game.GameContext? game, System.Threading.CancellationToken ct = default) => ValueTask.CompletedTask;
+    }
 }

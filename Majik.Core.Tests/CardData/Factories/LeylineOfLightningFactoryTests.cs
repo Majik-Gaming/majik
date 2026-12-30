@@ -1,5 +1,5 @@
-using System.Linq;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
@@ -12,6 +12,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using System.Linq;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
