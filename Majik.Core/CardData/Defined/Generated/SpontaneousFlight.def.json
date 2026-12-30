@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SpontaneousFlight", "name": "Spontaneous Flight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 0},
+            "counter": {"name": "Flying"},
+            "count": 1
+          },
+          "join": "Sentence", "subject": "It"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}
