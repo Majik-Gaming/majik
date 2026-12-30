@@ -642,7 +642,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 else
                 {
                     // An unknown maximum has no proved positive lower bound.
-                    if (postCost is not PostCostManaOutput doubled)
+                    if (postCost is not PostCostManaOutput alternate)
                     {
                         undecided?.Invoke();
                         continue;
@@ -655,7 +655,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                         undecided?.Invoke();
                         continue;
                     }
-                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, doubled.Single, doubled.Double, spend, demand)
+                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, alternate.Base, alternate.Instead, spend, demand)
                         .SelectMany(projected => Activate(projected, paid));
                     paid = paid with { HasUnprojectedMana = true };
                 }

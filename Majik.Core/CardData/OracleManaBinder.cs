@@ -396,12 +396,14 @@ public static class OracleManaBinder
         var ferocious = new FerociousManaFamily();
         var conditional = new ConditionalColorManaFamily();
         var landCount = new LandCountManaFamily();
+        var landTypes = new ConditionalLandManaFamily();
         foreach (var printed in PrintedLines.Of(entity))
         {
             var frames = ferocious.Read(entity, printed) is { } activation
                 ? ferocious.Define(activation)
                 : conditional.Read(entity, printed) is { } output ? conditional.Define(output)
-                : landCount.Read(entity, printed) is { } counted ? landCount.Define(counted) : null;
+                : landCount.Read(entity, printed) is { } counted ? landCount.Define(counted)
+                : landTypes.Read(entity, printed) is { } typed ? landTypes.Define(typed) : null;
             if (frames is not { } definitions) continue;
             foreach (var ability in ((TapManaDef)definitions[0]).FixedAbilities(bearer, controller))
                 yield return ability;
@@ -411,7 +413,8 @@ public static class OracleManaBinder
     private static bool HasWholeLineTapMana(string text) =>
         text.Contains(FerociousManaFamily.Heading, StringComparison.Ordinal)
         || text.Contains(ConditionalColorManaFamily.Text, StringComparison.Ordinal)
-        || LandCountManaFamily.ContainsRestrictedTapMana(text);
+        || LandCountManaFamily.ContainsRestrictedTapMana(text)
+        || ConditionalLandManaFamily.HasConditionalLineWords(text);
 
     // The whole-line readers own these lines, including their conditions.
     private static string StripWholeLineTapMana(string text) =>
@@ -420,7 +423,8 @@ public static class OracleManaBinder
                 !line.AsSpan().TrimStart().StartsWith(FerociousManaFamily.Heading, StringComparison.Ordinal)
                 && !line.AsSpan().Trim().SequenceEqual(ConditionalColorManaFamily.Text)
                 // Also inside a section or a quoted grant, which no family reads: never unrestricted.
-                && !LandCountManaFamily.ContainsRestrictedTapMana(line)))
+                && !LandCountManaFamily.ContainsRestrictedTapMana(line)
+                && !ConditionalLandManaFamily.HasConditionalLineWords(line)))
             : text;
 
     /// <summary>
@@ -600,22 +604,16 @@ public static class OracleManaBinder
         // picks the first that produces the needed colour.)
         foreach (var cost in ParseTapManaCosts(text))
         {
-            // "Activate only if you control a Swamp or a Forest." (the Verges,
-            // Nimbus Maze; CR 602.5b): the mana ability of that line is
-            // activatable only while its controller controls a permanent of
-            // one of the named types.
-            var condition = ControlledTypeConditionFor(text, cost);
-            card.AddAbility(condition is null
-                ? new ManaAbility(card, controller, cost)
-                : new ManaAbility(card, controller, cost,
-                    ManaRead.ControlsSubtype((Permanent)card, condition)));
+            // The legacy single-subtype line (Nimbus Maze, CR 602.5b).
+            card.AddAbility(ControlledTypeConditionFor(text, cost) is { } type
+                ? new ManaAbility(card, controller, cost, ManaRead.ControlsSubtype((Permanent)card, type))
+                : new ManaAbility(card, controller, cost));
         }
     }
 
-    // "{T}: Add {B}. Activate only if you control a Swamp or a Forest." — the
-    // mana a line adds and the (one or two) types it requires.
+    // "{T}: Add {W}. Activate only if you control an Island."
     private static readonly Regex ControlledTypeManaCondition = new(
-        @"\{T\}\s*:\s*Add\s+((?:\{[WUBRGC]\})+)\.\s*Activate only if you control an? (\w+)(?: or an? (\w+))?\.",
+        @"\{T\}\s*:\s*Add\s+((?:\{[WUBRGC]\})+)\.\s*Activate only if you control an? (\w+)\.",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
@@ -623,18 +621,12 @@ public static class OracleManaBinder
     /// <paramref name="text"/> that adds <paramref name="cost"/>, as a check of
     /// the controller's battlefield; null when that line has none.
     /// </summary>
-    internal static CardSubtype[]? ControlledTypeConditionFor(string text, ManaCost cost)
+    private static CardSubtype? ControlledTypeConditionFor(string text, ManaCost cost)
     {
         foreach (Match m in ControlledTypeManaCondition.Matches(text))
         {
             var adds = ManaCost.Parse(m.Groups[1].Value.Replace("{", "").Replace("}", ""));
-            if (!adds.Equals(cost)) continue;
-            var types = new[] { m.Groups[2], m.Groups[3] }
-                .Where(g => g.Success)
-                .Select(g => Enum.TryParse<CardSubtype>(g.Value, ignoreCase: true, out var t) ? t : (CardSubtype?)null)
-                .ToList();
-            if (types.Any(t => t is null)) continue; // a type the engine does not know: leave the line as printed-only
-            return types.Select(t => t!.Value).ToArray();
+            if (adds.Equals(cost) && SubtypeNames.TryParse(m.Groups[2].Value, out var subtype)) return subtype;
         }
         return null;
     }

@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
@@ -19,6 +20,9 @@ public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? Abili
 /// when <paramref name="Type"/> is null. The amount must be stable or projectable during payment.</summary>
 public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = null, ManaDuration Lasts = ManaDuration.Step) : IDefinitionData;
 
+/// <summary>CR 605.3b, 608.2h. A fixed bundle made instead of the printed base output if the condition holds after costs.</summary>
+public sealed record AlternateTapManaDef(ConditionDef If, string Output) : IDefinitionData;
+
 /// <summary>
 /// CR 605.1a, 106.1, 602.1. A printed mana ability with a tap, a mana price, a sacrifice, or a combination of those.
 /// One entry of <paramref name="Outputs"/> is all the mana one activation makes ("{C}{G}" is made together).
@@ -34,6 +38,7 @@ public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = nul
 /// (<see cref="SpendOnlyDef"/>, CR 106.4).
 /// <paramref name="Counted"/> has its own output and reads the amount as the ability resolves.
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).
+/// <paramref name="Alternate"/> replaces a fixed bundle at that same point.
 /// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
 /// <paramref name="HoldsSource"/> is "this land doesn't untap during your next untap step", after the mana (CR 502.3).
 /// <paramref name="SacrificeSelf"/> adds "Sacrifice this permanent" to the cost (CR 701.21).
@@ -48,7 +53,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
     bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null, bool Tap = true,
-    bool OnceEachTurn = false, CostDef? MaterialCost = null, bool ChosenColor = false, bool Exert = false) : FrameDef
+    bool OnceEachTurn = false, CostDef? MaterialCost = null, bool ChosenColor = false, bool Exert = false,
+    AlternateTapManaDef? Alternate = null) : FrameDef
 {
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
@@ -57,7 +63,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     internal bool IsPlainMana => IsFixedOutput && Price is null && MaterialCost is null && !OnceEachTurn;
     private bool IsFixedOutput => Outputs.Count > 0 && DamageToController == 0 && Set is null
         && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && Counted is null
-        && !HoldsSource && !Exert;
+        && !HoldsSource && !Exert && Alternate is null;
 
     /// <summary>One granted or quoted ability per output of a plain mana frame.</summary>
     internal ManaAbility Plain(Permanent bearer, Player controller, ManaCost mana, Func<bool>? canActivate) =>
@@ -77,6 +83,9 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     internal override void Materialize(FrameBuildContext context)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(DamageToController);
+        if (Alternate is not null && (this != new TapManaDef(Outputs, Alternate: Alternate)
+                || Outputs.Count != 1 || context.Card is not Permanent))
+            throw new InvalidOperationException("Alternate mana requires one fixed base output and only a tap cost.");
         if (ChosenColor)
         {
             if (this != new TapManaDef(default, ChosenColor: true) || context.Card is not Permanent chooser)
@@ -197,6 +206,18 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
     private IEnumerable<ManaAbility> OrdinaryFixedAbilities(ICard source, Player controller)
     {
+        if (Alternate is { } alternate)
+        {
+            var (first, second) = alternate.If switch
+            {
+                ConditionDef.YouControl control => (control.Filter, (ObjectFilter?)null),
+                ConditionDef.YouControlBoth both => (both.First, both.Second),
+                _ => throw new InvalidOperationException("This alternate mana condition has no projected read."),
+            };
+            yield return new ManaAbility(new PostCostManaOutput((Permanent)source, first,
+                ManaCost.Parse(Outputs[0]), ManaCost.Parse(alternate.Output), second), controller);
+            yield break;
+        }
         if (DoubleOutputIf is { } doubleOutput)
         {
             if (ActivationCondition is not null || Price is not null || DamageToController != 0 || Rider is not null || SpendOnly is not null

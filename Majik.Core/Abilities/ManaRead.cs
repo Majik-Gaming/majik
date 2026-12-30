@@ -141,9 +141,17 @@ internal static class ManaRead
         ArgumentOutOfRangeException.ThrowIfLessThan(minimum, 1);
         // With no type or control effect in play, a payment changes a land count
         // only by removing a permanent, which the live loop sees without a board.
-        return Controls(source, filter, Through(filter.Reads),
-            needsBoardFacts: filter is not ObjectFilter.HasCardType { Type: CardType.Land }, minimum: minimum);
+        return Controls(source, filter, Through(filter.Reads), needsBoardFacts: !ReadsOnlyLandTypes(filter), minimum: minimum);
     }
+
+    internal static bool ReadsOnlyLandTypes(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: CardType.Land } => true,
+        ObjectFilter.HasCardSubtype subtype => LandSubtypes.All.Contains(subtype.Subtype),
+        ObjectFilter.Or(var first, var second) => ReadsOnlyLandTypes(first) && ReadsOnlyLandTypes(second),
+        ObjectFilter.And(var first, var second) => ReadsOnlyLandTypes(first) && ReadsOnlyLandTypes(second),
+        _ => false,
+    };
 
     // CR 602.5, 605.3a. Earlier mana payments can remove a land, but cannot create a new entry this turn.
     internal static Func<bool> RecentEntry(Permanent source, ConditionDef.SourceEnteredThisTurn entry,
@@ -267,6 +275,51 @@ internal static class ManaRead
     internal static ViewSelector ControlledSelection(ObjectFilter filter) =>
         (ViewSelector)Selector.Permanents(filter & ObjectFilter.YouControl);
 
+    /// <summary>CR 109.5, 608.2h. A single permanent can witness both terms. The projected read is unknown
+    /// only if neither term is ruled out and a term lacks a known witness.</summary>
+    internal static bool? ReadBothControlled(Permanent source, ObjectFilter first, ObjectFilter second,
+        Player controller, ManaPaymentState? state, Sublayer through, bool needsBoardFacts)
+    {
+        var foundFirst = false;
+        var foundSecond = false;
+        if (state?.CharacteristicView(through, needsBoardFacts) is { } projected)
+        {
+            var view = projected.View;
+            var scope = new EffectScope(view, source.Ref, state.Payer.Ref);
+            var possibleFirst = false;
+            var possibleSecond = false;
+            foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+            {
+                var controllerKnown = projected.IsKnown(index, CharacteristicSet.Controller);
+                if (controllerKnown && view.Row(index).Controller != scope.You) continue;
+                if (!foundFirst)
+                {
+                    var matches = projected.Matches(first, scope, index);
+                    foundFirst = controllerKnown && matches == true;
+                    possibleFirst |= matches != false;
+                }
+                if (!foundSecond)
+                {
+                    var matches = projected.Matches(second, scope, index);
+                    foundSecond = controllerKnown && matches == true;
+                    possibleSecond |= matches != false;
+                }
+                if (foundFirst && foundSecond) return true;
+            }
+            return possibleFirst && possibleSecond ? null : false;
+        }
+
+        var live = new LiveScope(source, controller, source.ActiveEffects);
+        foreach (var card in controller.Zones.Battlefield.CardsView)
+        {
+            if (card is not Card candidate || state?.Unavailable.Contains(card) == true) continue;
+            if (!foundFirst) foundFirst = LiveDefinition.Matches(first, live, candidate);
+            if (!foundSecond) foundSecond = LiveDefinition.Matches(second, live, candidate);
+            if (foundFirst && foundSecond) return true;
+        }
+        return false;
+    }
+
     // These facts are part of the position rather than the characteristic rows.
     internal static PaymentReadInputs InputsOf(ObjectFilter filter) => filter switch
     {
@@ -385,21 +438,28 @@ internal abstract record PostCostManaRead(Permanent Source, ObjectFilter Filter)
     protected abstract ManaCost? Read(Player controller, ManaPaymentState? after);
 }
 
-internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter, ManaCost Single, ManaCost Double)
-    : PostCostManaRead(Source, Filter)
+internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter First, ManaCost Base, ManaCost Instead,
+    ObjectFilter? Second = null)
+    : PostCostManaRead(Source, Second is null ? First : First | Second)
 {
-    internal bool ChecksMinimumCreaturePower => Filter is ObjectFilter.And(
+    internal bool ChecksMinimumCreaturePower => Second is null && First is ObjectFilter.And(
         ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true });
+    internal bool ChecksLandTypes => ManaRead.ReadsOnlyLandTypes(Filter);
+    internal bool InsteadIncludesBase => Instead.White >= Base.White && Instead.Blue >= Base.Blue
+        && Instead.Black >= Base.Black && Instead.Red >= Base.Red && Instead.Green >= Base.Green
+        && Instead.Colorless >= Base.Colorless && Instead.PlainGeneric >= Base.PlainGeneric && Instead.Snow >= Base.Snow;
     internal override CharacteristicSet Characteristics => Filter.Reads | CharacteristicSet.Controller;
 
-    // The printed single lets the player name a color when the preview cannot settle the amount.
-    protected override ManaCost PreviewFallback => Single;
+    // The printed base lets the player name the output when the preview cannot settle the amount.
+    protected override ManaCost PreviewFallback => Base;
     protected override ManaCost? Read(Player controller, ManaPaymentState? after) =>
-        ManaRead.ReadControlledPermanents(Source, Filter, controller, Sublayer.PtSwitch, needsBoardFacts: true,
-            after, beforeActivation: false) switch
+        (Second is { } second
+            ? ManaRead.ReadBothControlled(Source, First, second, controller, after, ManaRead.Through(Filter.Reads), !ChecksLandTypes)
+            : ManaRead.ReadControlledPermanents(Source, First, controller, ManaRead.Through(Filter.Reads), !ChecksLandTypes,
+                after, beforeActivation: false)) switch
         {
-            true => Double,
-            false => Single,
+            true => Instead,
+            false => Base,
             null => null,
         };
 }
