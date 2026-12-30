@@ -4,7 +4,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Create tokens, mill, and repeat when the mill yielded a card of the stated subtype (CR 701.17c, 727.1b).</summary>
+/// <summary>Create tokens, mill, and repeat when the mill yielded a card of the stated subtype (CR 701.17c, 733.1b).</summary>
 public sealed class RepeatMillEffectFamily : INodeFamily<EffectDef.RepeatWhile>
 {
     private const string ThenMill = ", then mill ";
@@ -17,7 +17,7 @@ public sealed class RepeatMillEffectFamily : INodeFamily<EffectDef.RepeatWhile>
     public Type NodeType => typeof(EffectDef.RepeatWhile);
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 608.2c", "CR 701.17c", "CR 727.1b"],
+        Rules = ["CR 608.2c", "CR 701.17c", "CR 733.1b"],
         Form = ProofForm.PerCardGames,
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=353011262",
     };
@@ -29,7 +29,8 @@ public sealed class RepeatMillEffectFamily : INodeFamily<EffectDef.RepeatWhile>
         var mill = text.IndexOf(ThenMill, StringComparison.Ordinal);
         var condition = text.IndexOf(If, StringComparison.Ordinal);
         var result = text.IndexOf(Milled, StringComparison.Ordinal);
-        if (mill <= 0 || condition <= mill || result <= condition
+        if (mill <= 0 || condition <= mill + ThenMill.Length || result <= condition + If.Length
+            || result + Milled.Length >= text.Length - Repeat.Length
             || !TryKind(text[(condition + If.Length)..result], out var subtype)) return null;
         var followUp = Grammar.Engine.Start(phrase.Card);
         return grammar.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase with { Text = text[..mill] }) is { } tokens

@@ -8,12 +8,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A whole loyalty line (<see cref="LoyaltyFrameFamily"/>) that creates one fixed creature token (CR 111.2, 606), has
-/// two creatures fight (CR 701.14), or adds a mana of a chosen color and makes creature spells uncounterable for the turn
-/// (CR 101.2, 106.4). The games prove those effects and no other, so no other is claimed. The line is read only on a one-face planeswalker whose
-/// every other printed line a whole-line family reads: the games play the generated definition, so a line of a card that
-/// is built another way is not claimed. The parameters are the change in loyalty and the effect's words, such as
-/// "-2;create a 2/2 green Wolf creature token".
+/// A proved loyalty line of a one-face planeswalker (CR 606). Every other printed line must have a whole-line reader,
+/// so the games can play the whole generated definition. The citation records the signed change and the instruction.
 /// </summary>
 public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -25,6 +21,8 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350773634",
         Form = ProofForm.Scenarios,
     };
+
+    protected override IReadOnlyList<string> RequiredWords { get; } = [": "];
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
@@ -71,8 +69,8 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
             Effect: EffectDef.WhenYouDo { Action: EffectDef.SacrificeOne { Type: CardType.Creature, Optional: true } },
         }
         || frame is { Targets.Count: 0, Effect: EffectDef.LoseLife { Who: LifeLosers.EachOpponent } loss }
-            && CountQuantityFamily.IsCounted(loss.Amount)
-        || frame is { Targets.Count: 0, Effect: EffectDef.TakeFromOutsideTheGame { Optional: true, OrFaceUpExile: true } }
+            && CountQuantityFamily.CountedWords(loss.Amount) == "the number of creature cards in your graveyard"
+        || frame is { Targets.Count: 0, Effect: EffectDef.TakeFromOutsideTheGame { Optional: true, OrFaceUpExile: true, Quality: CostSpellFilter.Type { Value: CardType.Artifact } } }
         || frame is { Targets: [var artifact], Effect: EffectDef.AnimatePermanent animation }
             && ManaValueAnimationEffectFamily.Accepts(animation, artifact)
         || frame is { Effect: EffectDef.Fight { First: 0, Second: 1, MayFight: false } } && TargetedFightEffectFamily.Sources([.. frame.Targets]) is not null;

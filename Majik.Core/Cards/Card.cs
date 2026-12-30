@@ -3429,7 +3429,7 @@ public partial class Card : ICard
     /// CR 604.3 — declare the characteristics this card gains ONLY while it is
     /// not on the battlefield (a zone-conditional characteristic-defining
     /// ability). Used by named-card factories such as
-    /// <see cref="Majik.Core.CardData.Factories.GristFactory"/> ("As long as
+    /// Grist, the Hunger Tide ("As long as
     /// Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to
     /// its other types"). The granted types/subtypes are reported by
     /// <see cref="HasType"/> / <see cref="HasSubtype"/> in every zone except the

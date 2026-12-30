@@ -34,7 +34,8 @@ public sealed class TakeFromOutsideTheGameEffectFamily : INodeFamily<EffectDef.T
                 ? new EffectDef.TakeFromOutsideTheGame(kind, Optional: true, Reveals: true) : null;
 
         var or = text.IndexOf(OrChoose, StringComparison.Ordinal);
-        if (or < 0 || !text.EndsWith(InExile, StringComparison.Ordinal)
+        if (or < Reveal.Length || or + OrChoose.Length >= text.Length - InExile.Length
+            || !text.EndsWith(InExile, StringComparison.Ordinal)
             || CardKindPhrase.Read(text[Reveal.Length..or]) is not { } either) return null;
         // "an Eldrazi" outside the game and "face-up Eldrazi" in exile are one quality.
         var quality = CardKindPhrase.Print(either);

@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///           <c>chars.Keywords</c>. The structural strip is registered for
 ///           layer-correctness regardless.</item>
 ///     <item>A Layer 7b <see cref="Majik.Core.Effects.PtEffects.BecomesPt"/> (or the
-///           <see cref="KarnAnimatedShimPTEffect"/> shim when the target is
+///           shared animation effect when the target is
 ///           not a <see cref="Creature"/> C# instance) carrying 3/3.</item>
 ///   </list>
 ///   Effects do not auto-expire — Oko's +1 is "for as long as Oko is on the
@@ -154,10 +154,8 @@ public static class OkoThiefOfCrownsFactory
                 // Non-creature target (e.g. an artifact). The Layer 6
                 // strip's pool only accepts Creature; the layer system
                 // already gates ability-strip on creature characteristics.
-                // We still register the Layer 7b shim so future Compute
-                // upgrades (Permanent-to-Creature row promotion under
-                // Layer 4) can surface the 3/3.
-                effectsInPlay.Register(new KarnAnimatedShimPTEffect(target, 3, 3));
+                // Layer 7b sets the size after the target becomes a creature.
+                effectsInPlay.Register(PtEffects.AnimatedBasePt(target, 3, 3));
             }
         }));
 
@@ -209,7 +207,7 @@ public static class OkoThiefOfCrownsFactory
     /// Deterministic v1 target picker for the +1 ability: first
     /// artifact-or-creature permanent on the supplied battlefield
     /// snapshot. Matches the same shape as
-    /// <see cref="KarnTheGreatCreatorFactory"/>'s +1 picker.
+    /// Karn, the Great Creator's +1 picker.
     /// </summary>
     private static Permanent? PickElkTarget(
         Func<IReadOnlyList<Permanent>>? resolver)

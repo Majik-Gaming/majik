@@ -100,6 +100,7 @@ internal static class LoyaltyLineGame
         var (game, table, walker, loyalty) = await Arrange(name, variant);
         using var owned = game;
         var you = table.You;
+        var additional = LoyaltyAdditionalGame.Arrange(game, you, walker, node.Effect);
         var fighters = node.Effect is EffectDef.Fight ? Fighters(game, you) : default;
         var hits = game.Record<DamageDealtEvent>();
         var mana = you.ManaPool.Total;
@@ -111,7 +112,13 @@ internal static class LoyaltyLineGame
         if (leaves) ScenarioKit.Leave(game, walker, ZoneType.Graveyard);
         await game.ResolveAsync();
 
-        switch (node.Effect)
+        if (additional is { } reading)
+        {
+            reading.Check();
+            if (!leaves)
+                walker.GetEffectiveLoyalty().Should().Be(loyalty + node.Change + reading.ExtraLoyalty);
+        }
+        else switch (node.Effect)
         {
             case EffectDef.CreateCreatureTokens:
                 IsPrintedToken(Tokens(you, node).Should().ContainSingle().Which, node);

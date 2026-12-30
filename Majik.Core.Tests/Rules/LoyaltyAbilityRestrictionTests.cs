@@ -46,12 +46,12 @@ public sealed class LoyaltyAbilityRestrictionTests
     [Fact]
     public void KarnsFilter_StopsAnOpponentsArtifactPlaneswalker_NotItsControllersOwn()
     {
-        var karn = Walker(_alice, "Karn, the Great Creator");
+        _game.Enter(_alice, "Karn, the Great Creator");
         var theirs = Walker(_bob);
         var mine = Walker(_alice, "Mine");
         theirs.AddCardType(CardType.Artifact);
         mine.AddCardType(CardType.Artifact);
-        using var _ = new Disposer(OpponentArtifactActivatedSuppressionEffect.Register(karn));
+
 
         new LoyaltyAbility(theirs, +1, () => { }).CanActivate().Should().BeFalse("an artifact an opponent of Karn's controller controls");
         new LoyaltyAbility(mine, +1, () => { }).CanActivate().Should().BeTrue("Karn's controller's own artifact");
@@ -66,10 +66,5 @@ public sealed class LoyaltyAbilityRestrictionTests
         new LoyaltyAbility(walker, +1, () => { }).CanActivate().Should().BeFalse("Pithing Needle: a loyalty ability is not a mana ability");
         ActivatedAbilityRestrictions.RemoveNameRestriction(token);
         new LoyaltyAbility(walker, +1, () => { }).CanActivate().Should().BeTrue();
-    }
-
-    private sealed class Disposer(Action undo) : IDisposable
-    {
-        public void Dispose() => undo();
     }
 }

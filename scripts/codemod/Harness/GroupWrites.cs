@@ -33,9 +33,7 @@ internal static class GroupWrites
                 if (ancestor is CommonForEachStatementSyntax or ForStatementSyntax or DoStatementSyntax or WhileStatementSyntax) loop = (StatementSyntax)ancestor;
             }
             if (loop == null || !loops.Add(loop)) continue;
-            // Grist repeats a sequence of instructions. Suspended cards are offered and cast separately.
-            if (file.EndsWith("Factories/GristFactory.cs") && loop is WhileStatementSyntax
-                && loop.ToString().Contains("if (!insectMilled) return;")) continue;
+            // Suspended cards are offered and cast separately.
             if (file.EndsWith("Game/TurnDriver.cs") && loop.ToString().Contains("ctx.CastWhileResolving!(")) continue;
             yield return loop;
         }

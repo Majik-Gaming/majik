@@ -1,0 +1,6 @@
+Majik.Core/Definitions/Frames/OffBattlefieldCharacteristicsDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GristOffBattlefieldInAGameTests	-	CR 113.6c and 604.3: creature characteristics outside the battlefield
+Majik.Core/Definitions/Effects/RepeatWhile.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GristLoyaltyInAGameTests	-	CR 608.2c and 701.17c: repeat from the result of this mill
+Majik.Core/Definitions/Effects/SacrificeOne.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GristLoyaltyInAGameTests	-	CR 603.12 and 701.21a: choose the target after the sacrifice
+Majik.Core/Definitions/Effects/SacrificeOne.cs	Majik.Bot.Tests	class	Heuristic.ReflexiveTradePolicyTests	-	Both bots weigh the sacrifice against the later target
+Majik.Core/Definitions/Effects/AnimatePermanent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.KarnLoyaltyInAGameTests	-	CR 608.2h and 611.2c: animation reads mana value once
+Majik.Core/CardText/Families/TakeFromOutsideTheGameEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.KarnLoyaltyInAGameTests	-	CR 400.11b and 406.3: wishes and face-up exile

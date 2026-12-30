@@ -24,13 +24,15 @@ public sealed class ActivationRestrictionLinesInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => name == "Pithing Needle"
         ? new ActivationRestrictionsInAGameTests().PithingNeedle_NamingMutavault_StopsItsAnimation_ButNotItsManaAbility()
-        : PlayGroup(name, 2));
+        : name == KarnLoyaltyInAGameTests.Karn
+            ? new KarnLoyaltyInAGameTests().AnOpponentsEquipmentAnimatesAndDetaches_AndTheManaLockFollowsKarn(2)
+            : PlayGroup(name, 2));
 
     public static TheoryData<string, int> Groups()
     {
         var rows = new TheoryData<string, int>();
         foreach (var name in new[] { "Cursed Totem", "Damping Matrix", "Collector Ouphe", "Null Rod", "Stony Silence",
-                     "Clarion Conqueror", "Linvala, Keeper of Silence" })
+                     "Clarion Conqueror", "Linvala, Keeper of Silence", KarnLoyaltyInAGameTests.Karn })
         {
             rows.Add(name, 2);
             rows.Add(name, 4);
@@ -41,7 +43,10 @@ public sealed class ActivationRestrictionLinesInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Groups))]
-    public async Task PrintedGroupsFollowTypesAndControllers(string name, int seats) => await PlayGroup(name, seats);
+    public Task PrintedGroupsFollowTypesAndControllers(string name, int seats) =>
+        name == KarnLoyaltyInAGameTests.Karn
+            ? new KarnLoyaltyInAGameTests().AnOpponentsEquipmentAnimatesAndDetaches_AndTheManaLockFollowsKarn(seats)
+            : PlayGroup(name, seats);
 
     private static async Task PlayGroup(string name, int seats)
     {

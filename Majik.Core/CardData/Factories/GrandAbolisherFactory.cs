@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   suppression primitive
 ///   (<see cref="Majik.Core.Rules.ActivatedAbilityRestrictions.AddPredicateRestriction"/>)
 ///   already covers the "filter by source type + opponent control" shape
-///   that <see cref="OpponentArtifactActivatedSuppressionEffect"/> uses for
+///   that the shared activation restriction uses for
 ///   Karn the Great Creator, but the active-player gating is the missing
 ///   piece — without it, wiring the predicate would over-suppress (block
 ///   on opponents' turns too). Deferring the wire until the

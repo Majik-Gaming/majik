@@ -43,7 +43,14 @@ public sealed class KarnLoyaltyInAGameTests
         CurrentCharacteristics.HasType(equipment, CardType.Artifact).Should().BeTrue();
         (equipment.GetEffectivePower(), equipment.GetEffectiveToughness()).Should().Be((1, 1));
         equipment.AttachedTo.Should().BeNull();
+        using (game.Game.EnterScope())
+        {
+            Majik.Core.Rules.ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(
+                new ActivatedAbility(equipment, game.Bob)).Should().BeTrue();
+        }
         game.Leave(walker, ZoneType.Exile);
+        (await game.ActAsync(game.Bob, new PriorityAction.ActivateManaAbility(
+            ring, ring.EffectiveAbilities.OfType<IManaAbility>().Single()))).Should().BeTrue();
         await game.RunTurnAsync(game.Bob, 2);
         equipment.IsEffectivelyCreature().Should().BeTrue();
         await game.RunTurnAsync(game.Alice, 3);
@@ -88,7 +95,7 @@ public sealed class KarnLoyaltyInAGameTests
         var hidden = (Card)game.Place(game.Alice, "Mind Stone", ZoneType.Exile);
         hidden.MarkExiledFaceDown([]);
         var reveals = game.Record<CardRevealedEvent>();
-        game.Script(game.Alice).QueueChoice(candidates => [candidates.Should().ContainSingle().Which]);
+        game.Script(game.Alice).QueueFromPile(candidates => candidates.Should().ContainSingle().Which);
         game.SetTurn(game.Alice);
 
         (await Activate(game, walker, -2)).Should().BeTrue();
@@ -112,6 +119,24 @@ public sealed class KarnLoyaltyInAGameTests
         await game.ResolveAsync();
         game.Alice.Zones.Hand.CardsView.Should().BeEmpty();
         walker.GetEffectiveLoyalty().Should().Be(3);
+    }
+
+    [Fact]
+    [Validates(Karn, 3)]
+    public async Task AStolenKarnWishesWithItsControllersCards()
+    {
+        using var game = NewGame(2);
+        var walker = (Permanent)await game.EnterAsync(game.Bob, Karn);
+        var yours = game.Place(game.Alice, "Sol Ring", ZoneType.Sideboard);
+        var owners = game.Place(game.Bob, "Mind Stone", ZoneType.Sideboard);
+        game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.Gain(walker, game.Alice));
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueFromPile(candidates => candidates.Should().ContainSingle().Which);
+
+        (await Activate(game, walker, -2)).Should().BeTrue();
+        await game.ResolveAsync();
+        yours.Zone.Should().Be(ZoneType.Hand);
+        owners.Zone.Should().Be(ZoneType.Sideboard);
     }
 
     private static TestGame NewGame(int seats)

@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "KarnTheGreatCreator", "name": "Karn, the Great Creator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Planeswalker"], "subtypes": ["Karn"], "supertypes": ["Legendary"],
+      "loyalty": 5
+    },
+    "abilities": [
+      {"$type": "ActivationRestrictionDef",
+        "permanents": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByAnOpponent"
+        ]},
+        "alsoMana": true
+      },
+      {"$type": "LoyaltyAbilityDef", "change": 1,
+        "targets": [{
+          "description": "up to one target noncreature artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+            {"$type": "HasCardType", "type": "Artifact"}
+          ]}},
+          "min": 0
+        }],
+        "effect": {"$type": "AnimatePermanent",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 0, "toughness": 0, "subtypes": [], "colors": [], "keywords": [], "sizeFromManaValue": true,
+          "untilYourNextTurn": true
+        }
+      },
+      {"$type": "LoyaltyAbilityDef", "change": -2, "targets": [],
+        "effect": {"$type": "TakeFromOutsideTheGame",
+          "quality": {"$type": "Type", "value": "Artifact"},
+          "optional": true, "reveals": true, "orFaceUpExile": true
+        }
+      }
+    ]
+  }]}
+}

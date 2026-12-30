@@ -226,7 +226,6 @@ Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
 Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
-Grist, the Hunger Tide	ZoneService	Factory:owner/name/args	Yawg	-
 Hammer of Nazahn	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hammer of Nazahn	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hand That Feeds	ContinuousEffectsService	Factory:owner/name/args	-	-

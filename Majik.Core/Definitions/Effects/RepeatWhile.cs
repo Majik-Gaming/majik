@@ -5,7 +5,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Repeat an instruction after a matching result, with no choice to stop (CR 608.2c, 727.1b).
+    /// <summary>Repeat an instruction after a matching result, with no choice to stop (CR 608.2c, 733.1b).
     /// On a match, the follow-up is attempted before the next pass (CR 609.3).</summary>
     public sealed record RepeatWhile(EffectDef Before, ResultAction Action, ActionResultCondition Condition,
         EffectDef OnMatch) : EffectDef
@@ -14,11 +14,19 @@ public abstract partial record EffectDef
 
         internal override Cards.BotIntent Intent => Before.Intent;
 
+        internal override IEnumerable<LinkDef> Links => Before.Links.Concat(Action.Links).Concat(OnMatch.Links);
+
         internal override TriggerOffer EventAmountNeeds => Before.EventAmountNeeds | Action.EventAmountNeeds | OnMatch.EventAmountNeeds;
 
         // The first pass is certain. Predicting another would require the identity of hidden cards.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
             Before.CardsTakenFromLibrary(probe, player) + Action.CardsTakenFromLibrary(probe, player);
+
+        public override bool TakesLife() => Before.TakesLife() || Action.TakesLife() || OnMatch.TakesLife();
+
+        // Count the certain instructions. The matching result and any later passes are still unknown.
+        public override int LifeChange(LibraryTakeProbe probe, Players.Player player) =>
+            Before.LifeChange(probe, player) + Action.LifeChange(probe, player);
 
         internal override async ValueTask Resolve(EffectContext context)
         {

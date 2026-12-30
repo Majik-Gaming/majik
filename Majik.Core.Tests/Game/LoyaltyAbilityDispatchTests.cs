@@ -135,16 +135,10 @@ public class LoyaltyAbilityDispatchTests
         SeedLibrary(_alice, 5);
         SeedLibrary(_bob, 5);
 
-        // Alice controls a creature to sacrifice (supplied via the resolver —
-        // "you may sacrifice" is a choice, not a target).
+        // The ability can sacrifice a creature Alice controls.
         var sac = _game.Place(_alice, new Creature("Sakura-Tribe Elder", "{1}{G}", 1, 1));
 
-        var grist = GristFactory.Create(
-            _alice,
-            zones: _game.Services.Zones,
-            sacrificeResolver: () => new[] { sac },
-            destroyTargetResolver: null);
-        _game.Place(_alice, grist);
+        var grist = (Planeswalker)_game.Place(_alice, "Grist, the Hunger Tide");
 
         // Bob controls two creatures; the agent will choose the second to destroy.
         var decoy = _game.Place(_bob, new Creature("Llanowar Elves", "{G}", 1, 1));

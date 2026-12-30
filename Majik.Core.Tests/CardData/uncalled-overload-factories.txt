@@ -253,7 +253,6 @@ GraveScrabblerFactory
 GravediggerFactory
 GraveyardTrespasserFactory
 GrayMerchantOfAsphodelFactory
-GristFactory
 GroveOfTheBurnwillowsFactory
 HagraBroodpitFactory
 HalimarDepthsFactory

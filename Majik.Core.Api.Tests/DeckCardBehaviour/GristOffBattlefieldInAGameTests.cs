@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
@@ -22,9 +25,20 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[PlaysFamily(OffBattlefieldBodyFamily.FamilyName)]
 public sealed class GristOffBattlefieldInAGameTests
 {
     private const string Grist = "Grist, the Hunger Tide";
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async _ =>
+    {
+        var games = new GristOffBattlefieldInAGameTests();
+        await games.SpellTargetingUsesTheOffBattlefieldCreatureType("Essence Scatter", counters: true);
+        await games.SpellTargetingUsesTheOffBattlefieldCreatureType("Negate", counters: false);
+    }, canPlay: name => name == Grist);
+
     private static readonly string[] OffBattlefieldTypes = ["Planeswalker", "Creature"];
     private static readonly string[] OffBattlefieldSubtypes = ["Grist", "Insect"];
 
@@ -135,6 +149,72 @@ public sealed class GristOffBattlefieldInAGameTests
         eligible.Should().Contain(grist.InstanceId, "a milled Grist is a creature card");
         eligible.Should().NotContain(shock.InstanceId);
         grist.Zone.Should().Be(ZoneType.Hand, "the chosen Grist is put into hand");
+    }
+
+    [Theory]
+    [InlineData("Essence Scatter", true)]
+    [InlineData("Negate", false)]
+    [Validates(Grist, 1)]
+    public async Task SpellTargetingUsesTheOffBattlefieldCreatureType(string counterspell, bool counters)
+    {
+        using var game = new TestGame();
+        var grist = game.Place(game.Alice, Grist, ZoneType.Hand);
+        game.AddMana(game.Alice, "1BG");
+        game.AddMana(game.Bob, "1U");
+        game.SetTurn(game.Alice);
+        (await game.CastAsync(game.Alice, grist)).Should().BeTrue();
+
+        var answer = game.Place(game.Bob, counterspell, ZoneType.Hand);
+        var target = game.Services.Stack.Top!;
+        var spec = NamedCardFactory.RequireDefinition(counterspell).Faces[0].Spell!.Targets.Single();
+        var candidates = Majik.Core.Targeting.TargetEvaluator.Candidates(
+            spec, game.Context(game.Bob), new(game.Bob, answer, SourceIsSpell: true));
+        if (counters)
+        {
+            candidates.Should().Contain(target);
+            (await game.CastAsync(game.Bob, answer, target)).Should().BeTrue();
+        }
+        else candidates.Should().NotContain(target);
+        await game.ResolveAsync();
+        grist.Zone.Should().Be(counters ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    [Fact]
+    [Validates(Grist, 1)]
+    public async Task UnearthFindsGristAndHeEntersWithLoyaltyInsteadOfACreatureBody()
+    {
+        using var game = new TestGame();
+        var grist = (Planeswalker)game.Place(game.Alice, Grist, ZoneType.Graveyard);
+        var spell = game.Place(game.Alice, "Unearth", ZoneType.Hand);
+        game.AddMana(game.Alice, "B");
+        game.SetTurn(game.Alice);
+
+        (await game.CastAsync(game.Alice, spell, grist)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        grist.Zone.Should().Be(ZoneType.Battlefield);
+        grist.Controller.Should().BeSameAs(game.Alice);
+        grist.GetEffectiveLoyalty().Should().Be(3);
+        grist.IsEffectivelyCreature().Should().BeFalse();
+    }
+
+    [Fact]
+    [Validates(Grist, 1)]
+    public async Task GristIsACreatureCommanderUntilHeEnters()
+    {
+        using var game = new TestGame(new(Commanders: [Grist]), new(Commanders: ["Ghalta, Primal Hunger"]),
+            format: Majik.Core.Rules.GameFormat.Commander);
+        var commander = (Planeswalker)game.CommandersOf(game.Alice).Single();
+        commander.Zone.Should().Be(ZoneType.Command);
+        commander.HasType(CardType.Creature).Should().BeTrue();
+        game.AddMana(game.Alice, "1BG");
+        game.SetTurn(game.Alice);
+
+        (await game.CastAsync(game.Alice, commander)).Should().BeTrue();
+        await game.ResolveAsync();
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+        commander.IsEffectivelyCreature().Should().BeFalse();
+        commander.GetEffectiveLoyalty().Should().Be(3);
     }
 
     /// <summary>The class guard (#4171): every card of the pool whose Oracle text

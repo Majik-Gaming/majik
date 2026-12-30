@@ -28,7 +28,7 @@ namespace Majik.Core.Rules;
 /// without trampling each other; reference equality on the token keeps
 /// source lifecycles independent. Each lifecycle binder (e.g.
 /// <see cref="Majik.Core.Effects.ChosenNameRestrictionLifecycle"/>,
-/// <see cref="Majik.Core.Effects.OpponentArtifactActivatedSuppressionEffect"/>)
+/// <see cref="Majik.Core.Definitions.ActivationRestrictionDef"/>)
 /// registers as its source enters the battlefield and unregisters as it
 /// leaves via <see cref="Majik.Core.Events.CardMovedEvent"/>.
 ///

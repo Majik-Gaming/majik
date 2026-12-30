@@ -34,6 +34,7 @@ public abstract partial record EffectDef
             if (player.HasLost) return default;
             var rc = context.Resolution;
             var words = SliceInfo.Lower(Type.ToString());
+            var kind = $"{LineText.Article(words)} {words}";
             if (Optional && reflexive is not null && context.SourceCard is { } source)
             {
                 var trade = Trade(player, source, reflexive.Then);
@@ -41,13 +42,13 @@ public abstract partial record EffectDef
                 var renderer = Grammar.Engine.Start();
                 renderer.UseTargets([.. reflexive.Then.Targets]);
                 var outcome = renderer.Render(NodeKind.Effect, reflexive.Then.Effect);
-                var question = $"Sacrifice a {words}? When you do, {outcome} ({source.Name})";
+                var question = $"Sacrifice {kind}? When you do, {outcome} ({source.Name})";
                 if (rc.DecisionsOf(player) is { } decisions && !await ReflexiveTrigger.AskAsync(decisions, player, rc, question,
                     reflexive.Then.Effect.Intent, trade).ConfigureAwait(false)) return default;
             }
 
             var chosen = await SacrificeChoice.ChooseAsync(rc, player, Matches,
-                $"Choose a {words} to sacrifice ({context.SourceCard?.Name})",
+                $"Choose {kind} to sacrifice ({context.SourceCard?.Name})",
                 optional: Optional && reflexive is null).ConfigureAwait(false);
             return chosen is not null && await Fx.SacrificeIfYouControlAsync(chosen, player, rc).ConfigureAwait(false)
                 ? new ActionResult(1, [chosen]) : default;

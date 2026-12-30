@@ -18,17 +18,21 @@ public sealed class GristLoyaltyInAGameTests
 {
     internal const string Grist = "Grist, the Hunger Tide";
 
-    [Fact]
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
     [Validates(Grist, 4)]
-    public async Task CountedLifeLossSparesTeammate()
+    public async Task CountedLifeLossSparesTeammate(int seats, bool opponentLeaves = false)
     {
         var teams = ImmutableDictionary<int, int>.Empty.Add(0, 0).Add(1, 0).Add(2, 1).Add(3, 1);
-        using var game = new TestGame(carol: new(), dave: new(), seatTeams: teams);
+        using var game = seats == 4 ? new TestGame(carol: new(), dave: new(), seatTeams: teams) : NewGame(seats);
         var walker = (Permanent)game.Place(game.Alice, Grist);
         game.Place(game.Alice, Grist, ZoneType.Graveyard);
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(game.Alice, "Forest", ZoneType.Graveyard);
-        game.Place(game.Carol, "Grizzly Bears", ZoneType.Graveyard);
+        var last = game.Players[^1];
+        game.Place(last, "Grizzly Bears", ZoneType.Graveyard);
         walker.Counters.Add(CounterType.Loyalty, 3);
         game.SetTurn(game.Alice);
 
@@ -36,12 +40,16 @@ public sealed class GristLoyaltyInAGameTests
             walker.EffectiveAbilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -5), [])))
             .Should().BeTrue();
         walker.GetEffectiveLoyalty().Should().Be(1);
+        if (opponentLeaves) game.Game.Leave(last, Majik.Core.Game.LeaveReason.Conceded);
         await game.ResolveAsync();
 
         game.Alice.LifeTotal.Should().Be(20);
-        game.Bob.LifeTotal.Should().Be(20, "a teammate is not an opponent (CR 102.3)");
-        game.Carol.LifeTotal.Should().Be(18);
-        game.Players[3].LifeTotal.Should().Be(18);
+        game.Bob.LifeTotal.Should().Be(seats == 4 ? 20 : 18, "a teammate is not an opponent (CR 102.3)");
+        if (seats == 4)
+        {
+            game.Carol.LifeTotal.Should().Be(18);
+            last.LifeTotal.Should().Be(opponentLeaves ? 20 : 18);
+        }
     }
 
     [Theory]
@@ -59,7 +67,7 @@ public sealed class GristLoyaltyInAGameTests
 
         (await Activate(game, walker, 1)).Should().BeTrue();
         walker.GetEffectiveLoyalty().Should().Be(4);
-        if (leaves) game.Services.Zones.MoveCard(walker, ZoneType.Battlefield, ZoneType.Graveyard);
+        if (leaves) game.Leave(walker, ZoneType.Graveyard);
         await game.ResolveAsync();
 
         var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
@@ -92,7 +100,12 @@ public sealed class GristLoyaltyInAGameTests
         if (sacrifice)
         {
             game.Script(game.Alice).QueueChoice(candidates => [candidates.Single(card => ReferenceEquals(card, fodder))]);
-            game.Script(game.Alice).QueueTargets([victim]);
+            game.Script(game.Alice).OtherTargets = request =>
+            {
+                fodder.Zone.Should().Be(ZoneType.Graveyard);
+                request.LegalCandidates.Should().Contain(victim).And.NotContain(fodder);
+                return [victim];
+            };
         }
 
         (await Activate(game, walker, -2)).Should().BeTrue();
@@ -120,6 +133,45 @@ public sealed class GristLoyaltyInAGameTests
             line.RecordText, card, out var grammar);
         frame.Should().NotBeNull(line.RecordText);
         grammar.Render(Majik.Core.CardText.NodeKind.Ability, frame!).Should().Be(line.RecordText);
+    }
+
+    [Fact]
+    [Validates(Grist, 2)]
+    public async Task MillStopsAtTheFirstNonInsect()
+    {
+        using var game = NewGame(2);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
+        var bear = game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
+        var insect = game.Place(game.Alice, "Universal Automaton", ZoneType.Library);
+        game.SetTurn(game.Alice);
+
+        (await Activate(game, walker, 1)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        walker.GetEffectiveLoyalty().Should().Be(4);
+        game.Alice.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true }).Should().Be(1);
+        bear.Zone.Should().Be(ZoneType.Graveyard);
+        insect.Zone.Should().Be(ZoneType.Library);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates(Grist, 2)]
+    public async Task DoublingSeasonDoublesEachBatchAndTheCounterFromResolution(int seats)
+    {
+        using var game = NewGame(seats);
+        var walker = (Permanent)await game.EnterAsync(game.Alice, Grist);
+        await game.EnterAsync(game.Alice, "Doubling Season");
+        game.Place(game.Alice, "Universal Automaton", ZoneType.Library);
+        game.SetTurn(game.Alice);
+
+        (await Activate(game, walker, 1)).Should().BeTrue();
+        walker.GetEffectiveLoyalty().Should().Be(4, "Doubling Season applies only to counters placed by an effect");
+        await game.ResolveAsync();
+
+        walker.GetEffectiveLoyalty().Should().Be(6);
+        game.Alice.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true }).Should().Be(4);
     }
 
     private static TestGame NewGame(int seats) =>

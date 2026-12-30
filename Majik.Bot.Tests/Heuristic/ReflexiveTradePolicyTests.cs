@@ -2,6 +2,7 @@ using FluentAssertions;
 using Moq;
 using Majik.Bot.Tests.Helpers;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -62,7 +63,7 @@ public class ReflexiveTradePolicyTests
         await s.Game.ResolveAsync();
     }
 
-    private static Planeswalker Grist(BotTestScenario s) => (Planeswalker)Put(s.Self, GristFactory.Create(s.Self));
+    private static Planeswalker Grist(BotTestScenario s) => (Planeswalker)Put(s.Self, (Permanent)NamedCardFactory.Create("Grist, the Hunger Tide", s.Self));
 
     /// <summary>CR 702.11b / 603.3d — the policy counts only what the trigger
     /// could target (#4602): a hexproof creature of the opponent's is not it.</summary>

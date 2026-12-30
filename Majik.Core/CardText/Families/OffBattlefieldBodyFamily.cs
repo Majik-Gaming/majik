@@ -20,7 +20,8 @@ public sealed class OffBattlefieldBodyFamily() : WholeLineFamily(FamilyName, "CR
         if (printed.Face is not null || !text.StartsWith(Start, StringComparison.Ordinal)
             || !text.EndsWith(End, StringComparison.Ordinal)) return null;
         var at = text.IndexOf(Boundary, StringComparison.Ordinal);
-        if (at <= Start.Length || !SelfReference.IsWholeReference(text[Start.Length..at], card)) return null;
+        if (at <= Start.Length || at + Boundary.Length >= text.Length - End.Length
+            || !SelfReference.IsWholeReference(text[Start.Length..at], card)) return null;
         var reading = new LineReading(Name, text[(at + Boundary.Length)..^End.Length]);
         return Body(reading) is not null ? reading : null;
     }
