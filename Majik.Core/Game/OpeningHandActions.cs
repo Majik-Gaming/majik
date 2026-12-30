@@ -22,7 +22,8 @@ internal sealed class OpeningHandActions(
     IReadOnlyDictionary<Player, IPlayerAgent> agents,
     ZoneService zones,
     TriggerManager? triggers,
-    IEventBus bus) : IDisposable
+    IEventBus bus,
+    Func<Player, GameContext> contextFor) : IDisposable
 {
     private readonly List<IDisposable> _reveals = [];
 
@@ -66,7 +67,9 @@ internal sealed class OpeningHandActions(
             {
                 // CR 113.5 — put onto the battlefield, not cast (Containment Priest).
                 if (card is Card concrete) concrete.SetWasCast(false);
-                zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, seat);
+                // CR 614.12: a choice made as it enters is asked of this player.
+                var entry = ResolutionContext.For(seat, agent, contextFor(seat), chosenTargets: null, ct);
+                await zones.MoveCardAsync(card, ZoneType.Hand, ZoneType.Battlefield, entry, seat).ConfigureAwait(false);
                 continue;
             }
 

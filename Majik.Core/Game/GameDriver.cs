@@ -477,7 +477,7 @@ public sealed class GameDriver
     /// first turn begins (CR 103.6b).</summary>
     private async Task RunOpeningHandCheckAsync(int startingIndex, CancellationToken ct)
     {
-        using var actions = new OpeningHandActions(_agents, _zoneService, _triggerManager, _eventBus!);
+        using var actions = new OpeningHandActions(_agents, _zoneService, _triggerManager, _eventBus!, ContextFor);
         foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
         {
             var snapshot = seat.Zones.Hand.GetCards().ToList();
