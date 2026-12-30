@@ -21,7 +21,7 @@ internal sealed class UntapTargetInstructionGame : TriggerInstructionGame
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
-        _victims[game] = TapVictims.Arrange(game, you, head, words, Spares);
+        _victims[game] = TapVictims.Arrange(game, you, head, words, Spares, chooseFromLegalTargets: true);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

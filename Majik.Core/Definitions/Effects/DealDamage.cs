@@ -135,6 +135,9 @@ public abstract partial record EffectDef
             ? probe => Amount.AboveZero(probe) && (Players != DamagedPlayers.None || group.PicksAny(probe.Caster, probe.X ?? 0))
             : ReadsAnnouncedX ? Amount.AboveZero : null;
 
+        internal override bool DealsDamageTo(Func<Affected, bool> includes) =>
+            Recipient is { } who && Amount is not QuantityDef.Fixed { Value: <= 0 } && includes(who);
+
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
         internal override IEnumerable<LinkDef> Links => Recipient?.Links ?? [];

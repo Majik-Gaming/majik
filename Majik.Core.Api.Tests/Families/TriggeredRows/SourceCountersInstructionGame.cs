@@ -32,7 +32,7 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (words == Plain) return;
+        if (!words.Contains(" for each ", StringComparison.Ordinal)) return;
         foreach (var seat in game.Players)
             game.Place(seat, "Forest");
     }
@@ -50,6 +50,6 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
         var before = source.Counters.Count(CounterType.PlusOnePlusOne);
         // CR 400.7: an ability still on the stack cannot add counters to its departed source.
         var added = source.IsPresentOnBattlefield ? TokenAndCounterMultiplier(you) : 0;
-        return times => Assert.Equal(before + times * added, source.Counters.Count(CounterType.PlusOnePlusOne));
+        return times => Assert.Equal(before + Number(words) * times * added, source.Counters.Count(CounterType.PlusOnePlusOne));
     }
 }

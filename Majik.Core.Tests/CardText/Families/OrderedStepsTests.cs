@@ -57,6 +57,7 @@ public sealed class OrderedStepsTests
     // CR 608.2c, 601.2c: a later instruction with no words of its own for whom it is about means the earlier target.
     [Theory]
     [InlineData("Target player draws two cards and loses 2 life.")]
+    [InlineData("Untap target creature. It gets +2/+2 and gains reach until end of turn.")]
     [InlineData("Target opponent draws a card and loses 1 life.")]
     [InlineData("Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.")]
     [InlineData("Put a +1/+1 counter on target creature. That creature gains trample until end of turn.")]
@@ -74,6 +75,16 @@ public sealed class OrderedStepsTests
         spell.Should().NotBeNull();
         spell!.Targets.Should().ContainSingle("the later step names no target of its own");
         family.TryRender(reading!).Should().Be(text);
+    }
+
+    [Fact]
+    public void AFailedUntapSourceRead_LeavesTheTargetUnclaimed()
+    {
+        var session = Grammar.Engine.Start();
+
+        TapWords.ReadSource(new Phrase("untap target creature"), "untap ", session).Should().BeNull();
+
+        session.Targets.Should().BeEmpty();
     }
 
     // CR 608.2c: "it" after a sentence about a player, or with no earlier target, is no permanent's.

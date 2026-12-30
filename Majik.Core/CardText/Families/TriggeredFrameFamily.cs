@@ -84,8 +84,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             // the complete frame so optional and ordered effects use the same boundary.
             if (read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
                 && !DragonEntryReturnPartition.Matches(read.Node)) continue;
-            if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)
-                && !WatchedEventPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node) && !GroupRemovalRow.BindsAnnouncedX(read.Node)
@@ -172,7 +170,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // These events have no older owners. An entry has several, asked first.
         if (TriggerProduct.WatchedOnly(trigger) is not null
             || TriggerProduct.EventOf(trigger) is { RoutesThroughWatchedProduct: true }
-            || trigger is TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
+            || trigger is TriggerDef.EachUpkeep or TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
@@ -248,8 +246,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 return WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word);
             if (may is null || session.Targets.Count != 0) return null;
             var frame = new TriggeredAbilityDef(trigger, may) { Word = word, If = condition, Optional = true };
-            return trigger is not TriggerDef.DamageReceivedSelf
-                && (may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null)
+            return may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null
                 ? (frame, []) : null;
         }
         if (CastSpellPowerSequence.CanRead(trigger) && CastSpellPowerSequence.MayRead(effect))
@@ -317,7 +314,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             && !EntryPowerDamagePartition.Matches(mandatory)) return null;
         if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
             && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
-        if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;
         if (trigger is TriggerDef.ObjectAttacks && read is EffectDef.GrantKeywords

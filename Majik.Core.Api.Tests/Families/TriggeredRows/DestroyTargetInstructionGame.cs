@@ -42,7 +42,9 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         var victims = Enumerable.Range(0, Spares * picks).Select(_ => words.Contains("target white creature", StringComparison.Ordinal)
             ? (Permanent)game.Place(owner, DefinitionBuild.Build(CardDefinition.Creature("Fixture White Creature", "{W}", 1, 4).Build(), owner))
             : words.Contains("creature", StringComparison.Ordinal) ? TriggerEventGame.Creature(game, owner) : Trinket(game, owner)).ToArray();
-        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargets([.. chosen]);
+        foreach (var chosen in victims.Chunk(picks)) game.Script(you).QueueTargetChoice(request => chosen.All(request.LegalCandidates.Contains)
+            && chosen.Length >= request.MinTargets && chosen.Length <= request.MaxTargets
+                ? [.. chosen] : [.. request.LegalCandidates.Take(request.MinTargets)]);
         return victims;
     }
 
@@ -55,10 +57,13 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
             foreach (var victim in victims) victim.AddRegenerationShield();
         // The source stays where its event left it: on the battlefield, or in the graveyard after its own death.
         var stays = source.Zone;
+        var optional = words.StartsWith("you may ", StringComparison.Ordinal);
+        var questions = game.Script(you).YesNoAsked.Count;
         return times =>
         {
             Destroyed(victims, times * Picks(words));
             Assert.Equal(stays, source.Zone);
+            if (optional && times > 0) Assert.Equal(questions + times, game.Script(you).YesNoAsked.Count);
         };
     }
 

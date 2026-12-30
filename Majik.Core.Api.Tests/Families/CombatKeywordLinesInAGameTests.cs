@@ -75,7 +75,6 @@ public sealed partial class CombatKeywordLinesInAGameTests
         ["Mossborn Hydra"] = "#4964 placed, it has no toughness: it enters with its counter only when cast",
         ["Primeval Titan"] = "#4964 another line of the card asks a yes/no",
         ["Reveillark"] = "#4964 another line of the card asks for targets",
-        ["Smuggler's Copter"] = "#4964 another line of the card asks a yes/no (its loot, on attacking and blocking)",
         ["Zealous Conscripts"] = "#4964 another line of the card asks for targets",
     };
 

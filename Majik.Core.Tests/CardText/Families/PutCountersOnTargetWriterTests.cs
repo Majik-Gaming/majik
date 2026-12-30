@@ -166,7 +166,6 @@ public sealed class PutCountersOnTargetWriterTests
 
     [Theory]
     [InlineData("Whenever this creature attacks, put a flying counter on target creature and you gain 1 life.")]
-    [InlineData("Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature dies or attacks, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature attacks, put a +1/+1 counter on target creature.")]
     [InlineData("Whenever this creature dies, put a +1/+1 counter on target creature.")]
@@ -178,6 +177,19 @@ public sealed class PutCountersOnTargetWriterTests
         var refused = Refused(Row("Zz Fixture Counter", text: line));
 
         refused.Should().ContainSingle().Which.Should().Contain("line 1 is not read whole by any family");
+    }
+
+    [Fact]
+    public void AttackOrBlockCountersAreWrittenByTheSharedTriggerFamily()
+    {
+        const string line = "Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.";
+        var row = Row("Zz Fixture Counter", text: line);
+
+        Assert.Null(new PutCountersOnTargetFamily().Read(row, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(Written(row).Definition.Faces[0].Abilities));
+        Assert.IsType<TriggerDef.AttacksOrBlocksSelf>(frame.When);
+        Assert.Equal(new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), frame.Effect);
+        Assert.Equal(TargetSpec.CreaturePermanent, Assert.Single(frame.Targets));
     }
 
     [Theory]

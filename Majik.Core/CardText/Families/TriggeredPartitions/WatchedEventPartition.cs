@@ -89,7 +89,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
         if (read is null || optional && read is EffectDef.GainLife && !optionalGain
-            || on?.AcceptsInstruction(read) == false
+            || on?.AcceptsInstruction(trigger, read) == false
             && TriggerProduct.InstructionOf(read)?.UsesControllerAlone(read) != true
             && !ControlledCreatureGroupCountersRow.IsPlacement(read)) return null;
         var targets = session.Targets.ToArray();

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "TenuredOilcaster", "name": "Tenured Oilcaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Wizard"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 8, "wording": "AnOpponentHas"
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      }
+    ]
+  }]}
+}

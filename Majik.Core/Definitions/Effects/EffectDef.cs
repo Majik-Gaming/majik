@@ -57,6 +57,9 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
         Func<Permanent, bool>? givesUp) => InstructionValue(game, source, givesUp);
 
+    /// <summary>Value of this instruction from one hit that its source survives (CR 603.2c).</summary>
+    internal virtual double SurvivingSourceDamageReward(Players.Player controller) => 0;
+
     internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
 
     /// <summary>The public value of this instruction's nondraw results, measured against one card for
@@ -226,6 +229,9 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>The damage instruction whose amount is fixed by this effect on resolution (CR 608.2h).</summary>
     internal virtual DealDamage? CountedDamage() => null;
+
+    /// <summary>Whether the instruction can deal damage to a recipient the supplied test recognizes (CR 120.8).</summary>
+    internal virtual bool DealsDamageTo(Func<Affected, bool> includes) => false;
 
     /// <summary>The counted damage dealt to the target in <paramref name="slot"/>: this instruction, or one of its ordered steps.</summary>
     internal virtual WhereX? CountedDamageAt(int slot) => null;
