@@ -34,7 +34,8 @@ public class DefinitionRecordsTests
     {
         using var game = new Majik.TestSupport.TestGame();
         var source = game.Place(game.Alice, "Grizzly Bears");
-        var lookBack = DefinitionCases.Of<TriggerDef>().Select(c => (TriggerDef)c.Example())
+        var lookBack = DefinitionCases.Of<TriggerDef>()
+            .SelectMany(c => c.Different().Prepend(c.Example())).Cast<TriggerDef>()
             .Select(def => (Def: def, Condition: def.Bind(source, game.Alice)))
             .Where(bound => bound.Condition.ZoneTiming == Majik.Core.Abilities.ZoneTriggerTiming.LookBack).ToList();
 
