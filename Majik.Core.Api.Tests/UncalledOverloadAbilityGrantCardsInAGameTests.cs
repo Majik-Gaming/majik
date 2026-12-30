@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -90,7 +92,13 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
     public async Task Joraga_LevelUp_PutsALevelCounter_ForOneGreenAndOne_OnlyAsASorcery()
     {
         using var game = NewGame();
-        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        const string name = "Joraga Treespeaker";
+        (NamedCardFactory.DeclaredDefinitionOf(name)?.Layout).Should().Be(Layout.Leveler);
+        var joraga = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "G");
+        (await game.CastAsync(game.Alice, joraga)).Should().BeTrue();
+        await game.ResolveAsync();
+        Pt(joraga).Should().Be((1, 1));
 
         game.AddMana(game.Alice, "G");
         (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("{1}{G} is one mana short");
@@ -189,6 +197,34 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         game.Services.Zones.MoveCard(joraga, ZoneType.Battlefield, ZoneType.Graveyard);
         Adding(game, elf, "GG").Should().BeEmpty("the ability is gone as Joraga is (CR 611.3a)");
         Adding(game, enters, "GG").Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Joraga_GrantsManaToANoncreatureElfOnlyInTheUpperBand(int seats)
+    {
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var joraga = Put(game, game.Alice, "Joraga Treespeaker");
+        var elfDefinition = CardDefinition.Enchantment("Kindred Elf", "{G}")
+            .WithType(CardType.Kindred).WithSubtypes(CardSubtype.Elf).Build();
+        var elf = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(elfDefinition, game.Alice));
+
+        await LevelUp(game, joraga, 4);
+        Adding(game, joraga, "GG").Should().ContainSingle();
+        Adding(game, elf, "GG").Should().BeEmpty();
+
+        await LevelUp(game, joraga, 1);
+        Pt(joraga).Should().Be((1, 4));
+        Adding(game, joraga, "GG").Should().ContainSingle();
+        (await TapForMana(game, elf, "GG")).Should().BeTrue("CR 109.2 includes all Elf permanents");
+        elf.IsTapped.Should().BeTrue();
+
+        joraga.Counters.Remove(CounterType.Level, 1);
+        Pt(joraga).Should().Be((1, 2));
+        Adding(game, joraga, "GG").Should().ContainSingle();
+        Adding(game, elf, "GG").Should().BeEmpty();
     }
 
     [Fact]
