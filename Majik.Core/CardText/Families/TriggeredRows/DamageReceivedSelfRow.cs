@@ -17,11 +17,11 @@ internal sealed class DamageReceivedSelfRow : TriggerEventRow
     // A mandatory repeat remains refused (CR 104.4b). "Any target" can always name a live player, so a
     // chosen target of the counted damage can end the loop (CR 733.3).
     internal override bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect.DealsDamageTo(recipient =>
-            recipient is Affected.Each each && !ExcludesSource(each.Filter)
-            || recipient is Affected.Target { Slot: var slot } && slot >= 0 && slot < targets.Count
-                && !(targets[slot] == TargetSpec.AnyTarget() && effect is EffectDef.DealDamage
-                    { Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } })
+        effect.IncludesDamage(damage =>
+            damage.Recipient is Affected.Each each && !ExcludesSource(each.Filter)
+            || damage.Recipient is Affected.Target { Slot: var slot } && slot >= 0 && slot < targets.Count
+                && !(targets[slot] == TargetSpec.AnyTarget()
+                    && damage.Amount is QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived })
                 && !targets[slot].Rules.NotItsSource && !ExcludesSource(targets[slot]));
 
     private static bool ExcludesSource(TargetSpec target) =>

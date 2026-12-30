@@ -332,8 +332,18 @@ internal static class CombatSearch
     {
         var (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled)
             = ProjectCombatGreedy(attackers, oppBlockers, memo, weights.Abilities, boosted, defender);
-        if (botLifeLost > 0 && attackers[0].Controller is { } self && botLifeLost >= self.LifeTotal)
-            return -SacrificeGain.Win;
+        return ScoreAttack(attackers.Count == 0 ? null : attackers[0].Controller, defender, botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled, weights);
+    }
+
+    private static double ScoreAttack(Player? self, Player defender, int botLifeLost, int oppLifeLost,
+        double botPowerKilled, double oppPowerKilled, ArchetypeWeights weights)
+    {
+        // CR 510.3a and 704.5a: lethal to the last opponent ends the game before damage triggers resolve.
+        if (botLifeLost > 0 && self is not null)
+        {
+            if (DamageEventCombatRisk.KillsLastOpponent(self, defender, oppLifeLost)) return SacrificeGain.Win;
+            if (botLifeLost >= self.LifeTotal) return -SacrificeGain.Win;
+        }
         return CombatEval.Score(botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled, weights, defender.LifeTotal);
     }
 
@@ -419,8 +429,7 @@ internal static class CombatSearch
 
             var (botLifeLost, oppLifeLost, botKilled, oppKilled) =
                 ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities, boosted, memo.Combat, defender);
-            var score = botLifeLost > 0 && attackers[0].Controller is { } self && botLifeLost >= self.LifeTotal
-                ? -SacrificeGain.Win : CombatEval.Score(botLifeLost, oppLifeLost, botKilled, oppKilled, weights, oppLifeBefore);
+            var score = ScoreAttack(attackers[0].Controller, defender, botLifeLost, oppLifeLost, botKilled, oppKilled, weights);
 
             if (!anyEvaluated || score < worstForBot)
             {

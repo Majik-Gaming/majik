@@ -58,6 +58,8 @@ public abstract partial record TriggerDef
                 || Damaged == TriggerPlayer.AnOpponent
                     && !ContextOpponents.AreOpposed(Triggers.You(ability, builtFor), damaged))
                 return false;
+            if (firing.Definition?.Effect is EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent })
+                firing.SetTriggeringObject(host);
             firing.SetTriggeringPlayer(damaged);
             firing.SetTriggeringAmount(hit.Amount);
             return true;

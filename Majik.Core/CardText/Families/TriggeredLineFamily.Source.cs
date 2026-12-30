@@ -68,7 +68,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.DiesSelf t => t.PrintedReference,
         TriggerDef.LeavesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
-        TriggerDef.DamageDealtSelf t => t.PrintedReference,
         TriggerDef.DamageReceivedSelf t => t.PrintedReference,
         TriggerDef.SelfCounterState t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,

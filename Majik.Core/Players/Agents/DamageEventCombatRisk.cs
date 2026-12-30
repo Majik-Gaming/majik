@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents;
 
@@ -13,6 +14,10 @@ internal static class DamageEventCombatRisk
 {
     internal static bool CanMatter(Player seat) =>
         seat.Game?.Services.Triggers.HasCountedDamageListeners == true;
+
+    internal static bool KillsLastOpponent(Player you, Player defender, int damage) =>
+        damage >= defender.LifeTotal && !defender.HasLost && ContextOpponents.AreOpposed(you, defender)
+        && !GamePlayersRegistry.OpponentsOf(you).Any(other => !other.HasLost && other != defender);
 
     internal static bool KeepsAttackerHome(Player you, Permanent attacker, IReadOnlyList<Permanent> defenders)
     {
@@ -52,9 +57,10 @@ internal static class DamageEventCombatRisk
             if (ability is not TriggeredAbility { Controller: { } controller, Definition: { If: null } frame }
                 || (receiving ? frame.When is not TriggerDef.DamageReceivedSelf : frame.When is not TriggerDef.DamageDealtSelf))
                 continue;
-            if (ReferenceEquals(you, controller) && frame.Effect is
-                (EffectDef.LoseLife { Who: LifeLosers.You, Amount: QuantityDef.TriggeringEventAmount }
-                or EffectDef.DealDamage { Players: DamagedPlayers.You, Amount: QuantityDef.TriggeringEventAmount }))
+            if (frame.Effect is EffectDef.DealDamage { Players: DamagedPlayers.Each, Amount: QuantityDef.TriggeringEventAmount }
+                || ReferenceEquals(you, controller) && frame.Effect is
+                    (EffectDef.LoseLife { Who: LifeLosers.You, Amount: QuantityDef.TriggeringEventAmount }
+                    or EffectDef.DealDamage { Players: DamagedPlayers.You, Amount: QuantityDef.TriggeringEventAmount }))
                 loss += amount;
             if (receiving && ContextOpponents.AreOpposed(you, controller) && frame is
                 { Effect: EffectDef.DealDamage { Amount: QuantityDef.TriggeringEventAmount { Kind: TriggerAmountKind.DamageReceived } },

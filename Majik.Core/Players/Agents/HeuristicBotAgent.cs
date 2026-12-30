@@ -1111,12 +1111,18 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        // CR 510.3a: the last opponent loses before any damage trigger can resolve.
+        var winsBeforeDamageTriggers = reach && DamageEventCombatRisk.CanMatter(ctx.Self)
+            && DamageEventCombatRisk.KillsLastOpponent(ctx.Self, defender, eligibleAttackers
+                .Where(attacker => !holdBack.Contains(attacker) && AimOf(attacker) == defender
+                    && !defenderCreatures.Any(blocker => BlockLegality.CanBlock(blocker, attacker, request.Effects)))
+                .Sum(attacker => attacker.CombatDamagePower()));
         var attacks = new List<AttackerDeclaration>();
         HashSet<ICard>? reservedReturns = null;
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
-            if (DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, defenderCreatures)) continue;
+            if (!winsBeforeDamageTriggers && DamageEventCombatRisk.KeepsAttackerHome(ctx.Self, atk, defenderCreatures)) continue;
 
             // Suicidal-attack guard: if every defender creature can
             // profitably kill the attacker (and attacker doesn't trade or

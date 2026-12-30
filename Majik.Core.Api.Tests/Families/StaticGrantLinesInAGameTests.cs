@@ -256,7 +256,7 @@ public sealed partial class StaticGrantLinesInAGameTests
         var look = System.Text.RegularExpressions.Regex.Match(quote, @"\b(scry|surveil) (\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var surveilled = look.Success && look.Groups[1].Value.Equals("surveil", StringComparison.OrdinalIgnoreCase)
             ? int.Parse(look.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
-        var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
+        var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure" : Says("Blood token") ? "Blood"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
             : Says("Saproling creature token") ? "Saproling" : Says("Monster Role token") ? "Monster" : "";
         // The starting hand is empty. A loot or a connive draws the land on top and discards it.
@@ -324,7 +324,15 @@ public sealed partial class StaticGrantLinesInAGameTests
         bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
 
         Permanent? damagedCreature = null;
-        if (Starts("Whenever this creature deals combat damage to a creature, "))
+        if (Starts("Whenever this creature deals combat damage, "))
+        {
+            damagedCreature = TriggerEventGame.Creature(game, foe);
+            var before = game.Services.Triggers.PendingCount;
+            DamageFunnel.Deal(damagedCreature, 1, bearer, events: game.Services.EventBus);
+            game.Services.Triggers.PendingCount.Should().Be(before, "noncombat damage does not trigger the grant (CR 510.2)");
+            DamageFunnel.Deal(damagedCreature, 1, bearer, combat: true, events: game.Services.EventBus);
+        }
+        else if (Starts("Whenever this creature deals combat damage to a creature, "))
         {
             damagedCreature = TriggerEventGame.Creature(game, foe);
             DamageFunnel.Deal(damagedCreature, 1, bearer, combat: true, events: game.Services.EventBus);

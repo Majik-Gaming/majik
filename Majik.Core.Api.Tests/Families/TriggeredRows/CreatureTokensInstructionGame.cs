@@ -133,6 +133,27 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                     .Where(token => !beforeDeathTokens.Contains(token)), times * count);
             };
         }
+        if (MakesDamageCountedTokens(words))
+        {
+            const string prefix = "create that many ";
+            const string tapped = "tapped ";
+            var description = words[prefix.Length..];
+            var entersTapped = description.StartsWith(tapped, StringComparison.Ordinal);
+            var printed = "create two " + (entersTapped ? description[tapped.Length..] : description);
+            var quote = QuotedTokenEvidence.Read(printed);
+            var creature = quote?.Token ?? TriggeredCreatureToken.Read(printed)
+                ?? throw new NotSupportedException($"No token evidence for '{words}'.");
+            var beforeBatch = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            var amount = SavedCount(game, source) * multiplier;
+            return times =>
+            {
+                var made = DeathTokenBatchEffectGame.Tokens(game).Where(token => !beforeBatch.Contains(token)).ToArray();
+                var expectedCount = times > 0 ? amount : 0;
+                if (quote is null) creature.Compare(you, made, expectedCount);
+                else quote.Check(you, made, expectedCount);
+                Assert.All(made, token => Assert.Equal(entersTapped, token.IsTapped));
+            };
+        }
         if (!Wordings.TryGetValue(words, out var token))
         {
             if (TriggeredCreatureToken.Read(words) is { } fixedToken)
@@ -171,12 +192,11 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
-        var expected = token.Count == 0 ? SavedCount(game, source)
-            : token.PerOpponent ? token.Count * (game.Players.Count - 1) : token.Count;
+        var expected = token.PerOpponent ? token.Count * (game.Players.Count - 1) : token.Count;
         return times =>
         {
             var made = Tokens().Where(card => !before.Contains(card)).ToArray();
-            Assert.Equal((token.Count == 0 ? expected : times * expected) * multiplier, made.Length);
+            Assert.Equal(times * expected * multiplier, made.Length);
             Assert.All(made, card =>
             {
                 Assert.Same(you, card.Controller);

@@ -17,7 +17,9 @@ internal sealed class DamageDealtSelfEventGame : TriggerEventGame
     internal override string? NoDamageAmount(string head) => null;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        head == Head && then is DamageInstructionGame or SeparateTargetDamageInstructionGame
+        head == Head && (then is DamageInstructionGame or SeparateTargetDamageInstructionGame or OpponentDamageInstructionGame
+            || then is JoinedInstructionGame && (words.StartsWith("~ deals ", StringComparison.Ordinal)
+                || words.Contains(", then it deals damage", StringComparison.Ordinal)))
             ? "CR 104.4b: the output would deal damage again." : null;
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
@@ -29,13 +31,12 @@ internal sealed class DamageDealtSelfEventGame : TriggerEventGame
         DamageFunnel.Deal(foe, 1, other, combat);
         using (DamageFunnel.Simultaneously())
         {
-            DamageFunnel.Deal(victim, 1, source, combat);
-            DamageFunnel.Deal(foe, 2, source, combat);
+            DamageFunnel.Deal(victim, 2, source, combat);
+            DamageFunnel.Deal(foe, 3, source, combat);
         }
 
-        var firing = Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>(),
-            firing => firing.Source == source);
-        Assert.Equal(3, firing.TriggeringAmount);
+        Assert.All(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Where(firing => firing.Source == source),
+            firing => Assert.Equal(5, firing.TriggeringAmount));
         var check = watch();
         await game.ResolveAsync();
         check(1);

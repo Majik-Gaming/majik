@@ -40,7 +40,7 @@ public abstract partial record Affected
         /// the answer.</summary>
         public bool Includes(Permanent permanent, Players.Player caster, Permanent? source = null) =>
             Filter is not TriggeringPlayerPermanentSelector
-        && LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
+            && LiveDefinition.Picks(Filter, new LiveScope(source, caster, null), permanent)
             && (ManaValue?.Known(source) is not { } known || Within(permanent, known));
 
         /// <summary>Whether the group of <paramref name="waiting"/>, a spell or ability on the stack, includes this permanent. Its X
@@ -49,8 +49,8 @@ public abstract partial record Affected
         internal bool IncludesFor(IStackObject waiting, Permanent permanent)
         {
             if (Filter is TriggeringPlayerPermanentSelector eventGroup)
-            return waiting is TriggeredAbility firing && eventGroup.Matches(permanent, firing.TriggeringPlayer);
-        var (source, named, x) = waiting switch
+                return waiting is TriggeredAbility firing && eventGroup.Matches(permanent, firing.TriggeringPlayer);
+            var (source, named, x) = waiting switch
             {
                 ActivatedAbility activation => (activation.Source as Permanent, activation.SourceObject, activation.AnnouncedX),
                 TriggeredAbility trigger => (trigger.Source as Permanent, trigger.SourceObject, null),

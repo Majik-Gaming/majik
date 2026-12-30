@@ -245,6 +245,119 @@ public sealed class EventAmountGames
     }
 
     [Theory]
+    [InlineData(false, 2, true)]
+    [InlineData(true, 2, true)]
+    [InlineData(false, 4, false)]
+    [InlineData(true, 4, false)]
+    public async Task BothBotsAccountForWhenCombatEndsBeforeDamageTriggers(bool desktop, int seats, bool attacksWithReaver)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var frame = TriggerProductGame.Frame(DamageDealtSelfEventGame.Head, "you lose that much life");
+        var card = CardDefinition.Creature("Fixture Reckless Attacker", "", 4, 4).WithAbility(frame).Build();
+        var reaver = (Permanent)game.Place(you, DefinitionBuild.Build(card, you));
+        var second = (Permanent)game.Place(you, "Grizzly Bears");
+        reaver.ClearSummoningSickness();
+        second.ClearSummoningSickness();
+        you.LifeTotal = 1;
+        foreach (var opponent in game.Players.Skip(1)) opponent.LifeTotal = 6;
+        game.SetTurn(you);
+        IPlayerAgent bot = desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        var request = new AttackRequest(you, [reaver, second], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+
+        var plan = await bot.DeclareAttackersAsync(game.Context(you).Declaring(request), request.Eligible);
+
+        Assert.Equal(attacksWithReaver, plan.Attackers.Any(attack => attack.Attacker == reaver));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsUseAnAvailablePermanentBeforeAimingReckonerAtThemselves(bool desktop)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        game.SetAgent(you, desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+        you.LifeTotal = 3;
+        var first = Generated(game, "Boros Reckoner");
+        var second = Generated(game, "Boros Reckoner");
+        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(first, "Indestructible"));
+        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(second, "Indestructible"));
+        game.Place(game.Bob, "Leyline of Sanctity");
+        var victim = TriggerEventGame.Creature(game, you);
+
+        DamageFunnel.Deal(first, 3, victim);
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(3, you.LifeTotal);
+        Assert.Equal(0, second.MarkedDamage);
+        Assert.Equal(3, victim.MarkedDamage);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAvoidLethalDamageFromCoalhaulerSwine(bool desktop)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var attacker = (Permanent)game.Place(you, "Hill Giant");
+        var swine = (Permanent)game.Place(game.Bob, "Coalhauler Swine");
+        you.LifeTotal = 3;
+        attacker.ClearSummoningSickness();
+        game.SetTurn(you);
+        IPlayerAgent bot = desktop ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        var request = new AttackRequest(you, [attacker], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+
+        Assert.Equal(3, DamageEventCombatRisk.ForBlock(you, swine, attacker));
+        var plan = await bot.DeclareAttackersAsync(game.Context(you).Declaring(request), request.Eligible);
+        Assert.Empty(plan.Attackers);
+    }
+
+    [Theory]
+    [InlineData("you have seven or more cards in hand", "you gain 7 life")]
+    [InlineData("there are four or more card types among cards in your graveyard", "exile target creature an opponent controls")]
+    public async Task DamageTriggerChecksItsConditionAtTheEventAndAtResolution(string condition, string words)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var frame = TriggerProductGame.Frame(DamageDealtSelfEventGame.Head, $"if {condition}, {words}");
+        TriggeredIfWitness.Check(frame, condition);
+        var fixture = CardDefinition.Creature("Fixture Source", "", 5, 8).WithAbility(frame).Build();
+        var source = (Permanent)game.Place(you, DefinitionBuild.Build(fixture, you));
+        var victim = TriggerEventGame.Creature(game, game.Bob);
+        var start = you.LifeTotal;
+        var state = new TriggeredWords(DamageDealtSelfEventGame.Head, "~", 0, 0, [], null, 0, []) { If = condition };
+
+        DamageFunnel.Deal(game.Bob, 2, source);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+
+        TriggeredIfWitness.Arrange(game, you, state, source);
+        game.Script(you).OtherTargets = _ => [victim];
+        DamageFunnel.Deal(game.Bob, 2, source);
+        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        var zone = frame.If is ConditionDef.GraveyardCount ? ZoneType.Graveyard : ZoneType.Hand;
+        var cards = zone == ZoneType.Graveyard ? you.Zones.Graveyard.CardsView : you.Zones.Hand.CardsView;
+        var card = Assert.IsAssignableFrom<Card>(cards.Last());
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(card, zone, ZoneType.Exile, you);
+        await game.ResolveAsync();
+        Assert.Equal(start, you.LifeTotal);
+        Assert.True(victim.IsPresentOnBattlefield);
+
+        TriggeredIfWitness.Arrange(game, you, state, source);
+        DamageFunnel.Deal(game.Bob, 2, source);
+        await game.ResolveAsync();
+        Assert.Equal(zone == ZoneType.Hand ? start + 7 : start, you.LifeTotal);
+        Assert.Equal(zone == ZoneType.Graveyard ? ZoneType.Exile : ZoneType.Battlefield, victim.Zone);
+    }
+
+    [Theory]
+    [InlineData("it deals 1 damage to you and you draw a card")]
+    [InlineData("it deals 1 damage to each opponent and you gain 1 life")]
+    public void JoinedPlayerDamageCannotRepeatTheSourcesOwnDamageTrigger(string words) =>
+        Assert.Null(TriggerProductGame.TryFrame(DamageDealtSelfEventGame.Head, words));
+
+    [Theory]
     [InlineData("Whenever this creature attacks, it deals that much damage to any target.")]
     [InlineData("Whenever you gain life, draw that many cards.")]
     [InlineData("Whenever this creature is dealt damage, it deals half that much damage to any target.")]

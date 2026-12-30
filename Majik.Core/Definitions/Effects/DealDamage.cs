@@ -130,8 +130,8 @@ public abstract partial record EffectDef
             ? probe => Amount.AboveZero(probe) && (Players != DamagedPlayers.None || group.PicksAny(probe.Caster, probe.X ?? 0))
             : ReadsAnnouncedX ? Amount.AboveZero : null;
 
-        internal override bool DealsDamageTo(Func<Affected, bool> includes) =>
-            Recipient is { } who && Amount is not QuantityDef.Fixed { Value: <= 0 } && includes(who);
+        internal override bool IncludesDamage(Func<DealDamage, bool> includes) =>
+            Amount is not QuantityDef.Fixed { Value: <= 0 } && includes(this);
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
@@ -151,10 +151,14 @@ public abstract partial record EffectDef
                     && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower);
                 var hasController = Recipient is Affected.TriggeringPermanentController
                     && Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.Fixed;
-                return (hasTarget || hasController) && Players == DamagedPlayers.None
-                    && PrintedSource is null && Recipient?.SourceIn(writer) is { } recipient
+                var attached = Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.TriggeringCombatDamage
+                    && PrintedSource == "it" && Recipient is Affected.Target { JoinedSource: null, Distributive: false }
+                        or Affected.Each { Filter: TriggeringPlayerPermanentSelector };
+                return (hasTarget || hasController || attached) && Players == DamagedPlayers.None
+                    && (PrintedSource is null || attached) && Recipient?.SourceIn(writer) is { } recipient
                     && Amount.SourceIn(writer) is { } entrantAmount && Dealer.SourceIn(writer) is { } dealer
                     ? $"new EffectDef.DealDamage({recipient}, {entrantAmount}, {dealer})"
+                        + (attached ? $" {{ PrintedSource = {writer.Self(PrintedSource!)} }}" : "")
                     : null;
             }
 

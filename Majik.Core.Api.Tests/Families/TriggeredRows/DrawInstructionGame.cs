@@ -41,8 +41,17 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
             .Where(firing => firing.Source == source)
             .Sum(firing => firing.TriggeringAmount ?? throw new InvalidOperationException("The event must supply an amount.")) : Number(words);
         if (eventAmount) Assert.True(amount > 0);
+        var optional = eventAmount && words.StartsWith("you may ", StringComparison.Ordinal);
+        var asked = game.Script(you).YesNoAsked.Count;
+        var questions = optional ? game.Services.Stack.GetAll().OfType<TriggeredAbility>()
+            .Concat(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>())
+            .Where(firing => firing.Source == source)
+            .Select(firing => firing.TriggeringAmount!.Value).Order().ToArray() : [];
         return times =>
         {
+            if (optional)
+                Assert.Equal(questions.Select(n => $"{source.Name}: draw {n} {(n == 1 ? "card" : "cards")}?").Order(),
+                    game.Script(you).YesNoAsked.Skip(asked).Order());
             // The actor of an entry keeps no card in hand: what entered left it.
             var count = eventAmount && times > 0 ? amount : times * amount;
             foreach (var (seat, hand) in before) Assert.Equal(hand + (seat == you ? count : 0), seat.Zones.Hand.GetCards().Count());

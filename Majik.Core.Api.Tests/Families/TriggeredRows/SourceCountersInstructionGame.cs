@@ -44,7 +44,8 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
         var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
             .OfType<Majik.Core.Abilities.TriggeredAbility>().Where(firing => firing.Source == source).ToArray();
         var changes = firings.Select(firing => (Who: firing.TriggeringObject?.Card is Permanent dealer
-                && (head != DamageReceivedSelfEventGame.Head && words.EndsWith(" on it", StringComparison.Ordinal))
+                && head != DamageReceivedSelfEventGame.Head
+                && (words.EndsWith(" on it", StringComparison.Ordinal) || words.EndsWith(" on that creature", StringComparison.Ordinal))
                 ? dealer : source, Count: firing.TriggeringAmount ?? 0))
             .GroupBy(change => change.Who)
             .Select(group => (Who: group.Key, Before: group.Key.Counters.Count(CounterType.PlusOnePlusOne),

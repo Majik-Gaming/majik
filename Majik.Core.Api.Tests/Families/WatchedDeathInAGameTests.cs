@@ -282,7 +282,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         {
             var fixture = product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
                 ? CardDefinition.Enchantment("Fixture Source", "")
-                : CardDefinition.Creature("Fixture Source", "", 2, 8);
+                : CardDefinition.Creature("Fixture Source", "",
+                    TriggeredLineFamily.Frame(printed)!.Effect.EventAmountNeeds == TriggerOffer.None ? 2 : 5, 8);
+            if (doubled && product.Instruction is CreatureTokensInstructionGame or SourceCountersInstructionGame)
+                game.Place(game.Alice, "Doubling Season");
             TriggerProductGame.PrepareObjectAmountSource(fixture, product.Head, product.Words);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
@@ -376,7 +379,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
-        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition);
+        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition, string? DamageCondition);
 
     internal static async Task<bool?> AskedWithSelfDamage(CardEntity card, string line)
     {
@@ -405,19 +408,24 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var at = line.IndexOf(", ", StringComparison.Ordinal);
         var words = line[(at + 2)..];
         string? controlCondition = null;
-        if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma
-            && words[3..comma] is (YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature))
+        string? damageCondition = null;
+        if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma)
         {
-            controlCondition = words[3..comma];
-            words = words[(comma + 2)..];
+            var condition = words[3..comma];
+            if (condition is YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature)
+                controlCondition = condition;
+            if (frame.When is TriggerDef.DamageDealtSelf && TriggeredIfWitness.Knows(condition))
+                damageCondition = condition;
+            if (controlCondition is not null || damageCondition is not null)
+                words = words[(comma + 2)..];
         }
-        if (controlCondition is null
+        if (controlCondition is null && damageCondition is null
             && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
                 or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null }
                 or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
             && !(frame.Effect.EventAmountNeeds != TriggerOffer.None
-                && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer
+                && (frame.When is TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf or TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame.When is TriggerDef.LifeGain && frame.Effect is EffectDef.LoseLife))
             && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
                 or EffectDef.PlayersDraw { Who: Drawers.YouAnd })
@@ -440,7 +448,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.DamageDealtSelf or TriggerDef.CombatDamageSelf
             or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
         {
-            if (frame.If is not null && controlCondition is null) return null;
+            if (frame.If is not null && controlCondition is null && damageCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
@@ -457,13 +465,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
         if (tapped) words = words["if ~ is tapped, ".Length..];
         return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id),
-            head, words, tapped, frame.OnceEachTurn, controlCondition);
+            head, words, tapped, frame.OnceEachTurn, controlCondition, damageCondition);
     }
 
     private static async Task PlayProductLine(TestGame game, Player you, Permanent source, ProductReading reading,
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
-        var (on, then, head, words, tapped, limited, controlCondition) = reading;
+        var (on, then, head, words, tapped, limited, controlCondition, damageCondition) = reading;
+        if (damageCondition is not null)
+            TriggeredIfWitness.Arrange(game, you, new TriggeredWords(head, "~", 0, 0, [], null, 0, []) { If = damageCondition }, source);
         if (controlCondition is not null)
         {
             var condition = new YouControlConditionGame();
@@ -485,7 +495,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (sourceBody && source.IsPresentOnBattlefield) ObjectAmountWitness.SeparateBody(game, source);
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
-            game.Script(you).QueueYesNo(true);
+            for (var pick = 0; pick < (on is WatchedCombatDamageEventGame ? 2 : 1); pick++)
+                game.Script(you).QueueYesNo(true);
         then.ArrangeFor(on, game, you, source, head, words);
         Action<int> Watch()
         {
@@ -789,6 +800,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     : line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
                         .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
+                line.Replace("that much damage to each player", "that much damage to you", StringComparison.Ordinal),
+                line.Replace("that much damage to each creature that player controls", "that much damage to that player", StringComparison.Ordinal),
                 line.Replace("may have other attacking creatures get", "may have other creatures you control get", StringComparison.Ordinal),
                 Regex.Replace(line, @"tap X untapped [^.]+ you control", "tap X untapped creatures you control"),
                 line.Replace("gets +X/+0", "gets +1/+0", StringComparison.Ordinal),

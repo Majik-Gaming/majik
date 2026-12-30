@@ -17,7 +17,7 @@ internal sealed class DamageDealtSelfRow : WatchedTriggerEventRow<TriggerDef.Dam
 
     internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
         trigger is TriggerDef.DamageDealtSelf { CombatOnly: false }
-        && (effect is EffectDef.DealDamage || effect.DealsDamageTo(_ => true));
+        && effect.IncludesDamage(static damage => damage.Dealer is null);
 
     protected override string SourceIn(TriggerDef.DamageDealtSelf trigger, DefinitionSourceWriter writer) =>
         $"new TriggerDef.DamageDealtSelf({writer.Self(trigger.PrintedReference)}{(trigger.CombatOnly ? ", CombatOnly: true" : "")})";

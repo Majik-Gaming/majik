@@ -34,7 +34,7 @@ internal sealed class DamageReceivedSelfEventGame : TriggerEventGame
         var otherRecipient = Creature(game, you);
         using (DamageFunnel.Simultaneously())
         {
-            DamageFunnel.Deal(source, 1, dealer, combat: head == CombatHead);
+            DamageFunnel.Deal(source, 5, dealer, combat: head == CombatHead);
             DamageFunnel.Deal(otherRecipient, 1, dealer);
         }
 
