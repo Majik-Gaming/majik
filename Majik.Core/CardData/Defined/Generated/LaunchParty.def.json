@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LaunchParty", "name": "Launch Party",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "LoseLife", "who": "You", "amount": 2}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

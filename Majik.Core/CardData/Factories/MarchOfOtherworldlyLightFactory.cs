@@ -48,14 +48,14 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 202.3f, which is handled by Parse leaving HasX true but TotalValue
 ///   summing only the numeric pips).
 /// - <b>Exile</b> — routes through the raw zone move pattern matching
-///   PathToExileFactory and WorldBreakerFactory: remove from battlefield,
+///   Path to Exile and WorldBreakerFactory: remove from battlefield,
 ///   add to exile zone, SetZone.
 ///
 /// ## Design references
 ///
 /// - March additional cost + colour swap: <see cref="MarchOfWretchedSorrowFactory"/>
 ///   (black sibling — swap MarchExileColor + resolve body).
-/// - Exile-target permanent from battlefield: <see cref="PathToExileFactory"/>
+/// - Exile-target permanent from battlefield: Path to Exile
 ///   + <see cref="WorldBreakerFactory.ExileFromBattlefield"/>.
 /// - X-spell shape: <see cref="BonfireOfTheDamnedFactory"/> /
 ///   <see cref="ChordOfCallingFactory"/> for HasVariableX idiom.

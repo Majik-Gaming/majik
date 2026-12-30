@@ -1,0 +1,4 @@
+card	line	proved by	text
+Consign to the Pit	hash	e187d9bce1fc82fc	
+Consign to the Pit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Sorcery
+Consign to the Pit	1	family:target-controller-spell(damage;destroy target creature. Consign to the Pit deals 2 damage to that creature's controller)	Destroy target creature. Consign to the Pit deals 2 damage to that creature's controller.

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+target-controller-spell	loses-life	Baseline	passed	TargetControllerSpellProofTests.Baseline_EveryReadingPaysTheTargetsController	-
+target-controller-spell	loses-life	ControlChange	passed	TargetControllerSpellProofTests.ControlChange_EveryCard_TheControllerIsPaidNotTheOwner	-
+target-controller-spell	loses-life	LastKnownInformation	passed	TargetControllerSpellProofTests.LastKnownInformation_EveryCard_CounteredAndBlinked	-
+target-controller-spell	loses-life	ThreeSeats	passed	TargetControllerSpellProofTests.ThreeSeats_EveryCard	-
+target-controller-spell	loses-life	Replacement	passed	TargetControllerSpellProofTests.Replacement_RestInPeaceExilesIt_AndItsControllerIsStillPaid	-
+target-controller-spell	loses-life	Copy	passed	TargetControllerSpellProofTests.Copy_EveryCard_EachTargetsControllerIsPaid	-

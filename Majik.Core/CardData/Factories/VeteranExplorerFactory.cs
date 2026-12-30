@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - The "may" wording (CR 701.19a) is honoured by the agent returning
 ///   <c>null</c> (declines). When no agent is registered, the
 ///   deterministic first-basic-land pick (mirrors
-///   <see cref="AssassinsTrophyFactory"/>) takes the up-to-two slots
+///   Assassin's Trophy) takes the up-to-two slots
 ///   greedily so shape tests have a stable observation.
 ///
 /// ## Deferred (v1 gaps)
@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   tutor factory (PathToExile-shape).
 /// - <b>Reveal events</b> — the picked basic lands move Library →
 ///   Battlefield without publishing a reveal event (same gap as
-///   Sylvan Scrying / <see cref="AssassinsTrophyFactory"/>).
+///   Sylvan Scrying / Assassin's Trophy).
 ///
 /// ## Overloads
 /// - <see cref="Create(Player)"/> — card shape + dies trigger attached
@@ -152,7 +152,7 @@ public static class VeteranExplorerFactory
     /// the agent after each pick (so the agent can stop at one). When
     /// no agent is registered the deterministic first-basic-card path
     /// is taken twice — mirrors
-    /// <see cref="AssassinsTrophyFactory.TutorBasicLandUntapped"/>.
+    /// the search Assassin's Trophy offered.
     /// </summary>
     private static async ValueTask TutorUpToTwoBasicsToBattlefieldAsync(ResolutionContext ctx, Player player)
     {

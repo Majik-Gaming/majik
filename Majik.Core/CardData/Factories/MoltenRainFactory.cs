@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// Same destroy-land shape as <see cref="BefoulFactory"/> /
 /// <see cref="SunderingEruptionFactory"/>; same "destroy + conditional damage
 /// to the destroyed permanent's controller" rider shape as
-/// <see cref="SmashToSmithereensFactory"/> (which destroys an artifact and
+/// Smash to Smithereens (which destroys an artifact and
 /// deals damage to its controller).
 ///
 /// Indestructible (CR 702.12) and regeneration shields (CR 701.15) are honoured

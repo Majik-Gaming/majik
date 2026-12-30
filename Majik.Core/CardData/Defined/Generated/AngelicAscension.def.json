@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AngelicAscension", "name": "Angelic Ascension",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+          "colors": ["White"], "subtypes": ["Angel"], "keywords": ["Flying"]
+        }
+      },
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

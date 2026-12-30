@@ -1,0 +1,4 @@
+card	line	proved by	text
+Melt Terrain	hash	b586ab8ed903daec	
+Melt Terrain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Melt Terrain	1	family:target-controller-spell(damage;destroy target land. Melt Terrain deals 2 damage to that land's controller)	Destroy target land. Melt Terrain deals 2 damage to that land's controller.

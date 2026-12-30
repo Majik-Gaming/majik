@@ -282,15 +282,25 @@ public static class SacrificeGain
             return players.Where(player => !player.HasLost).Sum(player =>
                 (player == self ? -1 : 1) * player.Zones.Battlefield.CardsView.OfType<Permanent>().Sum(Loss));
         }
-        if (change is not { Helps: false, Who: Affected.Target target, Shrink: > 0 } shrink
-            || (uint)target.Slot >= spell.Targets.Count || spell.Targets[target.Slot] is not { Min: > 1 } spec
-            || self.Game is not { } game) return null;
+        if (self.Game is not { } game) return null;
 
-        var table = new GameContext(self, players, self, turnNumber: 0, currentPhase: null, game.Services.Stack);
-        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
-        return TargetEvaluator.Candidates(spec, table, chooser).OfType<Permanent>()
+        // The opposing permanents the spell's own words may name (CR 601.2c).
+        IEnumerable<Permanent> Opposing(TargetSpec spec) => TargetEvaluator.Candidates(spec,
+                new GameContext(self, players, self, turnNumber: 0, currentPhase: null, game.Services.Stack),
+                new TargetChooser(self, card, SourceIsSpell: true))
+            .OfType<Permanent>()
             .Where(subject => subject.Controller is { } opponent && game.AreOpponents(self.Id, opponent.Id)
-                && !SacrificeSituation.IsDoomed(subject) && ShrinksToDeath(subject, shrink.Shrink))
+                && !SacrificeSituation.IsDoomed(subject));
+
+        // A removal whose next instruction is for that permanent's controller buys the best one it may name.
+        if (spell.Effect is EffectDef.ThenForTargetController { Slot: var slot } && change is { Helps: false } removal)
+            return Opposing(spell.Targets[slot]).Where(subject => RequiredTargetsPolicy.Touches(removal, subject))
+                .Select(SacrificeTradePolicy.GiveUpValue).DefaultIfEmpty(0).Max();
+
+        if (change is not { Helps: false, Who: Affected.Target target, Shrink: > 0 } shrink
+            || (uint)target.Slot >= spell.Targets.Count || spell.Targets[target.Slot] is not { Min: > 1 } spec) return null;
+
+        return Opposing(spec).Where(subject => ShrinksToDeath(subject, shrink.Shrink))
             .Select(SacrificeTradePolicy.GiveUpValue).OrderDescending().Take(spec.Min).Sum();
     }
 

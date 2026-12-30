@@ -10,7 +10,6 @@ Aven Trooper: line 2
 Badgermole Cub: line 1
 Barbarian Ring: line 1
 Barbarian Ring: line 2
-Beast Within: line 1
 Bloodthrone Vampire: line 1
 Boa Constrictor: line 1
 Bound in Gold: line 2
@@ -74,7 +73,6 @@ Fatal Push: line 2
 Field of the Dead: line 3
 Fledgling Imp: line 1
 Fury: line 2
-Get Lost: line 1
 Gilded Goose: line 3
 Gilded Goose: line 4
 Gingerbread Cabin: line 1
@@ -144,22 +142,18 @@ Mind Drill Assailant: line 2
 Misstep: line 1
 Mother of Runes: line 1
 Mounted Archers: line 2
-Nature's Claim: line 1
 Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
 Overabundance: line 1
 Pacifism: line 2
-Path to Exile: line 1
 Pernicious Deed: line 1
 Pithing Needle: line 1
 Pithing Needle: line 2
 Plague Engineer: line 2
 Plague Engineer: line 3
-Pongify: line 1
 Pyroblast: line 1
 Rancor: line 3
-Rapid Hybridization: line 1
 Ratchet Bomb: line 1
 Ratchet Bomb: line 2
 Reality Smasher: line 2
@@ -179,7 +173,6 @@ Searing Blaze: line 2
 Sign in Blood: line 1
 Skyhunter Strike Force: line 3
 Sleep: line 1
-Smash to Smithereens: line 1
 Snakeskin Veil: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
@@ -190,7 +183,6 @@ Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Swords to Plowshares: line 1
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
 Tamiyo's Safekeeping: line 1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Excavation Technique	hash	6d6dd882c5b85d85	
+Excavation Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Excavation Technique	1	family:demonstrate(1)	Demonstrate
+Excavation Technique	2	family:target-controller-spell(predefined-tokens;destroy target nonland permanent. Its controller creates two Treasure tokens)	Destroy target nonland permanent. Its controller creates two Treasure tokens.

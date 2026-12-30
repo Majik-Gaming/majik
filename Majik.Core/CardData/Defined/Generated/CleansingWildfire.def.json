@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CleansingWildfire", "name": "Cleansing Wildfire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ThenForTargetController", "slot": 0,
+          "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+          "rider": {"$type": "SearchForLands",
+            "finds": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardSupertype", "supertype": "Basic"}
+            ]},
+            "to": "OntoTheBattlefieldTapped", "may": true
+          }
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

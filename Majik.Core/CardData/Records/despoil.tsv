@@ -1,0 +1,4 @@
+card	line	proved by	text
+Despoil	hash	f7ca8a3b20117ffb	
+Despoil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Despoil	1	family:target-controller-spell(loses-life;destroy target land. Its controller loses 2 life)	Destroy target land. Its controller loses 2 life.
