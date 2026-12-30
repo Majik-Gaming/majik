@@ -1,0 +1,6 @@
+card	line	proved by	text
+Favor of the Overbeing	hash	d0e834f4ae708899	
+Favor of the Overbeing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U} Enchantment — Aura
+Favor of the Overbeing	1	family:enchant-creature(creature)	Enchant creature
+Favor of the Overbeing	2	family:static-bonus(attachment-clause As long as enchanted creature is green%2C it gets +1/+1 and has vigilance.)	As long as enchanted creature is green, it gets +1/+1 and has vigilance.
+Favor of the Overbeing	3	family:static-bonus(attachment-clause As long as enchanted creature is blue%2C it gets +1/+1 and has flying.)	As long as enchanted creature is blue, it gets +1/+1 and has flying.

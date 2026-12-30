@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "TenzaGodosMaul", "name": "Tenza, Godo's Maul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "StaticAttachedBonuses", "bonuses": [
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSupertype", "supertype": "Legendary"}
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasColor", "color": "Red"}
+          ]}},
+          "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Trample"
+          }]}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}
+      ]},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

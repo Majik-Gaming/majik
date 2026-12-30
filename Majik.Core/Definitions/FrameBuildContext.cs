@@ -362,6 +362,12 @@ public sealed class FrameBuildContext
         WhileOnBattlefield(pair, source => [sourceBonus.For(source), groupBonus.For(source)], requireAbility: true);
     }
 
+    internal void AddAttachedBonuses(StaticAttachedBonuses frame)
+    {
+        var builds = frame.Bonuses.Select(arm => BuildStatic(arm, ZoneType.Battlefield)).ToArray();
+        WhileOnBattlefield(frame, source => [.. builds.Select(build => build.For(source))], requireAbility: true);
+    }
+
     private readonly record struct StaticEffectBuild(ContinuousEffectDef Effect, Layer Layer, ZoneType Zone,
         GrantedAbility? Granted, TriggeredAbilityDef? NamesGranter, bool OwnSymbolEffect)
     {

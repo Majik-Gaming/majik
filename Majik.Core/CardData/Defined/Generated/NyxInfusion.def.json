@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "NyxInfusion", "name": "Nyx Infusion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "StaticAttachedBonuses", "bonuses": [
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+          "duration": "WhileAbilityExistsDuration"
+        }},
+        {"effect": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Enchantment"}}
+          ]}},
+          "parts": [{"$type": "PtModify", "delta": {"power": -2, "toughness": -2}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}
+      ]}
+    ]
+  }]}
+}

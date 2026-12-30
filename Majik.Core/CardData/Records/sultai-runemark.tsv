@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sultai Runemark	hash	36158c6bd47fb249	
+Sultai Runemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Sultai Runemark	1	family:enchant-creature(creature)	Enchant creature
+Sultai Runemark	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Sultai Runemark	3	family:static-bonus(attachment-clause Enchanted creature has deathtouch as long as you control a green or blue permanent.)	Enchanted creature has deathtouch as long as you control a green or blue permanent.

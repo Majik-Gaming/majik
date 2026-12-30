@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Boon	hash	232cdf82cd422aef	
+Phyrexian Boon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Phyrexian Boon	1	family:enchant-creature(creature)	Enchant creature
+Phyrexian Boon	2	family:static-bonus(attachment-clause Enchanted creature gets +2/+1 as long as it's black. Otherwise%2C it gets -1/-2.)	Enchanted creature gets +2/+1 as long as it's black. Otherwise, it gets -1/-2.

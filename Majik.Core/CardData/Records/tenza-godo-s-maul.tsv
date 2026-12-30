@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tenza, Godo's Maul	hash	89c04f8c0d3e7935	
+Tenza, Godo's Maul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact — Equipment
+Tenza, Godo's Maul	1	family:static-bonus(attachment-clause Equipped creature gets +1/+1. As long as it's legendary%2C it gets an additional +2/+2. As long as it's red%2C it has trample.)	Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. As long as it's red, it has trample.
+Tenza, Godo's Maul	2	family:equip({1})	Equip {1}
