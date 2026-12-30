@@ -18,10 +18,10 @@ internal sealed partial class ExileGraveyardCardsEffectGame : TriggeredEffectGam
     private const string Opponents = "exile each opponent's graveyard";
     private const string May = "you may exile target card from a graveyard";
 
-    private readonly Dictionary<TestGame, List<ICard>> _cards = [];
-    private readonly Dictionary<TestGame, List<ICard>> _aimed = [];
+    private readonly PerGame<List<ICard>> _cards = new();
+    private readonly PerGame<List<ICard>> _aimed = new();
     // A line with two events is checked after each: the firings add up.
-    private readonly Dictionary<TestGame, int> _fired = [];
+    private readonly PerGame<int> _fired = new();
 
     internal override string Id => "exile-graveyard-cards";
 
