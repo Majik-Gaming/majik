@@ -69,6 +69,8 @@ public abstract partial record EffectDef
             IsTurnChange || CountedDamage() is not null ? 0
                 : Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
+        internal override bool DealsDamageTo(Func<Affected, bool> includes) => Then.DealsDamageTo(includes);
+
         public override bool TakesLife() => Then.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>

@@ -17,19 +17,10 @@ internal sealed class DamageReceivedSelfRow : TriggerEventRow
     // The embedded pool has no supported damage-received line whose instruction can deal damage to its own source.
     // Refuse that pairing until the engine can adjudicate a mandatory loop (CR 104.4b, 733.4).
     internal override bool Repeats(TriggerDef trigger, EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        HitsSource(effect, targets);
-
-    private static bool HitsSource(EffectDef effect, IReadOnlyList<TargetSpec> targets) => effect switch
-    {
-        EffectDef.DealDamage { Recipient: Affected.Each each } => !ExcludesSource(each.Filter),
-        EffectDef.DealDamage { Recipient: Affected.Target { Slot: var slot } } when slot >= 0 && slot < targets.Count =>
-            !targets[slot].Rules.NotItsSource && !ExcludesSource(targets[slot]),
-        EffectDef.DealDamageTogether batch => HitsSource(batch.First, targets) || HitsSource(batch.Second, targets),
-        EffectDef.Sequence sequence => sequence.Steps.Any(step => HitsSource(step, targets)),
-        EffectDef.WhereX counted => HitsSource(counted.Then, targets),
-        EffectDef.Conditional conditional => HitsSource(conditional.Then, targets),
-        _ => false,
-    };
+        effect.DealsDamageTo(recipient =>
+            recipient is Affected.Each each && !ExcludesSource(each.Filter)
+            || recipient is Affected.Target { Slot: var slot } && slot >= 0 && slot < targets.Count
+                && !targets[slot].Rules.NotItsSource && !ExcludesSource(targets[slot]));
 
     private static bool ExcludesSource(TargetSpec target) =>
         target == TargetSpec.Player() || target == TargetSpec.Opponent()
