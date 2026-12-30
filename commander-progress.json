@@ -14,15 +14,15 @@
     }
   },
   "other": {
-    "revision": "9e87338abca8c434c4c0364c1bdff6fcb962cbbc",
-    "measured": "2026-12-30T11:44Z",
+    "revision": "ad65b1aa247cf326e49a71decd22d9b8f92fe0f0",
+    "measured": "2026-12-30T11:54Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":10,"deckProblems":0},"fourSeats":{"refusedCards":10,"deckProblems":0}},
-      {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":29,"deckProblems":0},"fourSeats":{"refusedCards":29,"deckProblems":0}},
+      {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":28,"deckProblems":0},"fourSeats":{"refusedCards":28,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":31,"deckProblems":0},"fourSeats":{"refusedCards":31,"deckProblems":0}},
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":32,"deckProblems":0},"fourSeats":{"refusedCards":32,"deckProblems":0}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":33,"deckProblems":0},"fourSeats":{"refusedCards":33,"deckProblems":0}},
@@ -39,15 +39,15 @@
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
+      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
-      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
+      {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
-      {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
@@ -61,6 +61,6 @@
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"},
     {"deck":"Landing Party","revision":"f1bf9baf6660cc58393e1569b9cd700e0d36451d"}
   ],
-  "missingCards": 1132,
-  "beingChecked": {"revision":"9e87338abca8c434c4c0364c1bdff6fcb962cbbc","measured":"2026-12-30T11:44Z","count":131,"names":["Abandoned Air Temple","Agna Qel'a","Alive // Well","Angelic Cub","Appetite for Brains","Arco-Flagellant","Aspect of Mongoose","Ba Sing Se","Badgermole","Blade Juggler","Blanket of Night","Blazemire Verge","Bleachbone Verge","Blood Moon","Book of Rass","Brilliant Halo","Calamity Bearer","Carrion Howler","Castigate","Cautious Survivor","Charging Tuskodon","Chittering Dispatcher","Circuit Mender","City Pigeon","Clarion Conqueror","Coercion","Collector Ouphe","Cutthroat Contender","Damping Matrix","Dead Revels","Dedicated Commons","Delusions of Mediocrity","Desolation Prowler","Despise","Despondency","Dictate of the Twin Gods","Distress","Divest","Down // Dirty","Dryad of the Ilysian Grove","Duress","Dwarven Mine","Earth Village Ruffians","Earthbending Lesson","Earthbending Student","Emeria, the Sky Ruin","Entomb","Erebos, God of the Dead","Evil Presence","Fatehold Annex","Feast of Sanity","Featherbrained Filcher","Fiendish Duo","Fiery Mantle","Fire Servant","Fireblade Charger","Firemaw Kavu","Floodfarm Verge","Flowerfoot Swordmaster","Formidable Commons","Giant Inheritance","Gloomlake Verge","Glorifier of Dusk","Goldnight Castigator","Greed","Grimclaw Bats","Grixis Slavedriver","Hackrobat","Harsh Scrutiny","Haru, Hidden Talent","Hobgoblin, Mantled Marauder","Hushwood Verge","Idyllic Grange","Innovative Commons","Inquisition of Kozilek","Intimidation Tactics","Juri, Master of the Revue","Konstrari Annex","Kuro, Pitlord","Lady Spider, Maybelle Reilly","Launch","Light Up the Stage","Lingering Mirage","Linvala, Keeper of Silence","Lush Growth","Meticulous Commons","Mouse Trapper","Mystic Redaction","Nettle Guard","Nihilistic Glee","Null Rod","Nylea's Presence","Ostracize","Papercraft Decoy","Phyrexian Bloodstock","Pilfer","Prismatic Omen","Protect // Serve","Putrid Leech","Riverpyre Verge","Savior of the Small","Seedglaive Mentor","Shadowcloak Vampire","Shrewd Storyteller","Sleeper's Guile","Sluggishness","Souldrinker","Spellgorger Barbarian","Spikewheel Acrobat","Stingerquill Annex","Stony Silence","Sunbillow Verge","Swampbenders","Tainted Well","Thalakos Seer","Theorix Annex","Thornspire Verge","Thought Erasure","Thragtusk","Tocasia's Onulet","Transformative Commons","Undying Rage","Unfulfilled Desires","Unmask","Unspeakable Symbol","Urborg, Tomb of Yawgmoth","Vigorbloom Annex","Wall of Blood","Willowrush Verge","Witch's Cottage","Yavimaya, Cradle of Growth"],"currentDeckCount":0}
+  "missingCards": 1129,
+  "beingChecked": {"revision":"ad65b1aa247cf326e49a71decd22d9b8f92fe0f0","measured":"2026-12-30T11:54Z","count":43,"names":["Alive // Well","Angelic Cub","Blanket of Night","Blazemire Verge","Bleachbone Verge","Blood Moon","Calamity Bearer","Charging Tuskodon","Clarion Conqueror","Collector Ouphe","Damping Matrix","Dictate of the Twin Gods","Down // Dirty","Dryad of the Ilysian Grove","Evil Presence","Fiendish Duo","Fire Servant","Fireblade Charger","Floodfarm Verge","Flowerfoot Swordmaster","Gloomlake Verge","Goldnight Castigator","Hushwood Verge","Juri, Master of the Revue","Lingering Mirage","Linvala, Keeper of Silence","Lush Growth","Mouse Trapper","Nettle Guard","Null Rod","Nylea's Presence","Prismatic Omen","Protect // Serve","Riverpyre Verge","Seedglaive Mentor","Stony Silence","Sunbillow Verge","Swampbenders","Tainted Well","Thornspire Verge","Urborg, Tomb of Yawgmoth","Willowrush Verge","Yavimaya, Cradle of Growth"],"currentDeckCount":0}
 }
