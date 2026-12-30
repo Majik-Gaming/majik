@@ -24,7 +24,7 @@ public sealed class SimultaneousDamagePolicyTests(ITestOutputHelper output)
         var effect = new EffectDef.DealDamageTogether(
             new(new Affected.Target(0), QuantityDef.Of(4)),
             new(new Affected.Target(1, Distributive: true), QuantityDef.Of(3)));
-        var request = TargetRequest.For(TargetSpec.OtherDamageTargets(2, 0), effect) with
+        var request = TargetRequest.For(TargetSpec.AnyTarget().UpTo(2).DistinctFrom(0), effect) with
         {
             LegalCandidates = candidates,
             RequirementIndex = 1,
