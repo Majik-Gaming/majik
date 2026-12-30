@@ -1206,14 +1206,7 @@ public sealed partial class ContinuousEffectsService
         // and re-apply the counter delta on the returned clone.
         if (_effects.Count == 0)
         {
-            var printed = SettleCreatureTypes(SeedPrintedCharacteristics(permanent));
-            KeywordCounters.On(permanent).ApplyRest(printed);
-            ApplyCharacteristicDefiningPowerToughness(printed, permanent);
-            ApplyOwnPowerToughnessModifier(printed, permanent);
-            _cache[permanent] = (genAtEntry, printed);
-            var result = CloneLayered(printed, permanent);
-            ApplyCounterPostlude(result, permanent);
-            return result;
+            return KeepWithoutEffects(permanent, SeedPrintedCharacteristics(permanent), genAtEntry);
         }
 
         var chars = SeedPrintedCharacteristics(permanent, SelfGrantedKeywords(permanent));
@@ -1238,6 +1231,10 @@ public sealed partial class ContinuousEffectsService
         {
             chars = ReseedAsCreatureRow(chars, permanent);
         }
+
+        // CR 613.1, 613.6. Every step below comes from this list, also the color and the base power that an effect
+        // of an earlier layer settles later. With nothing in it there is nothing to group or sort.
+        if (applicable.Count == 0) return KeepWithoutEffects(permanent, chars, genAtEntry);
 
         // CR 613.8 — group by layer, then dependency-sort within each group.
         // An effect with parts in layer 6 and a later layer is in both.
@@ -1311,6 +1308,19 @@ public sealed partial class ContinuousEffectsService
         var computed = CloneLayered(chars, permanent);
         ApplyCounterPostlude(computed, permanent);
         return computed;
+    }
+
+    // The layered result of a permanent no continuous effect applies to: its own abilities and counters only.
+    private PermanentCharacteristics KeepWithoutEffects(Permanent permanent, PermanentCharacteristics chars, long generation)
+    {
+        var own = SettleCreatureTypes(chars);
+        KeywordCounters.On(permanent).ApplyRest(own);
+        ApplyCharacteristicDefiningPowerToughness(own, permanent);
+        ApplyOwnPowerToughnessModifier(own, permanent);
+        _cache[permanent] = (generation, own);
+        var result = CloneLayered(own, permanent);
+        ApplyCounterPostlude(result, permanent);
+        return result;
     }
 
     /// <summary>

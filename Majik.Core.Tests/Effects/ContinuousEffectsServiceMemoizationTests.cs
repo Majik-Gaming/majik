@@ -134,6 +134,32 @@ public class ContinuousEffectsServiceMemoizationTests
         total.Should().BeGreaterThan(0);
     }
 
+    /// <summary>An effect on one permanent adds no layer steps to the others, so their passes group nothing for it (CR 613.8).</summary>
+    [Fact]
+    public void AnEffectOnAnotherPermanentAddsLittleToAPass()
+    {
+        var svc = _game.Services.Effects;
+        var board = Enumerable.Range(0, 30)
+            .Select(i => OnBattlefield(new Creature($"C{i}", "1G", 2, 2), svc)).ToList();
+        var affected = OnBattlefield(new Creature("Affected", "1G", 2, 2), svc);
+        const int passes = 64;
+        long Bytes() => AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var pass = 0; pass < passes; pass++)
+            {
+                svc.Invalidate();
+                foreach (var creature in board) creature.GetPower();
+            }
+        }).ObservedBytes / (passes * board.Count);
+
+        var alone = Bytes();
+        svc.Register(new FlatPump(affected, 3, 1));
+        var beside = Bytes();
+
+        affected.GetPower().Should().Be(5);
+        (beside - alone).Should().BeLessThan(200, "{0} bytes a pass alone, {1} beside the effect", alone, beside);
+    }
+
     /// <summary>CR 704.3: each check of state-based actions asks every permanent whether it is
     /// legendary and whether it has daybound or nightbound.</summary>
     [Fact]

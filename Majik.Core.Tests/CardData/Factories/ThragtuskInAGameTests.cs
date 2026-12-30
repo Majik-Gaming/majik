@@ -12,6 +12,33 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "G")]
 public sealed class ThragtuskInAGameTests
 {
+    // CR 603.10a, 702.26b, 800.4a: its last controller makes the token; a permanent that phases out or leaves with its
+    // controller makes none.
+    [Fact]
+    public async Task ItsLastControllerMakesTheBeast()
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var stolen = (Permanent)game.Place(game.Alice, "Thragtusk");
+        stolen.ChangeController(game.Bob);
+        stolen.SetPhasedStatus(new(game.Bob.Id));
+        await game.ResolveAsync();
+        Beasts().Should().BeEmpty();
+        stolen.SetPhasedStatus(null);
+
+        game.Leave(stolen, ZoneType.Hand);
+        await game.ResolveAsync();
+        Beasts().Should().ContainSingle().Which.Controller.Should().BeSameAs(game.Bob);
+
+        game.Place(game.Carol, "Thragtusk");
+        using (game.Game.EnterScope()) game.Game.Leave(game.Carol, Majik.Core.Game.LeaveReason.Conceded);
+        await game.ResolveAsync();
+        Beasts().Should().ContainSingle();
+
+        IEnumerable<Creature> Beasts() => game.Players.SelectMany(player => player.Zones.Battlefield.GetCards()).OfType<Creature>()
+            .Where(card => card.IsToken && card.HasSubtype(CardSubtype.Beast));
+    }
+
     [Theory]
     [InlineData(2, ZoneType.Graveyard)]
     [InlineData(4, ZoneType.Exile)]
