@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// gate audit, Prowess paid its last life to Fiery Islet for a spell and lost.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("what the built-in bot chooses to pay with: it never gives its last life for mana")]
 public sealed class BotNeverPaysItsLastLifeForManaInAGameTests
 {
     private static Task<(LiveTable T, ICard Bolt)> BotTurn(int life, params string[] lands) => BotTurn(life, "Lightning Bolt", lands);

@@ -67,13 +67,6 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
             ? new CostDef.Energy(energy.Groups["e"].Length / "{E}".Length) : null;
     }
 
-    private static string? PrintResource(CostDef? cost) => cost switch
-    {
-        CostDef.Life life => $"Pay {life.Amount} life",
-        CostDef.Energy energy => "Pay " + string.Concat(Enumerable.Repeat("{E}", energy.Amount)),
-        _ => null,
-    };
-
     private static CostDef? ReadMaterial(string text, CardEntity? card)
     {
         if (ReadResource(text) is { } resource) return resource;
@@ -86,7 +79,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
 
     internal string? Print()
     {
-        var resource = PrintResource(MaterialCost);
+        var resource = MaterialCost?.ResourcePrice()?.Words;
         var counted = CountedManaOutput.Read(Output);
         // {T} alone is a line of this shape only for limited or counted mana; a plain one is tap-for-mana's.
         var alone = Price is null && Sacrifice is null && MaterialCost is null;
@@ -127,12 +120,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
     {
         var options = string.Join(", ", mana.Outputs.Select(DefinitionLiterals.Literal));
         var price = mana.Price is null ? "" : $", new CostDef.Mana({DefinitionLiterals.Literal(mana.Price.Cost)})";
-        material ??= mana.MaterialCost switch
-        {
-            CostDef.Life life => $"new CostDef.Life({life.Amount})",
-            CostDef.Energy energy => $"new CostDef.Energy({energy.Amount})",
-            _ => null,
-        };
+        material ??= mana.MaterialCost?.ResourcePrice()?.Source;
         return $"WithAbility(new TapManaDef(Seq.Of({options}){price}"
             + (mana.SacrificeSelf ? ", SacrificeSelf: true" : "")
             + (mana.Tap ? "" : ", Tap: false")

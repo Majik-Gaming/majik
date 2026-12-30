@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
@@ -14,6 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// mana is refused, what a price refuses, and when a condition or a count is read.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("refusals, shared energy, payment preference and when a condition or count is read")]
 public sealed class OlderManaLandsInAGameTests
 {
     // CR 106.6: "Spend this mana only to cast artifact spells."

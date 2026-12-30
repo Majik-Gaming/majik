@@ -20,6 +20,9 @@ public abstract partial record CostDef
 
         internal override ICost Bind(CostContext context) => new PayEnergyCost(Amount);
 
+        internal override (string Words, string Source)? ResourcePrice() =>
+            ("Pay " + string.Concat(Enumerable.Repeat("{E}", Amount)), $"new CostDef.Energy({Amount})");
+
         internal override int PointsGivenUp(Cards.Permanent source) => 1;
     }
 }

@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -22,6 +23,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("every kind of payment a spending limit does not name is refused its mana, floating or not")]
 public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper output)
 {
     /// <summary>Copies of each source that make two or more restricted mana

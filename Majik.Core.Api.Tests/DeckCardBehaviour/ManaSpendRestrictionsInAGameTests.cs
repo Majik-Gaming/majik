@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -22,6 +23,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("what the payment resolver withholds limited mana from, through the facade")]
 public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
 {
     private static readonly EmbeddedCardRepository Repo = new();
