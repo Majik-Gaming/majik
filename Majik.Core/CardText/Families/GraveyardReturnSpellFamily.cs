@@ -12,6 +12,8 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed class GraveyardReturnSpellFamily : SpellLineFamily
 {
+    internal override bool ReadsFuseSpellPair => true;
+
     public const string FamilyName = "graveyard-return-spell";
 
     /// <summary>The partition of a return to the hand.</summary>

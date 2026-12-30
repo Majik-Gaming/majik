@@ -103,10 +103,11 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     {
         if (printed.Face is not { } label)
             return card is { Faces.Count: 0, Layout: null or "normal" } && LineText.HasOneFace(card) ? card : null;
-        var ordinarySplit = ReadsOrdinarySplitSpells && Game.SplitCards.IsOrdinarySpellPair(card);
-        if ((!ReadsPrintedFaces && !ordinarySplit) || card.Faces.Where(f => f.Name == label).Take(2).ToArray() is not [var face])
+        var split = ReadsOrdinarySplitSpells && SplitSpellPrinting.IsOrdinarySpellPair(card)
+            || (ReadsOrdinarySplitSpells || ReadsFuseSpellPair) && SplitSpellPrinting.IsFuseSpellPair(card);
+        if ((!ReadsPrintedFaces && !split) || card.Faces.Where(f => f.Name == label).Take(2).ToArray() is not [var face])
             return null;
-        return ordinarySplit ? LineText.IndividualFace(face)
+        return split ? LineText.IndividualFace(face)
             : new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "", ManaCost = face.ManaCost };
     }
 
@@ -152,7 +153,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         if (reading.Family != Name || (reading.Rest is { } label && !IsLineFragment(label))
             || Instruction(reading) is not { } words) return null;
         var fixture = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = "Instant", ManaCost = "{X}" };
-        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest) == reading
+        return ReadSpell(words, fixture) is { } read && Reading(read.Spell, words, read.Self, reading.Rest) == reading with { FuseFace = false }
             ? read.Spell : null;
     }
 

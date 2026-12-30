@@ -7,6 +7,8 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="SpellLineFamily"/>. The parameters are the paragraph.</summary>
 public sealed class FixedCreatureTokenSpellFamily : SpellLineFamily
 {
+    internal override bool ReadsFuseSpellPair => true;
+
     public const string FamilyName = "fixed-creature-token-spell";
 
     public FixedCreatureTokenSpellFamily() : base(FamilyName, "CR 111.2", "CR 111.4", "CR 608.2c", "CR 614.16", "CR 701.7a") =>

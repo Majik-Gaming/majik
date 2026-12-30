@@ -1323,7 +1323,7 @@ public sealed class TurnDriver
         string? WhyNotCastWhileResolving(Player actor, ICard card, EffectCast effect, GameContext ctx)
         {
             // Rule 709.3. A spell-pair descriptor can exist before its cast route.
-            if (SplitCards.For(card) is { } split && !Costs.CastFaces.HasSplitCastRoute(split))
+            if (SplitCards.For(card) is { } split && !Costs.CastFaces.HasSplitCastRoute(split, card))
                 return SpellSupport.NotSupportedMessage(card);
 
             Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out var why);

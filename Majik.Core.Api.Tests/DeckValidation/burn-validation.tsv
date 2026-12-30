@@ -65,6 +65,6 @@ Roiling Vortex	3	FactorySpellsInAGameTests.RoilingVortex_R_OpponentsCantGainLife
 Smash to Smithereens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
 Smash to Smithereens	1	FactorySpellsInAGameTests.SmashToSmithereens_DestroysAnArtifact_AndDealsThreeToItsController, family:target-controller-spell(damage;destroy target artifact. Smash to Smithereens deals 3 damage to that artifact's controller)	Destroy target artifact. Smash to Smithereens deals 3 damage to that artifact's controller.
 Wear // Tear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} // {W} Instant // Instant
-Wear // Tear	1	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Wear_DestroysTheTargetArtifact_AndNotTheEnchantment	Wear: Destroy target artifact.
-Wear // Tear	2	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Tear_DestroysTheTargetEnchantment_AndNotTheArtifact	Tear: Destroy target enchantment.
-Wear // Tear	3	WearTearValidationTests.Fuse_CastsBothHalvesForTheTotalCost, WearTearValidationTests.Fuse_IsNotOffered_WithoutTheTotalCost	Fuse
+Wear // Tear	1	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Wear_DestroysTheTargetArtifact_AndNotTheEnchantment, family:destroy-target(artifact;fuse-face=Wear)	Wear: Destroy target artifact.
+Wear // Tear	2	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Tear_DestroysTheTargetEnchantment_AndNotTheArtifact, family:destroy-target(enchantment;fuse-face=Tear)	Tear: Destroy target enchantment.
+Wear // Tear	3	WearTearValidationTests.Fuse_CastsBothHalvesForTheTotalCost, WearTearValidationTests.Fuse_IsNotOffered_WithoutTheTotalCost, family:fuse(fuse)	Fuse

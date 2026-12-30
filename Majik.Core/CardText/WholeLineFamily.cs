@@ -73,6 +73,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     // CR 709.3: opt in only when the family's games play its split spell readings.
     internal virtual bool ReadsOrdinarySplitSpells => false;
+    internal virtual bool ReadsFuseSpellPair => false;
 
     /// <summary>Which of its readings of a face an opted-in family claims: one whose proof is per shape names them.</summary>
     protected virtual bool ClaimsOnInsetFace(LineReading reading) => true;
@@ -177,7 +178,11 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     private LineReading? ReadOwned(PrintedLine printed, CardEntity card, string text)
     {
         if (!ReadsInsetFaces || LineText.AdventurerLine(card, printed) is not var (face, own))
-            return ReadPrintedLine(printed, card, text);
+        {
+            var reading = ReadPrintedLine(printed, card, text);
+            return reading is { Rest: not null } && printed.Face is not null && SplitSpellPrinting.IsFuseSpellPair(card)
+                ? reading with { FuseFace = true } : reading;
+        }
         return ReadsScope(own) && ReadPrintedLine(own, face, own.Text) is { } read && ClaimsOnInsetFace(read) ? read : null;
     }
 
@@ -194,7 +199,13 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public string? TryRender(LineReading node) => node.Family == Name || CitationNames.Contains(node.Family) ? PrintLine(node) : null;
 
     /// <summary>What a done record's proof says of a reading.</summary>
-    public virtual string Cite(LineReading node) => $"{CardRecords.FamilyProofPrefix}{node.Family}({node.Parameters})";
+    private const string FuseFaceCitation = ";fuse-face=";
+
+    public virtual string Cite(LineReading node)
+    {
+        var face = node is { FuseFace: true, Rest: { } name } ? FuseFaceCitation + Uri.EscapeDataString(name) : "";
+        return $"{CardRecords.FamilyProofPrefix}{node.Family}({node.Parameters}{face})";
+    }
 
     /// <summary>Read each face-qualified wording once when resolving a citation. Occurrence counts
     /// belong to the record and installed operations, since one citation can describe identical lines.</summary>
@@ -226,7 +237,11 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
         {
             var head = $"{CardRecords.FamilyProofPrefix}{name}(";
             if (!citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) continue;
-            var reading = new LineReading(name, citation[head.Length..^1], SelfOf(card));
+            var parameters = citation[head.Length..^1];
+            var split = parameters.LastIndexOf(FuseFaceCitation, StringComparison.Ordinal);
+            var reading = split < 0 ? new LineReading(name, parameters, SelfOf(card))
+                : new LineReading(name, parameters[..split], SelfOf(card),
+                    Uri.UnescapeDataString(parameters[(split + FuseFaceCitation.Length)..])) { FuseFace = true };
             return PrintLine(reading) is null ? null : reading;
         }
         return null;

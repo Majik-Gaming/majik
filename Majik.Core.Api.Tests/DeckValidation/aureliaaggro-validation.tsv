@@ -199,9 +199,9 @@ Warping Wail	1	EldraziTronSideboardSpellsInAGameTests.WarpingWail_CounterMode_Co
 Wastes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Basic Land
 Wastes	1	EldraziTronLandsInAGameTests.Wastes_TapsForOneColorless_AndNoColoredMana, family:tap-for-mana(C)	{T}: Add {C}.
 Wear // Tear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} // {W} Instant // Instant
-Wear // Tear	1	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Wear_DestroysTheTargetArtifact_AndNotTheEnchantment	Wear: Destroy target artifact.
-Wear // Tear	2	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Tear_DestroysTheTargetEnchantment_AndNotTheArtifact	Tear: Destroy target enchantment.
-Wear // Tear	3	WearTearValidationTests.Fuse_CastsBothHalvesForTheTotalCost, WearTearValidationTests.Fuse_IsNotOffered_WithoutTheTotalCost	Fuse
+Wear // Tear	1	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Wear_DestroysTheTargetArtifact_AndNotTheEnchantment, family:destroy-target(artifact;fuse-face=Wear)	Wear: Destroy target artifact.
+Wear // Tear	2	WearTearValidationTests.EachHalf_NeedsALegalTarget_ToBeOffered, WearTearValidationTests.Tear_DestroysTheTargetEnchantment_AndNotTheArtifact, family:destroy-target(enchantment;fuse-face=Tear)	Tear: Destroy target enchantment.
+Wear // Tear	3	WearTearValidationTests.Fuse_CastsBothHalvesForTheTotalCost, WearTearValidationTests.Fuse_IsNotOffered_WithoutTheTotalCost, family:fuse(fuse)	Fuse
 Windswept Heath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Windswept Heath	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Forest or Plains)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
 Wooded Foothills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
