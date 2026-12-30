@@ -3,7 +3,7 @@
 # so this builds the projects you changed with them on.
 #   tools/full-check.sh [<base>]      <base> defaults to origin/main
 #
-# A project counts as changed when a .cs, .csproj or BannedApi*.tsv file of it differs
+# A project counts as changed when its code or a selected checked-in table differs
 # from the merge base of <base> and HEAD (committed, staged, unstaged, new or deleted),
 # or when it compiles such a file from another folder.
 # A change to the analyzers, a props file, global.json or the solution checks the whole
@@ -48,6 +48,12 @@ add() { # <project folder>: once
 }
 while IFS= read -r path; do
     case $path in
+        Majik.Core/Abilities/keyword-enforcement.tsv)
+            add Majik.Core
+            ;;
+        Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv)
+            add Majik.Core.Api.Tests
+            ;;
         Majik.Core/CardData/Defined/Generated/*.def.json)
             pack_data=yes
             ;;
@@ -116,6 +122,11 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
         "$cards|$deck_tests/CharacteristicDefiningPowerToughnessInAGameTests\.cs$"
     add_guard TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed \
         "$cards|^Majik\.Core\.Api\.Tests/TapCostClassGuardTests\.cs$"
+
+    add_guard DeckValidation.UnprovenKeywordsGuardTests.EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces \
+        '^Majik\.Core/Abilities/(keyword-enforcement\.tsv|Keyword(Enforcement|Triggers)\.cs)$|^Majik\.Core\.Api\.Tests/DeckValidation/UnprovenKeywordsGuardTests\.cs$'
+    add_guard DoneRecords.ConstructedLineGuardTests.EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild \
+        '^Majik\.Core\.Api\.Tests/(Fixtures/(guard-expectations\.tsv|GuardExpectations\.cs)|DoneRecords/ConstructedTriggers\.cs)$'
 
     # An edit to a checked-in list also selects the guard that reads it.
     families="^Majik\.Core/(CardText|CardData|Definitions)/.*\.cs$|$card_data|^Majik\.Core\.Api\.Tests/(Families|NodePilot)/.*\.cs$"

@@ -337,6 +337,8 @@ counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmount
 catalog='FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent'
 mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField'
 taps='FullyQualifiedName=Majik.Core.Api.Tests.TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed'
+keywords='FullyQualifiedName=Majik.Core.Api.Tests.DeckValidation.UnprovenKeywordsGuardTests.EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces'
+constructed='FullyQualifiedName=Majik.Core.Api.Tests.DoneRecords.ConstructedLineGuardTests.EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild'
 offers='FullyQualifiedName=Majik.Core.Api.Tests.Families.TriggerOfferGuardTests.EveryOfferHasADistinctValue'
 pips='FullyQualifiedName=Majik.Core.Api.Tests.OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue'
 mkdir -p Majik.Core Majik.Core.Api.Tests Majik.DefinitionPack
@@ -368,6 +370,20 @@ check "the Api test checks per-card tables and guard traits in one run" "$tables
 check "the guards reuse the changed Api test project's graph output" 1 "$(grep -c . "$work/guard-builds")"
 check "an unrelated Api test leaves out the payment preference guard" 0 "$(guard_run "$payment")"
 rm Majik.Core.Api.Tests/NewGuardTests.cs
+
+mkdir -p Majik.Core/Abilities Majik.Core.Api.Tests/Fixtures
+keyword_table=Majik.Core/Abilities/keyword-enforcement.tsv
+echo 'keyword row' >"$keyword_table"
+check "a production keyword table edit can fail the proof guard" 1 "$(guard_run "$keywords")"
+check "the production keyword table selects the proof guard" "$tables|$keywords" "$(cat "$work/guard-calls")"
+check "the production keyword table builds the reader and tests in one graph" 1 "$(grep -c 'build.slnf' "$work/guard-builds")"
+rm "$keyword_table"
+
+guard_table=Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv
+echo 'guard row' >"$guard_table"
+check "a proof table edit can fail the constructed comparison" 1 "$(guard_run "$constructed")"
+check "the proof table selects the constructed comparison" "$tables|$constructed" "$(cat "$work/guard-calls")"
+rm "$guard_table"
 
 # Run the inventory for edits to the reader, its input, and the inventory test.
 for path in Majik.Core/Payments/Payment.cs Majik.Core/Definitions/Amount.cs \

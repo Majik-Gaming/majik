@@ -80,13 +80,21 @@ TAP = "TapCostClassGuardTests"
 UNBUILT = "UnbuiltLineGuardTests"
 PARTIAL = "PartialTemplateBindsTests"
 UNPROVEN = "UnprovenKeywordsGuardTests"
+CONSTRUCTED = "ConstructedLineGuardTests"
+TRIGGER = "ConstructedTriggerTests"
+KEYWORD_FAMILY = "KeywordLineFamilyGuardTests"
 GROUPS = {
     "guards": {API: (TAP, UNBUILT, UNPROVEN), CORE: (PARTIAL,)},
+    "keywords": {API: (UNPROVEN, CONSTRUCTED, TRIGGER, KEYWORD_FAMILY)},
     TAP: {API: (TAP,)},
     UNBUILT: {API: (UNBUILT,)},
     UNPROVEN: {API: (UNPROVEN,)},
     PARTIAL: {CORE: (PARTIAL,)},
 }
+
+KEYWORD_EVIDENCE = {"mechanisms", "enforcement-row", "proof-result", "keyword-split",
+                    "public-constants", "snapshot-allocations", "constructed-card", "constructed-report",
+                    "constructed-expectation"}
 
 
 REQUIRED_EVIDENCE = {
@@ -97,6 +105,9 @@ REQUIRED_EVIDENCE = {
     UNPROVEN: {"unproven.deck", "unproven.cast", "deck-found", "cast-found",
                "keyword-proof", "keyword-inventory", "theory-row"},
     PARTIAL: {"partial-expected", "retired-lossy", "kept"},
+    CONSTRUCTED: {"constructed-card", "constructed-report", "constructed-expectation"},
+    TRIGGER: {"theory-row"},
+    KEYWORD_FAMILY: {"theory-row"},
 }
 
 def hook(tree, file, member, anchor, inserted, *, replace=False):
@@ -212,8 +223,74 @@ def guard_hooks(tree, cls):
             "Rows", '"kept", kept')
         add(partial, "EveryAdaptedBuilder_WithoutTheServicesItNeeds_GivesNoDefinition_AndDoesNotThrow",
             "        thrown.Should().BeEmpty();", "Rows", '"adapted", NamedSpellDefinitions.AdaptedNames')
-    else:
+    elif cls not in (CONSTRUCTED, TRIGGER, KEYWORD_FAMILY):
         raise ValueError(f"unknown guard schema {cls}")
+
+
+def keyword_hooks(tree):
+    unproven = f"{API}/DeckValidation/{UNPROVEN}"
+    constructed = f"{API}/DoneRecords/ConstructedTriggers"
+    guard = f"{API}/DoneRecords/{CONSTRUCTED}"
+    proof_method = "EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces"
+    hook(tree, unproven, proof_method, '        var proofs = Proofs();', f"""
+        ProofParity.Rows("{UNPROVEN}", "mechanisms",
+            KeywordEnforcement.Mechanisms.Select((row, index) => new object[] {{ index, row.Key, row.Value }}));
+        ProofParity.Rows("{UNPROVEN}", "enforcement-row", KeywordEnforcement.Rows.SelectMany((row, index) =>
+            row.Value.Select((keyword, rank) => new object[] {{ index, row.Key, rank, keyword }})));
+        ProofParity.Rows("{UNPROVEN}", "public-constants", typeof(KeywordEnforcement).GetFields()
+            .Where(field => field.IsLiteral).Select(field => new object?[] {{ field.Name, field.GetRawConstantValue() }}));""")
+    hook(tree, unproven, proof_method,
+         "            KeywordEnforcement.EnforcedBy(BuildLive(proof.Card), proof.Keyword).Should().Be(proof.Mechanism,",
+         f"""            var mechanism = KeywordEnforcement.EnforcedBy(BuildLive(proof.Card), proof.Keyword);
+            ProofParity.Write("{UNPROVEN}", "proof-result", test, proof.Card, proof.Keyword,
+                KeywordEnforcement.Family(proof.Keyword), proof.Mechanism, mechanism);
+            mechanism.Should().Be(proof.Mechanism,""", replace=True)
+    hook(tree, unproven, proof_method, "        using var activation = ActivatedAbilityRestrictions.PushScope();", f"""
+        var sample = BuildLive("Apex Devastator");
+        var fingerprint = StateSnapshotter.SplitKeywords(sample);
+        foreach (var calls in new[] {{ 0, 1, 100 }})
+        {{
+            var snapshot = fingerprint;
+            var bytes = AllocationMeasurement.MeasureBytes(() =>
+            {{
+                for (var i = 0; i < calls; i++) snapshot = StateSnapshotter.SplitKeywords(sample);
+            }}).RequireClean();
+            ProofParity.Write("{UNPROVEN}", "snapshot-allocations", calls, bytes, snapshot.Enforced, snapshot.Unproven);
+        }}""")
+    for member, result in (("UnprovenOf", "split.Unproven"), ("Split", "split")):
+        anchor = "        return StateSnapshotter.SplitKeywords(BuildLive(name))" + (
+            ".Unproven;" if member == "UnprovenOf" else ";")
+        hook(tree, unproven, member, anchor, f"""        var split = StateSnapshotter.SplitKeywords(BuildLive(name));
+        ProofParity.Write("{UNPROVEN}", "keyword-split", name, split.Enforced, split.Unproven);
+        return {result};""", replace=True)
+
+    hook(tree, constructed, "Check", "        return found;", f"""        ProofParity.Write("{CONSTRUCTED}", "constructed-card",
+            row.Name, record.Card, record.TextHash, found.Compared, found.NotCompared, found.NotComparedLines
+                .Select(entry => new object[] {{ entry.Line, entry.Kind }}),
+            found.Replay.Select(line => new object?[] {{ line.Number, line.Text, line.Face, line.Proofs,
+                line.Triggered, line.UntypedOnly, line.Events?.Alternatives, line.Events?.Later }}),
+            found.UncheckedFaces.Order(), found.Problems,
+            abilities.Select((ability, index) => (ability, index))
+                .Where(entry => consumed.Contains(entry.ability)).Select(entry => entry.index));
+        return found;""", replace=True)
+    anchor = '        var comparisons = ConstructedLineComparison.Discover();'
+    hook(tree, guard, "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild", anchor, f"""
+        var triggerFields = typeof(ConstructedTriggers).GetFields(System.Reflection.BindingFlags.Static
+            | System.Reflection.BindingFlags.NonPublic);
+        foreach (var field in triggerFields)
+        {{
+            if (field.Name is "OtherTriggeredKeywords" or "BattlefieldActivations")
+                ProofParity.Rows("{CONSTRUCTED}", "constructed-expectation",
+                    ((IReadOnlySet<string>)field.GetValue(null)!).Select(keyword => new[] {{ field.Name, keyword }}));
+            if (field.Name == "LaterKeywords")
+                ProofParity.Rows("{CONSTRUCTED}", "constructed-expectation",
+                    ((IReadOnlyDictionary<string, string>)field.GetValue(null)!)
+                        .Select(row => new[] {{ field.Name, row.Key, row.Value }}));
+        }}""")
+    hook(tree, guard, "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild",
+         '        output.WriteLine($"{matched} activations matched by replay of their named games, {replay.Runs} test case runs");',
+         f"""        ProofParity.Write("{CONSTRUCTED}", "constructed-report", matched, replay.Runs, pool.Count, rows.Length,
+            report.CheckedActivations, report.Compared, report.NotCompared, report.Summaries);""")
 
 
 def install(tree, group):
@@ -229,6 +306,8 @@ def install(tree, group):
                          f"        typeof(ProofParityTheories).Assembly, {names});\n}}\n")
         for cls in classes:
             guard_hooks(tree, cls)
+    if group == "keywords":
+        keyword_hooks(tree)
     hook(tree, "Majik.TestSupport/TestGame", "TestGame",
          '        if (erin is not null) seats.Add(Seat("Erin", erin));',
          '        ProofParity.Write("TestGame", "construction", seats.Count, seed);')
@@ -320,6 +399,10 @@ def receipt(directory):
                     missing = REQUIRED_EVIDENCE[cls] - evidence[cls]
                     if missing:
                         raise ValueError(f"{file}: {cls} missing {', '.join(sorted(missing))}")
+                if group == "keywords":
+                    missing = KEYWORD_EVIDENCE - set().union(*evidence.values())
+                    if missing:
+                        raise ValueError(f"{file}: keywords missing {', '.join(sorted(missing))}")
             rows[file] = Counter(map(canonical, data))
     return group, rows
 
@@ -377,9 +460,17 @@ def capture(ref, group, out):
         # Inside the try: a checkout cut off half way is registered and locked, and is still ours to remove.
         git(ROOT, "worktree", "add", "--quiet", "--detach", str(tree), sha, timeout=900)
         install(tree, group)
+        resource_log = scratch / "keyword-resource-loads.txt"
+        embedded_keywords = group == "keywords" and (tree / "Majik.Core/Abilities/keyword-enforcement.tsv").exists()
+        if embedded_keywords:
+            hook(tree, "Majik.Core/Abilities/KeywordEnforcement", "LoadRows",
+                 "        using var reader = new StreamReader(stream);",
+                 '        File.AppendAllText(Environment.GetEnvironmentVariable("MAJIK_KEYWORD_RESOURCE_PARITY")!, "read\\n");')
         for project, classes in GROUPS[group].items():
             raw = scratch / f"{project}.jsonl"
             env = {**os.environ, "MAJIK_PROOF_PARITY": str(raw), "DOTNET_CLI_UI_LANGUAGE": "en-US"}
+            if embedded_keywords:
+                env["MAJIK_KEYWORD_RESOURCE_PARITY"] = str(resource_log)
             # No timeout here: the wrapper waits for a slot and then bounds its own run.
             run = ["bash", "tools/test-slot.sh", "--", "dotnet"]
             subprocess.run([*run, "build", project], cwd=tree, env=env, check=True)
@@ -389,6 +480,11 @@ def capture(ref, group, out):
                            cwd=tree, env=env, check=True)
             write_jsonl(out / f"{project}.cases.jsonl", trx_rows(scratch / f"{project}.trx", classes))
             write_jsonl(out / f"{project}.probe.jsonl", read_rows(raw))
+        if embedded_keywords:
+            reads = resource_log.read_text(encoding="utf-8").splitlines() if resource_log.exists() else []
+            if reads != ["read"]:
+                raise ValueError(f"expected one keyword resource load, observed {len(reads)}")
+            print("Keyword resource loads: 1, including 0 repeat loads across the test process")
         (out / "receipt.json").write_text(canonical({"schema": 1, "group": group, "ref": sha}) + "\n",
                                           encoding="utf-8", newline="\n")
         _, rows = receipt(out)
