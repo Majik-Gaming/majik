@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gleeful Arsonist	hash	82cd4434e3d74756	
+Gleeful Arsonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 1/2
+Gleeful Arsonist	1	family:triggered(watched-event;Whenever an opponent casts a noncreature spell^ ~ deals damage equal to its power to that player.)	Whenever an opponent casts a noncreature spell, this creature deals damage equal to its power to that player.
+Gleeful Arsonist	2	family:triggered-keyword(Undying)	Undying

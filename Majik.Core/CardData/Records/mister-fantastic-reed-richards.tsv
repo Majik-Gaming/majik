@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mister Fantastic, Reed Richards	hash	fb0fc6c070116af9	
+Mister Fantastic, Reed Richards	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Scientist Hero 2/4
+Mister Fantastic, Reed Richards	1	family:combat-keyword(reach)	Reach
+Mister Fantastic, Reed Richards	2	family:triggered(watched-event;Whenever one or more tokens you control enter^ you may draw a card.)	Whenever one or more tokens you control enter, you may draw a card.

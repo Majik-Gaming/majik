@@ -394,13 +394,19 @@ internal sealed partial class SimpleActivationGame
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
     private ObjectRef _sourceBeforePayment;
+    private int? _sacrificedPower;
     private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
 
+    internal void RememberTurnChangeSourceBeforeDeparture()
+    {
+        if (_instructionTarget is ActivationTurnChangeBoard board) board.RememberSourceBeforeDeparture();
+    }
+
     internal void ObserveTurnChangeNow()
     {
-        if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch();
+        if (_instructionTarget is ActivationTurnChangeBoard board) _observeInstruction = board.Watch(_sacrificedPower);
     }
 
     // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
@@ -816,6 +822,9 @@ internal sealed partial class SimpleActivationGame
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _sourceBeforePayment = _source.Ref;
+        if (_printed.SacrificesSource) RememberTurnChangeSourceBeforeDeparture();
+        if (_line.Contains("the sacrificed creature's power", StringComparison.Ordinal) && _fodder.Count > 0)
+            _sacrificedPower = ObjectAmountWitness.MeasurePayment(_game, _fodder[0]);
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated && counter?.Named is { } legal)
             _game.Script(_you).TargetRequestsSeen[^1].LegalCandidates.Should().BeEquivalentTo(legal, _line);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodshot Cyclops	hash	055ac0a2f77c9169	
+Bloodshot Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Cyclops Giant 4/4
+Bloodshot Cyclops	1	family:targeted-damage-activation(any-target;{T}%2C Sacrifice a creature: This creature deals damage equal to the sacrificed creature's power to any target.)	{T}, Sacrifice a creature: This creature deals damage equal to the sacrificed creature's power to any target.

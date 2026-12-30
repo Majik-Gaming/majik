@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jagged-Scar Archers	hash	12fa260921a67de3	
+Jagged-Scar Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Elf Archer */*
+Jagged-Scar Archers	1	family:counted-size(each the number of Elves you control)	Jagged-Scar Archers's power and toughness are each equal to the number of Elves you control.
+Jagged-Scar Archers	2	family:targeted-damage-activation(permanent;{T}: This creature deals damage equal to its power to target creature with flying.)	{T}: This creature deals damage equal to its power to target creature with flying.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gruul Beastmaster	hash	aec297a923ee59fe	
+Gruul Beastmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Shaman 2/2
+Gruul Beastmaster	1	family:riot(this)	Riot
+Gruul Beastmaster	2	family:triggered(watched-event;Whenever ~ attacks^ another target creature you control gets +X/+0 until end of turn^ where X is ~'s power.)	Whenever this creature attacks, another target creature you control gets +X/+0 until end of turn, where X is this creature's power.

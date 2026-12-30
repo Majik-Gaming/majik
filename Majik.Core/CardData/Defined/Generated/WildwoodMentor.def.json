@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "WildwoodMentor", "name": "Wildwood Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": "IsAToken"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "SourcePower", "printedReference": "this creature"},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        },
+        "targets": [{
+          "description": "another target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

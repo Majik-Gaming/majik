@@ -15,15 +15,28 @@ internal sealed partial class SourcePumpInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words => ["this creature gets +2/+1 until end of turn"];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
-        CountedBoostWords.Of(words)?.Arrange(game);
+    private readonly PerGame<int> _eventAmount = new();
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var count = CountedBoostWords.Of(words);
+        count?.Arrange(game);
+        if (count?.Noun == "that creature's power") _eventAmount[game] = 1;
+        if (count?.Noun is "that spell's mana value" or "the amount of mana spent to cast that spell")
+        {
+            var spell = CastSpells.Of(head).Match!;
+            _eventAmount[game] = ValueObjects.ManaCost.Parse(spell.Cost).TotalValue;
+        }
+    }
 
     [GeneratedRegex(@" gets ([+-]\d+)/([+-]\d+) until end of turn$")]
     private static partial Regex FixedBoost();
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        if (CountedBoostWords.Of(words) is { } counted) return counted.Change(game, you, source).Watch(source);
+        if (CountedBoostWords.Of(words) is { } counted)
+            return (counted.Noun is "that creature's power" or "that spell's mana value" or "the amount of mana spent to cast that spell"
+                ? counted.Change(_eventAmount[game]) : counted.Change(game, you, source)).Watch(source);
         var boost = FixedBoost().Match(words);
         Assert.True(boost.Success, words);
         var extraPower = int.Parse(boost.Groups[1].Value, CultureInfo.InvariantCulture);

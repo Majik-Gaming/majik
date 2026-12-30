@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "AberrantManawurm", "name": "Aberrant Manawurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 2, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "WhereX", "amount": "TriggeringCastManaSpent",
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

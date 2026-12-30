@@ -813,6 +813,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             }
             else
             {
+                run.RememberTurnChangeSourceBeforeDeparture();
                 game.Leave(source, ZoneType.Graveyard);
                 if (change == "return") game.Place(table.You, name);
             }

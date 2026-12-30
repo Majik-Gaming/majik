@@ -108,6 +108,7 @@ public sealed record SpellDef : IDefinitionData
                     : announcedVariant || spec.EachOpponent
                         || spec.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null }
                         || effect is EffectDef.InsteadIf { Usually: EffectDef.DealDamageTogether }
+                        || effect is EffectDef.DealDamage { Dealer: Affected.Target, Amount: QuantityDef.TargetPower }
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || HasGraveyardExile(effect)
                         || TokenCopyPolicy.Judges(effect)
