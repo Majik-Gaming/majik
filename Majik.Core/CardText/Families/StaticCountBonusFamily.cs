@@ -141,6 +141,11 @@ public sealed partial class StaticCountBonusFamily : WholeLineFamily, IAbilitySo
     internal static string CiteWhere(string words) => words.StartsWith(NumberOf, StringComparison.Ordinal)
         ? words[NumberOf.Length..] : words;
 
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     internal static string WhereWords(string cite) => cite.StartsWith("the ", StringComparison.Ordinal) || cite == "your life total"
         ? cite : NumberOf + cite;
 

@@ -109,7 +109,7 @@ internal static partial class CountNoun
     {
         if (words == PartyWords(plural)) return Quantity.YourParty;
         var colors = ColorWords(plural);
-        if (words.StartsWith(colors, StringComparison.Ordinal))
+        if (!asItResolves && words.StartsWith(colors, StringComparison.Ordinal))
             return Battlefield(words[colors.Length..], plural: true, asItResolves)?.Filter is ZoneSelector group
                 ? Quantity.ColorsAmong(group) : null;
         if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
@@ -150,7 +150,7 @@ internal static partial class CountNoun
     {
         // A count of colorless objects has no counted-amount game yet (#4625 U48), so it is not read here.
         if (words.Contains("colorless", StringComparison.Ordinal)) return null;
-        return AffectedGroupFamily.ReadBattlefieldCount(words, singular: !plural, counted: true) is { } group
+        return AffectedGroupFamily.ReadBattlefieldCount(words, singular: !plural, counted: !asItResolves) is { } group
             && Counts(group, asItResolves) ? group : null;
     }
 
@@ -202,11 +202,11 @@ internal static partial class CountNoun
         {
             var distinct = quantity is Quantity.CardTypesOf ? (plural ? "card types" : "card type") : "mana values";
             return (plural || quantity is Quantity.CardTypesOf) && WhereOf(among.Filter, out var rest) is { } whose && rest is null
-                ? $"{distinct} among cards in {whose}" : null;
+                && (!asItResolves || whose != OpposingGraveyards) ? $"{distinct} among cards in {whose}" : null;
         }
         if (quantity is Quantity.DistinctOf
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } colored, Measure: Quantity.DistinctMeasure.Color })
-            return PrintBattlefield(colored, plural: true, asItResolves) is { } coloredGroup
+            return !asItResolves && PrintBattlefield(colored, plural: true, asItResolves) is { } coloredGroup
                 ? ColorWords(plural) + coloredGroup : null;
         if (quantity is Quantity.DistinctOf
             { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
@@ -221,6 +221,7 @@ internal static partial class CountNoun
                 if (asItResolves && zone.Filter is ObjectFilter.HasName byName)
                     return $"{(plural ? "cards" : "card")} named {byName.Name} in each graveyard";
                 if (WhereOf(zone.Filter, out var noun) is not { } where) return null;
+                if (asItResolves && (where == OpposingGraveyards || noun is ObjectFilter.And)) return null;
                 var card = plural ? "cards" : "card";
                 if (noun is null) return $"{card} in {where}";
                 return CardNounWords(noun, andOr) is { } named ? $"{named} {card} in {where}" : null;
@@ -245,7 +246,7 @@ internal static partial class CountNoun
             return worn == (Subtype("Aura") | Subtype("Equipment")) ? $"{aura} and Equipment{AttachedToIt}" : null;
         }
         if (!asItResolves && !CanCount(zone.Filter)) return null;
-        return AffectedGroupFamily.PrintBattlefieldCount(new Affected.Each(zone, distributive: !plural), counted: true);
+        return AffectedGroupFamily.PrintBattlefieldCount(new Affected.Each(zone, distributive: !plural), counted: !asItResolves);
     }
 
     private static string DomainWords(bool plural) =>

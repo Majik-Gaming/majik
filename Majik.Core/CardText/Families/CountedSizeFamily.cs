@@ -52,6 +52,11 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
     public CountedSizeFamily() : base(FamilyName, "CR 208.2a", "CR 604.3", "CR 613.4a", "CR 109.5") =>
         Info = Info with { Item = Project };
 
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (card is not { Layout: null or "normal", Faces.Count: 0, Power: not null, Toughness: not null }

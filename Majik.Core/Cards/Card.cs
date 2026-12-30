@@ -809,8 +809,11 @@ public partial class Card : ICard
             ? this as Permanent
             : null;
         var asItLeaves = leaving?.TakeAsItLeaves();
-        var copiable = asItLeaves?.Copiable ?? (previousZone == ZoneType.Graveyard && value == ZoneType.Exile
-            && this is Permanent cardInGraveyard ? Effects.CopyEffects.CopiableValuesOf(cardInGraveyard) : null);
+        var exiledFromGraveyard = previousZone == ZoneType.Graveyard && value == ZoneType.Exile ? this as Permanent : null;
+        var copiable = asItLeaves?.Copiable ?? (exiledFromGraveyard is not null ? Effects.CopyEffects.CopiableValuesOf(exiledFromGraveyard) : null);
+        // CR 608.2h, 702.97a. Scavenge reads the card as it left the graveyard. A characteristic-defining size can change afterward.
+        var graveyardBody = exiledFromGraveyard?.CharacteristicPowerToughness is not null
+            ? exiledFromGraveyard.CardPowerAndToughness() : null;
         var body = asItLeaves?.Body ?? default;
         var names = asItLeaves?.Names ?? (previousZone == ZoneType.Stack || copiable is not null
             ? CardNames.Current(this) : default);
@@ -840,6 +843,8 @@ public partial class Card : ICard
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
                 var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness, asItLeaves?.Links);
+                if (graveyardBody is { } size)
+                    gone = new PermanentState(owner: null) { Power = size.Power, Toughness = size.Toughness };
                 Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords,
                     asItLeaves?.DamageCharacteristics, castSpellPower);
             }

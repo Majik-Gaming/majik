@@ -38,7 +38,7 @@ internal static class CountedSizeGame
         "Grizzly Bears", "Hill Giant", "Darksteel Relic", "Darksteel Citadel", "Shock", "Divination", "Murder",
         "Llanowar Elves", "Typhoid Rats", "Walking Corpse", "Elite Vanguard", "Storm Crow", "Phantasmal Bear",
         "Goblin Piker", "Pacifism", "Flight", "Swiftfoot Boots", "Wall of Stone", "Isamaru, Hound of Konda", "Scurrid Colony",
-        "Ornithopter", "Stomping Ground",
+        "Ornithopter", "Stomping Ground", "Colossal Dreadmaw", "Coralhelm Guide", "Darksteel Gargoyle",
     ];
 
     /// <summary>One thing put where the count can look.</summary>
@@ -132,6 +132,7 @@ internal static class CountedSizeGame
             raised++;
         }
         var zones = counts.Select(ZoneOf).Distinct().Where(z => z != ZoneType.Battlefield).ToList();
+        var countsKeywords = counts.Any(count => FilterContains<ObjectFilter.WithKeyword>(count));
         foreach (var fixture in Fixtures.Concat(counts.SelectMany(ExtraFixtures)).Distinct(StringComparer.Ordinal))
         {
             var printed = EmbeddedCardRepository.Shared.GetByName(fixture)!;
@@ -142,7 +143,8 @@ internal static class CountedSizeGame
             if (permanent)
             {
                 places.Add((ZoneType.Battlefield, false, false));
-                if (subtypes.Contains(CardSubtype.Aura) || subtypes.Contains(CardSubtype.Equipment))
+                if ((subtypes.Contains(CardSubtype.Aura) || subtypes.Contains(CardSubtype.Equipment))
+                    && !(countsKeywords && fixture == "Flight"))
                 {
                     // An Aura that stops its creature attacking is not put on the card, which attacks at the end.
                     if (fixture != "Pacifism") places.Add((ZoneType.Battlefield, true, false));
@@ -210,7 +212,8 @@ internal static class CountedSizeGame
         var dealt = -1;
         game.Services.EventBus.Subscribe<CombatDamageDealtEvent>(damage =>
         {
-            if (ReferenceEquals(damage.Source, card)) dealt = card.GetEffectivePower();
+            if (ReferenceEquals(damage.Source, card) && ReferenceEquals(damage.TargetPlayer, game.Bob))
+                dealt = Math.Max(0, dealt) + card.GetEffectivePower();
         });
         OtherLines.DeclineMyriad(game, game.Alice, game.Bob, [card]);
         var fought = await KeywordLines.Fight(game, game.Alice, [card]);
@@ -390,6 +393,37 @@ internal static class CountedSizeGame
     }
 
     private static int Printed(string? star) => int.TryParse(star, out var n) ? n : 0;
+
+    // CR 704.5f. Keep the printed size observable even if a different test effect sets the base to 1/1.
+    internal static void BalanceLifePenalty(CardEntity row, Permanent permanent)
+    {
+        if (row.OracleText?.Contains(" gets -X/-X, where X is your life total", StringComparison.Ordinal) != true) return;
+        permanent.Controller!.SetLifeTotal(1);
+        permanent.Counters.Add(CounterType.PlusOnePlusOne, 1);
+    }
+
+    /// <summary>CR 611.3a, 613.4c. The triggered line may create tokens another printed line counts into the source's size.</summary>
+    internal static (int Power, int Toughness) NewTokenBonus(Permanent source, IEnumerable<Permanent> newTokens)
+    {
+        if (EmbeddedCardRepository.Shared.GetByName(CardNames.Current(source).Display) is not { } row
+            || row.OracleText?.Contains("token you control", StringComparison.Ordinal) != true) return default;
+        var family = new Majik.Core.CardText.Families.SelfCountBonusFamily();
+        var tokens = newTokens.Select(token => new Put(token, new CardEntity
+        {
+            Name = token.Name,
+            TypeLine = string.Join(" ", token.CardTypes) + (token.Subtypes.Count == 0 ? "" : " — " + string.Join(" ", token.Subtypes)),
+        }, token.Controller == source.Controller, ZoneType.Battlefield, OnSource: false)).ToArray();
+        var power = 0;
+        var toughness = 0;
+        foreach (var line in PrintedLines.Of(row))
+        {
+            if (family.Read(row, line) is not { } reading || family.Define(reading) is not { } abilities) continue;
+            var (p, t) = Quantities(abilities.Single());
+            if (p.Value is { } pValue && FilterContains<ObjectFilter.IsAToken>(pValue)) power += p.Each * Count(pValue, tokens, source.Controller);
+            if (t.Value is { } tValue && FilterContains<ObjectFilter.IsAToken>(tValue)) toughness += t.Each * Count(tValue, tokens, source.Controller);
+        }
+        return (power, toughness);
+    }
 
     private static ((Quantity? Value, int Each) Power, (Quantity? Value, int Each) Toughness) Quantities(AbilityDef ability)
     {

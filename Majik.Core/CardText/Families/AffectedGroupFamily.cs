@@ -304,7 +304,8 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
     {
         var location = counted ? words.IndexOf(OnTheBattlefield, StringComparison.Ordinal)
             : words.EndsWith(OnTheBattlefield, StringComparison.Ordinal) ? words.Length - OnTheBattlefield.Length : -1;
-        if (location < 0 && !words.Contains(" control", StringComparison.Ordinal)
+        if (location < 0 && !(counted ? words.Contains(" control", StringComparison.Ordinal)
+                : words.EndsWith(" you control", StringComparison.Ordinal))
             && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
         var group = ReadSweepGroup((singular ? "each " : "all ")
             + (location < 0 ? words : words.Remove(location, OnTheBattlefield.Length)), counted: counted);
@@ -356,8 +357,13 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (ControllerPhrase.ReadGroupRider(ref tail) is { } controller) filter &= controller;
         if (tail.Length == 0) return filter;
         // CR 201.2a: in a count, "named" refers to a printed name, including on tokens and copies.
-        if (counted && NamedQualifier(tail) is { } name && CountedName().IsMatch(name))
-            return filter & ObjectFilter.Named(name);
+        if (counted && NamedQualifier(tail) is { } name)
+        {
+            if (CountedName().IsMatch(name)) return filter & ObjectFilter.Named(name);
+            var yours = " " + ControllerPhrase.Yours;
+            if (name.EndsWith(yours, StringComparison.Ordinal) && CountedName().IsMatch(name[..^yours.Length]))
+                return filter & ObjectFilter.Named(name[..^yours.Length]) & ObjectFilter.YouControl;
+        }
         return SweepQualifier(tail, each, phrase) is { } qualifier ? filter & qualifier : null;
     }
 
@@ -490,7 +496,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
             "modified" => new ObjectFilter.IsModified(),
             _ => null,
         } : null;
-        modifier ??= words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "with" or "named")
+        modifier ??= words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "your" or "with" or "named")
             ? null : Modifier(words[i]) ?? (sweep ? SweepModifier(words[i]) : null);
         if (modifier is not null) i++;
         if (i >= words.Length) return null;
@@ -748,6 +754,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         bool other = false, mine = false, token = false, nontoken = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
         string? mod = null, qualifier = null, controller = null;
+        var nameBeforeController = false;
         List<CardSubtype>? types = null;
         List<CardType>? listed = null;
         void Fill(ref string? place, string words) =>
@@ -807,7 +814,9 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.LowerPowerThanSource when declaration:
                     Fill(ref qualifier, "with power less than this creature's power"); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;
-                case ObjectFilter.HasName n when whole: Fill(ref qualifier, $"named {n.Name}"); break;
+                case ObjectFilter.HasName n when whole:
+                    nameBeforeController = counted && controller is null;
+                    Fill(ref qualifier, $"named {n.Name}"); break;
                 case ObjectFilter.WithKeyword or ObjectFilter.Or when whole && Alternatives(term).All(a => a is ObjectFilter.WithKeyword):
                     Fill(ref qualifier, "with " + KeywordList([.. Alternatives(term).Select(a => ((ObjectFilter.WithKeyword)a).Keyword)]));
                     break;
@@ -864,6 +873,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         // "All" says a group that nothing else says is one: all creatures, or all of a creature type.
         var all = !declaration && !sweep && whole && !each && !mine && mod is null
             && (byName || !other && !token && !permanent && types is null && (qualifier is null || qualifier.StartsWith("with ", StringComparison.Ordinal)));
+        if (nameBeforeController) (controller, qualifier) = (qualifier, controller);
         return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, nontoken ? "nontoken" : null, mod, noun, controller, qualifier }
             .Where(w => w is not null));
     }

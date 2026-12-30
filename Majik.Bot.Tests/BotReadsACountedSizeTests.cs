@@ -81,6 +81,27 @@ public sealed class BotReadsACountedSizeTests
     }
 
     [Theory]
+    [InlineData("heuristic", "Nighthawk Scavenger", 17)]
+    [InlineData("mcts", "Towering Gibbon", 23)]
+    public async Task ACountedCreatureCanFinishAFourSeatGame(string strategy, string name, int seed)
+    {
+        static TestSeat Seat(int life) => new(Life: life, Deck: [.. Enumerable.Repeat("Island", 12)]);
+        using var game = new TestGame(Seat(20), Seat(3), Seat(3), dave: Seat(3), seed: seed, playersGame: true);
+        var creature = (Creature)game.Place(game.Alice, name);
+        creature.ClearSummoningSickness();
+        foreach (var opponent in game.Players.Skip(1))
+        {
+            game.Place(opponent, "Ornithopter", ZoneType.Graveyard);
+            game.Place(opponent, "Shock", ZoneType.Graveyard);
+        }
+        foreach (var (player, index) in game.Players.Select((player, index) => (player, index)))
+            game.SetAgent(player, BotSeat.Create(player, "Burn", seed + index, strategy));
+
+        var result = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 8).WaitAsync(HangGuard.Bound);
+        result.Winner.Should().BeSameAs(game.Alice);
+    }
+
+    [Theory]
     [InlineData("heuristic", 3, true)] // 3/4: 4 damage kills it
     [InlineData("heuristic", 4, false)] // 4/5: it does not, and the Bears die
     [InlineData("mcts", 3, true)]

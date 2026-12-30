@@ -104,7 +104,8 @@ internal static partial class LiveDefinition
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
-            or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
+            or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
+            or ObjectFilter.IsMonstrous or ObjectFilter.IsModified or ObjectFilter.IsTransformed
             or ObjectFilter.IsAttackingNow or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
     };
@@ -148,6 +149,7 @@ internal static partial class LiveDefinition
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.HasChosenColor
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
+            or ObjectFilter.IsModified or ObjectFilter.IsTransformed
             or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
@@ -438,6 +440,7 @@ internal static partial class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
             or ObjectFilter.OwnedByTheController or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow
+            or ObjectFilter.HasName or ObjectFilter.WithCounters or ObjectFilter.IsModified
             or ObjectFilter.IsTransformed => Sharing.Whole,
         _ => Sharing.No,
     };
@@ -613,7 +616,8 @@ internal static partial class LiveDefinition
     /// <summary>The number of objects of the live game <paramref name="selector"/> picks.</summary>
     private static int Count(ZoneSelector selector, in LiveScope scope)
     {
-        var count = selector.Zone == ZoneType.Battlefield && scope.Entering is { } entering
+        var battlefield = selector.Zone == ZoneType.Battlefield;
+        var count = battlefield && scope.Entering is { } entering
             && Matches(selector.Filter, scope, entering) ? 1 : 0;
         // "Attached to it" is asked first: it needs no layer, and few objects pass it.
         var worn = selector.Filter is ObjectFilter.And { B: ObjectFilter.IsAttachedToTheSource };
@@ -622,7 +626,7 @@ internal static partial class LiveDefinition
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
                 if (cards[i] is Card card && (selector.Zone != ZoneType.Graveyard || card is not Permanent { IsToken: true })
-                    && (selector.Zone != ZoneType.Battlefield || card is Permanent { IsPresentOnBattlefield: true })
+                    && (!battlefield || card is Permanent { IsPresentOnBattlefield: true })
                     && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
                     && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
                     && Matches(selector.Filter, scope, card)) count++;

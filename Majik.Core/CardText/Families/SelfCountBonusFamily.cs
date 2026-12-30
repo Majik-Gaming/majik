@@ -65,6 +65,11 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
 
     protected override string SelfOf(CardEntity? card) => OwnName;
 
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     protected override string? PrintLine(LineReading reading) =>
         reading.Rest is null && Parse(reading.Parameters) is var (domain, power, toughness, noun, _, where)
             ? $"{(domain ? DomainLabel : "")}{OwnName} gets {power.Printed}/{toughness.Printed}"

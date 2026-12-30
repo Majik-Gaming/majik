@@ -272,6 +272,7 @@ internal static partial class PricedManaGames
         ["basic Swamp you control"] = "Swamp",
         ["Forest you control"] = "Forest",
         ["creature you control"] = "Grizzly Bears",
+        ["creature you control with defender"] = "Wall of Stone",
         ["artifact you control"] = "Mind Stone",
         ["enchantment you control"] = "Glorious Anthem",
         ["Food you control"] = "Golden Egg",
@@ -287,7 +288,7 @@ internal static partial class PricedManaGames
         var theirs = await Added(mine: 0, theirs: 2);
 
         (mine - none).Should().Be(3, $"{name} counts each {noun} (CR 608.2h)");
-        (theirs - none).Should().Be(noun.EndsWith("you control", StringComparison.Ordinal) ? 0 : 2);
+        (theirs - none).Should().Be(noun.Contains(" you control", StringComparison.Ordinal) ? 0 : 2);
 
         async Task<int> Added(int mine, int theirs)
         {

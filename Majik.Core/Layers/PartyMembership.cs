@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Majik.Core.Layers;
 
 /// <summary>CR 700.8. Each creature adds at most one distinct role to the set of possible parties.</summary>
@@ -24,7 +22,7 @@ internal struct PartyMembership()
         {
             var best = 0;
             for (uint roles = 1; roles < 16; roles++)
-                if ((_reachable & (1 << (int)roles)) != 0) best = Math.Max(best, BitOperations.PopCount(roles));
+                if ((_reachable & (1 << (int)roles)) != 0) best = Math.Max(best, System.Numerics.BitOperations.PopCount(roles));
             return best;
         }
     }

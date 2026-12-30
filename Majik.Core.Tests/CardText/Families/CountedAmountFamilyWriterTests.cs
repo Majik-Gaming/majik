@@ -61,6 +61,7 @@ public sealed class CountedAmountFamilyWriterTests
     [InlineData("This creature gets -1/-1 for each other creature on the battlefield.", "-1/-1 other creature on the battlefield")]
     [InlineData("This creature gets +1/+1 for each creature you control with flying.", "+1/+1 creature you control with flying")]
     [InlineData("This creature gets +1/+1 for each creature your opponents control.", "+1/+1 creature your opponents control")]
+    [InlineData("This creature gets +1/+1 for each other creature named Fixture Beast you control.", "+1/+1 other creature named Fixture Beast you control")]
     [InlineData("This creature gets +1/+1 for each color among permanents you control.", "+1/+1 color among permanents you control")]
     [InlineData("This creature gets -X/-X, where X is your life total.", "-X/-X your life total")]
     [InlineData("This creature gets +X/+1, where X is the greatest mana value among other artifacts you control.", "+X/+1 the greatest mana value among other artifacts you control")]
@@ -75,6 +76,7 @@ public sealed class CountedAmountFamilyWriterTests
 
     [Theory]
     [InlineData("This creature gets +1/+1 for each artifact you control until end of turn.")]
+    [InlineData("This creature gets +1/+1 for each other creature named Fixture Beast you control this turn.")]
     [InlineData("This creature gets +1/+1 for each creature you control and each creature card in your graveyard.")]
     [InlineData("This creature gets +0/+0 for each artifact you control.")]
     [InlineData("Creatures you control get +1/+1 for each artifact you control.")]

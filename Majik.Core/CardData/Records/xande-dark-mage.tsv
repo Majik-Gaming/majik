@@ -2,4 +2,4 @@ card	line	proved by	text
 Xande, Dark Mage	hash	99b1846c99a109cc	
 Xande, Dark Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Legendary Creature — Human Wizard 3/3
 Xande, Dark Mage	1	family:combat-keyword(menace)	Menace
-Xande, Dark Mage	2	family:self-count-bonus(+1/+1 noncreature, nonland card in your graveyard)	Xande gets +1/+1 for each noncreature, nonland card in your graveyard.
+Xande, Dark Mage	2	family:self-count-bonus(+1/+1 noncreature%2C nonland card in your graveyard)	Xande gets +1/+1 for each noncreature, nonland card in your graveyard.
