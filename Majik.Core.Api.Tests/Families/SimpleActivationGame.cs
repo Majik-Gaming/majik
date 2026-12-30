@@ -374,6 +374,7 @@ internal sealed partial class SimpleActivationGame
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
     private readonly List<ICard> _objects = [];
+    private Permanent? _tappedSacrificeDecoy;
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
 
@@ -517,6 +518,11 @@ internal sealed partial class SimpleActivationGame
             _objects.Add(cost.Kind == "discard"
                 ? _game.Place(_you, "Grizzly Bears", ZoneType.Hand)
                 : TapNouns.Fodder(_game, _you, cost.Noun, i));
+        if (cost.Kind == "sacrifice" && cost.Noun.StartsWith("untapped ", StringComparison.Ordinal))
+        {
+            _tappedSacrificeDecoy = TapNouns.Fodder(_game, _you, cost.Noun, cost.Count + 1);
+            _tappedSacrificeDecoy.Tap();
+        }
     }
 
     // CR 601.2h: each chosen object is where the cost puts it, and the one not chosen has not moved.
@@ -667,6 +673,8 @@ internal sealed partial class SimpleActivationGame
             for (var i = 0; i < counted.Count; i++)
                 _game.Script(_you).QueueChoice(candidates =>
                 {
+                    if (_tappedSacrificeDecoy is { } tapped)
+                        candidates.Should().NotContain(tapped, "a tapped creature cannot pay an untapped sacrifice cost");
                     var picks = left.Where(card => candidates.Contains(card)).ToList();
                     left.RemoveAll(picks.Contains);
                     return [.. picks];

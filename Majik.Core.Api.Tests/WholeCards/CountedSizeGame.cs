@@ -504,8 +504,9 @@ internal static class CountedSizeGame
         ObjectFilter.HasCardSupertype(var supertype) => Types(put.Row).Supertypes.Contains(supertype),
         ObjectFilter.HasColor(var color) => (put.Row.ManaCost ?? "").Contains($"{{{Letter(color)}}}", StringComparison.Ordinal),
         ObjectFilter.ControlledByYou or ObjectFilter.OwnedByTheController => put.Yours,
-        ObjectFilter.ControlledByAnOpponent => !put.Yours
-            && (put.Card is null || (put.Zone == ZoneType.Graveyard ? put.Card.Owner : put.Card.Controller) is { IsInGame: true }),
+        ObjectFilter.ControlledByAnOpponent => put.Card is null ? !put.Yours : you is not null
+            && (put.Zone == ZoneType.Graveyard ? put.Card.Owner : put.Card.Controller) is { IsInGame: true } other
+            && ContextOpponents.AreOpposed(you, other),
         ObjectFilter.HasName(var name) => put.Row.Name == name,
         ObjectFilter.WithKeyword(var keyword) => put.Row.ScryfallKeywords.Contains(keyword, StringComparer.OrdinalIgnoreCase),
         ObjectFilter.WithCounters(var counter, var atLeast) => counter is { } kind
