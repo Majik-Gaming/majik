@@ -20,10 +20,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Instant card shape ({3}{B}, Black) — built via the fluent
 ///   <see cref="CardDef"/> DSL.
-/// - Pitch alternative cost (<see cref="Majik.Core.Costs.PitchAlternativeCost"/>,
-///   <c>RequiredColor = Black</c>, <c>LifeCost = 0</c>) — same shape as
-///   Force of Negation modulo colour.
-/// - Bot probe wired through <see cref="PitchAltCostProbe.DefaultLookup"/>.
+/// - The pitch is the printed alternative cost, read from the text
+///   (<see cref="Majik.Core.Costs.PrintedAlternativeCost"/>).
 /// - Resolve effect (<see cref="BuildSpellDefinition"/>): destroys every
 ///   <see cref="Creature"/> that is currently on the battlefield AND was
 ///   recorded as entering this turn by <see cref="TurnState"/>'s

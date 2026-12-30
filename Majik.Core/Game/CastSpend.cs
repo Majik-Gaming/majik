@@ -39,8 +39,6 @@ public static class CastSpend
             .Taking(alternative switch
             {
                 PrintedAlternativeCost printed => printed.Kept(card, caster),
-                PitchAndDiscardAlternativeCost pitch => [pitch.ExiledCard, pitch.DiscardedCard],
-                PitchAlternativeCost pitch => [pitch.ExiledCard],
                 _ => null,
             })
             .Withholding(TotalCostPayments.TappedFor(costs))

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Rouse", "name": "Rouse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Pay 2 life", "mana": "{0}", "life": 2, "parts": [], "controlsSubtype": "Swamp"
+    }}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

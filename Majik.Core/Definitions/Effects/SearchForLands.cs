@@ -39,6 +39,11 @@ public abstract partial record EffectDef
         /// <summary>How many cards are looked for.</summary>
         public int Count { get; init; } = 1;
 
+        /// <summary>"May search": the searcher chooses whether to; without a search there is no shuffle
+        /// (CR 608.2d, 701.23a). Written by a sentence that names the searcher (<see cref="ThenForTargetController"/>);
+        /// an ability's own "you may" stays the ability's.</summary>
+        public bool May { get; init; }
+
         /// <summary>"Up to two": the searcher may take fewer even from a public zone (CR 701.23a, 701.23b).</summary>
         public bool UpTo { get; init; }
 
@@ -113,7 +118,7 @@ public abstract partial record EffectDef
                 Destination = To,
                 Count = Count,
                 ShareALandType = ShareALandType,
-                Optional = false,
+                Optional = May,
                 Zones = Zones,
                 Reveal = Reveal,
                 ConditionalShuffle = ConditionalShuffle,

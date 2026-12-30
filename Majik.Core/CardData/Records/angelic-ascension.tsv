@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelic Ascension	hash	4eac1c175a123a1f	
+Angelic Ascension	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Angelic Ascension	1	family:target-controller-spell(creature-tokens;exile target creature or planeswalker. Its controller creates a 4/4 white Angel creature token with flying)	Exile target creature or planeswalker. Its controller creates a 4/4 white Angel creature token with flying.

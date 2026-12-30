@@ -34,6 +34,19 @@ public class PrintedAlternativeCost : IAlternativeCost
         _chosen = new IReadOnlyList<ICard>?[spec.Parts.Count];
     }
 
+    /// <summary>A cast whose offer named the card the one part takes
+    /// (<see cref="PrintedAlternativeCostSpec.NamedPart"/>).</summary>
+    public PrintedAlternativeCost(PrintedAlternativeCostSpec spec, ICard named) : this(spec)
+    {
+        ArgumentNullException.ThrowIfNull(named);
+        if (spec.NamedPart is null) throw new ArgumentException("This price names no card in its offer.", nameof(spec));
+        NamedCard = named;
+        Choose(0, [named]);
+    }
+
+    /// <summary>The card the offer named, or null. It stays chosen when a cast asks again.</summary>
+    public ICard? NamedCard { get; }
+
     /// <summary>The cost for <paramref name="spec"/>: one that declares X
     /// (CR 107.3b) when a part's card defines it.</summary>
     public static PrintedAlternativeCost For(PrintedAlternativeCostSpec spec) =>
@@ -64,7 +77,11 @@ public class PrintedAlternativeCost : IAlternativeCost
         _chosen[part] = chosen is { Count: > 0 } ? chosen.ToList() : null;
 
     /// <summary>Clear every choice (a cast that asks again).</summary>
-    public void ClearChoices() => Array.Clear(_chosen);
+    public void ClearChoices()
+    {
+        Array.Clear(_chosen);
+        if (NamedCard is { } named) Choose(0, [named]);
+    }
 
     /// <summary>
     /// The order the parts are chosen in: the part with the fewest objects to
@@ -73,7 +90,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// </summary>
     public IReadOnlyList<int> ChoiceOrder(ICard spell, Player caster) =>
         Enumerable.Range(0, Spec.Parts.Count)
-            .OrderBy(i => Candidates(i, spell, caster).Count - Spec.Parts[i].Count)
+            .OrderBy(i => Pool(i, spell, caster).Count - Spec.Parts[i].Count)
             .ThenBy(i => i)
             .ToList();
 
@@ -93,6 +110,26 @@ public class PrintedAlternativeCost : IAlternativeCost
         return Candidates(part, spell, caster).Where(c => !taken.Contains(c)).ToList();
     }
 
+    /// <summary>
+    /// The objects part <paramref name="part"/> may take, in no useful order:
+    /// what an offer asks at every priority, for every card it could name.
+    /// </summary>
+    private List<ICard> Pool(int part, ICard spell, Player caster)
+    {
+        var p = Spec.Parts[part];
+        return p.FromHand
+            ? caster.Zones.Hand.GetCards()
+                .Where(c => c.Zone == ZoneType.Hand && !ReferenceEquals(c, spell) && p.Filter.Matches(c))
+                .ToList()
+            : Permanents(p, spell, caster).ToList<ICard>();
+    }
+
+    private static IReadOnlyList<Permanent> Permanents(AlternativeCostPart p, ICard spell, Player caster) =>
+        SacrificeChoice.Eligible(caster, c => !ReferenceEquals(c, spell) && p.Filter.Matches(c), new(spell, IsCost: true));
+
+    /// <summary>The <see cref="Pool"/> in the order a bot gives it up. Sorting
+    /// a hand weighs every card against the rest, so only a caller that uses
+    /// the order asks for it.</summary>
     private IReadOnlyList<ICard> Candidates(int part, ICard spell, Player caster)
     {
         var p = Spec.Parts[part];
@@ -101,13 +138,11 @@ public class PrintedAlternativeCost : IAlternativeCost
             // A permanent with a mana ability that uses it up (a Treasure, an
             // Eldrazi Spawn) last: taken for this cost it makes no mana for
             // the same cast (Kept), so the others are given up first.
-            return SacrificeChoice.Eligible(caster, c => !ReferenceEquals(c, spell) && p.Filter.Matches(c), new(spell, IsCost: true))
+            return Permanents(p, spell, caster)
                 .OrderBy(c => c.EffectiveAbilities.OfType<Majik.Core.Abilities.IManaAbility>().Any(a => a.CostSacrificesOrDiscards) ? 1 : 0)
                 .ToList<ICard>();
         }
-        var cards = caster.Zones.Hand.GetCards()
-            .Where(c => c.Zone == ZoneType.Hand && !ReferenceEquals(c, spell) && p.Filter.Matches(c))
-            .ToList();
+        var cards = Pool(part, spell, caster);
         if (p.ManaValueIsX) return cards.OrderByDescending(ManaValueOf).ToList();
         // What the hand needs least first (the same rule as a discard cost).
         var ordered = new List<ICard>(cards.Count);
@@ -162,7 +197,8 @@ public class PrintedAlternativeCost : IAlternativeCost
         foreach (var i in Enumerable.Range(0, _chosen.Length).OrderBy(i => _chosen[i] is null).ThenBy(i => i))
         {
             var part = Spec.Parts[i];
-            var open = Candidates(i, spell, caster).Where(c => !used.Contains(c)).ToList();
+            var open = Pool(i, spell, caster);
+            open.RemoveAll(used.Contains);
             IReadOnlyList<ICard> take;
             if (_chosen[i] is { } chosen)
             {
@@ -171,7 +207,7 @@ public class PrintedAlternativeCost : IAlternativeCost
                     || !chosen.All(open.Contains)) return null;
                 take = chosen;
             }
-            else if (open.Count == part.Count) take = open;
+            else if (open.Count == part.Count) take = Candidates(i, spell, caster).Where(c => !used.Contains(c)).ToList();
             else return null;
             picks[i] = take;
             used.UnionWith(take);
@@ -186,7 +222,7 @@ public class PrintedAlternativeCost : IAlternativeCost
     /// </summary>
     private bool CanBeChosen(ICard spell, Player caster)
     {
-        var candidates = Enumerable.Range(0, Spec.Parts.Count).Select(i => Candidates(i, spell, caster)).ToList();
+        var candidates = Enumerable.Range(0, Spec.Parts.Count).Select(i => Pool(i, spell, caster)).ToList();
         var used = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var i in Enumerable.Range(0, Spec.Parts.Count).OrderBy(i => candidates[i].Count - Spec.Parts[i].Count))
         {
@@ -210,7 +246,7 @@ public class PrintedAlternativeCost : IAlternativeCost
         if (card is null || caster is null) return false;
         if (!Spec.ConditionHolds(caster)) return false;
         if (!Majik.Core.Rules.LifePayment.CanPay(caster, Spec.Life)) return false;
-        return CanBeChosen(card, caster);
+        return NamedCard is null ? CanBeChosen(card, caster) : Picks(card, caster) is not null;
     }
 
     /// <summary>"If it's not your turn" / "If it's your turn": whether the

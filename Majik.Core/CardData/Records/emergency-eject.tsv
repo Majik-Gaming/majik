@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emergency Eject	hash	33d98187a850456d	
+Emergency Eject	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Emergency Eject	1	family:target-controller-spell(predefined-tokens;destroy target nonland permanent. Its controller creates a Lander token)	Destroy target nonland permanent. Its controller creates a Lander token.

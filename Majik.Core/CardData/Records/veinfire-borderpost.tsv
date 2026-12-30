@@ -1,0 +1,6 @@
+card	line	proved by	text
+Veinfire Borderpost	hash	84dbc0ee85be0e04	
+Veinfire Borderpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Artifact
+Veinfire Borderpost	1	family:alternative-cast-price(You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.)	You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.
+Veinfire Borderpost	2	family:enters-tapped(this)	This artifact enters tapped.
+Veinfire Borderpost	3	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.

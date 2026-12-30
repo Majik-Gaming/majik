@@ -1,0 +1,4 @@
+card	line	proved by	text
+Destructive Revelry	hash	d312c196cad42960	
+Destructive Revelry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Instant
+Destructive Revelry	1	family:target-controller-spell(damage;destroy target artifact or enchantment. Destructive Revelry deals 2 damage to that permanent's controller)	Destroy target artifact or enchantment. Destructive Revelry deals 2 damage to that permanent's controller.

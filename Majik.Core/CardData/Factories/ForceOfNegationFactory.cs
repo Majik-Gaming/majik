@@ -24,8 +24,8 @@ namespace Majik.Core.CardData.Factories;
 ///   * Counter target noncreature spell — <see cref="BuildDefinition"/>
 ///     builds a SpellDefinition whose effect ignores creature spells at
 ///     resolution time (CR 608.2b).
-///   * Pitch alternative cost (<see cref="Majik.Core.Costs.PitchAlternativeCost"/>).
-///   * Bot probe — <see cref="PitchAltCostProbe"/> recognizes this card.
+///   * The pitch is the printed alternative cost, read from the text
+///     (<see cref="Majik.Core.Costs.PrintedAlternativeCost"/>).
 /// </summary>
 [CardName("Force of Negation")]
 public static class ForceOfNegationFactory

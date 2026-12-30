@@ -45,11 +45,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"target spell with a single target" choice</b>: in MTG the caster
 ///   first picks WHICH spell to redirect, then picks the new target. v1
 ///   collapses to "top single-target spell" (same as RedirectTemplate).
-/// - <b>Bot probe</b>: not surfaced through
-///   <see cref="PitchAltCostProbe.DefaultLookup"/> — that probe is keyed
-///   by <see cref="Majik.Core.Costs.PitchAlternativeCost"/>'s not-your-turn
-///   shape, which Misdirection's pitch lacks. Same posture as Snapback /
-///   Pyrokinesis / Foil / Soul Spike.
 /// </summary>
 [CardName("Misdirection")]
 public static class MisdirectionFactory

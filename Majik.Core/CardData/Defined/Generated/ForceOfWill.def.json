@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ForceOfWill", "name": "Force of Will",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "AlternativeCastPriceDef", "price": {
+      "words": "Pay 1 life and exile a blue card from your hand", "mana": "{0}", "life": 1,
+      "parts": [{
+        "action": "ExileFromHand", "count": 1,
+        "filter": {"color": "Blue"},
+        "words": "exile a blue card from your hand"
+      }]
+    }}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

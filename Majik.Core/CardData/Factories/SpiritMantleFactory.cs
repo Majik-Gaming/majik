@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// A Bogles-style protection aura: a fixed +1/+1 pump plus protection from
 /// creatures (CR 702.16), which — among other things — makes the enchanted
 /// creature unblockable by creatures (CR 509.1b / 702.16e). Combines the
-/// fixed +X/+X aura posture of <see cref="EtherealArmorFactory"/> /
+/// fixed +X/+X aura posture of Ethereal Armor /
 /// <see cref="CartoucheOfSolidarityFactory"/> with the dynamic
 /// protection-grant wiring of <see cref="SwordOfFireAndIceFactory"/>
 /// (a Layer-6 <see cref="Majik.Core.Effects.AbilityEffects"/> grant re-projecting a
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   materialised from the embedded JSON definition (<c>spirit-mantle.json</c>)
 ///   via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/>, matching the JSON-driven aura
-///   posture of <see cref="EtherealArmorFactory"/>.
+///   posture of Ethereal Armor.
 /// - <b>Static "+1/+1"</b> — <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at
 ///   Layer 7c (CR 613).
 /// - <b>"Protection from creatures"</b> — CR 702.16: a Layer 6

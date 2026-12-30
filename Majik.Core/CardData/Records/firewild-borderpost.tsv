@@ -1,0 +1,6 @@
+card	line	proved by	text
+Firewild Borderpost	hash	23532f3936626865	
+Firewild Borderpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Artifact
+Firewild Borderpost	1	family:alternative-cast-price(You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.)	You may pay {1} and return a basic land you control to its owner's hand rather than pay this spell's mana cost.
+Firewild Borderpost	2	family:enters-tapped(this)	This artifact enters tapped.
+Firewild Borderpost	3	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.

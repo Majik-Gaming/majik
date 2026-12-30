@@ -262,6 +262,8 @@ public sealed class NoChangeDetector
             }
             catch (Exception) { parts.Add($"{cr.GetPower()}/{cr.GetToughness()} d{cr.Damage}"); }
         }
+        // CR 120.3: damage is marked on an animated land or artifact as on any creature.
+        else if (c.MarkedDamage != 0) parts.Add("d" + c.MarkedDamage);
         if (c.AttachedTo is { } a) parts.Add("on " + a.InstanceId.ToString("N"));
         if (c.RegenerationShieldCount > 0) parts.Add("regen=" + c.RegenerationShieldCount);
         parts.Add(string.Join("+", c.CardTypes));

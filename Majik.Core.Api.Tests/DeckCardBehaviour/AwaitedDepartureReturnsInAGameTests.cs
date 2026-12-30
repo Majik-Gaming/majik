@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
@@ -11,6 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("each removal lets an awaited return finish before anything else happens")]
 public sealed class AwaitedDepartureReturnsInAGameTests
 {
     private static readonly string[] Plains = ["Plains", "Plains", "Plains", "Plains", "Plains", "Plains"];

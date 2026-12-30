@@ -147,6 +147,8 @@ public sealed class StormKeywordProofTests
         var card = game.Place(alice, name, ZoneType.Hand);
         var text = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText;
         var target = CounterSpellGame.Offer(game, alice, bob, text);
+        // A copy that counters the offered spell unless its controller pays asks Bob (CR 118.12); Bob declines.
+        if (text!.Contains(" unless ", StringComparison.Ordinal)) game.Script(bob).QueueYesNo(false);
         var copies = game.Record<SpellCopiedEvent>();
         var casts = game.Record<SpellCastEvent>();
         game.AddMana(alice, SpellLines.Mana(card.ManaCost));

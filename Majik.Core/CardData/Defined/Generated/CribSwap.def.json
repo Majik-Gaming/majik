@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CribSwap", "name": "Crib Swap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant", "Kindred"], "subtypes": ["Shapeshifter"]},
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}],
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Shapeshifter"], "keywords": ["Changeling"]
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rouse	hash	33d4a2c4361d300b	
+Rouse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Rouse	1	family:alternative-cast-price(If you control a Swamp^ you may pay 2 life rather than pay this spell's mana cost.)	If you control a Swamp, you may pay 2 life rather than pay this spell's mana cost.
+Rouse	2	family:target-creature-gets(+2/+0)	Target creature gets +2/+0 until end of turn.
