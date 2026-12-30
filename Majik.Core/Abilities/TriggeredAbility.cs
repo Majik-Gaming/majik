@@ -1580,7 +1580,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (attach.Move(new Definitions.EffectContext(context, Source as ICard)) is not { } move) return null;
             return offered with
             {
-                Question = $"Attach {CardNames.Current(move.Source).Display} to {CardNames.Current(move.Bearer).Display}?",
+                Question = $"A{Definitions.EffectDef.AttachSource.Words(move)[1..]}?",
                 Intent = Players.Agents.AttachmentWorth.Move(controller, move.Source, move.Bearer) > 0
                     ? offered.Intent : BotIntent.BenefitsOpponent,
             };

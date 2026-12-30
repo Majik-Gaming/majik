@@ -15,7 +15,15 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Bearer.SourceIn(writer) is { } bearer ? $"new EffectDef.AttachSource({writer.Self(PrintedSource)}, {bearer})" : null;
 
-        internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => "Attach to the entering creature";
+        internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => "attach to the entering creature";
+
+        /// <summary>The move as its question names it. A face-down creature has no name (CR 708.2a).</summary>
+        internal static string Words((Permanent Source, Permanent Bearer) move)
+        {
+            var source = CardNames.Current(move.Source).Display;
+            var bearer = CardNames.Current(move.Bearer).Display;
+            return $"attach {(source.Length == 0 ? "this permanent" : source)} to {(bearer.Length == 0 ? "the face-down creature" : bearer)}";
+        }
 
         internal (Permanent Source, Permanent Bearer)? Move(EffectContext context) =>
             context.Source is { } source && context.Resolution.SourceIsStillThatPermanent(source)

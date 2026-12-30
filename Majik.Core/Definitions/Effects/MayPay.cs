@@ -174,7 +174,9 @@ public abstract partial record EffectDef
             };
             var offer = Otherwise is IUnpaidArm consequence
                 ? consequence.OfferToAvoid(payer, mana ?? ManaCost.Zero, other, context)
-                : PaymentOffer.MayPay(payer, mana ?? ManaCost.Zero, source, Then!.OptionalQuestion([]), IntentNow(context, payer, probe), other)
+                : PaymentOffer.MayPay(payer, mana ?? ManaCost.Zero, source,
+                    Then is AttachSource attach && attach.Move(context) is { } move ? AttachSource.Words(move) : Then!.OptionalQuestion([]),
+                    IntentNow(context, payer, probe), other)
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),

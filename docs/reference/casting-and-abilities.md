@@ -190,16 +190,6 @@ casting and their fork coverage are tracked in #4868 and #4859.
 A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
 The trigger product reads this condition for the source's own entry when one fixed mana kicker is printed on that face. A token made by the instruction cannot meet that condition (CR 707.2), so the shared copy instruction can run without triggering itself.
 
-### Moving an attachment
-
-An instruction can move its own Equipment or Aura to an announced target or to
-the exact permanent named by an entry trigger. A change of control leaves the
-ability's controller and announced target in place (CR 109.5, 113.7a, 603.3a).
-The move checks both objects and the current attachment restrictions before
-changing either link. An illegal destination leaves the old attachment in
-place, and a legal move gives the attachment one new timestamp (CR 400.7,
-608.2b, 701.3, 613.7e).
-
 ### Reading one instruction in several hosts
 
 A shared instruction extends `TriggerInstructionRow` in `CardText/Families/TriggeredRows/`. Give the row an

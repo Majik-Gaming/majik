@@ -386,6 +386,40 @@ public sealed class AttachSourceInAGameTests
         Assert.Equal(!moved, CombatAbilities.HasFlying(old));
     }
 
+    [Fact]
+    public async Task TheOffersNameTheAttachmentAndEachEntrant()
+    {
+        using var game = new TestGame();
+        var wings = (Permanent)game.Place(game.Alice, "Brilliant Wings");
+        wings.AttachTo((Permanent)game.Place(game.Alice, "Grizzly Bears"));
+        game.Place(game.Alice, "Forest");
+        var entrants = new[] { "Hill Giant", "Craw Wurm" }
+            .Select(name => game.Place(game.Alice, name, ZoneType.Hand)).ToArray();
+        using (game.Game.EnterScope())
+            await game.Services.Zones.MoveCardsToAsync(entrants.Select(card => new ZoneMove(card, ZoneType.Battlefield)).ToArray(),
+                ResolutionContext.For(game.Alice, null, null, chosenTargets: null));
+        var offers = new List<string>();
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = question => { offers.Add(question); return false; };
+        await game.ResolveAsync();
+        Assert.Equal(["Brilliant Wings: pay {1} to attach Brilliant Wings to Craw Wurm?",
+            "Brilliant Wings: pay {1} to attach Brilliant Wings to Hill Giant?"], offers.Order());
+
+        // CR 708.2a. A face-down creature has no name to show.
+        game.Leave(wings, ZoneType.Exile);
+        game.Place(game.Alice, "Stormrider Rig");
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{3}");
+        var hidden = (Permanent)game.Place(game.Alice, "Hill Giant", ZoneType.Hand);
+        var morph = Assert.Single(game.Place(game.Alice, "Canyon Lurkers", ZoneType.Exile).Abilities.OfType<FaceDownCastAbility>());
+        hidden.AddAbility(morph.Definition.CreateAbility(hidden, game.Alice));
+        Assert.True(await game.ActAsync(game.Alice,
+            new PriorityAction.CastSpell(hidden, [], AlternativeCost: Costs.FaceDownCastCost.Of(hidden))));
+        game.Script(game.Alice).QueueYesNo(true);
+        await game.ResolveAsync();
+        Assert.Equal("Attach Stormrider Rig to the face-down creature?", Assert.Single(game.Script(game.Alice).YesNoAsked));
+        Assert.Equal(3, hidden.GetEffectivePower());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
