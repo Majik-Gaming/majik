@@ -23,9 +23,9 @@ internal sealed class CreateRoleInstructionGame : TriggerInstructionGame
     /// as the source and use its bearer only to match the hit (CR 301.5f, 303.4m).</summary>
     private static readonly string[] NamesACreature =
     [
-        "becomes-tapped", "each-step", "enters-or-watched", "entry", "first-attack", "self-attack",
-        "self-attack-with-another-bearer", "self-becomes-target", "self-blocks-creature",
-        "self-cast", "self-combat-damage", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
+        "becomes-tapped", "enters-or-watched", "entry", "first-attack", "self-attack",
+        "self-attack-with-another-bearer", "self-attacks-or-blocks", "self-becomes-target", "self-blocks-creature",
+        "self-cast", "self-combat-damage", "self-damage-received", "self-entry", "self-entry-or-attack", "self-evolves", "self-hits-creature",
         "your-first-main-phase",
     ];
 

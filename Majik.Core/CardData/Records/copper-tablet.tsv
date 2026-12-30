@@ -1,0 +1,4 @@
+card	line	proved by	text
+Copper Tablet	hash	6ced52c7782ff3d2	
+Copper Tablet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Copper Tablet	1	family:triggered(watched-event;At the beginning of each player's upkeep^ ~ deals 1 damage to that player.)	At the beginning of each player's upkeep, this artifact deals 1 damage to that player.
