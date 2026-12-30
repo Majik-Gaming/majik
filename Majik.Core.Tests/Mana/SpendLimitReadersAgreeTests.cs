@@ -13,6 +13,7 @@ namespace Majik.Core.Tests.Mana;
 /// for definitions and <see cref="PrintedSpendRestriction"/> for the text binders. A wording both read must mean one
 /// thing, or a card would change what its mana pays for on the day it gets a definition.
 /// </summary>
+[Trait("Category", "Guard")]
 public sealed class SpendLimitReadersAgreeTests
 {
     private const string Head = "Spend this mana only to ";
