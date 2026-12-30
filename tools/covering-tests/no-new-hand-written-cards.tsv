@@ -1,0 +1,7 @@
+# Old card construction route guard
+Majik.Core.Api.Tests/Definitions/LegacyCardRouteGuardTests*.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.LegacyCardRouteGuardTests	25	old card construction routes and deck admission
+Majik.Core.Api.Tests/Definitions/old-card-route-exceptions.tsv	Majik.Core.Api.Tests	class	GeneratedDefinitions.LegacyCardRouteGuardTests	25	old card construction route exceptions
+Majik.Core.Tests/CardData/DefinitionCatalogTests.cs	Majik.Core.Tests	class	CardData.DefinitionCatalogTests	-	definition catalog registrations
+Majik.Core.Tests/CardData/RequiredCardTests.cs	Majik.Core.Tests	class	CardData.RequiredCardTests	-	exact definition lookup
+Majik.Core.Tests/Rules/ProtectionFromItselfTests.cs	Majik.Core.Tests	class	Rules.ProtectionFromItselfTests	-	fixture for protection from the recipient itself
+Majik.Core.Tests/Tokens/PredefinedTokenGuardTests.cs	Majik.Core.Tests	class	Tokens.PredefinedTokenGuardTests	-	fixture for tokens created by a legacy factory

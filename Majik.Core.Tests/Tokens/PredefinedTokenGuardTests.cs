@@ -64,26 +64,32 @@ public sealed class PredefinedTokenGuardTests(ITestOutputHelper output)
     {
         var repository = new EmbeddedCardRepository();
         var wrong = new List<string>();
-        var read = 0;
         foreach (var (file, code) in Sources().Where(s => s.File.StartsWith("CardData/Factories/", StringComparison.Ordinal)))
         {
-            var created = Creates.Matches(code)
-                .Select(m => m.Groups["a"].Success ? m.Groups["a"].Value : m.Groups["b"].Value).Distinct().ToList();
-            if (created.Count == 0) continue;
+            if (!Creates.IsMatch(code)) continue;
             var cards = CardName.Matches(code).Select(m => repository.GetByName(m.Groups["name"].Value))
                 .OfType<CardEntity>().ToList();
             if (cards.Count == 0) continue;
-            read++;
             var text = string.Join('\n', cards.SelectMany(c => c.Faces.Select(f => f.OracleText).Append(c.OracleText)));
-            wrong.AddRange(created.Where(name => !Prints(text, PredefinedToken.Named(name)))
-                .Select(name => $"{file} creates a {name} its card does not print"));
+            wrong.AddRange(UnprintedTokens(code, text).Select(name => $"{file} creates a {name} its card does not print"));
         }
 
-        // The factories are being replaced by generated definitions, so their number only falls.
-        read.Should().BeGreaterThan(0, "the scan reads the factories");
-        Creates.IsMatch("TokenFactory.CreateTreasure(caster)").Should().BeTrue();
         wrong.Should().BeEmpty();
     }
+
+    [Fact]
+    public void AFactoryFixtureCanCreateOnlyTheTypeItsTextPrints()
+    {
+        const string code = "TokenFactory.CreateTreasure(caster)";
+        UnprintedTokens(code, "Create a Treasure token.").Should().BeEmpty();
+        UnprintedTokens(code, "Create a Food token.").Should().Equal("Treasure");
+    }
+
+    private static IEnumerable<string> UnprintedTokens(string code, string text) =>
+        Creates.Matches(code)
+            .Select(match => match.Groups["a"].Success ? match.Groups["a"].Value : match.Groups["b"].Value)
+            .Distinct(StringComparer.Ordinal)
+            .Where(name => !Prints(text, PredefinedToken.Named(name)));
 
     [Fact]
     public void ATokenTheEngineDoesNotMake_IsPrintedOnNoCardThatCanBePlayed()

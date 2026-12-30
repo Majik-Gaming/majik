@@ -102,7 +102,8 @@ public static class Ratchet
         IReadOnlyDictionary<string, int> now,
         IReadOnlyDictionary<string, int> onMain,
         IReadOnlyList<Growth> growth,
-        IReadOnlyList<Growth>? inheritedGrowth = null)
+        IReadOnlyList<Growth>? inheritedGrowth = null,
+        string? repair = null)
     {
         var newGrowth = growth.Except(inheritedGrowth ?? []).ToArray();
         var problems = new List<string>();
@@ -113,8 +114,8 @@ public static class Ratchet
             if (uses > allowed)
             {
                 problems.Add(
-                    $"{ratchet}: {key}: {uses}, and {was} on main. It only falls. If the rise is intended, add the row " +
-                    $"\"{ratchet}<TAB>{key}<TAB>{was}<TAB>{uses}<TAB>why\" to {GrowthFile}");
+                    $"{ratchet}: {key}: {uses}, and {was} on main. It only falls. " +
+                    (repair ?? $"If the rise is intended, add the row \"{ratchet}<TAB>{key}<TAB>{was}<TAB>{uses}<TAB>why\" to {GrowthFile}"));
             }
         }
 
