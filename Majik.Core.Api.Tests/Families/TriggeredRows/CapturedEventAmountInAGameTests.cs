@@ -105,6 +105,7 @@ public sealed class CapturedEventAmountInAGameTests
         var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         game.Place(game.Alice, "Forest");
         game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Alice, "Mind Stone");
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "3W");
         game.Script(game.Alice).OtherTargets = request =>
