@@ -19,6 +19,15 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Protection;
 
+        internal override bool HasInstructionValue => true;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            ChosenSourceShieldWorth.Of(game, this, source);
+
+        internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+            Func<Permanent, bool>? givesUp) =>
+            InstructionValue(game, source, givesUp) - BotLifePolicy.LifePaidBy(new PriorityAction.ActivateAbility(activation, []));
+
         internal override string? SelfWordsIn(string words) =>
             Then == PreventedThen.ReturnDamage ? ChosenSourceShieldWords.NamedReference(words) : null;
 

@@ -349,6 +349,33 @@ public class DeflectingPalmReentryTests : IDisposable
         Alice.LifeTotal.Should().Be(20);
     }
 
+    // The source Palm named and the spell it was are the copy's own objects (CR 609.7a, 615.5).
+    [Fact]
+    public async Task AWaitingPalmIsCopiedWithItsChosenSource()
+    {
+        var giant = _game.Place(Bob, "Hill Giant");
+        var palm = _game.Place(Alice, "Deflecting Palm", ZoneType.Hand);
+        _game.AddMana(Alice, "RW");
+        _game.Script(Alice).QueueFromPile(giant);
+        (await _game.CastAsync(Alice, palm)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        using (var copy = new GameCopy(_game))
+        {
+            var shield = copy.Services.Replacements.Registered<DamageIntent>()
+                .OfType<PreventNextDamageFromChosenSourceShield>().Should().ContainSingle().Subject;
+            var theirs = copy.Of(Bob).Zones.Battlefield.GetCards().Single();
+            shield.Chosen!.Card.Should().BeSameAs(theirs).And.NotBeSameAs(giant);
+            shield.Aftermath.Should().BeOfType<PreventionAftermath.ReturnDamage>().Which.RememberedSource!.Controller
+                .Should().BeSameAs(copy.Of(Alice));
+            using var scope = copy.Game.EnterScope();
+            DamageFunnel.Deal(copy.Of(Alice), 3, theirs).Should().Be(0);
+            (copy.Of(Alice).LifeTotal, copy.Of(Bob).LifeTotal).Should().Be((20, 17));
+        }
+
+        (Alice.LifeTotal, Bob.LifeTotal, Shields).Should().Be((20, 20, 1));
+    }
+
     // Resolve a spell already on the live stack, not a card newly built inside the copy.
     [Fact]
     public async Task AShieldSpellOnTheStackResolvesOnlyInTheCopy()

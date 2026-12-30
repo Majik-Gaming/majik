@@ -32,6 +32,7 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .Select(entry => (Card: DamageSourceScope.SourceOf(Stack.StackEntry.Unwrap(entry)) as Card, Entry: entry))
             .Where(pair => pair.Card is not null)
             .Select(pair => Of(pair.Card!, pair.Entry));
+        var coming = ChosenSourceShieldWorth.Coming(game, you);
         var current = EveryBattlefield.Permanents(you, chosen: null)
             .Concat(game.AllPlayers.Where(player => !player.HasLost)
                 .SelectMany(player => player.Zones.Command.CardsView)
@@ -39,13 +40,18 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
             .OfType<Card>().Select(card => Of(card, null));
         var shields = bus.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>();
         var candidates = referred.Concat(current)
-            .Concat(bus.All.OfType<IReplacementSource>().Where(effect => effect is not PreventNextDamageFromChosenSourceShield)
-                .Select(effect => effect.Source).OfType<Card>()
+            // What a resolution registered (CR 611.2). A card's own replacement, such as how it enters, is registered
+            // wherever the card is, and would name a card in a hand or library (CR 400.2).
+            .Concat(bus.All.Where(effect => effect is not PreventNextDamageFromChosenSourceShield
+                    && bus.MadeFor(effect) is null && !bus.IsOfTheGame(effect))
+                .OfType<IReplacementSource>().Select(effect => effect.Source).OfType<Card>()
+                .Where(card => card.Zone is not (ZoneType.Hand or ZoneType.Library))
                 .Select(card => Of(card, null)))
             .Concat(shields.SelectMany(NamedBy))
             .Where(candidate => !candidate.Card.HasLeftTheGame && !candidate.Card.IsExiledFaceDown
                 && candidate.Matches(quality))
-            .OrderBy(candidate => candidate.Object == resolving ? 3
+            .OrderByDescending(candidate => coming.FirstOrDefault(hit => hit.Source.Object == candidate.Object).Amount)
+            .ThenBy(candidate => candidate.Object == resolving ? 3
                 : ReferenceEquals(candidate.Card.Controller, you) ? 2 : candidate.Card.IsPresentOnBattlefield ? 1 : 0)
             .ThenBy(candidate => candidate.AsSpell ? 0 : CurrentCharacteristics.IsCreature(candidate.Card) ? 1 : 2)
             .DistinctBy(candidate => candidate.Object)
@@ -83,7 +89,7 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
         return $"{number}. {Card.Name} ({(Card.Ref == Object ? "current object" : "earlier object")})";
     }
 
-    private bool Matches(ObjectFilter? quality)
+    internal bool Matches(ObjectFilter? quality)
     {
         var reference = Object.IsSpellCopy ? Card.Ref : Object;
         return Matches(quality, reference);
@@ -92,12 +98,17 @@ internal sealed record DamageSourceChoice(Card Card, ObjectRef Object, bool AsSp
     private bool Matches(ObjectFilter? quality, ObjectRef reference) => quality switch
     {
         null => true,
-        ObjectFilter.HasColor color => CurrentCharacteristics.Colors(Card, reference).Contains(color.Color),
-        ObjectFilter.HasCardType type => Card.Ref == reference ? CurrentCharacteristics.HasType(Card, type.Type)
-            : ObjectViews.LastSeen(Card, reference)?.DamageCharacteristics?.Types.Contains(type.Type) == true,
+        // No snapshot is kept of a spell that has left the stack: its card still says what it was (CR 608.2h).
+        ObjectFilter.HasColor color => (LastSeen(reference)?.Colors ?? CurrentCharacteristics.Colors(Card)).Contains(color.Color),
+        ObjectFilter.HasCardType type => LastSeen(reference)?.Types.Contains(type.Type)
+            ?? CurrentCharacteristics.HasType(Card, type.Type),
         ObjectFilter.Or either => Matches(either.A, reference) || Matches(either.B, reference),
         _ => false,
     };
+
+    private DamageSourceCharacteristics? LastSeen(ObjectRef reference) =>
+        TrackedObject.StillNames(Card, reference) && Card is not Permanent { IsPhasedOut: true } ? null
+            : ObjectViews.LastSeen(Card, reference)?.DamageCharacteristics;
 
     /// <summary>The object the source of <paramref name="entry"/> was, else the card as it is now.</summary>
     internal static DamageSourceChoice Of(Card card, object? entry)

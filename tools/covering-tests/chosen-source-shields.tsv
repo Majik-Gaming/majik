@@ -3,3 +3,5 @@ Majik.Core/Effects/DamageSourceChoice.cs	Majik.Core.Api.Tests	class	DeckCardBeha
 Majik.Core/CardText/Families/ChosenSourceShield*.cs	Majik.Core.Api.Tests	class	Families.ChosenSourceShieldActivationProofTests	-	CR 602.2 and 615.8: pay for and resolve the printed shield
 Majik.Core/Definitions/Effects/ReplaceYourColoredMana.cs	Majik.Core.Api.Tests	class	Families.ReplaceYourColoredManaSpellProofTests	-	CR 106.6 and 609.4b: production, spending and cleanup
 Majik.Core/ValueObjects/ManaCost.cs	Majik.Core.Api.Tests	class	Families.RestrictedTapManaInAGameTests	-	CR 106.6: recoloring preserves spending restrictions
+Majik.Core/Players/Agents/ChosenSourceShieldWorth.cs	Majik.Bot.Tests	class	ChosenSourceShieldBotTests	-	CR 609.7a and 615.8: both bots keep a shield until damage is coming
+Majik.Core/Effects/DamageSourceChoice.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ChosenSourceShieldRulesInAGameTests	-	CR 400.2, 609.7a and 609.7b: what is offered, and what a departed source was
