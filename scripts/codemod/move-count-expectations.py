@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Rehome counted sizes and pump inventories, or map old changes to their new rows."""
+"""Rehome counted sizes and pump inventories, or map old changes to their new rows.
+
+A one-time rewrite: remove it and its self-test once step E of the shared test lists
+(the discovered scene contributions) is on main.
+"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -28,18 +32,9 @@ READINGS = {
 }
 READ_ASSERTION = '''        foreach (var partition in new[] { Team, LimitedSelf, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant })
         {
-            var group = "pump.read." + partition;
-            var expected = GuardExpectations.Rows(group).Select(row =>
-            {
-                var (card, line) = GuardExpectations.PrintedLineKey(row.Key);
-                return (Card: card, Line: line, Text: row.Value.GetString()!);
-            }).ToArray();
-            var actual = readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == partition)
-                .Select(c => (Card: c.Card.Name, Line: c.Line.Number, Text: c.Line.RecordText)).ToArray();
-            var format = GuardExpectations.Format(group,
-                """pump.read.spell-team | ["Charge",1] | "Creatures you control get +1/+1 until end of turn." """);
-            actual.Should().HaveCount(expected.Length, "{0}", format);
-            actual.Should().BeEquivalentTo(expected, "{0}", format);
+            GuardExpectations.CheckReadings("pump.read." + partition,
+                readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == partition)
+                    .Select(c => (c.Card.Name, c.Line.Number, c.Line.RecordText)));
         }'''
 STRING = r'"(?:[^"\\]|\\.)*"'
 
@@ -133,9 +128,10 @@ def pump_claims(sources):
                 r"new\[\] \{([\s\S]*?)\}\s*\)\s*(\.Union\(generatedTeam\))?\);",
                 source)
             extras = names(assertion[2], constants)
-            suffix = assertion[3] or ""
+            once = ", generatedTeam" if assertion[3] else ""
             yield mapping(path, source, f"{member} assertion", assertion,
-                          f"        claims[{assertion[1]}].Should().BeEquivalentTo({member}{suffix});", [])
+                          f'        GuardExpectations.CheckClaims("pump.claim.{partition}", {member}, '
+                          f"claims[{assertion[1]}]{once});", [])
         # Current checks use the concatenation as a whole. The reversible map retains both old spans.
         group = "pump.claim." + partition
         rows = [(group, name, str(count)) for name, count in Counter(cards + extras).items()]
@@ -209,6 +205,10 @@ def main():
     paths = [COUNTS, *(PUMP + suffix + ".cs" for suffix in ("", ".Activations", ".Spells"))]
     sources = {path: git("show", f"{args.mapping}:{path}") if args.mapping
                else Path(path).read_text(encoding="utf-8") for path in paths}
+    if 'GuardExpectations.Rows("counted.size")' in sources[COUNTS]:
+        print(f"Nothing to move: {args.mapping or 'this checkout'} already reads its sizes and pump lists from {TABLE}.",
+              file=sys.stderr)
+        return
     edits = [sizes(sources[COUNTS]), *pump_claims(sources)]
     if args.receipt:
         edits.extend(pump_readings(sources[PUMP + ".cs"], reading_rows(args.receipt, args.mapping or "HEAD")))

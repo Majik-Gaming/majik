@@ -70,8 +70,12 @@ public sealed class CountedAmountsInAGameTests
     public void TheGamesPlayEveryCardTheFamiliesClaim() => AssertSame(
         CardsWithExpectedSize(), ClaimedCards());
 
-    private static void AssertSame(IEnumerable<string> expected, IEnumerable<string> actual) =>
-        Assert.Empty(expected.Except(actual).Select(c => "-" + c).Concat(actual.Except(expected).Select(c => "+" + c)));
+    private static void AssertSame(IEnumerable<string> expected, IEnumerable<string> actual)
+    {
+        var wrong = expected.Except(actual).Select(c => "-" + c).Concat(actual.Except(expected).Select(c => "+" + c)).ToArray();
+        Assert.True(wrong.Length == 0, $"{string.Join(", ", wrong)}. A card marked - has a size row and neither family"
+            + $" claims it. {GuardExpectations.Format("counted.size", GuardExpectations.SizeExample)}");
+    }
 
     [Theory]
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
@@ -93,7 +97,9 @@ public sealed class CountedAmountsInAGameTests
         var expected = Sizes.TryGetValue(name, out var fixedSize)
             ? fixedSize
             : (card.BasePower + 3, card.BaseToughness); // The fixture has three lands of the card's controller.
-        Assert.Equal(expected, Size(card));
+        var size = Size(card);
+        Assert.True(expected == size, $"{name}: power and toughness {size}, expected {expected}."
+            + $" {GuardExpectations.Format("counted.size", GuardExpectations.SizeExample)}");
         // The layer board, which a payment search reads, works the same size out from the data of the count.
         var row = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[card.Ref];
         Assert.Equal(expected, (row.Power, row.Toughness));

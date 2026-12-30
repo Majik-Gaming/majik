@@ -135,6 +135,7 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
     families="^Majik\.Core/(CardText|CardData|Definitions)/.*\.cs$|$card_data|^Majik\.Core\.Api\.Tests/(Families|NodePilot)/.*\.cs$"
     counted_input="$families|$deck_tests/CountedAmountsInAGameTests\.cs$"
     pump_input='^Majik\.Core\.Api\.Tests/Families/PumpUntilEndOfTurnProofTests(\.[^.]+)?\.cs$'
+    pump_input+='|^Majik\.Core/CardText/Families/PumpUntilEndOfTurn[^/]*\.cs$'
     if grep -qE '^[-+]counted\.size[[:space:]]' <<<"$rows"; then
         counted_input+="|^$expectations$"
     fi

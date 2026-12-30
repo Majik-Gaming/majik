@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Majik.TestSupport;
@@ -22,7 +23,7 @@ internal static class GuardExpectations
             "pump.read.team", "pump.read.limited-self", "pump.read.spell-team", "pump.read.spell-trample",
             "pump.read.spell-first-strike", "pump.read.spell-grant");
 
-    private const string SizeExample = "counted.size | Gatebreaker Ram | [2,2] | no Gate";
+    internal const string SizeExample = "counted.size | Gatebreaker Ram | [2,2] | no Gate";
     private const string ClaimExample = "pump.claim.enters | Affa Guard Hound | 1";
     private const string ReadingExample = """pump.read.spell-team | ["Charge",1] | "Creatures you control get +1/+1 until end of turn." """;
 
@@ -48,6 +49,49 @@ internal static class GuardExpectations
 
     internal static string[] ClaimCards(string group) =>
         Rows(group).SelectMany(row => Enumerable.Repeat(row.Key, row.Value.GetInt32())).ToArray();
+
+    // Row text a builder can paste: apostrophes and quotes of a card name stay readable.
+    private static readonly JsonSerializerOptions AsWritten = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>The printed lines a partition reads against its rows. A failure names each row to add or remove.</summary>
+    internal static void CheckReadings(string group, IEnumerable<(string Card, int Line, string Text)> read)
+    {
+        var actual = read.ToArray();
+        var expected = Rows(group).Select(row =>
+        {
+            var (card, line) = PrintedLineKey(row.Key);
+            return (Card: card, Line: line, Text: row.Value.GetString()!);
+        }).ToArray();
+        string Written((string Card, int Line, string Text) row) => $"{group} | "
+            + $"{JsonSerializer.Serialize(new object[] { row.Card, row.Line }, AsWritten)} | {JsonSerializer.Serialize(row.Text, AsWritten)}";
+        var wrong = actual.Except(expected).Select(row => "read but has no row: " + Written(row))
+            .Concat(expected.Except(actual).Select(row => "row but not read: " + Written(row)))
+            .ToArray();
+        Assert.True(wrong.Length == 0, $"{Format(group, ReadingExample)} Check each line against the printed card, then add"
+            + $" or remove its row.{Environment.NewLine}{string.Join(Environment.NewLine, wrong)}");
+        Assert.True(expected.Length == actual.Length, $"{Format(group, ReadingExample)} A line is read twice.");
+    }
+
+    /// <summary>
+    /// The cards a partition claims against its rows, each as often as its row says. <paramref name="once"/> are cards
+    /// expected once without a row. With <paramref name="rowsOnly"/>, a claim of a card with no row passes.
+    /// </summary>
+    internal static void CheckClaims(string group, IReadOnlyCollection<string> rows, IEnumerable<string> claimed,
+        IEnumerable<string>? once = null, bool rowsOnly = false)
+    {
+        Assert.True(rows.Count > 0, $"No rows. {Format(group, $"{group} | Affa Guard Hound | 1")}");
+        var expected = rows.GroupBy(card => card, StringComparer.Ordinal)
+            .ToDictionary(card => card.Key, card => card.Count(), StringComparer.Ordinal);
+        foreach (var card in once ?? []) expected.TryAdd(card, 1);
+        var found = claimed.GroupBy(card => card, StringComparer.Ordinal)
+            .ToDictionary(card => card.Key, card => card.Count(), StringComparer.Ordinal);
+        var wrong = (rowsOnly ? expected.Keys : expected.Keys.Union(found.Keys))
+            .Where(card => expected.GetValueOrDefault(card) != found.GetValueOrDefault(card))
+            .Order(StringComparer.Ordinal).ToArray();
+        Assert.True(wrong.Length == 0, string.Join("; ", wrong.Select(card =>
+                $"{card}: expected {expected.GetValueOrDefault(card)}, claimed {found.GetValueOrDefault(card)}"))
+            + $". {Format(group, $"{group} | {wrong.FirstOrDefault()} | 1")} The number counts the card's claims in the partition.");
+    }
 
     internal static (string Card, int Line) PrintedLineKey(string key)
     {

@@ -404,6 +404,10 @@ git checkout -q -- "$guard_table"
 printf 'pump.read.team\t["Fixture",1]\t"text"\n' >>"$guard_table"
 check "a pump reading selects the pump inventory" "$tables|$pump" "$(guard_run >/dev/null && cat "$work/guard-calls")"
 git checkout -q -- "$guard_table"
+mkdir -p Majik.Core/CardText/Families
+echo '// reads' >Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs
+check "a change to the pump reader can fail the pump inventory" 1 "$(guard_run "$pump")"
+rm Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs
 
 # Run the inventory for edits to the reader, its input, and the inventory test.
 for path in Majik.Core/Payments/Payment.cs Majik.Core/Definitions/Amount.cs \

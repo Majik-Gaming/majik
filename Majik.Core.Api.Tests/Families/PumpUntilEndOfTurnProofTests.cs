@@ -114,21 +114,13 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             .SelectMany(c => c.Lines.Select(l => (c.Card, Line: l, Reading: Reader.Read(c.Card, l.RecordText))))
             .Where(c => c.Reading is not null).ToArray();
         readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Enters).Select(c => c.Card.Name)
-            .Should().BeEquivalentTo(Expected.Concat(Refused));
+            .Should().BeEquivalentTo(Expected.Concat(Refused), "{0}",
+                GuardExpectations.Format("pump.claim.enters", "pump.claim.enters | Affa Guard Hound | 1"));
         foreach (var partition in new[] { Team, LimitedSelf, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant })
         {
-            var group = "pump.read." + partition;
-            var expected = GuardExpectations.Rows(group).Select(row =>
-            {
-                var (card, line) = GuardExpectations.PrintedLineKey(row.Key);
-                return (Card: card, Line: line, Text: row.Value.GetString()!);
-            }).ToArray();
-            var actual = readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == partition)
-                .Select(c => (Card: c.Card.Name, Line: c.Line.Number, Text: c.Line.RecordText)).ToArray();
-            var format = GuardExpectations.Format(group,
-                """pump.read.spell-team | ["Charge",1] | "Creatures you control get +1/+1 until end of turn." """);
-            actual.Should().HaveCount(expected.Length, "{0}", format);
-            actual.Should().BeEquivalentTo(expected, "{0}", format);
+            GuardExpectations.CheckReadings("pump.read." + partition,
+                readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == partition)
+                    .Select(c => (c.Card.Name, c.Line.Number, c.Line.RecordText)));
         }
         readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == ActivatedOtherTrample)
             .Select(c => c.Card.Name).Should().Equal(RhonasInAGameTests.Rhonas);
@@ -140,20 +132,21 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         var played = Reader.PlayedCards().ToHashSet(StringComparer.Ordinal);
         var claims = Reader.All().Where(line => played.Contains(line.Card)).ToLookup(
             line => PumpUntilEndOfTurnProof.Partition(line.Reading), line => line.Card);
-        claims[Enters].Should().BeEquivalentTo(Expected);
+        GuardExpectations.CheckClaims("pump.claim.enters", Expected, claims[Enters]);
         var generatedTeam = readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team
             && GeneratedCardInventory.Contains(c.Card.Name) && CardImplementation.IsPlayable(c.Card, out _))
             .Select(c => c.Card.Name);
-        claims[Team].Should().BeEquivalentTo(ExpectedTeam.Union(generatedTeam));
-        claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited);
+        GuardExpectations.CheckClaims("pump.claim.team", ExpectedTeam, claims[Team], generatedTeam);
+        GuardExpectations.CheckClaims("pump.claim.limited-self", ExpectedLimited, claims[LimitedSelf]);
         claims[ActivatedOtherTrample].Should().Equal(RhonasInAGameTests.Rhonas);
         claims[FixedSelfPower].Should().Contain(Hellkite);
         claims[FixedSelfToughness].Should().Contain(Parapet);
         output.WriteLine($"{FixedSelfPower}: {string.Join(", ", claims[FixedSelfPower])}");
         output.WriteLine($"{FixedSelfToughness}: {string.Join(", ", claims[FixedSelfToughness])}");
-        claims[SpellTeam].Should().Contain(ExpectedTeamSpells);
-        claims[SpellTrample].Should().Contain(ExpectedTrampleSpells);
-        claims[SpellFirstStrike].Should().Contain(ExpectedFirstStrikeSpells);
+        GuardExpectations.CheckClaims("pump.claim.spell-team", ExpectedTeamSpells, claims[SpellTeam], rowsOnly: true);
+        GuardExpectations.CheckClaims("pump.claim.spell-trample", ExpectedTrampleSpells, claims[SpellTrample], rowsOnly: true);
+        GuardExpectations.CheckClaims("pump.claim.spell-first-strike", ExpectedFirstStrikeSpells, claims[SpellFirstStrike],
+            rowsOnly: true);
         foreach (var partition in SpellPartitions)
             output.WriteLine($"{partition}: {string.Join(", ", claims[partition])}");
         Reader.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(Reader.PlayedCards());
