@@ -89,9 +89,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     /// "you may") and the rest built by the factory, and the real game that plays the rest.</summary>
     private static readonly Dictionary<string, string> PartlyInCode = new(StringComparer.Ordinal)
     {
-        ["Heritage Reclamation: line 4"] = "HeritageReclamationInAGameTests.Rule601_2c_TheExileModeExilesTheTargetCard_AndDraws",
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
-        ["Rest in Peace: line 2"] = "GraveyardFunnelInAGameTests.RestInPeace_ACardDiscardedToHandSize_IsExiled",
         ["Spellseeker: line 1"] = "PoolWideningCardsInAGameTests.Spellseeker_FindsAnInstantOrSorceryOfManaValueTwoOrLess",
     };
 

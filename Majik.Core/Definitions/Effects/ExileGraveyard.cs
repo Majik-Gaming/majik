@@ -54,18 +54,17 @@ public abstract partial record EffectDef
                 return;
             }
 
-            var moves = new List<ZoneMove>(graveyard.Count);
+            var cards = new List<Card>(graveyard.Count);
             var typesByObject = new Dictionary<ObjectRef, uint>(graveyard.Count);
             foreach (var item in graveyard)
             {
                 if (item is not Card card) continue;
-                moves.Add(new ZoneMove(card, ZoneType.Exile) { ExpectedObject = card.Ref });
+                cards.Add(card);
                 if (IsCard(card))
                     typesByObject.Add(card.Ref, CardTypeRules.Mask(CurrentCharacteristics.Types(card)));
             }
 
-            var committed = await target.Game!.Services.Zones.MoveCardsReportingAsync(moves, context.Resolution)
-                .ConfigureAwait(false);
+            var committed = await ExileCards(cards, context).ConfigureAwait(false);
             var exiledTypes = new uint[committed.Count];
             var count = 0;
             foreach (var move in committed)
