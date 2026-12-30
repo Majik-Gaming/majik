@@ -116,7 +116,7 @@ public class SpendRestriction : IEquatable<SpendRestriction>
         var name = card switch
         {
             null => game?.CurrentOrLastKnown(source)?.Choices.CreatureType,
-            _ when card.Ref == source => card.ChoicesMade?.CreatureType,
+            _ when card.Ref == source => CreatureTypes.LinkedName(card),
             _ => ((IObjectView?)card.Memory?.Of(source) ?? game?.LastKnown(source))?.Choices.CreatureType,
         };
         var type = name is null ? null : CreatureTypes.ToSubtype(name);

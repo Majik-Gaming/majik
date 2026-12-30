@@ -29,12 +29,13 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             if (Of.Resolve(context) is var (original, referred))
-                CopyUntilEndOfTurn(context, original, referred, Except, Lasting);
+                CopyPermanent(context, original, referred, Except, Lasting);
             return ValueTask.CompletedTask;
         }
 
-        /// <summary>The ability's source takes the copiable values of <paramref name="original"/> until end of turn.</summary>
-        internal static void CopyUntilEndOfTurn(EffectContext context, Permanent original, ObjectRef? referred,
+        /// <summary>CR 611.2a, 707.2. The source takes the copiable values of <paramref name="original"/>
+        /// until end of turn or, if the instruction has no duration, for as long as it remains that object.</summary>
+        internal static void CopyPermanent(EffectContext context, Permanent original, ObjectRef? referred,
             CopyExceptionsDef? except, bool lasting = false)
         {
             var resolution = context.Resolution;

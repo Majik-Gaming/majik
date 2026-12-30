@@ -1,0 +1,6 @@
+card	line	proved by	text
+Brilliant Halo	hash	d098e105bf1116c1	
+Brilliant Halo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Brilliant Halo	1	family:enchant-creature(creature)	Enchant creature
+Brilliant Halo	2	family:static-bonus(enchanted +1/+2)	Enchanted creature gets +1/+2.
+Brilliant Halo	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

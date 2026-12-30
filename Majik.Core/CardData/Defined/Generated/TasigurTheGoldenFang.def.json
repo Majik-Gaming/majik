@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "TasigurTheGoldenFang", "name": "Tasigur, the Golden Fang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Human", "Shaman"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Delve"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{G/U}{G/U}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Mill", "who": "You", "count": 2}},
+          {
+            "effect": {"$type": "ReturnFromGraveyard",
+              "who": {"$type": "YourGraveyardCards", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+                "type": "Land"
+              }}},
+              "to": "Hand", "opponentChoosesOne": true
+            },
+            "join": "CommaThen"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

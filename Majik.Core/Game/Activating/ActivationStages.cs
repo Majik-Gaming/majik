@@ -73,9 +73,14 @@ internal static class ActivationTotal
     }
 
     public static ManaAffordability AffordabilityAtX(ActivationProposal proposal, GameContext game, ManaAvailability mana, int x)
+        => AffordabilityAtX(proposal, game, mana, x, checkTargets: true);
+
+    private static ManaAffordability AffordabilityAtX(
+        ActivationProposal proposal, GameContext game, ManaAvailability mana, int x, bool checkTargets)
     {
         var what = proposal.What;
-        if (x < what.MinimumX || !TargetFeasibility.HasLegalTargets(what.TargetRequests, game, what.Source, announcedX: x))
+        if (x < what.MinimumX || checkTargets
+            && !TargetFeasibility.HasLegalTargets(what.TargetRequests, game, what.Source, announcedX: x))
             return ManaAffordability.Impossible;
 
         var costs = VariableXCostExpansion.Expand(what.Costs, x);
@@ -96,13 +101,20 @@ internal static class ActivationTotal
             return values.Reverse().Where(x => AffordabilityAtX(proposal, game, mana, x) == ManaAffordability.Payable)
                 .Select(x => (int?)x).FirstOrDefault();
 
+        return AffordableXCeiling(proposal, game, mana, checkTargets: true);
+    }
+
+    // An offer whose price is independent of its targets can find its mana ceiling before it scans the target zone.
+    internal static int? AffordableXCeiling(
+        ActivationProposal proposal, GameContext game, ManaAvailability mana, bool checkTargets)
+    {
         var least = proposal.What.MinimumX;
         var most = proposal.What.Costs.OfType<LoyaltyCost>().FirstOrDefault(c => c.Variable)?.MaximumX ?? mana.Potential;
-        if (most < least || AffordabilityAtX(proposal, game, mana, least) != ManaAffordability.Payable) return null;
+        if (most < least || AffordabilityAtX(proposal, game, mana, least, checkTargets) != ManaAffordability.Payable) return null;
         while (least < most)
         {
             var probe = least + (int)(((long)most - least + 1) / 2);
-            var result = AffordabilityAtX(proposal, game, mana, probe);
+            var result = AffordabilityAtX(proposal, game, mana, probe, checkTargets);
             if (result == ManaAffordability.Stopped) break;
             if (result == ManaAffordability.Payable) least = probe;
             else most = probe - 1;

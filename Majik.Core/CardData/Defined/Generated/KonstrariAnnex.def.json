@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KonstrariAnnex", "name": "Konstrari Annex",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 1,
+        "filter": {"$type": "HasCardType", "type": "Planeswalker"}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}
+    ]
+  }]}
+}

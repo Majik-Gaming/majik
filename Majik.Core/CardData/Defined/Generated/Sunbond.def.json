@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Sunbond", "name": "Sunbond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef", "when": "LifeGain",
+          "effect": {"$type": "PutCountedCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": {"$type": "TriggeringEventAmount", "kind": "LifeGain"}
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

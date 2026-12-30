@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -41,6 +42,7 @@ public sealed class PerCardDiscardTriggersInAGameTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    [SecondEffectCase]
     public async Task Construct_AMadnessDiscard_FindsTheCardOnlyAfterTheMadnessAbility(bool madnessFirst)
     {
         using var game = new TestGame();

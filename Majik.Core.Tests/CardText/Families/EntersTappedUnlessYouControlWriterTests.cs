@@ -39,9 +39,8 @@ public sealed class EntersTappedUnlessYouControlWriterTests
         One(Either(CardSubtype.Mountain, CardSubtype.Plains), count: 2),
         One(Either(CardSubtype.Mountain, CardSubtype.Plains), atMost: true),
         One(Either(CardSubtype.Mountain, CardSubtype.Plains), whose: CountedControl.YourOpponents),
-        One(Either(CardSubtype.Mountain, CardSubtype.Mountain)),
-        One(Either(CardSubtype.Mountain, CardSubtype.Gate)),
-        One(ObjectFilter.Is(CardSubtype.Mountain)),
+        One(ObjectFilter.Is(CardType.Land), count: 2),
+        One(ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic), count: 2),
         new APlayerHasLifeAtMost(13),
     };
 
@@ -49,4 +48,46 @@ public sealed class EntersTappedUnlessYouControlWriterTests
     [MemberData(nameof(NotACheckLand))]
     public void AnotherCondition_IsNotWritten(EntersUntappedCondition condition) =>
         ((IAbilitySourceWriter)Family).TryWriteAbility(new EntersTappedUnlessDef(condition), "Zz Fixture Land").Should().BeNull();
+
+    [Theory]
+    [InlineData("a Mountain", 1)]
+    [InlineData("a Swamp", 1)]
+    [InlineData("a basic land", 1)]
+    [InlineData("a legendary creature", 1)]
+    [InlineData("a Mount or Vehicle", 1)]
+    [InlineData("an Equipment", 1)]
+    [InlineData("a planeswalker", 1)]
+    [InlineData("three or more other Forests", 3)]
+    [InlineData("three or more other Plains", 3)]
+    public void ANounAfterYouControl_IsReadAndPrintsBack(string words, int count)
+    {
+        var card = Written(Row("Zz Fixture Land", "Land", $"This land enters tapped unless you control {words}.",
+            cost: null, power: null, toughness: null));
+
+        var condition = card.Definition.Faces[0].Abilities.Should().ContainSingle()
+            .Which.Should().BeOfType<EntersTappedUnlessDef>().Which.Condition
+            .Should().BeOfType<PermanentsControlled>().Subject;
+        (condition.Whose, condition.Count, condition.AtMost).Should().Be((CountedControl.You, count, false));
+        DefinitionSource.Write(card).Should().Contain("new EntersTappedUnlessDef(new Effects.PermanentsControlled(");
+    }
+
+    [Theory]
+    [InlineData("a Forest or a Forest")]
+    [InlineData("three or more Forests")]
+    [InlineData("one or more other Forests")]
+    [InlineData("another Forest")]
+    [InlineData("no Forests")]
+    [InlineData("three or more other Forest")]
+    [InlineData("three or more other Plainss")]
+    [InlineData("an Forest")]
+    public void ANearWording_IsNotReadByThisFamily(string words) =>
+        Family.Read(null, $"This land enters tapped unless you control {words}.").Should().BeNull();
+
+    // The land counts of the fast, slow and battle lands are their own families' (CR 614.1c).
+    [Theory]
+    [InlineData("two or more other lands")]
+    [InlineData("two or fewer other lands")]
+    [InlineData("two or more basic lands")]
+    public void ALandCount_StaysTheLandCountFamilys(string words) =>
+        Family.Read(null, $"This land enters tapped unless you control {words}.").Should().BeNull();
 }

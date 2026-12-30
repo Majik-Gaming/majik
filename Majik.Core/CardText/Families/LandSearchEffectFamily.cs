@@ -26,8 +26,9 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     // What agrees with what is left to Print, which the match is compared with.
     [GeneratedRegex(@"^(?:[Ss]earch your library|(?<each>[Ee]ach (?:player|opponent)) may search their library) for "
         + @"(?:an?|(?<upTo>up to )?(?<number>[a-z]+)) (?:(?<basic>basic )?(?<types>[A-Za-z, -]+?) )?"
-        + @"cards?(?: with mana value (?<bound>X|[0-9]+) or less)?(?<share> that share a land type)?, "
+        + @"cards?(?<basicType> with a basic land type)?(?: with mana value (?<bound>X|[0-9]+) or less)?(?<share> that share a land type)?, "
         + @"(?:(?:put (?<battlefield>it|that card|them|those cards) onto the battlefield(?<tapped> tapped)?"
+        + @"|put (?<grave>it|that card) into your graveyard"
         + @"|reveal (?<hand>it|that card|them|those cards), put (?:it|them) into (?:your|their) hand"
         + @"|reveal (?<split>them|those cards), put one onto the battlefield tapped and the other into your hand), "
         + @"then shuffle(?<untap>\. Then if you control (?<count>[a-z]+) or more lands, untap that land)?"
@@ -63,7 +64,8 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         var split = m.Groups["split"];
         var topReveal = m.Groups["topReveal"];
         var secondArticle = false;
-        var finds = top.Success && quality.Length == 0 ? ObjectFilter.Any
+        var finds = m.Groups["basicType"].Success ? !basic && quality == "land" ? LandQuality.WithBasicLandType : null
+            : (top.Success || m.Groups["grave"].Success) && quality.Length == 0 ? ObjectFilter.Any
             : quality.Contains(Another, StringComparison.Ordinal) ? Either(basic, quality, out secondArticle)
             : Quality(basic, quality) ?? (basic ? null : LibrarySearchQuality.Read(quality, allowAlternatives: true));
         if (finds is null) return null;
@@ -83,6 +85,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
             : LibrarySearchers.EachOpponent;
         var to = top.Success ? FoundLandsGo.TopAfterShuffle
             : split.Success ? FoundLandsGo.TappedBattlefieldThenHand
+            : m.Groups["grave"].Success ? FoundLandsGo.IntoYourGraveyard
             : m.Groups["hand"].Success ? FoundLandsGo.IntoYourHand
             : m.Groups["tapped"].Success ? FoundLandsGo.OntoTheBattlefieldTapped : FoundLandsGo.OntoTheBattlefield;
         var says = (to switch
@@ -90,6 +93,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
             FoundLandsGo.TopAfterShuffle => topReveal,
             FoundLandsGo.TappedBattlefieldThenHand => split,
             FoundLandsGo.IntoYourHand => m.Groups["hand"],
+            FoundLandsGo.IntoYourGraveyard => m.Groups["grave"],
             _ => m.Groups["battlefield"],
         }).Value
             is "that card" or "those cards";
@@ -141,6 +145,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     /// card". Null for a filter it has no words for.</summary>
     internal static string? Sought(EffectDef.SearchForLands node)
     {
+        if (node.To == FoundLandsGo.IntoYourGraveyard && node.Finds == ObjectFilter.Any) return "card";
         if (LandQuality.Words(node.Finds) is { } land) return land;
         if (LibrarySearchQuality.Words(node.Finds) is { } quality) return $"{quality} card";
         if (node.Finds is not ObjectFilter.Or(var left, var right) || Side(left) is not { } first || Side(right) is not { } second)
@@ -180,20 +185,23 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         // Each player's search is their own choice; what it finds goes to the battlefield or the hand, and nothing after it.
         if (node.Searchers != LibrarySearchers.You
             && (node is not { May: true, ShareALandType: false, UntapFoundIf: null, SaysCard: false, Reveal: null }
-                || node.To is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand)) return null;
+                || node.To is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand or FoundLandsGo.IntoYourGraveyard)) return null;
         if (node.To == FoundLandsGo.TopAfterShuffle) return PrintTop(node);
-        if (node.TheCardOnTop) return null;
+        if (node.TheCardOnTop || node.Finds == LandQuality.WithBasicLandType
+            && node is not { Count: 1, ManaValue: null, ShareALandType: false, UntapFoundIf: null }) return null;
         if (node.To == FoundLandsGo.TappedBattlefieldThenHand
             && (node is not { Count: 2, UpTo: true, ShareALandType: false, Reveal: null, UntapFoundIf: null,
                     ConditionalShuffle: false, GraveyardFirst: false, ThenPutInHand: false }
                 || node.Finds != LandQuality.Of(basic: true, []))) return null;
+        if (node.To == FoundLandsGo.IntoYourGraveyard && node.Count != 1) return null;
         var several = node.Count > 1;
         if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType))) return null;
         var words = LandQuality.Words(node.Finds);
         if (words is null)
         {
             if (node.ShareALandType || node.UntapFoundIf is not null || (several && node is not { Count: 2, UpTo: true })
-                || (node.To != FoundLandsGo.IntoYourHand && !LibrarySearchQuality.GuaranteesPermanent(node.Finds))
+                || (node.To is FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped
+                    && !LibrarySearchQuality.GuaranteesPermanent(node.Finds))
                 || (words = Sought(node)) is null) return null;
             // "A card or B card" has no plural or bound of its own.
             if (node.Finds is ObjectFilter.Or && LibrarySearchQuality.Words(node.Finds) is null
@@ -218,6 +226,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         var them = several ? "them" : "it";
         var put = node.To switch
         {
+            FoundLandsGo.IntoYourGraveyard => $"put {it} into your graveyard",
             FoundLandsGo.OntoTheBattlefield => $"put {it} onto the battlefield",
             FoundLandsGo.OntoTheBattlefieldTapped => $"put {it} onto the battlefield tapped",
             FoundLandsGo.IntoYourHand =>

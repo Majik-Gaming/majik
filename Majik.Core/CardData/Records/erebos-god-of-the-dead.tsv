@@ -1,0 +1,7 @@
+card	line	proved by	text
+Erebos, God of the Dead	hash	64a96a3e469d89f9	
+Erebos, God of the Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Enchantment Creature — God 5/7
+Erebos, God of the Dead	1	family:indestructible(this)	Indestructible
+Erebos, God of the Dead	2	family:conditional-noncreature(your devotion to black is less than five)	As long as your devotion to black is less than five, Erebos isn't a creature.
+Erebos, God of the Dead	3	family:cant-gain-life(opponents)	Your opponents can't gain life.
+Erebos, God of the Dead	4	family:simple-activation(draw;{1}{B}%2C Pay 2 life: Draw a card.)	{1}{B}, Pay 2 life: Draw a card.

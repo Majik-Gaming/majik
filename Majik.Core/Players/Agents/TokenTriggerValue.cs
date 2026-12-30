@@ -144,6 +144,13 @@ public static class TokenTriggerValue
         if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
         if (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn)
             return tokens.Count.For(firing.Controller);
+        if (tokens.Count is QuantityDef.TriggeringEventAmount)
+        {
+            var amount = firing.TriggeringAmount ?? 0;
+            if (amount <= 0) return 0;
+            var worth = Points(Forecast(new(firing.Controller, tokens.TokenSpec(), amount), leaving: null));
+            return tokens.EntersTapped ? worth * 0.75 : worth;
+        }
         if (tokens is not { Fate: not null, Count: QuantityDef.Fixed count }) return null;
 
         var size = tokens.BodySize is QuantityDef.TriggeringCastManaSpent ? firing.TriggeringCastManaSpent ?? 0 : (int?)null;

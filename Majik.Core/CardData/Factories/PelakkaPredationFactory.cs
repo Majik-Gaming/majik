@@ -28,8 +28,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Shape
 ///
-/// A <see cref="DespiseFactory"/>-style "target opponent" reveal-and-choose
-/// discard, gated by the <see cref="InquisitionOfKozilekFactory"/>-style mana
+/// A Despise-style "target opponent" reveal-and-choose
+/// discard, gated by the Inquisition of Kozilek-style mana
 /// value filter — except the gate is mana value <b>3 or GREATER</b> (not 3 or
 /// less) and there is <b>no card-type restriction</b> (any card qualifies,
 /// including lands with mana value ≥ 3 such as MDFC land backs, though in

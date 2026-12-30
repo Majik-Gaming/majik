@@ -115,9 +115,15 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
     {
         switch (_choice.Slot)
         {
-            case ChoiceSlot.CardType: _card.ChoicesToWrite.CardType = (Cards.Types.CardType)picked[0]; break;
+            case ChoiceSlot.CardType:
+                _card.ChoicesToWrite.CardType = (Cards.Types.CardType)picked[0];
+                _card.ChoicesToWrite.CardTypeCopyEffect = _copyEffect;
+                break;
             case ChoiceSlot.AnchorWord: return intent with { EntryAnchorChoice = (_copyEffect, (EntryAnchor)picked[0]) };
-            case ChoiceSlot.Creature: _card.ChoicesToWrite.Creature = ((Permanent)picked[0]).Ref; break;
+            case ChoiceSlot.Creature:
+                _card.ChoicesToWrite.Creature = ((Permanent)picked[0]).Ref;
+                _card.ChoicesToWrite.CreatureCopyEffect = _copyEffect;
+                break;
         }
         return intent;
     }

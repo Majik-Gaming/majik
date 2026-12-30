@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FeatherbrainedFilcher", "name": "Featherbrained Filcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Bird", "Mutant"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      }
+    ]
+  }]}
+}

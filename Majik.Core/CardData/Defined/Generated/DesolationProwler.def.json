@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DesolationProwler", "name": "Desolation Prowler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Life", "amount": 2}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+    }]
+  }]}
+}

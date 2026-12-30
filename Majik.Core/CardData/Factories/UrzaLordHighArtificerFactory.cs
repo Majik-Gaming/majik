@@ -80,7 +80,7 @@ namespace Majik.Core.CardData.Factories;
 ///   trigger is attached structurally for shape inspection; the runtime
 ///   overload registers it on the supplied <see cref="TriggerManager"/> so
 ///   bus-driven ETB firing works (same posture as
-///   <see cref="ContainmentConstructFactory"/>).
+///   Containment Construct).
 /// </summary>
 [CardName("Urza, Lord High Artificer")]
 public static class UrzaLordHighArtificerFactory

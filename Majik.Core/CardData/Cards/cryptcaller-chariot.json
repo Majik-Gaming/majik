@@ -1,9 +1,0 @@
-{
-  "name": "Cryptcaller Chariot",
-  "types": ["Artifact"],
-  "subtypes": ["Vehicle"],
-  "manaCost": "{3}{B}",
-  "power": 5,
-  "toughness": 5,
-  "keywords": ["Menace"]
-}

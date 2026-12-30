@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DelusionsOfMediocrity", "name": "Delusions of Mediocrity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 10}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 10}
+      }
+    ]
+  }]}
+}

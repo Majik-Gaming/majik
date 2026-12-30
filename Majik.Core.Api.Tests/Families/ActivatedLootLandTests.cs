@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
@@ -26,16 +25,13 @@ public sealed class ActivatedLootLandTests
     [Theory]
     [InlineData(Agna, "{2}{U}", true)]
     [InlineData(Agna, "{2}{U}", false)]
-    [InlineData(Agna, "{2}{U}", true, true)]
     [InlineData(Lighthouse, "{1}{U}{R}", true)]
     [InlineData(Lighthouse, "{1}{U}{R}", false)]
-    public async Task DredgeFinishesBeforeTheControllerDiscards(string name, string mana, bool accept, bool factory = false)
+    public async Task DredgeFinishesBeforeTheControllerDiscards(string name, string mana, bool accept)
     {
         using var game = new TestGame(new TestSeat(Deck:
             ["Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Memnite", "Grizzly Bears"]));
-        var land = factory
-            ? game.Place(game.Alice, AgnaQelaFactory.Create(game.Alice))
-            : (Permanent)game.Place(game.Alice, name);
+        var land = (Permanent)game.Place(game.Alice, name);
         var old = game.Place(game.Alice, "Shock", ZoneType.Hand);
         var imp = game.Place(game.Alice, Imp, ZoneType.Graveyard);
         var library = game.Alice.Zones.Library.GetCards().ToArray();

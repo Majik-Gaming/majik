@@ -103,6 +103,24 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(0, ZoneType.Hand)]
+    [InlineData(1, ZoneType.Graveyard)]
+    public async Task TheBotKeepsSleepWhileNoOpponentHasACreature(int creatures, ZoneType expected)
+    {
+        using var game = new TestGame(new(Deck: ["Island", "Island"]), new(Deck: ["Island", "Island"]));
+        var self = game.Alice;
+        game.SetAgent(self, BotSeat.Create(self, "Default", 1, "heuristic"));
+        for (var i = 0; i < 4; i++) game.Place(self, "Island");
+        ((Permanent)game.Place(self, "Hill Giant")).ClearSummoningSickness();
+        for (var i = 0; i < creatures; i++) game.Place(game.Bob, "Grizzly Bears");
+        var sleep = game.Place(self, "Sleep", ZoneType.Hand);
+
+        await game.RunTurnAsync(self, 3);
+
+        Assert.Equal(expected, sleep.Zone);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(100)]

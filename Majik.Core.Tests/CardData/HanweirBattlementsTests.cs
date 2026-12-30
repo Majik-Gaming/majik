@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData;
 ///    named Hanweir Garrison, exile them, then meld them into Hanweir, the
 ///    Writhing Township."
 ///
-/// Mirrors <see cref="DenOfTheBugbearTests"/> / <see cref="ArenaOfGloryFactory"/>
+/// Mirrors <see cref="DenOfTheBugbearTests"/> / Arena of Glory
 /// shape (utility land: {T}: Add + activated combat ability) and the
 /// Kiki-Jiki / Aboleth Spawn target-grant pattern:
 /// - Identity (Land, no supertype, name, owner/controller).

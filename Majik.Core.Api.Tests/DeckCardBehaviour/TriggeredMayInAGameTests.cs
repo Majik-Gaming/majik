@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -44,6 +45,44 @@ public sealed class TriggeredMayInAGameTests
             "the second spell's Flurry trigger asks Alice");
         if (attach) cutter.AttachedTo.Should().BeSameAs(monk, "she said yes");
         else cutter.AttachedTo.Should().BeNull("she said no: the Monk is still made, the Equipment stays unattached");
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task CoriSteelCutter_CreatesBothMonksAndOnlyItsOriginalObjectCanAttach(int seats, bool leaves)
+    {
+        using var atLeast = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var cutter = (Permanent)game.Place(game.Alice, "Cori-Steel Cutter");
+        game.Place(game.Alice, "Parallel Lives");
+        var first = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var second = game.Place(game.Alice, "Ornithopter", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Alice, first));
+        await game.ResolveAsync();
+        Assert.True(await game.CastAsync(game.Alice, second));
+
+        ICard? chosen = null;
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueFromBattlefield(options =>
+        {
+            Assert.Equal(2, options.Count);
+            Assert.All(options, token => Assert.Equal("Monk Token", token.Name));
+            return chosen = options[1];
+        });
+        if (leaves)
+        {
+            game.Leave(cutter, ZoneType.Exile);
+            game.MoveOntoBattlefield(game.Alice, cutter);
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal(2, game.Alice.Zones.Battlefield.GetCards().Count(card => card.Name == "Monk Token"));
+        if (leaves) Assert.Null(chosen);
+        else Assert.NotNull(chosen);
+        Assert.Same(chosen, cutter.AttachedTo);
     }
 
     [Fact]

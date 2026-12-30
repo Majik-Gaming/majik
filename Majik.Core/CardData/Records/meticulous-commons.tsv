@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meticulous Commons	hash	4ceea725ff2c4429	
+Meticulous Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Meticulous Commons	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Meticulous Commons	2	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.

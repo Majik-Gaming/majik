@@ -35,7 +35,6 @@ Asmoranomardicadaistinaculdacar	TriggerManager	Factory:owner/name/args	-	-
 Asylum Visitor	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Asylum Visitor	TriggerManager	Factory:owner/name/args	-	replacement:MadnessReplacement
 Augur of Bolas	TriggerManager	Factory:owner/name/args	-	-
-Badgermole Cub	TriggerManager	Factory:owner/name/args	Yawg	-
 Ball Lightning	TriggerManager	Factory:effects	-	-
 Ball Lightning	ZoneService	Factory:effects	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
@@ -99,7 +98,6 @@ Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
 Conduit of Ruin	TriggerManager	Factory:owner/name/args	-	-
 Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
-Containment Construct	TriggerManager	Factory:owner/name/args	-	-
 Conversion	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Conversion	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Coruscation Mage	TriggerManager	Factory:owner/name/args	-	-
@@ -370,7 +368,6 @@ Mutable Explorer	ZoneService	Factory:owner/name/args	EldraziRamp	-
 Muxus, Goblin Grandee	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Muxus, Goblin Grandee	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Muxus, Goblin Grandee	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Mystic Sanctuary	TriggerManager	Factory:owner/name/args	-	-
 Nadu, Winged Wisdom	TriggerManager	Factory:owner/name/args	-	-
 Nahiri, the Harbinger	GameRandom	Factory:owner/name/args	BorosLandDestruction	-
 Nahiri, the Harbinger	TriggerManager	Factory:owner/name/args	BorosLandDestruction	-
@@ -543,7 +540,6 @@ Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
-Spymaster's Vault	TurnState	Factory:owner/name/args	Yawg	-
 Squee, Dubious Monarch	TriggerManager	Factory:owner/name/args	-	-
 Squee, Dubious Monarch	ZoneService	Factory:owner/name/args	-	-
 Squee, Goblin Nabob	TriggerManager	Factory:owner/name/args	-	-
@@ -600,7 +596,6 @@ Sword of the Meek	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffe
 Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Tasigur, the Golden Fang	Players	Factory:owner/name/args	DimirMidrange	-
 Teferi, Hero of Dominaria	TriggerManager	Factory:owner/name/args	AzoriusControl	-
 Tenacious Underdog	TriggerManager	Factory:owner/name/args	-	-
 Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-
@@ -630,10 +625,6 @@ The Wandering Emperor	ZoneService	Factory:owner/name/args	-	-
 Thieves' Guild Enforcer	Players	Factory:effects	-	-
 Thieves' Guild Enforcer	TriggerManager	Factory:effects	-	-
 Thopter Foundry	ZoneService	Factory:owner/name/args	-	-
-Thought-Knot Seer	TriggerManager	Factory:owner/name/args	AzoriusBlink | EldraziTron	-
-Thought-Knot Seer	ZoneService	Factory:owner/name/args	AzoriusBlink | EldraziTron	-
-Thragtusk	TriggerManager	Factory:owner/name/args	-	-
-Thragtusk	ZoneService	Factory:owner/name/args	-	-
 Thundertrap Trainer	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	-
 Tidebinder Mage	TriggerManager	Factory:owner/name/args	-	-
 Tidehollow Sculler	TriggerManager	Factory:owner/name/args	-	-

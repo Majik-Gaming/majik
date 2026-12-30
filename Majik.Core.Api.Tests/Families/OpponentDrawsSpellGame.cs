@@ -12,7 +12,7 @@ internal sealed class OpponentDrawsSpellGame : BoardSpellGame
     internal override IEnumerable<string> OtherWords =>
         ["target opponent draws two card", "target player draws two cards", "each player draws two cards"];
 
-    internal override bool TargetsAnOpponent => true;
+    internal override bool TargetsAnOpponent(string words) => true;
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {

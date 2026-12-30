@@ -71,9 +71,9 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
 
     /// <summary>
     /// Evoke is announced at the same step as the normal cast (CR 601.2b).
-    /// It asks nothing of the zone the spell is cast from (CastFrom judges
-    /// that, CR 601.3), so it is paid under any permission that names no
-    /// price (CR 118.9a, #5246). When a pitch component is required, the
+    /// It asks nothing of the zone the spell is cast from or of the spell's
+    /// owner (CastFrom judges that, CR 601.3), so it is paid under any
+    /// permission that names no price (CR 118.9a, #5246). When a pitch component is required, the
     /// chosen <see cref="ExiledCard"/> must be a hand-resident card of the
     /// right color owned by the caster.
     /// </summary>
@@ -81,8 +81,6 @@ public sealed class EvokeAlternativeCost : IAlternativeCost
 
     public bool ConditionsHold(ICard card, Player caster)
     {
-        if (!ReferenceEquals(card.Owner, caster)) return false;
-
         // Pitch validation (mirrors ExileColoredCardAlternativeCost).
         if (PitchColor.HasValue)
         {

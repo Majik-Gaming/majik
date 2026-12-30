@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Thragtusk", "name": "Thragtusk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 5}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

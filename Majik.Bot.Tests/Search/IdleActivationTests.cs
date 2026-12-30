@@ -6,6 +6,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -180,6 +181,24 @@ public class IdleActivationTests
         game.Bob.LifeTotal.Should().Be(16);
     }
 
+    // The discarded spell is charged once: a shrink or a kill on the other side is worth it, a +1/+1 counter of the bot's own is not.
+    [Theory]
+    [InlineData("Hill Giant", true, 1)]
+    [InlineData("Grizzly Bears", true, 1)]
+    [InlineData("Wall of Omens", false, 0)]
+    public async Task Yawgmoth_DiscardsASpellToProliferateOnlyForRealWork(string creature, bool opposing, int discards)
+    {
+        using var game = new TestGame(seed: 3);
+        game.Place(game.Alice, "Yawgmoth, Thran Physician");
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Swamp");
+        var marked = (Permanent)game.Place(opposing ? game.Bob : game.Alice, creature);
+        marked.Counters.Add(opposing ? CounterType.MinusOneMinusOne : CounterType.PlusOnePlusOne);
+        game.Place(game.Alice, "Hill Giant", ZoneType.Hand);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 3));
+        await game.BeginStepAsync(StepStateType.End);
+        game.Alice.Zones.Graveyard.GetCards().Count(card => card.Name == "Hill Giant").Should().Be(discards);
+    }
+
     [Fact]
     public void UginsLabyrinth_WithNothingExiled_IsNotProposed_AndWithACardExiled_Is()
     {
@@ -199,6 +218,8 @@ public class IdleActivationTests
         var s = new BotTestScenario();
         var vault = Put(s, s.Self, "Spymaster's Vault");
         Put(s, s.Self, "Swamp");
+        s.Game.Place(s.Self, "Swamp", ZoneType.Library);
+        s.Game.Place(s.Self, "Swamp", ZoneType.Library);
         s.AddCreatureToBattlefield(s.Self, "Grizzly Bears", 2, 2);
         var turn = new TurnState();
         var ctx = new GameContext(s.Self, new[] { s.Self, s.Opponent }, s.Self, 1, StepStateType.PreCombatMain, s.Stack,
@@ -207,7 +228,14 @@ public class IdleActivationTests
         Activations(ctx, s.Self, vault).Should().BeEmpty("X = 0: conniving 0 changes nothing");
 
         turn.RecordCreatureDied(s.Opponent);
+        var ability = Assert.Single(vault.Abilities.OfType<ActivatedAbility>());
+        Assert.Contains(Majik.Core.Api.OfferedPriorityActions.For(ctx, vault.ActiveEffects),
+            action => action is PriorityAction.ActivateAbility offer && ReferenceEquals(offer.Ability, ability));
+        InstructionWorth.ActivationGain(ability, ctx).Should().BePositive("the target can connive once");
         Activations(ctx, s.Self, vault).Should().ContainSingle("X = 1");
+
+        turn.RecordCreatureDied(s.Opponent);
+        Activations(ctx, s.Self, vault).Should().BeEmpty("X = 2 would leave nothing for the next draw step");
     }
     [Theory]
     [InlineData("Basking Broodscale", "Forest")]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Innovative Commons	hash	31120bce912822f0	
+Innovative Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Innovative Commons	1	family:enters-tapped-unless-you-control(a planeswalker)	This land enters tapped unless you control a planeswalker.
+Innovative Commons	2	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.

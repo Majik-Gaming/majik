@@ -23,6 +23,9 @@ public enum FoundLandsGo
 
     /// <summary>Put the first found land onto the battlefield tapped and the second into hand (CR 608.2c).</summary>
     TappedBattlefieldThenHand,
+
+    /// <summary>Put the found card into your graveyard (CR 701.23a).</summary>
+    IntoYourGraveyard,
 }
 
 /// <summary>Who makes a search (CR 101.4, 608.2d).</summary>
@@ -199,6 +202,10 @@ internal static class LandQuality
     private static readonly ObjectFilter Basic = ObjectFilter.Is(CardSupertype.Basic);
     private static readonly ObjectFilter BasicLand = Land & Basic;
 
+    /// <summary>CR 305.6. A land can have a basic land type without the basic supertype.</summary>
+    internal static readonly ObjectFilter WithBasicLandType = Land & Of(false,
+        [CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest]);
+
     /// <summary>The filter of the words: "basic" with no type is a basic land card (CR 205.4a, 205.4c), types are read
     /// whatever the card's supertypes (CR 305.6).</summary>
     internal static ObjectFilter Of(bool basic, IReadOnlyList<CardSubtype> types)
@@ -215,7 +222,7 @@ internal static class LandQuality
 
     /// <summary>Whether <see cref="Words"/> names the filter: a land card, or basic land types.</summary>
     internal static bool Is(ObjectFilter filter) =>
-        filter == Land || filter == BasicLand || OnlyLandTypes(WithoutBasic(filter));
+        filter == Land || filter == BasicLand || filter == WithBasicLandType || OnlyLandTypes(WithoutBasic(filter));
 
     /// <summary>The named land types of a search, empty for any land, or null for a nonland search.</summary>
     internal static IReadOnlyList<CardSubtype>? NamedTypes(ObjectFilter filter)
@@ -242,6 +249,7 @@ internal static class LandQuality
     {
         if (filter == Land) return "land card";
         if (filter == BasicLand) return "basic land card";
+        if (filter == WithBasicLandType) return "land card with a basic land type";
         var land = WithoutBasic(filter);
         var prefix = ReferenceEquals(land, filter) ? "" : "basic ";
         if (SingleSubtype(land) is { } one) return $"{prefix}{one} card";

@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// destroy a nonbasic land. It is implemented with the same destroy
 /// primitives. The single delta is the CR 602.5b activation gate — "Activate
 /// only if an opponent controls four or more lands" — which mirrors the gate
-/// posture of <see cref="MagmaticChannelerFactory"/> ("four or more
+/// posture of Magmatic Channeler ("four or more
 /// instant/sorcery cards in your graveyard") and
 /// <see cref="SeaGateWreckageFactory"/> ("no cards in hand").
 ///

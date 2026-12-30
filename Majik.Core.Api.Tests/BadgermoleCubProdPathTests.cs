@@ -19,10 +19,7 @@ namespace Majik.Core.Api.Tests;
 ///   2. The chosen land got the +1/+1 counter but was NOT animated into a
 ///      creature.
 ///
-/// These build the card through the full routed prod path
-/// (GameFacade.BuildDeckCard -> NamedCardFactory.Create -> OverlayAdditiveBinders)
-/// rather than the [CardName] factory alone, which is where the factory-direct
-/// unit tests (BadgermoleCubTests) pass but live play failed.
+/// These build the card from its deck shell through GameFacade.
 /// </summary>
 public class BadgermoleCubProdPathTests
 {
@@ -76,8 +73,7 @@ public class BadgermoleCubProdPathTests
             .ToList();
 
         targeted.Should().HaveCount(1,
-            "the [CardName] factory provides exactly one Earthbend ETB trigger; "
-            + "the additive binder must NOT synthesize a duplicate targeted trigger");
+            "the deck build provides exactly one targeted Earthbend entry trigger");
     }
 
     [Fact]
@@ -157,7 +153,7 @@ public class BadgermoleCubProdPathTests
     // a creature, gains the +1/+1 counter, and gains haste.
     // -------------------------------------------------------------------
     [Fact]
-    public void ProdCub_EtbResolution_EarthbendsDryadArbor_CounterAndAnimateApply()
+    public async Task ProdCub_EtbResolution_EarthbendsDryadArbor_CounterAndAnimateApply()
     {
         var facade = BuildGame();
         var alice = facade.Alice;
@@ -169,7 +165,7 @@ public class BadgermoleCubProdPathTests
         var etb = cub.Abilities.OfType<TriggeredAbility>()
             .Single(t => t.TargetRequests.Count > 0);
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { dryad } });
-        foreach (var effect in etb.Effects) effect.Execute();
+        await etb.ResolveAsync(agent: null, game: null);
 
         dryad.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "Earthbend 1 puts a +1/+1 counter on the land creature");
@@ -183,7 +179,7 @@ public class BadgermoleCubProdPathTests
     }
 
     [Fact]
-    public void ProdCub_EtbResolution_AnimatesChosenLandIntoCreature()
+    public async Task ProdCub_EtbResolution_AnimatesChosenLandIntoCreature()
     {
         var facade = BuildGame();
         var alice = facade.Alice;
@@ -197,7 +193,7 @@ public class BadgermoleCubProdPathTests
             .Single(t => t.TargetRequests.Count > 0);
 
         etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { aliceForest } });
-        foreach (var effect in etb.Effects) effect.Execute();
+        await etb.ResolveAsync(agent: null, game: null);
 
         aliceForest.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "Earthbend 1 puts a +1/+1 counter on the land");

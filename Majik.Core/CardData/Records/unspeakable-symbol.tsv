@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unspeakable Symbol	hash	81ad5c92beef8f8b	
+Unspeakable Symbol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Unspeakable Symbol	1	family:put-counters-activation(Pay 3 life;1;target creature)	Pay 3 life: Put a +1/+1 counter on target creature.

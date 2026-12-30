@@ -81,6 +81,8 @@ public class UtopiaSprawlTests
     {
         var ability = land.Abilities.OfType<ManaAbility>().Single();
         (await game.ActAsync(player, new PriorityAction.ActivateManaAbility(land, ability))).Should().BeTrue();
+        game.Services.Triggers.PendingCount.Should().Be(0);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 
     /// <summary>
@@ -96,7 +98,6 @@ public class UtopiaSprawlTests
 
         await Tap(game, game.Alice, forest);
 
-        game.Services.Stack.IsEmpty.Should().BeTrue();
         game.Alice.ManaPool.Green.Should().Be(1, "the Forest's own {G}");
         game.Alice.ManaPool.Blue.Should().Be(1, "Utopia Sprawl adds the chosen color");
     }
@@ -112,6 +113,7 @@ public class UtopiaSprawlTests
 
         await Tap(game, game.Bob, forest);
 
+        game.Bob.ManaPool.Green.Should().Be(1);
         game.Bob.ManaPool.Red.Should().Be(1, "the Forest's controller gets the bonus");
         game.Alice.ManaPool.Red.Should().Be(0, "the Aura's controller does not");
     }

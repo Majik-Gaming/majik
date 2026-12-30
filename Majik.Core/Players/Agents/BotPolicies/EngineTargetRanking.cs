@@ -71,7 +71,7 @@ internal static class EngineTargetRanking
             }
             if (GraveyardReturnPolicy.ForTarget(request) is { } back)
                 return request.LegalCandidates
-                    .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
+                    .Select(c => (Card: c, Value: GraveyardReturnPolicy.TargetValue(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);

@@ -206,7 +206,7 @@ public sealed partial class ManaPaymentResolver
     internal sealed record DamageBudget(HashSet<Card> Prevented, int LastHit)
     {
         internal int Loss(IManaAbility ability) => ability is ProjectedManaAbility projected
-            ? projected.Bundle.DamageSources?.Count(source => !Prevented.Contains(source)) ?? 0 : 0;
+            ? projected.Bundle.DamageSources?.Sum(hit => Prevented.Contains(hit.Source) ? 0 : hit.Amount) ?? 0 : 0;
     }
 
     private static DamageBudget? FixedTriggeredDamage(IReadOnlyList<IReadOnlyList<IManaAbility>> options,
@@ -237,7 +237,7 @@ public sealed partial class ManaPaymentResolver
         }
 
         var damageSources = abilities.OfType<ProjectedManaAbility>().SelectMany(ability => ability.Bundle.DamageSources ?? [])
-            .Distinct().ToArray();
+            .Select(hit => hit.Source).Distinct().ToArray();
         var changes = PaymentCharacteristicStability.TapChanges | PaymentReadInputs.Life;
         if (counters.Count > 0) changes |= PaymentReadInputs.Counters;
         if (damageSources.Any(departures.Contains)

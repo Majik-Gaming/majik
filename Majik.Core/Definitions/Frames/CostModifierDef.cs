@@ -118,7 +118,8 @@ public sealed record CostModifierDef(
 
     // CR 607.2d, 400.7 — the choice this object made as it entered; with none made, nothing is of it.
     private static bool IsOfChosenType(in CostModifierContext context) =>
-        (context.Source as Card)?.ChoicesMade?.CardType is { } chosen && CurrentCharacteristics.HasType(context.Spell, chosen);
+        context.Source is Card { ChoicesMade: { CardType: { } chosen } choice }
+        && choice.CardTypeCopyEffect == context.CopyEffect && CurrentCharacteristics.HasType(context.Spell, chosen);
 
     private static bool IsCreatureOfChosenType(in CostModifierContext context) =>
         context.Source is Card { ChoicesMade: { CreatureType: { } name } choice }

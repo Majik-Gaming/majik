@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -23,6 +24,7 @@ namespace Majik.Core.Api.Tests;
 /// allowlist is correct: they are vanilla shells with provably-live off-card
 /// effects).</para>
 /// </summary>
+[OwnCardRows("Count registrations on the real production card shell to detect missing or duplicate mana abilities.")]
 public class BoundLandProdPathTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -59,6 +61,7 @@ public class BoundLandProdPathTests
     [InlineData("Reflecting Pool", 7)]   // WUBRG + {C} dynamic mana abilities, and one for an empty set (CR 106.5)
     [InlineData("Boseiju, Who Shelters All", 1)] // {T}, Pay 2 life: Add {C}
     [InlineData("Sunken Citadel", 2)]    // 1 chosen-colour single + 1 restricted-double (CR 614.12)
+    [InlineData("Temple of the Dragon Queen", 1)] // 1 chosen-colour single-pip (CR 614.12)
     public void FormerlyStubLand_NowHasBoundManaAbilities(string name, int expectedManaAbilities)
     {
         var card = BuildThroughProd(name)[name];

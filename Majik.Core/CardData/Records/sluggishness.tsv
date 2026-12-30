@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sluggishness	hash	233849462843497f	
+Sluggishness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Sluggishness	1	AuraLifecycleInAGameTests.SluggishnessStopsOnlyTheEnchantedCreatureFromBlocking, family:enchant-creature(creature)	Enchant creature
+Sluggishness	2	AuraLifecycleInAGameTests.SluggishnessStopsOnlyTheEnchantedCreatureFromBlocking, family:static-combat-restriction(Enchanted creature;block)	Enchanted creature can't block.
+Sluggishness	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

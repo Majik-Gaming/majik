@@ -104,7 +104,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Cycle members not shipped here
 /// - Boseiju, Who Endures — shipped via the JSON-driven
-///   <see cref="BoseijuFactory"/> (different effect body — destroy
+///   Boseiju, Who Endures (different effect body — destroy
 ///   target artifact / enchantment / nonbasic land).
 /// </summary>
 [CardName("Otawara, Soaring City",          "U", "2U", "bounce-nonland")]

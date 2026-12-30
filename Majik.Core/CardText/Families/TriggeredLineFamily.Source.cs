@@ -117,6 +117,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
         if (frame.Optional) slots.Add("Optional = true");
         if (frame.EachModeOncePerTurn) slots.Add("EachModeOncePerTurn = true");
+        if (frame.OnceEachTurn) slots.Add("OnceEachTurn = true");
         if (frame.FunctionsIn != ZoneType.Battlefield)
             slots.Add(writer.Using("Majik.Core.Zones", $"FunctionsIn = ZoneType.{frame.FunctionsIn}"));
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";
@@ -173,7 +174,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static string? LegacyTrigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {
         TriggerDef.ObjectLeaves t => ObjectLeaves(t, writer),
-        TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)}{(t.Untapped ? ", Untapped: true" : "")})",
         TriggerDef.EntersSelfDuringStep t => writer.Using("Majik.Core.StateMachine",
             $"new TriggerDef.EntersSelfDuringStep(StepStateType.{t.Step}, {writer.Self(t.PrintedReference)})"),
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),

@@ -211,10 +211,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     // CR 602.1, 707.2: "{T}: Create a token that's a copy of this creature, ... Exile that token ...".
     private static ActivatedAbilityDef? ReadCopyOfBearer(string quote, CardEntity bearer) =>
         ActivatedFrameFamily.Read(new Phrase(quote, bearer), Grammar.Engine.Start(), TokenCopyPhrase.ReadSelfWithFate)
-            is { } read && CopiesItsBearer(read) && StaticActivatedAbilityGrant.Words(read) == quote ? read : null;
-
-    private static bool CopiesItsBearer(ActivatedAbilityDef activation) =>
-        activation.Effect is EffectDef.CreateTokenCopies { Of: CopiedObject.ThisObject, Fate: not null };
+            is { } read && StaticActivatedAbilityGrant.CopiesItsBearer(read) && StaticActivatedAbilityGrant.Words(read) == quote ? read : null;
 
     // CR 201.5: what the quote calls its bearer. A card of the group's types and creature types; every permanent is also
     // "this permanent".
@@ -271,7 +268,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         {
             TriggeredAbilityDef trigger => TriggeredLineFamily.SourceOf(trigger, writer),
             ActivatedAbilityDef activation when effect.Affects.Equals(Selector.AttachedTo)
-                && CopiesItsBearer(activation) => ActivatedLineFamily.SourceOf(activation, writer),
+                && StaticActivatedAbilityGrant.CopiesItsBearer(activation) => ActivatedLineFamily.SourceOf(activation, writer),
             _ => null,
         };
         if (quoted is null) return null;

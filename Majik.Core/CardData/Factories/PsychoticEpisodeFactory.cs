@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Shape — reveal hand + top-of-library, the OPPONENT chooses, bottom the pick
 ///
-/// A <see cref="DespiseFactory"/>-style reveal-and-choose, but with three twists
+/// A Despise-style reveal-and-choose, but with three twists
 /// that no existing primitive composed:
 ///
 /// <list type="number">

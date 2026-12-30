@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ostracize	hash	0a34545f8de9cc95	
+Ostracize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Ostracize	1	family:spell-instruction(revealed-hand;target opponent reveals their hand. You choose a creature card from it. That player discards that card)	Target opponent reveals their hand. You choose a creature card from it. That player discards that card.

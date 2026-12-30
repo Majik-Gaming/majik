@@ -68,7 +68,6 @@ public class ThreeSeatTargetOpponentNotYetTests
     [InlineData("Collective Brutality", "1B", 4043)]
     [InlineData("Collective Defiance", "1RR", 4233)]
     [InlineData("Dai Li Indoctrination", "1B", 4043)]
-    [InlineData("Harsh Scrutiny", "B", 4043)]
     [InlineData("Jeskai Charm", "URW", 4233)]
     [InlineData("Pelakka Predation // Pelakka Caverns", "2B", 3641)]
     [InlineData("Risk Factor", "2R", 4859)]

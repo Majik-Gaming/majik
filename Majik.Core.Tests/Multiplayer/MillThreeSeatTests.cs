@@ -14,7 +14,7 @@ namespace Majik.Core.Tests.Multiplayer;
 
 public sealed class MillThreeSeatTests
 {
-    public enum Event { Entry, OtherEntry, Death, Draw, Cast, BeginCombat, Attack, Hit, SpacecraftAttack }
+    public enum Event { Entry, OtherEntry, Death, Draw, Discard, Cast, BeginCombat, Attack, Hit, SpacecraftAttack }
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
@@ -24,6 +24,7 @@ public sealed class MillThreeSeatTests
     [ThreeSeatCase("Memory Erosion", 1, OpponentWordings.AnOpponent, Event.Cast, 0, 0, 2)]
     [ThreeSeatCase("Mindscour Dragon", 2, OpponentWordings.AnOpponent, Event.Hit, 0, 0, 4)]
     [ThreeSeatCase("Mindwrack Harpy", 2, OpponentWordings.EachPlayer, Event.BeginCombat, 3, 3, 3)]
+    [ThreeSeatCase("Mystic Redaction", 2, OpponentWordings.EachOpponent, Event.Discard, 0, 2, 2)]
     [ThreeSeatCase("Nemesis of Reason", 1, OpponentWordings.DefendingPlayer, Event.Attack, 0, 0, 10)]
     [ThreeSeatCase("Nimana Skydancer", 3, OpponentWordings.TargetOpponent, Event.Entry, 0, 0, 2)]
     [ThreeSeatCase("Psychic Corrosion", 1, OpponentWordings.EachOpponent, Event.Draw, 0, 2, 2)]
@@ -55,6 +56,12 @@ public sealed class MillThreeSeatTests
                     break;
                 case Event.Draw:
                     using (game.Game.EnterScope()) Fx.DrawCardsForTests(you, 1);
+                    break;
+                case Event.Discard:
+                    Fx.DiscardCard(third, game.Place(third, "Forest", ZoneType.Hand), wasCost: false);
+                    await game.ResolveAsync();
+                    Assert.DoesNotContain(events, item => item.Action == KeywordActionFamilies.Mill);
+                    Fx.DiscardCard(you, game.Place(you, "Forest", ZoneType.Hand), wasCost: false);
                     break;
                 case Event.Cast:
                     game.SetTurn(third, StepStateType.PreCombatMain);

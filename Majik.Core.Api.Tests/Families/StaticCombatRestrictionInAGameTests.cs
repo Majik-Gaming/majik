@@ -60,7 +60,7 @@ public sealed class StaticCombatRestrictionInAGameTests
 
         return !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
             && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
-            || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name)
+            || AttachedCombatRestrictionInAGameTests.ProvesAttachedCombatRestriction(card, line)
             || StaticCombatPairCase.On(card, line) is not null;
     }
 

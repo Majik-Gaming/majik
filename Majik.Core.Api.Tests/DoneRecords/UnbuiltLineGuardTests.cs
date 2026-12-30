@@ -41,12 +41,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     /// what they say. Nothing is listed for a part that has no effect: such a card is fixed or refused.</summary>
     private static readonly Dictionary<string, string> ReadAnotherWay = new(StringComparer.Ordinal)
     {
-        ["Boseiju, Who Endures: an opponent controls (as you control)"] = "the restriction is on the target request: AListedRestrictionIsApplied",
-        ["Boseiju, Who Endures: an opponent controls (as you don't control)"] = "as above",
         ["Bone Dragon: without \"other\""] = "the cost never offers the card itself (ExileGraveyardCardsCost's \"another\"): ACardIsNotExiledForItsOwnReturn",
-        ["Boseiju, Who Endures: an"] = "the restriction is on the target request: AListedRestrictionIsApplied",
-        ["Boseiju, Who Endures: opponent"] = "as above",
-        ["Boseiju, Who Endures: controls"] = "as above",
     };
 
     /// <summary>Shrink-only (HandBuiltLines.txt): the lines built in code whose only proof is the card's own game,

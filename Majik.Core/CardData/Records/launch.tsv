@@ -1,0 +1,6 @@
+card	line	proved by	text
+Launch	hash	d44b7e796c82a7a7	
+Launch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Launch	1	family:enchant-creature(creature)	Enchant creature
+Launch	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Launch	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

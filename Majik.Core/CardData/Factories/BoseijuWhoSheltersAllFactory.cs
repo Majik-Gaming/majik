@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///    sorcery spell, that spell can't be countered."
 ///
 /// Same legendary-land family as Boseiju, Who Endures
-/// (<see cref="BoseijuFactory"/>); this factory reuses the JSON-identity +
+/// (Boseiju, Who Endures); this factory reuses the JSON-identity +
 /// in-code mana-ability scaffolding pattern. Its rider keeps the line out of
 /// <see cref="Majik.Core.CardData.CostedManaLine"/>.
 ///

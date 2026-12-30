@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// A CR 700.2d "Choose one —" modal sorcery whose two modes reuse primitives
 /// that already ship:
 ///   - Mode 0 is the reveal-hand → caster-picks → discard pattern of
-///     <see cref="DespiseFactory"/>, re-pointed at a <i>nonland permanent</i>
+///     Despise, re-pointed at a <i>nonland permanent</i>
 ///     filter (CR 701.16 reveal + agent pick via
 ///     <see cref="IPlayerAgent.ChooseFromHandAsync"/>).
 ///   - Mode 1 is <b>Earthbend 2</b> (CR 701.66) routed through the shared
@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Discard pick prompt fidelity</b>: same posture as
-///   <see cref="DespiseFactory"/> — the agent picks, with a first-legal
+///   Despise — the agent picks, with a first-legal
 ///   fallback when no agent is supplied.
 /// </summary>
 [CardName("Dai Li Indoctrination")]

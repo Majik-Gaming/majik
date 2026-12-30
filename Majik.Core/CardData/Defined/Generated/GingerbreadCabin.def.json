@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GingerbreadCabin", "name": "Gingerbread Cabin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 3,
+        "filter": {"$type": "HasCardSubtype", "subtype": "Forest"}
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land", "untapped": true},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      }
+    ]
+  }]}
+}

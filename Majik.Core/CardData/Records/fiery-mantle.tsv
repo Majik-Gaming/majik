@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fiery Mantle	hash	f2177d0d48a83258	
+Fiery Mantle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Fiery Mantle	1	family:enchant-creature(creature)	Enchant creature
+Fiery Mantle	2	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.
+Fiery Mantle	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ return it to its owner's hand.)	When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.

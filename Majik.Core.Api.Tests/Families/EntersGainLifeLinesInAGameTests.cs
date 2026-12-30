@@ -7,11 +7,13 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -144,11 +146,16 @@ public sealed class EntersGainLifeLinesInAGameTests
             lifeEventsWhenStacked.Add(life.Count);
         });
         if (sourceLeaves)
+        {
+            // CR 113.7a, 603.6c: a separate departure ability may change life as well.
+            game.Services.Triggers.AddAbilitySuppression(card, ability => ReferenceEquals(ability.Source, card)
+                && ability is TriggeredAbility { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.LeavesSelf } });
             game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
             {
                 game.Leave(card, ZoneType.Exile);
                 return PriorityAction.Pass;
             });
+        }
 
         life.Should().BeEmpty();
         await game.ResolveAsync();

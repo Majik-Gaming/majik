@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unfulfilled Desires	hash	d2397efc649a8f17	
+Unfulfilled Desires	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Enchantment
+Unfulfilled Desires	1	family:joined-activation(;{1}%2C Pay 1 life: Draw a card%2C then discard a card.)	{1}, Pay 1 life: Draw a card, then discard a card.

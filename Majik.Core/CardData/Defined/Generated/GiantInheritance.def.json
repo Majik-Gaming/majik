@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "GiantInheritance", "name": "Giant Inheritance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 5, "toughness": 5}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+            "effect": {"$type": "CreateRole", "role": "Monster Role", "host": {"$type": "Target", "slot": 0}},
+            "targets": [{
+              "description": "up to one target attacking creature",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                "IsAttackingNow",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]}},
+              "min": 0
+            }]
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}

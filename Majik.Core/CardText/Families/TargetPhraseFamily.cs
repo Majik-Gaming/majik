@@ -363,6 +363,10 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     {
         if (!text.Contains(", or ", StringComparison.Ordinal)) return null;
         var names = Regex.Split(text, ", or |, ");
+        if (names is [.., "nonbasic land"] && names.Length > 2
+            && names[..^1].Select(Term).All(term => term is ObjectFilter.HasCardType))
+            return names[..^1].Select(name => Term(name)!).Append(!ObjectFilter.Is(CardSupertype.Basic) & ObjectFilter.Is(CardType.Land))
+                .Aggregate(Union);
         var terms = names.Select(Term).ToArray();
         return names.Length >= 3 && (terms.All(IsCreatureSubtype) || terms.All(term => term is ObjectFilter.HasCardType))
             ? terms.Select(term => term!).Aggregate(Union) : null;

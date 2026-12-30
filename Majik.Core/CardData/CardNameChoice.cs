@@ -58,10 +58,11 @@ public static class CardNameChoice
     /// </para>
     /// </summary>
     public static IReadOnlyList<string> SuggestNames(
-        GameContext? game, Player chooser, bool nonlandOnly = false)
-        => SuggestNamesFrom(game?.AllPlayers, chooser, nonlandOnly);
+        GameContext? game, Player chooser, bool nonlandOnly = false, Player? target = null)
+        => SuggestNamesFrom(game?.AllPlayers, chooser, nonlandOnly, target);
 
-    private static IReadOnlyList<string> SuggestNamesFrom(IReadOnlyList<Player>? players, Player chooser, bool nonlandOnly)
+    private static IReadOnlyList<string> SuggestNamesFrom(
+        IReadOnlyList<Player>? players, Player chooser, bool nonlandOnly, Player? target)
     {
         if (players is null || chooser is null) return Array.Empty<string>();
 
@@ -89,7 +90,7 @@ public static class CardNameChoice
         // of an opponent's hand it can see (a reveal or look, CR 701.20), then
         // the opponents' permanents (public, CR 400.2), then their graveyards
         // and exile (public); within each group, most threatening first.
-        var opponents = players.Where(p => !ReferenceEquals(p, chooser)).ToList();
+        var opponents = players.Where(p => !ReferenceEquals(p, chooser) && (target is null || target == p)).ToList();
         var groups = new List<List<(string Name, int Mv)>>();
         foreach (var zone in new Func<Player, IEnumerable<ICard>>[]
                  {
@@ -171,20 +172,21 @@ public static class CardNameChoice
     /// card pool spells it, or null when there is no seat to ask or nothing was
     /// named (the channel allows no other name).
     /// </summary>
-    public static async ValueTask<string?> AskAsync(ResolutionContext ctx, Player chooser, bool nonlandOnly, string sourceCardName)
+    public static async ValueTask<string?> AskAsync(ResolutionContext ctx, Player chooser, bool nonlandOnly, string sourceCardName, Player? target = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(chooser);
         if (ctx.DecisionsOf(chooser) is not { } decisions) return null;
-        return await AskAsync(decisions, ctx.Game, chooser, nonlandOnly, sourceCardName, ctx.EntryTarget is not null, ctx.Ct)
-            .ConfigureAwait(false);
+        return await AskAsync(decisions, ctx.Game, chooser, nonlandOnly, sourceCardName, ctx.EntryTarget is not null, ctx.Ct,
+            target: target).ConfigureAwait(false);
     }
 
     internal static async ValueTask<string?> AskAsync(Majik.Core.Decisions.IDecisions decisions, GameContext? view, Player chooser,
-        bool nonlandOnly, string sourceCardName, bool entering, CancellationToken ct, IReadOnlyList<Player>? fallbackPlayers = null)
+        bool nonlandOnly, string sourceCardName, bool entering, CancellationToken ct, IReadOnlyList<Player>? fallbackPlayers = null,
+        Player? target = null)
     {
         var players = view?.AllPlayers ?? fallbackPlayers;
-        var suggested = SuggestNamesFrom(players, chooser, nonlandOnly);
+        var suggested = SuggestNamesFrom(players, chooser, nonlandOnly, target);
         var name = await decisions.Ask(
             new Majik.Core.Decisions.ChooseName(
                 chooser,

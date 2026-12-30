@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -48,7 +49,11 @@ public sealed class LastingCopyActivationInAGameTests
     {
         CurrentCharacteristics.HasType(gardens, CardType.Artifact).Should().BeTrue();
         CurrentCharacteristics.HasType(gardens, CardType.Land).Should().BeFalse("the copy is what Mind Stone is (CR 707.2)");
-        gardens.Abilities.OfType<ManaAbility>().Should().ContainSingle().Which.ManaGenerated.Colorless.Should().Be(1);
+        var mana = gardens.Abilities.OfType<ManaAbility>().Should().ContainSingle().Subject;
+        mana.Source.Should().BeSameAs(gardens);
+        mana.ExtraCost.Should().BeNull();
+        mana.ManaGenerated.Colorless.Should().Be(1);
+        EffectiveManaAbilities.For(gardens, game.Services.Effects, game.Alice).Should().ContainSingle().Which.Should().BeSameAs(mana);
     }
 
     private static void IsItself(Permanent gardens)
@@ -67,8 +72,11 @@ public sealed class LastingCopyActivationInAGameTests
         var stone = (Permanent)game.Place(game.Alice, "Mind Stone");
 
         (await Activate(game, gardens, x: 2, stone)).Should().BeTrue();
+        gardens.IsTapped.Should().BeTrue("the ability costs {X}, {T} (CR 602.2b)");
+        game.Alice.ManaPool.Total.Should().Be(4, "X was two");
         await game.ResolveAsync();
         IsMindStone(game, gardens);
+        gardens.IsTapped.Should().BeTrue("becoming a copy does not untap the permanent (CR 707.2)");
 
         await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
         game.Leave(stone, ZoneType.Graveyard);
@@ -101,6 +109,23 @@ public sealed class LastingCopyActivationInAGameTests
         var ring = (Permanent)game.Place(game.Alice, "Sol Ring");
 
         await Activate(game, gardens, x: 2, ring);
+        await game.ResolveAsync();
+
+        IsItself(gardens);
+    }
+
+    [Fact]
+    public async Task TheTargetMustStillHaveTheAnnouncedManaValueWhenTheAbilityResolves()
+    {
+        using var game = Table(4);
+        var gardens = (Permanent)game.Place(game.Alice, Gardens);
+        var stone = (Permanent)game.Place(game.Alice, "Mind Stone");
+        var ring = (Permanent)game.Place(game.Alice, "Sol Ring");
+        (await Activate(game, gardens, x: 2, stone)).Should().BeTrue();
+
+        // CR 608.2b, 707.2. Same object, now with mana value one.
+        using (game.Game.EnterScope())
+            CopyEffects.RegisterCopy(game.Services.Effects, stone, ring, expiresAtEndOfTurn: true);
         await game.ResolveAsync();
 
         IsItself(gardens);
