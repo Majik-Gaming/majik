@@ -38,7 +38,7 @@ internal sealed class TurnChangeTargetRow : TurnChangeInstructionRow
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        TurnChangeRows.Of(effect)!.Who is Affected.Target chosen
+        TurnChangeRows.Of(effect, anySlot: true)?.Who is Affected.Target chosen
         && renderer.Target(chosen.Slot) == TargetSpec.CreatureDefendingPlayerControls
             // The pronoun family writes "it"; the target is this row's to write.
             ? Defenders.TrimEnd() + renderer.Render(NodeKind.Effect, effect.ChangeAbout(new Affected.TriggeringPermanent()))["it".Length..]

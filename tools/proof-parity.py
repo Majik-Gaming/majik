@@ -83,7 +83,10 @@ UNPROVEN = "UnprovenKeywordsGuardTests"
 CONSTRUCTED = "ConstructedLineGuardTests"
 TRIGGER = "ConstructedTriggerTests"
 KEYWORD_FAMILY = "KeywordLineFamilyGuardTests"
+COUNTED = "CountedAmountsInAGameTests"
+PUMP = "PumpUntilEndOfTurnProofTests"
 GROUPS = {
+    "counts": {API: (COUNTED, PUMP)},
     "guards": {API: (TAP, UNBUILT, UNPROVEN), CORE: (PARTIAL,)},
     "keywords": {API: (UNPROVEN, CONSTRUCTED, TRIGGER, KEYWORD_FAMILY)},
     TAP: {API: (TAP,)},
@@ -98,6 +101,10 @@ KEYWORD_EVIDENCE = {"mechanisms", "enforcement-row", "proof-result", "keyword-sp
 
 
 REQUIRED_EVIDENCE = {
+    COUNTED: {"size", "claimed-card", "size-game", "theory-row"},
+    PUMP: {"reading", "played-card", "claim", "partition-claim", "refused", "named-game",
+           "family", "registry-claim", "proof-cell", "exclusion", "mutation-floor", "lane-case",
+           "mutation", "theory-row"},
     TAP: {"activated-board", "mana-board", "spell-cost", "crew-games", "morbid-game",
           "EveryActivatedTapCostIsOfferedOnlyWhenItCanBePaid", "EveryManaAbilityTapCostCanBeActivatedOnlyWhenItCanBePaid",
           "theory-row"},
@@ -293,6 +300,51 @@ def keyword_hooks(tree):
             report.CheckedActivations, report.Compared, report.NotCompared, report.Summaries);""")
 
 
+def counts_hooks(tree):
+    counted = f"{API}/DeckCardBehaviour/{COUNTED}"
+    pump = f"{API}/Families/{PUMP}"
+    path = tree / (counted + ".cs")
+    source = path.read_text(encoding="utf-8")
+    old = """    public void TheGamesPlayEveryCardTheFamiliesClaim() => AssertSame(
+        CardsWithExpectedSize(), ClaimedCards());"""
+    if source.count(old) != 1:
+        raise ValueError(f"{COUNTED}: inventory probe anchor changed")
+    path.write_text(source.replace(old, f"""    public void TheGamesPlayEveryCardTheFamiliesClaim()
+    {{
+        AssertSame(CardsWithExpectedSize(), ClaimedCards());
+        ProofParity.Rows("{COUNTED}", "size", Sizes.Select(row => new {{ Card = row.Key, row.Value.Power, row.Value.Toughness }}));
+        ProofParity.Rows("{COUNTED}", "claimed-card", ClaimedCards());
+    }}"""), encoding="utf-8", newline="\n")
+    hook(tree, counted, "TheCardHasTheSizeItsCountSays",
+         "        Assert.Equal(expected, (row.Power, row.Toughness));",
+         f'        ProofParity.Write("{COUNTED}", "size-game", name, seats, expected.Item1, expected.Item2);')
+    hook(tree, pump, "PoolInventoryAndClaims", "            .Where(c => c.Reading is not null).ToArray();", f"""
+        ProofParity.Rows("{PUMP}", "reading", readings.Select(c => new {{
+            Partition = PumpUntilEndOfTurnProof.Partition(c.Reading!), Card = c.Card.Name,
+            c.Line.Number, c.Line.RecordText, c.Line.Face, c.Reading, Citation = Reader.Cite(c.Reading!)
+        }}));
+        ProofParity.Rows("{PUMP}", "refused", Refused);""")
+    hook(tree, pump, "PoolInventoryAndClaims",
+         "            line => PumpUntilEndOfTurnProof.Partition(line.Reading), line => line.Card);", f"""
+        ProofParity.Rows("{PUMP}", "played-card", played);
+        ProofParity.Rows("{PUMP}", "claim", Reader.Claims().Select(c => new {{ c.Item1.Card, c.Item1.Line, c.Item2 }}));
+        ProofParity.Rows("{PUMP}", "partition-claim", claims.SelectMany(g => g.Select(card => new[] {{ g.Key, card }})));""")
+    hook(tree, pump, "NamedCard", "            });",
+         f'            ProofParity.Write("{PUMP}", "named-game", name, partition);')
+    # Reuse the existing lane runner for exactly the affected families, with its own assigned chunks.
+    # The synthetic fact exists only in disposable probe trees and on both sides.
+    path = tree / (pump + ".Parity.cs")
+    path.write_text((DATA / "CountFamilyReceipts.cs.txt").read_text(encoding="utf-8"),
+                    encoding="utf-8", newline="\n")
+    hook(tree, f"{API}/Families/FamilyAudit", "Survivors", "            if (!await proof.Kills(reading, mutant))",
+         f"""        {{
+            var killed = await proof.Kills(reading, mutant);
+            ProofParity.Write("{PUMP}", "mutation", family.Id, proof.PartitionOf(reading), reading, mutant, killed);
+            if (!killed)""", replace=True)
+    hook(tree, f"{API}/Families/FamilyAudit", "Survivors", "        return failures;",
+         "        }\n        return failures;", replace=True)
+
+
 def install(tree, group):
     (tree / "Majik.TestSupport/ProofParity.cs").write_bytes((DATA / "ProofParity.cs.txt").read_bytes())
     for project, classes in GROUPS[group].items():
@@ -304,10 +356,13 @@ def install(tree, group):
                          "    [System.Runtime.CompilerServices.ModuleInitializer]\n"
                          "    internal static void Record() => Majik.TestSupport.ProofParity.Theories(\n"
                          f"        typeof(ProofParityTheories).Assembly, {names});\n}}\n")
-        for cls in classes:
-            guard_hooks(tree, cls)
+        if group != "counts":
+            for cls in classes:
+                guard_hooks(tree, cls)
     if group == "keywords":
         keyword_hooks(tree)
+    if group == "counts":
+        counts_hooks(tree)
     hook(tree, "Majik.TestSupport/TestGame", "TestGame",
          '        if (erin is not null) seats.Add(Seat("Erin", erin));',
          '        ProofParity.Write("TestGame", "construction", seats.Count, seed);')

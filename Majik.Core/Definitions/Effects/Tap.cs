@@ -9,6 +9,11 @@ public abstract partial record EffectDef
     /// <summary>CR 701.26a. Tap the objects named by the instruction.</summary>
     public sealed record Tap(Affected Who) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         internal override BotIntent Intent => BotIntent.Removal;
 
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: true, LeavesTapped: true);

@@ -10,6 +10,8 @@ public abstract partial record QuantityDef
     /// <summary>The targeted spell's mana value, including any X it announced (CR 202.3e, 608.2b).</summary>
     public sealed record TargetSpellManaValue(int Slot) : QuantityDef
     {
+        internal override bool ReadsTargetSlot => true;
+
         internal override string? ResolutionManaWords(int basis, int targetSlot) =>
             basis == 0 && Slot == targetSlot ? CounterManaWords.Where + CounterManaWords.ManaValue : null;
 

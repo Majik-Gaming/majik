@@ -56,6 +56,8 @@ public static class InstructionWorth
             return (own, null);
         if (frame.Effect is EffectDef.Instructions sequence)
         {
+            if (frame.Targets.Count == 2 && JoinedTargetWorth.Value(sequence, slot => frame.Targets[slot], game,
+                    new TargetChooser(game.Self, source), givesUp, frame.Timing.SorcerySpeed) is { } joinedValue) return joinedValue;
             if (!SequenceWorth.Supports(sequence, out var createsPredefinedTokens)) return null;
             if (createsPredefinedTokens && !PredefinedTokensWorth.CanTap(ability, game)) return (0, null);
         }
@@ -84,7 +86,8 @@ public static class InstructionWorth
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
-            || (!effect.HasInstructionValue && !SourceActionActivation.ReturnsForLife(effect, ability))
+            || !effect.HasInstructionValue && !SourceActionActivation.ReturnsForLife(effect, ability)
+                && (effect is not EffectDef.Instructions joined || !JoinedTargetWorth.Reads(joined))
             || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
         // A change that is gone at cleanup is a matter of timing, which the shared policy judges whole.
         if (OrderedSteps.TurnChangeOf(effect) is not null && TurnChangePolicy.Judges(ability)) return null;

@@ -889,7 +889,12 @@ public sealed partial class CharacteristicsInAGameTests
         var multicolored = text.Contains("target multicolored creature", StringComparison.OrdinalIgnoreCase)
             ? new[] { "Watchwolf" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
-        string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
+        var ownGraveyardTarget = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Spell is
+            { Effect: EffectDef.Instructions } joined && joined.Targets.Any(target =>
+                target is { Min: > 0, Filter: ZoneSelector { Zone: ZoneType.Graveyard } }
+                && target.Description.EndsWith(" from your graveyard", StringComparison.Ordinal));
+        string[] own = ownGraveyardTarget || card is not null
+            && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
         // CR 704.5f. Broodstar is as large as its caster's artifacts.
         var counting = printed.Name == "Broodstar" ? new[] { "Ornithopter" }

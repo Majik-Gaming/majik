@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nobody	hash	9ce5702a788b4339	
+Nobody	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/R}{U/R} Artifact Creature — Human Hero 3/2
+Nobody	1	family:triggered(watched-event;When ~ enters^ return up to one other target artifact you control to its owner's hand. Scry 1.)	When this creature enters, return up to one other target artifact you control to its owner's hand. Scry 1.

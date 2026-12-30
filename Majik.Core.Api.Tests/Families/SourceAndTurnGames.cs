@@ -143,7 +143,7 @@ public sealed partial class SourceAndTurnGames
     [InlineData("Creature", "{U}: Untap it.")]
     [InlineData("Creature", "Sacrifice this creature: Untap this creature.")]
     [InlineData("Instant", "Untap this permanent.")]
-    [InlineData("Creature", "{T}: Attacking Spirits get +1/+0 until end of turn, then draw a card.")]
+    [InlineData("Creature", "{T}: Attacking Spirits get +1/+0 until end of turn, then seek a card.")]
     [InlineData("Creature", "{U}: This creature can't be blocked this turn and gains flying.")]
     [InlineData("Creature", "{T}: Target attacking creature gains protection from red until end of turn.")]
     public void AnUnboundSourceOrAnUnreadRiderIsRefused(string type, string text)

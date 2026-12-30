@@ -19,6 +19,11 @@ public abstract partial record EffectDef
     /// (CR 611.2b): attacking, blocking or both.</para></remarks>
     public sealed record RestrictCombat : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? new RestrictCombat(target with { Slot = slot }, Restrictions, Duration) : null;
+
         public RestrictCombat(Affected who, Seq<CombatRestriction> restrictions, DurationDef.Conditional? duration = null)
         {
             ArgumentNullException.ThrowIfNull(who);

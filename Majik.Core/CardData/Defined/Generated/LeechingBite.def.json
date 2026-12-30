@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "LeechingBite", "name": "Leeching Bite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 1},
+            "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

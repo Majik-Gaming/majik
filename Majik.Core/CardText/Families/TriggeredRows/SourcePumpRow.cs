@@ -7,6 +7,8 @@ namespace Majik.Core.CardText.Families;
 internal sealed class SourcePumpRow : TriggerInstructionRow
 {
     internal override string Id => "source-pump";
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.ModifyPt pump && IsPump(pump);
     internal override TriggerOffer Needs(EffectDef effect) => Changes((effect as EffectDef.ModifyPt)?.Who ?? TurnChangeRows.Of(effect)?.Who)
         | (effect is EffectDef.WhereX bound ? TurnChangeInstructionRow.AmountNeeds(bound.Amount) : TriggerOffer.None);
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>

@@ -261,6 +261,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The target slot whose permanent this changes and leaves where it is (CR 400.7), for a later "it".</summary>
     internal virtual int? ChangedTargetSlot => null;
 
+    /// <summary>The target of an independent step in an instruction (CR 115.3, 608.2c).</summary>
+    internal virtual int? JoinedTargetSlot => TargetPlayerSlot ?? ChangedTargetSlot;
+
+    /// <summary>This step with its request at another slot, when it can be read on its own.</summary>
+    internal virtual EffectDef? AtJoinedTarget(int slot) => null;
+
     /// <summary>The permanent of a tap, untap or counter instruction, which a later step may name (CR 608.2c).</summary>
     internal virtual Affected? PermanentForFollowingStep() => null;
 
