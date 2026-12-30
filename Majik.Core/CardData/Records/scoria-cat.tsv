@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scoria Cat	hash	981af88e01c3a687	
+Scoria Cat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Cat 3/3
+Scoria Cat	1	family:conditional-self-static(last;+3/+3;;you control no untapped lands;)	This creature gets +3/+3 as long as you control no untapped lands.

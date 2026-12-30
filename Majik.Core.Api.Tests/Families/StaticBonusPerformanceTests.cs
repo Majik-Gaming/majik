@@ -217,4 +217,34 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         output.WriteLine($"200 creatures, {sources} sources: the count was taken {taken} time(s)");
         taken.Should().Be(1);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(100)]
+    public void SoleCreatureBonusesShareTheCountAcrossSourcesAndRecipients(int sources)
+    {
+        using var game = new TestGame(seed: 11);
+        for (var index = 0; index < sources; index++) game.Place(game.Alice, "Homicidal Seclusion");
+        var creatures = Enumerable.Range(0, Math.Max(1, sources))
+            .Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
+        game.Place(game.Alice, "Forest");
+
+        var effects = game.Services.Effects;
+        var before = effects.SharedCountsTaken;
+        var expected = sources == 1 ? 5 : 2;
+        foreach (var creature in creatures) creature.GetEffectivePower().Should().Be(expected);
+        (effects.SharedCountsTaken - before).Should().Be(sources == 0 ? 0 : 1);
+
+        void ReadCached()
+        {
+            var total = 0;
+            foreach (var creature in creatures) total += creature.GetEffectivePower();
+            GC.KeepAlive(total);
+        }
+        ReadCached();
+        AllocationMeasurement.MeasureBytes(ReadCached).RequireClean();
+        output.WriteLine($"{sources} sources, {creatures.Length} creatures, {effects.SharedCountsTaken - before} uncached counts");
+    }
 }

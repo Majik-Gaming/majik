@@ -18,16 +18,20 @@ internal static class DeclarationReach
         CharacteristicSet.Abilities | CharacteristicSet.Power | CharacteristicSet.Toughness;
 
     /// <summary>No permanent's characteristics hang on what another one declares.</summary>
-    internal static bool EndsAtItsOwnPermanent(LegacyCapture capture)
+    internal static bool EndsAtItsOwnPermanent(LegacyCapture capture, CombatantNouns nouns)
     {
         foreach (var effect in EffectsOf(capture))
-            if (!EndsAtItsOwnPermanent(effect)) return false;
+            if (!EndsAtItsOwnPermanent(effect, nouns)) return false;
         return true;
     }
 
     /// <summary>Whether an effect asks how many permanents there are, or whether there is one, so that any creature that
     /// leaves can change another.</summary>
-    internal static bool CountsPermanents(LegacyCapture capture) => EffectsOf(capture).Any(CountsPermanents);
+    internal static bool CountsPermanents(LegacyCapture capture, CombatantNouns nouns) =>
+        EffectsOf(capture).Any(effect => CountsPermanents(effect, nouns));
+
+    /// <param name="nouns">What the creatures of a board are; null where no board is at hand, so that each noun counts.</param>
+    internal static bool CountsPermanents(ObjectFilter filter, CombatantNouns? nouns) => Counts(filter, nouns);
 
     /// <summary>Whether an effect of one of the permanents in <paramref name="leaving"/> applies to something else.</summary>
     internal static bool ReachesOthers(LegacyCapture capture, IReadOnlySet<ObjectRef> leaving)
@@ -49,25 +53,25 @@ internal static class DeclarationReach
                 if (ability.Def is AbilityDef.Static stat) yield return stat.Effect;
     }
 
-    private static bool EndsAtItsOwnPermanent(ContinuousEffectDef effect)
+    private static bool EndsAtItsOwnPermanent(ContinuousEffectDef effect, CombatantNouns nouns)
     {
-        if (FilterOf(effect.Affects) is not { } filter || AsksAnother(filter, effect.Affects is SourceSelector)) return false;
+        if (FilterOf(effect.Affects) is not { } filter || AsksAnother(filter, effect.Affects is SourceSelector, nouns)) return false;
         var varies = Varies(filter);
         foreach (var part in effect.Parts)
         {
-            if (FormulaOf(part) is { } formula && !(IsSettled(formula.Power) && IsSettled(formula.Toughness))) return false;
+            if (FormulaOf(part) is { } formula && !(IsSettled(formula.Power, nouns) && IsSettled(formula.Toughness, nouns))) return false;
             foreach (var granted in PaymentCharacteristicStability.StaticAbilitiesOf(part))
-                if (varies || !EndsAtItsOwnPermanent(granted.Effect)) return false;
+                if (varies || !EndsAtItsOwnPermanent(granted.Effect, nouns)) return false;
             if (varies && ((part.Changes & ~Variable) != 0
                 || part is LayerPart.Abilities { Change: not AbilityChange.AddAbilities })) return false;
         }
         return true;
     }
 
-    internal static bool CountsPermanents(ContinuousEffectDef effect) =>
-        FilterOf(effect.Affects) is not { } filter || Counts(filter)
+    internal static bool CountsPermanents(ContinuousEffectDef effect, CombatantNouns nouns) =>
+        FilterOf(effect.Affects) is not { } filter || Counts(filter, nouns)
         || effect.Parts.Any(part => FormulaOf(part) is { } formula && (Counts(formula.Power) || Counts(formula.Toughness))
-            || PaymentCharacteristicStability.StaticAbilitiesOf(part).Any(granted => CountsPermanents(granted.Effect)));
+            || PaymentCharacteristicStability.StaticAbilitiesOf(part).Any(granted => CountsPermanents(granted.Effect, nouns)));
 
     private static ObjectFilter? FilterOf(Selector selector) => selector switch
     {
@@ -99,17 +103,17 @@ internal static class DeclarationReach
     };
 
     // The answer about an object can change with what a different object declares.
-    private static bool AsksAnother(ObjectFilter filter, bool ofTheSource) => filter switch
+    private static bool AsksAnother(ObjectFilter filter, bool ofTheSource, CombatantNouns? nouns) => filter switch
     {
-        ObjectFilter.And(var a, var b) => AsksAnother(a, ofTheSource) || AsksAnother(b, ofTheSource),
-        ObjectFilter.Or(var a, var b) => AsksAnother(a, ofTheSource) || AsksAnother(b, ofTheSource),
-        ObjectFilter.Not(var a) => AsksAnother(a, ofTheSource),
-        ObjectFilter.ReadAs(_, var a) => AsksAnother(a, ofTheSource),
-        ObjectFilter.SourceMatches(var a) => !ofTheSource && Varies(a) || AsksAnother(a, ofTheSource: true),
-        ObjectFilter.WithAttached(var a) => Varies(a) || AsksAnother(a, ofTheSource: false),
-        ObjectFilter.YouControlOne(var a) => Varies(a) || AsksAnother(a, ofTheSource: false),
-        ObjectFilter.YouControlSeveral(_, var a) => Varies(a) || AsksAnother(a, ofTheSource: false),
-        ObjectFilter.AnyOnTheBattlefield(var a) => Varies(a) || AsksAnother(a, ofTheSource: false),
+        ObjectFilter.And(var a, var b) => AsksAnother(a, ofTheSource, nouns) || AsksAnother(b, ofTheSource, nouns),
+        ObjectFilter.Or(var a, var b) => AsksAnother(a, ofTheSource, nouns) || AsksAnother(b, ofTheSource, nouns),
+        ObjectFilter.Not(var a) => AsksAnother(a, ofTheSource, nouns),
+        ObjectFilter.ReadAs(_, var a) => AsksAnother(a, ofTheSource, nouns),
+        ObjectFilter.SourceMatches(var a) => !ofTheSource && Varies(a) || AsksAnother(a, ofTheSource: true, nouns),
+        ObjectFilter.WithAttached(var a) => Varies(a) || AsksAnother(a, ofTheSource: false, nouns),
+        ObjectFilter.YouControlOne(var a) => CountVaries(a, nouns) || AsksAnother(a, ofTheSource: false, nouns),
+        ObjectFilter.YouControlSeveral(_, var a) => CountVaries(a, nouns) || AsksAnother(a, ofTheSource: false, nouns),
+        ObjectFilter.AnyOnTheBattlefield(var a) => CountVaries(a, nouns) || AsksAnother(a, ofTheSource: false, nouns),
         // About the object itself, about its source's counters or attachment, or about players and other zones.
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.WithKeyword or ObjectFilter.HasName
@@ -128,36 +132,42 @@ internal static class DeclarationReach
         _ => true,
     };
 
+    // A declaration taps, and makes attacking or blocking, only what is a creature.
+    private static bool CountVaries(ObjectFilter noun, CombatantNouns? nouns) =>
+        Varies(noun) && ((noun.Reads & Variable) != 0 || nouns?.CanName(noun) != false);
+
     // The number is the same whatever is declared.
-    private static bool IsSettled(Quantity? quantity) => quantity switch
+    private static bool IsSettled(Quantity? quantity, CombatantNouns nouns) => quantity switch
     {
         null or Quantity.Constant or Quantity.LifeOfYou or Quantity.UnspentMana or Quantity.SourceCounterCount
             or Quantity.BandedByCounters or Quantity.GreatestCommanderManaValueOfYou or Quantity.OfLastExiled => true,
-        Quantity.CountOf(var objects) => IsSettled(objects),
-        Quantity.CardTypesOf(var objects) => IsSettled(objects),
-        Quantity.GreatestManaValueOf(var objects) => IsSettled(objects),
-        Quantity.ManaValuesOf(var objects) => IsSettled(objects),
-        Quantity.BasicLandTypesOf(var objects) => IsSettled(objects),
-        Quantity.DistinctOf(var objects, _) => IsSettled(objects),
-        Quantity.Sum(var a, var b) => IsSettled(a) && IsSettled(b),
-        Quantity.Product(var a, _) => IsSettled(a),
-        Quantity.Negated(var a) => IsSettled(a),
+        Quantity.CountOf(var objects) => IsSettled(objects, nouns),
+        Quantity.CardTypesOf(var objects) => IsSettled(objects, nouns),
+        Quantity.GreatestManaValueOf(var objects) => IsSettled(objects, nouns),
+        Quantity.ManaValuesOf(var objects) => IsSettled(objects, nouns),
+        Quantity.BasicLandTypesOf(var objects) => IsSettled(objects, nouns),
+        Quantity.DistinctOf(var objects, _) => IsSettled(objects, nouns),
+        Quantity.Sum(var a, var b) => IsSettled(a, nouns) && IsSettled(b, nouns),
+        Quantity.Product(var a, _) => IsSettled(a, nouns),
+        Quantity.Negated(var a) => IsSettled(a, nouns),
         _ => false,
     };
 
-    private static bool IsSettled(Selector selector) => selector is ZoneSelector(var zone, var filter)
-        && !AsksAnother(filter, ofTheSource: false) && (zone != ZoneType.Battlefield || !Varies(filter));
+    private static bool IsSettled(Selector selector, CombatantNouns nouns) => selector is ZoneSelector(var zone, var filter)
+        && !AsksAnother(filter, ofTheSource: false, nouns) && (zone != ZoneType.Battlefield || !Varies(filter));
 
-    private static bool Counts(ObjectFilter filter) => filter switch
+    private static bool Counts(ObjectFilter filter, CombatantNouns? nouns) => filter switch
     {
-        ObjectFilter.And(var a, var b) => Counts(a) || Counts(b),
-        ObjectFilter.Or(var a, var b) => Counts(a) || Counts(b),
-        ObjectFilter.Not(var a) => Counts(a),
-        ObjectFilter.ReadAs(_, var a) => Counts(a),
-        ObjectFilter.SourceMatches(var a) => Counts(a),
+        ObjectFilter.And(var a, var b) => Counts(a, nouns) || Counts(b, nouns),
+        ObjectFilter.Or(var a, var b) => Counts(a, nouns) || Counts(b, nouns),
+        ObjectFilter.Not(var a) => Counts(a, nouns),
+        ObjectFilter.ReadAs(_, var a) => Counts(a, nouns),
+        ObjectFilter.SourceMatches(var a) => Counts(a, nouns),
         ObjectFilter.DevotionBelow => true,
-        _ => AsksAnother(filter, ofTheSource: true) || filter is ObjectFilter.WithAttached or ObjectFilter.YouControlOne
-            or ObjectFilter.YouControlSeveral or ObjectFilter.AnyOnTheBattlefield,
+        ObjectFilter.YouControlOne(var noun) => nouns?.CanName(noun) != false,
+        ObjectFilter.YouControlSeveral(_, var noun) => nouns?.CanName(noun) != false,
+        ObjectFilter.AnyOnTheBattlefield(var noun) => nouns?.CanName(noun) != false,
+        _ => AsksAnother(filter, ofTheSource: true, nouns) || filter is ObjectFilter.WithAttached,
     };
 
     private static bool Counts(Quantity? quantity) => quantity switch

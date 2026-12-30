@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DemonicRising", "name": "Demonic Rising",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Black"],
+        "subtypes": ["Demon"], "keywords": ["Flying"]
+      },
+      "if": {"$type": "YouControlExactlyOne", "filter": {"$type": "HasCardType", "type": "Creature"}}
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderfoot Baloth	hash	5b2e6d872d8ababd	
+Thunderfoot Baloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 5/5
+Thunderfoot Baloth	1	family:combat-keyword(trample)	Trample
+Thunderfoot Baloth	2	family:static-bonus(control-pair Lieutenant — As long as you control your commander%2C this creature gets +2/+2 and other creatures you control get +2/+2 and have trample.)	Lieutenant — As long as you control your commander, this creature gets +2/+2 and other creatures you control get +2/+2 and have trample.

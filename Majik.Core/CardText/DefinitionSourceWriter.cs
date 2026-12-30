@@ -166,8 +166,9 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.YouControlBoth c when Filter(c.First) is { } first && Filter(c.Second) is { } second =>
                 $"new ConditionDef.YouControlBoth({first}, {second})",
             ConditionDef.OpponentControls c when Condition(c.Condition) is { } inner =>
-                $"new ConditionDef.OpponentControls({inner})",
+                $"new ConditionDef.OpponentControls({inner}{(c.Negated ? ", Negated: true" : "")})",
             ConditionDef.YouControlNone c => Filter(c.Filter) is { } filter ? $"new ConditionDef.YouControlNone({filter})" : null,
+            ConditionDef.YouControlExactlyOne c => Filter(c.Filter) is { } filter ? $"new ConditionDef.YouControlExactlyOne({filter})" : null,
             ConditionDef.ThereIsOnTheBattlefield c => Filter(c.Filter) is { } filter
                 ? $"new ConditionDef.ThereIsOnTheBattlefield({filter}, {(c.Contracted ? "true" : "false")})" : null,
             ConditionDef.HasAttached c => Using("Majik.Core.Cards.Types", $"new ConditionDef.HasAttached(CardSubtype.{c.Attachment})"),

@@ -123,6 +123,54 @@ public sealed class SharedCombatForecastTests
         Assert.Null(StaticCombatPolicy.For(game.Alice));
     }
 
+    /// <summary>CR 508.1a, 508.1f. An attack taps creatures. It changes a count of untapped lands, and combat takes a
+    /// counted land away, only while a land is a creature.</summary>
+    [Theory]
+    [InlineData("Scoria Cat")]
+    [InlineData("Fen Stalker")]
+    [InlineData("Wild Nacatl")]
+    [InlineData("Woolly Mammoths")]
+    [InlineData("Skyshroud Elite")]
+    public void ACountOfLandsNeedsAForecastOnlyBesideALandThatIsACreature(string source)
+    {
+        using var game = Board([source], 8);
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Bob, "Youthful Knight");
+        using var scope = game.Game.EnterScope();
+        Assert.Null(StaticCombatPolicy.For(game.Alice, forecastAttack: true));
+
+        game.Place(game.Alice, "Dryad Arbor");
+        Assert.NotNull(StaticCombatPolicy.For(game.Alice, forecastAttack: true));
+    }
+
+    [Fact]
+    public void TheLastUntappedLandCanAttack()
+    {
+        using var game = Board(["Scoria Cat", "Dryad Arbor"], 0);
+        using var scope = game.Game.EnterScope();
+        var creatures = game.Alice.Zones.Battlefield.CardsView.Creatures().ToArray();
+        var cat = creatures.Single(card => card.Name == "Scoria Cat");
+
+        var policy = StaticCombatPolicy.For(game.Alice, forecastAttack: true)!;
+        Assert.Equal((0, 0), policy.After([cat]).SizeDelta(cat));
+        Assert.Equal((3, 3), policy.After(creatures).SizeDelta(cat));
+    }
+
+    /// <summary>CR 510.4, 611.3a. The creature left alone gets the bonus before regular damage.</summary>
+    [Fact]
+    public void TheOnlyCreatureLeftAfterTheEarlyStepGetsTheBonusForRegularDamage()
+    {
+        using var game = Board(["Homicidal Seclusion"], 2);
+        using var scope = game.Game.EnterScope();
+        var attackers = game.Alice.Zones.Battlefield.CardsView.Creatures().ToArray();
+        var knight = (Permanent)game.Place(game.Bob, "Youthful Knight");
+        var blocks = new BlockPlan([new(knight, attackers[0])]);
+
+        var forecast = StaticCombatPolicy.For(game.Alice)!.After(attackers, blocks);
+        Assert.Equal(2, forecast.Damage(attackers[1]));
+        Assert.Equal(5, BlockCombatEval.ProjectDamage(blocks, attackers, combat: forecast).Through);
+    }
+
     [Fact]
     public void LosingAGroupSourceInTheEarlyStepChangesTheRegularDamage()
     {

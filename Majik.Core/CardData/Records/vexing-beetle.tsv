@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vexing Beetle	hash	bcb8272d7543200f	
+Vexing Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Insect 3/3
+Vexing Beetle	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Vexing Beetle	2	family:conditional-self-static(last;+3/+3;;no opponent controls a creature;)	This creature gets +3/+3 as long as no opponent controls a creature.

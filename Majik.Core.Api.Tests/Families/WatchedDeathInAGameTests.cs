@@ -11,6 +11,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Simulation;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -264,7 +265,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (ProductLine(printed) is { } product)
         {
-            var fixture = CardDefinition.Creature("Fixture Source", "", 2, 8);
+            var fixture = product.ControlCondition == YouControlConditionGame.ExactlyOneCreature
+                ? CardDefinition.Enchantment("Fixture Source", "")
+                : CardDefinition.Creature("Fixture Source", "", 2, 8);
             if (frame is not null) fixture.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture.Build(), game.Alice),
                 product.Event.SourceStartsIn);
@@ -357,7 +360,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     private sealed record ProductReading(TriggerEventGame Event, TriggerInstructionGame Instruction,
-        string Head, string Words, bool Tapped, bool Limited);
+        string Head, string Words, bool Tapped, bool Limited, string? ControlCondition);
 
     internal static async Task<bool?> AskedWithSelfDamage(CardEntity card, string line)
     {
@@ -380,16 +383,26 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
             || frame.Effect is EffectDef.ShareKeywords
-            || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
-                or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
-                or TriggerDef.ObjectLeaves { GraveyardOf: not null }
-                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep { })
-                && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
-                    or EffectDef.DealDamage { Amount: QuantityDef.SourcePower } or EffectDef.PlayersDraw { Who: Drawers.YouAnd }))
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)
             return null;
         var line = TriggeredLineProof.Line(reading);
         var at = line.IndexOf(", ", StringComparison.Ordinal);
+        var words = line[(at + 2)..];
+        string? controlCondition = null;
+        if (words.StartsWith("if ", StringComparison.Ordinal) && words.IndexOf(", ", StringComparison.Ordinal) is > 3 and var comma
+            && words[3..comma] is (YouControlConditionGame.NoUntappedLands or YouControlConditionGame.ExactlyOneCreature))
+        {
+            controlCondition = words[3..comma];
+            words = words[(comma + 2)..];
+        }
+        if (controlCondition is null
+            && frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
+                or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
+                or TriggerDef.ObjectLeaves { GraveyardOf: not null }
+                or TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
+            && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamageTogether
+                or EffectDef.DealDamage { Amount: QuantityDef.SourcePower } or EffectDef.PlayersDraw { Who: Drawers.YouAnd }))
+            return null;
         var head = frame.When switch
         {
             TriggerDef.DamageReceivedSelf => "Whenever this creature is dealt damage",
@@ -398,10 +411,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         };
         if (frame.Word is { } word && head.StartsWith(word + " — ", StringComparison.Ordinal))
             head = head[(word.Length + " — ".Length)..];
-        var words = line[(at + 2)..];
         if (frame.When is TriggerDef.DamageReceivedSelf or TriggerDef.AttacksOrBlocksSelf or TriggerDef.EachUpkeep)
         {
-            if (frame.If is not null) return null;
+            if (frame.If is not null && controlCondition is null) return null;
             words = words.Replace("~", "this creature", StringComparison.Ordinal);
         }
         if (frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Graveyard })
@@ -418,13 +430,26 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var tapped = words.StartsWith("if ~ is tapped, ", StringComparison.Ordinal);
         if (tapped) words = words["if ~ is tapped, ".Length..];
         return new ProductReading(@event, TriggerInstructionGame.All.Single(game => game.Id == then.Id),
-            head, words, tapped, frame.OnceEachTurn);
+            head, words, tapped, frame.OnceEachTurn, controlCondition);
     }
 
     private static async Task PlayProductLine(TestGame game, Player you, Permanent source, ProductReading reading,
         bool sourceLeaves = false, Func<Permanent>? enter = null)
     {
-        var (on, then, head, words, tapped, limited) = reading;
+        var (on, then, head, words, tapped, limited, controlCondition) = reading;
+        if (controlCondition is not null)
+        {
+            var condition = new YouControlConditionGame();
+            // The attack's game starts before untap, so set its board condition on the way to the attack.
+            if (on is SelfAttackEventGame)
+                game.Script(you).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
+                {
+                    condition.Set(game, you, controlCondition, met: true);
+                    return PriorityAction.Pass;
+                });
+            else
+                condition.Set(game, you, controlCondition, met: true);
+        }
         if (tapped) source.Tap();
         if (words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal))
             game.Script(you).QueueYesNo(true);

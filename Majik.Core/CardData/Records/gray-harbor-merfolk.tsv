@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gray Harbor Merfolk	hash	f4d7b88e5a96de10	
+Gray Harbor Merfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 0/3
+Gray Harbor Merfolk	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Gray Harbor Merfolk	2	family:conditional-self-static(last;+2/+0;;you control a commander that's a creature or planeswalker;)	This creature gets +2/+0 as long as you control a commander that's a creature or planeswalker.

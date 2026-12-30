@@ -52,6 +52,7 @@ internal static class ConditionPhrases
     private static bool NeedsStaticBonus(ConditionDef condition) => condition switch
     {
         ConditionDef.CitysBlessing or ConditionDef.PlayerCount { Measure: ConditionDef.CountMeasure.Poison } => true,
+        ConditionDef.OpponentControls { Negated: true } => true,
         ConditionDef.Joined(var left, var right, _, _) => NeedsStaticBonus(left) || NeedsStaticBonus(right),
         _ => false,
     };

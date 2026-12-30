@@ -23,8 +23,8 @@ namespace Majik.Core.CardText.Families;
 /// <para>The condition is one of the printed conditions (<see cref="ConditionDef"/>) as the selector of the source
 /// (<see cref="Selector.SourceMatching"/>): the layers ask it as the first part applies (CR 613.6) and the ability stays
 /// while it is false (CR 611.3a). Left unread: any other subject, a condition only a live activation can judge, one about
-/// power, toughness, abilities (CR 613.8) or a supertype, one about the ability's own cast or linked cards, and a quote no family
-/// reads whole. The line must print back exactly.</para>
+/// power, toughness, or abilities (CR 613.8), one about the ability's own cast or linked cards, and a quote no family
+/// reads whole. A later layer can read effective supertypes (CR 205.4, 613.1d). The line must print back exactly.</para>
 /// <para>Parameters: <c>first</c> or <c>last</c> for where the condition is, the change (or "Type N/M" for an animation),
 /// the keywords joined by "|", the condition and the quote, joined by ";": <c>first;+2/+2;;you control your commander;</c>.</para>
 /// </summary>
@@ -288,7 +288,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     private static AbilityDef? Frame(Parts parts, CardEntity? card, ConditionDef condition)
     {
-        if (FilterOf(condition) is not { } when) return null;
+        if (FilterOf(condition, animates: parts.Becomes is not null) is not { } when) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k)))];
         if (parts.Quote is { } quote)
         {
@@ -314,15 +314,15 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
 
     internal static ConditionDef? ReadCondition(string words, CardEntity? card) => StaticClause.ReadCondition(words, card);
 
-    private static ObjectFilter? FilterOf(ConditionDef condition)
+    private static ObjectFilter? FilterOf(ConditionDef condition, bool animates)
     {
         // These are facts of the ability's own object, asked exactly of it (CR 400.7d, 607.2a); no filter holds them.
         if (condition is ConditionDef.SourceWasKicked or ConditionDef.GiftWasPromised or ConditionDef.HasLinkedExiledCards) return null;
         var filter = condition.AsFilter();
-        // Power, toughness and abilities are written no earlier than this effect applies (CR 613.8). A supertype is read
-        // through the whole layer pass, so asking it of the object being computed re-enters the pass.
-        const CharacteristicSet unread = CharacteristicSet.Power | CharacteristicSet.Toughness | CharacteristicSet.Abilities
-            | CharacteristicSet.Supertypes;
+        // CR 205.4, 613.1d, 613.8. Later layers read the effective supertypes. An animation
+        // starts in layer 4, before its type line is settled, so its condition excludes supertype reads.
+        var unread = CharacteristicSet.Power | CharacteristicSet.Toughness | CharacteristicSet.Abilities;
+        if (animates) unread |= CharacteristicSet.Supertypes;
         return LiveDefinition.SupportsStatic(filter) && (filter.Reads & unread) == 0 ? filter : null;
     }
 
@@ -351,7 +351,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => Write(ability, cardName);
 
     // Exactly the effects Frame makes: a source under a condition, a change, then keywords and at most one trigger.
-    private static AbilitySourceCall? Write(AbilityDef ability, string cardName)
+    internal static AbilitySourceCall? Write(AbilityDef ability, string cardName)
     {
         var writer = new DefinitionSourceWriter(cardName);
         var combat = ability as RuleEffects.StaticCombatRule;
