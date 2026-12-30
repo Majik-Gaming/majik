@@ -28,6 +28,7 @@ namespace Majik.Core.Api.Tests;
 /// each printed line proved in a real game with the card as a deck builds it.
 /// </summary>
 [PlaysFamily("level-up")]
+[Trait("NotAGuard", "per-card games; the level-up registry has no exceptions")]
 public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -151,7 +152,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         await game.ResolveAsync();
         game.SetTurn(game.Bob);
         game.AddMana(game.Alice, "1G");
-        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("only as a sorcery (CR 702.87b): not on the opponent's turn");
+        (await game.ActivateAsync(game.Alice, Abilities(joraga).Single())).Should().BeFalse("only as a sorcery (CR 702.87a): not on the opponent's turn");
         Counters(joraga, CounterType.Level).Should().Be(1);
     }
 
