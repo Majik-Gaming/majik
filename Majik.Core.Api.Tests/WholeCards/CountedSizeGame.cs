@@ -38,7 +38,11 @@ internal static class CountedSizeGame
     ];
 
     /// <summary>One thing put where the count can look.</summary>
-    internal sealed record Put(Card Card, CardEntity Row, bool Yours, ZoneType Zone, bool OnSource, bool IsSource = false);
+    internal sealed record Put(Card Card, CardEntity Row, bool Yours, ZoneType Zone, bool OnSource, bool IsSource = false)
+    {
+        internal IReadOnlyList<CardSubtype> AddedLandTypes { get; init; } = [];
+        internal IEnumerable<CardSubtype> Subtypes => Types(Row).Subtypes.Concat(AddedLandTypes);
+    }
 
     internal static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
@@ -50,6 +54,10 @@ internal static class CountedSizeGame
         var family = FamilyRegistry.LineFamily(line.Reading.Family);
         var (power, toughness) = Quantities(family.Define(line.Reading)!.Value.Single());
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        // CR 305.7, 613.1d, 613.4a: a printed additive land clause already applies when the size is set.
+        var landTypes = PrintedLines.Of(row).Where(printed => printed.Text.StartsWith("Lands you control are ", StringComparison.Ordinal)
+                && printed.Text.Contains(" in addition to their other types", StringComparison.Ordinal))
+            .SelectMany(printed => StaticBaseAndTypeLinesInAGameTests.BasicLandTypesIn(printed.Text)).Distinct().ToArray();
         var basePower = Printed(row.Power);
         var baseToughness = Printed(row.Toughness);
         // CR 208.2a: each stat is what its value says, or the printed number.
@@ -105,7 +113,10 @@ internal static class CountedSizeGame
                 var made = game.Place(player, fixture, where);
                 if (onSource) ((Permanent)made).AttachTo(card);
                 if (onOther) ((Permanent)made).AttachTo((Permanent)game.Place(game.Bob, "Wall of Stone"));
-                puts.Add(new Put(made, printed, yours, where, onSource));
+                puts.Add(new Put(made, printed, yours, where, onSource)
+                {
+                    AddedLandTypes = yours && where == ZoneType.Battlefield && types.Contains(CardType.Land) ? landTypes : [],
+                });
                 if (onOther) puts.Add(new Put((Card)((Permanent)made).AttachedTo!, EmbeddedCardRepository.Shared.GetByName("Wall of Stone")!,
                     false, ZoneType.Battlefield, false));
                 Holds($"{(yours ? "your" : "their")} {fixture} {where}{(onSource ? " on it" : onOther ? " on another" : "")}");
@@ -370,7 +381,7 @@ internal static class CountedSizeGame
             Quantity.CountOf(var selector) => Among(selector).Count(),
             Quantity.DistinctOf(var selector, Quantity.DistinctMeasure.Name) =>
                 Among(selector).Select(p => p.Row.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-            Quantity.BasicLandTypesOf(var selector) => Among(selector).SelectMany(p => Types(p.Row).Subtypes)
+            Quantity.BasicLandTypesOf(var selector) => Among(selector).SelectMany(p => p.Subtypes)
                 .Where(s => s is CardSubtype.Plains or CardSubtype.Island or CardSubtype.Swamp or CardSubtype.Mountain
                     or CardSubtype.Forest).Distinct().Count(),
             Quantity.CardTypesOf(var selector) => Among(selector).SelectMany(p => Types(p.Row).Types).Distinct().Count(),
@@ -386,7 +397,7 @@ internal static class CountedSizeGame
         ObjectFilter.AnyObject => true,
         ObjectFilter.HasCardType(var type) => Types(put.Row).Types.Contains(type),
         // CR 702.73a: a changeling has every creature type, and no fixture here is one.
-        ObjectFilter.HasCardSubtype(var subtype) => Types(put.Row).Subtypes.Contains(subtype),
+        ObjectFilter.HasCardSubtype(var subtype) => put.Subtypes.Contains(subtype),
         ObjectFilter.IsHistoricObject => PrintedHistoric(put.Row),
         ObjectFilter.HasCardSupertype(var supertype) => Types(put.Row).Supertypes.Contains(supertype),
         ObjectFilter.HasColor(var color) => (put.Row.ManaCost ?? "").Contains($"{{{Letter(color)}}}", StringComparison.Ordinal),

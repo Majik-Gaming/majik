@@ -155,7 +155,7 @@ public sealed class ManaProjectionPromptsInAGameTests
             var kaito = game.Enter(game.Alice, KaitoBaneOfNightmaresFactory.Create(game.Alice, null, game.Services.Effects, () => true));
             CountersService.Add(kaito, CounterType.Loyalty);
             kaito.IsEffectivelyCreature().Should().BeTrue();
-            game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+            game.Enter(game.Bob, "Dryad of the Ilysian Grove");
         }
         else if (extension == "control")
         {
@@ -168,7 +168,7 @@ public sealed class ManaProjectionPromptsInAGameTests
         else
         {
             game.Enter(game.Bob, LeoninArbiterFactory.Create(game.Bob, game.Services.Effects));
-            game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+            game.Enter(game.Bob, "Dryad of the Ilysian Grove");
         }
         var first = (Permanent)game.Place(game.Alice, "Forest");
         var second = (Permanent)game.Place(game.Alice, "Forest");

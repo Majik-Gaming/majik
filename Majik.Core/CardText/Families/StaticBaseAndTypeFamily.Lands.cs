@@ -54,7 +54,7 @@ public sealed partial class StaticBaseAndTypeFamily
             var suffix = Add ? $" in addition to {(Singular ? "its" : "their")} other {(LandTypes ? "land " : "")}types" : "";
             return $"{Subject}{names}{suffix}.";
 
-            static string Plural(CardSubtype type) => type == CardSubtype.Plains ? "Plains" : type + "s";
+            static string Plural(CardSubtype type) => BasicLandWords.Name(type, plural: true);
             static string Join(IEnumerable<string> rest, int count) => count switch
             {
                 1 => "",

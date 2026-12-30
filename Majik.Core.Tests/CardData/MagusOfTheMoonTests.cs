@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -10,12 +9,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// End-to-end test for Magus of the Moon — Creature — Human Wizard {2}{R}
-/// 2/2, "Nonbasic lands are Mountains." Same Layer 4 type-changing effect
-/// as Blood Moon (CR 305.6 / 613.1d), through the shared
-/// <see cref="LandTypeSetting"/>.
-/// </summary>
+/// <summary>Magus's printed characteristics and the intrinsic mana its type setting gives a land (CR 305.6–7).</summary>
 public class MagusOfTheMoonTests
 {
     private readonly Player _alice = new("Alice", 20);
@@ -23,7 +17,7 @@ public class MagusOfTheMoonTests
     [Fact]
     public void MagusOfTheMoon_IsHumanWizardCreature_AtCost2R_WithPT2_2()
     {
-        var magus = MagusOfTheMoonFactory.Create(_alice);
+        var magus = (Creature)NamedCardFactory.Create("Magus of the Moon", _alice);
 
         magus.Name.Should().Be("Magus of the Moon");
         magus.HasType(CardType.Creature).Should().BeTrue();

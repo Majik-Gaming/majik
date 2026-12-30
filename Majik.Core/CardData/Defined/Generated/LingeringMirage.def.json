@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "LingeringMirage", "name": "Lingering Mirage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Type", "change": {"$type": "SetLandSubtypes", "landTypes": ["Island"]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

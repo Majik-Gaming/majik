@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "NyleasPresence", "name": "Nylea's Presence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Land"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "parts": [{"$type": "Type", "change": {"$type": "AddTypes", "types": [],
+          "subtypes": ["Plains", "Island", "Swamp", "Mountain", "Forest"], "supertypes": []
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

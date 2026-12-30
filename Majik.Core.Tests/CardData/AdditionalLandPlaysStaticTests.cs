@@ -175,13 +175,8 @@ public class AdditionalLandPlaysStaticTests
     }
 
     [Fact]
-    public void Dryad_LayerFourBasicLandTypeGrant_WiresWithEffectsService()
+    public void Dryad_GrantsAllBasicLandTypesInTheLiveGame()
     {
-        // The effects-aware overload attaches the five Layer-4 basic-land-type
-        // grants. Verify a basic Island the controller controls picks up the
-        // other four basic types while Dryad is on the battlefield. Uses
-        // ZoneService.MoveCard (same as the Leyline tests) so the
-        // GrantLandSubtypeStaticEffect lifecycle fires on the CardMovedEvent.
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -192,13 +187,7 @@ public class AdditionalLandPlaysStaticTests
         zones.MoveCard(dryad, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var subtypes = effects.Compute((Permanent)island).Subtypes;
-        ExpectedFailure.Because(3654, () =>
-        {
-            subtypes.Should().Contain(CardSubtype.Plains);
-            subtypes.Should().Contain(CardSubtype.Island);
-            subtypes.Should().Contain(CardSubtype.Swamp);
-            subtypes.Should().Contain(CardSubtype.Mountain);
-            subtypes.Should().Contain(CardSubtype.Forest);
-        });
+        subtypes.Should().BeEquivalentTo(
+            [CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest]);
     }
 }

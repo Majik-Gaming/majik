@@ -90,7 +90,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
     // CR 303.4a, 303.4c, 702.5a: cast on such a land, never on anything else, and gone when the land is.
     private static async Task PlayLandAura(CardEntity row)
     {
-        using var game = new TestGame();
+        // The Aura may also draw on entry. Supply a library and honour the whole-card seat count.
+        using var game = Table.New(deck: ScenarioKit.Library);
         var you = game.Alice;
         var forest = (Permanent)game.Place(you, "Forest");
         var swamp = (Permanent)game.Place(you, "Swamp");

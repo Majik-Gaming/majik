@@ -42,7 +42,6 @@ Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
 Grist, the Hunger Tide: line 3
 Grist, the Hunger Tide: line 4
-Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
 Hostile Investigator: line 1
@@ -63,15 +62,11 @@ Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
 Krosan Archer: line 2
-Leyline of the Guildpact: line 1
-Leyline of the Guildpact: line 2
-Leyline of the Guildpact: line 3
 Lunar Convocation: line 1
 Lunar Convocation: line 2
 Lunar Convocation: line 3
 Magmatic Channeler: line 1
 Magmatic Channeler: line 2
-Magus of the Moon: line 1
 Mana Vapors: line 1
 Marauding Mako: line 1
 Megatog: line 1
@@ -83,11 +78,9 @@ Reality Smasher: line 2
 Relentless Hunter: line 1
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
-Sea's Claim: line 2
 Searing Blaze: line 1
 Searing Blaze: line 2
 Skyhunter Strike Force: line 3
-Spreading Seas: line 3
 Spymaster's Vault: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2

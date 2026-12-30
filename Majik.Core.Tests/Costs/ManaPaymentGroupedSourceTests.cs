@@ -1855,13 +1855,13 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         if (dryad)
         {
             game.Enter(game.Bob,
-                DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+                "Dryad of the Ilysian Grove");
             CurrentCharacteristics.HasSubtype(island, CardSubtype.Plains).Should().BeTrue();
         }
         else
         {
             game.Enter(game.Bob,
-                YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+                "Yavimaya, Cradle of Growth");
             CurrentCharacteristics.HasSubtype(island, CardSubtype.Forest).Should().BeTrue();
         }
     }

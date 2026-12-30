@@ -19,6 +19,31 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class StaticBaseAndTypeLinesInAGameTests
 {
+    internal static CardSubtype[] BasicLandTypesIn(string line)
+    {
+        if (line.Contains("every basic land type", StringComparison.Ordinal)) return [.. BasicLandManaColors.Types];
+        var words = line.Split([' ', '.', ','], StringSplitOptions.RemoveEmptyEntries);
+        return [.. BasicLandManaColors.Types.Where(type => words.Contains(type.ToString()) || words.Contains(type + "s"))];
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SwampbendersCountsLandsItsOwnStaticGivesTheType(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Plains");
+        game.Place(game.Bob, "Island");
+        game.Place(game.Bob, "Swamp");
+        var source = (Permanent)await ScenarioKit.Cast(game, game.Alice, "Swampbenders", "4GG");
+        await game.ResolveAsync();
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((3, 3));
+        source.ChangeController(game.Bob);
+        (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((2, 2));
+    }
+
     private static async Task PlayAllColors(string? name, FoundLine line)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
@@ -48,6 +73,7 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
         game.SetTurn(game.Alice);
         var own = (Permanent)game.Place(game.Alice, "Bayou");
         var opposing = (Permanent)game.Place(game.Bob, "Bayou");
+        var bystanders = game.Players.Skip(2).Select(seat => (Permanent)game.Place(seat, "Bayou")).ToArray();
         var basic = (Permanent)game.Place(game.Alice, "Plains");
         var arbor = (Permanent)game.Place(game.Alice, "Dryad Arbor");
         var nonland = (Permanent)game.Place(game.Alice, "Llanowar Elves");
@@ -58,13 +84,7 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
         var controlled = text.StartsWith("Lands you control are ", StringComparison.Ordinal);
         var nonbasic = text.StartsWith("Nonbasic lands are ", StringComparison.Ordinal);
         var additive = text.Contains(" in addition to ", StringComparison.Ordinal);
-        var all = text.Contains("every basic land type", StringComparison.Ordinal);
-        var words = text.Split([' ', '.', ','], StringSplitOptions.RemoveEmptyEntries);
-        (CardSubtype Type, string Symbol)[] basics =
-            [(CardSubtype.Plains, "W"), (CardSubtype.Island, "U"), (CardSubtype.Swamp, "B"),
-                (CardSubtype.Mountain, "R"), (CardSubtype.Forest, "G")];
-        var expected = basics.Where(basicType => all || words.Contains(basicType.Type.ToString())
-            || words.Contains(basicType.Type + "s")).Select(basicType => basicType.Type).ToArray();
+        var expected = BasicLandTypesIn(text);
         expected.Should().NotBeEmpty();
 
         Permanent source;
@@ -103,12 +123,13 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
         if (CurrentCharacteristics.HasType(source, CardType.Land)) Check(source, true);
         Check(own, !attached, CardSubtype.Forest, CardSubtype.Swamp);
         Check(opposing, !controlled, CardSubtype.Forest, CardSubtype.Swamp);
+        foreach (var other in bystanders) Check(other, !attached && !controlled, CardSubtype.Forest, CardSubtype.Swamp);
         Check(basic, !attached && !nonbasic, CardSubtype.Plains);
         Check(arbor, !attached, CardSubtype.Dryad, CardSubtype.Forest);
         CurrentCharacteristics.HasType(arbor, CardType.Creature).Should().BeTrue();
         CurrentCharacteristics.HasType(arbor, CardType.Land).Should().BeTrue();
         arbor.HasEffectiveKeyword("Flying").Should().BeTrue();
-        CurrentCharacteristics.Subtypes(nonland).Should().NotContain(type => basics.Any(pair => pair.Type == type));
+        CurrentCharacteristics.Subtypes(nonland).Should().NotContain(type => BasicLandManaColors.IsBasicLandSubtype(type));
         basic.HasEffectiveSupertype(CardSupertype.Basic).Should().BeTrue();
 
         if (controlled)
@@ -126,9 +147,17 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
         (await game.ActAsync(payer, new PriorityAction.ActivateManaAbility(payable, payment))).Should().BeTrue();
         payable.IsTapped.Should().BeTrue();
 
+        if (attached)
+        {
+            source.AttachTo(own);
+            Check(own, true, CardSubtype.Forest, CardSubtype.Swamp);
+            Check(opposing, false, CardSubtype.Forest, CardSubtype.Swamp);
+        }
+
         game.Leave(source, ZoneType.Exile);
         Check(own, false, CardSubtype.Forest, CardSubtype.Swamp);
         Check(opposing, false, CardSubtype.Forest, CardSubtype.Swamp);
+        foreach (var other in bystanders) Check(other, false, CardSubtype.Forest, CardSubtype.Swamp);
         Check(basic, false, CardSubtype.Plains);
         Check(arbor, false, CardSubtype.Dryad, CardSubtype.Forest);
 
@@ -139,7 +168,7 @@ public sealed partial class StaticBaseAndTypeLinesInAGameTests
             var subtypes = types.ToArray();
             CurrentCharacteristics.Subtypes(land).Should().BeEquivalentTo(subtypes);
             game.Services.Effects.Compute(land).Subtypes.Should().BeEquivalentTo(subtypes);
-            var symbols = basics.Where(pair => subtypes.Contains(pair.Type)).Select(pair => pair.Symbol);
+            var symbols = subtypes.Where(BasicLandManaColors.IsBasicLandSubtype).Select(type => BasicLandManaColors.Map[type]);
             Payment.AbilitiesOf(land, game.Services.Effects).Select(ability => ability.ManaGenerated.ToString())
                 .Should().BeEquivalentTo(symbols);
         }

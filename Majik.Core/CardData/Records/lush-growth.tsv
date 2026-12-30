@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lush Growth	hash	e5b2268c8b2aed41	
+Lush Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Lush Growth	1	family:enchant-creature(land)	Enchant land
+Lush Growth	2	family:static-base-and-type(land attached set Mountain/Forest/Plains)	Enchanted land is a Mountain, Forest, and Plains.

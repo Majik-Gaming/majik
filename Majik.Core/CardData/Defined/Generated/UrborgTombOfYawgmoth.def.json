@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UrborgTombOfYawgmoth", "name": "Urborg, Tomb of Yawgmoth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+      "parts": [{"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Swamp"],
+        "supertypes": []
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/StaticBaseAndTypeFamily*.cs	Majik.Core.Tests	class	CardText.Families.StaticBaseAndTypeWriterTests	-	CR 305.7: round-trip of set and additive land subtype definitions
+Majik.Core/CardText/Families/StaticBaseAndTypeFamily*.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypeLinesInAGameTests	-	Play the subtype readings and their source lifecycle
+Majik.Core.Api.Tests/Families/StaticBaseAndTypeLinesInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypeLinesInAGameTests	-	Real games for each static group and attached land effect
+Majik.Core.Api.Tests/Families/LandRetypingInAGameTests.cs	Majik.Core.Api.Tests	class	Families.LandRetypingInAGameTests	-	Land mana, copies, fork, replay and a four-seat bot game
+Majik.Core.Api.Tests/Families/StaticBaseAndTypePerformanceTests.cs	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypePerformanceTests	-	Count ordered passes and dependency comparisons
+Majik.Core.Tests/CardData/AdditiveLandSubtypeInAGameTests.cs	Majik.Core.Tests	class	CardData.AdditiveLandSubtypeInAGameTests	-	The land and its source gain mana and lose it when the source leaves
+Majik.Core.Api.Tests/BoundLandProdPathTests.cs	Majik.Core.Api.Tests	class	BoundLandProdPathTests	-	Production builds include the additive land ability

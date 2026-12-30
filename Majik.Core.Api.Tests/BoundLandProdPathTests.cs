@@ -3,26 +3,14 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Layers;
 using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
-/// <summary>
-/// Prod-path (GameFacade.Create) verification that the previously prod-broken
-/// lands now bind through the binder chain — the AUTHORITATIVE check, since a
-/// land's [CardName] factory is dead in production (the instance-swap is gated
-/// on !HasType(Land)); only the binder chain runs. Mirrors
-/// <see cref="ManlandBinderPipelineTests"/>: build the real seed shells through
-/// <see cref="GameFacade.Create"/> and inspect the live card's
-/// <see cref="ICard.Abilities"/> + <see cref="ICard.IsVanillaShell"/>.
-///
-/// <para>This is the same signal the pool-wide / bot-deck implementation audits
-/// read, so these assertions move the named cards out of the Stub /
-/// MissingTrigger backlog (or, for the off-card-effect lands, confirm WHY the
-/// allowlist is correct: they are vanilla shells with provably-live off-card
-/// effects).</para>
-/// </summary>
+/// <summary>Builds real land seed shells through <see cref="GameFacade.Create"/> and inspects the
+/// live abilities and vanilla-shell signal the pool and bot-deck audits use.</summary>
 public class BoundLandProdPathTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -84,27 +72,15 @@ public class BoundLandProdPathTests
             $"{name}'s oracle trigger is bound through the prod binder chain");
     }
 
-    // -----------------------------------------------------------------------
-    // Off-card-effect lands — provably-working but carry 0 card.Abilities, so
-    // the classifier flags them Stub. These confirm WHY the StubHeuristic
-    // allowlist entries are correct: the behaviour lives off-card.
-    // -----------------------------------------------------------------------
-
     [Theory]
-    [InlineData("Urborg, Tomb of Yawgmoth")]  // additive-static (CES)
-    [InlineData("Yavimaya, Cradle of Growth")] // additive-static (CES)
-    public void OffCardEffectLand_BuildsWithNoCardAbilities_BehaviourLivesOffCard(string name)
+    [InlineData("Urborg, Tomb of Yawgmoth")]
+    [InlineData("Yavimaya, Cradle of Growth")]
+    public void AdditiveLand_BuildsWithItsStaticAbilityFromTheDefinition(string name)
     {
         var card = BuildThroughProd(name)[name];
-
-        // Zero card.Abilities → the classifier stamps IsVanillaShell. The
-        // printed behaviour runs via an off-card continuous/replacement effect
-        // (verified in AdditiveLandSubtypeBinderTests / BoundLandTriggerBinderTests),
-        // which is exactly why these names need the audit's StubHeuristicAllowlist.
-        card.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty();
-        card.Abilities.OfType<IManaAbility>().Should().BeEmpty();
-        card.IsVanillaShell.Should().BeTrue(
-            $"{name}'s behaviour is an OFF-CARD effect — provably-working but "
-            + "invisible to the card.Abilities classifier (hence the allowlist)");
+        card.IsVanillaShell.Should().BeFalse();
+        card.Abilities.Should().ContainSingle();
+        ((Card)card).Definition!.Faces[0].Abilities.OfType<AbilityDef.Static>().Should().ContainSingle();
+        card.Abilities.OfType<IManaAbility>().Should().BeEmpty("the added basic land type supplies mana only on the battlefield");
     }
 }

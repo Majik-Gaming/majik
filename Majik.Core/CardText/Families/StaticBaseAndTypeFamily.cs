@@ -11,15 +11,15 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// A live group's base size, types or colors. CR 613.6: one ability, even
-/// when the size is printed before the type. No chosen type, other zone, duration or ability change.
-/// The citation keeps the group, the base (or "-"), the subtype and the optional word "creature".
+/// when the size is printed before the type. A land clause keeps its subject, whether it sets or adds the types,
+/// and the basic types it names (CR 305.7).
 /// </summary>
 public sealed partial class StaticBaseAndTypeFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "static-base-and-type";
 
-    public StaticBaseAndTypeFamily() : base(FamilyName, "CR 109.5", "CR 205.1b", "CR 611.3a", "CR 613.1d",
-        "CR 613.4b", "CR 613.6", "CR 613.8", "CR 305.6", "CR 305.7") =>
+    public StaticBaseAndTypeFamily() : base(FamilyName, "CR 109.5", "CR 205.1b", "CR 305.6", "CR 305.7",
+        "CR 611.3a", "CR 613.1d", "CR 613.4b", "CR 613.6", "CR 613.8") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985938" };
 
     internal const string AllColorsText = "Each nonland permanent you control is all colors.";

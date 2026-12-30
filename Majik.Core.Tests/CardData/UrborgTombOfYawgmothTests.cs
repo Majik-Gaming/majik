@@ -1,43 +1,21 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
-using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// End-to-end tests for Urborg, Tomb of Yawgmoth — Legendary Land,
-/// "Each land is a Swamp in addition to its other types." (CR 305.7).
-///
-/// Validates the additive-grant stack:
-///   PR #150 — permanent-level layer system.
-///   PR #155 — <see cref="EffectiveManaAbilities"/> additive-vs-replacement
-///             detection (extended in this PR).
-///   PR (this one) — <see cref="TypeEffects.AddSubtypeToPermanents"/>,
-///             <see cref="GrantLandSubtypeStaticEffect"/>, and the
-///             <see cref="UrborgTombOfYawgmothFactory"/> wiring.
-/// </summary>
+/// <summary>Urborg gives all lands the Swamp type, including itself (CR 305.6–7).</summary>
 public class UrborgTombOfYawgmothTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly EventBus _bus = new();
-    private readonly ContinuousEffectsService _effects = new();
-    private readonly ZoneService _zones;
-
-    public UrborgTombOfYawgmothTests()
-    {
-        _zones = new ZoneService(_bus);
-    }
-
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+    private ContinuousEffectsService _effects => _game.Services.Effects;
     // -----------------------------------------------------------------------
     // Card identity
     // -----------------------------------------------------------------------
@@ -45,7 +23,7 @@ public class UrborgTombOfYawgmothTests
     [Fact]
     public void Urborg_IsLegendaryLand_NoPrintedMana()
     {
-        var urborg = UrborgTombOfYawgmothFactory.Create(_alice);
+        var urborg = NamedCardFactory.Create("Urborg, Tomb of Yawgmoth", _alice);
 
         urborg.Name.Should().Be("Urborg, Tomb of Yawgmoth");
         urborg.HasType(CardType.Land).Should().BeTrue();
@@ -75,11 +53,9 @@ public class UrborgTombOfYawgmothTests
     [Fact]
     public void Urborg_OnBattlefield_GrantsSwampToEveryLand()
     {
-        var mountain = (Land)NamedCardFactory.Create("Mountain", _alice);
-        _zones.MoveCard(mountain, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var mountain = (Land)_game.Place(_alice, "Mountain");
 
-        var urborg = UrborgTombOfYawgmothFactory.Create(_alice, _effects, _bus);
-        _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
+        _game.Enter(_alice, "Urborg, Tomb of Yawgmoth");
 
         var effective = _effects.Compute(mountain).Subtypes;
 
@@ -95,11 +71,9 @@ public class UrborgTombOfYawgmothTests
     [Fact]
     public void Urborg_PreservesPrintedManaAbility_AddsBlackMana()
     {
-        var mountain = (Land)NamedCardFactory.Create("Mountain", _alice);
-        _zones.MoveCard(mountain, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var mountain = (Land)_game.Place(_alice, "Mountain");
 
-        var urborg = UrborgTombOfYawgmothFactory.Create(_alice, _effects, _bus);
-        _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
+        _game.Enter(_alice, "Urborg, Tomb of Yawgmoth");
 
         var abilities = EffectiveManaAbilities.For(mountain, _effects, _alice);
 
@@ -117,8 +91,7 @@ public class UrborgTombOfYawgmothTests
     [Fact]
     public void Urborg_SelfTapsForBlack()
     {
-        var urborg = UrborgTombOfYawgmothFactory.Create(_alice, _effects, _bus);
-        _zones.MoveCard(urborg, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var urborg = (Land)_game.Enter(_alice, "Urborg, Tomb of Yawgmoth");
 
         var abilities = EffectiveManaAbilities.For(urborg, _effects, _alice);
 

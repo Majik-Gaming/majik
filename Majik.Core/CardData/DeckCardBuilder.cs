@@ -555,14 +555,6 @@ public static class DeckCardBuilder
             // TypeEffects.Animation / keyword primitives the factories use.
             ManlandBinder.Bind(card, entity, controller, effects, triggers);
             OracleLoyaltyAbilityBinder.Bind(card, entity, controller);
-            // CR 305.7 — additive land-retype static ("Each land is a
-            // [basic] in addition to its other land types"): Urborg, Tomb
-            // of Yawgmoth / Yavimaya, Cradle of Growth. Lands are never
-            // routed through their [CardName] factory (FactoryRouting), so
-            // the factory's effects-aware overload that wires this static
-            // is never reached in prod — this binder wires it against the
-            // live per-game CES + event bus instead.
-            AdditiveLandSubtypeBinder.Bind(card, entity, effects, eventBus);
             // #4141 / CR 603.5 — a "you may" triggered ability asks its controller.
             OptionalTriggerBinder.Bind(card, entity.OracleText);
             return;

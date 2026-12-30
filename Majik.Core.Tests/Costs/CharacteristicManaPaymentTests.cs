@@ -33,7 +33,7 @@ public sealed class CharacteristicManaPaymentTests
         var altar = game.Place(game.Alice, "Phyrexian Altar");
         var verge = (Permanent)game.Place(game.Alice, "Hushwood Verge");
         var dryad = game.Enter(game.Alice,
-            DryadOfTheIlysianGroveFactory.Create(game.Alice, game.Services.Effects, game.Services.EventBus));
+            "Dryad of the Ilysian Grove");
         using var scope = game.Game.EnterScope();
         CurrentCharacteristics.HasSubtype(verge, CardSubtype.Plains).Should().BeTrue();
 
@@ -181,7 +181,7 @@ public sealed class CharacteristicManaPaymentTests
 
         if (read == "verge") ((Permanent)game.Place(game.Alice, "Forest")).Tap();
         if (read == "dryad")
-            game.Enter(game.Alice, DryadOfTheIlysianGroveFactory.Create(game.Alice, game.Services.Effects, game.Services.EventBus));
+            game.Enter(game.Alice, "Dryad of the Ilysian Grove");
         if (read == "control")
         {
             var keeper = game.Place(game.Bob, "Sower of Temptation");
@@ -702,7 +702,7 @@ public sealed class CharacteristicManaPaymentTests
         var witness = (Permanent)game.Place(you, "Wastes");
         CountersService.Add(witness, CounterType.Charge);
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
-        game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        game.Enter(game.Bob, "Dryad of the Ilysian Grove");
         var lord = game.Place(you, new Artifact("Tap-sensitive land grant", ""));
         var affected = ObjectFilter.Is(CardType.Land) & (ObjectFilter.Tapped & ObjectFilter.HasCounters(CounterType.Charge));
         game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(lord, affected, CardSubtype.Plains));
@@ -739,7 +739,7 @@ public sealed class CharacteristicManaPaymentTests
         if (damage) game.Enter(game.Bob, (Enchantment)NamedCardFactory.Create("Overabundance", game.Bob));
         else source.Tap();
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
-        game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        game.Enter(game.Bob, "Dryad of the Ilysian Grove");
         var lord = game.Place(you, new Artifact("Counter-sensitive land grant", ""));
         game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(lord,
             ObjectFilter.Is(CardType.Land) & ObjectFilter.HasCounters(CounterType.Charge), CardSubtype.Plains));
@@ -782,7 +782,7 @@ public sealed class CharacteristicManaPaymentTests
             ManaRead.Counters(wall, CounterType.MinusZeroMinusOne, static count => count > 0)));
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
         ((Permanent)game.Place(you, "Forest")).Tap();
-        game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        game.Enter(game.Bob, "Dryad of the Ilysian Grove");
 
         var cost = ManaCost.Parse("BW");
         var total = TotalCost.OfMana(cost, ManaSpendContext.None);
@@ -822,8 +822,8 @@ public sealed class CharacteristicManaPaymentTests
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
         ((Permanent)game.Place(you, "Forest")).Tap();
         game.Place(game.Bob, "Island");
-        if (dryad) game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
-        else game.Enter(game.Bob, YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        if (dryad) game.Enter(game.Bob, "Dryad of the Ilysian Grove");
+        else game.Enter(game.Bob, "Yavimaya, Cradle of Growth");
 
         var cost = ManaCost.Parse(counterNeeded ? "BBW" : "BW");
         var total = TotalCost.OfMana(cost, ManaSpendContext.None);

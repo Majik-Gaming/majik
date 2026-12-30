@@ -83,7 +83,17 @@ public sealed class StaticBaseAndTypeWriterTests
     }
 
     [Theory]
+    [InlineData("Harbinger of the Seas", "TypeChange.SetLandTypes(CardSubtype.Island)")]
+    [InlineData("Sea's Claim", "Selector.AttachedToMatching(ObjectFilter.Is(CardType.Land))")]
+    [InlineData("Leyline of the Guildpact", "ColorEffects.SetAllColors")]
+    public void TheWriterUsesTheSameSelectorAndLayerOperation(string name, string operation)
+    {
+        DefinitionSource.Write(Written(Pool(name))).Should().Contain(operation);
+    }
+
+    [Theory]
     [InlineData("land type")]
+    [InlineData("set land type")]
     [InlineData("duplicate base")]
     [InlineData("duplicate type")]
     [InlineData("counted")]
@@ -106,6 +116,7 @@ public sealed class StaticBaseAndTypeWriterTests
             "duplicate base" => [size, size],
             "duplicate type" => [type, type],
             "land type" => [new LayerPart.Type(TypeChange.Add(subtypes: [CardSubtype.Forest]))],
+            "set land type" => [new LayerPart.Type(TypeChange.SetLandTypes(CardSubtype.Forest))],
             "counted" => [new LayerPart.PtSet(PtFormula.Each(Quantity.Count(Selector.Permanents(creature))))],
             _ => [size],
         };

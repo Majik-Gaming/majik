@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -336,6 +337,51 @@ public sealed class LandRetypingInAGameTests
         {
             Snapshot(facade).Subtypes.Should().Equal("Mountain");
             Snapshot(facade).ProducedManaColors.Should().Be("R");
+        }
+    }
+
+    [Fact]
+    public async Task TheFiveConvertedCardsPlayTogetherInASeededBotGame()
+    {
+        using var game = new TestGame(carol: new(), dave: new(), seed: 3057);
+        var bots = game.Players.Select((seat, index) => new BotPlayerAgent(seat,
+            new BotConfig("Default", RandomSeed: 3057 + index, PrioritySearchEnabled: false))).ToArray();
+        for (var i = 0; i < bots.Length; i++)
+        {
+            var player = game.Players[i];
+            var bot = bots[i];
+            game.Script(player).OtherTargets = request =>
+                bot.ChooseTargetsAsync(game.Context(player), request).GetAwaiter().GetResult();
+            game.Place(player, "Bayou");
+            game.Place(player, "Forest");
+            for (var draw = 0; draw < (player == game.Alice ? 8 : 3); draw++)
+                game.Place(player, draw % 2 == 0 ? "Forest" : "Grizzly Bears", ZoneType.Library);
+        }
+
+        using var faults = EngineDiagnostics.Collect();
+        await Cast(0, Harbinger, "1UU");
+        await Cast(1, Magus, "2R");
+        await Cast(2, "Sea's Claim", "U");
+        await Cast(3, "Spreading Seas", "1U");
+        await Cast(0, "Leyline of the Guildpact", "GGGG");
+
+        for (var i = 0; i < bots.Length; i++) game.SetAgent(game.Players[i], bots[i]);
+        await game.PlayOnAsync(game.Alice, turn: 3, lastTurn: 24).WaitAsync(HangGuard.Bound);
+        faults.Faults.Should().BeEmpty();
+        game.Players.Should().ContainSingle(seat => !seat.HasLost);
+
+        async Task Cast(int seat, string name, string mana)
+        {
+            var player = game.Players[seat];
+            game.SetTurn(player);
+            var source = (Permanent)await ScenarioKit.Cast(game, player, name, mana);
+            await game.ResolveAsync();
+            source.Zone.Should().Be(ZoneType.Battlefield);
+            if (source.HasSubtype(CardSubtype.Aura))
+            {
+                source.AttachedTo.Should().NotBeNull();
+                source.AttachedTo!.Controller.Should().NotBeSameAs(player);
+            }
         }
     }
 

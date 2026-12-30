@@ -133,7 +133,6 @@ Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
-Dryad of the Ilysian Grove	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen's Elite	TriggerManager	Factory:owner/name/args	-	-
 Dwynen's Elite	ZoneService	Factory:owner/name/args	-	-
 Dwynen, Gilt-Leaf Daen	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prismatic Omen	hash	2d3a2a4a2370fa7e	
+Prismatic Omen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Prismatic Omen	1	family:static-base-and-type(land controlled add every)	Lands you control are every basic land type in addition to their other types.
