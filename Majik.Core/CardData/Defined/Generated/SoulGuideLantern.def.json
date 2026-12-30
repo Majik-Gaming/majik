@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SoulGuideLantern", "name": "Soul-Guide Lantern",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+        "effect": {"$type": "ExileFromGraveyards", "what": {"$type": "AllOf", "group": "Opponents"}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

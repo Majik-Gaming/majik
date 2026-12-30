@@ -97,6 +97,10 @@ public static class KeywordActionFamilies
     public const string Exert = "exert";
     public const string Discover = "discover";
 
+    /// <summary>"Incubate N" (CR 701.53). Its whole lines are the predefined-token family's, which proves the Incubator, so it
+    /// is no family of <see cref="All"/>; the name is the one its <see cref="Majik.Core.Events.KeywordActionEvent"/> carries.</summary>
+    public const string Incubate = "incubate";
+
     /// <summary>The actions the engine implements. The numbers a proved
     /// family's proof covers run from 1 to <see cref="KeywordActionFamily.MaxAmount"/>:
     /// its amounts test plays 1, the largest, and more than the library holds.</summary>

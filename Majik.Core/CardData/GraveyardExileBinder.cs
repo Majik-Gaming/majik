@@ -32,8 +32,8 @@ public static class GraveyardExileBinder
         permanent.AddBattlefieldRegistration(() =>
         {
             var replacement = new GraveyardExileReplacement(permanent, clause);
-            replacements.Register<ZoneMoveIntent>(replacement);
-            return () => replacements.Unregister<ZoneMoveIntent>(replacement);
+            replacements.RegisterAny(replacement, staticOf: permanent);
+            return () => replacements.UnregisterAny(replacement);
         });
         return true;
     }

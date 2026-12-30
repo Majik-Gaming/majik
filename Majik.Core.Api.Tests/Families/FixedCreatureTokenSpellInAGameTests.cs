@@ -90,6 +90,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
         || SpellParagraphsInAGameTests.CreatesKnightsThenGrantsIndestructible(card.Name)
         || SpellParagraphsInAGameTests.CreatesTokensBeforeLooking(card)
+        || ComposesTokensWithAnInstruction(card)
         || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
@@ -102,6 +103,11 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         || CreatesTokensWithAnotherAbility(card)
         || card.Layout == "adventure" && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is
             [_, { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } }];
+
+    // A spell of several paragraphs that creates tokens in one of them is played whole, each paragraph in order (CR 608.2c).
+    private static bool ComposesTokensWithAnInstruction(CardEntity card) => SpellParagraphsInAGameTests.Composes(card.Name)
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect is EffectDef.Instructions spell
+        && spell.Steps.Any(step => step is EffectDef.CreateCreatureTokens);
 
     private static bool CreatesTokensWithAnotherAbility(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is

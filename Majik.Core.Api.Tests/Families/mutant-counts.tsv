@@ -7,6 +7,7 @@ affected.linked	1
 affected.target	7
 affected.this	26
 cost.discard	3
+cost.exile-self	21
 cost.mana	413
 cost.return-permanents	16
 cost.sacrifice	110

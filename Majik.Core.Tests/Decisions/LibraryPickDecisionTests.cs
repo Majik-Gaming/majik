@@ -113,6 +113,9 @@ public sealed class LibraryPickDecisionTests
         var explorer = game.Place(alice, "Veteran Explorer");
         game.Services.ControlPlayers.GrantControl(alice, bob);
         game.Services.ControlPlayers.ConsumeControlFor(bob, out _).Should().BeTrue();
+        // CR 724.5: she declines her own "may search", then answers Bob's.
+        game.Script(alice).QueueYesNo(false);
+        game.Script(alice).QueueYesNo(true);
         // Alice's own library is empty, so both picks she makes are for Bob.
         game.Script(alice).QueueLibraryPick(_ => island);
         game.Script(alice).QueueLibraryPick(_ => null);

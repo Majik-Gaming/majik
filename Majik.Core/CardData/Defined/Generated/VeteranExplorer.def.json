@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VeteranExplorer", "name": "Veteran Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Scout"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefield", "count": 2, "may": true, "searchers": "EachPlayer", "upTo": true
+      }
+    }]
+  }]}
+}

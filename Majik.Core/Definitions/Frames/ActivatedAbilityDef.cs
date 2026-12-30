@@ -102,6 +102,7 @@ public sealed record ActivatedAbilityDef : FrameDef
         {
             Definition = this,
             WouldChangeSourceSomething = effect.WouldChangeSource,
+            ExilesGraveyardCards = ExilesFromGraveyards(effect),
             ActivatedFrom = ActivatedFrom,
             OnceEachTurn = Timing.OnceEachTurn,
             Label = printedLine ?? FlavorWord,
@@ -109,6 +110,10 @@ public sealed record ActivatedAbilityDef : FrameDef
         };
         return ability;
     }
+
+    // The bots hold an ability whose first act exiles graveyard cards until there is a graveyard to answer.
+    private static bool ExilesFromGraveyards(EffectDef effect) => effect is EffectDef.ExileFromGraveyards
+        || effect is EffectDef.Instructions { Steps: [EffectDef.ExileFromGraveyards, ..] };
 
     // Only this frame needs the committed identity of its sacrifice (CR 400.7j).
     private IReadOnlyList<Costs.ICost> BindReturnCosts(CostContext context, ReturnedUnder under)

@@ -132,7 +132,7 @@ public sealed class PredefinedTokenFamily()
     }
 
     // CR 603.6a, 603.6c, 510.2 and 111.10: the existing citation keeps its claim. Its generated card
-    // uses the same triggered frame and predefined token effect as the other readers.
+    // uses the same triggered frame and instruction as the other readers: predefined tokens, a Role, incubate.
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
         if (reading.Self is not { } kind || PrintLine(reading) is not { } printed) return null;
@@ -141,7 +141,8 @@ public sealed class PredefinedTokenFamily()
         return Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(printed, host, out _) is
             { When: TriggerDef.EntersSelf or TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf
                     or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer },
-                Effect: EffectDef.CreatePredefinedTokens } frame
+                Effect: EffectDef.CreatePredefinedTokens or EffectDef.CreateRole
+                    or EffectDef.KeywordAction { Action: KeywordActionKind.Incubate } } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
     }

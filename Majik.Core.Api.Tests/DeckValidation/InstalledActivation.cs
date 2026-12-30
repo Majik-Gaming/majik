@@ -73,6 +73,7 @@ internal static class InstalledActivation
             ReferenceEquals(tap.Permanent, source),
         (CostDef.SacrificeSelf, AdditionalCost { CostType: AdditionalCostType.Sacrifice } sacrifice) =>
             ReferenceEquals(sacrifice.Permanent, source),
+        (CostDef.ExileSelf, ExileSelfCost exile) => ReferenceEquals(exile.Self, source),
         (CostDef.PutCounters { Recipient: CounterRecipient.Source } put, AddCounterCost payment) =>
             !payment.SpendsOtherPermanent(source) && payment.CounterType == put.Counter && payment.Amount == put.Count,
         (CostDef.RemoveCounters removal, AdditionalCost { CostType: AdditionalCostType.RemoveCounters } payment) =>

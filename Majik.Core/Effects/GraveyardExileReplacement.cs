@@ -87,9 +87,11 @@ public sealed record GraveyardExileClause(string Object, GraveyardScope Scope, F
 /// creates while its source is on the battlefield: an object that would be put
 /// into a graveyard the clause watches is exiled instead. A creature exiled
 /// this way never dies, so "dies" abilities do not trigger (CR 700.4).
-/// The graveyard an object would go to is its owner's (CR 404.2).
+/// The graveyard an object would go to is its owner's (CR 404.2). A definition's replacement stops while the source
+/// does not have <paramref name="ability"/>; one without it is registered as the source's static ability, and the bus
+/// asks whether that is lost (CR 611.3, 613.1f).
 /// </summary>
-public sealed class GraveyardExileReplacement(Permanent source, GraveyardExileClause clause) : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
+public sealed class GraveyardExileReplacement(Permanent source, GraveyardExileClause clause, Abilities.IAbility? ability = null) : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
 {
     Majik.Core.Cards.ICard? IReplacementSource.Source => Source;
 
@@ -102,6 +104,7 @@ public sealed class GraveyardExileReplacement(Permanent source, GraveyardExileCl
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
         if (!Source.IsPresentOnBattlefield || intent.ToZone != ZoneType.Graveyard) return false;
+        if (ability is not null && !Source.HasAttachedAbility(ability)) return false;
         if (!Clause.Matches(intent)) return false;
         var controller = Source.Controller ?? Source.Owner;
         var owner = intent.Card.Owner;

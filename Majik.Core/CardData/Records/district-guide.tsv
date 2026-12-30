@@ -1,0 +1,4 @@
+card	line	proved by	text
+District Guide	hash	29e6dcf4536c9854	
+District Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Scout 2/2
+District Guide	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card or Gate card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a basic land card or Gate card, reveal it, put it into your hand, then shuffle.
