@@ -28,13 +28,11 @@ public class TempleOfTheDragonQueenFactoryTests
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
     }
 
-    // Both entry questions are answered whichever is asked first: a color, or the Dragon to reveal.
-    private static async Task<Permanent> Enters(TestGame game, ManaColor color, bool reveal = false)
+    // The reveal is asked only with a Dragon card in hand, and as a yes or no when there is only one.
+    private static async Task<Permanent> Enters(TestGame game, ManaColor color, bool? reveal = null)
     {
-        for (var i = 0; i < 2; i++)
-            game.Script(game.Alice).QueueChoice(options => options.Any(o => o is ManaColor)
-                ? [color]
-                : reveal ? [options[0]] : []);
+        if (reveal is { } answer) game.Script(game.Alice).QueueYesNo(answer);
+        game.Script(game.Alice).QueueChoice(_ => [color]);
         var land = (Permanent)await game.EnterAsync(game.Alice, Temple);
         game.Script(game.Alice).DiscardQueuedAnswers();
         return land;
@@ -86,7 +84,7 @@ public class TempleOfTheDragonQueenFactoryTests
         using var game = new TestGame();
         game.Place(game.Alice, "Shivan Dragon", ZoneType.Hand);
 
-        (await Enters(game, ManaColor.Red)).IsTapped.Should().BeTrue("the reveal is a may");
+        (await Enters(game, ManaColor.Red, reveal: false)).IsTapped.Should().BeTrue("the reveal is a may");
     }
 
     [Fact]
