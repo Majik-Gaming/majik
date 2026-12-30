@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "TheEchoverseFulcrum", "name": "The Echoverse Fulcrum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "The Echoverse Fulcrum"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{5}"},
+          "TapSelf",
+          {"$type": "ExileSelf", "printedReference": "The Echoverse Fulcrum"}
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"}
+        }}},
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

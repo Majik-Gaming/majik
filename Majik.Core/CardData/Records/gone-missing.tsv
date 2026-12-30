@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gone Missing	hash	32ec57968171ff65	
+Gone Missing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Gone Missing	1	family:spell-instruction(put-into-library;put target permanent on top of its owner's library)	Put target permanent on top of its owner's library.
+Gone Missing	2	family:investigate(you;1)	Investigate.

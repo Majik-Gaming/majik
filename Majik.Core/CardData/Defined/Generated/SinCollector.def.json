@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SinCollector", "name": "Sin Collector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ChooseFromRevealedHand", "slot": 0,
+        "quality": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Instant"},
+          {"$type": "HasCardType", "type": "Sorcery"}
+        ]},
+        "to": "Exile"
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

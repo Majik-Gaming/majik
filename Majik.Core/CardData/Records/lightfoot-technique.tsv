@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightfoot Technique	hash	db7596f85e69e506	
+Lightfoot Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Lightfoot Technique	1	family:ordered-steps-spell(put a +1/+1 counter on target creature. It gains flying and indestructible until end of turn)	Put a +1/+1 counter on target creature. It gains flying and indestructible until end of turn.

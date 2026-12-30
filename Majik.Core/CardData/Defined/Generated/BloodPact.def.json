@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BloodPact", "name": "Blood Pact",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2}},
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}, "join": "And", "subject": "Shared"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

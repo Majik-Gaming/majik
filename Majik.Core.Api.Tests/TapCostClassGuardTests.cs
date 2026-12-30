@@ -5,8 +5,11 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -121,7 +124,7 @@ public sealed class TapCostClassGuardTests
     /// and one on which it is one permanent short. Null where the source pays the
     /// whole cost itself, so no board is short.</summary>
     private sealed record TapCard(string Name, string[] Payable, string[]? Short, ZoneType Zone = ZoneType.Battlefield,
-        bool CreatureDied = false, int TapLine = 1);
+        bool CreatureDied = false, string? PrintedLine = null);
 
     // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
     // source can pay once, unless "another" excludes it or the tap symbol already uses it.
@@ -154,39 +157,37 @@ public sealed class TapCostClassGuardTests
     private static TapCard[] FixtureBoards(string group)
     {
         var boards = new List<(TapCard Card, int Order)>();
-        var keys = new HashSet<(string Name, int TapLine)>();
+        var keys = new HashSet<(string Name, string? Line)>();
         foreach (var row in GuardExpectations.Rows(group))
         {
-            var (name, tapLine) = FixtureKey(row.Key);
+            var (name, line) = FixtureKey(row.Key);
             if (row.Value.ValueKind != JsonValueKind.Array || row.Reason is not null
                 || row.Value.EnumerateArray().ToArray() is not [var payable, var shortBoard, var zone, var died, var order]
                 || zone.ValueKind != JsonValueKind.String
                 || zone.GetString() is not (nameof(ZoneType.Battlefield) or nameof(ZoneType.Graveyard))
-                || group == "tap.mana" && (tapLine != 1 || zone.GetString() != nameof(ZoneType.Battlefield))
+                || group == "tap.mana" && (line is not null || zone.GetString() != nameof(ZoneType.Battlefield))
                 || died.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
                 || order.ValueKind != JsonValueKind.Number || !order.TryGetInt32(out var position) || position <= 0
-                || !keys.Add((name, tapLine)))
+                || !keys.Add((name, line)))
                 throw new InvalidOperationException($"Invalid tap board {row.Key}. {TapFixtureFormat}");
 
             boards.Add((new(name, Payers(payable), shortBoard.ValueKind == JsonValueKind.Null ? null : Payers(shortBoard),
-                Enum.Parse<ZoneType>(zone.GetString()!), died.GetBoolean(), tapLine), position));
+                Enum.Parse<ZoneType>(zone.GetString()!), died.GetBoolean(), line), position));
         }
 
         return boards.OrderBy(board => board.Order).ThenBy(board => board.Card.Name, StringComparer.Ordinal)
-            .ThenBy(board => board.Card.TapLine).Select(board => board.Card).ToArray();
+            .ThenBy(board => board.Card.PrintedLine, StringComparer.Ordinal).Select(board => board.Card).ToArray();
     }
 
-    private static (string Name, int TapLine) FixtureKey(string key)
+    private static (string Name, string? Line) FixtureKey(string key)
     {
-        if (!key.StartsWith('[')) return (key, 1);
+        if (!key.StartsWith('[')) return (key, null);
 
-        using var json = JsonDocument.Parse(key);
-        if (json.RootElement.EnumerateArray().ToArray() is [var name, var line]
-            && name.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(name.GetString())
-            && line.ValueKind == JsonValueKind.Number && line.TryGetInt32(out var number) && number > 1)
-            return (name.GetString()!, number);
-        throw new InvalidOperationException($"Invalid tap board key {key}. {TapFixtureFormat}");
+        var (name, line) = GuardExpectations.Pair(key);
+        return (name, TapLineText(line));
     }
+
+    private static string TapLineText(string text) => LineText.Bare(text).TrimEnd('.');
 
     private static string[] Payers(JsonElement value)
     {
@@ -202,23 +203,28 @@ public sealed class TapCostClassGuardTests
     private static string TapFixtureFormat =>
         GuardExpectations.Format("tap.activated or tap.mana",
             """tap.activated | Adaptive Gemguard | [["Memnite"],[],"Battlefield",false,10]""")
-        + """ For a later activated tap line, use e.g. ["Card Name",2] as the key.""";
+        + """ Use ["Card Name","printed activated line"] as the key for a separate line. """
+        + "The last number is the game order. Choose a positive number near the neighboring boards; equal numbers sort by key.";
 
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]
     public void EveryImplementedCardWithATapCostIsListed()
     {
         var printed = CardFilter.Current.Of(Repo.SearchWithRules(), card => card.Name)
-            .Select(card => (card.Name, Lines: (card.OracleText ?? "").Split('\n').Where(IsTapCostLine).ToArray()))
-            .Where(card => card.Lines.Length != 0)
+            .Select(card => (Card: card, Lines: (card.OracleText ?? "").Split('\n').Where(IsTapCostLine).ToArray()))
+            .Where(entry => entry.Lines.Length != 0 && !PrintedZoneAbilityLinesInAGameTests.PlaysGraveyardReturnTapCost(entry.Card))
+            .Select(entry => (entry.Card.Name, entry.Lines))
             .ToList();
-        var activated = Activated.Select(card => (card.Name, card.TapLine)).ToHashSet();
+        var activated = Activated.Select(card => (card.Name, card.PrintedLine)).ToHashSet();
         var mana = Mana.Select(card => card.Name).ToHashSet(StringComparer.Ordinal);
-        var alreadyPlayed = GuardExpectations.Reasons("tap.other-game", key =>
+        var alreadyPlayed = new HashSet<(string Name, string Line)>();
+        foreach (var (key, proof) in GuardExpectations.Reasons("tap.other-game"))
         {
             var (name, line) = GuardExpectations.Pair(key);
-            return $"{name} | {line}";
-        });
+            RequireOtherTapGame(name, line, proof);
+            if (!alreadyPlayed.Add((name, TapLineText(line))))
+                throw new InvalidOperationException($"Duplicate tap.other-game row for {name}: {line}. {TapFixtureFormat}");
+        }
         var missing = new List<string>();
 
         foreach (var (name, lines) in printed)
@@ -240,12 +246,47 @@ public sealed class TapCostClassGuardTests
                         missing.Add($"{name}: {line}");
                     continue;
                 }
-                if (!activated.Contains((name, ++tapLine)) && !alreadyPlayed.ContainsKey($"{name} | {line}"))
+                var words = TapLineText(line);
+                tapLine++;
+                if (!activated.Contains((name, words)) && !(tapLine == 1 && activated.Contains((name, null)))
+                    && !alreadyPlayed.Contains((name, words)))
                     missing.Add($"{name}: {line}");
             }
         }
 
         missing.Should().BeEmpty(TapFixtureFormat);
+    }
+
+    internal static void RequireOtherTapGame(string name, string line, string proof)
+    {
+        using var allCases = CardFilter.EveryCard();
+        var words = TapLineText(line);
+        var played = proof switch
+        {
+            $"{nameof(TapCostEffectProofTests)}.{nameof(TapCostEffectProofTests.NamedCard)}" =>
+                TapCostEffectProofTests.Cards.Cast<object[]>().Any(row => Equals(row[0], name))
+                && new TapCostEffectFamily().LinesOf(name) is [var hit] && TapLineText(hit.Text) == words,
+            $"{nameof(CostRowActivationInAGameTests)}.{nameof(CostRowActivationInAGameTests.TheCardsCostIsPaidOnce_AndItsInstructionDone)}" =>
+                CostRowActivationInAGameTests.Cards().Cast<object[]>().Any(row => Equals(row[0], name))
+                && new SimpleActivationFamily().LinesOf(name).Any(found => TapLineText(found.Text) == words),
+            $"{nameof(PutCountersActivationInAGameTests)}.{nameof(PutCountersActivationInAGameTests.EveryCard_PutsItsCountersOnItsRecipients)}" =>
+                PutCountersActivationInAGameTests.Family.LinesOf(name).Any(found => TapLineText(found.Text) == words
+                    && PutCountersActivationInAGameTests.Lines().Cast<object[]>()
+                        .Any(row => Equals(row[0], name) && Equals(row[1], found.Line))),
+            _ => false,
+        };
+        if (!played)
+            throw new InvalidOperationException($"No {proof} game plays {name}: {line}. {TapFixtureFormat}");
+    }
+
+    internal static ActivatedAbility[] TapAbilitiesFor(IEnumerable<ActivatedAbility> abilities, string name, string? line)
+    {
+        var matching = abilities.Where(ability => ability.Costs.OfType<ITapChoiceCost>().Any()
+                && (line is null || (ability.Label is { } label && TapLineText(label) == line)))
+            .ToArray();
+        if (matching.Length == 0 || line is not null && matching.Length != 1)
+            throw new InvalidOperationException($"Expected {(line is null ? "a" : "one matching")} installed tap ability on {name} ({line}). {TapFixtureFormat}");
+        return matching;
     }
 
     private static bool IsAdditionalCastCost(string line) => line.StartsWith("As an additional cost", StringComparison.Ordinal);
@@ -282,11 +323,8 @@ public sealed class TapCostClassGuardTests
             {
                 var t = Table(card.Name, board, card.Zone);
                 var source = (Permanent)t.In(t.Alice, card.Zone, card.Name);
-                var ids = source.Abilities.OfType<ActivatedAbility>()
-                    .Where(a => a.Costs.OfType<ITapChoiceCost>().Any())
-                    .Skip(card.TapLine - 1).Take(1)
-                    .Select(a => a.Id)
-                    .ToHashSet();
+                var ids = TapAbilitiesFor(source.Abilities.OfType<ActivatedAbility>(), card.Name, card.PrintedLine)
+                    .Select(a => a.Id).ToHashSet();
                 if (card.CreatureDied)
                     t.Facade.EventBus.Subscribe<Majik.Core.Events.StepStartedEvent>(step =>
                     {

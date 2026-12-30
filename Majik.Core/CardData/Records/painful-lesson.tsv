@@ -1,0 +1,4 @@
+card	line	proved by	text
+Painful Lesson	hash	651a34a756028623	
+Painful Lesson	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Painful Lesson	1	family:ordered-steps-spell(target player draws two cards and loses 2 life)	Target player draws two cards and loses 2 life.

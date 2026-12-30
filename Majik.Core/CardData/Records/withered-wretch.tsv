@@ -1,0 +1,4 @@
+card	line	proved by	text
+Withered Wretch	hash	a02c832e13397e77	
+Withered Wretch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Zombie Cleric 2/2
+Withered Wretch	1	family:simple-activation(exile-graveyard;{1}: Exile target card from a graveyard.)	{1}: Exile target card from a graveyard.

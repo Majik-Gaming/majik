@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akoum Stonewaker	hash	9db07e3115966950	
+Akoum Stonewaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Shaman 2/1
+Akoum Stonewaker	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may pay {2}{R}. If you do^ create a 3/1 red Elemental creature token with trample and haste. Exile that token at the beginning of the next end step.)	Landfall — Whenever a land you control enters, you may pay {2}{R}. If you do, create a 3/1 red Elemental creature token with trample and haste. Exile that token at the beginning of the next end step.

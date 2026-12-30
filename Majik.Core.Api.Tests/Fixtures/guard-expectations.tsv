@@ -60,7 +60,7 @@ tap.mana	Springleaf Drum	[["Memnite"],[],"Battlefield",false,10]
 tap.mana	Survivors' Encampment	[["Memnite"],[],"Battlefield",false,30]
 tap.mana	Urza, Lord High Artificer	[["Memnite"],[],"Battlefield",false,50]
 tap.other-game	["Crookclaw Elder","Tap two untapped Wizards you control: Target creature gains flying until end of turn."]	null	TapCostEffectProofTests.NamedCard
-tap.other-game	["Kumena, Tyrant of Orazca","Tap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control."]	null	CostRowActivationInAGameTests.TheCardsCostIsPaidOnce_AndItsInstructionDone
+tap.other-game	["Kumena, Tyrant of Orazca","Tap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control."]	null	PutCountersActivationInAGameTests.EveryCard_PutsItsCountersOnItsRecipients
 tap.other-game	["Kumena, Tyrant of Orazca","Tap three untapped Merfolk you control: Draw a card."]	null	CostRowActivationInAGameTests.TheCardsCostIsPaidOnce_AndItsInstructionDone
 unbuilt.read	Bone Dragon: without "other"	null	the cost never offers the card itself (ExileGraveyardCardsCost's "another"): ACardIsNotExiledForItsOwnReturn
 unproven.cast	Cabal Therapy	null	#4795

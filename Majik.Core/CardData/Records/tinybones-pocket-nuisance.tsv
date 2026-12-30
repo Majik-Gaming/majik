@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tinybones, Pocket Nuisance	hash	a680e17f9f63e74e	
+Tinybones, Pocket Nuisance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Skeleton Rogue 2/1
+Tinybones, Pocket Nuisance	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When Tinybones enters, each opponent discards a card.
+Tinybones, Pocket Nuisance	2	family:triggered(watched-event;Whenever a player discards one or more cards^ ~ deals 1 damage to each opponent.)	Whenever a player discards one or more cards, Tinybones deals 1 damage to each opponent.

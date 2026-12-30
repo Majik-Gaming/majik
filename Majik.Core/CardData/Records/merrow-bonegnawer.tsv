@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merrow Bonegnawer	hash	a0cbaf270cbfdd1b	
+Merrow Bonegnawer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Merfolk Rogue 1/1
+Merrow Bonegnawer	1	family:simple-activation(exile-graveyard;{T}: Target player exiles a card from their graveyard.)	{T}: Target player exiles a card from their graveyard.
+Merrow Bonegnawer	2	family:triggered(watched-event;Whenever you cast a black spell^ you may untap ~.)	Whenever you cast a black spell, you may untap this creature.

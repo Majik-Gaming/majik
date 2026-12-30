@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "WeatherseedTreefolk", "name": "Weatherseed Treefolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": "DepartedSource", "to": "Hand"}
+      }
+    ]
+  }]}
+}
