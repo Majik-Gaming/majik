@@ -61,15 +61,13 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
             || part is LayerPart.Abilities { Change: AbilityChange.AddAbilities grant }
                 && grant.Added.All(ability => ability is AbilityDef.Keyword));
 
-    internal static bool WorthEquipping(GameContext game, EquipActivatedAbility equip)
+    /// <summary>What the bonus is worth on this creature of the source's controller, now or once it is attached there.</summary>
+    internal int ValueAt(Permanent bearer)
     {
-        if (Of(equip.Source as Permanent, game.Self) is not { ScoresWholeCard: true } policy) return true;
-        if (game.Stack.GetAll().Any(action => action is ActivatedAbility pending && pending.ActivatedFromId == equip.Id))
-            return false;
-        var spec = equip.TargetCreature.Spec;
-        var chooser = new TargetChooser(game.Self, equip.Source);
-        return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser,
-            candidate => policy.Score(candidate) > 0);
+        if (source.AttachedTo != bearer) return ValueOn(bearer, opposed: false);
+        var (power, toughness, skills) = BonusAt(bearer, CanAttack(bearer));
+        // The creature that lives only by the bonus dies when it moves away (CR 704.5f, 704.5g).
+        return Dies(bearer, -toughness) ? -Death(bearer) : Weight(power, toughness, skills);
     }
 
     internal double Score(object candidate)
@@ -79,11 +77,7 @@ internal sealed class StaticBearerPolicy(Permanent source, Player you, Continuou
         var opposed = ContextOpponents.AreOpposed(you, controller);
         var value = opposed ? -ValueOn(bearer, opposed: true) : ValueOn(bearer, opposed: false);
         if (source.AttachedTo is { IsPresentOnBattlefield: true, Controller: { } displacedController } displaced)
-        {
-            var (oldPower, oldToughness, oldSkills) = BonusAt(displaced, CanAttack(displaced));
-            var displacedSide = ContextOpponents.AreOpposed(you, displacedController) ? -1 : 1;
-            value += displacedSide * (Dies(displaced, -oldToughness) ? Death(displaced) : Weight(-oldPower, -oldToughness, -oldSkills));
-        }
+            value -= ContextOpponents.AreOpposed(you, displacedController) ? -ValueAt(displaced) : ValueAt(displaced);
         // Of two opposing creatures it harms alike, the stronger one; a creature of its own it helps as much comes first.
         return value * 100 - (opposed && value > 0 ? 75 - Math.Clamp(bearer.GetEffectivePower(), 0, 25) : 0);
     }

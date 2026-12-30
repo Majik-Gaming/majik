@@ -10,6 +10,7 @@ internal sealed class WorthwhileEquipActivation() : ActivationCheck(85, 146)
     internal override bool Allows(GameContext game, Player self, IActivatedAbility ability) =>
         ability is not EquipActivatedAbility { Source: Cards.Permanent source } equip
         || (source.AttachedTo is null || game.CurrentPhase != StepStateType.PostCombatMain || game.CombatStillAhead)
+            && !game.Stack.GetAll().Any(action => action is ActivatedAbility pending && pending.ActivatedFromId == equip.Id)
             && ActivationTargetPreview.Single(equip, game, source.ActiveEffects) is { } prompt
             && AttachmentWorth.Best(self, source, prompt.LegalCandidates).Gain > 0;
 }

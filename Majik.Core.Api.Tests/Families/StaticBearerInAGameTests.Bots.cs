@@ -171,6 +171,41 @@ public sealed partial class StaticBearerInAGameTests
         activations.Count.Should().Be(2);
     }
 
+    // The bigger body alone would keep it (3/3 against 2/2); the bonus the smaller one gets decides, once.
+    [Theory]
+    [InlineData("Silver-Inlaid Dagger", CardSubtype.Human, 1, false)]
+    [InlineData("Silver-Inlaid Dagger", CardSubtype.Human, 1, true)]
+    [InlineData("Silver-Inlaid Dagger", CardSubtype.Bear, 0, false)]
+    [InlineData("Silver-Inlaid Dagger", CardSubtype.Bear, 0, true)]
+    [InlineData("Butcher's Cleaver", CardSubtype.Human, 1, false)]
+    [InlineData("Butcher's Cleaver", CardSubtype.Human, 1, true)]
+    public async Task AnEquipmentMovesOnceToTheSmallerCreatureItsBonusNames(string name, CardSubtype subtype, int moves, bool client)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        var big = game.Place(game.Alice, new Creature("Big", "{1}", 3, 3));
+        var small = game.Place(game.Alice, new Creature("Small", "{1}", 2, 2, subtypes: [subtype]));
+        var equipment = Build(game, name);
+        equipment.AttachTo(big);
+        var bot = AttachmentBot(game, client);
+        game.SetAgent(game.Alice, bot);
+        var activations = game.Record<AbilityActivatedEvent>();
+        for (var turn = 1; turn <= 4; turn++)
+        {
+            game.SetTurn(game.Alice, turn: turn * 2 - 1);
+            game.AddMana(game.Alice, "CCCC");
+            for (var i = 0; i < 4; i++)
+            {
+                var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+                if (action is not PriorityAction.ActivateAbility) break;
+                (await game.ActAsync(game.Alice, action)).Should().BeTrue();
+                await game.ResolveAsync();
+            }
+        }
+        activations.Count.Should().Be(moves);
+        equipment.AttachedTo.Should().BeSameAs(moves == 1 ? small : big);
+    }
+
     [Theory]
     [InlineData("Gift of Fangs", "B", "Vampire", false)]
     [InlineData("Gift of Fangs", "B", "Vampire", true)]

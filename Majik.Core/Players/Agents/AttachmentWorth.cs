@@ -12,12 +12,16 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values moving an attachment from its current bearer using only the public combat state.</summary>
 internal static class AttachmentWorth
 {
+    // One point of the bonus outweighs a few points of size, and one +1/+1 more outweighs a creature that can attack.
+    private const int BonusWeight = 10;
+
     internal static int Move(Player you, Permanent source, Permanent bearer)
     {
         if (!AttachmentMove.CanAttach(source, bearer)) return int.MinValue;
         if (source.AttachedTo == bearer) return 0;
         var harmful = HarmsBearer(source);
-        return Gain(Host(you, bearer, harmful), CurrentHost(you, source, harmful), harmful);
+        var bonus = Bonus(you, source, harmful);
+        return Gain(Host(you, bearer, harmful, bonus), CurrentHost(you, source, harmful, bonus), harmful);
     }
 
     internal static (Permanent? Bearer, int Gain) Best(Player you, Permanent source,
@@ -26,13 +30,14 @@ internal static class AttachmentWorth
         Permanent? best = null;
         var gain = int.MinValue;
         var harmful = HarmsBearer(source);
+        var bonus = Bonus(you, source, harmful);
         var current = source.AttachedTo;
         int? oldScore = null;
         foreach (var candidate in candidates)
         {
             if (candidate is not Permanent bearer || !AttachmentMove.CanAttach(source, bearer)) continue;
             var score = bearer == current ? 0
-                : Gain(Host(you, bearer, harmful), oldScore ??= CurrentHost(you, source, harmful), harmful);
+                : Gain(Host(you, bearer, harmful, bonus), oldScore ??= CurrentHost(you, source, harmful, bonus), harmful);
             if (score <= gain) continue;
             (best, gain) = (bearer, score);
         }
@@ -49,8 +54,12 @@ internal static class AttachmentWorth
 
     private static int Gain(int next, int current, bool harmful) => harmful ? current - next : next - current;
 
-    private static int CurrentHost(Player you, Permanent source, bool harmful) => source.AttachedTo is { } bearer
-        ? Host(you, bearer, harmful, DetachedSize(source, bearer)) : 0;
+    // CR 611.3a. A bonus that asks about its bearer is worth something else on each creature; any other is the same everywhere.
+    private static StaticBearerPolicy? Bonus(Player you, Permanent source, bool harmful) =>
+        harmful ? null : StaticBearerPolicy.Of(source, you);
+
+    private static int CurrentHost(Player you, Permanent source, bool harmful, StaticBearerPolicy? bonus) =>
+        source.AttachedTo is { } bearer ? Host(you, bearer, harmful, bonus, DetachedSize(source, bearer)) : 0;
 
     // CR 613.4, 700.9. Read a public projection with only this attachment's link removed. The projected
     // size is never cached as live; counters, copy values and the other continuous effects still apply.
@@ -78,8 +87,12 @@ internal static class AttachmentWorth
         };
     }
 
-    private static int Host(Player you, Permanent bearer, bool harmful, ObjectCharacteristics? withoutAttachment = null)
+    private static int Host(Player you, Permanent bearer, bool harmful, StaticBearerPolicy? bonus,
+        ObjectCharacteristics? withoutAttachment = null)
     {
+        var given = bonus?.ValueAt(bearer) ?? 0;
+        // It does nothing for this creature, and the card does nothing else.
+        if (given <= 0 && bonus is { ScoresWholeCard: true }) return 0;
         var power = withoutAttachment?.Power ?? bearer.GetEffectivePower();
         var toughness = withoutAttachment?.Toughness ?? bearer.GetEffectiveToughness();
         var size = Math.Clamp(power, 0, 8) + Math.Clamp(toughness, 0, 8);
@@ -88,6 +101,6 @@ internal static class AttachmentWorth
         var role = harmful ? 4 : BlockLegality.CanAttackAfterUntap(bearer, bearer.ActiveEffects, withHaste: true) ? 24
             : !CombatAbilities.HasCantBlock(bearer) && bearer.ActiveEffects?.HasRestriction(bearer, CombatRestriction.CannotBlock) != true
                 ? 4 : 0;
-        return (bearer.Controller == you ? 1 : -1) * (role == 0 ? 0 : role + size);
+        return (bearer.Controller == you ? 1 : -1) * (role == 0 ? 0 : role + size + BonusWeight * given);
     }
 }
