@@ -88,6 +88,14 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
         Removes is { } group ? probe => group.PicksAny(probe.Caster, probe.X ?? 0) : null;
 
+    /// <summary>The take from outside the game (CR 400.11b) a spell of this instruction makes, when nothing else it does
+    /// is of use to its caster; null for any other instruction.</summary>
+    internal virtual Majik.Core.Effects.WishTutorEffect? OnlyTakesFromOutside => null;
+
+    /// <summary>Whether the instruction is of no use to its caster by itself: it exiles the spell or takes the caster's
+    /// life.</summary>
+    internal virtual bool IsOnlyARider => false;
+
     /// <summary>Whether the instruction reads the announced X (CR 107.3a), so the cast of its spell must announce one.</summary>
     internal virtual bool ReadsAnnouncedX => Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
 
@@ -101,8 +109,15 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
-    /// <summary>Whether this instruction copies the exact spell whose cast caused its firing (CR 608.2h, 707.10).</summary>
-    internal virtual bool CopiesTriggeringCast => false;
+    /// <summary>Whether this instruction names the exact spell whose cast caused its firing, to copy or counter it
+    /// (CR 608.2h, 707.10, 701.6a).</summary>
+    internal virtual bool NamesTriggeringCast => false;
+
+    /// <summary>When adding mana that is lost as the step ends (CR 106.4) is all this would do if it resolved now, the
+    /// payloads it could add, one for each color its caster may choose; null otherwise. <paramref name="spell"/> is the
+    /// card being looked at.</summary>
+    internal virtual IReadOnlyList<ValueObjects.ManaCost>? ManaForThisStep(Players.Player caster, ICard spell,
+        IReadOnlyList<Players.Player> players) => null;
 
     /// <summary>The source form for an instruction whose frame supplies the triggering cast (CR 603.2).</summary>
     internal virtual string? SourceInCastTrigger(DefinitionSourceWriter writer) => null;
@@ -189,6 +204,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What "you may" before this instruction asks as a trigger resolves (CR 603.5), a verb phrase such as "destroy
     /// target artifact"; null for an instruction no trigger offers.</summary>
     internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
+
+    /// <summary>The action shown after a cast event on the stack (CR 113.3c, 603.1), when available.</summary>
+    internal virtual string? CastInstructionOnStack(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
     /// <summary>The same power, toughness or keyword change about <paramref name="who"/>: only the changes of
     /// <c>TurnChangeRows</c> have it.</summary>

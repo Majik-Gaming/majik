@@ -26,7 +26,7 @@ public abstract partial record EffectDef
         public CopySpell Copy { get; }
         public Draw Fallback { get; }
 
-        internal override bool CopiesTriggeringCast => true;
+        internal override bool NamesTriggeringCast => true;
 
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
             Copy.SourceInCastTrigger(writer) is { } copy && Fallback.SourceIn(writer) is { } fallback

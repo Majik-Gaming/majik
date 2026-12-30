@@ -14,7 +14,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="EidolonOfTheGreatRevelFactory"/> (Journey into Nyx,
+/// Tests for Eidolon of the Great Revel (Journey into Nyx,
 /// {R}{R}). Oracle: "Whenever a player casts a spell with mana value 3 or
 /// less, Eidolon of the Great Revel deals 2 damage to that player."
 ///

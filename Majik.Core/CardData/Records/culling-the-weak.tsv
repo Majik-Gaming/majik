@@ -1,0 +1,5 @@
+card	line	proved by	text
+Culling the Weak	hash	8ddecb008a3e1467	
+Culling the Weak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Culling the Weak	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Culling the Weak	2	family:spell-instruction(add-mana;add {B}{B}{B}{B})	Add {B}{B}{B}{B}.

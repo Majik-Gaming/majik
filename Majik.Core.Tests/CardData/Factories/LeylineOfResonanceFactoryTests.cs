@@ -9,8 +9,8 @@ using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
-using Xunit;
 using Spell = Majik.Core.Spells.Spell;
+using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 public sealed class LeylineOfResonanceFactoryTests
 {
     [Fact]
-    public void LeylineHasItsPrintedShapeAndOpeningHandMarker()
+    public void LeylineHasItsPrintedShapeAndOpeningHandAction()
     {
         var owner = new Player("Alice", 20);
         var card = LeylineOfResonanceFactory.Create(owner);
@@ -28,8 +28,7 @@ public sealed class LeylineOfResonanceFactoryTests
         Assert.True(card.HasType(CardType.Enchantment));
         Assert.Same(owner, card.Owner);
         Assert.Same(owner, card.Controller);
-        Assert.Contains(card.Abilities.OfType<KeywordAbility>(),
-            keyword => keyword.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword);
+        Assert.Null(Assert.Single(card.Abilities.OfType<OpeningHandAbility>()).Action.Effect);
     }
 
     public enum Aim { OwnCreature, SameCreatureTwice, TwoCreatures, OpponentsCreature, OpponentsCast, Player }

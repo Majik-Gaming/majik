@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lurking Lizards	hash	c84b8aff6410118b	
+Lurking Lizards	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Lizard Villain 1/3
+Lurking Lizards	1	family:combat-keyword(trample)	Trample
+Lurking Lizards	2	family:triggered(watched-event;Whenever you cast a spell with mana value 4 or greater^ put a +1/+1 counter on ~.)	Whenever you cast a spell with mana value 4 or greater, put a +1/+1 counter on this creature.

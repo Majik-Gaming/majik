@@ -69,7 +69,8 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
     internal override string Canonical(string words) => words.Replace(Other, Hand, StringComparison.Ordinal);
 
     private static string? WordsFor(EffectDef.LookAndDistribute distribution) =>
-        (distribution.Count, distribution.Destinations, distribution.Remainder) switch
+        distribution.MayDecline ? null
+        : (distribution.Count, distribution.Destinations, distribution.Remainder) switch
         {
             (2, [EffectDef.LookDestination.Hand, Bottom], Stay) => Start + "two" + Hand + BottomPair,
             (3, [EffectDef.LookDestination.Hand, Graveyard, Bottom], Stay) =>

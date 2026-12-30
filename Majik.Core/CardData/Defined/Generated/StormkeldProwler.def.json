@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StormkeldProwler", "name": "Stormkeld Prowler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+        "manaValue": {"$type": "AtLeast", "value": 5}
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 2
+      }
+    }]
+  }]}
+}

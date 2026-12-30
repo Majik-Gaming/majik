@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// Modal shape mirrors <see cref="KolaghansCommandFactory"/> (Choose two,
 /// four modes). The "each opponent sacrifices … of their choice" body mirrors
-/// <see cref="SheoldredsEdictFactory"/>; entwine mode-expansion mirrors
+/// <c>SheoldredsEdictFactory</c>; entwine mode-expansion mirrors
 /// <see cref="ToothAndNailFactory"/> (both indices supplied via
 /// <see cref="ChosenSpellParams.ModeIndexes"/>).
 /// </summary>

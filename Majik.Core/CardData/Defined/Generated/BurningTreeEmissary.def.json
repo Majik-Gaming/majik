@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BurningTreeEmissary", "name": "Burning-Tree Emissary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R/G}{R/G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{R}{G}"}
+    }]
+  }]}
+}

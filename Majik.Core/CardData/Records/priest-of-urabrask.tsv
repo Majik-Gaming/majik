@@ -1,0 +1,4 @@
+card	line	proved by	text
+Priest of Urabrask	hash	a08a4a86709fbbd9	
+Priest of Urabrask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Phyrexian Human Cleric 2/1
+Priest of Urabrask	1	family:triggered(watched-event;When ~ enters^ add {R}{R}{R}.)	When this creature enters, add {R}{R}{R}.

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IvoryMask", "name": "Ivory Mask",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "PlayerKeywordDef", "given": "Shroud"}]
+  }]}
+}

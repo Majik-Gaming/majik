@@ -310,7 +310,7 @@ DomainZoo	sideboard	Wear // Tear	2	cannot tell	line 1 (no oracle text in the car
 EldraziRamp	main	Bojuka Bog	1	works	
 EldraziRamp	main	Cavern of Souls	1	cannot tell	line 1 As this land enters, choose a creature type.
 EldraziRamp	main	Commercial District	1	works	
-EldraziRamp	main	Devourer of Destiny	2	cannot tell	line 1 You may reveal this card from your opening hand. If you d...
+EldraziRamp	main	Devourer of Destiny	2	works	
 EldraziRamp	main	Dredger's Insight	4	works	
 EldraziRamp	main	Eldrazi Temple	4	works	
 EldraziRamp	main	Emrakul, the Promised End	3	cannot tell	line 1 This spell costs {1} less to cast for each card type amon...
@@ -342,7 +342,7 @@ EldraziRamp	sideboard	Walking Ballista	1	cannot tell	line 1 This creature enters
 EldraziRamp	sideboard	Warping Wail	2	works	
 EldraziTron	main	Cavern of Souls	2	cannot tell	line 1 As this land enters, choose a creature type.
 EldraziTron	main	Chalice of the Void	4	cannot tell	line 1 This artifact enters with X charge counters on it.
-EldraziTron	main	Devourer of Destiny	4	cannot tell	line 1 You may reveal this card from your opening hand. If you d...
+EldraziTron	main	Devourer of Destiny	4	works	
 EldraziTron	main	Eldrazi Temple	4	works	
 EldraziTron	main	Endurance	2	works	
 EldraziTron	main	Expedition Map	4	works	
@@ -531,7 +531,7 @@ MonoBlackMidrange	sideboard	Toxic Deluge	2	works
 Neobrand	main	Allosaurus Rider	4	works	
 Neobrand	main	Autochthon Wurm	1	works	
 Neobrand	main	Burning-Tree Emissary	4	works	
-Neobrand	main	Chancellor of the Tangle	4	cannot tell	line 1 You may reveal this card from your opening hand. If you d...
+Neobrand	main	Chancellor of the Tangle	4	works	
 Neobrand	main	Eladamri's Call	4	works	
 Neobrand	main	Eldritch Evolution	4	works	
 Neobrand	main	Forest	4	works	

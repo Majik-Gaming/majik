@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -34,14 +35,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implementation
 ///
-/// - <b>Opening-hand alt-cost</b> (CR 702.95) — a marker
-///   <see cref="KeywordAbility"/>
-///   (<see cref="OpeningHandLeylineAlternativeCost.LeylineKeyword"/>) so the
-///   shared <see cref="OpeningHandLeylineAlternativeCost"/> subscriber picks
-///   Leyline Axe up from
-///   <see cref="Majik.Core.Events.OpeningHandCheckEvent"/> and prompts the
-///   player to begin the game with it on the battlefield. Same wiring as the
-///   rest of the Leyline cycle (Sanctity, Void, Combustion, …).
+/// - <b>Opening hand</b> (CR 103.6a): an <see cref="OpeningHandAbility"/>; the game asks its owner,
+///   in the order they choose, before the first turn.
 /// - <b>Static "equipped creature gets +1/+1 and has double strike and
 ///   trample"</b> — two <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> registrations
 ///   (when a <see cref="ContinuousEffectsService"/> is supplied): the +1/+1
@@ -115,12 +110,8 @@ public static class LeylineAxeFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Artifact)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 702.95 — Leyline keyword marker. The shared
-        // OpeningHandLeylineAlternativeCost subscriber scans hands for this
-        // keyword on OpeningHandCheckEvent and prompts the agent to begin the
-        // game with the Axe on the battlefield.
-        card.AddAbility(new KeywordAbility(
-            OpeningHandLeylineAlternativeCost.LeylineKeyword, card, owner));
+        // CR 103.6a — may begin the game with it on the battlefield.
+        card.AddAbility(new OpeningHandAbility(new OpeningHandActionDef(), card));
 
         // --------------------------------------------------------------
         // Static — "Equipped creature gets +1/+1 and has double strike and

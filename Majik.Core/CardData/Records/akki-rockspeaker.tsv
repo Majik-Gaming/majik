@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Rockspeaker	hash	dc2aa9f5d8eca5b7	
+Akki Rockspeaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Shaman 1/1
+Akki Rockspeaker	1	family:triggered(watched-event;When ~ enters^ add {R}.)	When this creature enters, add {R}.

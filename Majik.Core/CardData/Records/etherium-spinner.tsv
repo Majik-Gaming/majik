@@ -1,0 +1,4 @@
+card	line	proved by	text
+Etherium Spinner	hash	c43b4ccc886a56ac	
+Etherium Spinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Human Wizard 2/1
+Etherium Spinner	1	family:triggered(watched-event;Whenever you cast a spell with mana value 4 or greater^ create a 1/1 colorless Thopter artifact creature token with flying.)	Whenever you cast a spell with mana value 4 or greater, create a 1/1 colorless Thopter artifact creature token with flying.

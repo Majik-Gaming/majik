@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GlitteringWish", "name": "Glittering Wish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "TakeFromOutsideTheGame", "quality": "Multicolored", "optional": true,
+        "reveals": true
+      }},
+      {"effect": {"$type": "ExileThisSpell", "printedReference": "Glittering Wish"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

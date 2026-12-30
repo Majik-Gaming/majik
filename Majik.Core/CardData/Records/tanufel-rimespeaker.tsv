@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tanufel Rimespeaker	hash	e0b3e7f0a7472a1e	
+Tanufel Rimespeaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Elemental Wizard 2/4
+Tanufel Rimespeaker	1	family:triggered(watched-event;Whenever you cast a spell with mana value 4 or greater^ draw a card.)	Whenever you cast a spell with mana value 4 or greater, draw a card.

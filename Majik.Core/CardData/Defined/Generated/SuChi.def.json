@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SuChi", "name": "Su-Chi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "AddFixedMana", "mana": "{C}{C}{C}{C}"}
+    }]
+  }]}
+}

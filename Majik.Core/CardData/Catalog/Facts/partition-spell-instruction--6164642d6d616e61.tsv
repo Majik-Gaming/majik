@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	add-mana	Baseline	passed	InstructionRowProofTests.AddMana_Baseline	-
+spell-instruction	add-mana	ControlChange	passed	InstructionRowProofTests.AddMana_ControlChange	-
+spell-instruction	add-mana	LastKnownInformation	passed	InstructionRowProofTests.AddMana_Countered	-
+spell-instruction	add-mana	ThreeSeats	passed	InstructionRowProofTests.AddMana_ThreeSeats	-
+spell-instruction	add-mana	Replacement	passed	InstructionRowProofTests.AddMana_RestInPeace	-
+spell-instruction	add-mana	Copy	passed	InstructionRowProofTests.AddMana_Copy	-

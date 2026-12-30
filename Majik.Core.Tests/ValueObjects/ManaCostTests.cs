@@ -71,6 +71,13 @@ public class ManaCostTests
     }
 
     [Fact]
+    public void OneOf_ANonColorIsGreen()
+    {
+        // CR 106.1b — "any color" is a colour, never generic.
+        ManaCost.OneOf(ManaColor.Generic).Green.Should().Be(1);
+    }
+
+    [Fact]
     public void Zero_ReturnsZeroManaCost()
     {
         // Act

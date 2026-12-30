@@ -249,7 +249,6 @@ public static partial class PartialTemplateBinds
         @"Change of Fortune",
         @"Channeled Force",
         @"Charge Across the Araba",
-        @"Charge of the Mites",
         @"Chart a Course",
         @"Chastise",
         @"Check for Traps",

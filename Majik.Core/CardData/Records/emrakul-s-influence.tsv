@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emrakul's Influence	hash	d2c38673fb45696e	
+Emrakul's Influence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Emrakul's Influence	1	family:triggered(watched-event;Whenever you cast an Eldrazi creature spell with mana value 7 or greater^ draw two cards.)	Whenever you cast an Eldrazi creature spell with mana value 7 or greater, draw two cards.

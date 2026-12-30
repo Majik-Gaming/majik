@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   entwine path is taken (see below). No printed mode takes a cast-time
 ///   target, so <see cref="SpellDefinition.TargetRequests"/> is empty.
 /// - <b>Mode 0 — "Each opponent sacrifices a creature of their choice"</b>:
-///   mirrors <see cref="SheoldredsEdictFactory"/>. Iterates every opponent of
+///   mirrors <c>SheoldredsEdictFactory</c>. Iterates every opponent of
 ///   the caster (via <see cref="ChosenSpellParams.AllPlayers"/>) and makes that
 ///   opponent sacrifice one creature (CR 701.16). "Of their choice" — the
 ///   affected player's agent drives the pick (intent
@@ -134,7 +134,7 @@ public static class KayasGuileFactory
     /// supplied.</param>
     /// <param name="agent">Optional agent driving each affected player's mode-0
     /// "of their choice" sacrifice pick; null → deterministic first-creature
-    /// fallback (mirrors <see cref="SheoldredsEdictFactory"/>).</param>
+    /// fallback (mirrors <c>SheoldredsEdictFactory</c>).</param>
     /// <param name="zoneService">Optional zone service so the Spirit-token ETB
     /// routes through <see cref="ZoneService"/> (CardMovedEvent fires); null →
     /// direct zone move (shape-only / unit-test path).</param>
@@ -213,7 +213,7 @@ public static class KayasGuileFactory
 
     /// <summary>
     /// Mode 0 — "Each opponent sacrifices a creature of their choice."
-    /// CR 701.16. Mirrors <see cref="SheoldredsEdictFactory"/>.
+    /// CR 701.16. Mirrors <c>SheoldredsEdictFactory</c>.
     /// </summary>
     private static IEffect BuildEachOpponentSacrificesEffect(
         Player caster,

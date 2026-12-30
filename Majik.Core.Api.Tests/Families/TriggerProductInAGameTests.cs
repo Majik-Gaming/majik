@@ -184,8 +184,11 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    // Every new event meets every instruction, so the product outgrows the default number of slices.
+    private const int PairSlices = 128;
+
     // Each head is its row's shape, and each words its row's: a game of another shape proves nothing of the row.
-    [SlicedTheory]
+    [SlicedTheory(Slices = PairSlices)]
     [MemberData(nameof(Pairs))]
     public void ThePairIsInTheProductAndClaimed(string on, string head, string then, string words)
     {
@@ -196,7 +199,7 @@ public sealed class TriggerProductInAGameTests
         Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
     }
 
-    [SlicedTheory]
+    [SlicedTheory(Slices = PairSlices)]
     [MemberData(nameof(Pairs))]
     public async Task EachEventMakesTheInstructionHappenOnce(string on, string head, string then, string words)
     {
@@ -209,7 +212,7 @@ public sealed class TriggerProductInAGameTests
     }
 
     // CR 108.3, 109.5: the source is Alice's card, Bob controls it; "you" is Bob for every event and instruction.
-    [SlicedTheory]
+    [SlicedTheory(Slices = PairSlices)]
     [MemberData(nameof(Pairs))]
     public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
     {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hydroblast	hash	1ad5a94940b412ae	
+Hydroblast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Hydroblast	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell if it's red|spell-instruction~Destroy target permanent if it's red)	Choose one — • Counter target spell if it's red. • Destroy target permanent if it's red.

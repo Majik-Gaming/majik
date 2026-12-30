@@ -395,9 +395,9 @@ public static class Triggers
 
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
     internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null) =>
-        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && MatchesCast(e, ability, filter, atOrdinal, targets));
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null, TriggerDef.SpellCast.ManaValueTest? manaValue = null) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) => ReferenceEquals(e.Spell.Controller, You(ability, builtFor))
+            && MatchesCast(e, ability, filter, atOrdinal, targets, manaValue));
 
     // CR 601.2i, 707.10: cast, or put on the stack as a copy under your control.
     internal static ITriggerCondition OnYouCastOrCopySpell(Player builtFor, CostSpellFilter filter) =>
@@ -406,13 +406,13 @@ public static class Triggers
 
     // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a qualifying spell.
     internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null) =>
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null, TriggerDef.SpellCast.ManaValueTest? manaValue = null) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             var you = You(ability, builtFor);
             var caster = e.Spell.Controller;
             return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false
-                && MatchOtherCast(e, ability, filter, atOrdinal, targets);
+                && MatchOtherCast(e, ability, filter, atOrdinal, targets, manaValue);
         });
 
     internal static bool CastMatches(ICard card, CostSpellFilter filter)
@@ -432,14 +432,17 @@ public static class Triggers
     public static ITriggerCondition OnSpellCast() => OnSpellCast(null, null);
 
     internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null) =>
-        new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter, atOrdinal, targets));
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null, TriggerDef.SpellCast.ManaValueTest? manaValue = null) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+            MatchOtherCast(e, ability, filter, atOrdinal, targets, manaValue));
 
     private static bool MatchesCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter,
-        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest? targets)
+        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest? targets,
+        TriggerDef.SpellCast.ManaValueTest? manaValue)
     {
         if (atOrdinal is not null && !atOrdinal(cast.Spell.Controller)
-            || filter is not null && !CastMatches(cast.Spell.Card, filter)) return false;
+            || filter is not null && !CastMatches(cast.Spell.Card, filter)
+            || manaValue is not null && !manaValue.Matches(cast.Spell, ability.Source)) return false;
         if (targets is null or TriggerDef.SpellCast.AnnouncedTargetTest.None) return true;
         if (cast.Spell is not Spells.Spell spell || spell.ChosenTargets.Count == 0) return false;
         if (targets is TriggerDef.SpellCast.AnnouncedTargetTest.Matching matching)
@@ -451,9 +454,10 @@ public static class Triggers
     }
 
     private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter,
-        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest? targets)
+        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest? targets,
+        TriggerDef.SpellCast.ManaValueTest? manaValue)
     {
-        if (!MatchesCast(cast, ability, filter, atOrdinal, targets)) return false;
+        if (!MatchesCast(cast, ability, filter, atOrdinal, targets, manaValue)) return false;
         if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(cast.Spell.Controller);
         return true;
     }

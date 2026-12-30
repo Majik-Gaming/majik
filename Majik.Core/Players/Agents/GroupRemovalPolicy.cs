@@ -46,6 +46,10 @@ public static class GroupRemovalPolicy
         return loss >= 0;
     }
 
+    /// <summary>CR 701.21a. Wait until opponents would sacrifice more than the bot's side.</summary>
+    internal static bool HoldsGroupSacrifice(GameContext game, ICard card, SpellDefinition spell) =>
+        spell.Effect is EffectDef.EachPlayerSacrificesAll all && !Favourable(all.Victims(game, card), game);
+
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
@@ -153,7 +157,9 @@ public static class GroupRemovalPolicy
         return paid < 0;
     }
 
+    // CR 102.3. Losing a teammate's permanent costs our side as well.
     private static int Loss(Permanent permanent, Player self) => permanent.Controller == self
+        || permanent.Controller is { } controller && self.Game?.AreOpponents(self.Id, controller.Id) == false
         ? SacrificeTradePolicy.GiveUpValue(permanent)
         : -SacrificeTradePolicy.Value(permanent);
 

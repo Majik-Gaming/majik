@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stormkeld Prowler	hash	24ec435640cdaf35	
+Stormkeld Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Rogue 2/1
+Stormkeld Prowler	1	family:triggered(watched-event;Whenever you cast a spell with mana value 5 or greater^ put two +1/+1 counters on ~.)	Whenever you cast a spell with mana value 5 or greater, put two +1/+1 counters on this creature.

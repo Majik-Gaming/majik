@@ -153,4 +153,23 @@ public class StackRulesTextTests
 
         StateSnapshotter.StackRulesText(card.Abilities.OfType<TriggeredAbility>().Single(), _bob).Should().Be(text);
     }
+
+    // CR 113.3c, 603.1, 603.4, 603.5. Both players see the instruction while the trigger waits.
+    [Theory]
+    [InlineData("Chalice of the Void", "counter that spell")]
+    [InlineData("Vexing Bauble", "if no mana was spent to cast it, counter that spell")]
+    [InlineData("Eidolon of the Great Revel", "2 damage to the spell's caster")]
+    [InlineData("Kor Firewalker", "you may gain 1 life")]
+    [InlineData("Solarium Sentry", "gain 2 life")]
+    [InlineData("Up the Beanstalk", "draw a card")]
+    [InlineData("Bygone Bishop", "investigate")]
+    [InlineData("Brinelin, the Moon Kraken", "you may return target nonland permanent to its owner's hand")]
+    public void ASpellCastTrigger_ShowsItsInstruction(string name, string instruction)
+    {
+        var card = _game.Place(_alice, name);
+        var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
+
+        foreach (var viewer in new[] { _alice, _bob })
+            StateSnapshotter.StackRulesText(trigger, viewer).Should().EndWith(", " + instruction);
+    }
 }

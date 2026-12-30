@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SpiderManifestation", "name": "Spider Manifestation",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/G}", "types": ["Creature"], "subtypes": ["Spider", "Avatar"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None",
+          "manaValue": {"$type": "AtLeast", "value": 4}
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

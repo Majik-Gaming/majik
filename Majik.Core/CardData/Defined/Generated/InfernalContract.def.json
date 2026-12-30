@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "InfernalContract", "name": "Infernal Contract",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 4}},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": "HalfYourLifeRoundedUp"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

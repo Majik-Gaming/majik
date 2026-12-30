@@ -1,0 +1,4 @@
+card	line	proved by	text
+Channel the Suns	hash	0c955f7b3154b92c	
+Channel the Suns	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Channel the Suns	1	family:spell-instruction(add-mana;add {W}{U}{B}{R}{G})	Add {W}{U}{B}{R}{G}.

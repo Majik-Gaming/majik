@@ -19,6 +19,6 @@ loop	Costs/PrintedAlternativeCost.cs	1
 loop	Definitions/Effects/ExileFromLibraryUntil.cs	1
 loop	Game/Game.Leaving.cs	2
 loop	Game/MulliganController.cs	1
-loop	Game/OpeningHandLeylineAlternativeCost.cs	1
+loop	Game/OpeningHandActions.cs	1
 loop	Keywords/CascadeAction.cs	2
 loop	Zones/RevealAndChoose.cs	1

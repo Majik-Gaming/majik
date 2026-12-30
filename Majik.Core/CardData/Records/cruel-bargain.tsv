@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cruel Bargain	hash	75b9bcf68806c224	
+Cruel Bargain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{B} Sorcery
+Cruel Bargain	1	family:ordered-steps-spell(draw four cards. You lose half your life; rounded up)	Draw four cards. You lose half your life, rounded up.

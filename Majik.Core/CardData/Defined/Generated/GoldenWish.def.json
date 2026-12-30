@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoldenWish", "name": "Golden Wish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "TakeFromOutsideTheGame",
+        "quality": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Artifact"},
+          "right": {"$type": "Type", "value": "Enchantment"},
+          "usesAnd": false
+        },
+        "optional": true, "reveals": true
+      }},
+      {"effect": {"$type": "ExileThisSpell", "printedReference": "Golden Wish"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

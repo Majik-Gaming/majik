@@ -138,7 +138,7 @@ internal abstract partial record TriggerProgram
 
     internal virtual bool IsReflexive => false;
 
-    internal virtual bool CopiesTriggeringCast => false;
+    internal virtual bool NamesTriggeringCast => false;
 
     internal virtual TriggeredAbilityDef? FiringFrame => null;
 
@@ -187,7 +187,7 @@ internal abstract partial record TriggerProgram
         internal override TriggeredAbilityDef FiringFrame => Frame;
         internal override int Targets => Frame.TargetRequestCount;
         internal override bool HasInterveningIf => Frame.If is not null;
-        internal override bool CopiesTriggeringCast => Frame.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Frame.NamesTriggeringCast;
         internal override OptionalTriggerPrompt? Optional => Prompt;
 
         internal override DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity) =>
@@ -223,6 +223,26 @@ internal abstract partial record TriggerProgram
         }
     }
 
+    // CR 103.6b, 500.2, 603.7b, 605.5a. These step triggers use the stack even if they add mana.
+    // Only the instruction and timing belong to the program. The copy supplies
+    // the revealing player and source object. The first main phase actually reached counts (CR 505.1a).
+    internal sealed record OpeningHandProgram(OpeningHandMoment Moment, EffectDef Instruction, string Text)
+        : DelayedObjectProgram(default, Text)
+    {
+        protected override ITriggerCondition Waits(Player controller) => Moment switch
+        {
+            OpeningHandMoment.YourFirstUpkeep => Triggers.OnStepBegin(controller, StepStateType.Upkeep),
+            OpeningHandMoment.YourFirstMainPhase =>
+                new EventTriggerCondition<StepStartedEvent>((e, _) => e.Player == controller && e.StepType.IsMain()),
+            OpeningHandMoment.TheFirstUpkeep =>
+                new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.Upkeep),
+            _ => throw new InvalidOperationException($"{Moment} schedules no opening-hand trigger."),
+        };
+
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            Instruction.Resolve(new EffectContext(ctx, ctx.SourceCard));
+    }
+
     internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
     {
         protected override StepStateType Step => StepStateType.EndOfCombat;
@@ -253,7 +273,7 @@ internal abstract partial record TriggerProgram
         private static readonly EffectDef.CopySpell Copy = new(new SpellCopySubject.TriggeringCast(),
             Services.SpellCopyTargetPolicy.MayChooseNew);
 
-        internal override bool CopiesTriggeringCast => true;
+        internal override bool NamesTriggeringCast => true;
 
         protected override ITriggerCondition Waits(Player controller) =>
             Triggers.OnYouCastSpell(controller, EffectDef.CopyNextInstantOrSorcery.CastFilter, atOrdinal: null);
@@ -453,7 +473,7 @@ internal abstract partial record TriggerProgram
 
         internal override bool IsReflexive => Frame.When is Definitions.TriggerDef.Reflexive;
 
-        internal override bool CopiesTriggeringCast => Frame.CopiesTriggeringCast;
+        internal override bool NamesTriggeringCast => Frame.NamesTriggeringCast;
 
         // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
         internal override bool HasInterveningIf => Frame.If is not null;

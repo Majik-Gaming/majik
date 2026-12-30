@@ -280,7 +280,7 @@ internal struct TriggerBinder(
         if (firing.CastSpell is { } spell)
         {
             if (original.Program is not (TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword or Keywords.Demonstrate.Keyword }
-                or { CopiesTriggeringCast: true })) return false;
+                or { NamesTriggeringCast: true })) return false;
             var present = false;
             cast = entries?.Find(spell, out present) as Spell;
             if (cast is Spell { Program: null }) return false;

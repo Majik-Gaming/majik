@@ -8,6 +8,7 @@
     "engine": []
   },
   "Majik.Core.Api.Tests": {
+    "whole-card-games": ["WholeCards.ReleasedCardsAtFourSeatsInAGameTests", "WholeCards.WholeCardInAGame"],
     "deck-behaviour": ["DeckCardBehaviour", "WholeCards", "DeckValidation"],
     "catalog": ["Catalog", "DoneRecords", "NodePilot", "Families.FamilyMutationLane3"],
     "families": ["Families"],

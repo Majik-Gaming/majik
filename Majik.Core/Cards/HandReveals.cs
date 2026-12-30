@@ -31,6 +31,10 @@ public static class HandReveals
     /// returned scope is disposed (or each card leaves its hand).</summary>
     public static IDisposable RevealToAll(IEnumerable<ICard> cards) => HiddenZoneReveals.Show(cards, ZoneType.Hand);
 
+    // CR 103.6b. A game copied between opening actions has its own turn boundary and no original scope to dispose.
+    internal static IDisposable ShowUntilFirstTurn(ICard card) =>
+        HiddenZoneReveals.Show([card], ZoneType.Hand, openingHand: true);
+
     // CR 701.20a — the proposal and committed spell share the same reveal identity.
     internal static void RevealForCast(ICard card, CastReveal cast) =>
         HiddenZoneReveals.Show([card], ZoneType.Hand, cast: cast);
@@ -71,23 +75,24 @@ public static class HandReveals
 /// <summary>CR 701.20. A scoped reveal or private look follows the object in its original zone.</summary>
 internal static class HiddenZoneReveals
 {
-    internal class Grant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast = null)
+    internal class Grant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast = null, bool openingHand = false)
     {
         internal bool KnownAfterDraw => this is DrawKnownGrant;
         public IReadOnlyCollection<Player>? Viewers => viewers; // null shows the card to every player
         public bool Live(ICard card) => card.Zone == zone
+            && (!openingHand || card.Owner is { IsInGame: true, Game.TurnNumber: 0 })
             && (resolving is null || card.Owner?.Game?.Services.Stack.CurrentlyResolvingEntryId == resolving)
             && (cast is null || card.Owner?.Game?.Services.Stack.HoldsCast(cast) == true);
         public Grant ForCopy(IReadOnlyDictionary<Player, Player> players) =>
-            NewGrant(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving, cast, KnownAfterDraw);
+            NewGrant(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving, cast, KnownAfterDraw, openingHand);
     }
 
     private sealed class DrawKnownGrant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast)
         : Grant(zone, viewers, resolving, cast);
 
     private static Grant NewGrant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast,
-        bool knownAfterDraw) => knownAfterDraw ? new DrawKnownGrant(zone, viewers, resolving, cast)
-            : new Grant(zone, viewers, resolving, cast);
+        bool knownAfterDraw, bool openingHand) => knownAfterDraw ? new DrawKnownGrant(zone, viewers, resolving, cast)
+            : new Grant(zone, viewers, resolving, cast, openingHand);
 
     // One grant per instruction. Another reveal of the same physical card (CR 701.20c)
     // cannot restore a choice from an earlier object (CR 400.7, 701.20d).
@@ -109,10 +114,10 @@ internal static class HiddenZoneReveals
     private static List<Grant>? Read(ICard card) => card is Card concrete ? concrete.Reveals
         : HandReveals.Lists.TryGetValue(card, out var grants) ? grants : null;
 
-    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null, bool knownAfterDraw = false)
+    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null, bool knownAfterDraw = false, bool openingHand = false)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        var grant = NewGrant(zone, viewers, resolving, cast, knownAfterDraw);
+        var grant = NewGrant(zone, viewers, resolving, cast, knownAfterDraw, openingHand);
         var added = new List<List<Grant>>();
         foreach (var card in cards)
         {

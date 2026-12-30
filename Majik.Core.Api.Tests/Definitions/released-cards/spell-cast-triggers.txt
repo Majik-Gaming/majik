@@ -1,0 +1,20 @@
+# Cards that act when a spell of a given mana value is cast, or counter a spell cast for no mana, now work.
+Angry Rabble
+Brinelin, the Moon Kraken
+Bygone Bishop
+Emrakul's Influence
+Enraged Flamecaster
+Etherium Spinner
+Kulrath Mystic
+Kurgadon
+Lurking Lizards
+Pyrostatic Pillar
+Screamer-Killer
+Skybeast Tracker
+Solarium Sentry
+Spider Manifestation
+Stormkeld Prowler
+Tanufel Rimespeaker
+Thunderous Snapper
+Vexing Bauble
+Zuri, Warrior of Wakanda
