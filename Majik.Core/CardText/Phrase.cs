@@ -20,6 +20,10 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // The reader has games for exactly X targets, with X in the cost (CR 601.2b-c). No other reader is given that count.
     internal bool ExactX { get; init; }
 
+    // An activation reads a destroyed group whose mana value bound it alone can supply: its X, or a count of its source,
+    // alone or with the players its source dealt combat damage (CR 107.3a, 602.2b, 608.2h). No other reader is given those.
+    internal bool ActivatedBounds { get; init; }
+
     // This frame reads an X token batch and checks that the X can be supplied (CR 107.3a, 107.3m).
     internal bool ReadsTokenBatchAmount { get; init; }
 

@@ -25,6 +25,8 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
         ("You've cast another spell this turn", QuantityDef.TurnFact.SpellsCast),
         ("You've cast a noncreature spell this turn", QuantityDef.TurnFact.NoncreatureSpellsCast),
         ("You've cast an instant or sorcery spell this turn", QuantityDef.TurnFact.InstantOrSorcerySpellsCast),
+        // Read of an instruction only: the other places that print it have their own readers.
+        ("A permanent left the battlefield under your control this turn", QuantityDef.TurnFact.Departures),
     ];
 
     [GeneratedRegex(@"\AYou've gained (?<minimum>[1-9][0-9]*) or more life this turn\z")]
@@ -46,7 +48,8 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
         if (!text.EndsWith(" this turn", StringComparison.Ordinal)) return null;
         if (text == NoCasts) return new(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 1) { Negated = true };
         foreach (var (words, fact) in Events)
-            if (text == words) return new(new QuantityDef.TurnCount(fact), 1);
+            if (text == words && (fact != QuantityDef.TurnFact.Departures || phrase.AsStep))
+                return new(new QuantityDef.TurnCount(fact), 1);
         if (text == "You gained life this turn") return new(new QuantityDef.LifeGainedThisTurn(), 1);
         foreach (var (verb, noun, fact) in Thresholds)
         {

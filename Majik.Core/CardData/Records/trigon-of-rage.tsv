@@ -1,0 +1,6 @@
+card	line	proved by	text
+Trigon of Rage	hash	afba0f52a3a43414	
+Trigon of Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Trigon of Rage	1	family:own-entry-counters(;;;;three;charge;it;)	This artifact enters with three charge counters on it.
+Trigon of Rage	2	family:put-counters-activation({R}{R}%2C {T};1 charge;this)	{R}{R}, {T}: Put a charge counter on this artifact.
+Trigon of Rage	3	family:pump-activation(target;{2}%2C {T}%2C Remove a charge counter from this artifact: Target creature gets +3/+0 until end of turn.)	{2}, {T}, Remove a charge counter from this artifact: Target creature gets +3/+0 until end of turn.

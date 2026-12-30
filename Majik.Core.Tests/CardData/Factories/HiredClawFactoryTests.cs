@@ -3,7 +3,6 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -19,7 +18,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="HiredClawFactory"/> (Outlaws of Thunder Junction,
+/// Tests for Hired Claw (Outlaws of Thunder Junction,
 /// {R}). Creature — Lizard Mercenary 1/1.
 ///
 /// Oracle text (verified against Scryfall):
@@ -81,7 +80,7 @@ public class HiredClawFactoryTests
     [Fact]
     public void HiredClaw_Identity_LizardMercenary_1_1_AtCostR()
     {
-        var card = HiredClawFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hired Claw", _alice);
 
         card.Name.Should().Be("Hired Claw");
         card.ManaCost.Should().Be("{R}");
@@ -108,7 +107,7 @@ public class HiredClawFactoryTests
     [Fact]
     public void HiredClaw_HasOneAttackTrigger_AndOneActivatedAbility()
     {
-        var card = HiredClawFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hired Claw", _alice);
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
         card.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
     }
@@ -120,7 +119,7 @@ public class HiredClawFactoryTests
     [Fact]
     public void AttackTrigger_FiresWhenLizardAttacks()
     {
-        var card = HiredClawFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hired Claw", _alice);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
         var trigger = GetAttackTrigger(card);
 
@@ -135,7 +134,7 @@ public class HiredClawFactoryTests
     [Fact]
     public void AttackTrigger_DoesNotFireWithoutLizards()
     {
-        var card = HiredClawFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hired Claw", _alice);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
         var trigger = GetAttackTrigger(card);
 
@@ -150,7 +149,7 @@ public class HiredClawFactoryTests
     [Fact]
     public void AttackTrigger_DoesNotFireOnOpponentAttacks()
     {
-        var card = HiredClawFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hired Claw", _alice);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
         var trigger = GetAttackTrigger(card);
 

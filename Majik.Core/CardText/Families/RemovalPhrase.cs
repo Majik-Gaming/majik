@@ -16,7 +16,7 @@ internal static class RemovalPhrase
     internal static bool NamesAGroup(string words) =>
         words.StartsWith("all ", StringComparison.Ordinal) || words.StartsWith("each ", StringComparison.Ordinal);
 
-    internal static string WriteGroup(Affected.Each group) => AffectedGroupFamily.PrintInstructionGroup(group)
+    internal static string WriteGroup(Affected.Each group) => AffectedGroupFamily.PrintInstructionGroup(group, activated: true)
         ?? throw new InvalidOperationException($"\"Destroy\" and \"exile\" have no words for {group}.");
 
     internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar, bool exactX = false) =>

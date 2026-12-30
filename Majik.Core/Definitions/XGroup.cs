@@ -6,6 +6,9 @@ public enum XGroupTakes
     /// <summary>Destroys those with mana value X or less (CR 701.8a).</summary>
     DestroyByManaValue,
 
+    /// <summary>Destroys those with mana value exactly X (CR 701.8a).</summary>
+    DestroyByExactManaValue,
+
     /// <summary>Returns those with mana value X or less to hand.</summary>
     ReturnByManaValue,
 

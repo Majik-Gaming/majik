@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>Card shape</b> — {1}{W} Creature — Human Soldier 3/2 built directly
 ///   (no embedded JSON resource; same posture as
-///   <see cref="VeilOfSummerFactory"/> / <see cref="MotherOfRunesFactory"/>
+///   <see cref="VeilOfSummerFactory"/> / Mother of Runes
 ///   for cards without a seed def).
 /// - <b>Enter / attack exile trigger (CR 603.6c)</b> — two
 ///   <see cref="TriggeredAbility"/> entries over

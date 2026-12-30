@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clan Guildmage	hash	c9c32288931dd085	
+Clan Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Human Shaman 2/2
+Clan Guildmage	1	family:combat-restriction-this-turn(activated;{1}{R}+ {T};target creature;can't block)	{1}{R}, {T}: Target creature can't block this turn.
+Clan Guildmage	2	family:simple-activation(animate-permanent;{2}{G}%2C {T}: Target land you control becomes a 4/4 Elemental creature with haste until end of turn. It's still a land.)	{2}{G}, {T}: Target land you control becomes a 4/4 Elemental creature with haste until end of turn. It's still a land.

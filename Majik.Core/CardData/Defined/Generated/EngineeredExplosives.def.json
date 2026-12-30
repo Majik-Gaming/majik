@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "EngineeredExplosives", "name": "Engineered Explosives",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Sunburst"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+          ]}},
+          "distributive": true,
+          "manaValue": {
+            "value": {"$type": "SourceCounters",
+              "counter": {"name": "Charge"},
+              "printedReference": "this artifact"
+            },
+            "atLeast": false, "exactly": true
+          }
+        }}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "SpawningPit", "name": "Spawning Pit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this artifact"},
+          "counter": {"name": "Charge"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 2, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+          "subtypes": ["Spawn"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

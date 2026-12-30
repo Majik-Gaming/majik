@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "FatalPush", "name": "Fatal Push",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "InsteadIf",
+        "if": {"$type": "CountAtLeast", "count": {"$type": "TurnCount", "fact": "Departures"}, "minimum": 1},
+        "usually": {"$type": "Destroy",
+          "who": {"$type": "Target", "slot": 0},
+          "onlyWithManaValue": {"value": 2, "atLeast": false}
+        },
+        "instead": {"$type": "Destroy",
+          "who": {"$type": "Target", "slot": 0},
+          "onlyWithManaValue": {"value": 4, "atLeast": false}
+        }
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

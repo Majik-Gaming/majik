@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TrigonOfThought", "name": "Trigon of Thought",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Charge"}, "amount": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}{U}"}, "TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this artifact"},
+          "counter": {"name": "Charge"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 1, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

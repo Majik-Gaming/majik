@@ -34,6 +34,8 @@ namespace Majik.Core.Players.Agents;
 /// indestructible is also cast in answer to an opponent's spell or ability that would hurt the permanents it covers, or to save
 /// a creature in combat, and held otherwise. A kicker that buys such a change as the permanent enters is judged the same way
 /// (<see cref="HelpsOnEntry"/>).
+/// Protection from a quality of the bot's choice answers one spell, ability or fight, once
+/// (<see cref="ProtectionChoicePolicy.Helps"/>), and a land is animated for a turn only to attack.
 /// </summary>
 public static class TurnChangePolicy
 {
@@ -41,12 +43,15 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect));
+        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
+            || frame.Effect is EffectDef.GainChosenProtection);
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(game);
+        if (ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.AnimatePermanent animation } } animator)
+            return AnimatesAnAttacker(animation, animation.Who.Foreseen(animator, game), game);
         if (!Judges(ability)) return true;
         var activation = (ActivatedAbility)ability;
         var frame = (ActivatedAbilityDef)activation.Definition!;
@@ -54,6 +59,8 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
+        if (frame.Effect is EffectDef.GainChosenProtection protection)
+            return AnswersWithProtection(protection, activation, frame.Costs.Any(cost => cost is CostDef.SacrificeSelf), game);
         var sacrificesSource = frame.Effect is EffectDef.WhereX && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf);
         if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: source, sacrificesSource: sacrificesSource)
             is not { } change || Empty(change)) return false;
@@ -75,6 +82,30 @@ public static class TurnChangePolicy
             && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
     }
 
+    // CR 702.16b, 608.2b: kept for an opposing spell or ability, or a lost fight, that a quality the bot may choose answers.
+    private static bool AnswersWithProtection(EffectDef.GainChosenProtection protection, ActivatedAbility activation,
+        bool sacrificesSource, GameContext game) =>
+        // The bot's own spell or ability on top may be the answer already.
+        !ReferenceEquals(game.Stack.Top?.Controller, game.Self)
+        && protection.Who.Foreseen(activation, game).Any(permanent => ProtectionChoicePolicy.Helps(protection.Options, permanent, game)
+            && !(sacrificesSource && permanent == activation.Source));
+
+    // The protection of the player's choice a spell gives first, with or without a card drawn or a scry after it.
+    private static EffectDef.GainChosenProtection? ChosenProtectionIn(EffectDef? effect) =>
+        effect as EffectDef.GainChosenProtection ?? (effect is EffectDef.Sequence { Steps: [EffectDef.GainChosenProtection first, ..] } ? first : null);
+
+    // CR 302.6, 508.1a: a land that becomes a creature for a turn is for an attack no creature waiting for it would survive to stop.
+    private static bool AnimatesAnAttacker(EffectDef.AnimatePermanent animation, IEnumerable<Permanent> reached, GameContext game) =>
+        game.Self == game.ActivePlayer && game.CanPrepareForCombat
+        && reached.Any(land => AttacksOnceAnimated(animation, land, game));
+
+    private static bool AttacksOnceAnimated(EffectDef.AnimatePermanent animation, Permanent land, GameContext game) =>
+        land.Controller == game.Self && !land.IsTapped && !land.IsEffectivelyCreature()
+        && (!land.HasSummoningSickness || animation.Keywords.Contains("Haste"))
+        && game.AllPlayers.Any(player => player != game.Self && !player.HasLost
+            && !player.Zones.Battlefield.CardsView.OfType<Permanent>().Any(blocker => blocker.IsEffectivelyCreature() && !blocker.IsTapped
+                && (blocker.GetEffectivePower() >= animation.Toughness || CombatAbilities.HasKeyword(blocker, "Deathtouch"))));
+
     /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>, whose whole effect is a
     /// change until end of turn, or tokens for one turn (<see cref="BriefTokenPolicy"/>): it lacks a target it must have,
     /// kills nothing worth it, or its moment has not come. False for any other spell.</summary>
@@ -91,6 +122,16 @@ public static class TurnChangePolicy
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
         if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
+        if (ChosenProtectionIn(effect) is { } protection)
+        {
+            var own = Reached(protection.Who, definition, card, self, game);
+            // A card cast from exile may not be there later: it needs only someone to help.
+            return card.Zone == Zones.ZoneType.Exile ? !own.Any(permanent => permanent.Controller == self)
+                : ReferenceEquals(game.Stack.Top?.Controller, self)
+                    || !own.Any(permanent => ProtectionChoicePolicy.Helps(protection.Options, permanent, game));
+        }
+        if (effect is EffectDef.AnimatePermanent animation)
+            return !AnimatesAnAttacker(animation, Reached(animation.Who, definition, card, self, game), game);
         if (InstructionWorth.ObservedTurnChange(effect, self, spell: card) is not { } change) return false;
         if (Empty(change)) return empty = true;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
@@ -178,6 +219,8 @@ public static class TurnChangePolicy
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = AimedEffect(request, game, cast);
+        if (ChosenProtectionIn(effect) is { } protection) return ProtectionChoicePolicy.Helps(protection.Options, permanent, game);
+        if (effect is EffectDef.AnimatePermanent animation) return AttacksOnceAnimated(animation, permanent, game);
         // A mode's request doesn't say which of the mode's targets it asks for.
         if (request.ModeIndex is null && (effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true
             || RecentEntryActivationPolicy.HelpsRecentTarget(request, effect)))

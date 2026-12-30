@@ -25,7 +25,8 @@ internal sealed partial record InstructionGame
             || MillInstructionGame.Read(words) is { Subject: "target player" or "target opponent" or "each opponent" }
             ? new InstructionGame(words) : null);
 
-    private static bool IsTurnChange(string words) => CountedBoostWords.Of(words) is not null || words.EndsWith(Unblockable, StringComparison.Ordinal)
+    private static bool IsTurnChange(string words) => ChosenProtectionWords().IsMatch(words) ? false
+        : CountedBoostWords.Of(words) is not null || words.EndsWith(Unblockable, StringComparison.Ordinal)
         || (words.StartsWith(DurationFirst, StringComparison.Ordinal) || words.EndsWith(DurationLast, StringComparison.Ordinal))
             && (words.Contains(" get", StringComparison.Ordinal) || words.Contains(" gain", StringComparison.Ordinal));
 

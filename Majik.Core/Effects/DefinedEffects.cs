@@ -42,6 +42,10 @@ internal readonly record struct LiveScope(
     internal ICard? CostSource { get; init; }
     internal ObjectRef? TargetSource { get; init; }
 
+    /// <summary>The object the resolving ability is of (CR 113.7a, 400.7): the source as it was, also once it has left or
+    /// come back. Null outside a resolution, where <see cref="Source"/> is that object.</summary>
+    internal ObjectRef? SourceObject { get; init; }
+
     /// <summary>The card of a spell being proposed (CR 601.2a). It is on the stack by the rules while a cost preview still
     /// holds it in the zone it is cast from, so a count of that zone leaves it out.</summary>
     internal Card? ProposedSpell { get; init; }

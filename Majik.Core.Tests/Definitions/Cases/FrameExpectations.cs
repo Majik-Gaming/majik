@@ -26,7 +26,7 @@ internal static class FrameExpectations
     {
         var problems = new List<string>();
         var expected = new List<BuiltAbility>();
-        var replacements = 0;
+        var replacements = built is Permanent ? face.Abilities.Count(IsSunburst) : 0;
         foreach (var ability in face.Abilities)
         {
             switch (ability)
@@ -89,12 +89,15 @@ internal static class FrameExpectations
         }
     }
 
+    // CR 702.44a, 614.1c: the one keyword that is no frame and registers a replacement, on the card and on a copy of it.
+    private static bool IsSunburst(AbilityDef ability) => ability is AbilityDef.Keyword { Name: SunburstFactory.Keyword, Value: null };
+
     internal static IReadOnlyList<string> CopyProblems(
         string what, FaceDef face, Permanent copy, int replacementsMade, IReadOnlyDictionary<Type, RecordCase> cases, ISet<Type>? reached = null)
     {
         var problems = new List<string>();
         var wanted = new List<(CopyReading Reading, List<object?> Values)>();
-        var replacements = 0;
+        var replacements = face.Abilities.Count(IsSunburst);
         foreach (var ability in face.Abilities)
         {
             // CR 702.1, 707.2: a keyword that defines a frame contributes that frame in printed order.
