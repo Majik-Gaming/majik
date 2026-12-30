@@ -11,8 +11,11 @@ internal static class BasicLandWords
     internal static readonly string Pattern = string.Join('|', Singular.Keys);
     internal static readonly string PluralPattern = string.Join('|', Plural.Keys);
 
+    internal static string Name(CardSubtype type, bool plural) =>
+        plural && type != CardSubtype.Plains ? type + "s" : type.ToString();
+
     private static FrozenDictionary<string, CardSubtype> Names(bool plural) =>
         BasicLandManaColors.Types.ToFrozenDictionary(
-            type => plural && type != CardSubtype.Plains ? type + "s" : type.ToString(),
+            type => Name(type, plural),
             StringComparer.OrdinalIgnoreCase);
 }

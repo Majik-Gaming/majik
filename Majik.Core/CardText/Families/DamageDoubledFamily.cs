@@ -63,6 +63,8 @@ public sealed partial class DamageDoubledFamily : WholeLineFamily, IAbilitySourc
                 ? new(source, recipient.Value, combat, SelfOnly: words == "this creature") : null;
     }
 
+    // CR 109.2. A noun without "source" or "spell" names a permanent on the battlefield. Only a creature is judged that way
+    // (DamageIntent.SourceIsCreature), so any other noun is refused rather than read as a source in every zone.
     private static ObjectFilter? ReadSource(string words)
     {
         const string you = " you control";
@@ -74,7 +76,7 @@ public sealed partial class DamageDoubledFamily : WholeLineFamily, IAbilitySourc
             "a source" => ObjectFilter.Any,
             _ when words.EndsWith(" source", StringComparison.Ordinal) => ReadSubtypeSource(words),
             _ => ReadSpellSource(words) ?? (PermanentPhrase.Read(words) is
-                { Whose: TriggerPlayer.APlayer, Another: false, What: var permanent } ? permanent : null),
+                { Whose: TriggerPlayer.APlayer, Another: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } creature } ? creature : null),
         };
         if (noun is null || !DamageDoubledDef.Supports(noun)) return null;
         return yours ? noun & ObjectFilter.YouControl : noun;

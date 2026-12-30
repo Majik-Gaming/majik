@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swampbenders	hash	624061aad34588dc	
+Swampbenders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Human Druid Ally */*
+Swampbenders	1	family:counted-size(each the number of Swamps on the battlefield)	Swampbenders's power and toughness are each equal to the number of Swamps on the battlefield.
+Swampbenders	2	family:static-base-and-type(land controlled add Swamp)	Lands you control are Swamps in addition to their other types.

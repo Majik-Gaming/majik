@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/ConditionalLandManaFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalLandManaInAGameTests	-	Conditional output and activation at two and four seats
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	Both matching types on one land and live Tron payments
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.ConditionalLandManaInAGameTests	-	Projected and live mana through changes to the witness set

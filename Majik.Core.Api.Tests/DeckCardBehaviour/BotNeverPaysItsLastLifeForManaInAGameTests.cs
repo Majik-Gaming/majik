@@ -3,6 +3,7 @@ using Majik.TestSupport;
 using System.Reflection;
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Players.Agents;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
@@ -22,10 +23,13 @@ public sealed class BotNeverPaysItsLastLifeForManaInAGameTests
 {
     private static Task<(LiveTable T, ICard Bolt)> BotTurn(int life, params string[] lands) => BotTurn(life, "Lightning Bolt", lands);
 
-    private static async Task<(LiveTable T, ICard Bolt)> BotTurn(int life, string spell, string[] lands,
+    private static Task<(LiveTable T, ICard Bolt)> BotTurn(int life, string spell, string[] lands,
+        Action<Majik.Core.Game.GameContext>? atPriority = null) =>
+        BotTurn(life, spell, LiveTable.Create(new Seat(Hand: [spell], Battlefield: lands), new Seat()), atPriority);
+
+    private static async Task<(LiveTable T, ICard Bolt)> BotTurn(int life, string spell, LiveTable t,
         Action<Majik.Core.Game.GameContext>? atPriority = null)
     {
-        var t = LiveTable.Create(new Seat(Hand: [spell], Battlefield: lands), new Seat());
         if (life < t.Alice.LifeTotal) t.Alice.LoseLife(t.Alice.LifeTotal - life);
         var bot = new BotPlayerAgent(t.Alice, new BotConfig("Burn", Strategy: "heuristic", RandomSeed: 1));
         var keeper = SeatProxies.Over<KeepsItsHand>(bot);
@@ -187,9 +191,26 @@ public sealed class BotNeverPaysItsLastLifeForManaInAGameTests
     [InlineData(2, true)]
     public async Task TheBotCountsTheDamage_WhenAnotherAbilityTapsCityOfBrass(int life, bool casts)
     {
-        var (t, spell) = await BotTurn(life, "Vampire of the Dire Moon", ["City of Brass", "Urborg, Tomb of Yawgmoth"],
-            ctx => { if (ctx.Self.Zones.Battlefield.GetCards().OfType<Permanent>().First(p => p.Name.StartsWith("Urborg", StringComparison.Ordinal)) is { IsTapped: false } urborg) urborg.Tap(); });
+        const string Vampire = "Vampire of the Dire Moon";
+        var table = LiveTable.Create(new Seat(Hand: [Vampire], Battlefield: ["City of Brass"]),
+            new Seat(Battlefield: ["Urborg, Tomb of Yawgmoth"]));
+        var city = On(table, "City of Brass");
+        // Bob controls Urborg. Keep only City's granted mana ability and the tap trigger.
+        foreach (var mana in city.Abilities.OfType<IManaAbility>().ToArray()) city.RemoveAbility(mana);
+        Majik.Core.Effects.EffectiveManaAbilities.For(city, table.Facade.ContinuousEffects)
+            .Should().ContainSingle().Which.ManaGenerated.Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{B}"));
+        var sources = new List<object>();
+        table.Facade.EventBus.Subscribe<Majik.Core.Events.ManaAbilityActivatedEvent>(e =>
+        {
+            if (e.Player == table.Alice) sources.Add(e.Source);
+        });
 
+        // The bot bypasses the scripted prompt that ordinarily tidies the placed hand.
+        var (t, spell) = await BotTurn(life, Vampire, table, _ => table.Tidy(table.Alice));
+
+        sources.Should().Equal(casts ? [city] : Array.Empty<object>());
+        city.IsTapped.Should().Be(casts);
+        t.Alice.LifeTotal.Should().Be(casts ? life - 1 : life);
         spell.Zone.Should().Be(casts ? ZoneType.Battlefield : ZoneType.Hand);
         t.Alice.HasLost.Should().BeFalse();
     }

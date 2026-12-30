@@ -52,6 +52,8 @@ public sealed record DamageDoubledDef(ObjectFilter Sources, DoubledDamageRecipie
             ObjectFilter.AnyObject => true,
             ObjectFilter.ControlledByYou => ReferenceEquals(intent.SourceController, you),
             ObjectFilter.HasCardType { Type: CardType.Creature } => intent.SourceIsCreature,
+            // CR 109.2, 112.1. "An instant or sorcery spell" is one on the stack, not the card in another zone.
+            ObjectFilter.HasCardType { Type: CardType.Instant or CardType.Sorcery } when !intent.SourceIsSpell => false,
             ObjectFilter.HasCardType type => ProtectionQuality.Characteristics.Types(qualities).Contains(type.Type),
             ObjectFilter.HasCardSubtype subtype => ProtectionQuality.Characteristics.Subtypes(qualities).Contains(subtype.Subtype),
             ObjectFilter.HasColor color => ProtectionQuality.Characteristics.Colors(qualities).Contains(color.Color),

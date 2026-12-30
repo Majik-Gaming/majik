@@ -255,7 +255,7 @@ public class ManaAbility : IManaAbility
             source is { IsPresentOnBattlefield: true, Controller: { } controller } ? controller : owner));
 
     internal ManaAbility(PostCostManaOutput output, Player controller)
-        : this(output.Source, controller, output.Single)
+        : this(output.Source, controller, output.Base)
     {
         IsDynamic = true;
         PostCostOutput = output;

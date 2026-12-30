@@ -1,0 +1,14 @@
+# Permanents that set or add basic land types.
+
+Blanket of Night
+Blood Moon
+Dryad of the Ilysian Grove
+Evil Presence
+Lingering Mirage
+Lush Growth
+Nylea's Presence
+Prismatic Omen
+Swampbenders
+Tainted Well
+Urborg, Tomb of Yawgmoth
+Yavimaya, Cradle of Growth

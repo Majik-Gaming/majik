@@ -2366,8 +2366,8 @@ public class RemoteAgentTests
         var verge = (Permanent)game.Place(payer, "Hushwood Verge");
         ((Permanent)game.Place(payer, "Forest")).Tap();
         game.Place(game.Bob, "Island");
-        if (dryad) game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
-        else game.Enter(game.Bob, YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        if (dryad) game.Enter(game.Bob, "Dryad of the Ilysian Grove");
+        else game.Enter(game.Bob, "Yavimaya, Cradle of Growth");
         var request = TestPayments.Request(payer, "BBW");
         var proposal = request.Proposal;
         proposal.Should().NotBeNull();

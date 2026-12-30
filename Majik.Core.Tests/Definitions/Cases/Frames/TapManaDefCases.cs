@@ -28,6 +28,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{R}{R}{R}"), new CostDef.Mana("{R}"), SacrificeSelf: true, Tap: false),
         new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
             DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
+        new TapManaDef(Seq.Of("{C}"), Alternate: new(new ConditionDef.YouControlBoth(
+            ObjectFilter.Is(CardSubtype.Mine), ObjectFilter.Is(CardSubtype.Tower)), "{C}{C}")),
         new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn())),
         new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn(), ManaColor.Green)),
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -5,7 +6,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -81,7 +84,39 @@ public sealed class DamageDoubledLinesInAGameTests
         Assert.Equal(1, DamageFunnel.Deal(foe, 1, giant));
     }
 
+    /// <summary>CR 112.1, 702.29. Fire Servant doubles what a red instant or sorcery spell deals. The trigger of the same card
+    /// being cycled is an ability of a card in the graveyard. A copy of a spell is a spell too (CR 707.10).</summary>
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FireServantDoublesASpellButNotTheAbilityOfACycledCard(int seats)
+    {
+        var extra = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(alice: new(Deck: ["Mountain"]), carol: extra, dave: extra);
+        var foe = game.Players[^1];
+        await game.EnterAsync(game.Alice, "Fire Servant");
+
+        var cycled = game.Place(game.Alice, "Solar Blast", ZoneType.Hand);
+        game.AddMana(game.Alice, "{1}{R}{R}");
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).OtherTargets = _ => [foe];
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(cycled.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, cycled.Zone);
+        Assert.Equal(19, foe.LifeTotal);
+
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var twincast = game.Place(game.Alice, "Twincast", ZoneType.Hand);
+        game.AddMana(game.Alice, "{R}{U}{U}");
+        Assert.True(await game.CastAsync(game.Alice, bolt, foe));
+        Assert.True(await game.CastAsync(game.Alice, twincast, game.Services.Stack.Top!));
+        await game.ResolveAsync();
+        Assert.Equal(19 - 6 - 6, foe.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData("If a Goblin you control would deal damage, it deals double that damage instead.")]
+    [InlineData("If an artifact you control would deal damage, it deals double that damage instead.")]
     [InlineData("If a creature would deal damage to a permanent or player, it deals triple that damage instead.")]
     [InlineData("If a creature would deal damage to a permanent or player, it deals double that damage to that player instead.")]
     [InlineData("If a creature would deal combat damage this turn, it deals double that damage instead.")]
@@ -92,6 +127,7 @@ public sealed class DamageDoubledLinesInAGameTests
     }
 }
 
+[Trait("Category", "Guard")]
 [PlaysFamily(CounterPlacementFamily.FamilyName)]
 public sealed class CounterPlacementLinesInAGameTests
 {
@@ -104,4 +140,21 @@ public sealed class CounterPlacementLinesInAGameTests
         await games.LoreOnEntryAndAtPrecombatMain(name, true, 2, 2);
         await games.LoreOnEntryAndAtPrecombatMain(name, false, 0, 0);
     });
+
+    /// <summary>CR 102.3, 122.6. A teammate is neither "you" nor "an opponent", and Vorinclex without its abilities changes
+    /// nothing (CR 613.1f).</summary>
+    [Fact]
+    public void ATeammatesCountersAreNeitherDoubledNorHalved()
+    {
+        using var game = new TestGame(carol: new(), dave: new(),
+            seatTeams: System.Collections.Immutable.ImmutableDictionary<int, int>.Empty.Add(0, 1).Add(1, 1).Add(2, 2).Add(3, 2));
+        using var scope = game.Game.EnterScope();
+        var vorinclex = (Permanent)game.Place(game.Alice, "Vorinclex, Monstrous Raider");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        int[] Put() => [.. game.Players.Select(player => CountersService.Add(bear, CounterType.PlusOnePlusOne, 3, putBy: player))];
+
+        Assert.Equal([6, 3, 1, 1], Put());
+        game.Services.Effects.Register(AbilityEffects.LoseAll(vorinclex));
+        Assert.Equal([3, 3, 3, 3], Put());
+    }
 }

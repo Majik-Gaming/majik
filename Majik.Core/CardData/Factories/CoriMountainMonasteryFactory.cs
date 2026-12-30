@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// A conditional-tapland mana factory with an impulse-draw activated ability —
 /// the conditional ETB-tapped rider mirrors the Verge cycle's "Plains or an
-/// Island" predicate (<see cref="FloodfarmVergeFactory"/>) and the impulse
+/// Island" predicate (Floodfarm Verge) and the impulse
 /// ability reuses the shared <see cref="ExilePlayPermission"/> primitive that
 /// Light Up the Stage / Tersa Lightshatter / the Reckless Impulse family use.
 ///
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller controls at least one permanent with the Plains or Island
 ///   subtype (CR 305.6 / 205.3i — basic Plains/Island, dual lands typed
 ///   Plains/Island, and type-granting effects all qualify). Same shape as
-///   <see cref="FloodfarmVergeFactory"/>'s "{U} only if you control a Plains or
+///   Floodfarm Verge's "{U} only if you control a Plains or
 ///   an Island" mana-restriction predicate. The entering land is excluded from
 ///   the search by reference equality (it carries no Plains/Island subtype
 ///   anyway).

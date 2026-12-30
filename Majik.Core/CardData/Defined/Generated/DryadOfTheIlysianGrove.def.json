@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DryadOfTheIlysianGrove", "name": "Dryad of the Ilysian Grove",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature", "Enchantment"], "subtypes": ["Nymph", "Dryad"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      "StaticAdditionalLandPlayDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Type", "change": {"$type": "AddTypes", "types": [],
+          "subtypes": ["Plains", "Island", "Swamp", "Mountain", "Forest"], "supertypes": []
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}
