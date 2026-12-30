@@ -312,7 +312,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             {
                 var n = (ChooseName)d;
                 return As<TAnswer, string>(Agent.ChooseCardNameAsync(
-                    view, new CardNameRequest(cx.Prompt, n.Suggested, n.NonlandOnly, cx.SourceName) { BotDefault = n.BotDefault }, ct));
+                    view, new CardNameRequest(cx.Prompt, n.Suggested, n.NonlandOnly, cx.SourceName) { BotDefault = n.BotDefault, Default = n.Default }, ct));
             }
 
             case PromptMethod.ChooseCardNameAmongSuggested:

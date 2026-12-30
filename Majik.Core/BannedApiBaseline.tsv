@@ -355,7 +355,6 @@ non-static card lambda	CardData/Factories/CollectedCompanyFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/CollectiveBrutalityFactory.cs	1
 non-static card lambda	CardData/Factories/CollectiveBrutalityFactory.cs	6
 non-static card lambda	CardData/Factories/CollectiveDefianceFactory.cs	5
-non-static card lambda	CardData/Factories/CollectorOupheFactory.cs	1
 non-static card lambda	CardData/Factories/ColossalSkyturtleFactory.cs	2
 non-static card lambda	CardData/Factories/CombatResearchFactory.cs	3
 non-static card lambda	CardData/Factories/ConcentrateFactory.cs	1
@@ -416,7 +415,6 @@ non-static card lambda	CardData/Factories/CuriosityFactory.cs	3
 class test: Creature	CardData/Factories/CuriousCadaverFactory.cs	1
 non-static card lambda	CardData/Factories/CuriousCadaverFactory.cs	2
 non-static card lambda	CardData/Factories/CursecatcherFactory.cs	1
-non-static card lambda	CardData/Factories/CursedTotemFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/CutDownFactory.cs	1
 class test: Creature	CardData/Factories/CutDownFactory.cs	1
 non-static card lambda	CardData/Factories/CutDownFactory.cs	2
@@ -427,7 +425,6 @@ non-static card lambda	CardData/Factories/DaiLiIndoctrinationFactory.cs	3
 non-static card lambda	CardData/Factories/DalkovanEncampmentFactory.cs	4
 class test: Creature	CardData/Factories/DamnFactory.cs	1
 non-static card lambda	CardData/Factories/DamnFactory.cs	4
-non-static card lambda	CardData/Factories/DampingMatrixFactory.cs	1
 class test: Creature	CardData/Factories/DaringWaveriderFactory.cs	1
 non-static card lambda	CardData/Factories/DaringWaveriderFactory.cs	3
 non-static card lambda	CardData/Factories/DarkConfidantFactory.cs	1
@@ -830,7 +827,6 @@ CardDef.Instant(string, string)	CardData/Factories/GraspOfDarknessFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/GraspOfDarknessFactory.cs	1
 non-static card lambda	CardData/Factories/GraspOfDarknessFactory.cs	2
 non-static card lambda	CardData/Factories/GraspingDunesFactory.cs	1
-non-static card lambda	CardData/Factories/GratuitousViolenceFactory.cs	2
 class test: Creature	CardData/Factories/GraveScrabblerFactory.cs	2
 non-static card lambda	CardData/Factories/GraveScrabblerFactory.cs	2
 non-static card lambda	CardData/Factories/GravediggerFactory.cs	1
@@ -955,7 +951,6 @@ CardDef.Instant(string, string)	CardData/Factories/InfuriateFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/InfuriateFactory.cs	1
 non-static card lambda	CardData/Factories/InfuriateFactory.cs	2
 non-static card lambda	CardData/Factories/IngotChewerFactory.cs	2
-non-static card lambda	CardData/Factories/InnkeepersTalentFactory.cs	1
 non-static card lambda	CardData/Factories/InnocuousRatFactory.cs	1
 non-static card lambda	CardData/Factories/InquisitionOfKozilekFactory.cs	2
 non-static card lambda	CardData/Factories/InquisitorsFlailFactory.cs	3
@@ -1424,7 +1419,6 @@ non-static card lambda	CardData/Factories/PillarOfTheParunsFactory.cs	1
 non-static card lambda	CardData/Factories/PinnacleEmissaryFactory.cs	2
 non-static card lambda	CardData/Factories/PinnacleMonkFactory.cs	2
 non-static card lambda	CardData/Factories/PiranhaMarshFactory.cs	1
-non-static card lambda	CardData/Factories/PithingNeedleFactory.cs	3
 non-static card lambda	CardData/Factories/PlagueEngineerFactory.cs	3
 non-static card lambda	CardData/Factories/PlagueMyrFactory.cs	1
 non-static card lambda	CardData/Factories/PlaguecrafterFactory.cs	1
@@ -1855,7 +1849,6 @@ non-static card lambda	CardData/Factories/StitchersSupplierFactory.cs	1
 non-static card lambda	CardData/Factories/StockUpFactory.cs	1
 non-static card lambda	CardData/Factories/StockpilingCelebrantFactory.cs	1
 non-static card lambda	CardData/Factories/StoneforgeMysticFactory.cs	2
-non-static card lambda	CardData/Factories/StonySilenceFactory.cs	1
 non-static card lambda	CardData/Factories/StormchasersTalentFactory.cs	6
 non-static card lambda	CardData/Factories/StormsplitterFactory.cs	4
 non-static card lambda	CardData/Factories/StormwingEntityFactory.cs	1

@@ -22,7 +22,7 @@ namespace Majik.Core.Effects;
 /// new ETB choice per CR 614.1c semantics — callers construct a new
 /// lifecycle instance on each ETB).
 ///
-/// Lifecycle mirrors <see cref="PithingNeedleStaticEffect"/>:
+/// Lifecycle mirrors <see cref="ChosenNameRestrictionLifecycle"/>:
 /// <list type="bullet">
 ///   <item>Subscribe to <see cref="CardMovedEvent"/> and register on
 ///         Attach.</item>

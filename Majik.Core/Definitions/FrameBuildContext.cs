@@ -257,11 +257,11 @@ public sealed class FrameBuildContext
     }
 
     /// <summary>Register a replacement effect for the card, or for the copy for as long as it lasts.</summary>
-    internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement) where TIntent : class
+    internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? standingAbility = null) where TIntent : class
     {
-        RefuseInASection();
-        IAbility? requirement = _condition is not null ? new ReplacementAbility() : null;
-        if (requirement is not null) Add(requirement);
+        if (standingAbility is null) RefuseInASection();
+        IAbility? requirement = standingAbility ?? (_condition is not null ? new ReplacementAbility() : null);
+        if (standingAbility is null && requirement is not null) Add(requirement);
         if (_host is null)
             Build.Services.Replacements.Register(new FaceReplacement<TIntent>(_card, FaceOrdinal, replacement, requirement: requirement));
         else _host.Replace(replacement, requirement);
@@ -287,26 +287,26 @@ public sealed class FrameBuildContext
 
     internal void WhileOnBattlefield(
         FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false,
-        bool inASection = false, StaticAbility? marker = null)
+        bool inASection = false, StaticAbility? marker = null, Func<Permanent, IAbility, Action>? register = null)
     {
         // CR 717.2a. A section's static ability is there only while the section is open. That is asked of the
         // required marker, so only a caller whose every effect depends on it may say it can stand in a section.
         if (inASection && !requireAbility)
             throw new ArgumentException("A static ability in a section needs its marker.", nameof(inASection));
         var condition = _condition;
-        var requirement = condition is not null || requireAbility ? Add(marker ?? new StaticAbility()) : null;
-        WhileOnBattlefield(Effects(build, requirement),
+        var requirement = condition is not null || requireAbility || register is not null ? Add(marker ?? new StaticAbility()) : null;
+        WhileOnBattlefield(Effects(build, requirement, register),
             condition is null ? frame : condition.Printed(frame) with { SourceParagraph = SourceParagraph }, inASection);
     }
 
     /// <summary>A standing registration that is not a continuous effect, held while this face is on the battlefield.
     /// It is given the permanent and the marker of its ability, and answers for that ability (CR 604.1, 611.3a).</summary>
-    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, Func<Permanent, IAbility, Func<Action>> register)
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, Func<Permanent, IAbility, Func<Action>> register, bool inASection = false)
     {
-        RefuseInASection();
+        if (!inASection) RefuseInASection();
         var source = (Permanent)Card;
         var held = register(source, Add(marker));
-        WhileOnBattlefield(held, frame);
+        WhileOnBattlefield(held, frame, inASection);
     }
 
     /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a),
@@ -564,20 +564,24 @@ public sealed class FrameBuildContext
         or AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 };
 
     // Registers the effects together and removes them together, each needing the ability when one is given.
-    private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement)
+    private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement,
+        Func<Permanent, IAbility, Action>? register = null)
     {
         var service = _effects ?? Build.Services.Effects;
         return () =>
         {
-            var effects = build((Permanent)Card);
+            var source = (Permanent)Card;
+            var effects = build(source);
             using var change = Majik.Core.Primitives.Fx.ChangeTogether(service);
             foreach (var effect in effects)
             {
                 if (requirement is not null) effect.RequiredAbility = (_card, requirement);
                 service.Register(effect);
             }
+            var removeRegistration = register?.Invoke(source, requirement!);
             return () =>
             {
+                removeRegistration?.Invoke();
                 using var removal = service.ChangeTogether();
                 foreach (var effect in effects) service.Unregister(effect);
             };

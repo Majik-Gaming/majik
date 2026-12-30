@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LinvalaKeeperOfSilence", "name": "Linvala, Keeper of Silence",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivationRestrictionDef",
+        "permanents": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]},
+        "alsoMana": true
+      }
+    ]
+  }]}
+}

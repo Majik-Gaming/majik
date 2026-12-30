@@ -63,7 +63,7 @@ public class DefenseGridTests : IDisposable
     [Fact]
     public void Create_NullOwner_Throws()
     {
-        Action act = () => DefenseGridFactory.Create(null!);
+        Action act = () => NamedCardFactory.Create("Defense Grid", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 
