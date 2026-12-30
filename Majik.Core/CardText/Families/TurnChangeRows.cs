@@ -15,7 +15,7 @@ internal static class TurnChangeRows
 
     /// <summary>A power and toughness change, a grant of <see cref="Keywords"/>, or the two in that order about the
     /// same object or group. Null for any other effect.</summary>
-    internal static TurnChange? Of(EffectDef effect)
+    internal static TurnChange? Of(EffectDef effect, bool anySlot = false)
     {
         var bound = effect as EffectDef.WhereX;
         if (bound is not null)
@@ -43,8 +43,8 @@ internal static class TurnChangeRows
 
         var who = pump?.Who ?? grant!.Who;
         if (who is not (Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent or Affected.AttachedHost
-            or Affected.Target { Slot: 0, JoinedSource: null }
-            or Affected.Linked { Link: LinkDef.Chosen { Slot: ChoiceSlot.Creature } })) return null;
+            or Affected.Target { JoinedSource: null }
+            or Affected.Linked { Link: LinkDef.Chosen { Slot: ChoiceSlot.Creature } }) || !anySlot && who is Affected.Target { Slot: not 0 }) return null;
         ImmutableArray<string> keywords = [.. grant?.Keywords.Select(k => k.Name) ?? []];
         return bound is null ? new TurnChange(who, power, toughness, keywords)
             : new CountedTurnChange(who, power, toughness, keywords, bound.Amount);
@@ -60,11 +60,11 @@ internal static class TurnChangeRows
     private const string Duration = " until end of turn";
     private const string Leading = "until end of turn, ";
 
-    internal static EffectDef? Read(Phrase words, IGrammar grammar)
+    internal static EffectDef? Read(Phrase words, IGrammar grammar, bool anySlot = false)
     {
         var effect = CountedTurnChangeFamily.Candidate(words.Text)
             ? grammar.Read<EffectDef.WhereX>(NodeKind.Effect, words) : ReadParts(words, grammar);
-        return effect is not null && Of(effect) is not null ? effect : null;
+        return effect is not null && Of(effect, anySlot) is not null ? effect : null;
     }
 
     internal static EffectDef? ReadParts(Phrase words, IGrammar grammar)

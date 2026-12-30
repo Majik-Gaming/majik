@@ -1,0 +1,6 @@
+card	line	proved by	text
+Abzan Runemark	hash	a1a23528fb9331f2	
+Abzan Runemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Abzan Runemark	1	family:enchant-creature(creature)	Enchant creature
+Abzan Runemark	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Abzan Runemark	3	family:static-bonus(attachment-clause Enchanted creature has vigilance as long as you control a black or green permanent.)	Enchanted creature has vigilance as long as you control a black or green permanent.

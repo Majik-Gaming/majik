@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "GiftOfWrath", "name": "Gift of Wrath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Menace"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "LeavesSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Red"],
+          "subtypes": ["Spirit"], "keywords": ["Menace"]
+        }
+      }
+    ]
+  }]}
+}

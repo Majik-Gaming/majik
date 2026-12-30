@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tahngarth's Rage	hash	ac1234df8fd390e3	
+Tahngarth's Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Tahngarth's Rage	1	family:enchant-creature(creature)	Enchant creature
+Tahngarth's Rage	2	family:static-bonus(attachment-clause Enchanted creature gets +3/+0 as long as it's attacking. Otherwise%2C it gets -2/-1.)	Enchanted creature gets +3/+0 as long as it's attacking. Otherwise, it gets -2/-1.

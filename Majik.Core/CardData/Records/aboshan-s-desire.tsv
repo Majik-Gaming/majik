@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aboshan's Desire	hash	86690509835f71a6	
+Aboshan's Desire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Aboshan's Desire	1	family:enchant-creature(creature)	Enchant creature
+Aboshan's Desire	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Aboshan's Desire	3	family:static-bonus(attachment-clause Threshold — Enchanted creature has shroud as long as there are seven or more cards in your graveyard.)	Threshold — Enchanted creature has shroud as long as there are seven or more cards in your graveyard.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roiling Waters	hash	3b7c3caed13fbf24	
+Roiling Waters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Sorcery
+Roiling Waters	1	family:ordered-steps-spell(return up to two target creatures your opponents control to their owners' hands. Target player draws two cards)	Return up to two target creatures your opponents control to their owners' hands. Target player draws two cards.

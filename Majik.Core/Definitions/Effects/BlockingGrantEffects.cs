@@ -17,6 +17,9 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         internal override int? ChangedTargetSlot => Who is Affected.Target target ? target.Slot : null;
 
         internal override Affected? PermanentForFollowingStep() => IsSupport ? null : Who;

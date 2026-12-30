@@ -9,6 +9,10 @@ internal sealed class TapTargetRow : TriggerInstructionRow
 {
     internal override string Id => "tap-target";
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["tap "];
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
+
     internal override bool Records(EffectDef effect) => effect is EffectDef.Tap { Who: Affected.Target };
 
     internal override bool Matches(EffectDef effect) =>

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Strange Augmentation	hash	4062550fc76b438f	
+Strange Augmentation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Strange Augmentation	1	family:enchant-creature(creature)	Enchant creature
+Strange Augmentation	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Strange Augmentation	3	family:static-bonus(attachment-clause Delirium — Enchanted creature gets an additional +2/+2 as long as there are four or more card types among cards in your graveyard.)	Delirium — Enchanted creature gets an additional +2/+2 as long as there are four or more card types among cards in your graveyard.

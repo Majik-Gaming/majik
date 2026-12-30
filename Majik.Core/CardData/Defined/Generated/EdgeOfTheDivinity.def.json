@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "EdgeOfTheDivinity", "name": "Edge of the Divinity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W/B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasColor", "color": "White"}
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasColor", "color": "Black"}
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

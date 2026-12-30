@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ConsumeStrength", "name": "Consume Strength",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 1},
+            "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

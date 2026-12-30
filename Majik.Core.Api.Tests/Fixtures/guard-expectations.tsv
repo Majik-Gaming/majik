@@ -27,6 +27,429 @@ constructed.trigger	Demonstrate	true
 constructed.trigger	Evoke	true
 constructed.trigger	Living weapon	true
 constructed.trigger	Storm	true
+counted.size	Abominable Treefolk	[2,2]	itself and the Snow-Covered Swamp
+counted.size	Adelbert Steiner	[2,1]	Cards whose lines the families also read, built by their own factories. no Equipment
+counted.size	Adeline, Resplendent Cathar	[8,4]	Cards whose lines the families also read, built by their own factories. eight creatures with itself
+counted.size	Akiri, Line-Slinger	[2,3]	Alice's artifacts: Ornithopter, Sol Ring
+counted.size	Allosaurus Rider	[4,4]	1 plus three lands
+counted.size	Altar Golem	[12,12]	all creatures: seven, four and itself
+counted.size	An-Havva Constable	[2,5]	1 plus three green creatures and itself
+counted.size	Aura Gnarlid	[2,2]	Cards whose lines the families also read, built by their own factories. no Aura on the battlefield
+counted.size	Aven Trailblazer	[2,3]	Forest, Swamp, Mountain
+counted.size	Awakened Amalgam	[3,3]
+counted.size	Aysen Crusader	[2,2]	2 plus no Soldier or Warrior but its Knight
+counted.size	Battle Squadron	[8,8]	Alice's seven creatures and itself
+counted.size	Beast of Burden	[12,12]	all creatures: seven, four and itself
+counted.size	Benalish Honor Guard	[2,2]	no legendary creature
+counted.size	Boneclub Berserker	[4,4]	the Goblin Guide
+counted.size	Boneyard Wurm	[1,1]	one creature card in Alice's graveyard
+counted.size	Borderland Behemoth	[4,4]	Cards whose lines the families also read, built by their own factories. no other Giant
+counted.size	Braulios of Pheres Band	[3,3]	Alice's three lands
+counted.size	Broodstar	[2,2]	Cards whose lines the families also read, built by their own factories. two artifacts
+counted.size	Burrowguard Mentor	[8,8]	Cards whose lines the families also read, built by their own factories.
+counted.size	Cantivore	[2,2]	a Pacifism in two graveyards
+counted.size	Captain Pike, Fullness of Time	[3,3]
+counted.size	Cephalopod Sentry	[3,5]	Cards whose lines the families also read, built by their own factories. two artifacts and itself
+counted.size	Champion of the Flame	[1,1]	Cards whose lines the families also read, built by their own factories. nothing attached
+counted.size	Cognivore	[2,2]	a Shock in two graveyards
+counted.size	Coiling Woodworm	[3,1]	Alice's two Forests and Bob's one
+counted.size	Collective Drone	[2,2]	Ornithopter and itself
+counted.size	Crowd of Cinders	[2,2]	Cards whose lines the families also read, built by their own factories. Typhoid Rats and itself
+counted.size	Crusader of Odric	[8,8]	seven creatures and itself
+counted.size	Cultivator Colossus	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Dakkon Blackblade	[3,3]	Alice's three lands
+counted.size	Dakmor Sorceress	[1,4]	the Snow-Covered Swamp
+counted.size	Darksteel Juggernaut	[3,3]	Ornithopter, Sol Ring and itself
+counted.size	Dauntless Dourbark	[3,3]	Forest, Stomping Ground and itself, a Treefolk
+counted.size	Deadeye Plunderers	[5,5]	Ornithopter and Sol Ring
+counted.size	Dread Slag	[-3,-3]	Cards whose lines the families also read, built by their own factories. three cards in hand
+counted.size	Drift of the Dead	[1,1]	the Snow-Covered Swamp
+counted.size	Drove of Elves	[3,3]	Cards whose lines the families also read, built by their own factories. two green creatures and itself; a Forest is colourless
+counted.size	Earth Servant	[4,5]	Stomping Ground is the Mountain
+counted.size	Enigma Drake	[1,4]	Cards whose lines the families also read, built by their own factories. Shock in Alice's graveyard
+counted.size	Faerie Swarm	[2,2]	Cards whose lines the families also read, built by their own factories.
+counted.size	Filigree Attendant	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Flora Colossus	[3,3]
+counted.size	Freedom Fighter Recruit	[8,2]
+counted.size	Gatebreaker Ram	[2,2]	no Gate
+counted.size	Gatherer of Graces	[1,2]	no Aura
+counted.size	Geist-Honored Monk	[8,8]	Cards whose lines the families also read, built by their own factories.
+counted.size	Goblin Gaveleer	[1,1]	Cards whose lines the families also read, built by their own factories.
+counted.size	Graceblade Artisan	[2,3]	no Aura
+counted.size	Grim Strider	[3,3]	three cards in hand
+counted.size	Guidelight Synergist	[3,4]	Cards whose lines the families also read, built by their own factories.
+counted.size	Harmonious Grovestrider	[3,3]	Alice's three lands
+counted.size	Haughty Djinn	[1,4]	Cards whose lines the families also read, built by their own factories.
+counted.size	Heedless One	[3,3]	both Llanowar Elves and itself
+counted.size	Horde of Boggarts	[2,2]	Cards whose lines the families also read, built by their own factories.
+counted.size	Ironroot Warlord	[8,5]	eight creatures with itself
+counted.size	Jagged-Scar Archers	[2,2]	Alice's Llanowar Elves and itself
+counted.size	Kagemaro, First to Suffer	[3,3]	three cards in hand
+counted.size	Kavu Scout	[3,2]	Forest, Swamp, Mountain
+counted.size	Keldon Warlord	[7,7]	all but the Wall of Omens, and itself
+counted.size	Kithkin Rabble	[2,2]	Cards whose lines the families also read, built by their own factories.
+counted.size	Knight of the Reliquary	[3,3]	Cards whose lines the families also read, built by their own factories. Alice's graveyard holds one land card, a Forest
+counted.size	Kor Spiritdancer	[0,2]	Cards whose lines the families also read, built by their own factories. no Aura on the battlefield
+counted.size	Krang, Master Mind	[3,4]	Cards whose lines the families also read, built by their own factories. two other artifacts
+counted.size	Krovikan Mist	[2,2]	Cards whose lines the families also read, built by their own factories. Phantasmal Bear and itself
+counted.size	Lhurgoyf	[2,3]	a creature card in each graveyard
+counted.size	Liliana's Elite	[2,2]	one creature card
+counted.size	Living Lies of Loki	[2,3]	the Phantasmal Bear, not itself
+counted.size	Lord of Extinction	[7,7]	seven cards in the two graveyards
+counted.size	Loxodon Punisher	[2,2]	no Equipment
+counted.size	Lt. Arex, Ever-Adapting	[3,3]	Alice's three differently named lands
+counted.size	Lumra, Bellow of the Woods	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Madame Hydra, Reanimated	[3,3]	one creature card in Alice's graveyard
+counted.size	Magnivore	[0,0]	Cards whose lines the families also read, built by their own factories. no sorcery card
+counted.size	Majestic Myriarch	[16,16]	twice seven creatures plus itself
+counted.size	Maro	[3,3]	three cards in hand
+counted.size	Master of Etherium	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Masumaro, First to Live	[6,6]	twice three cards in hand
+counted.size	Matca Rioters	[3,3]	Forest, Swamp, Mountain
+counted.size	Melek, Reforged Researcher	[2,2]	twice the one instant in Alice's graveyard
+counted.size	Militant Inquisitor	[2,3]	no Equipment
+counted.size	Mirkwood Pathmaker	[3,3]
+counted.size	Mogg Squad	[-8,-8]	eleven other creatures
+counted.size	Molimo, Maro-Sorcerer	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Mortivore	[2,2]	Cards whose lines the families also read, built by their own factories. a creature card in each graveyard
+counted.size	Myr Adapter	[1,1]	no Equipment
+counted.size	Necrogoyf	[2,4]	Cards whose lines the families also read, built by their own factories.
+counted.size	Nightmare	[1,1]	Cards whose lines the families also read, built by their own factories. one Swamp
+counted.size	Nightstalker Engine	[1,3]	Alice's graveyard only
+counted.size	Nim Grotesque	[5,6]	two artifacts
+counted.size	Nim Lasher	[3,1]	two artifacts
+counted.size	Nim Shambler	[4,1]	two artifacts
+counted.size	Nim Shrieker	[2,1]	Cards whose lines the families also read, built by their own factories.
+counted.size	Nishoba Brawler	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Outcaster Greenblade	[1,2]	no Desert
+counted.size	People of the Woods	[1,2]	Forest and Stomping Ground
+counted.size	Pestilence Rats	[2,3]	both Typhoid Rats, not itself
+counted.size	Psychosis Crawler	[3,3]	three cards in hand
+counted.size	Queen Allenal of Ruadach	[8,8]	seven creatures and itself
+counted.size	Rabid Wombat	[0,1]	no Aura
+counted.size	Reckless One	[3,3]	both Goblin Guides and itself
+counted.size	Regal Bunnicorn	[9,9]	eight nonland permanents and itself
+counted.size	Revenant	[1,1]	Cards whose lines the families also read, built by their own factories.
+counted.size	Salvage Slasher	[1,1]	no artifact card
+counted.size	Scion of the Wild	[8,8]	seven creatures and itself
+counted.size	Seraph of the Masses	[8,8]	Cards whose lines the families also read, built by their own factories.
+counted.size	Serpent of the Endless Sea	[0,0]	Cards whose lines the families also read, built by their own factories. no Island on the battlefield
+counted.size	Sharpshooter Elf	[8,2]	Cards whose lines the families also read, built by their own factories. Alice's seven creatures and itself
+counted.size	Sima Yi, Wei Field Marshal	[1,4]
+counted.size	Slag Fiend	[0,0]	no artifact card in a graveyard
+counted.size	Snow Villiers	[8,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Soramaro, First to Dream	[3,3]	three cards in hand
+counted.size	Soulless One	[1,1]	itself
+counted.size	Soulsurge Elemental	[8,1]	Cards whose lines the families also read, built by their own factories.
+counted.size	Spellheart Chimera	[1,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Spirit of the Aldergard	[1,4]	the other snow permanent is Snow-Covered Swamp
+counted.size	Splinterfright	[1,1]	one creature card in Alice's graveyard
+counted.size	Squelching Leeches	[1,1]	the Snow-Covered Swamp
+counted.size	Squirrel Mob	[2,2]	no other Squirrel
+counted.size	Storm-Kiln Artist	[4,2]	two artifacts
+counted.size	Sturmgeist	[3,3]	three cards in hand
+counted.size	Sumala Rumblers	[8,4]	Cards whose lines the families also read, built by their own factories. seven other creatures
+counted.size	Swampbenders	[3,3]	each of Alice's three lands is a Swamp
+counted.size	Swarm of Rats	[2,1]	Typhoid Rats and itself
+counted.size	Sylvan Yeti	[3,4]	three cards in hand
+counted.size	Tarmogoyf	[4,5]	creature, land, instant, enchantment
+counted.size	Tempest Djinn	[0,4]	no basic Island on the battlefield
+counted.size	Terravore	[1,1]	one land card in a graveyard
+counted.size	Territorial Kavu	[3,3]	Cards whose lines the families also read, built by their own factories.
+counted.size	Territorial Maro	[6,6]	twice three basic land types
+counted.size	The Traveler	[3,3]
+counted.size	Tishana, Voice of Thunder	[3,3]	Cards whose lines the families also read, built by their own factories. three cards in hand
+counted.size	Treefolk Seedlings	[2,2]
+counted.size	Ulvenwald Hydra	[3,3]	Alice's three lands
+counted.size	Uril, the Miststalker	[5,5]	Cards whose lines the families also read, built by their own factories.
+counted.size	Uurg, Spawn of Turg	[1,5]	Cards whose lines the families also read, built by their own factories. Alice's graveyard holds one land card, a Forest
+counted.size	Wayfaring Giant	[4,6]
+counted.size	Wayfaring Temple	[8,8]	Cards whose lines the families also read, built by their own factories.
+counted.size	Wight of the Reliquary	[3,3]	one creature card in Alice's graveyard
+counted.size	Wintermoor Commander	[2,1]	itself
+counted.size	Yavimaya Enchantress	[2,2]	no enchantment on the battlefield
+counted.size	Zendikar Incarnate	[3,4]	three lands
+pump.claim.enters	Affa Guard Hound	1
+pump.claim.enters	Bogardan Rager	1
+pump.claim.enters	Bone Pit Brute	1
+pump.claim.enters	Briarpack Alpha	1
+pump.claim.enters	Daybreak Charger	1
+pump.claim.enters	Daybreak Combatants	1
+pump.claim.enters	Friendly Ghost	1
+pump.claim.enters	Guardian of Pilgrims	1
+pump.claim.enters	Jadecraft Artisan	1
+pump.claim.enters	Kinsbaile Skirmisher	1
+pump.claim.enters	Rubblebelt Boar	1
+pump.claim.enters	Soldier of the Grey Host	1
+pump.claim.enters	Tenth District Guard	1
+pump.claim.enters	Vulshok Heartstoker	1
+pump.claim.enters	Yeva's Forcemage	1
+pump.claim.limited-self	Azimaet Drake	1
+pump.claim.limited-self	Basking Rootwalla	1
+pump.claim.limited-self	Blazing Rootwalla	1
+pump.claim.limited-self	Boreal Centaur	1
+pump.claim.limited-self	Darkthicket Wolf	1
+pump.claim.limited-self	Drake Hatchling	1
+pump.claim.limited-self	Festerleech	1
+pump.claim.limited-self	Fire Drake	1
+pump.claim.limited-self	Frilled Oculus	1
+pump.claim.limited-self	Frilled Sandwalla	1
+pump.claim.limited-self	Frostwalla	1
+pump.claim.limited-self	Ghor-Clan Bloodscale	1
+pump.claim.limited-self	Knight of the Skyward Eye	1
+pump.claim.limited-self	Kraven's Cats	1
+pump.claim.limited-self	Mindful Biomancer	1
+pump.claim.limited-self	Plated Rootwalla	1
+pump.claim.limited-self	Rootwalla	1
+pump.claim.limited-self	Savage Knuckleblade	1
+pump.claim.limited-self	Setessan Griffin	1
+pump.claim.limited-self	Snarling Wolf	1
+pump.claim.limited-self	Spitting Drake	1
+pump.claim.limited-self	Stalking Drone	1
+pump.claim.limited-self	Twinblade Slasher	1
+pump.claim.limited-self	Viashino Slaughtermaster	1
+pump.claim.limited-self	Wild Aesthir	1
+pump.claim.limited-self	Wolfsbane, Highland Hero	1
+pump.claim.spell-first-strike	Ancestors' Aid	1
+pump.claim.spell-first-strike	Interjection	1
+pump.claim.spell-first-strike	Kindled Fury	1
+pump.claim.spell-first-strike	Precise Strike	1
+pump.claim.spell-first-strike	Rise to the Challenge	1
+pump.claim.spell-first-strike	Seize the Initiative	1
+pump.claim.spell-first-strike	Skillful Lunge	1
+pump.claim.spell-first-strike	Slaughter Cry	1
+pump.claim.spell-first-strike	Sudden Breakthrough	1
+pump.claim.spell-first-strike	Sure Strike	1
+pump.claim.spell-first-strike	Thunder Strike	1
+pump.claim.spell-first-strike	Zealous Strike	1
+pump.claim.spell-team	Banners Raised	1
+pump.claim.spell-team	Bar the Door	1
+pump.claim.spell-team	Burn Bright	1
+pump.claim.spell-team	Charge	1
+pump.claim.spell-team	Coordinated Charge	1
+pump.claim.spell-team	Ethereal Guidance	1
+pump.claim.spell-team	Glorious Charge	1
+pump.claim.spell-team	Inspired Charge	1
+pump.claim.spell-team	Path of Anger's Flame	1
+pump.claim.spell-team	Righteous Charge	1
+pump.claim.spell-team	Solidarity	1
+pump.claim.spell-team	Swell of Courage	1
+pump.claim.spell-team	Warrior's Honor	1
+pump.claim.spell-trample	Awaken the Bear	1
+pump.claim.spell-trample	Bestow Greatness	1
+pump.claim.spell-trample	Blitzball Shot	1
+pump.claim.spell-trample	Brute Strength	1
+pump.claim.spell-trample	Colossal Might	1
+pump.claim.spell-trample	Crash the Ramparts	1
+pump.claim.spell-trample	Fanatical Strength	1
+pump.claim.spell-trample	Larger Than Life	1
+pump.claim.spell-trample	Massive Might	1
+pump.claim.spell-trample	Predator's Strike	1
+pump.claim.spell-trample	Rush of Adrenaline	1
+pump.claim.spell-trample	Staggering Size	1
+pump.claim.spell-trample	Tread Upon	1
+pump.claim.spell-trample	Unnatural Predation	1
+pump.claim.team	Akroan Phalanx	1
+pump.claim.team	Ambush Paratrooper	1
+pump.claim.team	Bearer of Glory	1
+pump.claim.team	Behind the Scenes	1
+pump.claim.team	Charismatic Vanguard	1
+pump.claim.team	Cleveland Booker, Empath	1
+pump.claim.team	Cliffside Lookout	1
+pump.claim.team	Dawnwing Marshal	1
+pump.claim.team	Dual-Sun Adepts	1
+pump.claim.team	Dwarven Provisioner	1
+pump.claim.team	Gerrard's Battle Cry	1
+pump.claim.team	Lavafume Invoker	1
+pump.claim.team	Leonin Sun Standard	1
+pump.claim.team	Purphoros, God of the Forge	1
+pump.claim.team	Screeching Phoenix	1
+pump.claim.team	Sea Gate Banneret	1
+pump.claim.team	Selesnya Guildmage	1
+pump.claim.team	Shatterwing Pegasus	1
+pump.claim.team	Sunblade Elf	1
+pump.claim.team	Sunhome Guildmage	1
+pump.claim.team	Timid Shieldbearer	1
+pump.claim.team	Warren Elder	1
+pump.claim.team	Water Tribe Captain	1
+pump.read.limited-self	["Azimaet Drake",2]	"{U}: This creature gets +1/+0 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Basking Rootwalla",1]	"{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Blazing Rootwalla",1]	"{R}: This creature gets +2/+0 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Boreal Centaur",1]	"{S}: This creature gets +1/+1 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Darkthicket Wolf",1]	"{2}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Drake Hatchling",2]	"{U}: This creature gets +1/+0 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Festerleech",2]	"{1}{B}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Fire Drake",2]	"{R}: This creature gets +1/+0 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Frilled Oculus",1]	"{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Frilled Sandwalla",1]	"{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Frostwalla",1]	"{S}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Ghor-Clan Bloodscale",2]	"{3}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Knight of the Skyward Eye",1]	"{3}{G}: This creature gets +3/+3 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Kraven's Cats",1]	"{2}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Kyscu Drake",2]	"{G}: This creature gets +0/+1 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Mindful Biomancer",2]	"{2}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Plated Rootwalla",1]	"{2}{G}: This creature gets +3/+3 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Rootwalla",1]	"{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Savage Knuckleblade",1]	"{2}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Setessan Griffin",2]	"{2}{G}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Snarling Wolf",1]	"{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Spitting Drake",2]	"{R}: This creature gets +1/+0 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Stalking Drone",2]	"{C}: This creature gets +1/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Twinblade Slasher",2]	"{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Viashino Slaughtermaster",2]	"{B}{G}: This creature gets +1/+1 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Wild Aesthir",2]	"{W}{W}: This creature gets +2/+0 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Wolfbitten Captive // Krallenhorde Killer",1]	"Wolfbitten Captive: {1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Wolfbitten Captive // Krallenhorde Killer",3]	"Krallenhorde Killer: {3}{G}: This creature gets +4/+4 until end of turn. Activate only once each turn."
+pump.read.limited-self	["Wolfsbane, Highland Hero",2]	"{2}{G}: Wolfsbane gets +2/+2 until end of turn. Activate only once each turn."
+pump.read.spell-first-strike	["Ancestors' Aid",1]	"Target creature gets +2/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Crowd's Favor",2]	"Target creature gets +1/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Fit of Rage",1]	"Target creature gets +3/+3 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Guided Strike",1]	"Target creature gets +1/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Hundred-Talon Strike",1]	"Target creature gets +1/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Interjection",1]	"Target creature gets +2/+2 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Kindled Fury",1]	"Target creature gets +1/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Precise Strike",1]	"Target creature gets +1/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Rise to the Challenge",1]	"Target creature gets +2/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Seize the Initiative",1]	"Target creature gets +1/+1 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Skillful Lunge",1]	"Target creature gets +2/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Slaughter Cry",1]	"Target creature gets +3/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Sudden Breakthrough",1]	"Target creature gets +2/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Sure Strike",1]	"Target creature gets +3/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Thunder Strike",1]	"Target creature gets +2/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Violent Urge",1]	"Target creature gets +1/+0 and gains first strike until end of turn."
+pump.read.spell-first-strike	["Zealous Strike",1]	"Target creature gets +2/+2 and gains first strike until end of turn."
+pump.read.spell-grant	["Academic Ascent",1]	"Target creature gets +2/+2 and gains flying until end of turn."
+pump.read.spell-grant	["Adamant Will",1]	"Target creature gets +2/+2 and gains indestructible until end of turn."
+pump.read.spell-grant	["Aerial Boost",2]	"Target creature gets +2/+2 and gains flying until end of turn."
+pump.read.spell-grant	["Angelic Blessing",1]	"Target creature gets +3/+3 and gains flying until end of turn."
+pump.read.spell-grant	["Armed // Dangerous",1]	"Armed: Target creature gets +1/+1 and gains double strike until end of turn."
+pump.read.spell-grant	["Breach",1]	"Target creature gets +2/+0 and gains fear until end of turn."
+pump.read.spell-grant	["Claim // Fame",3]	"Fame: Target creature gets +2/+0 and gains haste until end of turn."
+pump.read.spell-grant	["Coat with Venom",1]	"Target creature gets +1/+2 and gains deathtouch until end of turn."
+pump.read.spell-grant	["Dark Endurance",2]	"Target creature gets +2/+0 and gains indestructible until end of turn."
+pump.read.spell-grant	["Destined // Lead",1]	"Destined: Target creature gets +1/+0 and gains indestructible until end of turn."
+pump.read.spell-grant	["Faerie Guidemother // Gift of the Fae",2]	"Gift of the Fae: Target creature gets +2/+1 and gains flying until end of turn."
+pump.read.spell-grant	["Gift of Strength",1]	"Target creature gets +3/+3 and gains reach until end of turn."
+pump.read.spell-grant	["Give In to Violence",1]	"Target creature gets +2/+2 and gains lifelink until end of turn."
+pump.read.spell-grant	["Grotesque Mutation",1]	"Target creature gets +3/+1 and gains lifelink until end of turn."
+pump.read.spell-grant	["Honorbound Page // Forum's Favor",3]	"Forum's Favor: Target creature gets +1/+0 and gains flying until end of turn."
+pump.read.spell-grant	["Kaya's Onslaught",1]	"Target creature gets +1/+1 and gains double strike until end of turn."
+pump.read.spell-grant	["Lash of Thorns",1]	"Target creature gets +2/+1 and gains deathtouch until end of turn."
+pump.read.spell-grant	["Maximize Altitude",1]	"Target creature gets +1/+1 and gains flying until end of turn."
+pump.read.spell-grant	["Maximize Velocity",1]	"Target creature gets +1/+1 and gains haste until end of turn."
+pump.read.spell-grant	["Mighty Leap",1]	"Target creature gets +2/+2 and gains flying until end of turn."
+pump.read.spell-grant	["Moment of Defiance",1]	"Target creature gets +2/+1 and gains lifelink until end of turn."
+pump.read.spell-grant	["Moment of Heroism",1]	"Target creature gets +2/+2 and gains lifelink until end of turn."
+pump.read.spell-grant	["Mortal's Ardor",1]	"Target creature gets +1/+1 and gains lifelink until end of turn."
+pump.read.spell-grant	["Mortal's Resolve",1]	"Target creature gets +1/+1 and gains indestructible until end of turn."
+pump.read.spell-grant	["Quill-Blade Laureate // Twofold Intent",3]	"Twofold Intent: Target creature gets +1/+0 and gains double strike until end of turn."
+pump.read.spell-grant	["Reckless Charge",1]	"Target creature gets +3/+0 and gains haste until end of turn."
+pump.read.spell-grant	["Riding Red Hare",1]	"Target creature gets +3/+3 and gains horsemanship until end of turn."
+pump.read.spell-grant	["Sangrite Surge",1]	"Target creature gets +3/+3 and gains double strike until end of turn."
+pump.read.spell-grant	["Screaming Fury",1]	"Target creature gets +5/+0 and gains haste until end of turn."
+pump.read.spell-grant	["Shape the Sands",1]	"Target creature gets +0/+5 and gains reach until end of turn."
+pump.read.spell-grant	["Silk Net",1]	"Target creature gets +1/+1 and gains reach until end of turn."
+pump.read.spell-grant	["Snare the Skies",1]	"Target creature gets +1/+1 and gains reach until end of turn."
+pump.read.spell-grant	["Status // Statue",1]	"Status: Target creature gets +1/+1 and gains deathtouch until end of turn."
+pump.read.spell-grant	["Stonewood Invocation",2]	"Target creature gets +5/+5 and gains shroud until end of turn."
+pump.read.spell-grant	["Survive the Night",1]	"Target creature gets +1/+0 and gains indestructible until end of turn."
+pump.read.spell-grant	["Tainted Strike",1]	"Target creature gets +1/+0 and gains infect until end of turn."
+pump.read.spell-grant	["Uncaged Fury",1]	"Target creature gets +1/+1 and gains double strike until end of turn."
+pump.read.spell-grant	["Uncanny Speed",1]	"Target creature gets +3/+0 and gains haste until end of turn."
+pump.read.spell-grant	["Unconventional Tactics",1]	"Target creature gets +3/+3 and gains flying until end of turn."
+pump.read.spell-grant	["Unlawful Entry",1]	"Target creature gets +1/+0 and gains flying until end of turn."
+pump.read.spell-grant	["Unlikely Aid",1]	"Target creature gets +2/+0 and gains indestructible until end of turn."
+pump.read.spell-grant	["Virulent Swipe",1]	"Target creature gets +2/+0 and gains deathtouch until end of turn."
+pump.read.spell-grant	["Wild Ride",1]	"Target creature gets +3/+0 and gains haste until end of turn."
+pump.read.spell-team	["Aven Warcraft",1]	"Creatures you control get +0/+2 until end of turn."
+pump.read.spell-team	["Banners Raised",1]	"Creatures you control get +1/+0 until end of turn."
+pump.read.spell-team	["Bar the Door",1]	"Creatures you control get +0/+4 until end of turn."
+pump.read.spell-team	["Break of Day",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Burn Bright",1]	"Creatures you control get +2/+0 until end of turn."
+pump.read.spell-team	["Charge",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Chorus of Woe",1]	"Creatures you control get +1/+0 until end of turn."
+pump.read.spell-team	["Claws Out",2]	"Creatures you control get +2/+2 until end of turn."
+pump.read.spell-team	["Coordinated Charge",1]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Dark Triumph",2]	"Creatures you control get +2/+0 until end of turn."
+pump.read.spell-team	["Desperate Charge",1]	"Creatures you control get +2/+0 until end of turn."
+pump.read.spell-team	["Ethereal Guidance",1]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Flower // Flourish",2]	"Flourish: Creatures you control get +2/+2 until end of turn."
+pump.read.spell-team	["Glorious Charge",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Great Teacher's Decree",1]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Haze of Rage",2]	"Creatures you control get +1/+0 until end of turn."
+pump.read.spell-team	["Inspired Charge",1]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Kytheon's Tactics",1]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Makindi Stampede // Makindi Mesas",1]	"Makindi Stampede: Creatures you control get +2/+2 until end of turn."
+pump.read.spell-team	["Overwhelm",2]	"Creatures you control get +3/+3 until end of turn."
+pump.read.spell-team	["Path of Anger's Flame",1]	"Creatures you control get +2/+0 until end of turn."
+pump.read.spell-team	["Plated Onslaught",2]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Profit // Loss",1]	"Profit: Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Rally the Peasants",1]	"Creatures you control get +2/+0 until end of turn."
+pump.read.spell-team	["Ramosian Rally",2]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Red Alert!",2]	"Creatures you control get +2/+0 until end of turn."
+pump.read.spell-team	["Righteous Charge",1]	"Creatures you control get +2/+2 until end of turn."
+pump.read.spell-team	["Ritual of Hope",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Scare Tactics",1]	"Creatures you control get +1/+0 until end of turn."
+pump.read.spell-team	["Shield Wall",1]	"Creatures you control get +0/+2 until end of turn."
+pump.read.spell-team	["Solidarity",1]	"Creatures you control get +0/+5 until end of turn."
+pump.read.spell-team	["Steadfastness",1]	"Creatures you control get +0/+3 until end of turn."
+pump.read.spell-team	["Steeling Stance",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Swell of Courage",1]	"Creatures you control get +2/+2 until end of turn."
+pump.read.spell-team	["Violent Outburst",2]	"Creatures you control get +1/+0 until end of turn."
+pump.read.spell-team	["Virtuous Charge",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Vitalizing Wind",1]	"Creatures you control get +7/+7 until end of turn."
+pump.read.spell-team	["Warhorn Blast",1]	"Creatures you control get +2/+1 until end of turn."
+pump.read.spell-team	["Warrior's Charge",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Warrior's Honor",1]	"Creatures you control get +1/+1 until end of turn."
+pump.read.spell-team	["Warrior's Stand",2]	"Creatures you control get +2/+2 until end of turn."
+pump.read.spell-trample	["Awaken the Bear",1]	"Target creature gets +3/+3 and gains trample until end of turn."
+pump.read.spell-trample	["Bestow Greatness",1]	"Target creature gets +4/+4 and gains trample until end of turn."
+pump.read.spell-trample	["Blitzball Shot",1]	"Target creature gets +3/+3 and gains trample until end of turn."
+pump.read.spell-trample	["Brute Strength",1]	"Target creature gets +3/+1 and gains trample until end of turn."
+pump.read.spell-trample	["Collision // Colossus",2]	"Colossus: Target creature gets +4/+2 and gains trample until end of turn."
+pump.read.spell-trample	["Colossal Might",1]	"Target creature gets +4/+2 and gains trample until end of turn."
+pump.read.spell-trample	["Confidence from Strength",1]	"Target creature gets +4/+4 and gains trample until end of turn."
+pump.read.spell-trample	["Crash the Ramparts",1]	"Target creature gets +3/+3 and gains trample until end of turn."
+pump.read.spell-trample	["Distemper of the Blood",1]	"Target creature gets +2/+2 and gains trample until end of turn."
+pump.read.spell-trample	["Enthusiastic Study",1]	"Target creature gets +3/+1 and gains trample until end of turn."
+pump.read.spell-trample	["Fanatical Fever",1]	"Target creature gets +3/+0 and gains trample until end of turn."
+pump.read.spell-trample	["Fanatical Strength",1]	"Target creature gets +3/+3 and gains trample until end of turn."
+pump.read.spell-trample	["Larger Than Life",1]	"Target creature gets +4/+4 and gains trample until end of turn."
+pump.read.spell-trample	["Massive Might",1]	"Target creature gets +2/+2 and gains trample until end of turn."
+pump.read.spell-trample	["Predator's Strike",1]	"Target creature gets +3/+3 and gains trample until end of turn."
+pump.read.spell-trample	["Rush of Adrenaline",1]	"Target creature gets +2/+1 and gains trample until end of turn."
+pump.read.spell-trample	["Staggering Size",1]	"Target creature gets +3/+3 and gains trample until end of turn."
+pump.read.spell-trample	["Sylvan Might",1]	"Target creature gets +2/+2 and gains trample until end of turn."
+pump.read.spell-trample	["Tread Upon",1]	"Target creature gets +2/+2 and gains trample until end of turn."
+pump.read.spell-trample	["Unnatural Predation",1]	"Target creature gets +1/+1 and gains trample until end of turn."
+pump.read.spell-trample	["Wild Hunger",1]	"Target creature gets +3/+1 and gains trample until end of turn."
+pump.read.spell-trample	["Wildsize",1]	"Target creature gets +2/+2 and gains trample until end of turn."
+pump.read.team	["Akroan Phalanx",2]	"{2}{R}: Creatures you control get +1/+0 until end of turn."
+pump.read.team	["Ambush Paratrooper",3]	"{5}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Assault Formation",3]	"{2}{G}: Creatures you control get +0/+1 until end of turn."
+pump.read.team	["Bearer of Glory",2]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Behind the Scenes",2]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Charismatic Vanguard",1]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Cleveland Booker, Empath",2]	"{8}: Creatures you control get +2/+0 until end of turn."
+pump.read.team	["Cliffside Lookout",1]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Dawnwing Marshal",2]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Dual-Sun Adepts",2]	"{5}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Dwarven Provisioner",1]	"{3}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Fangblade Brigand // Fangblade Eviscerator",4]	"Fangblade Eviscerator: {4}{R}: Creatures you control get +2/+0 until end of turn."
+pump.read.team	["Gerrard's Battle Cry",1]	"{2}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Lavafume Invoker",1]	"{8}: Creatures you control get +3/+0 until end of turn."
+pump.read.team	["Leonin Sun Standard",1]	"{1}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Purphoros, God of the Forge",4]	"{2}{R}: Creatures you control get +1/+0 until end of turn."
+pump.read.team	["Screeching Phoenix",2]	"{2}{R}: Creatures you control get +1/+0 until end of turn."
+pump.read.team	["Sea Gate Banneret",1]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Selesnya Guildmage",2]	"{3}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Shatterwing Pegasus",2]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Sunblade Elf",2]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Sunhome Guildmage",1]	"{1}{R}{W}: Creatures you control get +1/+0 until end of turn."
+pump.read.team	["Timid Shieldbearer",1]	"{4}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Veteran Beastrider",2]	"{2}{G}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Warren Elder",1]	"{3}{W}: Creatures you control get +1/+1 until end of turn."
+pump.read.team	["Water Tribe Captain",1]	"{5}: Creatures you control get +1/+1 until end of turn."
 tap.activated	Adaptive Gemguard	[["Memnite"],[],"Battlefield",false,10]
 tap.activated	Altar Golem	[["Memnite","Memnite","Memnite","Memnite"],["Memnite","Memnite","Memnite"],"Battlefield",false,20]
 tap.activated	Ancestor's Prophet	[["Woodland Changeling","Woodland Changeling","Woodland Changeling","Woodland Changeling"],["Woodland Changeling","Woodland Changeling","Woodland Changeling"],"Battlefield",false,30]

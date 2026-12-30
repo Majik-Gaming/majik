@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "EmergencyWeld", "name": "Emergency Weld",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+            "subtypes": ["Soldier"], "keywords": [], "extraTypes": ["Artifact"]
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target artifact or creature card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

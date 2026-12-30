@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rally at the Hornburg	hash	66c634c7067d0e40	
+Rally at the Hornburg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Rally at the Hornburg	1	family:ordered-steps-spell(create two 1/1 white Human Soldier creature tokens. Humans you control gain haste until end of turn)	Create two 1/1 white Human Soldier creature tokens. Humans you control gain haste until end of turn.

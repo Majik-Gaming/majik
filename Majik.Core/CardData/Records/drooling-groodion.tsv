@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drooling Groodion	hash	ee0c22f503703cfd	
+Drooling Groodion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B}{G} Creature — Beast 4/3
+Drooling Groodion	1	family:joined-activation(;{2}{B}{G}%2C Sacrifice a creature: Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.)	{2}{B}{G}, Sacrifice a creature: Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2 until end of turn.

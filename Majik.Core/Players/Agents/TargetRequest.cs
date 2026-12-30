@@ -119,7 +119,13 @@ public record TargetRequest(
     // An announcement-time estimate for the agent. Resolution evaluates the damage again.
     internal int EstimatedDamage { get; init; }
 
+    /// <summary>What a joined instruction's other requests ask for or have: the objects the earlier ones chose, and the
+    /// later one that must name another object, with its pool (CR 601.2c). For an agent that weighs them together.</summary>
+    internal IReadOnlyList<object> EarlierPicks { get; init; } = [];
+    internal TargetRequest? LaterDistinct { get; init; }
+
     internal bool IsEquipTarget { get; init; }
+    internal Permanent? EquipSource { get; init; }
     internal Permanent? AttackRewardingEquipment { get; init; }
 
     /// <summary>The source is not a candidate although the phrase does not say
@@ -323,6 +329,7 @@ public record TargetRequest(
         return this with
         {
             Description = $"{name}: {Description}",
+            EquipSource = IsEquipTarget ? source as Permanent : null,
             AttackRewardingEquipment = IsEquipTarget && source is Permanent equipment && AttackRewardPolicy.RewardsEquip(equipment)
                 ? equipment : null,
         };

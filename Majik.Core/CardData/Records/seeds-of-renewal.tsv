@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seeds of Renewal	hash	12402bb718277d16	
+Seeds of Renewal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Sorcery
+Seeds of Renewal	1	family:self-cost-reduction(undaunted)	Undaunted
+Seeds of Renewal	2	family:ordered-steps-spell(return up to two target cards from your graveyard to your hand. Exile Seeds of Renewal)	Return up to two target cards from your graveyard to your hand. Exile Seeds of Renewal.

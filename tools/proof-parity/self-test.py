@@ -105,10 +105,44 @@ def keyword_fixture(root):
                 assert f"missing {entry[1]}" in str(error), entry
 
 
+def counts_fixture(root):
+    project = parity.API
+    counted, pump = parity.GROUPS["counts"][project]
+    cases = [[f"{project}.{owner}.Check", "case", ["Check", "Passed"]] for owner in (counted, pump)]
+    required = [[owner, kind, ["required"]] for owner in (counted, pump)
+                for kind in parity.REQUIRED_EVIDENCE[owner]]
+    reading = [pump, "reading", [{"Partition": "spell-team", "Card": "Charge", "Number": 1}]]
+    size = [counted, "size", [{"Card": "Gatebreaker Ram", "Power": 2, "Toughness": 2}]]
+    claim = [pump, "partition-claim", [["enters", "Fixture"]]]
+    evidence = [reading, size, claim, claim]
+
+    def write(name, rows):
+        folder = root / name
+        folder.mkdir()
+        parity.write_jsonl(folder / f"{project}.cases.jsonl", cases)
+        parity.write_jsonl(folder / f"{project}.probe.jsonl", required + rows)
+        (folder / "receipt.json").write_text(parity.canonical({"schema": 1, "group": "counts"}), encoding="utf-8")
+        return folder
+
+    before = write("counts-before", evidence)
+    controls = {
+        "equal-total-new-card": ([*reading[:2], [{**reading[2][0], "Card": "Another"}]], evidence[1:]),
+        "wrong-toughness": ([*size[:2], [{**size[2][0], "Toughness": 1}]], [reading, claim, claim]),
+        "lost-duplicate": (None, evidence[:-1]),
+        "claim-in-wrong-partition": ([pump, "partition-claim", [["team", "Fixture"]]], evidence[:-1]),
+    }
+    for name, (replacement, remaining) in controls.items():
+        after = remaining + ([replacement] if replacement else [])
+        with redirect_stdout(io.StringIO()) as report:
+            assert parity.compare(before, write(f"counts-{name}", after)) == 1, name
+        assert "Receipts differ" in report.getvalue(), name
+
+
 if __name__ == "__main__":
     with TemporaryDirectory(prefix="proof-parity-self-test-") as directory:
         root = Path(directory)
         merge_fixture(root)
         tap_fixture(root)
         keyword_fixture(root)
-    print("Passed merge, tap and keyword receipt controls and the path check")
+        counts_fixture(root)
+    print("Passed merge, tap, keyword and counts receipt controls and the path check")

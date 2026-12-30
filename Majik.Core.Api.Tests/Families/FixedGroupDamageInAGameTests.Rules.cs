@@ -1,3 +1,4 @@
+using System.Reflection;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -103,8 +104,10 @@ public sealed partial class FixedGroupDamageInAGameTests
         IPlayerAgent bot = client
             ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 173))
             : new HeuristicBotAgent();
-        var counted = new CountingPriority(bot);
-        game.SetAgent(game.Alice, counted);
+        var seat = SeatProxies.Over<CountingPriority>(bot);
+        var counted = (CountingPriority)(object)seat;
+        counted.Inner = bot;
+        game.SetAgent(game.Alice, seat);
         var hits = game.Record<DamageDealtEvent>();
 
         await game.ResolveAsync();
@@ -114,16 +117,19 @@ public sealed partial class FixedGroupDamageInAGameTests
         Assert.Empty(hits);
     }
 
-    private sealed class CountingPriority(IPlayerAgent bot) : StubAgent, IPlayerAgent
+    /// <summary>Counts the priority questions; the bot inside answers every one, and every other question too.</summary>
+    public class CountingPriority : DispatchProxy
     {
-        public int Questions { get; private set; }
+        internal IPlayerAgent Inner = null!;
+        internal int Questions;
 
-        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext context, CancellationToken ct)
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
-            Questions++;
-            return bot.ChoosePriorityActionAsync(context, ct);
+            if (method!.Name == nameof(IPlayerAgent.ChoosePriorityActionAsync)) Questions++;
+            return method.Invoke(Inner, args);
         }
     }
+
     [Theory]
     [InlineData("Magma Giant", "Grizzly Bears", false)]
     [InlineData("Pestilence Demon", "Llanowar Elves", true)]

@@ -112,11 +112,18 @@ public static class GraveyardReturnPolicy
         return ContextOpponents.AreOpposed(self, recipient) ? -value : value;
     }
 
-    /// <summary>Both bots hold a simple group return with no useful result for their side.</summary>
+    /// <summary>Both bots hold a simple group return with no useful result for their side, and an "up to" return with
+    /// nothing to name whose other instructions are worth nothing alone ("then discard a card").</summary>
     public static bool HoldsSpell(SpellDefinition spell, ICard source, GameContext game)
     {
         return spell.Effect is EffectDef.ReturnFromGraveyard returns && IsGroup(returns)
-            && GroupGain(returns, source, game) <= 0;
+            && GroupGain(returns, source, game) <= 0
+            || spell is { Effect: EffectDef.Instructions { Steps: [EffectDef.ReturnFromGraveyard { Who: Affected.Target } first, ..] } joined,
+                    TargetRequests: [{ MinTargets: 0 } request], Modes.Count: 0 }
+                && SequenceWorth.Supports(joined)
+                && !TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source, SourceIsSpell: true))
+                    .Any(card => TargetValue(first, card, game.Self) > 0)
+                && SequenceWorth.Of(joined, game, source, null) <= 0;
     }
 
     private static bool IsGroup(EffectDef.ReturnFromGraveyard returns) =>

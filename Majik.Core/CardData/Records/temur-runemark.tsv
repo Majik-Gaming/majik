@@ -1,0 +1,6 @@
+card	line	proved by	text
+Temur Runemark	hash	203653e360fe47db	
+Temur Runemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Temur Runemark	1	family:enchant-creature(creature)	Enchant creature
+Temur Runemark	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Temur Runemark	3	family:static-bonus(attachment-clause Enchanted creature has trample as long as you control a blue or red permanent.)	Enchanted creature has trample as long as you control a blue or red permanent.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sharpened Pitchfork	hash	0731b789512c58bd	
+Sharpened Pitchfork	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Sharpened Pitchfork	1	family:static-bonus(equipped first strike)	Equipped creature has first strike.
+Sharpened Pitchfork	2	family:static-bonus(attachment-clause As long as equipped creature is a Human%2C it gets +1/+1.)	As long as equipped creature is a Human, it gets +1/+1.
+Sharpened Pitchfork	3	family:equip({1})	Equip {1}

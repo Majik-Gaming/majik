@@ -7,6 +7,8 @@ namespace Majik.Core.CardText.Families;
 internal sealed class SourceKeywordsRow : TriggerInstructionRow
 {
     internal override string Id => "source-keywords";
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
     internal override bool Joins(EffectDef effect) => effect is EffectDef.GrantKeywords { Who: Affected.ThisObject { PrintedReference: "it" } };
     internal override TriggerOffer Needs(EffectDef effect) => Changes((effect as EffectDef.GrantKeywords)?.Who);
     internal override bool Records(EffectDef effect) => effect is EffectDef.GrantKeywords;

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mardu Runemark	hash	c135efb623a9ea74	
+Mardu Runemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Mardu Runemark	1	family:enchant-creature(creature)	Enchant creature
+Mardu Runemark	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Mardu Runemark	3	family:static-bonus(attachment-clause Enchanted creature has first strike as long as you control a white or black permanent.)	Enchanted creature has first strike as long as you control a white or black permanent.
