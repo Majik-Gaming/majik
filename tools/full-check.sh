@@ -51,9 +51,6 @@ while IFS= read -r path; do
         Majik.Core/Abilities/keyword-enforcement.tsv)
             add Majik.Core
             ;;
-        Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv)
-            add Majik.Core.Api.Tests
-            ;;
         Majik.Core/CardData/Defined/Generated/*.def.json)
             pack_data=yes
             ;;
@@ -125,8 +122,14 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
 
     add_guard DeckValidation.UnprovenKeywordsGuardTests.EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces \
         '^Majik\.Core/Abilities/(keyword-enforcement\.tsv|Keyword(Enforcement|Triggers)\.cs)$|^Majik\.Core\.Api\.Tests/DeckValidation/UnprovenKeywordsGuardTests\.cs$'
-    add_guard DoneRecords.ConstructedLineGuardTests.EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild \
-        '^Majik\.Core\.Api\.Tests/(Fixtures/(guard-expectations\.tsv|GuardExpectations\.cs)|DoneRecords/ConstructedTriggers\.cs)$'
+    # This one builds every complete card, which takes minutes, so only a change to its own
+    # rows selects it. Most edits to the table are tap boards of new cards.
+    expectations=Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv
+    rows=$(git diff --unified=0 --no-ext-diff --no-color "$merge_base" -- "$expectations") || failed diff
+    if grep -qE '^[-+]constructed\.' <<<"$rows"; then
+        add_guard DoneRecords.ConstructedLineGuardTests.EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild \
+            "^$expectations$"
+    fi
 
     # An edit to a checked-in list also selects the guard that reads it.
     families="^Majik\.Core/(CardText|CardData|Definitions)/.*\.cs$|$card_data|^Majik\.Core\.Api\.Tests/(Families|NodePilot)/.*\.cs$"

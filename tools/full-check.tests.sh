@@ -380,10 +380,19 @@ check "the production keyword table builds the reader and tests in one graph" 1 
 rm "$keyword_table"
 
 guard_table=Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv
-echo 'guard row' >"$guard_table"
-check "a proof table edit can fail the constructed comparison" 1 "$(guard_run "$constructed")"
-check "the proof table selects the constructed comparison" "$tables|$constructed" "$(cat "$work/guard-calls")"
-rm "$guard_table"
+printf 'constructed.later\tFlashback\tnull\t#1\n' >"$guard_table"
+git add "$guard_table"
+git -c user.name=test -c user.email=test@example.invalid commit -q -m expectations
+git update-ref refs/remotes/origin/main HEAD
+printf 'tap.mana\tCard\ttrue\n' >>"$guard_table"
+check "a tap board leaves out the comparison of every card" 0 "$(guard_run "$constructed")"
+check "and runs the per-card tables alone" "$tables" "$(cat "$work/guard-calls")"
+: >"$guard_table"
+check "a removed constructed row can fail the comparison" 1 "$(guard_run "$constructed")"
+printf 'constructed.trigger\tCascade\ttrue\n' >>"$guard_table"
+check "a constructed row can fail the constructed comparison" 1 "$(guard_run "$constructed")"
+check "the constructed row selects the comparison" "$tables|$constructed" "$(cat "$work/guard-calls")"
+git checkout -q -- "$guard_table"
 
 # Run the inventory for edits to the reader, its input, and the inventory test.
 for path in Majik.Core/Payments/Payment.cs Majik.Core/Definitions/Amount.cs \
@@ -474,7 +483,7 @@ echo '// offers' >"$offer_file"
 echo '// reads' >Majik.Bot/pick.cs
 echo '// payment preference' >Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs
 echo 'keyword row' >"$keyword_table"
-echo 'guard row' >"$guard_table"
+printf 'constructed.trigger\tCascade\ttrue\n' >>"$guard_table"
 guard_run >/dev/null
 all=$(cat "$work/guard-calls")
 check "changes to every guard input select all guards" \
@@ -488,7 +497,8 @@ check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualified
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
 rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Core.Api.Tests/PaymentPreferenceGuardTests.cs Majik.Bot/pick.cs "$offer_file"
-rm "$keyword_table" "$guard_table"
+rm "$keyword_table"
+git checkout -q -- "$guard_table"
 
 # Two worktrees can request a graph for the same project at the same time.
 # This uses the build and guard stand-ins above.
