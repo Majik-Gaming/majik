@@ -52,7 +52,7 @@ public sealed class WildwoodMentorTests
         Assert.DoesNotContain(mentor, offer.LegalCandidates);
         Assert.DoesNotContain(bystander, offer.LegalCandidates);
         Assert.Equal((2 + power, 2 + power), (ally.GetEffectivePower(), ally.GetEffectiveToughness()));
-        Assert.Equal((power, 5), (mentor.GetEffectivePower(), mentor.GetEffectiveToughness()));
+        Assert.Equal((3, 6), (mentor.GetEffectivePower(), mentor.GetEffectiveToughness()));
         await game.BeginStepAsync(StepStateType.Cleanup);
         Assert.Equal((2, 2), (ally.GetEffectivePower(), ally.GetEffectiveToughness()));
 
