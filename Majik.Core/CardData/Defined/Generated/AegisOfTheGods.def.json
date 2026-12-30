@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AegisOfTheGods", "name": "Aegis of the Gods",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Human", "Soldier"],
+      "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "PlayerKeywordDef", "given": "Hexproof"}]
+  }]}
+}

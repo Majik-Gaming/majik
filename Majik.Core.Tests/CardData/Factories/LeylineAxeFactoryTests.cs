@@ -1,3 +1,4 @@
+using Creature = Majik.Core.Cards.Creature;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
@@ -9,7 +10,6 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
-using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -49,15 +49,9 @@ public class LeylineAxeFactoryTests
     }
 
     [Fact]
-    public void LeylineAxe_HasOpeningHandLeylineMarker()
-    {
-        var c = LeylineAxeFactory.Create(_alice);
-
-        var keywords = c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword);
-        keywords.Should().Contain(
-            OpeningHandLeylineAlternativeCost.LeylineKeyword,
-            "the shared Leyline opening-hand subscriber keys off this marker");
-    }
+    public void LeylineAxe_HasOpeningHandLeylineAction() =>
+        LeylineAxeFactory.Create(_alice).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
+            .Should().ContainSingle().Which.Action.Effect.Should().BeNull("it may begin the game on the battlefield (CR 103.6a)");
 
     [Fact]
     public void LeylineAxe_EquipAbility_HasGenericThreeCost()

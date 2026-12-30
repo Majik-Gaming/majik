@@ -223,6 +223,9 @@ public enum DecisionReason
     /// <summary>A "you may".</summary>
     May,
 
+    /// <summary>CR 103.6 — the order a player takes their own actions from the opening hand in.</summary>
+    OpeningHandOrder,
+
     /// <summary>CR 118.3 — whether to pay a cost an effect asks for.</summary>
     PayCost,
 

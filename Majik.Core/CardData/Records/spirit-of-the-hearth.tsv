@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spirit of the Hearth	hash	f0e46b24b4897d36	
+Spirit of the Hearth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Cat Spirit 4/5
+Spirit of the Hearth	1	family:combat-keyword(flying)	Flying
+Spirit of the Hearth	2	family:player-keyword(hexproof)	You have hexproof.

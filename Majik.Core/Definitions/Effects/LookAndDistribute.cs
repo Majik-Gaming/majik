@@ -14,7 +14,7 @@ public abstract partial record EffectDef
 {
     public enum LookDestination { Hand, Graveyard, Top, Bottom, ExileForPlay }
 
-    public enum LookRemainder { Stay, ChosenBottom, RandomBottom }
+    public enum LookRemainder { Stay, ChosenBottom, RandomBottom, Exile }
 
     /// <summary>Look privately at a fixed number of cards, then fill the mandatory destinations in order with
     /// one distinct card per slot (CR 401.2, 608.2c, 609.3, 701.20e). The placements form one event.</summary>
@@ -22,13 +22,21 @@ public abstract partial record EffectDef
     {
         public LookRemainder Remainder { get; init; }
 
+        /// <summary>Each destination is a "may": the player can leave it empty.</summary>
+        public bool MayDecline { get; init; }
+
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
         internal override string SourceIn(DefinitionSourceWriter writer)
         {
             var source = $"new EffectDef.LookAndDistribute({DefinitionLiterals.Number(Count)}, Seq.Of({string.Join(", ",
                 Destinations.Select(destination => $"EffectDef.LookDestination.{destination}"))}))";
-            return Remainder == LookRemainder.Stay ? source : source + $" {{ Remainder = EffectDef.LookRemainder.{Remainder} }}";
+            string[] also =
+            [
+                .. Remainder == LookRemainder.Stay ? [] : new[] { $"Remainder = EffectDef.LookRemainder.{Remainder}" },
+                .. MayDecline ? new[] { "MayDecline = true" } : [],
+            ];
+            return also.Length == 0 ? source : source + $" {{ {string.Join(", ", also)} }}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -54,13 +62,14 @@ public abstract partial record EffectDef
                 remaining.RemoveAll(card => !IsOriginal(card));
                 if (remaining.Count == 0) break;
                 var offered = remaining.ToArray();
-                var picked = offered.Length == 1 ? offered[0]
+                var picked = offered.Length == 1 && !MayDecline ? offered[0]
                     : await ChooseAsync(destination, offered, reserveExile && remaining.Count >= Destinations.Count - slot)
                         .ConfigureAwait(false);
                 resolution.Ct.ThrowIfCancellationRequested();
                 if (!StillPlaying()) return;
 
                 // An answer can outlive the object it named. Fill the slot from the surviving looked-at objects.
+                if (picked is null && MayDecline) continue;
                 if (picked is null || !remaining.Contains(picked) || !IsOriginal(picked))
                     picked = remaining.FirstOrDefault(IsOriginal);
                 if (picked is null) break;
@@ -94,6 +103,10 @@ public abstract partial record EffectDef
                 if (!StillPlaying()) return;
                 bottom.AddRange(order);
             }
+
+            else if (Remainder == LookRemainder.Exile)
+                moves.AddRange(remaining.Where(IsOriginal)
+                    .Select(card => new ZoneMove(card, ZoneType.Exile) { ExpectedObject = originals[card] }));
 
             if (ZoneServiceRegistry.Get(player) is not { } zones)
             {
@@ -133,7 +146,7 @@ public abstract partial record EffectDef
                     ? offered.Where(card => CastJudge.CanPlayAfterLook(game, player, card, looking)).ToArray()
                     : [];
                 var distribution = bottomPick || playable.Length != 0 ? new LibraryDistributionPick(bottomPick, playable) : null;
-                return ChooseLookedAtLibraryCard(context, offered, offered, Question(destination), mayDecline: false, distribution);
+                return ChooseLookedAtLibraryCard(context, offered, offered, Question(destination), MayDecline, distribution);
             }
         }
 

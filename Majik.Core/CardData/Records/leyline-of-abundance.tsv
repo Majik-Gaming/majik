@@ -1,0 +1,6 @@
+card	line	proved by	text
+Leyline of Abundance	hash	c6f198dcfde0089b	
+Leyline of Abundance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Leyline of Abundance	1	family:opening-hand(begin)	If this card is in your opening hand, you may begin the game with it on the battlefield.
+Leyline of Abundance	2	family:tapped-for-mana(YouTap;creature;mana;{G};additional)	Whenever you tap a creature for mana, add an additional {G}.
+Leyline of Abundance	3	family:put-counters-activation({6}{G}{G};1;each creature you control)	{6}{G}{G}: Put a +1/+1 counter on each creature you control.

@@ -35,7 +35,6 @@ Demilich: line 2
 Demilich: line 3
 Depthshaker Titan: line 1
 Depthshaker Titan: line 2
-Devourer of Destiny: line 1
 Devourer of Destiny: line 2
 Drakuseth, Maw of Flames: line 2
 Dreadwing: line 1
@@ -78,8 +77,6 @@ Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
 Krosan Archer: line 2
-Leyline of Sanctity: line 1
-Leyline of Sanctity: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3

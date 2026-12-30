@@ -425,7 +425,7 @@ public sealed class GameDriver
         // CR 103.6 — opening-hand actions after mulligans.
         if (_eventBus is not null)
         {
-            await RunOpeningHandCheckAsync(startingIndex);
+            await RunOpeningHandCheckAsync(startingIndex, ct);
         }
 
         var result = await RunTurnLoopAsync(startingIndex, startingPlayer, maxTurns, ct);
@@ -472,35 +472,17 @@ public sealed class GameDriver
         }
     }
 
-    /// <summary>CR 103.6 — attach the opening-hand subscribers (battlefield
-    /// entry under CR 103.6a, reveals under CR 103.6b with CR 603.7 follow-ups),
-    /// then publish OpeningHandCheckEvent in turn order ("starting with the
-    /// starting player").</summary>
-    private async Task RunOpeningHandCheckAsync(int startingIndex)
+    /// <summary>CR 103.6 — each player in turn order, starting with the starting player, takes the actions their
+    /// opening hand allows, in the order they choose. A revealed card is shown until this returns, which is before the
+    /// first turn begins (CR 103.6b).</summary>
+    private async Task RunOpeningHandCheckAsync(int startingIndex, CancellationToken ct)
     {
-        var leylineAltCost = new OpeningHandLeylineAlternativeCost(_zoneService, _agents).Attach(_eventBus!);
-
-        // Leyline subscribes first → reveals run after Leylines settle.
-        var revealLook4 = new OpeningHandRevealLook4Trigger(_agents, _triggerManager).Attach(_eventBus!);
-
-        // Chancellor-style "reveal → add mana at first main phase" riders.
-        var revealAddMana = new OpeningHandRevealAddManaTrigger(_agents, _triggerManager).Attach(_eventBus!);
-
-        try
+        using var actions = new OpeningHandActions(_agents, _zoneService, _triggerManager, _eventBus!, ContextFor);
+        foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
         {
-            foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
-            {
-                var snapshot = seat.Zones.Hand.GetCards().ToList();
-                await _eventBus!.PublishAsync(
-                    new Majik.Core.Events.OpeningHandCheckEvent(seat, snapshot));
-            }
-        }
-        finally
-        {
-            // CR 103.6. Even an interrupted check must release the agents these handlers hold.
-            _eventBus!.Unsubscribe(leylineAltCost);
-            _eventBus!.Unsubscribe(revealLook4);
-            _eventBus!.Unsubscribe(revealAddMana);
+            var snapshot = seat.Zones.Hand.GetCards().ToList();
+            await _eventBus!.PublishAsync(new Majik.Core.Events.OpeningHandCheckEvent(seat, snapshot));
+            await actions.TakeAsync(seat, snapshot, ct);
         }
     }
 

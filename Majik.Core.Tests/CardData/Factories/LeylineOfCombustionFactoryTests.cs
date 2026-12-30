@@ -1,5 +1,3 @@
-using Majik.TestSupport;
-using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -13,6 +11,8 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.TestSupport;
+using System.Linq;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -73,13 +73,9 @@ public class LeylineOfCombustionFactoryTests
     }
 
     [Fact]
-    public void CarriesOpeningHandLeylineMarker()
-    {
-        var c = LeylineOfCombustionFactory.Create(_alice);
-
-        c.Abilities.OfType<KeywordAbility>()
-            .Should().Contain(k => k.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword);
-    }
+    public void CarriesOpeningHandLeylineAction() =>
+        LeylineOfCombustionFactory.Create(_alice).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
+            .Should().ContainSingle().Which.Action.Effect.Should().BeNull("it may begin the game on the battlefield (CR 103.6a)");
 
     [Fact]
     public void OpponentSpellTargetsYourPermanent_Triggers()

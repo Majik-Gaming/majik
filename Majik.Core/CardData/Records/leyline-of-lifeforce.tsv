@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leyline of Lifeforce	hash	866cf6916d89dae1	
+Leyline of Lifeforce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Leyline of Lifeforce	1	family:opening-hand(begin)	If this card is in your opening hand, you may begin the game with it on the battlefield.
+Leyline of Lifeforce	2	family:spells-cant-be-countered(Creature spells)	Creature spells can't be countered.

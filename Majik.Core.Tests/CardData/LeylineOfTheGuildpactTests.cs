@@ -65,14 +65,9 @@ public class LeylineOfTheGuildpactTests
     // ---- Clause (a): opening-hand Leyline alt-cost ----
 
     [Fact]
-    public void Leyline_CarriesOpeningHandLeylineKeyword()
-    {
-        var leyline = LeylineOfTheGuildpactFactory.Create(_alice);
-
-        leyline.Abilities.OfType<KeywordAbility>()
-            .Any(k => k.Keyword == OpeningHandLeylineAlternativeCost.LeylineKeyword)
-            .Should().BeTrue();
-    }
+    public void Leyline_CarriesOpeningHandLeylineAction() =>
+        LeylineOfTheGuildpactFactory.Create(_alice).Abilities.OfType<Majik.Core.Abilities.OpeningHandAbility>()
+            .Should().ContainSingle().Which.Action.Effect.Should().BeNull("it may begin the game on the battlefield (CR 103.6a)");
 
     // ---- Clause (b): lands are every basic land type ----
 

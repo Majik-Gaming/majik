@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LeylineOfLifeforce", "name": "Leyline of Lifeforce",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      "OpeningHandActionDef",
+      {"$type": "SpellsCannotBeCounteredDef",
+        "filter": {"$type": "Type", "value": "Creature"},
+        "yoursOnly": false
+      }
+    ]
+  }]}
+}
