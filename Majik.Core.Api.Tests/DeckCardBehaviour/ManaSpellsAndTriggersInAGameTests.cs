@@ -296,6 +296,36 @@ public sealed class ManaSpellsAndTriggersInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(Seat.EngineBot, false)]
+    [InlineData(Seat.ClientBot, false)]
+    [InlineData(Seat.EngineBot, true)]
+    [InlineData(Seat.ClientBot, true)]
+    public async Task ABotSacrificesForManaOnlyWithSomethingToSpendItOn(Seat seat, bool titanInHand)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Swamp");
+        var goblin = game.Place(game.Alice, "Raging Goblin");
+        var culling = game.Place(game.Alice, "Culling the Weak", ZoneType.Hand);
+        // {4}{B}{B}: two Swamps and four black make six.
+        var titan = titanInHand ? game.Place(game.Alice, "Grave Titan", ZoneType.Hand) : null;
+        game.SetAgent(game.Alice, Bot(game.Alice, seat));
+
+        await game.ResolveAsync();
+
+        output.WriteLine($"{seat} {titanInHand}: culling {culling.Zone}, goblin {goblin.Zone}, titan {titan?.Zone}");
+        if (titan is null)
+        {
+            culling.Zone.Should().Be(ZoneType.Hand);
+            goblin.Zone.Should().Be(ZoneType.Battlefield);
+        }
+        else
+        {
+            titan.Zone.Should().Be(ZoneType.Battlefield);
+            goblin.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
+    [Theory]
     [InlineData(Seat.EngineBot)]
     [InlineData(Seat.ClientBot)]
     public async Task ABotCastsWhatItCanAffordWithoutTheRitual(Seat seat)
