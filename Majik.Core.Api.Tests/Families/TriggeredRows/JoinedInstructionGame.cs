@@ -61,7 +61,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         ["draw a card, then you may put a land card from your hand onto the battlefield tapped"] = new(Draws: 1, Lands: 1),
     };
 
-    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly PerGame<Permanent[]> _victims = new();
     private readonly TurnChangeGroupInstructionGame _group = new();
     private readonly PhaseOutInstructionGame _phasing = new();
     private readonly UpToGoadInstructionGame _goading = new();

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ShefetMonitor", "name": "Shefet Monitor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}{G}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "Or", "operands": [
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardSupertype", "supertype": "Basic"}
+            ]},
+            {"$type": "HasCardSubtype", "subtype": "Desert"}
+          ]},
+          "to": "OntoTheBattlefield", "secondArticle": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

@@ -90,7 +90,9 @@ public sealed class SacrificedSearchInAGameTests
         game.Place(foe, fits);
         var spell = game.Place(you, card, ZoneType.Hand);
         game.SetTurn(you);
-        game.AddMana(you, entity.ManaCost!);
+        // CR 601.2b: an X spell is announced at 0, the mana value of the witness.
+        if (entity.ManaCost!.Contains("{X}", StringComparison.Ordinal)) game.Script(you).QueueX(0);
+        game.AddMana(you, entity.ManaCost.Replace("{X}", "", StringComparison.Ordinal));
         var reveals = game.Record<CardRevealedEvent>();
         var shuffles = game.Record<LibraryShuffledEvent>();
 

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DistrictGuide", "name": "District Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          {"$type": "HasCardSubtype", "subtype": "Gate"}
+        ]},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

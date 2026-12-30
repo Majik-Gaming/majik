@@ -51,7 +51,7 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
         ["this creature deals 2 damage to the player or planeswalker it's attacking"] = (2, Hit.ThatPlayer),
     };
 
-    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly PerGame<Permanent[]> _victims = new();
 
     internal override string Id => "damage";
 

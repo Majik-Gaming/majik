@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog Glider	hash	44d15f21d4f5c7b3	
+Bog Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Mercenary 1/1
+Bog Glider	1	family:combat-keyword(flying)	Flying
+Bog Glider	2	family:simple-activation(search-library;{T}%2C Sacrifice a land: Search your library for a Mercenary permanent card with mana value 2 or less%2C put it onto the battlefield%2C then shuffle.)	{T}, Sacrifice a land: Search your library for a Mercenary permanent card with mana value 2 or less, put it onto the battlefield, then shuffle.

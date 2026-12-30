@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WhirOfInvention", "name": "Whir of Invention",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Artifact"},
+      "to": "OntoTheBattlefield",
+      "manaValue": {"value": "X", "atLeast": false}
+    }}
+  }]}
+}

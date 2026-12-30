@@ -37,7 +37,6 @@ public static class LandsBuiltByDefinition
         "Dwarven Mine",
         "Eiganjo Castle",
         "Emeria, the Sky Ruin",
-        "Eye of Ugin",
         "Field of the Dead",
         "Geier Reach Sanitarium",
         "Gingerbread Cabin",
