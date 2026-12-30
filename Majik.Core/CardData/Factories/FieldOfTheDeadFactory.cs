@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -171,7 +172,10 @@ public static class FieldOfTheDeadFactory
         trigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: Triggers.OnLandEntersUnderControl(owner),
+            condition: (TriggerDef.ObjectEnters.Landfall with
+            {
+                Another = true, OrSelf = true, PrintedReference = "this land",
+            }).Bind(card, owner),
             effects: new IEffect[] { spawnEffect },
             interveningIfFor: fired =>
                 CountDistinctlyNamedLands(fired.Controller)
