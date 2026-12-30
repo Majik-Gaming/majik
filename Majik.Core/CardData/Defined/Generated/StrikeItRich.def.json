@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "StrikeItRich", "name": "Strike It Rich",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{R}"}]}],
+    "spell": {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}}
+  }]}
+}

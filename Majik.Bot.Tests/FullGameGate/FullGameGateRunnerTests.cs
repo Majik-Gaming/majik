@@ -42,6 +42,28 @@ public class FullGameGateRunnerTests
         Assert.Equal(hasLibraryCard ? 0 : 1, noChange.Counts.GetValueOrDefault("NoChange|Cast|Wrenn's Resolve"));
     }
 
+    /// <summary>CR 120.3, 208.1. Damage on an animated land is a change of the game; damage it already carries
+    /// hides no spell that does nothing.</summary>
+    [Fact]
+    public async Task DamageOnAnAnimatedLandCounts_AndHidesNoSpellThatDoesNothing()
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: []));
+        var village = (Permanent)game.Place(game.Bob, "Treetop Village");
+        Majik.Core.Effects.TypeEffects.RegisterLandAnimation(game.Services.Effects, village, null, 3, 3, grantsHaste: false);
+        var noChange = new NoChangeDetector(game.Game);
+
+        game.AddMana(game.Alice, "{R}");
+        Assert.True(await game.CastAsync(game.Alice, game.Place(game.Alice, "Shock", ZoneType.Hand), village));
+        await game.ResolveAsync();
+        Assert.Equal(2, village.MarkedDamage);
+        Assert.Empty(noChange.Counts);
+
+        game.AddMana(game.Alice, "{1}{R}");
+        Assert.True(await game.CastAsync(game.Alice, game.Place(game.Alice, "Wrenn's Resolve", ZoneType.Hand)));
+        await game.ResolveAsync();
+        Assert.Equal(1, noChange.Counts.GetValueOrDefault("NoChange|Cast|Wrenn's Resolve"));
+    }
+
     private static GateGame AnyGame()
     {
         var a = Majik.Bot.Decks.BotDeckCatalog.AllArchetypes.OrderBy(x => x, StringComparer.Ordinal).First();

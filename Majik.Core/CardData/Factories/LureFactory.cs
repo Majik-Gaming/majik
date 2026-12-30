@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implementation — the aura/equipment keyword-grant rail
 ///
 /// - <b>Card identity</b> (Enchantment — Aura, {1}{G}{G}) is built directly in
-///   C# (no JSON def), mirroring <see cref="PacifismFactory"/>.
+///   C# (no JSON def), mirroring Pacifism.
 /// - <b>"All creatures able to block enchanted creature do so"</b> — granted
 ///   to the enchanted host as the <c>"MustBeBlockedByAllAble"</c> marker
 ///   keyword via a single <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> carrying only a

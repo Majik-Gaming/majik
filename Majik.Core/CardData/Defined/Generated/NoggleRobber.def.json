@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NoggleRobber", "name": "Noggle Robber",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/G}{R/G}", "types": ["Creature"], "subtypes": ["Noggle", "Rogue"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

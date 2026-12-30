@@ -21,6 +21,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("how a granted convoke pays the total of a spell with its own costs, not what the spell does")]
 public sealed class GrantedConvokeInAGameTests
 {
     [Theory]
