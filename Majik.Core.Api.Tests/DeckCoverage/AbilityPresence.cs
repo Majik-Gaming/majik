@@ -221,9 +221,7 @@ public static class AbilityPresence
         // CR 118.9 — the printed alternative cost, read from the card's text (#4804).
         if (kinds.Contains("Alternative") || card is Card { PrintedAlternativeCost: not null })
             return new LineVerdict(l, Presence.Present, "alternative cost read from the card text and offered as a cast option");
-        return Majik.Core.Players.Agents.PitchAltCostProbe.DefaultLookup(card) is not null
-            ? new LineVerdict(l, Presence.Present, "pitch cost known to the cast options")
-            : new LineVerdict(l, Presence.Absent, "this alternative cost is never offered to a player seat");
+        return new LineVerdict(l, Presence.Absent, "this alternative cost is never offered to a player seat");
     }
 
     private static LineVerdict JudgeKeyword(OracleLine l, ICard card, List<KeywordAbility> markers, ref int protection,

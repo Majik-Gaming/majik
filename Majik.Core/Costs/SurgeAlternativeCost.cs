@@ -27,7 +27,7 @@ namespace Majik.Core.Costs;
 ///      reading the live <see cref="TurnState"/> for "did the caster cast
 ///      another spell this turn?" The cast-flow announce path calls this
 ///      gate after the standard <see cref="CanCastFor"/> check, matching
-///      the <see cref="PitchAlternativeCost"/> shape.
+///      the turn-condition shape of <see cref="PrintedAlternativeCost"/>.
 ///
 /// Mirror shape of <see cref="EvokeAlternativeCost"/> — a stateless alt
 /// cost with a runtime predicate readable off shared engine state.
@@ -62,7 +62,7 @@ public sealed class SurgeAlternativeCost : IAlternativeCost
     /// <see cref="IsLegalInContext(Player)"/> — the cast-flow announce
     /// path checks both <see cref="CanCastFor"/> AND
     /// <see cref="IsLegalInContext(Player)"/>, mirroring
-    /// <see cref="PitchAlternativeCost"/>.
+    /// <see cref="PrintedAlternativeCost"/>.
     /// </summary>
     public bool CanCastFor(ICard card, Player caster)
     {

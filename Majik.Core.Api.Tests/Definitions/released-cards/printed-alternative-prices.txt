@@ -1,0 +1,17 @@
+# Sixteen cards can be cast for their printed alternative cost, such as Thwart, Pulverize and the Borderposts.
+Cave-In
+Dark Triumph
+Delraich
+Demon of Death's Gate
+Downhill Charge
+Ensnare
+Fieldmist Borderpost
+Firewild Borderpost
+Fury of the Horde
+Mistvein Borderpost
+Pulverize
+Rouse
+Thwart
+Veinfire Borderpost
+Vine Dryad
+Wildfield Borderpost

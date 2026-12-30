@@ -1181,7 +1181,8 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static List<string> WithoutAlternative(Printed printed, List<string> lands) =>
         (Repo.GetByName(printed.Name)?.OracleText ?? "").Contains("rather than pay this spell's mana cost", StringComparison.Ordinal)
-            ? lands.Select(l => NotTheBasic.GetValueOrDefault(l, l)).ToList()
+            // Wastes is a basic land too ("return a basic land").
+            ? lands.Select(l => l == "Wastes" ? "Mutavault" : NotTheBasic.GetValueOrDefault(l, l)).ToList()
             : lands;
 
     // CR 601.2f. What the card's own line takes off on this table: one opponent (CR 702.125a), Broodstar's one

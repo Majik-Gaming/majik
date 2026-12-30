@@ -36,8 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// candidates for the heuristic bot agent; to be wired into
 /// <see cref="Majik.Core.Players.Agents.AlternativeCostProbeRegistry.CreateDefault"/>
 /// alongside the rest of the Flare cycle when the alt-cost probes are
-/// registered (the cycle's probes are not yet registered there — same posture
-/// as <see cref="FlareOfDenialAltCostProbe"/>).
+/// registered (this one is not registered there).
 ///
 /// CR citations:
 ///   CR 118.9   — alternative cost
@@ -80,8 +79,7 @@ public static class FlareOfCultivationFactory
 ///
 /// For each nontoken green creature the caster controls on the battlefield,
 /// yields one <see cref="SacrificeNontokenGreenCreatureAlternativeCost"/>
-/// instance (one per eligible sacrifice candidate). Recolored sibling of
-/// <see cref="FlareOfDenialAltCostProbe"/>. No timing restriction is emitted.
+/// instance (one per eligible sacrifice candidate). No timing restriction is emitted.
 /// </summary>
 public sealed class FlareOfCultivationAltCostProbe : Majik.Core.Players.Agents.IAlternativeCostProbe
 {

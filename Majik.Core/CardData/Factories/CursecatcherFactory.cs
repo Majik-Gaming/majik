@@ -111,7 +111,7 @@ public static class CursecatcherFactory
         //
         // Effect reads ChosenTargets[0][0] for the target spell object.
         // Counter-unless-pay: auto-consults target's controller mana pool
-        // (mirrors DazeFactory / ManaLeakFactory). Payment of {1} prevents
+        // (mirrors ManaLeakFactory). Payment of {1} prevents
         // the counter (CR 118.4). If unable/unwilling (auto-"no" in v1)
         // the spell is countered and moved to the graveyard (CR 701.5).
         // ----------------------------------------------------------------

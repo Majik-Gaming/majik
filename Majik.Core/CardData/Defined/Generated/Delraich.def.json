@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Delraich", "name": "Delraich",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "AlternativeCastPriceDef", "price": {
+        "words": "Sacrifice three black creatures", "mana": "{0}", "life": 0,
+        "parts": [{
+          "action": "Sacrifice", "count": 3,
+          "filter": {"color": "Black", "type": "Creature"},
+          "words": "sacrifice three black creatures"
+        }]
+      }},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

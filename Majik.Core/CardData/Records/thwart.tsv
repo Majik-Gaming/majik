@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thwart	hash	5a4013b5eea043c4	
+Thwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Thwart	1	family:alternative-cast-price(You may return three Islands you control to their owner's hand rather than pay this spell's mana cost.)	You may return three Islands you control to their owner's hand rather than pay this spell's mana cost.
+Thwart	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

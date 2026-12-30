@@ -175,6 +175,15 @@ public sealed class FrameBuildContext
         else _card.SetPrintedMayhem(price);
     }
 
+    // CR 118.9, 707.2. A copy effect does not change what the physical card is cast for.
+    internal void PrintedAlternativeCost(Costs.PrintedAlternativeCostSpec price)
+    {
+        RefuseInASection();
+        if (_condition is not null || FaceOrdinal != 0)
+            throw new NotSupportedException("A printed alternative price requires an unconditional front-face ability.");
+        if (_host is null) _card.SetPrintedAlternativeCost(price);
+    }
+
     internal void PrintedFlashback(CardData.FlashbackDescriptor flashback)
     {
         RefuseInASection();
