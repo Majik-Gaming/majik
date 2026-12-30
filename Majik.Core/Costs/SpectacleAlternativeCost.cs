@@ -11,8 +11,9 @@ namespace Majik.Core.Costs;
 /// rather than its mana cost if an opponent lost life this turn."
 ///
 /// Eligibility (CR 702.137a):
-///   • Card is in the caster's hand (the default casting zone — spectacle
-///     does not relax the zone restriction).
+///   • The caster may cast the card from where it is. Spectacle gives no
+///     permission of its own and asks nothing of the zone or of the owner
+///     (CastFrom judges that, CR 601.3).
 ///   • At least one of the supplied <see cref="_opponents"/> has
 ///     <see cref="Player.LifeLostThisTurn"/> &gt; 0 at announce time
 ///     (CR 702.137a checks the condition only as part of casting; once
@@ -55,7 +56,6 @@ public sealed class SpectacleAlternativeCost : IAlternativeCost
 
     public bool ConditionsHold(ICard card, Player caster)
     {
-        if (!ReferenceEquals(card.Owner, caster)) return false;
         foreach (var opp in _opponents)
         {
             if (!ContextOpponents.AreOpposed(caster, opp)) continue;

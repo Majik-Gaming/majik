@@ -83,6 +83,9 @@ internal static class GeneratedDataReview
     private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope, EffectDef.CreateCreatureTokens? token) => (owner, member) switch
     {
         (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
+        // CR 702.74a, 702.137a — the whole of a keyword price is on the card's own line; spectacle has no words of its own to compare.
+        (PrintedAlternativeCostSpec { Keyword: not null } price, "Words") =>
+            PrintedLines.Of(row).Any(line => AlternativeCastPriceFamily.ReadPrice(line.Text) is { } printed && printed.Equals(price)),
         // CR 118.9 — a printed alternative price and its parts keep the words the offer shows.
         // A part after "and" shares its verb ("discard an Island card and another card").
         (PrintedAlternativeCostSpec or AlternativeCostPart, "Words") =>
