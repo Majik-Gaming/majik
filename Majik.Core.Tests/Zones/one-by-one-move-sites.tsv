@@ -6,7 +6,6 @@ loop	CardData/Factories/FallenShinobiFactory.cs	1
 loop	CardData/Factories/GalvanicRelayFactory.cs	1
 loop	CardData/Factories/GlimpseTheImpossibleFactory.cs	2
 loop	CardData/Factories/LeadTheStampedeFactory.cs	1
-loop	CardData/Factories/LightUpTheStageFactory.cs	1
 loop	CardData/Factories/MuxusGoblinGrandeeFactory.cs	1
 loop	CardData/Factories/ShowAndTellFactory.cs	1
 loop	CardData/Factories/TamiyoInquisitiveStudentFactory.cs	1

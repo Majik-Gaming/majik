@@ -90,7 +90,6 @@ set-after-add	CardData/Factories/KarnLiberatedFactory.cs	1
 set-after-add	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
 set-after-add	CardData/Factories/KonaRescueBeastieFactory.cs	1
 set-after-add	CardData/Factories/KozileksReturnFactory.cs	1
-set-after-add	CardData/Factories/LightUpTheStageFactory.cs	1
 set-after-add	CardData/Factories/LordSkitterSewerKingFactory.cs	1
 set-after-add	CardData/Factories/MizzixsMasteryFactory.cs	1
 set-after-add	CardData/Factories/MurktideRegentFactory.cs	1
