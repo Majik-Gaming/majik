@@ -23,6 +23,7 @@ internal sealed class BecomesTappedRow : WatchedTriggerEventRow<TriggerDef.Becom
 
     internal override string? PrintedReference(TriggerDef trigger) => ((TriggerDef.BecomesTapped)trigger).PrintedReference;
     internal override string SourceReferenceParameter => nameof(TriggerDef.BecomesTapped.PrintedReference);
+    internal override string HostReferenceParameter => nameof(TriggerDef.BecomesTapped.Attached);
 
     protected override string? SourceIn(TriggerDef.BecomesTapped trigger, DefinitionSourceWriter writer)
     {

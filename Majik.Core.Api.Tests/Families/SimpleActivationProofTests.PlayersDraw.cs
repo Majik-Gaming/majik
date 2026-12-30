@@ -26,6 +26,10 @@ public sealed partial class SimpleActivationProofTests
     [Trait("ReleaseCohortFiltered", "check")]
     public Task PlayersDraw_Copy() => Sweep(PlayersDraw, Variant.Copy);
 
+    [Fact, ProvesFamily(FamilyId, Scenario.Replacement, Partition = PlayersDraw)]
+    [Trait("ReleaseCohortFiltered", "check")]
+    public Task PlayersDraw_Replacement() => Proof.Sweep(PlayersDraw, Variant.Plain, Replaced, output);
+
     [Fact, ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = PlayersDraw)]
     [Trait("ReleaseCohortFiltered", "check")]
     public Task PlayersDraw_SourceLeaves() => Proof.Sweep(PlayersDraw, Variant.Plain, (name, _) => Changed(name, "leave"), output);

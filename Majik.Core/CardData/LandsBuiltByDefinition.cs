@@ -51,7 +51,6 @@ public static class LandsBuiltByDefinition
         "Kessig Wolf Run",
         "Lupinflower Village",
         "Maestros Theater",
-        "Mikokoro, Center of the Sea",
         "Minamo, School at Water's Edge",
         "Mirrodin's Core",
         "Mirrorpool",

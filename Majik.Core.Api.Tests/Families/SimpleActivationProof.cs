@@ -271,6 +271,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
                 ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
                 : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
+        else if (partition == "players-draw")
+        {
+            yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
+                ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
+                : effect.Replace(" two cards", " a card", StringComparison.Ordinal)));
+            // Another reading of who draws (CR 109.5).
+            yield return With(costs + effect.Replace("Each player draws", "Draw", StringComparison.Ordinal), SimpleInstructionRows.Draw);
+        }
         else if (partition == "predefined-tokens")
         {
             var end = effect.IndexOf('.');

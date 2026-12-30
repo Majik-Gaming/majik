@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "DevotedCropMate", "name": "Devoted Crop-Mate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ExertAsItAttacksDef", "whenYouDo": {
+      "when": {"$type": "Reflexive",
+        "instruction": "return target creature card with mana value 2 or less from your graveyard to the battlefield"
+      },
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target creature card with mana value 2 or less from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "CardManaValue", "atMost": 2}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }}]
+  }]}
+}

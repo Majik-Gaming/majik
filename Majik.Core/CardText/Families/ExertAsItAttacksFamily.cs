@@ -34,6 +34,14 @@ public sealed class ExertAsItAttacksFamily : WholeLineFamily
         return Linked(card, instruction) is null ? null : new LineReading(FamilyName, (once ? Once : "") + instruction);
     }
 
+    // Card records separate citations with commas, so those of the instruction are written %2C.
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    // A citation alone names no card: its instruction is read as a creature's own words.
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card) is { } reading
+        && Linked(card ?? TriggeredLineFamily.Host("this creature"), Parts(reading).Instruction) is not null ? reading : null;
+
     protected override string? PrintLine(LineReading reading)
     {
         var (instruction, once) = Parts(reading);

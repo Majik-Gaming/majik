@@ -23,6 +23,11 @@ public abstract partial record EffectDef
                 ? $"draw {(drawn == 1 ? "a card" : $"{drawn} cards")}, then discard {(Discarding.Count == 1 ? "a card" : $"{Discarding.Count} cards")}"
                 : null;
 
+        public override bool TakesLife() => Drawing.TakesLife() || Discarding.TakesLife();
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Drawing.LifeChange(probe, player) + Discarding.LifeChange(probe, player);
+
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Drawing.CardsTakenFromLibrary(probe, player);
 

@@ -58,7 +58,6 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(TriggerDef.DamageReceivedSelf), nameof(TriggerDef.DamageReceivedSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.SelfCounterState), nameof(TriggerDef.SelfCounterState.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.AttacksSelf), nameof(TriggerDef.AttacksSelf.PrintedReference), Rule.Source),
-        Constructor(typeof(TriggerDef.FirstAttacksSelf), nameof(TriggerDef.FirstAttacksSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.AttacksOrBlocksSelf), nameof(TriggerDef.AttacksOrBlocksSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersOrDiesSelf), nameof(TriggerDef.EntersOrDiesSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersOrAttacksSelf), nameof(TriggerDef.EntersOrAttacksSelf.PrintedReference), Rule.Source),
@@ -85,10 +84,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(TriggerDef.Reflexive), nameof(TriggerDef.Reflexive.Instruction), Rule.PrintedClause),
     }.Concat(TriggerProduct.Events.OfType<WatchedTriggerEventRow>()
         .Where(row => row.SourceReferenceParameter is not null)
-        .Select(row => row.TriggerType == typeof(TriggerDef.BecomesTapped)
+        .Select(row => row.HostReferenceParameter is { } host
             // An Aura's or Equipment's form also names its host.
-            ? Constructor(row.TriggerType, (row.SourceReferenceParameter!, Rule.Source),
-                (nameof(TriggerDef.BecomesTapped.Attached), Rule.HostReference))
+            ? Constructor(row.TriggerType, (row.SourceReferenceParameter!, Rule.Source), (host, Rule.HostReference))
             : Constructor(row.TriggerType, row.SourceReferenceParameter!, Rule.Source)))
         .SelectMany(entry => Names(entry.Owner).Select(name => (name, entry.Calls)))
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RoguesGloves", "name": "Rogue's Gloves",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Equipped"},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

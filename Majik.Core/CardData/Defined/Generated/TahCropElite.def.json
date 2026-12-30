@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TahCropElite", "name": "Tah-Crop Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Bird", "Warrior"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ExertAsItAttacksDef", "whenYouDo": {
+        "when": {"$type": "Reflexive", "instruction": "creatures you control get +1/+1 until end of turn"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }}
+    ]
+  }]}
+}

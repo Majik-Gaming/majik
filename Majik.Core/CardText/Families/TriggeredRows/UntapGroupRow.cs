@@ -25,25 +25,20 @@ internal sealed class UntapGroupRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) => false;
 
-    internal override bool Records(EffectDef effect) => effect switch
-    {
-        EffectDef.Untap { Who: Affected.Each } => true,
-        EffectDef.AdditionalCombat { CombatAndMainAfterThisMain: false } => true,
-        EffectDef.Sequence { Steps: [EffectDef.Untap { Who: Affected.Each },
-            EffectDef.AdditionalCombat { CombatAndMainAfterThisMain: false }] } => true,
-        _ => false,
-    };
+    internal override bool Records(EffectDef effect) =>
+        effect is EffectDef.Untap { Who: Affected.Each } or EffectDef.AdditionalCombat { CombatAndMainAfterThisMain: false }
+        || effect is EffectDef.Sequence { Steps: [EffectDef.Untap { Who: Affected.Each },
+            EffectDef.AdditionalCombat { CombatAndMainAfterThisMain: false }] };
 
     internal override bool Matches(EffectDef effect) => Records(effect)
         && (GroupOf(effect) is not { } group
             || AffectedGroupFamily.PrintInstructionGroup(group) is { } words && Groups.Contains(words));
 
-    private static Affected.Each? GroupOf(EffectDef effect) => effect switch
+    private static Affected.Each? GroupOf(EffectDef effect)
     {
-        EffectDef.Untap { Who: Affected.Each group } => group,
-        EffectDef.Sequence { Steps: [EffectDef.Untap { Who: Affected.Each group }, _] } => group,
-        _ => null,
-    };
+        var untap = effect is EffectDef.Sequence { Steps: [var first, _] } ? first : effect;
+        return untap is EffectDef.Untap { Who: Affected.Each group } ? group : null;
+    }
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {

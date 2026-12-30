@@ -1,7 +1,7 @@
 card	line	proved by	text
 Aurelia, the Warleader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{W}{W} Legendary Creature — Angel 3/4
 Aurelia, the Warleader	1	family:combat-keyword(flying;vigilance;haste)	Flying, vigilance, haste
-Aurelia, the Warleader	2	CommanderDeckCardsInAGameTests.Aurelia_AttackingForTheFirstTimeInATurn_UntapsHerControllersCreatures_AndAddsOneCombatPhase, CommanderDeckCardsInAGameTests.Aurelia_TriggersAgainInALaterTurn_AndNotWhenAnotherCreatureAttacksAlone	Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.
+Aurelia, the Warleader	2	CommanderDeckCardsInAGameTests.Aurelia_AttackingForTheFirstTimeInATurn_UntapsHerControllersCreatures_AndAddsOneCombatPhase, CommanderDeckCardsInAGameTests.Aurelia_TriggersAgainInALaterTurn_AndNotWhenAnotherCreatureAttacksAlone, family:triggered(watched-event;Whenever ~ attacks for the first time each turn^ untap all creatures you control. After this phase^ there is an additional combat phase.)	Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.
 Akroma, Angel of Wrath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W}{W} Legendary Creature — Angel 6/6
 Akroma, Angel of Wrath	1	CommanderDeckCardsInAGameTests.Akroma_HasEachCombatKeywordOfHerLine, CommanderDeckCardsInAGameTests.Akroma_HasProtectionFromBlackAndFromRed	Flying, first strike, vigilance, trample, haste, protection from black and from red
 All Is Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Kindred Sorcery — Eldrazi
@@ -95,7 +95,7 @@ Lightning Bolt	1	BurnRemainingLinesInAGameTests.LightningBolt_ToACreature_ThreeD
 Lightning Helix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Instant
 Lightning Helix	1	CommanderDeckCardsInAGameTests.LightningHelix_DealsThreeDamageToAnyTarget_AndItsControllerGainsThreeLife, family:ordered-steps-spell(Lightning Helix deals 3 damage to any target and you gain 3 life)	Lightning Helix deals 3 damage to any target and you gain 3 life.
 Lightning Rift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
-Lightning Rift	1	PoolWideningCardsInAGameTests.LightningRift_PaysOneOnACycle_ForTwoDamage	Whenever a player cycles a card, you may pay {1}. If you do, this enchantment deals 2 damage to any target.
+Lightning Rift	1	PoolWideningCardsInAGameTests.LightningRift_PaysOneOnACycle_ForTwoDamage, family:triggered(watched-event;Whenever a player cycles a card^ you may pay {1}. If you do^ ~ deals 2 damage to any target.)	Whenever a player cycles a card, you may pay {1}. If you do, this enchantment deals 2 damage to any target.
 Lightning Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
 Lightning Strike	1	family:damage-to-any-target(3)	Lightning Strike deals 3 damage to any target.
 Madcap Skills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura

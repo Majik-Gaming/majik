@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -16,11 +17,19 @@ namespace Majik.Core.Api.Tests.Families;
 /// family reads attacks, is exerted and does what its linked ability says; declining does nothing.</summary>
 [PlaysFamily(ExertAsItAttacksFamily.FamilyName)]
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "plays each card with the exert-as-it-attacks line")]
 public sealed class ExertAsItAttacksInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     private static readonly TestSeat Seat = new(Deck: Enumerable.Repeat("Island", 20).ToArray());
+
+    // The whole card's game of the line: it attacks exerted, and it attacks without the exert.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        await Attack(name, 2, exert: true);
+        await Attack(name, 2, exert: false);
+    });
 
     public static TheoryData<string, int> Cards()
     {

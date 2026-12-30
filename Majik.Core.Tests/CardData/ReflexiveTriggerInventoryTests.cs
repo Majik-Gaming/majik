@@ -73,6 +73,8 @@ public sealed class ReflexiveTriggerInventoryTests
             || face.Abilities.Any(ability => ability switch
             {
                 ActivatedAbilityDef activated => DefinitionReflexiveFrames.In(activated.Effect).Any(),
+                // CR 701.43d, 607.2h: its linked ability is made with ReflexiveTrigger as the cost is paid.
+                ExertAsItAttacksDef => true,
                 TriggeredAbilityDef trigger => trigger.Effect is EffectDef.PayAnyColoredManaForReflexiveDamage
                         or EffectDef.HandEntryWithEndStep { Delayed: EntrantAtNextEndStep.BottomThenDraw }
                     || DefinitionReflexiveFrames.In(trigger.Effect).Any(),

@@ -748,7 +748,6 @@ Wick, the Whorled Mind	ReplacementBus	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	TriggerManager	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	ZoneService	Factory:owner/name/args	-	-
 Wickerfolk Thresher	TriggerManager	Factory:owner/name/args	-	-
-Wilderness Reclamation	TriggerManager	Factory:owner/name/args	-	-
 Wildgrowth Walker	TriggerManager	Factory:owner/name/args	-	-
 Wildwood Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
 Wildwood Mentor	TriggerManager	Factory:owner/name/args	-	-

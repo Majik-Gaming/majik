@@ -67,24 +67,34 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         return Assert.IsType<Spell>(game.Services.Stack.Top);
     }
 
-    internal static Task PlayReading(TestGame game, TriggeredAbilityDef? frame, bool sourceLeaves, string? search = null)
+    /// <summary>The effect's own game, where the words neither search nor copy the spell: they untap a group.</summary>
+    internal static TriggeredWords? Own(string line, EffectDef effect) => effect is EffectDef.Untap
+        ? TriggeredEffectGame.Reading("When you cast this spell", line[(line.IndexOf(", ", StringComparison.Ordinal) + 2)..]
+            .TrimEnd('.'))
+        : null;
+
+    internal static Task PlayReading(TestGame game, TriggeredAbilityDef? frame, bool sourceLeaves, string? search = null,
+        TriggeredWords? own = null)
     {
         var fixture = CardDefinition.Artifact("Fixture Self-Cast", "{1}");
         if (frame is not null) fixture.WithAbility(frame);
         var card = game.Place(game.Alice, (Card)DefinitionBuild.Build(fixture.Build(), game.Alice), ZoneType.Hand);
-        return Play(game, game.Alice, card, sourceLeaves, copyTrigger: false, search);
+        return Play(game, game.Alice, card, sourceLeaves, copyTrigger: false, search, own);
     }
 
-    internal static Task PlayCard(TestGame game, Table table, string name, string? search = null)
+    internal static Task PlayCard(TestGame game, Table table, string name, string? search = null,
+        TriggeredWords? own = null)
     {
         // The third-seat variant casts permanent spells on that seat's main phase (CR 117.1a).
         game.SetTurn(table.You);
         var card = game.Place(table.Owner, name, ZoneType.Hand);
-        return Play(game, table.You, card, sourceLeaves: false, copyTrigger: table.Variant == Variant.Copy, search);
+        return Play(game, table.You, card, sourceLeaves: false, copyTrigger: table.Variant == Variant.Copy, search, own);
     }
 
-    private static async Task Play(TestGame game, Player you, Card source, bool sourceLeaves, bool copyTrigger, string? search)
+    private static async Task Play(TestGame game, Player you, Card source, bool sourceLeaves, bool copyTrigger, string? search,
+        TriggeredWords? own)
     {
+        own?.Own!.Arrange(game, you, own, () => null);
         Action<int>? checkSearch = null;
         if (search is not null)
         {
@@ -103,7 +113,18 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         if (sourceLeaves)
             await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", original);
         if (copyTrigger) await CopyTrigger(game, you);
+        Snapshot? was = null;
+        if (own is not null)
+        {
+            own.Own!.Prepare(game, own, []);
+            was = Snapshot.Of(game);
+        }
         await game.ResolveAsync();
+        if (own is not null)
+        {
+            own.Own!.Check(game, you, own, [], was!, Snapshot.Of(game), copyTrigger ? 2 : 1);
+            return;
+        }
         if (checkSearch is not null)
         {
             checkSearch(copyTrigger ? 2 : 1);

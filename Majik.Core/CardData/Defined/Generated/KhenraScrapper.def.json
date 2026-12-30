@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KhenraScrapper", "name": "Khenra Scrapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Jackal", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "ExertAsItAttacksDef", "whenYouDo": {
+        "when": {"$type": "Reflexive", "instruction": "it gets +2/+0 until end of turn"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }}
+    ]
+  }]}
+}

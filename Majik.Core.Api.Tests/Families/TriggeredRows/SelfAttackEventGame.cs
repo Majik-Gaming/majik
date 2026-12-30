@@ -8,21 +8,13 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed class SelfAttackEventGame : TriggerEventGame
+internal class SelfAttackEventGame : TriggerEventGame
 {
     internal override string Id => "self-attack";
 
     internal override bool ItNamesSource => true;
 
-    // These rows hold their instruction after every attack, not only the first of a turn.
-    internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        head.EndsWith("for the first time each turn", StringComparison.Ordinal)
-            && (then.Id is "attack-reveal-first-land" or "reveal-top-cast" or "sacrifice-unless" or "share-keywords"
-                || then.Id == "where-x" && words.Contains("land cards from your hand", StringComparison.Ordinal))
-            ? "CR 508.3a: the instruction's games play it after every attack." : null;
-
-    internal override IReadOnlyList<string> Heads => 
-        ["Whenever this creature attacks", "Whenever this creature attacks for the first time each turn"];
+    internal override IReadOnlyList<string> Heads => ["Whenever this creature attacks"];
 
     // Another creature attacks with it: its attack is no event of the source (CR 508.3a).
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

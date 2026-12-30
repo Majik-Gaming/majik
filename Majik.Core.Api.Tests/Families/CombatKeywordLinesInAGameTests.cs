@@ -68,18 +68,14 @@ public sealed partial class CombatKeywordLinesInAGameTests
         ["Falkenrath Noble"] = "#4964 another line of the card asks for targets",
         ["Fear of Falling"] = "#4964 another line of the card asks for targets",
         ["Felothar, Dawn of the Abzan"] = "#4964 another line of the card asks a yes/no",
-        ["Glorybringer"] = "#4964 another line of the card asks a yes/no (its exert, on the attack since #3953)",
         ["Goldvein Hydra"] = "#4964 placed, it has no toughness: it enters with its counters only when cast",
         ["Hydroid Krasis"] = "#4964 placed, it has no toughness: it enters with its counters only when cast",
-        ["Khenra Scrapper"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Lumra, Bellow of the Woods"] = "#4964 its power and toughness count its controller's lands, and the games give it none",
         ["Marshal of the Lost"] = "#4964 another line of the card asks for targets (its attack trigger, since #3953)",
         ["Mossborn Hydra"] = "#4964 placed, it has no toughness: it enters with its counter only when cast",
-        ["Nef-Crop Entangler"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Primeval Titan"] = "#4964 another line of the card asks a yes/no",
         ["Reveillark"] = "#4964 another line of the card asks for targets",
         ["Smuggler's Copter"] = "#4964 another line of the card asks a yes/no (its loot, on attacking and blocking)",
-        ["Tah-Crop Elite"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Zealous Conscripts"] = "#4964 another line of the card asks for targets",
     };
 
@@ -868,6 +864,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
     {
         var game = Table.New(v, Library);
         OtherLines.DeclineUnscriptedFabricate(game);
+        OtherLines.DeclineUnscriptedExert(game);
         if (v == Variant.ThreeSeats)
         {
             game.Place(game.Bob, "Mountain");

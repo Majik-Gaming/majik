@@ -1,0 +1,5 @@
+card	line	proved by	text
+Village Bell-Ringer	hash	d8a437e093711a7d	
+Village Bell-Ringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Scout 1/4
+Village Bell-Ringer	1	family:flash(this)	Flash
+Village Bell-Ringer	2	family:triggered(watched-event;When ~ enters^ untap all creatures you control.)	When this creature enters, untap all creatures you control.
