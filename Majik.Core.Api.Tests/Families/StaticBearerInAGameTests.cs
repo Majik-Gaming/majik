@@ -98,6 +98,33 @@ public sealed class StaticBearerInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task SnowDevilGrantsFirstStrikeBeforeCombatDamageWhenItsBearerBlocks(int seats)
+    {
+        using var game = Table(seats);
+        var blocker = game.Place(game.Alice, new Creature("Blocker", "{1}", 3, 3));
+        var attacker = game.Place(game.Bob, new Creature("Attacker", "{1}", 3, 3));
+        game.Place(game.Alice, "Snow-Covered Island");
+        game.Place(game.Bob, "Mountain", ZoneType.Library);
+        using var scope = game.Game.EnterScope();
+        Enchant(game, "Snow Devil", blocker);
+        blocker.HasEffectiveKeyword("First strike").Should().BeFalse();
+
+        attacker.ClearSummoningSickness();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new(blocker, attacker)]));
+        var damage = game.Record<CombatDamageDealtEvent>();
+        await game.RunTurnAsync(game.Bob);
+
+        damage.Should().ContainSingle(hit => hit.SourceCard == blocker && hit.IsFirstStrike);
+        damage.Should().NotContain(hit => hit.SourceCard == attacker);
+        attacker.Zone.Should().Be(ZoneType.Graveyard);
+        blocker.IsPresentOnBattlefield.Should().BeTrue();
+        blocker.HasEffectiveKeyword("First strike").Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public void GiftSwitchesArmsOnTheSameBearerWithoutChangingTheParentOfAFork(int seats)
     {
         using var game = Table(seats);
