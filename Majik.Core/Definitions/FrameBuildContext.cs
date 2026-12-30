@@ -77,7 +77,7 @@ public sealed class FrameBuildContext
         if (atMaxSpeed && _condition is not null)
             throw new NotSupportedException($"{_card.Name}: an ability cannot be under two conditions yet.");
         var condition = atMaxSpeed ? Keywords.SpeedRules.Condition : _condition;
-        if (condition is not null) ability = condition.Grant(ability, SourceParagraph?.Text);
+        if (condition is not null) ability = condition.Grant(ability, (SourceParagraph ?? _conditionParagraph)?.Text);
         if (_gate is { } gate) _card.GateAbility(ability, gate);
         if (_host is not null) _host.Add(ability);
         else _card.AddFaceAbility(FaceOrdinal, ability, SourceParagraph ?? _conditionParagraph);

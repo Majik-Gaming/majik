@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "StreakingOilgorger", "name": "Streaking Oilgorger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "Static", "effect": {
+          "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+          "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Lifelink"
+          }]}}],
+          "duration": "WhileAbilityExistsDuration"
+        }}],
+        "sourceParagraph": {"number": 3, "text": "Max speed — This creature has lifelink."}
+      }
+    ]
+  }]}
+}

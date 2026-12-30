@@ -13,6 +13,8 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
 {
     private const string WhereX = ", where X is the number of ";
     private const string Attacked = "opponents you attacked this turn";
+    private const string Speed = "your speed";
+    private const string SpeedSuffix = ", where X is " + Speed;
 
     private readonly PerGame<HashSet<Player>> _attacked = new();
 
@@ -28,6 +30,7 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
     // Cards drawn, your life and each opponent's life, per one of X; and the words of the count.
     private static (int Draws, int Yours, int Theirs, string Noun)? Parse(string effect)
     {
+        if (effect == "you draw X cards and lose X life" + SpeedSuffix) return (1, -1, 0, Speed);
         var at = effect.IndexOf(WhereX, StringComparison.Ordinal);
         if (at < 0) return null;
         var (draws, yours, theirs) = (0, 0, 0);
@@ -59,6 +62,12 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Majik.Core.Cards.Permanent?> source)
     {
         var noun = Parse(words.OwnWords!)!.Value.Noun;
+        if (noun == Speed)
+        {
+            Majik.Core.Keywords.SpeedRules.Change(you, 2);
+            Majik.Core.Keywords.SpeedRules.Change(game.Players.First(seat => seat != you), 4);
+            return;
+        }
         if (noun == Attacked)
         {
             var players = _attacked[game] = [];
@@ -76,7 +85,12 @@ internal sealed class WhereXEffectGame : TriggeredEffectGame
         Snapshot was, Snapshot now, int firings)
     {
         var (draws, yours, theirs, noun) = Parse(words.OwnWords!)!.Value;
-        var x = noun == Attacked ? _attacked[game].Count : Counted(noun)!.Count(game, you, named.FirstOrDefault());
+        var x = noun switch
+        {
+            Speed => 2,
+            Attacked => _attacked[game].Count,
+            _ => Counted(noun)!.Count(game, you, named.FirstOrDefault()),
+        };
         Assert.True(x > 0, $"the game counts nothing for '{noun}', so it proves nothing");
         var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < was.Seats.Count; seat++)

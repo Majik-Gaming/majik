@@ -6,6 +6,7 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -94,6 +95,9 @@ public static class TargetedDamageActivationPolicy
             if (opponents.Where(p => p.LifeTotal <= n).ToList() is [var out_, ..]) return out_;
             var felled = theirs.OfType<Permanent>().Where(p => Fells(p, n, lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
             if (felled is not null && (givenUp is not { } price || SacrificeTradePolicy.Value(felled) >= price)) return felled;
+            if (givenUp is null && SpeedChoices.CanAdvance(game.Self)
+                && opponents.FirstOrDefault(p => SpeedChoices.CanAdvanceWithDamage(game.Self, source, p, n)) is { } advances)
+                return advances;
         }
 
         // The source, or the card, is worth more than damage that takes nothing with it. An X is chosen after the judgement, so a

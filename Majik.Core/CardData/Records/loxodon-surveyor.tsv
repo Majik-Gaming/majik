@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loxodon Surveyor	hash	a54176d776af90b1	
+Loxodon Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elephant Scout 3/3
+Loxodon Surveyor	1	family:start-your-engines(start)	Start your engines!
+Loxodon Surveyor	2	family:max-speed(%7B3%7D%2C%20Exile%20this%20card%20from%20your%20graveyard%3A%20Draw%20a%20card.)	Max speed — {3}, Exile this card from your graveyard: Draw a card.

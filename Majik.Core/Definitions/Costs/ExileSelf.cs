@@ -12,8 +12,13 @@ public abstract partial record CostDef
         /// <summary>"Exile this artifact", named so a generated definition holds no rules text.</summary>
         internal static ExileSelf ThisArtifact { get; } = new("this artifact");
 
+        internal static ExileSelf FromGraveyard { get; } = new("this card") { FromYourGraveyard = true };
+
+        public bool FromYourGraveyard { get; init; }
+
         internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.SacrificeTradePolicy.GiveUpValue(source);
 
-        internal override ICost Bind(CostContext context) => new ExileSelfCost(context.Permanent);
+        internal override ICost Bind(CostContext context) => FromYourGraveyard
+            ? new ExileSelfFromGraveyardCost(context.Card) : new ExileSelfCost(context.Permanent);
     }
 }

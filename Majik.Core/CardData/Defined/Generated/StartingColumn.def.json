@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "StartingColumn", "name": "Starting Column",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "MaxSpeedDef",
+        "abilities": [{"$type": "ActivatedAbilityDef",
+          "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Draw", "count": 2}},
+            {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+          ]}
+        }],
+        "sourceParagraph": {
+          "number": 3,
+          "text": "Max speed — {T}, Sacrifice this artifact: Draw two cards, then discard a card."
+        }
+      }
+    ]
+  }]}
+}

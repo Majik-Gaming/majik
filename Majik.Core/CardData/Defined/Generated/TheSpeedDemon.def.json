@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TheSpeedDemon", "name": "The Speed Demon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Start your engines!"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "WhereX", "amount": "Speed",
+          "then": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Draw", "count": "X"}, "subject": "Named"},
+            {"effect": {"$type": "LoseLife", "who": "You", "amount": "X"}, "join": "And", "subject": "Shared"}
+          ]}
+        }
+      }
+    ]
+  }]}
+}

@@ -241,8 +241,10 @@ internal static class TriggerProductGame
     /// <see cref="TriggeredPartitionGame.PlayCard"/>. <paramref name="owner"/> puts the source out and <paramref name="you"/> control it: the two
     /// differ for a control change (CR 108.3, 109.5).</summary>
     internal static async Task Play(TestGame game, Player owner, Player you, TriggerEventGame on, string head,
-        TriggerInstructionGame then, string words, bool accepts = true, int half = 0)
+        TriggerInstructionGame then, string words, bool accepts = true, int half = 0, bool maxSpeed = false)
     {
+        if (maxSpeed) Majik.Core.Keywords.SpeedRules.Change(you, 4);
+        var frame = Frame(head, words);
         // An Aura's source is a fixture Aura the event game attaches as it enters.
         var card = (on is EnchantedPlayerAttackedEventGame
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
@@ -253,7 +255,7 @@ internal static class TriggerProductGame
                 : on is AttachedAttackEventGame or AttachedCombatDamageEventGame or AttachedDamageEventGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
-            .WithAbility(Frame(head, words));
+            .WithAbility(maxSpeed ? new MaxSpeedDef(frame) : frame);
         on.Prepare(card);
         PrepareObjectAmountSource(card, head, words);
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
