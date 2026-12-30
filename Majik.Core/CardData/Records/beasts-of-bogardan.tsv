@@ -1,0 +1,5 @@
+card	line	proved by	text
+Beasts of Bogardan	hash	016ad27efaa010b5	
+Beasts of Bogardan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Beast 3/3
+Beasts of Bogardan	1	family:intrinsic-color-protection(red)	Protection from red
+Beasts of Bogardan	2	family:conditional-self-static(last;+1/+1;;an opponent controls a nontoken white permanent;)	This creature gets +1/+1 as long as an opponent controls a nontoken white permanent.

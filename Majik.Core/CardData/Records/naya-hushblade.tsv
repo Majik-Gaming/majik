@@ -1,0 +1,4 @@
+card	line	proved by	text
+Naya Hushblade	hash	2e64b886893be5d1	
+Naya Hushblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W}{G} Creature — Elf Rogue 2/1
+Naya Hushblade	1	family:conditional-self-static(first;+1/+1;shroud;you control another multicolored permanent;)	As long as you control another multicolored permanent, this creature gets +1/+1 and has shroud.

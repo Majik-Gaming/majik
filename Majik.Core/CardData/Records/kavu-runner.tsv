@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kavu Runner	hash	4958cc125812a8f4	
+Kavu Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Kavu 3/3
+Kavu Runner	1	family:conditional-self-static(last;;haste;no opponent controls a white or blue creature;)	This creature has haste as long as no opponent controls a white or blue creature.

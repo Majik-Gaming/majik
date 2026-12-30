@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WoollyMammoths", "name": "Woolly Mammoths",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Snow"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Trample"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

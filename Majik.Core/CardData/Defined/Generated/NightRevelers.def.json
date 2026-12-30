@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NightRevelers", "name": "Night Revelers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "AnyOnTheBattlefield", "matching": {
+        "$type": "And",
+        "operands": ["ControlledByAnOpponent", {"$type": "HasCardSubtype", "subtype": "Human"}]
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Haste"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

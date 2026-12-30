@@ -1,0 +1,5 @@
+card	line	proved by	text
+Konda's Hatamoto	hash	12e5a1b8c163eb29	
+Konda's Hatamoto	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Samurai 1/2
+Konda's Hatamoto	1	family:bushido(1)	Bushido 1
+Konda's Hatamoto	2	family:conditional-self-static(first;+1/+2;vigilance;you control a legendary Samurai;)	As long as you control a legendary Samurai, this creature gets +1/+2 and has vigilance.

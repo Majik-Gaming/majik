@@ -1,0 +1,4 @@
+card	line	proved by	text
+Water Wurm	hash	7150e4d14fc7ea41	
+Water Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Wurm 1/1
+Water Wurm	1	family:conditional-self-static(last;+0/+1;;an opponent controls an Island;)	This creature gets +0/+1 as long as an opponent controls an Island.

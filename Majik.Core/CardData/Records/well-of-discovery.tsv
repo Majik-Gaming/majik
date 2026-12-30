@@ -1,0 +1,4 @@
+card	line	proved by	text
+Well of Discovery	hash	b7121a04e01cfa87	
+Well of Discovery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Well of Discovery	1	family:triggered(watched-event;At the beginning of your end step^ if you control no untapped lands^ draw a card.)	At the beginning of your end step, if you control no untapped lands, draw a card.

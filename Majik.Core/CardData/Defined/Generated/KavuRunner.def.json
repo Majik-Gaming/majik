@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KavuRunner", "name": "Kavu Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "AnyOnTheBattlefield",
+        "matching": {"$type": "And", "operands": [
+          "ControlledByAnOpponent",
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "White"},
+              {"$type": "HasColor", "color": "Blue"}
+            ]}
+          ]}
+        ]}
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Haste"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

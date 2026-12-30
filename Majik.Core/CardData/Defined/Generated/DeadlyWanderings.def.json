@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DeadlyWanderings", "name": "Deadly Wanderings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "SourceMatches", "condition": {"$type": "And", "operands": [
+          {"$type": "YouControlOne", "matching": {"$type": "HasCardType", "type": "Creature"}},
+          {"$type": "Not", "a": {"$type": "YouControlSeveral", "count": 2,
+            "matching": {"$type": "HasCardType", "type": "Creature"}
+          }}
+        ]}},
+        {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]}
+      ]}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Deathtouch"},
+          {"$type": "Keyword", "name": "Lifelink"}
+        ]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

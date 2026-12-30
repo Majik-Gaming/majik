@@ -1,0 +1,4 @@
+card	line	proved by	text
+Abzan Kin-Guard	hash	1ba755afd44b0ec6	
+Abzan Kin-Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Warrior 3/3
+Abzan Kin-Guard	1	family:conditional-self-static(last;;lifelink;you control a white or black permanent;)	This creature has lifelink as long as you control a white or black permanent.

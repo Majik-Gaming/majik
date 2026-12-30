@@ -1,0 +1,4 @@
+card	line	proved by	text
+Radiant Essence	hash	1f4f6759b055ad03	
+Radiant Essence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Spirit 2/3
+Radiant Essence	1	family:conditional-self-static(last;+1/+2;;an opponent controls a black permanent;)	This creature gets +1/+2 as long as an opponent controls a black permanent.
