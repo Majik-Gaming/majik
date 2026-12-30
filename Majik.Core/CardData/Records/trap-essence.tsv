@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trap Essence	hash	d9dac2986ef40405	
+Trap Essence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U}{R} Instant
+Trap Essence	1	family:ordered-steps-spell(counter target creature spell. Put two +1/+1 counters on up to one target creature)	Counter target creature spell. Put two +1/+1 counters on up to one target creature.

@@ -1,0 +1,3 @@
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Counted sizes use independent expected power and toughness
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	Pump inventories use independent printed readings and claims
+Majik.Core.Api.Tests/Fixtures/guard-expectations.tsv	Majik.Core.Api.Tests	class	GuardExpectationTableTests	-	The shared table validates counted sizes and pump rows

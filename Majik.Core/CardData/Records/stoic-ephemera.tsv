@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stoic Ephemera	hash	d6571564565d26a9	
+Stoic Ephemera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 5/5
+Stoic Ephemera	1	family:combat-keyword(defender)	Defender
+Stoic Ephemera	2	family:combat-keyword(flying)	Flying
+Stoic Ephemera	3	family:triggered(watched-event;When ~ blocks^ sacrifice it at end of combat.)	When this creature blocks, sacrifice it at end of combat.

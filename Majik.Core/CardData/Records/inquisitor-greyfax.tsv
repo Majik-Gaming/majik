@@ -1,0 +1,6 @@
+card	line	proved by	text
+Inquisitor Greyfax	hash	5b8e8f946fc45396	
+Inquisitor Greyfax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B} Legendary Creature — Human Inquisitor 3/3
+Inquisitor Greyfax	1	family:combat-keyword(vigilance)	Vigilance
+Inquisitor Greyfax	2	family:static-bonus(group-clause Unquestionable Wisdom — Other creatures you control get +1/+0 and have vigilance.)	Unquestionable Wisdom — Other creatures you control get +1/+0 and have vigilance.
+Inquisitor Greyfax	3	family:joined-activation(;Hunt for Heresy — {1}%2C {T}: Tap target creature an opponent controls. Investigate.)	Hunt for Heresy — {1}, {T}: Tap target creature an opponent controls. Investigate.

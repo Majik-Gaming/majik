@@ -10,6 +10,9 @@ internal sealed class TurnChangeGroupRow : TurnChangeInstructionRow
 {
     internal override string Id => "turn-change-group";
 
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger;
+    internal override bool MatchesJoined(EffectDef effect) => effect is not EffectDef.WhereX && Matches(effect);
+
     // "Other" is measured from the source (CR 113.7a).
     internal override TriggerOffer Needs(EffectDef effect) =>
         base.Needs(effect) | (TurnChangeRows.Of(effect)!.Who is Affected.Each { Filter: ZoneSelector { Filter: var filter } }

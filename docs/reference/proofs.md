@@ -51,6 +51,16 @@ The constructed comparison uses `Majik.Core.Api.Tests/Fixtures/guard-expectation
 The `constructed.later` group records the deferred comparison and its issue, as in
 `constructed.later | Flashback | null | #6320`. Use tabs between fields.
 
+  Counted-size games use `counted.size | Gatebreaker Ram | [2,2] | no Gate`. Work out the power and
+  toughness from the card's printed line and the shared board. The fourth column can explain the
+  calculation. Pump membership uses `pump.claim.enters | Affa Guard Hound | 1`, with the number of
+  claims by that card in the partition. The spell partitions check only the cards that have a row. A
+  reading uses the `pump.read.spell-team` group, the key `["Charge",1]` and the value
+  `"Creatures you control get +1/+1 until end of turn."` on one line. Keep each row beside its
+  neighbours. For a branch that still edits the old lists, preserve its diff and transfer each changed
+  expectation to the corresponding row. For an old reading count change, identify the added or removed
+  printed lines and check their card, line number and text.
+
 For keyword enforcement in player snapshots, an existing mechanism takes one row in
 `Majik.Core/Abilities/keyword-enforcement.tsv` and a real-game `[ProvesKeywordMechanism]` test.
 For example, `Flying | combat | 70` uses tabs between keyword, mechanism and rank. Rows are stored by keyword

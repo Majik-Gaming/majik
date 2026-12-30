@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CityOfTraitors", "name": "City of Traitors",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "AnotherLandPlayed",
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this land"}}
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}{C}"]}
+    ]
+  }]}
+}

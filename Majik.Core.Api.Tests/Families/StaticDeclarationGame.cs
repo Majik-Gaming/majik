@@ -38,11 +38,15 @@ internal static class StaticDeclarationGame
             var text = new StaticCombatRestrictionFamily().TryRender(line)!;
             using var scope = game.Game.EnterScope();
             Permanent source;
-            if (variant == Variant.Copy && TypeOf(text) == "Enchantment — Aura")
+            if (variant == Variant.Copy)
             {
                 var original = table.Stage(name);
-                original.AttachTo((Permanent)game.Place(table.Foe, "Grizzly Bears"));
+                // A group rule can be printed on an Aura. Token entry still needs a legal host (CR 303.4f).
+                if (CurrentCharacteristics.HasSubtype(original, CardSubtype.Aura))
+                    original.AttachTo((Permanent)game.Place(table.Foe, "Grizzly Bears"));
                 source = table.TakeNow(original);
+                source.ClearSummoningSickness();
+                if (source.IsTapped) source.Untap();
             }
             else source = table.Put(name);
             if (omitLine) game.Services.Effects.Register(AbilityEffects.LoseAll(source));
@@ -140,7 +144,7 @@ internal static class StaticDeclarationGame
         if (avoidsFlying)
         {
             effects.Register(AbilityEffects.Grant(bearer, "Flying"));
-            Assert.True(Offer(owner).DefendersFor(bearer).Contains(rival.Controller!));
+            Assert.Contains(rival.Controller!, Offer(owner).DefendersFor(bearer));
         }
         if (needsDefender)
         {

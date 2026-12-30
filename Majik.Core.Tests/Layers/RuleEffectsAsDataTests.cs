@@ -383,8 +383,9 @@ public sealed class RuleEffectsAsDataTests : IDisposable
             var effects = services.Effects;
             var rules = effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Layer == Layer.Rules).ToArray();
             rules.Select(e => e.Anchor).Should().BeEquivalentTo(new[] { original, copy });
-            original.ActiveBattlefieldRegistrations.Should().Be(0);
-            copy.ActiveBattlefieldRegistrations.Should().Be(0);
+            // The generated definition registers the white and blue arms on each Aura.
+            original.ActiveBattlefieldRegistrations.Should().Be(2);
+            copy.ActiveBattlefieldRegistrations.Should().Be(2);
             Restricted(blue).Should().BeTrue();
             Restricted(otherBlue).Should().BeTrue();
             original.AttachTo(nonblue);
@@ -393,6 +394,7 @@ public sealed class RuleEffectsAsDataTests : IDisposable
             original.AttachTo(blue);
             var first = removeOriginalFirst ? original : copy;
             services.Zones.MoveCard(first, ZoneType.Battlefield, ZoneType.Exile);
+            first.ActiveBattlefieldRegistrations.Should().Be(0);
             Restricted(blue).Should().Be(!removeOriginalFirst);
             Restricted(otherBlue).Should().Be(removeOriginalFirst);
             effects.RegisteredEffects.Should().Contain(rules.Single(e => !ReferenceEquals(e.Anchor, first)));

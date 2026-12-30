@@ -9,13 +9,16 @@ internal sealed class EachPlayerStepRow : WatchedTriggerEventRow<TriggerDef.Each
     internal override string Id => "each-player-step";
 
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
-        | TriggerOffer.TurnPlayer | TriggerOffer.Player | TriggerOffer.Once | TriggerOffer.NewToken;
+        | TriggerOffer.Once | TriggerOffer.NewToken
+        | (trigger is TriggerDef.EachPlayerStep { Wording: TriggerDef.StepWording.EachPlayers }
+            ? TriggerOffer.TurnPlayer | TriggerOffer.Player : TriggerOffer.None);
 
     internal override IEnumerable<TriggerDef> Examples =>
         [new TriggerDef.EachPlayerStep(StepStateType.Draw), new TriggerDef.EachPlayerStep(StepStateType.End)];
 
     protected override string SourceIn(TriggerDef.EachPlayerStep step, DefinitionSourceWriter writer) =>
-        writer.Using("Majik.Core.StateMachine", $"new TriggerDef.EachPlayerStep(StepStateType.{step.Step})");
+        writer.Using("Majik.Core.StateMachine", $"new TriggerDef.EachPlayerStep(StepStateType.{step.Step})"
+            + (step.Wording == TriggerDef.StepWording.EachPlayers ? "" : $" {{ Wording = TriggerDef.StepWording.{step.Wording} }}"));
 }
 
 public sealed class EachPlayerStepTriggerFamily : INodeFamily<TriggerDef.EachPlayerStep>
@@ -29,6 +32,8 @@ public sealed class EachPlayerStepTriggerFamily : INodeFamily<TriggerDef.EachPla
     {
         "At the beginning of each player's draw step" => new(StepStateType.Draw),
         "At the beginning of each player's end step" => new(StepStateType.End),
+        "At the beginning of the end step" => new(StepStateType.End) { Wording = TriggerDef.StepWording.The },
+        "At the beginning of each end step" => new(StepStateType.End) { Wording = TriggerDef.StepWording.Each },
         _ => null,
     };
 

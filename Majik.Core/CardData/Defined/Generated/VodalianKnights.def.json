@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "VodalianKnights", "name": "Vodalian Knights",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Knight"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype",
+              "subtype": "Island"
+            }}
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ControlState", "condition": {"$type": "YouControlNone", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Island"
+        }}},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

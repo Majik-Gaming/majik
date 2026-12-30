@@ -15,6 +15,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -765,13 +766,21 @@ internal sealed partial class SimpleActivationGame
 
     // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
     // graveyard, so that a look that did not happen shows.
-    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null, bool checkOffer = false)
+    internal async Task<bool> ActivateAsync(ActivatedAbility ability, object? target = null, bool checkOffer = false,
+        Action? queueTargets = null)
     {
         if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
         {
             var filter = condition.AsFilter();
             var restore = condition.Holds(_source, _you) ? ConditionArrangement.Deny(_game, _you, _source, filter) : null;
             await CheckRejectedCondition();
+            if (condition is ConditionDef.YouControl { Filter: ObjectFilter.ToughnessCompared { AtLeast: true, Value: 4 } })
+            {
+                var below = CardDefinition.Creature("Fixture Toughness Three", "", 1, 3).Build();
+                var creature = _game.Place(_you, (Card)DefinitionBuild.Build(below, _you));
+                await CheckRejectedCondition();
+                _game.Leave(creature, ZoneType.Exile);
+            }
             restore?.Invoke();
             if (condition is ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.You,
                 Measure: ConditionDef.CountMeasure.Hand, Comparison: ConditionDef.CountComparison.Exactly } hand)
@@ -806,6 +815,7 @@ internal sealed partial class SimpleActivationGame
         _sourceWasToken = _source.IsToken;
         RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
+        queueTargets?.Invoke();
         if (target is not null) _game.Script(_you).QueueTargets([target]);
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(AnnouncedX);

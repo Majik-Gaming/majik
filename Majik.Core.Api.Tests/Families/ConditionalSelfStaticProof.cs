@@ -135,7 +135,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
                 && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, host, out _) is { } graveyardTrigger)
             {
                 drawn = await GraveyardGrantedTriggerGame.Play(game, scene.You, card, graveyardTrigger,
-                    graveyardTrigger.When is TriggerDef.EntersSelf ? takeAway : () => { }) ? 1 : 0;
+                    graveyardTrigger.When is TriggerDef.EntersSelf or TriggerDef.BecomesTarget ? takeAway : () => { }) ? 1 : 0;
             }
             else if (quote == Attacks)
             {

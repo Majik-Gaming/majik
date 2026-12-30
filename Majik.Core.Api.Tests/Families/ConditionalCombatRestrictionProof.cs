@@ -119,6 +119,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         new("one Wolf you control", [Creature("Wolf")]),
         new("two Bears defending", Theirs: [Creature("Bear"), Creature("Bear")]),
         new("three Bears defending", Theirs: [Creature("Bear"), Creature("Bear"), Creature("Bear")]),
+        new("one creature on each side besides the pair", [Creature("Bear")], [Creature("Boar")]),
         new("two Bears and a changeling", Theirs: [Creature("Bear"), Creature("Bear"), Creature("Shapeshifter") with { Mark = "changeling" }]),
         new("three diverse creatures defending", Theirs: [Creature("Bear"), Creature("Bird"), Creature("Boar")]),
         new("only the controller has no cards") { YourHand = 0 },
@@ -265,7 +266,6 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         {
             var mutant = node with { Parameters = parameters };
             if (Family.TryRender(mutant) is not { } line || !mutant.Equals(Reread(mutant, line))) continue;
-            // "if" and "as long as" say the same thing of a restriction (CR 611.3a): no mutant at all.
             if (SameRule(parameters, node.Parameters)) continue;
             if (Answers(parameters).SequenceEqual(original))
                 throw new InvalidOperationException(
@@ -276,7 +276,21 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
 
     private static bool SameRule(string one, string other) => Normal(one) == Normal(other);
 
-    private static string Normal(string parameters) => parameters.Replace("unblockable-if;", "unblockable-while;", StringComparison.Ordinal);
+    private static string Normal(string parameters)
+    {
+        // CR 611.3a: "if" and "as long as" say the same thing of a static restriction.
+        parameters = parameters.Replace("unblockable-if;", "unblockable-while;", StringComparison.Ordinal);
+        var split = parameters.IndexOf(';');
+        if (split < 0) return parameters;
+        var condition = parameters[(split + 1)..];
+        var form = parameters[..(split + 1)];
+        // The source is a creature when it declares an attack or block (CR 508.1a, 509.1a).
+        if (condition == "you control another creature") return form + "you control 2 creatures";
+        if (Several.Match(condition) is not { Success: true } several
+            || several.Groups[1].Value != "you control" || several.Groups[5].Value != "creature") return parameters;
+        var count = Array.IndexOf(Numbers, several.Groups[2].Success ? several.Groups[2].Value : several.Groups[3].Value);
+        return $"{form}you control {count + (several.Groups[4].Success ? 1 : 0)} creatures";
+    }
 
     private IEnumerable<string> Candidates(string parameters)
     {
@@ -484,7 +498,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     /// <summary>Puts <paramref name="host"/> into a state and asks the offer and the judge: may it attack, block a creature
     /// of <paramref name="foe"/>, and be blocked by one.</summary>
     internal static (bool Attacks, bool Blocks, bool IsBlocked) Observe(
-        TestGame game, Player you, Player foe, Permanent host, World world)
+        TestGame game, Player you, Player foe, Permanent host, World world, bool blueBlocker = false)
     {
         var effects = game.Services.Effects;
         // At more than two seats every other player has the same, so the answer is one for every defender.
@@ -534,7 +548,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         if (world.Blessing) you.GainCitysBlessing();
 
         var attacks = CanAttack(game, host);
-        var enemy = Place(game, foe, Enemy, you);
+        var enemy = Place(game, foe, blueBlocker ? Enemy with { Mark = "blue" } : Enemy, you);
         var blocks = CanBlock(game, host, enemy);
         if (world.Attacking)
         {
@@ -563,7 +577,7 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
     {
         var builder = thing.Types switch
         {
-            "creature" => CardDefinition.Creature(thing.Name, "{2}", thing.Power, thing.Power),
+            "creature" => CardDefinition.Creature(thing.Name, thing.Mark == "blue" ? "{1}{U}" : "{2}", thing.Power, thing.Power),
             "land" => CardDefinition.Land(thing.Name),
             "artifact" => CardDefinition.Artifact(thing.Name, thing.Mark == "blue" ? "{U}" : "{2}"),
             "enchantment" => CardDefinition.Enchantment(thing.Name, "{2}"),

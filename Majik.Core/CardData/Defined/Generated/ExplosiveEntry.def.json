@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ExplosiveEntry", "name": "Explosive Entry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Target", "slot": 1},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "up to one target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+          "min": 0
+        },
+        {
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }
+      ]
+    }
+  }]}
+}

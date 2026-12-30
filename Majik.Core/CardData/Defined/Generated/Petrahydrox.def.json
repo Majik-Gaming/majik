@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Petrahydrox", "name": "Petrahydrox",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U/R}", "types": ["Creature"], "subtypes": ["Weird"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTarget", "what": "AnyObject", "printedReference": "this creature",
+        "who": "APlayer", "saysWhen": true
+      },
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+    }]
+  }]}
+}

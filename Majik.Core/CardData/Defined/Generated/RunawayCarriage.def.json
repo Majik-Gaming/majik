@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RunawayCarriage", "name": "Runaway Carriage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 5,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature", "saysWhen": true},
+        "effect": {"$type": "SacrificeSource", "object": {"printedReference": "it"}, "atEndOfCombat": true}
+      }
+    ]
+  }]}
+}

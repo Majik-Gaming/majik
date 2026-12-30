@@ -13,6 +13,11 @@ public abstract partial record EffectDef
     /// a group is picked as the effect resolves (CR 608.2c, 611.2c). A token ceases to exist (CR 111.7).</summary>
     public sealed record ReturnToOwnersHand(Affected Who) : EffectDef
     {
+        internal override int? JoinedTargetSlot => (Who as Affected.Target)?.Slot;
+
+        internal override EffectDef? AtJoinedTarget(int slot) =>
+            Who is Affected.Target target ? this with { Who = target with { Slot = slot } } : null;
+
         /// <summary>A printed fact: several targets returned "to their owner's hand" (CR 400.3: each still goes to its own
         /// owner's).</summary>
         public bool OneOwner { get; init; }

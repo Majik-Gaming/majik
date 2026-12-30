@@ -1,0 +1,4 @@
+card	line	proved by	text
+Savage Gorilla	hash	070a8d5395acfc9b	
+Savage Gorilla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Ape 3/3
+Savage Gorilla	1	family:joined-activation(;{U}{B}%2C {T}%2C Sacrifice this creature: Target creature gets -3/-3 until end of turn. Draw a card.)	{U}{B}, {T}, Sacrifice this creature: Target creature gets -3/-3 until end of turn. Draw a card.

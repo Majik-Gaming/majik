@@ -58,7 +58,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionFor(frame) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
-        && (!frame.Optional || then.MayBeOptional(frame.Effect))
+        && (!frame.Optional || frame.When is not TriggerDef.ControlState && then.MayBeOptional(frame.Effect))
         && (frame.Effect is not EffectDef.ShareKeywords || frame is { If: null, Word: null })
         && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
             || frame is { If: null, EachModeOncePerTurn: false })

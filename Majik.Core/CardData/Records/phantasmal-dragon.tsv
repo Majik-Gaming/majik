@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phantasmal Dragon	hash	5b9f8b4eba2a61f6	
+Phantasmal Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Dragon Illusion 5/5
+Phantasmal Dragon	1	family:combat-keyword(flying)	Flying
+Phantasmal Dragon	2	family:triggered(watched-event;When ~ becomes the target of a spell or ability^ sacrifice it.)	When this creature becomes the target of a spell or ability, sacrifice it.

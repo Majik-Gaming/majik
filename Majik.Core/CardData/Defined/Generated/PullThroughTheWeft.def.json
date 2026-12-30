@@ -1,0 +1,55 @@
+{
+  "version": 1, "classKey": "PullThroughTheWeft", "name": "Pull Through the Weft",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        }},
+        {
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "Target", "slot": 1, "distributive": true},
+            "to": {"$type": "Battlefield", "tapped": true}
+          },
+          "join": "CommaThen"
+        }
+      ]},
+      "targets": [
+        {
+          "description": "up to two target nonland permanent cards from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]},
+                {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0, "max": 2
+        },
+        {
+          "description": "up to two target land cards from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Land"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0, "max": 2
+        }
+      ]
+    }
+  }]}
+}

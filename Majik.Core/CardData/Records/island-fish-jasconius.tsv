@@ -1,0 +1,7 @@
+card	line	proved by	text
+Island Fish Jasconius	hash	0baf9611fed5cfea	
+Island Fish Jasconius	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U}{U} Creature — Fish 6/8
+Island Fish Jasconius	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Island Fish Jasconius	2	family:triggered(watched-event;At the beginning of your upkeep^ you may pay {U}{U}{U}. If you do^ untap ~.)	At the beginning of your upkeep, you may pay {U}{U}{U}. If you do, untap this creature.
+Island Fish Jasconius	3	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Island Fish Jasconius	4	family:triggered(watched-event;When you control no Islands^ sacrifice ~.)	When you control no Islands, sacrifice this creature.

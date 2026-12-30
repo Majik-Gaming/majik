@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Boom Keg	hash	95af42228aa43eb6	
+Goblin Boom Keg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Goblin Boom Keg	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~.)	At the beginning of your upkeep, sacrifice this artifact.
+Goblin Boom Keg	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ it deals 3 damage to any target.)	When this artifact is put into a graveyard from the battlefield, it deals 3 damage to any target.

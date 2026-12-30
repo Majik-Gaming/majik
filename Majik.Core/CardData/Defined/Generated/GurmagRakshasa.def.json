@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "GurmagRakshasa", "name": "Gurmag Rakshasa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "Target", "slot": 1},
+              "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+            },
+            "join": "And"
+          }
+        ]},
+        "targets": [
+          {
+            "description": "target creature an opponent controls",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByAnOpponent"
+            ]}}
+          },
+          {
+            "description": "target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          }
+        ]
+      }
+    ]
+  }]}
+}

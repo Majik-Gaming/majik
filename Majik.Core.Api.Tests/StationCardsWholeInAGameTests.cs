@@ -103,7 +103,7 @@ public sealed class StationCardsWholeInAGameTests
             if (silencedFirst) Silence();
             var ship = (Permanent)game.Place(game.Alice, name);
             var creature = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Abilities.OfType<StationSymbolDef>()
-                .Single(s => s.Creature is not null).Counters;
+                .SingleOrDefault(s => s.Creature is not null)?.Counters;
 
             foreach (var count in numbers.SelectMany(n => new[] { n - 1, n, n + 1 }))
             {
@@ -112,7 +112,7 @@ public sealed class StationCardsWholeInAGameTests
                 LayerShadow.Compare(game.Game).Should().BeEmpty($"{name} at {count}, silenced first: {silencedFirst}");
             }
             if (!silencedFirst) Silence();
-            ship.IsEffectivelyCreature().Should().BeTrue("the creature part starts in layer 4 (CR 613.6)");
+            ship.IsEffectivelyCreature().Should().Be(creature is not null, "the creature part starts in layer 4 (CR 613.6)");
             LayerShadow.Compare(game.Game).Should().BeEmpty($"{name}, silenced first: {silencedFirst}");
         }
     }

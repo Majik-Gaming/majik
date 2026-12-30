@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Howling Commandos	hash	d118313618dd897d	
+The Howling Commandos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Soldier Hero 3/1
+The Howling Commandos	1	family:joined-activation(;{5}: Creatures you control get +1/+1 until end of turn. Soldiers you control gain vigilance until end of turn.)	{5}: Creatures you control get +1/+1 until end of turn. Soldiers you control gain vigilance until end of turn.
