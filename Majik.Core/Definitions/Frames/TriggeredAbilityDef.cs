@@ -618,16 +618,16 @@ public abstract partial record TriggerDef : IDefinitionData
     }
 
     /// <summary>The source or a permanent you control becomes a target (CR 115.7, 603.2c, 707.10c).</summary>
-    public sealed record BecomesTarget(ObjectFilter What, string? Self = null, TriggerPlayer Who = TriggerPlayer.AnOpponent,
+    public sealed record BecomesTarget(ObjectFilter What, string? PrintedReference = null, TriggerPlayer Who = TriggerPlayer.AnOpponent,
         bool SpellOnly = false, bool FirstEachTurn = false) : TriggerDef
     {
-        internal override string? PrintedSourceReference => Self;
-        internal override Referent Referent => Self is null ? Referent.TriggeringPlayer : Referent.Source;
+        internal override string? PrintedSourceReference => PrintedReference;
+        internal override Referent Referent => PrintedReference is null ? Referent.TriggeringPlayer : Referent.Source;
 
         internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
-            new PermanentsBecomeTargetsCondition(What, builtFor, Self is not null, Who, SpellOnly);
+            new PermanentsBecomeTargetsCondition(What, builtFor, PrintedReference is not null, Who, SpellOnly);
     }
 
     // CR 102.1, 603.2. A step of every player's turn names the player whose turn it is, for any instruction to read.

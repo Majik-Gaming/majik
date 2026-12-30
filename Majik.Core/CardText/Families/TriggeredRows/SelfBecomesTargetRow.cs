@@ -7,7 +7,7 @@ internal sealed class SelfBecomesTargetRow : TriggerEventRow
 {
     internal override string Id => "self-becomes-target";
     internal override bool ReservesRecords => true;
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.BecomesTarget { Self: not null };
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.BecomesTarget { PrintedReference: not null };
     internal override TriggerOffer Offers(TriggerDef trigger) =>
         TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.Once | TriggerOffer.NewToken
         | (trigger is TriggerDef.BecomesTarget { SpellOnly: true } ? TriggerOffer.TargetingSpell : TriggerOffer.None);

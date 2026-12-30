@@ -173,7 +173,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // These events have no older owners. An entry has several, asked first.
         if (TriggerProduct.WatchedOnly(trigger) is not null
             || trigger is TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
-                or TriggerDef.BecomesTarget { Self: not null }
+                or TriggerDef.BecomesTarget { PrintedReference: not null }
                 or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)

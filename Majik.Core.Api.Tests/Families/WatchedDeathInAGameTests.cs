@@ -341,7 +341,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (TriggeredLineFamily.Frame(reading) is not { } frame
             || (frame.When is not (TriggerDef.YouDiscardCard or TriggerDef.YourStep { Step: StepStateType.PostCombatMain }
-                or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { Self: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
+                or TriggerDef.LeavesSelf or TriggerDef.BecomesTarget { PrintedReference: not null } or TriggerDef.PlayerDiscards { AcrossPlayers: true }
                 or TriggerDef.ObjectLeaves { GraveyardOf: not null })
                 && frame.Effect is not (EffectDef.ChooseFromRevealedHand or EffectDef.DealDamage { Amount: QuantityDef.SourcePower }))
             || TriggerProduct.EventOf(frame.When) is not { } on || TriggerProduct.InstructionFor(frame) is not { } then)

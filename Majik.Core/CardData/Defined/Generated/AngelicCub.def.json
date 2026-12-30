@@ -6,7 +6,8 @@
     },
     "abilities": [
       {"$type": "TriggeredAbilityDef",
-        "when": {"$type": "BecomesTarget", "what": "AnyObject", "self": "this creature", "who": "APlayer",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject",
+          "printedReference": "this creature", "who": "APlayer",
           "firstEachTurn": true
         },
         "effect": {"$type": "PutCounters",

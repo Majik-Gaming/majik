@@ -76,7 +76,7 @@ public static class WardPricePolicy
     {
         Definition:
         {
-            When: TriggerDef.BecomesTarget { Who: TriggerPlayer.AnOpponent, Self: not null, SpellOnly: true },
+            When: TriggerDef.BecomesTarget { Who: TriggerPlayer.AnOpponent, PrintedReference: not null, SpellOnly: true },
             Effect: EffectDef.CounterTriggeringCast { TargetingSpell: true, UnlessControllerDiscards: true },
         },
     };

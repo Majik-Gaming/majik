@@ -222,8 +222,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.YourMainPhase => "new TriggerDef.YourMainPhase()",
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
-        TriggerDef.BecomesTarget { Self: { } self } t when writer.Filter(t.What) is { } filter =>
-            $"new TriggerDef.BecomesTarget({filter}, {writer.Self(self)}, TriggerPlayer.{t.Who}, "
+        TriggerDef.BecomesTarget { PrintedReference: { } self } t when writer.Filter(t.What) is { } filter =>
+            $"new TriggerDef.BecomesTarget({filter}, PrintedReference: {writer.Self(self)}, Who: TriggerPlayer.{t.Who}, "
             + $"SpellOnly: {(t.SpellOnly ? "true" : "false")}, FirstEachTurn: {(t.FirstEachTurn ? "true" : "false")})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",

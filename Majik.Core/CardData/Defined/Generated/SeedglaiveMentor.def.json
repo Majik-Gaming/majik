@@ -9,7 +9,8 @@
       {"$type": "Keyword", "name": "Vigilance"},
       {"$type": "Keyword", "name": "Haste"},
       {"$type": "TriggeredAbilityDef",
-        "when": {"$type": "BecomesTarget", "what": "AnyObject", "self": "this creature", "who": "You",
+        "when": {"$type": "BecomesTarget", "what": "AnyObject",
+          "printedReference": "this creature", "who": "You",
           "firstEachTurn": true
         },
         "effect": {"$type": "PutCounters",

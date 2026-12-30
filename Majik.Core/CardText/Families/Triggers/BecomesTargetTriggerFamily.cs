@@ -45,7 +45,7 @@ public sealed class BecomesTargetTriggerFamily : INodeFamily<TriggerDef.BecomesT
 
     internal static string WordsOf(TriggerDef.BecomesTarget node)
     {
-        if (node.Self is not { } self)
+        if (node.PrintedReference is not { } self)
             return (PermanentPhrase.Print(new(node.What, TriggerPlayer.You, Another: false))
                 ?? throw new InvalidOperationException("The permanent has no printed targeting phrase.")) + Suffix;
         return self + Verb + (node.SpellOnly ? "" : Ability) + (node.Who switch

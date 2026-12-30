@@ -9,7 +9,7 @@ internal sealed partial class DeathTokensAndDamageCases : DepartureCase.LineRule
     [GeneratedRegex(@"^When (.+?) enters or dies, create (?:a|two) 1/1 red Goblin creature tokens?\.$", RegexOptions.CultureInvariant)]
     private static partial Regex Goblins();
 
-    [GeneratedRegex(@"^When (.+?) dies, it deals \d+ damage to target player or planeswalker\.$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^When (.+?) dies, it deals (?:\d+ damage to target player or planeswalker|damage equal to its power to (?:any target|each opponent))\.$", RegexOptions.CultureInvariant)]
     private static partial Regex Damage();
 
     internal override DepartureFirings? Match(string face, string line)

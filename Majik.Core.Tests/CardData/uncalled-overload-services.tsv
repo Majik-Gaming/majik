@@ -445,8 +445,6 @@ Ragavan, Nimble Pilferer	ZoneService	Factory:owner/name/args	BorosEnergy | Domai
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
-Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
-Reality Smasher	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	ZoneService	Factory:owner/name/args	-	-
