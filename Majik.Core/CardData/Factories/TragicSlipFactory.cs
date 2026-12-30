@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="TurnState.CreaturesDiedThisTurn"/>. When no
 ///      <see cref="TurnState"/> is wired (shape / dispatch tests), Morbid
 ///      is treated as inactive (base clause applies). Same posture as
-///      <see cref="FatalPushFactory.IsRevoltActive"/>.
+///      Fatal Push's Revolt check.
 ///   3. Amount = Morbid ? -13/-13 : -1/-1 — register a
 ///      <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> on the target's
 ///      <see cref="Creature.ActiveEffects"/> (CR 514.2 — expires at EOT).
@@ -71,7 +71,7 @@ public static class TragicSlipFactory
     /// <see cref="TurnState"/> at resolution time. Null return (no driver
     /// wired — typical for shape / dispatcher tests) is treated as Morbid
     /// inactive (base -1/-1). Same posture as
-    /// <see cref="FatalPushFactory.BuildSpellDefinition"/>.</param>
+    /// Fatal Push's Revolt check.</param>
     /// <param name="targetResolver">Target resolver supplied by the caller's
     /// <see cref="GameContext"/> (chosen target → live game object).</param>
     public static SpellDefinition BuildSpellDefinition(
@@ -122,7 +122,7 @@ public static class TragicSlipFactory
     /// Sample whether Morbid is active (CR 700.6 — at least one creature died
     /// this turn). Returns false when no <see cref="TurnState"/> is wired
     /// (typical for shape / dispatcher tests) — same posture as
-    /// <see cref="FatalPushFactory.IsRevoltActive"/>.
+    /// Fatal Push's Revolt check.
     /// </summary>
     public static bool IsMorbidActive(Func<TurnState?> turnStateResolver)
     {

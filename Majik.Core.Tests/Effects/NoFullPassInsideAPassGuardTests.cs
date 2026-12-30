@@ -67,6 +67,7 @@ public sealed class NoFullPassInsideAPassGuardTests
                     ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtMost, 10).AsFilter()),
                 ("a library is small", ObjectFilter.ALibraryHasAtMost(3)),
                 ("an opponent was dealt damage", ObjectFilter.AnOpponentWasDealtDamage(1)),
+                ("its controller was dealt combat damage by the source", ObjectFilter.ControllerDealtCombatDamageBySource),
                 ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),
                 ("a card's mana value", ObjectFilter.CardManaValueAtMost(3)),
                 ("a spell's mana value", ObjectFilter.SpellManaValueAtMost(3)),

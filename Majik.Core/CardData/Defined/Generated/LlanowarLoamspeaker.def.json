@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "LlanowarLoamspeaker", "name": "Llanowar Loamspeaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "AnimatePermanent",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 3, "subtypes": ["Elemental"], "colors": [], "keywords": ["Haste"]
+        },
+        "targets": [{
+          "description": "target land you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

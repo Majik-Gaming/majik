@@ -19,6 +19,8 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
     private const string Offered = "offered";
     private const string Expected = "expected";
     private const string Picked = "picked";
+    private const string TooLarge = "too-large";
+    private const string Original = "original";
 
     public override string PartitionOf(LineReading node) => TargetedRemovalSpellFamily.PartitionOf(node);
 
@@ -30,7 +32,8 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
     private static string Mana(LineReading node) =>
         TargetedRemovalSpellGame.AnnouncesExactCount(TargetedRemovalSpellGame.Parts(node).Words) ? "{X}" : "{0}";
 
-    public override void Arrange(LineReading node, Scene scene) { }
+    // The bound the games judge by is the reading's own, whatever is played.
+    public override void Arrange(LineReading node, Scene scene) => scene.Facts[Original] = node;
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
@@ -52,7 +55,7 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         {
             var offered = request.LegalCandidates.OfType<Permanent>().ToList();
             scene.Facts[Offered] = offered;
-            var first = TargetedRemovalSpellGame.Pick(offered, you);
+            var first = TargetedRemovalSpellGame.Aim((LineReading)scene.Facts[Original]!, offered, you);
             var (_, words, _) = TargetedRemovalSpellGame.Parts(node);
             List<Permanent> picked =
                 [first, .. offered.Where(p => p != first).Take(TargetedRemovalSpellGame.Picks(words) - 1)];
@@ -61,6 +64,20 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
             return [.. picked];
         };
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
+        await game.ResolveAsync();
+        if (TargetedRemovalSpellGame.AtMost((LineReading)scene.Facts[Original]!) is not { } most) return;
+
+        // A second one at the smallest permanent beyond the bound.
+        var again = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
+        game.Script(you).OtherTargets = request =>
+        {
+            var large = TargetedRemovalSpellGame.Pick([.. request.LegalCandidates.OfType<Permanent>()
+                .Where(p => p.GetEffectiveManaValue() > most).OrderBy(p => p.GetEffectiveManaValue())], you);
+            large.AddRegenerationShield();
+            scene.Facts[TooLarge] = large;
+            return [large];
+        };
+        (await game.CastAsync(you, again)).Should().BeTrue("the second fixture instant is cast");
         await game.ResolveAsync();
     }
 
@@ -76,6 +93,7 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         offered.Where(p => !picked!.Contains(p) && p.Zone == ZoneType.Battlefield).Select(TargetedRemovalSpellGame.Id).Should()
             .BeEquivalentTo(named.Where(p => !picked!.Contains(p)).Select(TargetedRemovalSpellGame.Id));
         foreach (var permanent in picked!) TargetedRemovalSpellGame.Removed(scene.Game, permanent, node);
+        if (scene.Facts.GetValueOrDefault(TooLarge) is Permanent large) TargetedRemovalSpellGame.Removed(scene.Game, large, node);
     }
 
     /// <summary>The other verb, the regeneration sentence the other way, "you don't control" the other way and the bound the
@@ -90,7 +108,13 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
             yield return With([parts[0], "three" + words[1..], .. parts.Skip(2)]);
         yield return With([parts[0] == TargetedRemovalSpellFamily.Destroys ? TargetedRemovalSpellFamily.Exiles
             : TargetedRemovalSpellFamily.Destroys, words]);
-        if (parts[0] == TargetedRemovalSpellFamily.Destroys)
+        if (TargetedRemovalSpellGame.AtMost(node) is { } most)
+        {
+            yield return With(parts[0], words);
+            yield return With(parts[0], words, $"at-most={most + 1}");
+            yield return With(parts[0], words, $"at-most={most - 1}");
+        }
+        else if (parts[0] == TargetedRemovalSpellFamily.Destroys)
             yield return parts.Length > 2 ? With(parts[0], words) : With(parts[0], words, "no-regeneration");
         // Only the caster's opponent attacks, so for "attacking" alone the words with "you don't control" name the same creatures.
         if (!words.Contains("attacking", StringComparison.Ordinal) || words.Contains("blocking", StringComparison.Ordinal))

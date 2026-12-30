@@ -91,7 +91,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
         return FrameFor(subject, clause) is { } frame ? (subject, clause, frame) : null;
     }
 
-    private static FrameDef? FrameFor(string subject, string clause)
+    internal static FrameDef? FrameFor(string subject, string clause)
     {
         if (clause == EachCombat)
         {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razor Barrier	hash	3a55350091e3d347	
+Razor Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Razor Barrier	1	family:spell-instruction(chosen-protection;target permanent you control gains protection from artifacts or from the color of your choice until end of turn)	Target permanent you control gains protection from artifacts or from the color of your choice until end of turn.

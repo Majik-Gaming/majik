@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{T}, Sacrifice Ghost Quarter: Destroy target land. Its controller
 ///   may search ...</b> — <see cref="ActivatedAbility"/> with
 ///   <see cref="AdditionalCost.Tap"/> + inline self-sacrifice (same shape
-///   as <see cref="WastelandFactory"/> / <see cref="StripMineFactory"/>
+///   as Wasteland / <see cref="StripMineFactory"/>
 ///   since <see cref="AdditionalCost.Sacrifice"/> Pay() is still a no-op
 ///   stub).
 /// - Target predicate is <c>any land</c> (basics are legal targets — only

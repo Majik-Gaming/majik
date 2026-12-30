@@ -1,0 +1,6 @@
+card	line	proved by	text
+Baton of Courage	hash	ffc3104fc77a3b29	
+Baton of Courage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Baton of Courage	1	family:flash(this)	Flash
+Baton of Courage	2	family:sunburst(1)	Sunburst
+Baton of Courage	3	family:pump-activation(target;Remove a charge counter from this artifact: Target creature gets +1/+1 until end of turn.)	Remove a charge counter from this artifact: Target creature gets +1/+1 until end of turn.

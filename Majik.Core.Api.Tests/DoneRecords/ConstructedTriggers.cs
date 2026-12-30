@@ -69,7 +69,7 @@ internal static class ConstructedTriggers
         ["Convoke"] = "#6320", ["Affinity"] = "#6320", ["Delve"] = "#6320", ["Improvise"] = "#6320",
         ["Assist"] = "#6320",
         ["Flashback"] = "#6320", ["Spectacle"] = "#6320", ["Fuse"] = "#6320",
-        ["Enchant"] = "#6321", ["Protection"] = "#6321", ["Bloodthirst"] = "#6321", ["Sunburst"] = "#6321",
+        ["Enchant"] = "#6321", ["Protection"] = "#6321", ["Bloodthirst"] = "#6321",
         ["Madness"] = "#6321",
     };
 
@@ -407,6 +407,8 @@ internal static class ConstructedTriggers
                         OptionalPrice(name);
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
+                    // CR 702.44a, 614.1c: the marker; the definition comparison matches its entry replacement.
+                    else if (name == Majik.Core.Keywords.SunburstFactory.Keyword) Marker(name, value);
                     else if (name == CardColors.DevoidKeyword) Devoid();
                     // CR 702.124a: partner changes deck construction only, so its marker is all a game holds of it.
                     // "Partner with [name]" and "Partner—[text]" read as the same keyword name but are other abilities.

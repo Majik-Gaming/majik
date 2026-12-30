@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// Composed entirely from existing engine primitives — same posture as the
 /// cited analogues:
 /// <list type="bullet">
-/// <item><see cref="WastelandFactory"/> — the repeatable
+/// <item>Wasteland — the repeatable
 ///   <b>{T}: Add {C}</b> <see cref="ManaAbility"/> (CR 605.1, no stack).
 ///   {C} (colourless, CR 107.4c) is the colorless mana TYPE: <c>ManaCost.Parse("C")</c>
 ///   tags it colorless (a subset of Generic per CR 106.1b) so it pays generic

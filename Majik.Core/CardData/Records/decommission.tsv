@@ -1,0 +1,5 @@
+card	line	proved by	text
+Decommission	hash	5b5ad4a7501216bc	
+Decommission	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Decommission	1	family:destroy-target(artifact or enchantment)	Destroy target artifact or enchantment.
+Decommission	2	family:spell-instruction(conditioned;revolt — If a permanent left the battlefield under your control this turn%2C you gain 3 life)	Revolt — If a permanent left the battlefield under your control this turn, you gain 3 life.

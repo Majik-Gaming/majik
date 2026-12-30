@@ -818,7 +818,7 @@ public class DefinitionStaticAbilityTests
     }
 
     [Theory]
-    [InlineData("Exalted")]   // a triggered ability the bearer must have
+    [InlineData("Melee")]     // a triggered ability the bearer must have
     [InlineData("Equip")]     // not a marker of its own
     public void AStaticOfAKeywordThatNeedsMoreThanItsMarker_IsRefused(string keyword)
     {
@@ -842,7 +842,7 @@ public class DefinitionStaticAbilityTests
     [Fact]
     public void AStaticOfAKeywordWithANumber_IsRefused()
     {
-        var definition = Wing(new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Keyword("Ward") { Value = 1 })));
+        var definition = Wing(new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Keyword("Toxic") { Value = 1 })));
 
         var build = () => DefinitionBuild.Build(definition, Alice);
 

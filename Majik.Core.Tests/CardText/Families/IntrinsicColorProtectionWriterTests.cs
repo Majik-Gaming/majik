@@ -37,17 +37,28 @@ public sealed class IntrinsicColorProtectionWriterTests
     }
 
     [Theory]
+    [InlineData("Protection from black and from Humans", "black;Humans")]
+    [InlineData("Reach, protection from blue", "reach;blue")]
+    public void ReadsAKeywordListWithProtectionsFromAnyOneQuality(string text, string parameters)
+    {
+        var card = Creature(text);
+        var reading = Family.Read(card, text).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().Be(parameters);
+        Family.TryRender(reading).Should().Be(text);
+        DefinitionSource.Write(DefinitionGenerator.Generate(card).Card.Should().BeOfType<GeneratedCard>().Which)
+            .Should().Contain("Protection");
+    }
+
+    [Theory]
     [InlineData("Protection from red and from red")]
     [InlineData("Protection from white;red")]
     [InlineData("Protection from white or from red")]
     [InlineData("Protection from black and red")]
     [InlineData("Protection from black, and from red")]
-    [InlineData("Protection from black and from Humans")]
     [InlineData("Protection from mana value 999999999999 or greater")]
     [InlineData("Protection from all colors")]
     [InlineData("Protection from colorless")]
     [InlineData("Protection from the chosen color")]
-    [InlineData("Reach, protection from blue")]
     [InlineData("As long as it's your turn, this creature has protection from blue.")]
     [InlineData("Creatures you control get protection from blue.")]
     [InlineData("This creature has protection from white.")]

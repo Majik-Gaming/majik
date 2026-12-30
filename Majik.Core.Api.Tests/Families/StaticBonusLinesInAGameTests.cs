@@ -82,7 +82,10 @@ public sealed class StaticBonusLinesInAGameTests
 
     private static bool RequiresDefinition(CardEntity card, PrintedLine line) =>
         Family.Read(card, line) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
-            { Group: not null } or { Subject: StaticBonusFamily.TurnHexproof } or { Protections.IsDefaultOrEmpty: false };
+            { Group: not null } or { Subject: StaticBonusFamily.TurnHexproof } or { Protections.IsDefaultOrEmpty: false }
+            || Family.Read(card, line) is { } attached && StaticBonusFamily.Parse(attached.Parameters) is { } parts
+            && (parts.Restriction is not null || parts.Keywords.Any(k => k.Contains(' ') && k.Contains('{')
+                || k.StartsWith("protection from ", StringComparison.Ordinal)));
 
     // A factory may install its own effect for these lines, so only a definition that holds the family's ability is played.
     private static bool IsWholeTeamBonus(string text) => text.StartsWith("Creatures you control get ", StringComparison.Ordinal);
@@ -90,8 +93,8 @@ public sealed class StaticBonusLinesInAGameTests
     private static bool HasExactBonus(CardEntity card, PrintedLine line) =>
         NamedCardFactory.DefinitionOf(card.Name)?.Faces is [var face]
         && Family.Read(card, line) is { } reading
-        && Family.Define(reading) is { Count: 1 } defined
-        && face.Abilities.Contains(defined[0]);
+        && Family.Define(reading) is { Count: > 0 } defined
+        && defined.All(face.Abilities.Contains);
 
     /// <summary>The creature the card goes on: a 3/5 with no ability.</summary>
     internal const string Host = "Siege Mastodon";
@@ -349,8 +352,7 @@ public sealed class StaticBonusLinesInAGameTests
             var (powerOn, toughnessOn) = StaticBonusProof.Stats(first);
             var baseline = enchanted[0];
             (powerOn - baseline.Stats.Item1, toughnessOn - baseline.Stats.Item2).Should().Be(parts.Change ?? (0, 0));
-            StaticBonusProof.Keywords(first).Except(baseline.Skills)
-                .Should().Equal(parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
+            StaticBonusProof.Keywords(first).Except(baseline.Skills).Should().Equal(StaticBonusProof.Shown(parts));
             await undo();
             StaticBonusProof.Stats(first).Should().Be(baseline.Stats);
             StaticBonusProof.Keywords(first).Should().Equal(baseline.Skills);
@@ -358,6 +360,9 @@ public sealed class StaticBonusLinesInAGameTests
             return;
         }
         StaticBonusProof.ExpectProtection(first, parts, true, "the Aura protects its host");
+        StaticBonusProof.ExpectWard(first, parts, true, "the Aura gives its host the ward");
+        StaticBonusProof.ExpectRestriction(game, first, parts, true, "the Aura restricts its host");
+        StaticBonusProof.ExpectRestriction(game, second, parts, false, "only the host");
 
         // CR 611.3b, 613.4c, 514.2: compare the same creatures after the temporary effects have expired.
         // A counter placed by an entry trigger is still present on both sides of the comparison.
@@ -371,9 +376,10 @@ public sealed class StaticBonusLinesInAGameTests
             (withPower - withoutPower, withToughness - withoutToughness).Should()
                 .Be(index == 0 ? (power, toughness) : (0, 0), "only the current host receives the static bonus");
             enchanted[index].Skills.Except(StaticBonusProof.Keywords(wearer)).Should()
-                .Equal(index == 0 ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [],
-                    "only the current host receives the static keywords");
+                .Equal(index == 0 ? StaticBonusProof.Shown(parts) : [], "only the current host receives the static keywords");
             StaticBonusProof.ExpectProtection(wearer, parts, false, "the static protection ends with the Aura");
+            StaticBonusProof.ExpectWard(wearer, parts, false, "the ward ends with the Aura");
+            StaticBonusProof.ExpectRestriction(game, wearer, parts, false, "the restriction ends with the Aura");
         }
     }
 
@@ -382,9 +388,9 @@ public sealed class StaticBonusLinesInAGameTests
     {
         var (power, toughness) = has ? parts.Change ?? (0, 0) : (0, 0);
         StaticBonusProof.Stats(creature).Should().Be((3 + power, 5 + toughness), because);
-        StaticBonusProof.Keywords(creature).Should().Equal(
-            has ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [], because);
+        StaticBonusProof.Keywords(creature).Should().Equal(has ? StaticBonusProof.Shown(parts) : [], because);
         StaticBonusProof.ExpectProtection(creature, parts, has, because);
+        StaticBonusProof.ExpectWard(creature, parts, has, because);
     }
 
     private static string Printed(StaticBonusFamily.Parts parts) =>

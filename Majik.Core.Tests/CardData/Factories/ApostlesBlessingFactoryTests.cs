@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -20,7 +19,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 /// - Identity (name, type, cost, colour) + Phyrexian keyword marker.
 /// - <see cref="NamedCardFactory"/> dispatch.
-/// - <see cref="SpellDefinition"/> shape: 1..1 target.
 /// The colour chosen as the spell resolves is covered in real games (ChosenColorProtectionInAGameTests).
 /// </summary>
 [Trait("Color", "W")]
@@ -30,7 +28,7 @@ public class ApostlesBlessingFactoryTests
     private Player _alice => _game.Alice;
 
     [Fact]
-    public void Identity_NameTypeCost_Instant_PhyrexianMarker()
+    public void Identity_NameTypeCost_Instant()
     {
         var card = (Instant)_game.Game.CreateCard(_alice, "Apostle's Blessing");
 
@@ -39,19 +37,5 @@ public class ApostlesBlessingFactoryTests
         card.HasType(CardType.Instant).Should().BeTrue();
         CardColors.GetColors(card).Should().Contain(ManaColor.White);
         card.Should().BeOfType<Instant>();
-
-        card.Abilities.OfType<KeywordAbility>()
-            .Any(k => k.Keyword.Equals("Phyrexian", System.StringComparison.OrdinalIgnoreCase))
-            .Should().BeTrue();
-    }
-
-    [Fact]
-    public void SpellDefinition_OneTargetRequest_NoX()
-    {
-        var def = ApostlesBlessingFactory.BuildSpellDefinition(_alice);
-        def.HasVariableX.Should().BeFalse();
-        def.TargetRequests.Should().HaveCount(1);
-        def.TargetRequests[0].MinTargets.Should().Be(1);
-        def.TargetRequests[0].MaxTargets.Should().Be(1);
     }
 }

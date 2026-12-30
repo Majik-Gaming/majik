@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   search the controller's library for a basic land card, put it onto
 ///   the battlefield untapped, then shuffle.
 /// - Self-sacrifice + 1-life payment inlined in the resolve closure (same
-///   trick as <see cref="WastelandFactory"/>)
+///   trick as Wasteland)
 ///   because <see cref="AdditionalCost.Sacrifice"/>.Pay() is a no-op stub.
 /// - <see cref="AdditionalCost.Tap"/> is the declared cost so the ability's
 ///   <c>CanPay</c> gate still reads correctly.

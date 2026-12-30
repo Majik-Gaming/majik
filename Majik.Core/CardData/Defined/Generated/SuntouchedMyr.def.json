@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SuntouchedMyr", "name": "Suntouched Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "Keyword", "name": "Sunburst"}]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grave Bramble	hash	dd07a585b44670b2	
+Grave Bramble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Plant 3/4
+Grave Bramble	1	family:intrinsic-color-protection(defender;Zombies)	Defender, protection from Zombies

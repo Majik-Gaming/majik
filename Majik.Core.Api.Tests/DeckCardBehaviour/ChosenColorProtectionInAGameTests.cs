@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
 using Xunit;
@@ -10,6 +11,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>"Protection from the color of your choice" asks as it resolves (CR 608.2d, 702.16).</summary>
+[OwnCardRows("that the color is asked as the spell or ability resolves, never as it is announced (CR 608.2d)")]
 public sealed class ChosenColorProtectionInAGameTests
 {
     [Theory]

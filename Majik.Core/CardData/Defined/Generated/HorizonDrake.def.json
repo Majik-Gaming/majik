@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HorizonDrake", "name": "Horizon Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ProtectionDef", "text": "lands"}]
+  }]}
+}
