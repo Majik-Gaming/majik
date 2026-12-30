@@ -1,10 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
+using Majik.TestSupport;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
@@ -16,36 +15,31 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// Tests for Null Rod (Weatherlight, {2}).
 ///
-/// CR 602.5c — "Activated abilities of artifacts can't be activated unless
-/// they're mana abilities."
-/// CR 605 — mana-ability exemption.
+/// CR 602.5 — "Activated abilities of artifacts can't be activated."
+/// CR 605.1a — mana abilities are activated abilities.
 ///
 /// Null Rod is a functional copy of Stony Silence printed as an Artifact
 /// rather than an Enchantment. The static-effect behaviour is shared
-/// (<see cref="Majik.Core.Effects.StonySilenceStaticEffect"/>); these tests
+/// (a shared activation restriction); these tests
 /// lock in the artifact-card-shape end of the pair plus a regression that
 /// confirms Null Rod's own static survives its own artifact-ness (CR 113.6).
 ///
-/// Shares the <see cref="ActivatedAbilityRestrictionsCollection"/> non-
-/// parallel xUnit collection with the rest of the activation-restriction
-/// suites — the <see cref="ActivatedAbilityRestrictions"/> registry is
-/// process-global.
+/// The restriction checks use the active game's store.
 /// </summary>
 [Collection(nameof(ActivatedAbilityRestrictionsCollection))]
 public class NullRodTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
+    private readonly TestGame _game = new();
+    private readonly IDisposable _scope;
+    private Player _alice => _game.Alice;
+    private Player _bob => _game.Bob;
 
-    public NullRodTests()
-    {
-        ActivatedAbilityRestrictions.Clear();
-    }
+    public NullRodTests() => _scope = _game.Game.EnterScope();
 
     public void Dispose()
     {
-        ActivatedAbilityRestrictions.Clear();
+        _scope.Dispose();
+        _game.Dispose();
     }
 
     // -----------------------------------------------------------------------
@@ -55,7 +49,7 @@ public class NullRodTests : IDisposable
     [Fact]
     public void NullRod_IsArtifact_WithCorrectCost()
     {
-        var card = NullRodFactory.Create(_alice);
+        var card = (Artifact)NamedCardFactory.Create("Null Rod", _alice);
 
         card.Name.Should().Be("Null Rod");
         card.ManaCost.Should().Be("{2}");
@@ -83,13 +77,9 @@ public class NullRodTests : IDisposable
     [Fact]
     public void Static_BlocksOpponentsArtifactActivatedAbility_OnceOnBattlefield()
     {
-        var rod = NullRodFactory.Create(_alice, _bus);
-        rod.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Hand, ZoneType.Battlefield));
+        var rod = _game.Place(_alice, "Null Rod");
 
-        var ballista = NamedCardFactory.Create("Walking Ballista", _bob);
-        ballista.SetController(_bob);
-        ((Card)ballista).SetZone(ZoneType.Battlefield);
+        var ballista = _game.Place(_bob, "Walking Ballista");
 
         var ping = new ActivatedAbility(ballista, _bob);
         ballista.AddAbility(ping);
@@ -109,13 +99,9 @@ public class NullRodTests : IDisposable
         // Null Rod is symmetric — Alice's own Walking Ballista is also
         // gated. This is the printed-text behaviour, identical to Stony
         // Silence.
-        var rod = NullRodFactory.Create(_alice, _bus);
-        rod.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Hand, ZoneType.Battlefield));
+        var rod = _game.Place(_alice, "Null Rod");
 
-        var ballista = NamedCardFactory.Create("Walking Ballista", _alice);
-        ballista.SetController(_alice);
-        ((Card)ballista).SetZone(ZoneType.Battlefield);
+        var ballista = _game.Place(_alice, "Walking Ballista");
 
         var ping = new ActivatedAbility(ballista, _alice);
         ballista.AddAbility(ping);
@@ -126,25 +112,18 @@ public class NullRodTests : IDisposable
     }
 
     [Fact]
-    public void Static_DoesNotBlockArtifactManaAbility_Cr605Exemption()
+    public void Static_BlocksManaAbilitiesThroughTheManaActivationCheck()
     {
-        var rod = NullRodFactory.Create(_alice, _bus);
-        rod.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Hand, ZoneType.Battlefield));
+        var rod = _game.Place(_alice, "Null Rod");
 
-        // Mox Opal's {T}: Add one mana of any color is a mana ability —
-        // CR 605 says "activated abilities" excludes mana abilities, so
-        // Null Rod's printed text does NOT cover it.
-        var moxOpal = new Artifact("Mox Opal", "{0}");
-        moxOpal.SetOwner(_bob);
-        moxOpal.SetController(_bob);
-        moxOpal.SetZone(ZoneType.Battlefield);
+        var moxOpal = _game.Place(_bob, new Artifact("Mox Opal", "{0}"));
         var mana = new ManaAbility(moxOpal, _bob, ManaCost.Parse("W"));
 
         ActivatedAbilityRestrictions.IsActivatedAbilityRestricted(
             new ManaAbilityShim(moxOpal, _bob, mana))
-            .Should().BeFalse(
-                "CR 605 — mana abilities are exempt from Null Rod");
+            .Should().BeFalse("the ordinary activation check leaves mana abilities to their own check");
+        ActivatedAbilityRestrictions.IsManaAbilityRestricted(mana)
+            .Should().BeTrue("CR 605.1a: Null Rod stops mana abilities of artifacts");
     }
 
     [Fact]
@@ -152,13 +131,9 @@ public class NullRodTests : IDisposable
     {
         // Lurrus is a creature, not an artifact. Its activated ability must
         // NOT be suppressed.
-        var rod = NullRodFactory.Create(_alice, _bus);
-        rod.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Hand, ZoneType.Battlefield));
+        var rod = _game.Place(_alice, "Null Rod");
 
-        var lurrus = NamedCardFactory.Create("Lurrus of the Dream-Den", _bob);
-        lurrus.SetController(_bob);
-        ((Card)lurrus).SetZone(ZoneType.Battlefield);
+        var lurrus = _game.Place(_bob, "Lurrus of the Dream-Den");
         lurrus.HasType(CardType.Creature).Should().BeTrue();
         lurrus.HasType(CardType.Artifact).Should().BeFalse(
             "precondition — Lurrus is a creature, not an artifact");
@@ -174,20 +149,15 @@ public class NullRodTests : IDisposable
     [Fact]
     public void Static_LiftsWhenNullRodLeavesBattlefield()
     {
-        var rod = NullRodFactory.Create(_alice, _bus);
-        rod.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Hand, ZoneType.Battlefield));
+        var rod = _game.Place(_alice, "Null Rod");
 
-        var ballista = NamedCardFactory.Create("Walking Ballista", _bob);
-        ballista.SetController(_bob);
-        ((Card)ballista).SetZone(ZoneType.Battlefield);
+        var ballista = _game.Place(_bob, "Walking Ballista");
         var ping = new ActivatedAbility(ballista, _bob);
         ballista.AddAbility(ping);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeFalse();
 
-        rod.SetZone(ZoneType.Graveyard);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Battlefield, ZoneType.Graveyard));
+        _game.Leave(rod, ZoneType.Graveyard);
 
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeTrue("LTB removes the predicate registration");
@@ -203,9 +173,7 @@ public class NullRodTests : IDisposable
         // so the simplest check is that wiring the static against Null
         // Rod's own card object does not cause an immediate stack
         // overflow / infinite recursion during Attach().
-        var rod = NullRodFactory.Create(_alice, _bus);
-        rod.SetZone(ZoneType.Battlefield);
-        _bus.Publish(new CardMovedEvent(rod, ZoneType.Hand, ZoneType.Battlefield));
+        var rod = _game.Place(_alice, "Null Rod");
 
         rod.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Null Rod has no activated abilities — only the printed static.");

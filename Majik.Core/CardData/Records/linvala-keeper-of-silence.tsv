@@ -1,0 +1,5 @@
+card	line	proved by	text
+Linvala, Keeper of Silence	hash	355dc1ff513ae219	
+Linvala, Keeper of Silence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Angel 3/4
+Linvala, Keeper of Silence	1	family:combat-keyword(flying)	Flying
+Linvala, Keeper of Silence	2	family:cant-activate(Activated abilities of creatures your opponents control can't be activated.)	Activated abilities of creatures your opponents control can't be activated.

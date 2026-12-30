@@ -160,15 +160,15 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 }
 
-                if (postCost is not PostCostManaOutput doubled) continue;
-                var postCostSelection = ManaRead.ControlledSelection(doubled.Filter);
-                var staysFixed = FixedSelection(postCostSelection, source, doubled.ChecksMinimumCreaturePower);
-                // Removing witnesses cannot increase a minimum-power output if the
-                // remaining creatures' characteristics and control stay fixed.
-                if (!staysFixed && !(doubled.ChecksMinimumCreaturePower
+                if (postCost is not PostCostManaOutput alternate) continue;
+                var postCostSelection = ManaRead.ControlledSelection(alternate.Filter);
+                var staysFixed = FixedSelection(postCostSelection, source, alternate.ChecksMinimumCreaturePower);
+                // Losing witnesses gives at most the opening output if their characteristics and control stay fixed.
+                if (!staysFixed && !((alternate.ChecksMinimumCreaturePower || alternate.ChecksLandTypes)
+                    && alternate.InsteadIncludesBase
                     && PaymentCharacteristicStability.IsFixed(payer, postCostSelection.Reads | CharacteristicSet.Controller,
                         changes, exactAbilities: true, haste: true, departures: departures,
-                        payerPowerOnly: true, counterWrites: counterWrites)))
+                        payerPowerOnly: alternate.ChecksMinimumCreaturePower, counterWrites: counterWrites)))
                     continue;
                 if (postCost.In(ManaPaymentState.Start(payer).WithTap(source)) is not { } amount) continue;
                 proof._boundedPostCostOutputs.Add(postCost);

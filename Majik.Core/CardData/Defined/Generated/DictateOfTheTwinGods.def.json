@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DictateOfTheTwinGods", "name": "Dictate of the Twin Gods",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "DamageDoubledDef", "sources": "AnyObject", "recipients": "Any"}
+    ]
+  }]}
+}

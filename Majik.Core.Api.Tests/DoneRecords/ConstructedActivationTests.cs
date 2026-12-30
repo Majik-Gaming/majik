@@ -263,13 +263,23 @@ public sealed class ConstructedActivationTests
     [InlineData("Befuddle", "text binder")]
     [InlineData("Bathe in Dragonfire", "generated definition")]
     [InlineData("Mana Vapors", "hand-authored definition")]
-    [InlineData("Pithing Needle", "context factory")]
     public void AnIndependentNonAbilityProofNeedsNoLibraryAbility(string name, string route)
     {
         Visit(name, (row, card, record) =>
         {
             Assert.Equal(route, ConstructedLines.Route(card, row));
             Assert.Empty(card.AbilitiesOfEveryFace);
+            Assert.Empty(ConstructedLines.Check(row, card, record));
+        });
+    }
+
+    [Fact]
+    public void ANamedActivationRestrictionBuildsAStaticMarkerAndItsEntryReplacement()
+    {
+        Visit("Pithing Needle", (row, card, record) =>
+        {
+            Assert.Equal("generated definition", ConstructedLines.Route(card, row));
+            Assert.IsType<FrameBuildContext.StaticAbility>(Assert.Single(card.AbilitiesOfEveryFace));
             Assert.Empty(ConstructedLines.Check(row, card, record));
         });
     }

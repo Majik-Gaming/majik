@@ -1,10 +1,8 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -13,29 +11,11 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// End-to-end tests for Blood Moon — Enchantment {2}{R}, "Nonbasic lands
-/// are Mountains." (CR 305.6 / 613.1d).
-///
-/// Validates the four-PR stack:
-///   PR #150 — permanent-level layer system / characteristics aggregation.
-///   PR #151 — <see cref="TypeEffects.SetLandTypes"/> Layer 4 subtype rewriting.
-///   PR #155 — <see cref="EffectiveManaAbilities"/> CR 305.6 mana-ability
-///             derivation.
-///   PR #1xx (this one) — <see cref="BloodMoonFactory"/> +
-///             <see cref="RetypeLandsStaticEffect"/> ETB/LTB lifecycle that
-///             registers/unregisters the Layer 4 effect on the live
-///             <see cref="ContinuousEffectsService"/>.
-///
-/// The tests drive Blood Moon onto and off the battlefield through
-/// <see cref="ZoneService.MoveCard"/> so the real CardMovedEvent path
-/// exercises the static-effect lifecycle.
-/// </summary>
+/// <summary>Blood Moon sets only nonbasic lands to Mountain and restores their abilities when it leaves (CR 305.7).</summary>
 public class BloodMoonTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-    private Majik.Core.Events.IEventBus _bus => _game.Services.EventBus;
     private Majik.Core.Effects.ContinuousEffectsService _effects => _game.Services.Effects;
     private Majik.Core.Services.ZoneService _zones => _game.Services.Zones;
 
@@ -85,9 +65,6 @@ public class BloodMoonTests
         baseline.Should().Contain(a => a.ManaGenerated.Green == 1);
         baseline.Should().Contain(a => a.ManaGenerated.Black == 1);
 
-        // Bring Blood Moon onto the battlefield — fully wired so its
-        // RetypeLandsStaticEffect attaches to the bus and registers the
-        // TypeEffects.SetLandTypes when Blood Moon's CardMovedEvent fires.
         var bloodMoon = (Enchantment)_game.Game.CreateCard(_alice, "Blood Moon");
         _zones.MoveCard(bloodMoon, ZoneType.Library, ZoneType.Battlefield, _alice);
 
@@ -142,9 +119,6 @@ public class BloodMoonTests
         EffectiveManaAbilities.For(bayou, _effects, _alice)
             .Should().ContainSingle().Which.ManaGenerated.Red.Should().Be(1);
 
-        // Send Blood Moon to the graveyard — the RetypeLandsStaticEffect
-        // lifecycle should unregister the Layer 4 effect on the
-        // CardMovedEvent.
         _zones.MoveCard(bloodMoon, ZoneType.Battlefield, ZoneType.Graveyard);
 
         var restored = EffectiveManaAbilities.For(bayou, _effects, _alice);

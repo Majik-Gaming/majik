@@ -102,7 +102,8 @@ internal static class GeneratedDataReview
         (CostDef.Mana or EquipDef or HarmonizeDef or EscapeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
         (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
         (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
-            or (TappedForManaDef, nameof(TappedForManaDef.Adds)) => IsProducedMana(text),
+            or (TappedForManaDef, nameof(TappedForManaDef.Adds)) or (AlternateTapManaDef, nameof(AlternateTapManaDef.Output))
+            => IsProducedMana(text),
         (AbilityDef.Keyword, nameof(AbilityDef.Keyword.Name)) =>
             IsPlainKeyword(text) || IsProtection(text) || KeywordMarkers.IsIntrinsicCombatMarker(text)
             || text is KeywordMarkers.Uncounterable or KeywordMarkers.Uncopiable,
@@ -136,6 +137,7 @@ internal static class GeneratedDataReview
         // A creature or a card type is asked for in the line's own words (CR 614.12).
         (AsEntersChoiceDef choice, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt
             || text == AsEntersChoiceDef.OfColor().Prompt
+            || choice.Slot == ChoiceSlot.CardName && text == AsEntersChoiceDef.OfCardName().Prompt
             || choice.Slot is ChoiceSlot.Creature or ChoiceSlot.CardType && text.Length > 1
                 && row.OracleText?.Contains(", " + char.ToLowerInvariant(text[0]) + text[1..], StringComparison.Ordinal) == true,
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PithingNeedle", "name": "Pithing Needle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "CardName"},
+      {"$type": "ActivationRestrictionDef", "permanents": null, "alsoMana": false, "chosenName": true}
+    ]
+  }]}
+}

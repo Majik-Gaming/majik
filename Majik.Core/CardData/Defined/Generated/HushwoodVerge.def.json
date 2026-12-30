@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HushwoodVerge", "name": "Hushwood Verge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}"],
+        "activationCondition": {"$type": "YouControl",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Forest"},
+            {"$type": "HasCardSubtype", "subtype": "Plains"}
+          ]},
+          "articleEach": true
+        }
+      }
+    ]
+  }]}
+}

@@ -53,7 +53,7 @@ Verdant Catacombs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacter
 Verdant Catacombs	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Swamp or Forest)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.
 Wastewood Verge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Wastewood Verge	1	DeckLandLinesInAGameTests.WastewoodVerge_TapsForGreen, family:tap-for-mana(G)	{T}: Add {G}.
-Wastewood Verge	2	DeckLandLinesInAGameTests.WastewoodVerge_TapsForBlack_OnlyWithASwampOrAForest	{T}: Add {B}. Activate only if you control a Swamp or a Forest.
+Wastewood Verge	2	DeckLandLinesInAGameTests.WastewoodVerge_TapsForBlack_OnlyWithASwampOrAForest, family:conditional-land-mana(B;you control a Swamp or a Forest)	{T}: Add {B}. Activate only if you control a Swamp or a Forest.
 Windswept Heath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Windswept Heath	1	DeckLandLinesInAGameTests.AFetchLand_DoesNotFindALandOfAnotherType, DeckLandLinesInAGameTests.AFetchLand_PaysOneLife_SacrificesItself_AndPutsALandOfItsTypesOntoTheBattlefieldUntapped, family:fetch-land(Forest or Plains)	{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
 Yawgmoth, Thran Physician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Cleric 2/4

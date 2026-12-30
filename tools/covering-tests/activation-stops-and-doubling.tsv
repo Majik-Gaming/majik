@@ -1,0 +1,6 @@
+Majik.Core/CardText/Families/CannotActivateFamily.cs	Majik.Core.Api.Tests	class	Families.ActivationRestrictionLinesInAGameTests	-	CR 602.5: types, controllers, and named sources constrain activation
+Majik.Core/Definitions/Frames/ActivationRestrictionDef.cs	Majik.Core.Api.Tests	class	Families.ActivationRestrictionLinesInAGameTests	-	CR 605.1a: mana abilities follow the printed exception
+Majik.Core/Definitions/Frames/DamageDoubledDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CreatureSourceDamageDoublingInAGameTests	-	CR 608.2h: the damage source uses last-known characteristics
+Majik.Core/Definitions/Frames/DamageDoubledDef.cs	Majik.Core.Api.Tests	class	Families.DamageDoubledLinesInAGameTests	-	CR 614.1a: source and recipient select damage to double
+Majik.Core/Definitions/Frames/CounterPlacementDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CounterPlacementInAGameTests	-	CR 122.6: the player putting the counters determines the replacement
+Majik.Core/Definitions/Frames/StaticWardGrantDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	CR 717.2a: the open Class section and counters determine ward

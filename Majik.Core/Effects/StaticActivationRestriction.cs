@@ -16,9 +16,9 @@ namespace Majik.Core.Effects;
 /// mana abilities are stopped too.
 ///
 /// CR 605.1a: a mana ability is an activated ability, so a text that does not
-/// say "unless they're mana abilities" stops them as well; only Pithing
-/// Needle and Damping Matrix print that exemption
-/// (<c>includeManaAbilities: false</c>). CR 602.5: an ability that can't be
+/// say "unless they're mana abilities" stops them as well. Damping Matrix
+/// and Bound in Gold print that exemption (<c>includeManaAbilities: false</c>).
+/// CR 602.5: an ability that can't be
 /// activated is not offered and can't be used, which for a mana ability means
 /// it makes no mana and is not used to pay (<see cref="ManaAbility.CanActivate"/>
 /// consults the mana rail, so every path that offers, pays with or activates

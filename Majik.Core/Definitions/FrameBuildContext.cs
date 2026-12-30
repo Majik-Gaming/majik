@@ -257,11 +257,11 @@ public sealed class FrameBuildContext
     }
 
     /// <summary>Register a replacement effect for the card, or for the copy for as long as it lasts.</summary>
-    internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement) where TIntent : class
+    internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? standingAbility = null) where TIntent : class
     {
-        RefuseInASection();
-        IAbility? requirement = _condition is not null ? new ReplacementAbility() : null;
-        if (requirement is not null) Add(requirement);
+        if (standingAbility is null) RefuseInASection();
+        IAbility? requirement = standingAbility ?? (_condition is not null ? new ReplacementAbility() : null);
+        if (standingAbility is null && requirement is not null) Add(requirement);
         if (_host is null)
             Build.Services.Replacements.Register(new FaceReplacement<TIntent>(_card, FaceOrdinal, replacement, requirement: requirement));
         else _host.Replace(replacement, requirement);
@@ -287,26 +287,26 @@ public sealed class FrameBuildContext
 
     internal void WhileOnBattlefield(
         FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false,
-        bool inASection = false, StaticAbility? marker = null)
+        bool inASection = false, StaticAbility? marker = null, Func<Permanent, IAbility, Action>? register = null)
     {
         // CR 717.2a. A section's static ability is there only while the section is open. That is asked of the
         // required marker, so only a caller whose every effect depends on it may say it can stand in a section.
         if (inASection && !requireAbility)
             throw new ArgumentException("A static ability in a section needs its marker.", nameof(inASection));
         var condition = _condition;
-        var requirement = condition is not null || requireAbility ? Add(marker ?? new StaticAbility()) : null;
-        WhileOnBattlefield(Effects(build, requirement),
+        var requirement = condition is not null || requireAbility || register is not null ? Add(marker ?? new StaticAbility()) : null;
+        WhileOnBattlefield(Effects(build, requirement, register),
             condition is null ? frame : condition.Printed(frame) with { SourceParagraph = SourceParagraph }, inASection);
     }
 
     /// <summary>A standing registration that is not a continuous effect, held while this face is on the battlefield.
     /// It is given the permanent and the marker of its ability, and answers for that ability (CR 604.1, 611.3a).</summary>
-    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, Func<Permanent, IAbility, Func<Action>> register)
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, Func<Permanent, IAbility, Func<Action>> register, bool inASection = false)
     {
-        RefuseInASection();
+        if (!inASection) RefuseInASection();
         var source = (Permanent)Card;
         var held = register(source, Add(marker));
-        WhileOnBattlefield(held, frame);
+        WhileOnBattlefield(held, frame, inASection);
     }
 
     /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a),
@@ -405,6 +405,16 @@ public sealed class FrameBuildContext
                 LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
                 LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
             return Layer.Type;
+        // CR 305.7: a land type change uses layer 4 for the types and the loss of printed abilities.
+        var changesLandTypes = parts is [LayerPart.Type { Change: var change }]
+            && (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Battlefield } group && SelectsLands(group.Filter)
+                || ability.Effect.Affects is AttachedToSelector attachedLand && SelectsLands(attachedLand.Filter))
+            && change switch
+            {
+                TypeChange.SetLandSubtypes set => !set.LandTypes.IsDefaultOrEmpty && set.LandTypes.All(BasicLandManaColors.IsBasicLandSubtype),
+                TypeChange.AddTypes([], var types, []) => !types.IsDefaultOrEmpty && types.All(BasicLandManaColors.IsBasicLandSubtype),
+                _ => false,
+            };
         // "Enchanted artifact is a creature with base power and toughness 5/5 in addition to its other types" (CR 205.1b,
         // 613.6): one effect, first in layer 4.
         if (ability.Effect.Affects == Selector.AttachedTo && parts is
@@ -439,7 +449,7 @@ public sealed class FrameBuildContext
                     $"{_card.Name}: a static animation of its source replaces its creature types and sets a fixed base power and "
                     + "toughness (CR 205.1a, 613.6).");
         }
-        else if (changesType || setsBase > 0)
+        else if (!changesLandTypes && (changesType || setsBase > 0))
         {
             // CR 613.6: one part per layer, starting with the earliest. Adding the card type
             // Creature is an animation and still needs a size. Adding a subtype alone does not.
@@ -457,7 +467,7 @@ public sealed class FrameBuildContext
                 throw new NotSupportedException(
                     $"{_card.Name}: a static group can add creature or land subtypes or set a fixed base power and toughness (CR 613.6).");
         }
-        else if (!changesColor && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
+        else if (!changesLandTypes && !changesColor && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
             throw new NotSupportedException(
                 $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
                 + "(CR 613.1f, 613.4c, 613.6).");
@@ -554,20 +564,24 @@ public sealed class FrameBuildContext
         or AbilityDef.Keyword { Name: PrintedManaWardDef.WardKeyword, Value: > 0 };
 
     // Registers the effects together and removes them together, each needing the ability when one is given.
-    private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement)
+    private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement,
+        Func<Permanent, IAbility, Action>? register = null)
     {
         var service = _effects ?? Build.Services.Effects;
         return () =>
         {
-            var effects = build((Permanent)Card);
+            var source = (Permanent)Card;
+            var effects = build(source);
             using var change = Majik.Core.Primitives.Fx.ChangeTogether(service);
             foreach (var effect in effects)
             {
                 if (requirement is not null) effect.RequiredAbility = (_card, requirement);
                 service.Register(effect);
             }
+            var removeRegistration = register?.Invoke(source, requirement!);
             return () =>
             {
+                removeRegistration?.Invoke();
                 using var removal = service.ChangeTogether();
                 foreach (var effect in effects) service.Unregister(effect);
             };

@@ -15,6 +15,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
 {
     public const string FamilyName = "as-enters-choice";
 
+    internal const string CardNameWords = "a card name";
     internal const string ColorWords = "a color";
     internal const string CreatureTypeWords = "a creature type";
     internal const string CreatureWords = "another creature you control";
@@ -26,6 +27,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     // "Creatures of the chosen type your opponents control get -1/-1.": the chosen type is one to hurt.
     private const string HurtsTheChosenType = "of the chosen type your opponents control get -";
 
+    private static readonly AsEntersChoiceDef CardName = AsEntersChoiceDef.OfCardName();
     private static readonly AsEntersChoiceDef Color = AsEntersChoiceDef.OfColor();
     private static readonly AsEntersChoiceDef Type = new();
     private static readonly AsEntersChoiceDef HurtType = new() { AgainstOpponents = true };
@@ -33,7 +35,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     public AsEntersChoiceFamily() : base(FamilyName, "CR 105.4", "CR 205.2a", "CR 205.3m", "CR 607.2d", "CR 614.1c", "CR 614.12") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=353010826" };
 
-    [GeneratedRegex(@"\AAs (?<self>this (?:artifact|creature|land|enchantment|Aura)|~) enters, choose (?<what>a color|a creature type|another creature you control|artifact, creature, enchantment, instant, or sorcery)\.\z")]
+    [GeneratedRegex(@"\AAs (?<self>this (?:artifact|creature|land|enchantment|Aura)|~) enters, choose (?<what>a card name|a color|a creature type|another creature you control|artifact, creature, enchantment, instant, or sorcery)\.\z")]
     private static partial Regex Shape();
 
     protected override IReadOnlyList<string> RequiredWords { get; } = [" enters, choose "];
@@ -81,6 +83,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
 
     public override Seq<AbilityDef>? Define(LineReading reading) => Parse(reading)?.What switch
     {
+        CardNameWords => Seq.Of<AbilityDef>(CardName),
         ColorWords => Seq.Of<AbilityDef>(Color),
         CreatureTypeWords => Seq.Of<AbilityDef>(Type),
         CreatureWords => Seq.Of<AbilityDef>(AffectedLinkedFamily.Setter),
@@ -97,6 +100,7 @@ public sealed partial class AsEntersChoiceFamily : WholeLineFamily, IAbilitySour
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not AsEntersChoiceDef choice) return null;
+        if (choice == CardName) return new("WithAbility(AsEntersChoiceDef.OfCardName())");
         if (choice == Color) return new("WithAbility(AsEntersChoiceDef.OfColor())");
         if (choice == HurtType) return new("WithAbility(new AsEntersChoiceDef() { AgainstOpponents = true })");
         if (choice == AffectedLinkedFamily.Setter)
