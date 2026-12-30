@@ -133,10 +133,14 @@ public class MotherOfRunesTests
         bearer.SetZone(ZoneType.Battlefield);
 
         var aliceCreature = new Creature("Alice Bear", "1G", 2, 2);
+        aliceCreature.SetOwner(alice);
+        aliceCreature.SetController(alice);
         alice.Zones.Battlefield.AddCard(aliceCreature);
         aliceCreature.SetZone(ZoneType.Battlefield);
 
         var bobCreature = new Creature("Bob Bear", "1G", 2, 2);
+        bobCreature.SetOwner(bob);
+        bobCreature.SetController(bob);
         bob.Zones.Battlefield.AddCard(bobCreature);
         bobCreature.SetZone(ZoneType.Battlefield);
 

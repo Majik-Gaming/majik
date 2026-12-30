@@ -218,6 +218,48 @@ public sealed class BotTurnChangeActivationTests
         game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Hill Giant");
     }
 
+    // CR 702.16b, 608.2b: the removal spell's target is illegal once its creature has protection from the spell's color.
+    [Theory]
+    [InlineData("Mother of Runes", true)]
+    [InlineData("Mother of Runes", false)]
+    [InlineData("Giver of Runes", true)]
+    [InlineData("Giver of Runes", false)]
+    public async Task AProtectionAbilityAnswersARemovalSpell(string card, bool client)
+    {
+        using var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+        var source = (Permanent)game.Place(game.Alice, card);
+        source.ClearSummoningSickness();
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.SetAgent(game.Alice, Bot(game, client));
+        var steps = Activations(game, source);
+        game.SetTurn(game.Bob);
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Bob, "{R}");
+
+        (await game.CastAsync(game.Bob, bolt, bears)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        steps.Should().ContainSingle();
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData("Mother of Runes", true)]
+    [InlineData("Mother of Runes", false)]
+    [InlineData("Giver of Runes", true)]
+    [InlineData("Giver of Runes", false)]
+    public async Task AProtectionAbilityIsNotUsedWithNothingToAnswer(string card, bool client)
+    {
+        using var game = Table(card, out var source);
+        game.SetAgent(game.Alice, Bot(game, client));
+        var steps = Activations(game, source);
+
+        await game.RunTurnAsync(game.Alice);
+        await game.RunTurnAsync(game.Bob, 3);
+
+        steps.Should().BeEmpty();
+    }
+
     // Nothing on the bot's side: no group boost, no sweep that kills nothing, no haste for nobody.
     [Theory]
     [InlineData("Trumpet Blast")]

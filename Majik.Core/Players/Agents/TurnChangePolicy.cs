@@ -41,7 +41,8 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect));
+        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
+            || frame.Effect is EffectDef.GainChosenProtection);
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
@@ -54,6 +55,8 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
+        if (frame.Effect is EffectDef.GainChosenProtection protection)
+            return AnswersWithProtection(protection, activation, frame.Costs.Any(cost => cost is CostDef.SacrificeSelf), game);
         var sacrificesSource = frame.Effect is EffectDef.WhereX && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf);
         if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: source, sacrificesSource: sacrificesSource)
             is not { } change || Empty(change)) return false;
@@ -74,6 +77,27 @@ public static class TurnChangePolicy
             && !Dies(p, change.Toughness)
             && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
     }
+
+    // CR 702.16b, 608.2b: an opposing spell or ability aimed at a permanent that gains protection from it does nothing to
+    // that permanent, so the ability is kept for one.
+    private static bool AnswersWithProtection(EffectDef.GainChosenProtection protection, ActivatedAbility activation,
+        bool sacrificesSource, GameContext game)
+    {
+        var self = game.Self;
+        // The bot's own spell or ability on top may be the answer already.
+        if (ReferenceEquals(game.Stack.Top?.Controller, self)) return false;
+        var aimed = AimedAt(protection, game);
+        return aimed.Count > 0 && protection.Who.Foreseen(activation, game).Any(permanent => permanent.Controller == self
+            && !(sacrificesSource && permanent == activation.Source) && aimed.Contains(permanent));
+    }
+
+    // What opposing spells and abilities aim at that a quality the bot may choose would answer.
+    private static List<object> AimedAt(EffectDef.GainChosenProtection protection, GameContext game) => game.Stack.GetAll()
+        .Where(waiting => !ReferenceEquals(waiting.Controller, game.Self)
+            && ProtectionChoicePolicy.SourceOf(waiting) is { } source
+            && protection.Options.Cast<ChosenProtection.Option>().Any(o => Rules.Protection.QualityMatches(o.Quality, source)))
+        .SelectMany(Stack.OntoTheStack.TargetsOf)
+        .ToList();
 
     /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>, whose whole effect is a
     /// change until end of turn, or tokens for one turn (<see cref="BriefTokenPolicy"/>): it lacks a target it must have,
@@ -175,6 +199,8 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
         if (candidate is not Permanent permanent) return false;
+        if (request.Effect is EffectDef.GainChosenProtection protection)
+            return permanent.Controller == game.Self && AimedAt(protection, game).Contains(permanent);
         if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = AimedEffect(request, game, cast);

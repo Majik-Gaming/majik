@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
@@ -32,19 +33,23 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Protection;
 
+        // A spell does nothing for anyone unthreatened, so a bot keeps it (CR 702.16b).
         public override CastMoment? DescribeCastMoment() => new(CastNeed.ThreatenedOwn, Who);
+
+        /// <summary>What its controller chooses from.</summary>
+        internal ImmutableArray<object> Options => Choice switch
+        {
+            ProtectionChoice.Color => ChosenProtection.Colors,
+            ProtectionChoice.ColorlessOrColor => ChosenProtection.ColorsAndColorless,
+            ProtectionChoice.ArtifactsOrColor => ChosenProtection.ColorsAndArtifacts,
+            _ => throw new NotSupportedException($"No such choice of protection: {Choice}."),
+        };
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.GainChosenProtection({who}, ProtectionChoice.{Choice})" : null;
 
         internal override ValueTask Resolve(EffectContext context) =>
             ChosenProtection.GrantChosenAsync(context.Resolution, context.Controller, context.SourceName,
-                Who.Resolve(context).OfType<Permanent>(), Choice switch
-                {
-                    ProtectionChoice.Color => ChosenProtection.Colors,
-                    ProtectionChoice.ColorlessOrColor => ChosenProtection.ColorsAndColorless,
-                    ProtectionChoice.ArtifactsOrColor => ChosenProtection.ColorsAndArtifacts,
-                    _ => throw new NotSupportedException($"No such choice of protection: {Choice}."),
-                });
+                Who.Resolve(context).OfType<Permanent>(), Options);
     }
 }

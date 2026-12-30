@@ -25,6 +25,15 @@ public static class ProtectionChoicePolicy
         return true;
     }
 
+    // What a quality is read from: the spell itself, or an ability's source (CR 113.7).
+    internal static object? SourceOf(IStackObject entry) => entry switch
+    {
+        ISpell spell => spell,
+        IActivatedAbility ability => ability.Source,
+        ITriggeredAbility ability => ability.Source,
+        _ => null,
+    };
+
     private static object? Best(GameContext? ctx, List<ChosenProtection.Option> options)
     {
         if (ctx is null) return null;
@@ -34,14 +43,7 @@ public static class ProtectionChoicePolicy
         foreach (var entry in ctx.Stack.GetAll().Reverse())
         {
             if (!Opposes(entry.Controller)) continue;
-            var source = entry switch
-            {
-                ISpell spell => spell,
-                IActivatedAbility ability => ability.Source,
-                ITriggeredAbility ability => ability.Source,
-                _ => (object?)null,
-            };
-            if (source is null) continue;
+            if (SourceOf(entry) is not { } source) continue;
             foreach (var option in options)
                 if (Protection.QualityMatches(option.Quality, source)) return option;
         }
