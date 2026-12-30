@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SqueesEmbrace", "name": "Squee's Embrace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": "ReturnDepartedObjectToHand"
+      }
+    ]
+  }]}
+}

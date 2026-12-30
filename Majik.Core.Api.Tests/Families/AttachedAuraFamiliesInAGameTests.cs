@@ -1,0 +1,130 @@
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>An Aura that makes what it enchants a creature, for as long as it is attached (CR 205.1b, 303.4, 613.1d,
+/// 613.4b).</summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[PlaysFamily(AttachedAnimationFamily.FamilyName)]
+public sealed class AttachedAnimationInAGameTests
+{
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+
+    public static TheoryData<string> Cards() => FamilyRegistry.Reader<AttachedAnimationFamily>().Cards();
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public void TheEnchantedArtifactIsACreatureOfThatSizeUntilTheAuraLeaves(string card)
+    {
+        var reading = FamilyRegistry.Reader<AttachedAnimationFamily>().LinesOf(card)[0].Parameters.Split(';');
+        var size = (int.Parse(reading[2]), int.Parse(reading[3]));
+        using var game = new TestGame();
+        var prism = (Permanent)game.Place(game.Alice, "Prophetic Prism");
+        var aura = AttachedAuraGames.AttachedTo(game, card, prism);
+
+        Assert.True(CurrentCharacteristics.HasType(prism, CardType.Artifact));
+        Assert.True(CurrentCharacteristics.HasType(prism, CardType.Creature));
+        Assert.Equal(size, (prism.GetEffectivePower(), prism.GetEffectiveToughness()));
+        if (reading[1].Length != 0) Assert.Contains(reading[1], prism.GetEffectiveSubtypes().Select(s => s.ToString()));
+
+        game.Leave(aura, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+
+        Assert.False(CurrentCharacteristics.HasType(prism, CardType.Creature));
+        Assert.Equal(ZoneType.Battlefield, prism.Zone);
+    }
+}
+
+/// <summary>An Aura's return of the card the permanent it enchanted became (CR 303.4, 400.7e, 603.10a).</summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[PlaysFamily(AttachedDepartureReturnFamily.FamilyName)]
+public sealed class AttachedDepartureReturnInAGameTests
+{
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+
+    public static TheoryData<string> Cards() => FamilyRegistry.Reader<AttachedDepartureReturnFamily>().Cards();
+
+    private static string Host(string card) =>
+        FamilyRegistry.Reader<AttachedDepartureReturnFamily>().LinesOf(card)[0].Parameters switch
+        {
+            "creature dies" => "Grizzly Bears",
+            "land dies" => "Forest",
+            _ => "Prophetic Prism",
+        };
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task TheCardOfTheEnchantedPermanentReturnsToItsOwnersHand(string card)
+    {
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Bob, Host(card));
+        var aura = AttachedAuraGames.AttachedTo(game, card, host);
+
+        game.Leave(host, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, host.Zone);
+        Assert.Contains(host, game.Bob.Zones.Hand.GetCards());
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+    }
+
+    [Fact]
+    public async Task ACardThatLeftTheGraveyardFirst_IsNotReturned()
+    {
+        using var game = new TestGame();
+        var prism = (Permanent)game.Place(game.Alice, "Prophetic Prism");
+        AttachedAuraGames.AttachedTo(game, "Tezzeret's Touch", prism);
+
+        game.Leave(prism, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        game.Services.Zones.MoveCard(prism, ZoneType.Graveyard, ZoneType.Exile, game.Alice);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, prism.Zone);
+    }
+
+    [Fact]
+    public async Task AHostThatIsExiled_ReturnsNothing()
+    {
+        using var game = new TestGame();
+        var prism = (Permanent)game.Place(game.Alice, "Prophetic Prism");
+        AttachedAuraGames.AttachedTo(game, "Tezzeret's Touch", prism);
+
+        game.Leave(prism, ZoneType.Exile);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, prism.Zone);
+    }
+}
+
+file static class AttachedAuraGames
+{
+    /// <summary><paramref name="card"/> on the battlefield, attached to <paramref name="host"/>. Not cast: an Aura with an
+    /// unproved line is refused as a spell (#4895), and these lines work from the battlefield.</summary>
+    internal static Permanent AttachedTo(TestGame game, string card, Permanent host)
+    {
+        game.SetTurn(game.Alice);
+        var aura = (Permanent)game.Place(game.Alice, card);
+        aura.AttachTo(host);
+        game.CheckStateBasedActions();
+        Assert.Same(host, aura.AttachedTo);
+        Assert.Equal(ZoneType.Battlefield, aura.Zone);
+        return aura;
+    }
+}

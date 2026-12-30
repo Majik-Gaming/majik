@@ -330,13 +330,9 @@ public sealed class CharacteristicManaPaymentTests
         game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(grant,
             ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl, CardSubtype.Plains));
         var animator = (Permanent)(aura
-            ? game.Place(you, new Enchantment("Artifact animator", ""))
+            ? game.Place(you, "Ensoul Artifact")
             : game.Enter(you, "Oko, Thief of Crowns"));
-        if (aura)
-        {
-            animator.AttachTo(land);
-            game.Services.Effects.Register(new AuraAnimateArtifactEffect(animator));
-        }
+        if (aura) animator.AttachTo(land);
         else game.Services.Effects.Register(new OkoBecomesElkTypeEffect(animator, land));
 
         // CR 613.6: losing the Aura's ability in layer six does not undo its layer-four effect.

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TezzeretsTouch", "name": "Tezzeret's Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Artifact"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "AddTypes", "types": ["Creature"], "subtypes": [],
+            "supertypes": []
+          }},
+          {"$type": "PtSet", "formula": {"power": 5, "toughness": 5}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "to": "PutIntoGraveyard",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": "ReturnDepartedObjectToHand"
+      }
+    ]
+  }]}
+}
