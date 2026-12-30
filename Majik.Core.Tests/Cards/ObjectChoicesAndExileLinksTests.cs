@@ -1,3 +1,4 @@
+using Majik.Core.Rules;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -99,9 +100,17 @@ public sealed class ObjectChoicesAndExileLinksTests
         await CastAndResolve(needle, "1");
         CardNameChoice.ChosenFor(needle).Should().Be("Lightning Bolt");
 
-        Blink(needle);
-
+        _game.Services.Zones.MoveCard(needle, ZoneType.Battlefield, ZoneType.Exile);
         CardNameChoice.ChosenFor(needle).Should().BeNull();
+        using var scope = _game.Game.EnterScope();
+        ActivatedAbilityRestrictions.IsNameRestricted("Lightning Bolt").Should().BeFalse();
+
+        _game.Script(Alice).QueueCardName("Mutavault");
+        _game.Services.Zones.MoveCard(needle, ZoneType.Exile, ZoneType.Battlefield, Alice);
+
+        CardNameChoice.ChosenFor(needle).Should().Be("Mutavault");
+        ActivatedAbilityRestrictions.IsNameRestricted("Mutavault").Should().BeTrue();
+        ActivatedAbilityRestrictions.IsNameRestricted("Lightning Bolt").Should().BeFalse();
     }
 
     // ---- "exiled with" (CR 607.2a), #4554 --------------------------------

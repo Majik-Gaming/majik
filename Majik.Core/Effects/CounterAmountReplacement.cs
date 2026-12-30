@@ -145,22 +145,11 @@ public sealed class ConditionalCounterAmountReplacement<TIntent> : CounterAmount
 /// who puts counters, for either kind of recipient.</summary>
 internal static class CounterPlacementByPlayer
 {
-    internal static Action Register(Permanent source, ReplacementBus bus, CounterAmountChange amount,
-        Definitions.TriggerPlayer who, Abilities.IAbility ability)
-    {
-        var permanent = Add<CounterAddIntent>();
-        var player = Add<PlayerCounterAddIntent>();
-        return () => { bus.UnregisterAny(permanent); bus.UnregisterAny(player); };
-
-        ConditionalCounterAmountReplacement<T> Add<T>() where T : class, ICounterPlacementIntent<T>
-        {
-            var replacement = new ConditionalCounterAmountReplacement<T>(source, amount, intent =>
-                source.HasAttachedAbility(ability)
-                && source.Controller is { } controller && intent.PutBy is { } putBy
-                && (who == Definitions.TriggerPlayer.You ? ReferenceEquals(putBy, controller)
-                    : Targeting.ObjectFilter.MatchesController(Targeting.ObjectFilter.AnOpponentControls, controller, putBy)));
-            bus.Register(replacement);
-            return replacement;
-        }
-    }
+    internal static ConditionalCounterAmountReplacement<T> For<T>(
+        Permanent source, CounterAmountChange amount, Definitions.TriggerPlayer who)
+        where T : class, ICounterPlacementIntent<T> =>
+        new(source, amount, intent =>
+            source.Controller is { } controller && intent.PutBy is { } putBy
+            && (who == Definitions.TriggerPlayer.You ? ReferenceEquals(putBy, controller)
+                : Targeting.ObjectFilter.MatchesController(Targeting.ObjectFilter.AnOpponentControls, controller, putBy)));
 }

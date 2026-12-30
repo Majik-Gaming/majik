@@ -7,7 +7,7 @@ namespace Majik.Core.Tests.CardText;
 
 /// <summary>
 /// CR 717. The generator writes a Class only when every printed line is read once in its own section, and of the pool's
-/// Classes it writes Alchemist's Talent alone.
+/// Classes it writes Alchemist's Talent and Innkeeper's Talent.
 /// </summary>
 [Trait("NotAGuard", "unit tests of the Class reading of the generator")]
 public sealed class ClassSectionSourceTests
@@ -39,14 +39,14 @@ public sealed class ClassSectionSourceTests
         DefinitionGenerator.Generate(Row("Enchantment", Entry)).Refusals.Should().Contain("a card of the class layout is not a Class");
 
     [Fact]
-    public void OnlyAlchemistsTalentIsWrittenOfThePoolsClasses()
+    public void TheTwoFullyReadClassesAreWritten()
     {
         var classes = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
             .Where(row => row.Layout == "class").ToArray();
         classes.Should().HaveCountGreaterThanOrEqualTo(34);
 
         classes.Where(row => DefinitionGenerator.Generate(row).Card is not null).Select(row => row.Name)
-            .Should().Equal("Alchemist's Talent");
+            .Should().BeEquivalentTo(new[] { "Alchemist's Talent", "Innkeeper's Talent" });
     }
 
     private static IReadOnlyList<string> Refusals(params string[] lines) =>

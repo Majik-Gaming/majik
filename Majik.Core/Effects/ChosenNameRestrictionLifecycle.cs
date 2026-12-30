@@ -83,7 +83,7 @@ public sealed class ChosenNameRestrictionLifecycle
     private bool ActiveGate()
     {
         if (_source == null) return true;
-        return _source.Zone == ZoneType.Battlefield;
+        return _source.IsPresentOnBattlefield;
     }
 
     private void OnEvent(CardMovedEvent e)

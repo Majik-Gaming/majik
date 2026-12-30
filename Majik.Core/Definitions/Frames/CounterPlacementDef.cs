@@ -17,9 +17,10 @@ public sealed record CounterPlacementDef(TriggerPlayer Who, CounterPlacementScal
             CounterPlacementScale.HalfRoundedDown => CounterAmountChange.HalfRoundedDown,
             _ => throw new NotSupportedException($"Unsupported counter scale: {Scale}."),
         };
-        var bus = context.Build.Services.Replacements;
-        context.WhileOnBattlefield(this, new FrameBuildContext.StaticAbility(),
-            (source, ability) => () => CounterPlacementByPlayer.Register(source, bus, amount, Who, ability), inASection: true);
+        var source = (Cards.Permanent)context.Card;
+        var ability = context.Add(new FrameBuildContext.StaticAbility());
+        context.Replace(CounterPlacementByPlayer.For<CounterAddIntent>(source, amount, Who), ability);
+        context.Replace(CounterPlacementByPlayer.For<PlayerCounterAddIntent>(source, amount, Who), ability);
     }
 
     internal override string SourceIn(DefinitionSourceWriter writer) =>

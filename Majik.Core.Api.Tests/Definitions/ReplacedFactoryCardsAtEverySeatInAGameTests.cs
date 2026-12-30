@@ -106,8 +106,39 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
             .Where(theory => theory.Row is [string, ..])
             .ToLookup(theory => (string)theory.Row[0], StringComparer.Ordinal);
 
-    /// <summary>A row the command wrote names a card built from a definition, and a card no family reads a line of has
-    /// no rules text to play (its characteristics are line 0 of its record).</summary>
+    private static bool HasWrittenClassSections(string card) =>
+        EmbeddedCardRepository.Shared.GetByName(card)?.Layout == "class"
+        && NamedCardFactory.DeclaredDefinitionOf(card)?.Faces[0].Abilities.OfType<Majik.Core.Definitions.ClassLevelDef>().Any() == true;
+
+    // Class definitions own their ordered sections as a unit (CR 717.2a). Play their attributed section games
+    // at the same seat counts as the family games. A skipped game or a game with no fixture row cannot cover a line.
+    private static readonly Lazy<ILookup<string, (int Line, MethodInfo Method)>> ClassSectionGames = new(() =>
+        typeof(ReplacedFactoryCardsAtEverySeatInAGameTests).Assembly.GetTypes()
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Where(method => method.GetCustomAttribute<FactAttribute>() is { Skip: null } && method.GetParameters().Length == 0)
+            .SelectMany(method => method.GetCustomAttributes<ValidatesAttribute>()
+                .Where(proof => proof.Line > 0 && HasWrittenClassSections(proof.Card))
+                .Select(proof => (proof.Card, proof.Line, Method: method)))
+            .ToLookup(proof => proof.Card, proof => (proof.Line, proof.Method), StringComparer.Ordinal));
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Trait("ReleaseCohortFiltered", "check")]
+    public async Task EveryWrittenClassSectionIsPlayed(int seats)
+    {
+        using var table = Table.SeatAtLeast(seats);
+        using var minimum = TestGame.AtLeastSeats(seats);
+        foreach (var card in CardFilter.Current.Of(Cards.Value, name => name).Where(HasWrittenClassSections))
+        foreach (var method in ClassSectionGames.Value[card].Select(proof => proof.Method).Distinct())
+        {
+            var built = 0;
+            using (ConstructionAudit.Begin(made => built += IsThe(card, made) ? 1 : 0))
+                await Run(method.DeclaringType!, method, []);
+            built.Should().BePositive($"{method.Name} plays {card}");
+        }
+    }
+
     [Fact]
     public void EveryListedCard_IsBuiltFromADefinition_AndEveryPrintedLineOfItIsPlayed()
     {
@@ -115,9 +146,10 @@ public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
         Cards.Value.Where(card => NamedCardFactory.DeclaredDefinitionOf(card) is null)
             .Should().BeEmpty("a replaced card is built from its definition");
         Cards.Value.SelectMany(card => DeckValidation.DeckValidation.Lines(card)
-                .Where(line => line.Line > 0 && !FamilyRegistry.LineFamilies.Any(f => f.LinesOf(card).Any(found => found.Line == line.Line)))
+                .Where(line => line.Line > 0 && !FamilyRegistry.LineFamilies.Any(f => f.LinesOf(card).Any(found => found.Line == line.Line))
+                    && !ClassSectionGames.Value[card].Any(game => game.Line == line.Line))
                 .Select(line => $"{card}, line {line.Line}"))
-            .Should().BeEmpty("each printed line is played by the family that reads it");
+            .Should().BeEmpty("each printed line is played by a family game or an attributed Class section game");
     }
 
     /// <summary>Nothing else records which cards were replaced, so a row lost from a list would end that card's games
