@@ -10,8 +10,8 @@ internal sealed class YourFirstMainPhaseEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads => [ExileGraveyardCardBranchInstructionGame.Head];
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is ExileGraveyardCardBranchInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
-                or AddManaInstructionGame
+        then is ExileGraveyardCardBranchInstructionGame or ExileGraveyardByTypeInstructionGame
+                or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame or AddManaInstructionGame
             || then is JoinedInstructionGame joined && joined.UsesOnlyController(words) ? null
             : "CR 505.1a: the graveyard-card branch, optional top-card reveal, search and added mana are paired with this phase.";
 

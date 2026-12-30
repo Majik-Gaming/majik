@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ClingToDust", "name": "Cling to Dust",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "EscapeDef", "cost": "{3}{B}", "others": 5}],
+    "spell": {
+      "effect": {"$type": "ExileTargetThenByType", "slot": 0, "type": "Creature",
+        "ifType": {"$type": "GainLife", "amount": 3},
+        "otherwise": {"$type": "Draw", "count": 1}
+      },
+      "targets": [{
+        "description": "target card from a graveyard",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+      }]
+    }
+  }]}
+}

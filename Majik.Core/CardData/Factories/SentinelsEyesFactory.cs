@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   targeting) and <see cref="DaybreakCoronetFactory"/> (the
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> grantedKeywords path).
 /// - <b>Escape (CR 702.138)</b> — same <see cref="EscapeAlternativeCost"/>
-///   wiring as <see cref="ClingToDustFactory"/>.
+///   wiring as Cling to Dust.
 ///
 /// The base card shape (name / Enchantment — Aura / {W} cost) is
 /// materialised from the embedded JSON definition (<c>sentinels-eyes.json</c>)

@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// graveyard→exile replacement), narrowed to <b>instant and sorcery</b>
 /// spells, with a <b>+1 life rider</b> on each grave-cast and a self-sacrifice
 /// activated ability. The graveyard→exile half is the
-/// <see cref="DryadMilitantFactory"/> / Rest-in-Peace pattern (a CR 614
+/// Dryad Militant / Rest-in-Peace pattern (a CR 614
 /// replacement gated on the enchantment being on the battlefield — NOT
 /// EOT-expirable), scoped to the controller's own cards (and tokens).
 ///
@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; the replacement + sac ability are
 /// layered on in C# (same posture as <see cref="SealOfFireFactory"/> /
-/// <see cref="DryadMilitantFactory"/>).
+/// Dryad Militant).
 ///
 /// ## Implemented (v1)
 /// - <b>Enchantment shape</b> at {4}{R}, red (mana value 5).
@@ -94,8 +94,8 @@ public static class FestivalOfEmbersFactory
     /// only (no replacement-bus wiring). This is the overload
     /// <see cref="NamedCardFactory"/> dispatches to — suitable for shape /
     /// dispatcher tests. The graveyard→exile replacement is skipped on this
-    /// path (same v1 posture as <see cref="DryadMilitantFactory"/> /
-    /// <see cref="RestInPeaceFactory"/>: the bus-aware overload registers it).
+    /// path (same v1 posture as Dryad Militant /
+    /// Rest in Peace: the bus-aware overload registers it).
     /// </summary>
     public static Enchantment Create(Player owner) =>
         Create(owner, replacements: null);
