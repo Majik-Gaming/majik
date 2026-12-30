@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "HulkingRaptor", "name": "Hulking Raptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "PreCombatMain"},
+        "effect": {"$type": "AddFixedMana", "mana": "{G}{G}"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rodeo Pyromancers	hash	ef46659ad45ee08b	
+Rodeo Pyromancers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Mercenary 3/4
+Rodeo Pyromancers	1	family:triggered(watched-event;Whenever you cast your first spell each turn^ add {R}{R}.)	Whenever you cast your first spell each turn, add {R}{R}.

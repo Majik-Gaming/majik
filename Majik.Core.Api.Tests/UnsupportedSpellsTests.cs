@@ -126,7 +126,6 @@ public class UnsupportedSpellsTests
     {
         ["Boom"] = 3730,
         ["Bust"] = 3730,
-        ["Cabal Ritual"] = 4795,
         ["Cabal Therapy"] = 4795,
         ["Consult the Star Charts"] = 4406,
         ["Crime"] = 3730,

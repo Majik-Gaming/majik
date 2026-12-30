@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RodeoPyromancers", "name": "Rodeo Pyromancers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Mercenary"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 1, "targetsAtCast": "None"},
+      "effect": {"$type": "AddFixedMana", "mana": "{R}{R}"}
+    }]
+  }]}
+}

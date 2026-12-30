@@ -707,10 +707,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
 
         // One activation may supply several pips, but it still spends the source once (CR 106.1, 605.3a).
-        // Ask the payment search when one source can make more than one mana. The single-pip
-        // estimate below cannot compare a counted output with the other abilities on that source.
-        if (cost.CheapestTotal > 1 && cost.PhyrexianPips.Count == 0
-            && pool.Any(p => ActivatableManaAbilities(p, spend).Any(a => a.ManaGenerated.CheapestTotal > 1)))
+        // Ask the payment search when one source can make more than one mana, or mana is already floating. The
+        // single-pip estimate below cannot compare a counted output with the other abilities on that source, and
+        // counts no floating mana (CR 106.4).
+        if (cost.PhyrexianPips.Count == 0
+            && (self.ManaPool.Total > 0 || cost.CheapestTotal > 1
+                && pool.Any(p => ActivatableManaAbilities(p, spend).Any(a => a.ManaGenerated.CheapestTotal > 1))))
         {
             var resolver = Majik.Core.Payments.PaymentContext.For(self).Search;
             if (resolver.TryAutoSelectSources(self, cost, out var payment, exclude: null, spend))

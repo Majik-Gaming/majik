@@ -251,7 +251,7 @@ public sealed class AwaitedDrawsInAGameTests
     // A castable body with the legacy gift hook, isolated from the gift
     // factories' separate targeting and admission gaps. It borrows the name of an untargeted spell that the cast-time
     // lookup still binds, whichever of these has no definition yet.
-    private static readonly string StillLookedUp = new[] { "Brainstorm", "Consider", "Opt", "Dark Ritual" }
+    private static readonly string StillLookedUp = new[] { "Brainstorm", "Consider", "Opt", "All Is Dust" }
         .First(name => NamedCardFactory.DeclaredDefinitionOf(name) is null);
 
     private sealed class CardGiftSpell() : Instant(StillLookedUp, "2U"), ICardDrawGiftClause

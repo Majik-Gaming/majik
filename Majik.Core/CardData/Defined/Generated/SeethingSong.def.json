@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SeethingSong", "name": "Seething Song",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "AddFixedMana", "mana": "{R}{R}{R}{R}{R}"}}
+  }]}
+}

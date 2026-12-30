@@ -31,10 +31,10 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory.Build"/>; the gated any-colour ability
 ///   and the token-making activated ability are layered on here because the
 ///   JSON <c>AbilityDefinition</c> schema expresses neither.</item>
-/// <item><see cref="CrumblingVestigeFactory"/> / <see cref="LotusCobraFactory"/>
+/// <item>Crumbling Vestige / Lotus Cobra
 ///   — the "add one mana of any color" pip (CR 106.1b). The colour is chosen
 ///   by the optional <paramref name="colorPicker"/> callback, defaulting to
-///   <see cref="LotusCobraFactory.DefaultColor"/> (Green) when absent — the
+///   <see cref="ManaColor.Green"/> (Green) when absent — the
 ///   same v1 deferral as those cards (no agent colour-prompt hook yet).</item>
 /// <item>Servo Schematic — the 1/1 colourless
 ///   artifact-creature token mint. <see cref="TokenFactory"/> creates a
@@ -145,8 +145,8 @@ public static class MirrexFactory
             controller: owner,
             manaGenerator: () =>
             {
-                var chosen = colorPicker?.Invoke() ?? LotusCobraFactory.DefaultColor;
-                return LotusCobraFactory.BuildOneManaOfColor(chosen);
+                var chosen = colorPicker?.Invoke() ?? ManaColor.Green;
+                return ManaCost.OneOf(chosen);
             },
             canActivateCheck: ManaRead.Cost(() =>
                 !abilitySource.IsTapped && abilitySource.HasSummoningSickness));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Quirion Sentinel	hash	9eed323cc82170df	
+Quirion Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 2/1
+Quirion Sentinel	1	family:triggered(watched-event;When ~ enters^ add one mana of any color.)	When this creature enters, add one mana of any color.

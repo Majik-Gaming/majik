@@ -26,6 +26,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Ramp;
 
+        internal override IReadOnlyList<ManaCost>? ManaForThisStep(Players.Player caster, ICard spell,
+            IReadOnlyList<Players.Player> players) =>
+            Lasts == ManaDuration.Step ? [.. Colors.Select(color => ManaCost.OfType(color, 1))] : null;
+
         internal override string SourceIn(DefinitionSourceWriter writer)
         {
             var duration = Lasts == ManaDuration.Step ? "" : writer.Using("Majik.Core.Mana", $", ManaDuration.{Lasts}");

@@ -62,7 +62,6 @@ Heartfire Hero: line 1
 Heartfire Hero: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
-Hulking Raptor: line 2
 Innkeeper's Talent: line 1
 Innkeeper's Talent: line 2
 Innkeeper's Talent: line 3
@@ -85,7 +84,6 @@ Leyline of Sanctity: line 2
 Leyline of the Guildpact: line 1
 Leyline of the Guildpact: line 2
 Leyline of the Guildpact: line 3
-Lotus Cobra: line 1
 Lunar Convocation: line 1
 Lunar Convocation: line 2
 Lunar Convocation: line 3

@@ -432,7 +432,7 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
     // returns opaque `{"error":"internal"}`. This test exercises the
     // bot-match create path with a user deck containing a sampling of the
     // recently-added cards (Phantasmal Image, Living End, Wrenn and
-    // Realmbreaker, Engineered Explosives, Cabal Ritual). If a binder /
+    // Realmbreaker, Engineered Explosives, Desperate Ritual). If a binder /
     // factory crashes, the response should now be a 500 with
     // type/message in the body (visible in test output), NOT a hidden
     // engine fault.
@@ -455,7 +455,7 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
         repo.Add("Living End", "Sorcery");
         repo.Add("Wrenn and Realmbreaker", "Legendary Planeswalker — Wrenn");
         repo.Add("Engineered Explosives", "Artifact");
-        repo.Add("Cabal Ritual", "Instant");
+        repo.Add("Desperate Ritual", "Instant");
         return repo;
     }
 
@@ -509,7 +509,7 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
                 new() { Name = "Living End", Count = 2 },
                 new() { Name = "Wrenn and Realmbreaker", Count = 2 },
                 new() { Name = "Engineered Explosives", Count = 4 },
-                new() { Name = "Cabal Ritual", Count = 4 },
+                new() { Name = "Desperate Ritual", Count = 4 },
             },
             Sideboard = new List<DeckCardEntry>(),
             CreatedAt = DateTime.UtcNow,
@@ -561,11 +561,11 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
         // regression-prevention assertion for this PR.
         var errBody = await resp.Content.ReadAsStringAsync();
         // #4156 — deck validation refuses a card the game would not let be
-        // cast (here Cabal Ritual, whose test entity has no text): a
+        // cast (here Desperate Ritual, whose test entity has no text): a
         // structured 400 with the reason, not an opaque error.
         if (resp.StatusCode == HttpStatusCode.BadRequest)
         {
-            errBody.Should().Contain("deck-invalid").And.Contain("not playable: Cabal Ritual");
+            errBody.Should().Contain("deck-invalid").And.Contain("not playable: Desperate Ritual");
             return;
         }
         resp.StatusCode.Should().Be(HttpStatusCode.InternalServerError,

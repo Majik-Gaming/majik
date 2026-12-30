@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LotusCobra", "name": "Lotus Cobra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Snake"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "AddManaOfChosenColor", "colors": ["White", "Blue", "Black", "Red", "Green"]},
+      "word": "Landfall"
+    }]
+  }]}
+}

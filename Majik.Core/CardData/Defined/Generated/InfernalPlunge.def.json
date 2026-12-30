@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "InfernalPlunge", "name": "Infernal Plunge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "AddFixedMana", "mana": "{R}{R}{R}"}}
+  }]}
+}
