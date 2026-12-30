@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "CateranOverlord", "name": "Cateran Overlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}{B}", "types": ["Creature"], "subtypes": ["Horror", "Mercenary"], "power": 7,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}"}, "TapSelf"],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Mercenary"},
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Battle"},
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]},
+          "to": "OntoTheBattlefield",
+          "manaValue": {"value": 6, "atLeast": false}
+        }
+      }
+    ]
+  }]}
+}

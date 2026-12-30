@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GatecreeperVine", "name": "Gatecreeper Vine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Plant"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "Or", "operands": [
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardSupertype", "supertype": "Basic"}
+            ]},
+            {"$type": "HasCardSubtype", "subtype": "Gate"}
+          ]},
+          "to": "IntoYourHand", "secondArticle": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

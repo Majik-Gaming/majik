@@ -40,6 +40,42 @@ public sealed class EachPlayerSearchInAGameTests
         game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
     }
 
+    // CR 701.23b, 701.24a: who searches and takes nothing has still searched, so shuffles. The lands every player found
+    // enter at one moment (CR 603.2c, 608.2e).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EveryPlayerWhoSearchesShuffles_AndAllFoundLandsEnterTogether(int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var shuffled = game.Record<LibraryShuffledEvent>();
+        var together = game.Record<CardsMovedTogetherEvent>();
+        var empty = game.Players[^1];
+        foreach (var player in game.Players)
+        {
+            game.Place(player, "Forest", ZoneType.Library);
+            game.Place(player, "Plains", ZoneType.Library);
+            game.Place(player, "Scrubland", ZoneType.Library);
+            game.Script(player).QueueYesNo(true);
+            var takes = !ReferenceEquals(player, empty);
+            game.Script(player).QueueLibraryPick(options => takes ? options[0] : null);
+            game.Script(player).QueueLibraryPick(options => takes ? options[0] : null);
+        }
+
+        Kill(game, (Permanent)game.Place(game.Alice, Explorer));
+        together.Clear();
+        await game.ResolveAsync();
+
+        shuffled.Select(e => e.Player).Should().Equal(game.Players, "in turn order, the empty-handed one too");
+        together.Should().ContainSingle().Which.Moves.Moves.Should().HaveCount(2 * (seats - 1));
+        foreach (var player in game.Players)
+        {
+            player.Zones.Battlefield.GetCards().ToList().Should().HaveCount(ReferenceEquals(player, empty) ? 0 : 2)
+                .And.NotContain(card => card.Name == "Scrubland", "a nonbasic land is no basic land card");
+        }
+    }
+
     private static void Kill(TestGame game, params Permanent[] cards)
     {
         using var scope = game.Game.EnterScope();

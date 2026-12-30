@@ -1473,7 +1473,6 @@ public static partial class PartialTemplateBinds
         @"Social Snub",
         @"Sokka's Haiku",
         @"Sold Out",
-        @"Solve the Equation",
         @"Sonar Strike",
         @"Song of Totentanz",
         @"Sonic Assault",

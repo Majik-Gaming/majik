@@ -64,7 +64,9 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     private static string? Witness(string quality) => Witnesses.Value.FirstOrDefault(card => Fits(card, quality))?.Name;
 
-    private static bool Fits(CardEntity card, string quality) => quality.Split(' ').All(word => Describes(card, word));
+    // "Instant or sorcery": either one.
+    private static bool Fits(CardEntity card, string quality) =>
+        quality.Split(" or ").Any(one => one.Split(' ').All(word => Describes(card, word)));
 
     /// <summary>Whether the named card has every printed quality the search asks for.</summary>
     internal bool Finds(string name) => Fits(EmbeddedCardRepository.Shared.GetByName(name)!, _quality);
