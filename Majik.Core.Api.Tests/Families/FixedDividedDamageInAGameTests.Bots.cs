@@ -77,6 +77,57 @@ public sealed partial class FixedDividedDamageInAGameTests
         Assert.Equal(ZoneType.Battlefield, bystander.Zone);
     }
 
+    // The larger hit goes to what only it finishes, though others are worth more. Of several that die the best goes first,
+    // and neither bot hits its own side.
+    [Theory]
+    [InlineData("engine")]
+    [InlineData("heuristic")]
+    public async Task BothBotsKillTheMostWithTheLargerAndTheSmallerHits(string kind)
+    {
+        using var game = Seats(2);
+        var small = game.Place(game.Bob, "Llanowar Elves");
+        var medium = game.Place(game.Bob, "Hill Giant");
+        var large = game.Place(game.Bob, "Horned Turtle");
+        var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var own = (Permanent)game.Place(game.Alice, "Shivan Dragon");
+        var better = game.Place(game.Bob, "Centaur Courser");
+        var dragon = (Permanent)game.Place(game.Alice, "Drakuseth, Maw of Flames");
+        game.SetAgent(game.Alice, kind == "heuristic"
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+            : new HeuristicBotAgent());
+        var hits = game.Record<DamageDealtEvent>();
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(new[] { (large, 4), (better, 3), (medium, 3) }.OrderBy(hit => hit.Item1.Name),
+            hits.Where(hit => hit.SourceCard == dragon && hit.DamageType != DamageType.Combat)
+                .Select(hit => ((Card)hit.TargetCard!, hit.Amount)).OrderBy(hit => hit.Item1.Name));
+        Assert.Equal((0, 0), (wall.MarkedDamage, own.MarkedDamage));
+        Assert.Equal(ZoneType.Battlefield, small.Zone);
+    }
+
+    [Theory]
+    [InlineData("engine")]
+    [InlineData("heuristic")]
+    public async Task ALinkedSlotAimsAtTheGreatestThreatAndItsBestCreature(string kind)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        game.Place(game.Bob, "Llanowar Elves");
+        var lesser = game.Place(game.Carol, "Llanowar Elves");
+        var better = game.Place(game.Carol, "Hill Giant");
+        game.Place(game.Carol, "Shivan Dragon");
+        var spell = game.Place(game.Alice, "Searing Blaze", ZoneType.Hand);
+        game.Enter(game.Alice, "Mountain");
+        game.AddMana(game.Alice, "RR");
+        game.SetAgent(game.Alice, kind == "heuristic"
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+            : new HeuristicBotAgent());
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal((20, 17), (game.Bob.LifeTotal, game.Carol.LifeTotal));
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Battlefield), (better.Zone, lesser.Zone));
+    }
+
     [Fact]
     public async Task ASeededFourSeatGameUsesTheLinkedAndDividedDamageCards()
     {
