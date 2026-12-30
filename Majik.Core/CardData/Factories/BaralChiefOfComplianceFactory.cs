@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ActivatedAbility). Effect is the canonical "loot 1" —
 ///   <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/> 1 then
 ///   <see cref="Majik.Core.Primitives.DiscardChoice"/> 1 under Baral's
-///   controller (same shape as <see cref="SmugglersCopterFactory"/>).
+///   controller (same shape as Smuggler's Copter).
 ///
 /// ## Choices (CR 701.9a)
 /// - <b>"You may" prompt</b>: the trigger asks whether to draw (CR 603.5); if

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bellowing Aegisaur	hash	7ced6f2bbdb16ca5	
+Bellowing Aegisaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Dinosaur 3/5
+Bellowing Aegisaur	1	family:triggered(watched-event;Enrage — Whenever ~ is dealt damage^ put a +1/+1 counter on each other creature you control.)	Enrage — Whenever this creature is dealt damage, put a +1/+1 counter on each other creature you control.

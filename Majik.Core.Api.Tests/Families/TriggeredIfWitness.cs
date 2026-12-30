@@ -69,6 +69,9 @@ internal static partial class TriggeredIfWitness
     [GeneratedRegex(@"^you control (?<n>an?|another|two|three|four|five|six|seven|eight|nine|ten)(?: or more)? (?<what>.+)$")]
     private static partial Regex Controls();
 
+    [GeneratedRegex(@"^~ has fewer than (?<n>two|three|four|five|six|seven|eight|nine|ten) (?<kind>charge|\+1/\+1) counters on it$")]
+    private static partial Regex FewerCounters();
+
     private static readonly string[] Numbers =
         ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
@@ -182,11 +185,13 @@ internal static partial class TriggeredIfWitness
             Assert.True(history.SpellsOutBattlefield);
             return;
         }
-        if (condition is NoGrowthCounter or NoChargeCounters)
+        var fewer = FewerCounters().Match(condition);
+        if (condition is NoGrowthCounter or NoChargeCounters || fewer.Success)
         {
             var counters = Assert.IsType<ConditionDef.SelfHasFewerCounters>(frame.If);
-            Assert.Equal(1, counters.Below);
-            Assert.Equal(condition == NoChargeCounters ? CounterType.Charge : CounterType.PlusOnePlusOne, counters.Kind);
+            Assert.Equal(fewer.Success ? Array.IndexOf(Numbers, fewer.Groups["n"].Value) : 1, counters.Below);
+            Assert.Equal(condition == NoChargeCounters || fewer.Groups["kind"].Value == "charge"
+                ? CounterType.Charge : CounterType.PlusOnePlusOne, counters.Kind);
             return;
         }
         if (NoManaSpentConditionGame.IsWording(condition))

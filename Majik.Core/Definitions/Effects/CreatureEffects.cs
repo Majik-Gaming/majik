@@ -41,6 +41,9 @@ public abstract partial record EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        internal override double SurvivingSourceDamageReward(Player controller) => Count is QuantityDef.Fixed count
+            && BodySize is null ? Players.Agents.BriefTokenPolicy.FiringWorth(this, controller, count.Value, Power, Toughness) : 0;
+
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this)
             || CreatureTokenEffectFamily.IsOpponentBatch(this);
 

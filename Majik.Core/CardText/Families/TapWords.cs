@@ -39,9 +39,11 @@ internal static partial class TapWords
     internal static Affected.ThisObject? ReadSource(Phrase phrase, string verb, IGrammar grammar)
     {
         if (!phrase.Text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) return null;
+
         var subject = phrase.Text[verb.Length..];
-        return subject == "it" && phrase.Referent == Referent.Source
-            ? new Affected.ThisObject(subject)
+        // Only the pronoun needs the general filter reader. A failed source read must leave targets for the next reader.
+        return subject == "it"
+            ? EffectPhrases.Subject(grammar, phrase, subject) as Affected.ThisObject
             : grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = subject });
     }
 

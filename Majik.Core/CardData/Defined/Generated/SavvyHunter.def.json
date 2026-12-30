@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SavvyHunter", "name": "Savvy Hunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksOrBlocksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Food"}
+          ]},
+          "count": 2, "noun": "two Foods"
+        }],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}
