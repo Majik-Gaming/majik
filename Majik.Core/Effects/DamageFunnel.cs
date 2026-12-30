@@ -19,8 +19,10 @@ internal readonly record struct DamageToDeal(object Recipient, int Amount, objec
 internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze)
 {
     // CR 800.4a. A spell or ability that leaves the stack while a replacement asks cannot deal its batch.
-    internal static DamageValidity ForResolution(ResolutionContext context)
+    internal static DamageValidity? ForResolution(ResolutionContext context)
     {
+        // With no damage replacements, protection cannot suspend the batch or reserve resources.
+        if (context.Controller.Replacements?.Has<DamageIntent>() == false) return null;
         var stack = ResolvingGame.Stack(context, built: null);
         var resolving = stack?.ResolvingStillOnStack;
         return new(_ => context.Controller is not { HasLost: true }

@@ -201,19 +201,15 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context) => Resolve(context, Amount.Evaluate(context));
 
-        internal async ValueTask Resolve(EffectContext context, int amount, bool trackDepartures = false)
+        internal async ValueTask Resolve(EffectContext context, int amount)
         {
             if (amount <= 0) return;
             var damage = new List<DamageToDeal>();
             Collect(context, amount, damage);
             if (damage.Count == 0) return;
-            // CR 616.1, 800.4a. If a seat leaves during the order question, release its reservations
-            // and keep the other recipients in this simultaneous event.
-            var validity = trackDepartures || Amount is QuantityDef.TriggeringCombatDamage
-                && Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
-                ? new DamageValidity(static _ => true, static () => { })
-                : null;
-            await DamageFunnel.DealTogetherAsync(damage, context.Resolution, validity: validity).ConfigureAwait(false);
+            // CR 616.1, 800.4a. An order choice can remove a recipient or the resolving spell or ability.
+            await DamageFunnel.DealTogetherAsync(damage, context.Resolution,
+                validity: DamageValidity.ForResolution(context.Resolution)).ConfigureAwait(false);
         }
 
         internal void Collect(EffectContext context, int amount, List<DamageToDeal> damage)

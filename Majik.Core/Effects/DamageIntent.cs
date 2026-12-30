@@ -154,7 +154,7 @@ internal sealed class DamageGroup(DamageValidity? validity)
     private List<Action>? _instead;
     private List<Action>? _afterwards;
     private Dictionary<Player, int>? _lifeAtStake;
-    private readonly List<Preparation>? _preparations = validity is null ? null : [];
+    private List<Preparation>? _preparations;
     private Preparation? _current;
     private Destination _destination;
     private HashSet<int>? _abandoned;
@@ -255,7 +255,7 @@ internal sealed class DamageGroup(DamageValidity? validity)
     {
         if (_current is not null) return _current;
         _current = new Preparation(_hit, _order, _readyCount) { Destination = _destination };
-        _preparations!.Add(_current);
+        (_preparations ??= []).Add(_current);
         return _current;
     }
 
