@@ -141,15 +141,20 @@ internal static class ManaRead
         ArgumentOutOfRangeException.ThrowIfLessThan(minimum, 1);
         // With no type or control effect in play, a payment changes a land count
         // only by removing a permanent, which the live loop sees without a board.
-        return Controls(source, filter, Through(filter.Reads), needsBoardFacts: !ReadsOnlyLandTypes(filter), minimum: minimum);
+        var reads = filter.Reads;
+        return Controls(source, filter, Through(reads), needsBoardFacts: !ReadsOnlyLandTypes(filter),
+            basicLandTypesOnly: (reads & CharacteristicSet.Subtypes) != 0 && ReadsOnlyLandTypes(filter, basicOnly: true),
+            minimum: minimum);
     }
 
-    internal static bool ReadsOnlyLandTypes(ObjectFilter filter) => filter switch
+    internal static bool ReadsOnlyLandTypes(ObjectFilter filter, bool basicOnly = false) => filter switch
     {
         ObjectFilter.HasCardType { Type: CardType.Land } => true,
-        ObjectFilter.HasCardSubtype subtype => LandSubtypes.All.Contains(subtype.Subtype),
-        ObjectFilter.Or(var first, var second) => ReadsOnlyLandTypes(first) && ReadsOnlyLandTypes(second),
-        ObjectFilter.And(var first, var second) => ReadsOnlyLandTypes(first) && ReadsOnlyLandTypes(second),
+        ObjectFilter.HasCardSubtype(var subtype) => basicOnly
+            ? BasicLandManaColors.IsBasicLandSubtype(subtype)
+            : LandSubtypes.All.Contains(subtype),
+        ObjectFilter.Or(var first, var second) => ReadsOnlyLandTypes(first, basicOnly) && ReadsOnlyLandTypes(second, basicOnly),
+        ObjectFilter.And(var first, var second) => ReadsOnlyLandTypes(first, basicOnly) && ReadsOnlyLandTypes(second, basicOnly),
         _ => false,
     };
 

@@ -11,6 +11,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -63,6 +64,25 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     }
 
     private static string Coloured(char symbol, int count) => string.Concat(Enumerable.Repeat($"{{{symbol}}}", count));
+
+    [Fact]
+    public void AnUnrelatedTypeEffectKeepsAnUnaffordableVergePaymentGrouped()
+    {
+        using var game = new TestGame();
+        Place(game, "Hushwood Verge");
+        Place(game, "Forest").Single().Tap();
+        Place(game, "Mountain", 8);
+        Place(game, "Prismite");
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(
+            bears, ObjectFilter.Is(CardType.Creature) & ObjectFilter.Tapped, CardSubtype.Elf));
+
+        // Only the Verge can make green or white outright. Using Prismite
+        // for the other color leaves too little mana to pay the generic cost.
+        var (payment, _) = Select(game, "{7}{G}{W}");
+        payment.Should().BeNull();
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(2_000);
+    }
 
     [Theory]
     [InlineData(6)]
